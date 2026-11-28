@@ -8,7 +8,7 @@
  * them. The check itself is JSON Schema, run here with Ajv to show the saved
  * schema refuses and accepts exactly the scenario's values.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import Ajv from 'ajv'

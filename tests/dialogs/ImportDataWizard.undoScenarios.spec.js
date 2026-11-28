@@ -9,7 +9,7 @@ import { mount } from '@vue/test-utils'
  * Which records the rollback removes (only those the job created) is
  * OpenRegister's rollback, reached here through `useDataImport`.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-undoes-an-import-from-its-summary-req-bqcv-022
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-undoes-an-import-from-its-summary-req-bqcv-022
  */
 import { describe, expect, it, vi } from 'vitest'
 import { useDataImport } from '../../src/composables/useDataImport.js'

@@ -567,7 +567,7 @@ export default {
 		 * The manifest's offline form page ids (REQ-BQOM-003).
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/pages-installable-offline-and-mobile/tasks.md#T04
+		 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T04
 		 */
 		offlineFormIds() {
 			return offlineForms(this.manifest)
@@ -723,7 +723,7 @@ export default {
 		 *
 		 * @return {object} page-type map.
 		 * @spec openspec/changes/page-designer-live-preview-pane/tasks.md#task-2.3
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-page-is-previewed-as-its-users-see-it-before-it-is-published-req-bqcv-025
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-page-is-previewed-as-its-users-see-it-before-it-is-published-req-bqcv-025
 		 */
 		previewPageTypes() {
 			return { ...defaultPageTypes, form: BuildiqFormPage }
@@ -1303,7 +1303,7 @@ export default {
 		 *
 		 * @param {Array<string>} forms The offline form page ids.
 		 * @return {void}
-		 * @spec openspec/changes/pages-installable-offline-and-mobile/tasks.md#T04
+		 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T04
 		 */
 		onOfflineFormsUpdate(forms) {
 			const current = (this.manifest && this.manifest.offline) || {}

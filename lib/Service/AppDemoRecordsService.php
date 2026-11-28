@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Creates and removes an app's demo records.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 class AppDemoRecordsService {
 
@@ -89,7 +89,7 @@ class AppDemoRecordsService {
 	 *         schemas no valid demo record can be made for; `total` is how many
 	 *         demo records the app lists now.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
 	 */
 	public function fill(string $applicationUuid, array $application): ?array {
 		$register = $this->productionRegister(application: $application);
@@ -136,7 +136,7 @@ class AppDemoRecordsService {
 	 *
 	 * @return array{removed: int, failed: int}
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
 	 */
 	public function remove(string $applicationUuid, array $application): array {
 		$kept = [];
@@ -166,7 +166,7 @@ class AppDemoRecordsService {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
 	 */
 	public function application(string $uuid): ?array {
 		return $this->buildiqObject(uuid: $uuid, schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA);
@@ -179,7 +179,7 @@ class AppDemoRecordsService {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
 	 */
 	public function productionRegister(array $application): string {
 		$version = ($application['productionVersion'] ?? null);

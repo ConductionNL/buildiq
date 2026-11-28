@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
  */
 
 declare(strict_types=1);
@@ -66,7 +66,7 @@ final class RegistrationFormSignInScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
 	 */
 	public function testAFormThatNeedsASubstantialSignIn(): void {
 		$form = $this->form(extra: ['minTrust' => 'substantial']);
@@ -97,7 +97,7 @@ final class RegistrationFormSignInScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
 	 */
 	public function testAPublicFormCannotCarryALevel(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
@@ -113,7 +113,7 @@ final class RegistrationFormSignInScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
 	 */
 	public function testAnUnknownLevelIsRefused(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
@@ -127,7 +127,7 @@ final class RegistrationFormSignInScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
 	 */
 	public function testTheThreeLevelsAndNoneAreAccepted(): void {
 		$validator = new RegistrationFormValidator();

@@ -48,7 +48,7 @@ use RuntimeException;
  * loud-fail contract (REQ-OBTC-009) by re-raising when the service collects
  * any error.
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-12
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-12
  */
 class SeedApplicationTemplates implements IRepairStep {
 	/**
@@ -68,7 +68,7 @@ class SeedApplicationTemplates implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-12
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-12
 	 */
 	#[\Override]
 	public function getName(): string {
@@ -85,7 +85,7 @@ class SeedApplicationTemplates implements IRepairStep {
 	 * @throws RuntimeException When the service collects any seeding error (loud-fail, REQ-OBTC-009).
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-54
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-12
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-12
 	 */
 	#[\Override]
 	public function run(IOutput $output): void {

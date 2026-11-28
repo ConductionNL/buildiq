@@ -336,7 +336,7 @@ class RulesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the export document, 401 or 404.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 *
 	 * @no-admin-idor-exempt Authorization is delegated to OpenRegister: the rule set, its
 	 *   condition-action rules and its test cases are read through RuleObjectReader::findScoped(),

@@ -454,7 +454,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 * @throws WizardCreationException When the database's pages cannot be built (with rollback)
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	private function versionManifest(array $plan, array $state): array {
 		if (($plan['file'] ?? null) !== null) {
@@ -488,7 +488,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 *
 	 * @throws WizardCreationException When the pages cannot be built (with rollback)
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	private function fileManifest(array $plan, array $state): array {
 		$builder = ($this->sources ?? new AppStartSources())->manifests();
@@ -510,7 +510,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 *
 	 * @throws WizardCreationException With failedAtStep=import-file when the import fails (with rollback)
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	private function importFile(array $plan, array &$state): void {
 		$spreadsheets = $this->sources?->spreadsheets;
@@ -871,7 +871,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 *
 	 * @throws WizardCreationException With failedAtStep=validate when the file cannot be used
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	private function validateFile(array $payload, ?array $database): ?array {
 		if (($payload['fromFile'] ?? null) === null) {
@@ -1339,7 +1339,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	private function rollbackFile(array $state, array &$orphaned): void {
 		$jobId = ($state['importJobId'] ?? null);

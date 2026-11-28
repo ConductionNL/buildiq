@@ -17,7 +17,7 @@
  *
  * @link      https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -42,7 +42,7 @@ use Throwable;
  *
  * @link https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
  */
 final class SpreadsheetHeaderReader {
 
@@ -70,7 +70,7 @@ final class SpreadsheetHeaderReader {
 	 *
 	 * @throws InvalidArgumentException When the file cannot be read.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function header(string $bytes, string $extension): array {
 		if ($extension === 'csv') {
@@ -98,7 +98,7 @@ final class SpreadsheetHeaderReader {
 	 *
 	 * @throws InvalidArgumentException When the file is not UTF-8 text.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function csv(string $bytes): array {
 		if (str_starts_with($bytes, "\xEF\xBB\xBF") === true) {
@@ -133,7 +133,7 @@ final class SpreadsheetHeaderReader {
 	 *
 	 * @throws InvalidArgumentException When the library is not loaded or the file cannot be read.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function xls(string $path): array {
 		$reader = self::XLS_READER;
@@ -161,7 +161,7 @@ final class SpreadsheetHeaderReader {
 	 *
 	 * @throws RuntimeException When no temporary file can be made.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function tempFile(string $bytes, string $extension): string {
 		$base = tempnam(sys_get_temp_dir(), 'buildiq-sheet-');
@@ -185,7 +185,7 @@ final class SpreadsheetHeaderReader {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function removeFile(string $path): void {
 		if (is_file($path) === true) {

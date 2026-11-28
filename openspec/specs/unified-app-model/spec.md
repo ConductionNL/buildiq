@@ -13,7 +13,7 @@ invariant (a hybrid app's id/slug/name are read-only, mirroring the underlying N
 app; everything else stays editable) and the idempotent `AppOverride` → hybrid
 `Application` migration.
 
-**OpenSpec changes**: [unify-apps-with-app-type](../../changes/archive/2026-06-20-unify-apps-with-app-type/) _(archived 2026-06-20)_
+**OpenSpec changes**: [unify-apps-with-app-type](../../changes/archive/2026-06-20-unify-apps-with-app-type/) _(archived 2026-06-20)_, [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 **Status**: done
 
@@ -96,3 +96,14 @@ The `AppOverride` schema SHALL be removed from the register after the migration 
 - **WHEN** the migration runs a second time and a hybrid Application already exists for `appId` `pipelinq` (its source `AppOverride` row already deleted)
 - **THEN** the migration SHALL NOT create a second hybrid Application
 - **AND** it SHALL tolerate the already-deleted source row without error
+
+### Requirement: Customised installed apps are listed beside built apps and marked hybrid (REQ-BQCV-016)
+
+The apps overview SHALL list every hybrid Application (an installed app the organisation customised) together with the virtual apps it built, SHALL mark each hybrid entry with a visible hybrid label, and SHALL show the number of hybrid apps beside the number of built apps.
+
+#### Scenario: A customised installed app shows in the overview
+
+- **GIVEN** one virtual app and one hybrid app that customises an installed app
+- **WHEN** a maker opens the apps overview
+- **THEN** both apps are listed
+- **AND** only the hybrid app carries the hybrid label, and the hybrid count reads 1

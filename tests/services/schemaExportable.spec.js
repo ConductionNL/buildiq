@@ -7,7 +7,7 @@
  * needs before it draws Export is added to a schema buildiq writes, its other
  * configuration keys are kept, and a flag the owner set stays as it is.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
  */
 import { describe, expect, it } from 'vitest'
 import { exportableConfiguration, hasExportableFlag } from '../../src/services/schemaExportable.js'

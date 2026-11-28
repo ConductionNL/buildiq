@@ -1293,7 +1293,7 @@ export default {
 		 * Set one validation rule on a field row, or drop it when the value
 		 * is empty, null or undefined.
 		 *
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-field-carries-required-length-range-and-pattern-rules-req-bqcv-021
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-field-carries-required-length-range-and-pattern-rules-req-bqcv-021
 		 * @param {number} index The row index.
 		 * @param {string} key The validation key.
 		 * @param {string|number|null|undefined} value The new value.
@@ -1495,7 +1495,7 @@ const ITEM_KEYS = ['type', 'format', 'referenceType', 'enum', 'x-enum-labels', '
  * @param {object} prop The loaded property.
  * @param {boolean} isRequired Whether the schema lists it as required.
  * @return {object} The row.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
  */
 function fieldFromProperty(name, prop, isRequired) {
 	prop = prop || {}
@@ -1542,7 +1542,7 @@ function generatedRow(prop) {
  *
  * @param {object} prop The loaded property.
  * @return {object} The part.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
  */
 function facetableRow(prop) {
 	return prop.facetable === true ? { facetable: true } : {}
@@ -1825,8 +1825,8 @@ export function fieldsToSchema(fields, schemaSlug = '') {
  * @param {string} schemaSlug The schema's slug.
  * @return {object} The JSON Schema property.
  * @spec openspec/changes/archive/2026-11-24-data-field-types-and-choice-lists/specs/schema-designer-field-types/spec.md#requirement-a-save-keeps-the-keys-the-designer-does-not-edit-req-bqft-004
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
  */
 function propertyFromField(field, schemaSlug = '') {
 	const raw = loadedProperty(field)
@@ -2030,7 +2030,7 @@ function baseProperty(field, raw) {
  * @param {object} v The row's validation values.
  * @param {string} name The field name, the label when the relation has none.
  * @return {void}
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
  */
 function writeRelation(prop, raw, v, name) {
 	const relation = relationFromField(raw, v, name)
@@ -2055,7 +2055,7 @@ function writeRelation(prop, raw, v, name) {
  * @param {object} v The row's validation values.
  * @param {string} name The field name.
  * @return {object} The relation block.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
  */
 function relationFromField(raw, v, name) {
 	const kept = withoutKeys(raw['x-openregister-relation'], [

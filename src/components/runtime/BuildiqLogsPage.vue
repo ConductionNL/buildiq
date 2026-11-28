@@ -72,7 +72,7 @@ export default {
 		 * Whether the page lists the changes to a bound schema.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
 		 */
 		bound() {
 			return this.source === '' && this.register !== '' && this.schema !== ''
@@ -82,7 +82,7 @@ export default {
 		 * What the feed depends on.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
 		 */
 		bindingKey() {
 			return [this.register, this.schema, this.source].join('|')
@@ -92,7 +92,7 @@ export default {
 		 * The data-source props CnLogsPage gets.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
 		 */
 		pageProps() {
 			if (this.feed === null) {
@@ -108,7 +108,7 @@ export default {
 			 * Resolve the change feed again when the binding changes.
 			 *
 			 * @return {void}
-			 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+			 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
 			 */
 			handler() {
 				this.resolveFeed()
@@ -123,7 +123,7 @@ export default {
 		 * Work out where the page reads from.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
 		 */
 		async resolveFeed() {
 			this.ready = false
@@ -138,7 +138,7 @@ export default {
 		 * The columns of one change.
 		 *
 		 * @return {Array<{key: string, label: string, sortable?: boolean}>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
 		 */
 		changeColumns() {
 			return [

@@ -1,6 +1,6 @@
 # business-rules-engine Specification
 
-**OpenSpec changes**: [harden-xss-dos-csrf](../../changes/archive/2026-10-07-harden-xss-dos-csrf/) _(archived 2026-10-07)_, [harden-rules-authz-and-audit-parity](../../changes/harden-rules-authz-and-audit-parity/)
+**OpenSpec changes**: [harden-xss-dos-csrf](../../changes/archive/2026-10-07-harden-xss-dos-csrf/) _(archived 2026-10-07)_, [harden-rules-authz-and-audit-parity](../../changes/harden-rules-authz-and-audit-parity/), [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 ## Purpose
 TBD - created by archiving change business-rules-engine. Update Purpose after archive.
@@ -517,3 +517,14 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 - GIVEN an old table OpenRegister's validator refuses
 - WHEN the repair step runs
 - THEN that table stays where it was and the old schema keeps `decision-table`
+
+### Requirement: A rule set can be exported as a file (REQ-BQCV-017)
+
+The rule sets page SHALL offer an Export action on each rule set. Export SHALL download one JSON file that holds the rule set's metadata together with its decision tables, condition-action rules and test cases, so the file can be imported elsewhere. Execution logs SHALL NOT be part of the file.
+
+#### Scenario: A maker exports a rule set
+
+- **GIVEN** a rule set with one decision table and two test cases
+- **WHEN** a maker chooses Export on that rule set
+- **THEN** the browser downloads a JSON file named after the rule set's slug
+- **AND** the file holds the decision table and both test cases, and no execution logs

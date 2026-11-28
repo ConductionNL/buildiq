@@ -18,7 +18,7 @@
  * in is nextcloud-vue's CnFormPage, the same component the published form
  * renders, and is not tested again here (the library is stubbed in Vitest).
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-page-is-previewed-as-its-users-see-it-before-it-is-published-req-bqcv-025
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-page-is-previewed-as-its-users-see-it-before-it-is-published-req-bqcv-025
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'

@@ -18,7 +18,7 @@
  *
  * @link      https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -44,7 +44,7 @@ use OCP\IUserSession;
  *
  * @link https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  */
 class VersionSaveReader {
 
@@ -81,7 +81,7 @@ class VersionSaveReader {
 	 *
 	 * @return list<array<string,mixed>>|int The saves, or 401, 403, 404 or 503.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function saves(string $appSlug, string $versionSlug): array|int {
 		$versionUuid = $this->versionUuid(appSlug: $appSlug, versionSlug: $versionSlug);
@@ -101,7 +101,7 @@ class VersionSaveReader {
 	 *
 	 * @return array<mixed>|int The manifest, or 401, 403, 404 or 503.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function manifest(string $appSlug, string $versionSlug, string $saveId): array|int {
 		$versionUuid = $this->versionUuid(appSlug: $appSlug, versionSlug: $versionSlug);

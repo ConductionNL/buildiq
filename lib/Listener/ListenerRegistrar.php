@@ -103,6 +103,16 @@ final class ListenerRegistrar {
 			listener: HybridMetadataLockListener::class
 		);
 
+		// Only an owner changes what is live (capability-requirements-backfill
+		// REQ-BQCV-027): before an ApplicationVersion is updated, refuse a
+		// non-owner's change to the production version's manifest, whatever
+		// writes it (the page designer's direct save, the versions API, MCP).
+		// Editors make their changes on a draft, which an owner releases.
+		$context->registerEventListener(
+			event: ObjectUpdatingEvent::class,
+			listener: LiveVersionWriteListener::class
+		);
+
 		// Live form values (forms-live-values-and-checks, REQ-BQLV-005).
 		// Before any object is stored, recompute the fields a built app's form
 		// calculates and enforce its blocking eligibility check, so a value

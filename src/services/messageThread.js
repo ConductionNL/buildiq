@@ -10,7 +10,7 @@
  * message creates a record, through the same OpenRegister rules as any
  * other create.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -27,7 +27,7 @@ export const THREAD_LIMIT = 100
  * @param {string} register The register slug or id.
  * @param {string} schema The schema slug or id.
  * @return {string} The app-absolute path.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
  */
 export function messagesPath(register, schema) {
 	return '/apps/openregister/api/objects/' + encodeURIComponent(register) + '/' + encodeURIComponent(schema)
@@ -40,7 +40,7 @@ export function messagesPath(register, schema) {
  * @param {string} field The field holding the text.
  * @param {string} me The signed-in user's id.
  * @return {?object} The message, or null for a record without text.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
  */
 export function toMessage(record, field, me) {
 	const text = record && record[field]
@@ -67,7 +67,7 @@ export function toMessage(record, field, me) {
  * @param {string} options.field The field holding the text.
  * @param {string} options.me The signed-in user's id.
  * @return {Promise<Array<object>>} The messages.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
  */
 export async function fetchMessages({ register, schema, field, me }) {
 	const params = new URLSearchParams({

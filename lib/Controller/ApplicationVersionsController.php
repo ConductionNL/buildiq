@@ -51,7 +51,9 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\VersionMergeRunnerInterface;
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PageCodeGuard;
+use OCA\Buildiq\Service\ProductionVersion;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -509,9 +511,17 @@ class ApplicationVersionsController extends Controller {
 			$currentUuid = (string)($current['id'] ?? $current['uuid'] ?? '');
 			$payload = $this->buildUpdatePayload(current: $current, currentUuid: $currentUuid);
 
+			$application = (array)$this->loadApplication(slug: $appSlug);
+
+			// Only an owner changes what is live (REQ-BQCV-027): an editor saves onto a draft.
+			$liveRefusal = $this->refuseLiveChange(application: $application, current: $current, payload: $payload);
+			if ($liveRefusal !== null) {
+				return $liveRefusal;
+			}
+
 			// An editor may save a version, but not add, change or remove its code (REQ-BQCC-005).
 			$codeRefusal = $this->refuseCodeChange(
-				application: (array)$this->loadApplication(slug: $appSlug),
+				application: $application,
 				before: $this->manifestOf(version: $current),
 				after: ($this->manifestOf(version: $payload) ?? [])
 			);
@@ -585,6 +595,39 @@ class ApplicationVersionsController extends Controller {
 
 		return $this->versionService->onSave(current: $current, next: $payload);
 	}//end buildUpdatePayload()
+
+	/**
+	 * Refuse a non-owner's change to the manifest of the app's production
+	 * version: editors make their changes on a draft version, which an owner
+	 * releases (REQ-BQCV-027). No admin bypass, as for promoting onto
+	 * production. A save that leaves the manifest as it was passes.
+	 *
+	 * @param array<string,mixed> $application The parent Application.
+	 * @param array<string,mixed> $current     The stored version.
+	 * @param array<string,mixed> $payload     The version being written.
+	 *
+	 * @return JSONResponse|null The 403, or null when the write may proceed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @SuppressWarnings(PHPMD.StaticAccess) ProductionVersion::isProduction() is pure.
+	 */
+	private function refuseLiveChange(array $application, array $current, array $payload): JSONResponse|null {
+		if (ProductionVersion::isProduction(application: $application, version: ($current['id'] ?? $current['uuid'] ?? null)) === false) {
+			return null;
+		}
+
+		$before = $this->versionService->hashManifest(manifest: ($this->manifestOf(version: $current) ?? []));
+		$after  = $this->versionService->hashManifest(manifest: ($this->manifestOf(version: $payload) ?? []));
+		if ($before === $after || $this->isOwner(application: $application, user: $this->userSession->getUser()) === true) {
+			return null;
+		}
+
+		return $this->errorResponse(
+			code: LiveVersionWriteGuard::CODE,
+			detail: LiveVersionWriteGuard::MESSAGE,
+			status: Http::STATUS_FORBIDDEN
+		);
+	}//end refuseLiveChange()
 
 	/**
 	 * The manifest of a version row, or null when it holds none.

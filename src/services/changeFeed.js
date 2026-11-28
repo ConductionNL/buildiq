@@ -10,7 +10,7 @@
  * narrows by the numeric register and schema ids, so a manifest's slugs are
  * resolved first.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -24,7 +24,7 @@ export const CHANGE_FEED_LIMIT = 100
  * @param {string} kind `registers` or `schemas`.
  * @param {string|number} ref The id, uuid or slug.
  * @return {Promise<?number>} The id, or null when it cannot be resolved.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
  */
 export async function resolveId(kind, ref) {
 	if (/^\d+$/.test(String(ref))) {
@@ -46,7 +46,7 @@ export async function resolveId(kind, ref) {
  * @param {string|number} register The register id, uuid or slug.
  * @param {string|number} schema The schema id, uuid or slug.
  * @return {Promise<?string>} The URL.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-log-page-req-bqcv-010
  */
 export async function changeFeedUrl(register, schema) {
 	const [registerId, schemaId] = await Promise.all([

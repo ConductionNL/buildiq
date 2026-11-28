@@ -590,7 +590,7 @@ export default {
 		/**
 		 * The staged schema's relation fields, for the Relations section.
 		 *
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
 		 * @return {Array<{name: string, target: string, cardinality: string}>} The relation fields.
 		 */
 		fieldRelations() {
@@ -1602,7 +1602,7 @@ export default {
 		 * Create a new schema via the store, surfacing duplicate-slug errors.
 		 *
 		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-5
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
 		 * @param {object} payload New schema payload.
 		 * @return {Promise<void>}
 		 */
@@ -1864,7 +1864,7 @@ export default {
 		 * to match the change instead of keeping the old number.
 		 *
 		 * @spec openspec/specs/schema-designer-ui/spec.md
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
 		 * @param {object} staged Staged editor model.
 		 * @param {boolean} acknowledgeBreaking Whether the author confirmed a breaking change.
 		 * @return {object} Request body.

@@ -445,7 +445,7 @@ const FIELD_TYPES = [...BASE_FIELD_TYPES, ...DEVICE_FIELD_TYPES]
  *
  * @param {?object} property - the JSON-schema property.
  * @return {string} the field type.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
  */
 function fieldTypeForProperty(property) {
 	const type = property && property.type
@@ -671,7 +671,7 @@ export default {
 		 * The name of the schema the form saves into, for the add control.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
 		 */
 		targetSchemaName() {
 			const entry = this.targetSchemaEntry
@@ -683,7 +683,7 @@ export default {
 		 * the schema's order, each with the label the field gets.
 		 *
 		 * @return {Array<{key: string, label: string}>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
 		 */
 		schemaPropertyChoices() {
 			const properties = (this.targetSchemaEntry && this.targetSchemaEntry.properties) || {}
@@ -1072,7 +1072,7 @@ export default {
 		 *
 		 * @param {Event} event - the change event of the add control.
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
 		 */
 		onAddProperty(event) {
 			const key = event.target.value

@@ -12,7 +12,7 @@
  * The composable runs for real; only the network edge (`fetch`, axios) is
  * stubbed, so every request the editor makes is visible here.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/page-designer-ui/spec.md#requirement-a-page-binds-to-another-app-s-schema-without-copying-it-req-bqcv-023
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/page-designer-ui/spec.md#requirement-a-page-binds-to-another-app-s-schema-without-copying-it-req-bqcv-023
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
