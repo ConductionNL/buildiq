@@ -678,6 +678,81 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testUpdateMergesMutableFieldsUnderALock()
 
 	/**
+	 * An editor's change to the production version's manifest is refused with
+	 * 403 before any lock or save: editors change a draft, which an owner
+	 * releases (REQ-BQCV-027).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnEditorsChangeToTheProductionManifestIsRefused(): void {
+		$this->givenProductionVersion();
+		$this->signIn(uid: 'ed');
+		$this->body(params: ['manifest' => ['pages' => [['id' => 'changed']]]]);
+		$this->objectService->expects($this->never())->method('lockObject');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$response = $this->controller()->update('shop', 'v1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('buildiq.rbac.owner_required', $response->getData()['error']);
+
+	}//end testAnEditorsChangeToTheProductionManifestIsRefused()
+
+	/**
+	 * An owner changes the production version's manifest.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnOwnerChangesTheProductionManifest(): void {
+		$this->givenProductionVersion();
+		$this->signIn(uid: 'olga');
+		$this->body(params: ['manifest' => ['pages' => [['id' => 'changed']]]]);
+		$this->objectService->expects($this->once())->method('saveObject')->willReturn($this->entity(payload: ['id' => 'v-1']));
+
+		$response = $this->controller()->update('shop', 'v1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+
+	}//end testAnOwnerChangesTheProductionManifest()
+
+	/**
+	 * An editor's update that leaves the production manifest as it was passes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnEditorsUpdateThatKeepsTheProductionManifestPasses(): void {
+		$this->givenProductionVersion();
+		$this->signIn(uid: 'ed');
+		$this->body(params: ['name' => 'Renamed']);
+		$this->objectService->expects($this->once())->method('saveObject')->willReturn($this->entity(payload: ['id' => 'v-1']));
+
+		$response = $this->controller()->update('shop', 'v1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+
+	}//end testAnEditorsUpdateThatKeepsTheProductionManifestPasses()
+
+	/**
+	 * The app's production version v-1 with a manifest; the version service
+	 * hashes manifests by content and passes payloads through.
+	 *
+	 * @return void
+	 */
+	private function givenProductionVersion(): void {
+		$this->apps     = [self::APP + ['productionVersion' => 'v-1']];
+		$this->versions = [['id' => 'v-1', 'slug' => 'v1', 'application' => 'app-uuid', 'status' => 'published', 'manifest' => ['pages' => [['id' => 'home']]]]];
+		$this->versionService->method('onSave')->willReturnArgument(1);
+		$this->versionService->method('hashManifest')->willReturnCallback(static fn (array $manifest): string => md5((string)json_encode($manifest)));
+
+	}//end givenProductionVersion()
+
+	/**
 	 * Update of an unknown version answers 404 without saving.
 	 *
 	 * @return void
