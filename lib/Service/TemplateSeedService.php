@@ -31,7 +31,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Seed Conduction-curated ApplicationTemplate records (idempotent, shared).
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
  */
 class TemplateSeedService implements TemplateSeedServiceInterface {
 
@@ -110,7 +110,7 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 	 *
 	 * @return array{seeded:int,updated:int,skipped:int,errors:array<int,string>,deferred?:bool}
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
 	 */
 	#[\Override]
 	public function seed(): array {
@@ -150,7 +150,7 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 	 *
 	 * @return array{result: string, error: string} `seeded`, `updated`, `skipped`, `deferred` or `error` (with its message).
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
 	 */
 	private function seedOne(string $fixturesDir, string $slug): array {
 		[$data, $fixtureError] = $this->loadFixture(fixturesDir: $fixturesDir, slug: $slug);
@@ -183,7 +183,7 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 	 *
 	 * @return array{result: string, error: string} `seeded`, `updated`, `deferred` or `error` (with its message).
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
 	 */
 	private function writeOne(string $slug, array $data, ?string $uuid): array {
 		try {
@@ -346,7 +346,7 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 	 *
 	 * @return int Number of the four bundled slugs currently present (0-4).
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-4.2
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-4.2
 	 */
 	public function countSeeded(): int {
 		$present = 0;
@@ -367,7 +367,7 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 	 *
 	 * @return string|null A human-readable error message, or null when valid.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
 	 */
 	private function validateFixture(array $data, string $slug): ?string {
 		$required = ['slug', 'title', 'description', 'useCase', 'category', 'manifest', 'version'];

@@ -1538,7 +1538,7 @@
 				"change": "openbuild-first-time-setup",
 				"requirement": [
 					"openspec/specs/first-time-setup :: Setup status reports every manifest step",
-					"openspec/changes/openbuild-first-time-setup/specs/openbuild-first-time-setup :: Manifest declares a first-time setup block"
+					"openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup :: Manifest declares a first-time setup block"
 				]
 			},
 			"provider": "buildiq",
@@ -8203,7 +8203,7 @@
 				"reachedOn": "buildiq's own app shell, first visit (or Settings -> Restart walkthrough)",
 				"owner": "ConductionNL/buildiq",
 				"change": "openbuild-first-time-setup",
-				"requirement": "openspec/changes/openbuild-first-time-setup/specs/openbuild-first-time-setup :: The builder guides a first-time maker through its own walkthrough"
+				"requirement": "openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup :: The builder guides a first-time maker through its own walkthrough"
 			},
 			"provider": "buildiq",
 			"providerHow": "read-from-code",
