@@ -7,7 +7,7 @@
  * walkthrough machine, so a tour that would not start, or a step that
  * points at a missing spotlight target, fails here.
  *
- * @spec openspec/changes/openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md#requirement-the-builder-guides-a-first-time-maker-through-its-own-walkthrough
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md#requirement-the-builder-guides-a-first-time-maker-through-its-own-walkthrough
  */
 
 import {

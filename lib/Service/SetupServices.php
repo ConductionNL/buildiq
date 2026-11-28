@@ -28,7 +28,7 @@ namespace OCA\Buildiq\Service;
 /**
  * Demo data, settings and template seeding.
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-2.1
  */
 final class SetupServices {
 	/**

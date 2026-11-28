@@ -50,7 +50,7 @@ use RuntimeException;
 /**
  * Imports the generated demo dataset into OpenRegister on request.
  *
- * @spec openspec/changes/openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
  */
 class DemoDataService implements DemoDataServiceInterface {
 	/**
@@ -93,7 +93,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *
 	 * @return boolean True when the descriptor is present on disk.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
 	 */
 	public function isAvailable(): bool {
 		return is_file($this->descriptorPath()) === true;
@@ -208,7 +208,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @throws RuntimeException When the descriptor is missing, unreadable, or
 	 *   OpenRegister is absent — or when it declares objects and none landed.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
 	 */
 	public function install(): array {
 		$data = $this->readDescriptor();

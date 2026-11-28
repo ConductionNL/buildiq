@@ -43,7 +43,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -67,7 +67,7 @@ use Throwable;
 /**
  * First-time-setup status + config + actions for the abstract setup wizard.
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-2.1
  */
 class SetupController extends Controller {
 
@@ -140,7 +140,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse `{ version, completed, templatesSeeded, steps: { <id>: { done } } }`.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-4.1
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
@@ -196,7 +196,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse `{ success }`.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-3.1
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function saveConfig(): JSONResponse {
@@ -243,7 +243,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse `{ success, message, detail }`.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-2.1
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function runAction(string $actionId): JSONResponse {
@@ -521,7 +521,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse|null A 401/403 response when denied, null when the caller is an admin.
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-2.1
 	 */
 	private function requireAdmin(): ?JSONResponse {
 		$user = $this->caller->userSession->getUser();

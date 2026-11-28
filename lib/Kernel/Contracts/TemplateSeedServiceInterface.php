@@ -53,7 +53,7 @@ interface TemplateSeedServiceInterface {
 	 *
 	 * @return array{seeded:int,updated:int,skipped:int,errors:array<int,string>,deferred?:bool}
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
 	 */
 	public function seed(): array;
 }//end interface
