@@ -7,7 +7,7 @@
  * saved what and when, newest first as served; a refusal for a user without
  * a role shows its message and no rows.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
  */
 
 import { mount } from '@vue/test-utils'

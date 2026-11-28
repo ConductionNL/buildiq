@@ -194,7 +194,7 @@ export default {
 		 * @param {number} index - position of the count widget in the `widgets` array.
 		 * @param {{ title: string, props: object, dataSource: object }} content - the form's `update:content` payload.
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		updateCount(index, content) {
 			const next = this.localWidgets.slice()
@@ -238,7 +238,7 @@ export default {
 		 *
 		 * @param {object} widget - a widget definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-detail-page-lets-users-edit-record-fields-in-place-req-bqcv-013
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-detail-page-lets-users-edit-record-fields-in-place-req-bqcv-013
 		 */
 		isReadOnly(widget) {
 			const content = widget ? widget.content : undefined
@@ -252,7 +252,7 @@ export default {
 		 *
 		 * @param {number} index - position of the widget in the `widgets` array.
 		 * @param {boolean} readOnly - whether users may no longer edit fields in place.
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-detail-page-lets-users-edit-record-fields-in-place-req-bqcv-013
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-detail-page-lets-users-edit-record-fields-in-place-req-bqcv-013
 		 */
 		setReadOnly(index, readOnly) {
 			const next = this.localWidgets.slice()

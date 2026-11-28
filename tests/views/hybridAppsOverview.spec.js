@@ -10,7 +10,7 @@
  * Apps index (one ApplicationCard per `built-app` row, no appType filter)
  * read the same `built-app` schema, so a hybrid app shows up in both.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/unified-app-model/spec.md#requirement-customised-installed-apps-are-listed-beside-built-apps-and-marked-hybrid-req-bqcv-016
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/unified-app-model/spec.md#requirement-customised-installed-apps-are-listed-beside-built-apps-and-marked-hybrid-req-bqcv-016
  */
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import * as fs from 'fs'

@@ -70,7 +70,7 @@ export const SPREADSHEET_EXTENSIONS = ['csv', 'xls', 'xlsx']
  *
  * @param {{name: string, size: number}|null} file The picked file.
  * @return {string|null}
- * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
  */
 export function spreadsheetError(file) {
 	if (!file) {
@@ -94,7 +94,7 @@ export function spreadsheetError(file) {
  *
  * @param {Blob} file The file.
  * @return {Promise<string>}
- * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
  */
 export function readAsBase64(file) {
 	return new Promise((resolve, reject) => {
@@ -134,7 +134,7 @@ export default {
 		 * Whether the maker chose to start from a spreadsheet.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 		 */
 		enabled() {
 			return !!this.payload.fromFile
@@ -144,7 +144,7 @@ export default {
 		 * Whether "Start from a database" is on; the two starting points exclude each other.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 		 */
 		databaseChosen() {
 			return !!this.payload.fromDatabase
@@ -154,7 +154,7 @@ export default {
 		 * The chosen file's name, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 		 */
 		fileName() {
 			return this.payload.fromFile?.content ? this.payload.fromFile.name : ''
@@ -167,7 +167,7 @@ export default {
 		 *
 		 * @param {boolean} on Whether the box is ticked.
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 		 */
 		onToggle(on) {
 			this.error = null
@@ -179,7 +179,7 @@ export default {
 		 *
 		 * @param {File|null} file The picked file.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 		 */
 		async onPickFile(file) {
 			this.error = spreadsheetError(file)

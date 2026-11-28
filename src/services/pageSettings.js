@@ -8,7 +8,7 @@
  * owners and editors save them. CnSettingsPage PUTs a save to the same
  * address it reads from.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -19,7 +19,7 @@ import { generateUrl } from '@nextcloud/router'
  * @param {string} slug The running app's slug.
  * @param {string} pageId The settings page id.
  * @return {string} The URL.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 export function pageSettingsUrl(slug, pageId) {
 	return generateUrl('/apps/buildiq/api/applications/{slug}/page-settings/{pageId}', { slug, pageId })
@@ -34,7 +34,7 @@ export function pageSettingsUrl(slug, pageId) {
  * @param {string} slug The running app's slug.
  * @param {string} pageId The settings page id.
  * @return {Promise<{values: object, canSave: boolean}>} The saved values.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 export async function fetchPageSettings(slug, pageId) {
 	try {

@@ -665,7 +665,7 @@ describe('SchemaDesigner body, create fallback and lifecycle hooks', () => {
  * REQ-BQCV-004: buildiq marks the schemas it writes as exportable, so a list
  * page's Export switch alone decides whether CnIndexPage offers Export.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
  */
 describe('SchemaDesigner marks its schemas exportable', () => {
 	it('a new schema is created with configuration.exportable true', async () => {

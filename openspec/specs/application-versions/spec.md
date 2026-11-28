@@ -4,7 +4,7 @@ status: in-progress
 
 # application-versions Specification
 
-**OpenSpec changes**: [layered-versioned-app-deltas](../../changes/layered-versioned-app-deltas/), [version-lifecycle-and-switcher](../../changes/archive/2026-06-26-version-lifecycle-and-switcher/) _(archived 2026-06-26)_, [github-app-repo-format](../../changes/archive/2026-11-21-github-app-repo-format/) _(archived 2026-11-21)_
+**OpenSpec changes**: [layered-versioned-app-deltas](../../changes/layered-versioned-app-deltas/), [version-lifecycle-and-switcher](../../changes/archive/2026-06-26-version-lifecycle-and-switcher/) _(archived 2026-06-26)_, [github-app-repo-format](../../changes/archive/2026-11-21-github-app-repo-format/) _(archived 2026-11-21)_, [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 ## Purpose
 
@@ -555,3 +555,20 @@ bump per the OpenRegister version-gate rule.
 - **WHEN** this change's repair step re-imports the schema
 - **THEN** the version remains schema-valid and unmodified (the fields are
   omittable; no migration back-fills them)
+
+### Requirement: A maker rolls a version back to an earlier manifest (REQ-BQCV-015)
+
+The version history SHALL offer a rollback on each earlier saved state of a version. After the maker confirms, the system SHALL write that earlier manifest to the version through the manifest endpoint, so the manifest and the version link are both kept, and the version history SHALL show the rollback as a new save.
+
+#### Scenario: A maker undoes a broken page change
+
+- **GIVEN** a development version whose latest save removed the page `permits`
+- **WHEN** a maker opens the version history, picks the save before it and confirms the rollback
+- **THEN** the version's manifest again holds the page `permits`
+- **AND** the version history lists the rollback as the newest save
+
+#### Scenario: Cancelling changes nothing
+
+- **GIVEN** the same version
+- **WHEN** the maker opens the rollback confirmation and cancels
+- **THEN** the manifest is unchanged

@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
  */
 
 declare(strict_types=1);
@@ -242,7 +242,7 @@ final class RulesControllerExportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	public function testAMakerExportsARuleSetWithItsTableAndTestCasesAndNoLogs(): void {
 		$this->signIn();
@@ -276,7 +276,7 @@ final class RulesControllerExportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	public function testTheExportDropsTheInstanceMetadata(): void {
 		$this->signIn();
@@ -296,7 +296,7 @@ final class RulesControllerExportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	public function testAnUnknownRuleSetIsNotFound(): void {
 		$this->signIn();
@@ -314,7 +314,7 @@ final class RulesControllerExportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	public function testTheExportNeedsASignedInUser(): void {
 		$this->userSession->method('getUser')->willReturn(value: null);
@@ -331,7 +331,7 @@ final class RulesControllerExportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	public function testTheExportIsNoAdminRequired(): void {
 		$method = new ReflectionMethod(objectOrMethod: RulesController::class, method: 'export');

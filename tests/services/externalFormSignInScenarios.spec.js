@@ -9,7 +9,7 @@
  * tests/dialogs/ExternalFormAccessDialog.spec.js; this spec runs the real
  * provisioning service against a recording client.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
  */
 import { describe, expect, it, vi } from 'vitest'
 

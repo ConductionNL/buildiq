@@ -67,7 +67,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorsChangeToTheProductionManifestIsStopped(): void {
 		$event = $this->update(uuid: 'v-1', before: ['pages' => [['id' => 'home']]], after: ['pages' => [['id' => 'changed']]]);
@@ -84,7 +84,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnOwnersChangeIsStored(): void {
 		$event = $this->update(uuid: 'v-1', before: ['pages' => []], after: ['pages' => [['id' => 'changed']]]);
@@ -99,7 +99,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorsChangeToADraftIsStored(): void {
 		$event = $this->update(uuid: 'v-2', before: ['pages' => []], after: ['pages' => [['id' => 'changed']]]);
@@ -114,7 +114,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAWriteThatKeepsTheManifestPasses(): void {
 		$manifest = ['name' => 'A', 'pages' => [['id' => 'home']]];
@@ -130,7 +130,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testASystemWritePasses(): void {
 		$event = $this->update(uuid: 'v-1', before: ['pages' => []], after: ['pages' => [['id' => 'changed']]]);
@@ -145,7 +145,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testEverythingElseIsLeftAlone(): void {
 		$other = $this->update(uuid: 'v-1', before: ['pages' => []], after: ['pages' => [['id' => 'x']]]);

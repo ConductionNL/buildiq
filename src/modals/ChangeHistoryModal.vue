@@ -106,7 +106,7 @@ function actionWord(action) {
 /**
  * ChangeHistoryModal: the saves of an app and of its versions' manifests.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
  */
 export default {
 	name: 'ChangeHistoryModal',
@@ -148,7 +148,7 @@ export default {
 			/**
 			 * Read the history each time the dialog opens.
 			 *
-			 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+			 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 			 * @param {boolean} isOpen Whether the dialog is open.
 			 * @return {Promise<void>}
 			 */
@@ -164,7 +164,7 @@ export default {
 		/**
 		 * Close the dialog.
 		 *
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 		 * @return {void}
 		 */
 		onClose() {
@@ -174,7 +174,7 @@ export default {
 		/**
 		 * Read the history; a refusal or failure shows its message instead.
 		 *
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -200,7 +200,7 @@ export default {
 		/**
 		 * What an entry changed: the app itself or a named version.
 		 *
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 		 * @param {object} entry A history entry.
 		 * @return {string} The label.
 		 */
@@ -218,7 +218,7 @@ export default {
 		/**
 		 * The local date and time of an ISO stamp, or the stamp as given.
 		 *
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 		 * @param {string|null} stamp The ISO 8601 stamp.
 		 * @return {string} The formatted time.
 		 */

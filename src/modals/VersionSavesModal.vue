@@ -91,7 +91,7 @@ import RestoreIcon from 'vue-material-design-icons/Restore.vue'
  * @param {string} versionSlug The version.
  * @param {string} [saveId] One save.
  * @return {string}
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  */
 export function savesUrl(appSlug, versionSlug, saveId) {
 	const base = `/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/versions/${encodeURIComponent(versionSlug)}`
@@ -101,7 +101,7 @@ export function savesUrl(appSlug, versionSlug, saveId) {
 /**
  * VersionSavesModal: the saves of one version, with a rollback on each earlier save.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  */
 export default {
 	name: 'VersionSavesModal',
@@ -160,7 +160,7 @@ export default {
 		 * The version's slug, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		versionSlug() {
 			return (this.version && this.version.slug) || ''
@@ -170,7 +170,7 @@ export default {
 		 * The version's name for the title.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		versionName() {
 			return (this.version && (this.version.name || this.version.slug)) || ''
@@ -185,7 +185,7 @@ export default {
 			 *
 			 * @param {boolean} isOpen Whether the dialog is open.
 			 * @return {Promise<void>}
-			 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+			 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 			 */
 			async handler(isOpen) {
 				this.confirming = null
@@ -201,7 +201,7 @@ export default {
 		 * Close the dialog.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		onClose() {
 			this.$emit('update:open', false)
@@ -211,7 +211,7 @@ export default {
 		 * Read the saves; a refusal or failure shows its message instead.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		async load() {
 			this.loading = true
@@ -236,7 +236,7 @@ export default {
 		 *
 		 * @param {{id: string}} save The save.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		async restore(save) {
 			this.restoring = true
@@ -269,7 +269,7 @@ export default {
 		 *
 		 * @param {{pages: Array<string>}} save The save.
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		pagesLabel(save) {
 			const pages = Array.isArray(save.pages) ? save.pages : []
@@ -284,7 +284,7 @@ export default {
 		 *
 		 * @param {string} stamp The ISO 8601 stamp.
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 		 */
 		formatStamp(stamp) {
 			const date = new Date(stamp || '')

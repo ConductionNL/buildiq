@@ -723,7 +723,7 @@ export default {
 		 *
 		 * @return {object} page-type map.
 		 * @spec openspec/changes/page-designer-live-preview-pane/tasks.md#task-2.3
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-page-is-previewed-as-its-users-see-it-before-it-is-published-req-bqcv-025
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-page-is-previewed-as-its-users-see-it-before-it-is-published-req-bqcv-025
 		 */
 		previewPageTypes() {
 			return { ...defaultPageTypes, form: BuildiqFormPage }

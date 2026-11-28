@@ -4,7 +4,7 @@ retrofit: true
 
 # settings-and-observability Specification
 
-**OpenSpec changes**: [harden-xss-dos-csrf](../../changes/archive/2026-10-07-harden-xss-dos-csrf/) _(archived 2026-10-07)_
+**OpenSpec changes**: [harden-xss-dos-csrf](../../changes/archive/2026-10-07-harden-xss-dos-csrf/) _(archived 2026-10-07)_, [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 ## Purpose
 
@@ -266,3 +266,19 @@ cannot flip a victim's per-user preference flags. The read-only
 #### Scenario: Preference write without a valid token is rejected
 - **WHEN** a PUT to `/api/preferences/{key}` arrives without a valid request token
 - **THEN** the request is rejected before the preference is written
+
+### Requirement: An administrator configures the builder on the admin settings page (REQ-BQCV-026)
+
+Buildiq SHALL register a section in the Nextcloud admin settings. On it an administrator SHALL see the builder's current settings and change them, and a change SHALL be saved to the app configuration and used by the builder from then on. Users who are not administrators SHALL NOT be able to change these settings.
+
+#### Scenario: An administrator changes a builder setting
+
+- **GIVEN** an administrator on the Buildiq section of the admin settings
+- **WHEN** they change the register the builder uses and save
+- **THEN** the new value is stored in the app configuration and the page shows it after a reload
+
+#### Scenario: A user who is not an administrator cannot change them
+
+- **GIVEN** a signed-in user who is not an administrator
+- **WHEN** they send a settings update to the builder
+- **THEN** the update is refused and no setting changes

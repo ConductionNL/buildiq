@@ -339,7 +339,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorsSaveOntoTheProductionVersionIsRefused(): void {
 		$this->givenApplication(application: ['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice'], 'editors' => ['user:ed']]]);
@@ -359,7 +359,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorsSaveIntoAnEmbeddedProductionVersionIsRefused(): void {
 		$this->givenApplication(
@@ -384,7 +384,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnAdminWhoIsNotAnOwnerIsRefusedTheProductionVersion(): void {
 		$this->isAdmin = true;
@@ -405,7 +405,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorSavesALegacyAppWithoutVersions(): void {
 		$this->givenApplication(application: ['permissions' => ['editors' => ['user:ed']]]);

@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use OCP\IAppConfig;
  * period), stored in Nextcloud's app configuration and never in the
  * manifest, so saving an option does not make a new design save.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 final class AppPageSettingsStore {
 	/**
@@ -82,7 +82,7 @@ final class AppPageSettingsStore {
 	 *
 	 * @return bool True for a manifest-shaped page id.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
 	 */
 	public function isPageId(string $pageId): bool {
 		return preg_match(self::PAGE_ID, $pageId) === 1;
@@ -96,7 +96,7 @@ final class AppPageSettingsStore {
 	 *
 	 * @return array<string,mixed> The values keyed by option key.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
 	 */
 	public function values(string $appUuid, string $pageId): array {
 		$pages = $this->pages(appUuid: $appUuid);
@@ -119,7 +119,7 @@ final class AppPageSettingsStore {
 	 *
 	 * @throws InvalidArgumentException When the page id, a key or the size is refused.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
 	 */
 	public function save(string $appUuid, string $pageId, array $values): array {
 		if ($this->isPageId(pageId: $pageId) === false) {

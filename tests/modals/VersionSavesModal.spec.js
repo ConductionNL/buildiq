@@ -7,7 +7,7 @@
  * save before a broken change writes that save's manifest through the versions
  * API and lists the rollback as the newest save; cancelling writes nothing.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

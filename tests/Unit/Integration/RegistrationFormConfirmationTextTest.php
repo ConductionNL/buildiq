@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 *
 	 * @return RegistrationFormLeafProvider The provider.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	private function providerOver(array $form): RegistrationFormLeafProvider {
 		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
@@ -73,7 +73,7 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 *
 	 * @return array<string, mixed> The stored form.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	private function form(?string $confirmation): array {
 		$form = [
@@ -99,7 +99,7 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	public function testTheFormServedByIdCarriesItsConfirmationText(): void {
 		$served = $this->providerOver(form: $this->form(confirmation: 'Your application is in.'))
@@ -113,7 +113,7 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	public function testTheListedFormCarriesItsConfirmationText(): void {
 		$listed = $this->providerOver(form: $this->form(confirmation: 'Your application is in.'))
@@ -128,7 +128,7 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	public function testAFormWithoutConfirmationTextIsServedWithAnEmptyOne(): void {
 		$served = $this->providerOver(form: $this->form(confirmation: null))

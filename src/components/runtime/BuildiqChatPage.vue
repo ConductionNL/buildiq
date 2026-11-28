@@ -106,7 +106,7 @@ export default {
 		 * Whether the conversation is kept as records of a schema.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		bound() {
 			return this.conversationSource === '' && this.register !== '' && this.schema !== ''
@@ -116,7 +116,7 @@ export default {
 		 * The field a message's text is kept in.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		field() {
 			return this.messageField || DEFAULT_MESSAGE_FIELD
@@ -126,7 +126,7 @@ export default {
 		 * Where a new message is posted: a new record of the schema.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		endpoint() {
 			return messagesPath(this.register, this.schema)
@@ -136,7 +136,7 @@ export default {
 		 * What the thread depends on.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		threadKey() {
 			return this.bound ? [this.register, this.schema, this.field].join('|') : ''
@@ -149,7 +149,7 @@ export default {
 			 * Read the thread again when its binding changes.
 			 *
 			 * @return {void}
-			 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+			 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 			 */
 			handler() {
 				this.load()
@@ -166,7 +166,7 @@ export default {
 		 * Read the messages of the thread.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		async load() {
 			if (!this.bound) {

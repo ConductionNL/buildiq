@@ -8,7 +8,7 @@
  * nextcloud-vue's CnFilesPage lists the files and folders of; the listing
  * itself is the library's and is not tested again here.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-files-page-req-bqcv-008
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-files-page-req-bqcv-008
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'

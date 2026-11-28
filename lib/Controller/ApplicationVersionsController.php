@@ -608,7 +608,7 @@ class ApplicationVersionsController extends Controller {
 	 *
 	 * @return JSONResponse|null The 403, or null when the write may proceed.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 * @SuppressWarnings(PHPMD.StaticAccess) ProductionVersion::isProduction() is pure.
 	 */
 	private function refuseLiveChange(array $application, array $current, array $payload): JSONResponse|null {
