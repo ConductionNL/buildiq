@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-runtime/spec.md#requirement-an-owner-publishes-and-unpublishes-an-app-req-bqcv-002
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-runtime/spec.md#requirement-an-owner-publishes-and-unpublishes-an-app-req-bqcv-002
  */
 
 declare(strict_types=1);

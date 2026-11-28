@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Throwable;
  * by their `application` back-reference in PHP, as the version listing does,
  * because OpenRegister's relation filter is unreliable on some installs.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
  */
 final class AppChangeHistory {
 	/**
@@ -86,7 +86,7 @@ final class AppChangeHistory {
 	 *
 	 * @return bool True when OpenRegister's audit trail is available.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	public function available(): bool {
 		return $this->trails !== null;
@@ -99,7 +99,7 @@ final class AppChangeHistory {
 	 *
 	 * @return array<string,mixed>|null The Application record.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	public function application(string $slug): ?array {
 		$rows = $this->rowsOf(schemaSlug: ApplicationVersionServiceInterface::APPLICATION_SCHEMA, filters: ['slug' => $slug]);
@@ -117,7 +117,7 @@ final class AppChangeHistory {
 	 *
 	 * @return array<int,array<string,mixed>>|null The versions.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	public function versions(array $application): ?array {
 		$rows = $this->rowsOf(schemaSlug: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA, filters: []);
@@ -143,7 +143,7 @@ final class AppChangeHistory {
 	 * @return array<int,array<string,string|null>> The entries (`at`, `user`, `userName`, `action`,
 	 *                                               `object`, `version`, `versionName`); none without a trail.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	public function entries(array $application, array $versions): array {
 		$trails = $this->trails;
@@ -182,7 +182,7 @@ final class AppChangeHistory {
 	 *
 	 * @return array<string,array<string,string|null>> Per uuid: `object`, `version`, `versionName`.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	private function subjects(array $application, array $versions): array {
 		$subjects = [];
@@ -217,7 +217,7 @@ final class AppChangeHistory {
 	 *
 	 * @return array<string,string|null>|null The entry, or null.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	private function entry(object $row, array $subject): ?array {
 		$action = (string)$row->getAction();
@@ -257,7 +257,7 @@ final class AppChangeHistory {
 	 *
 	 * @return array<int,array<string,mixed>>|null The records.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function rowsOf(string $schemaSlug, array $filters): ?array {
@@ -285,7 +285,7 @@ final class AppChangeHistory {
 	 *
 	 * @return string The uuid, or '' when it has none.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	private function uuidOf(array $record): string {
 		return (string)($record['id'] ?? $record['uuid'] ?? '');

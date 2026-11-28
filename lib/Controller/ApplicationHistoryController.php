@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
  * requirement says. Another organisation's scoped app answers like an
  * unknown one.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
  */
 class ApplicationHistoryController extends Controller {
 	/**
@@ -87,7 +87,7 @@ class ApplicationHistoryController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the entries; 401, 403, 404 or 503 otherwise.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-rbac/spec.md#requirement-an-owner-sees-who-changed-an-apps-design-and-when-req-bqcv-014
 	 */
 	#[NoAdminRequired]
 	public function index(string $appSlug): JSONResponse {

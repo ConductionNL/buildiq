@@ -1386,7 +1386,7 @@ export default {
 		 * offered only while the app lists demo records.
 		 *
 		 * @return {Array<Array>} `[shown, descriptor]` pairs for `shownEntries`.
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
 		 */
 		demoRecordEntries() {
 			const allowed = this.canEditVersions && Boolean(this.obAppUuid)
@@ -1419,7 +1419,7 @@ export default {
 		 * @param {Function} request `fillDemoRecords` or `removeDemoRecords`.
 		 * @param {Function} message The outcome message for the answer.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
 		 */
 		async onDemoRecords(request, message) {
 			this.error = ''

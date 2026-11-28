@@ -10,7 +10,7 @@
  * true or false, is the schema owner's choice and is left as it is.
  *
  * @module services/schemaExportable
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
  */
 
 /**
@@ -27,7 +27,7 @@ function isPlainObject(value) {
  * Whether a schema already carries an exportable flag in either place
  * CnIndexPage reads.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
  * @param {object|null|undefined} schema The schema as OpenRegister serves it.
  * @return {boolean} True when `exportable` or `configuration.exportable` is set.
  */
@@ -53,7 +53,7 @@ export function hasExportableFlag(schema) {
  * sent alone over it. OpenRegister serves an empty block as `[]`; that reads
  * as no keys.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
  * @param {object|null|undefined} schema The stored schema, or nothing for a new one.
  * @return {object|null} The configuration to write, or null to leave it.
  */

@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
  */
 
 declare(strict_types=1);
@@ -60,7 +60,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 */
 	public function testBuildiqRegistersAnAdminSettingsSection(): void {
 		$info = simplexml_load_file(filename: __DIR__ . '/../../../appinfo/info.xml');
@@ -84,7 +84,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 */
 	public function testAnAdministratorChangesABuilderSetting(): void {
 		$response = $this->controller(uid: 'admin', isAdmin: true, params: ['register' => 'permits'])->update();
@@ -102,7 +102,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 */
 	public function testAUserWhoIsNotAnAdministratorCannotChangeThem(): void {
 		$this->stored['buildiq/register'] = 'buildiq';

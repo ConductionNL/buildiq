@@ -135,7 +135,7 @@ import { messagesPath } from '../../services/messageThread.js'
  *
  * @param {object} config The page config.
  * @return {object} The config.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
  */
 function withRecordsPostUrl(config) {
 	const next = { ...config }
@@ -240,7 +240,7 @@ export default {
 		 *
 		 * @param {'register'|'schema'|'messageField'} key - the key being typed into.
 		 * @param {string} value - the new value; `''` clears `schema` and `messageField`, and leaves `register` empty but present so the records branch stays open.
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		setRecords(key, value) {
 			const next = { ...this.config }

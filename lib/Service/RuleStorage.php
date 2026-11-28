@@ -83,7 +83,7 @@ final class RuleStorage {
 	 *
 	 * @return array<string,mixed> The export document.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	public function exportBundle(array $ruleSet): array {
 		$slug = (string)($ruleSet['slug'] ?? '');
@@ -106,7 +106,7 @@ final class RuleStorage {
 	 *
 	 * @return array<string,mixed> The object without `@self`.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
 	 */
 	private static function withoutSelf(array $row): array {
 		unset($row['@self']);

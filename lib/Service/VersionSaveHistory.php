@@ -20,7 +20,7 @@
  *
  * @link      https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -47,7 +47,7 @@ use OCP\Files\SimpleFS\ISimpleFolder;
  *
  * @link https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  */
 class VersionSaveHistory {
 
@@ -95,7 +95,7 @@ class VersionSaveHistory {
 	 *
 	 * @return string|null The save's id, or null when nothing was kept.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function record(string $versionUuid, array $manifest, string $user): ?string {
 		if (preg_match(self::ID_PATTERN, $versionUuid) !== 1) {
@@ -129,7 +129,7 @@ class VersionSaveHistory {
 	 *
 	 * @return list<array{id:string,savedAt:string,user:string,pages:list<string>}>
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function saves(string $versionUuid): array {
 		if (preg_match(self::ID_PATTERN, $versionUuid) !== 1) {
@@ -158,7 +158,7 @@ class VersionSaveHistory {
 	 *
 	 * @return array<mixed>|null The manifest, or null when there is no such save.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function manifest(string $versionUuid, string $saveId): ?array {
 		if (preg_match(self::ID_PATTERN, $versionUuid) !== 1 || preg_match(self::ID_PATTERN, $saveId) !== 1) {
