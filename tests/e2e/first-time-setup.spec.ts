@@ -79,17 +79,22 @@ async function writeKey(request: APIRequestContext, key: string, value: string):
 // The admin's own "tour seen" preference. ci-seed sets it far above any real
 // version so the tour never opens in other specs; this spec needs it unset.
 const TOUR_PREF = `${BASE_URL}/index.php/apps/buildiq/api/preferences/walkthrough_completed_version`
+// A tour that opens on its own is recorded as paused at its first step, so it
+// opens once; that mark lives in `<completionConfigKey>-progress` and holds
+// the tour back on every later run unless it is cleared too.
+const TOUR_PROGRESS_PREF = `${TOUR_PREF}-progress`
 
-async function readTourPref(request: APIRequestContext): Promise<string> {
-	const resp = await request.get(TOUR_PREF, { headers: OCS, failOnStatusCode: false })
+async function readTourPref(request: APIRequestContext, url: string = TOUR_PREF): Promise<string> {
+	const resp = await request.get(url, { headers: OCS, failOnStatusCode: false })
 	if (resp.status() !== 200) {
 		return ''
 	}
-	return String((await resp.json())?.value ?? '')
+	const value = (await resp.json())?.value
+	return value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')
 }
 
-async function writeTourPref(request: APIRequestContext, value: string): Promise<void> {
-	await request.put(TOUR_PREF, { headers: OCS, data: { value }, failOnStatusCode: false })
+async function writeTourPref(request: APIRequestContext, value: string, url: string = TOUR_PREF): Promise<void> {
+	await request.put(url, { headers: OCS, data: { value }, failOnStatusCode: false })
 }
 
 /**
@@ -112,6 +117,7 @@ async function advanceTo(page: Page, title: string): Promise<void> {
 test.describe.serial('first-time setup', () => {
 	const saved: Record<string, string> = {}
 	let savedTourPref = ''
+	let savedTourProgress = ''
 
 	test.beforeAll(async ({ request }) => {
 		for (const key of KEYS) {
@@ -120,6 +126,8 @@ test.describe.serial('first-time setup', () => {
 		}
 		savedTourPref = await readTourPref(request)
 		await writeTourPref(request, '')
+		savedTourProgress = await readTourPref(request, TOUR_PROGRESS_PREF)
+		await writeTourPref(request, '', TOUR_PROGRESS_PREF)
 	})
 
 	test.afterAll(async ({ request }) => {
@@ -129,6 +137,7 @@ test.describe.serial('first-time setup', () => {
 			}
 		}
 		await writeTourPref(request, savedTourPref)
+		await writeTourPref(request, savedTourProgress, TOUR_PROGRESS_PREF)
 	})
 
 	test('a non-admin on an unconfigured instance gets neither the wizard nor the tour', async ({ browser }) => {
@@ -153,14 +162,16 @@ test.describe.serial('first-time setup', () => {
 	})
 
 	test('an admin completes the wizard, finds the templates, and the tour reaches create-app', async ({ page }) => {
-		// Task 5.2.
+		// Task 5.2. The wizard, the tour and the Marketplace each wait up to
+		// 30 s, so the whole walk needs more than the 30 s default.
+		test.setTimeout(180_000)
 		await suppressSupportDialog(page)
 		// The shared admin storage state carries the dismissals global-setup
 		// writes so no other spec meets the wizard or the tour; a first visit
 		// has neither.
 		await page.addInitScript(() => {
 			for (const key of Object.keys(window.localStorage)) {
-				if (/^cn-(setup-wizard-dismissed|walkthrough-seen):buildiq/.test(key)) {
+				if (/^cn-(setup-wizard-dismissed|walkthrough-seen|walkthrough-progress):buildiq/.test(key)) {
 					window.localStorage.removeItem(key)
 				}
 			}
