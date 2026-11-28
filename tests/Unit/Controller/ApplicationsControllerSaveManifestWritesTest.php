@@ -318,8 +318,8 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnresolvableProductionVersionFallsBackToTheApplication(): void {
-		$this->givenApplication(['productionVersion' => 'v-gone', 'permissions' => ['editors' => ['user:ed']]]);
-		$this->asUserSending(uid: 'ed', manifest: self::MANIFEST);
+		$this->givenApplication(['productionVersion' => 'v-gone', 'permissions' => ['owners' => ['user:alice']]]);
+		$this->asUserSending(uid: 'alice', manifest: self::MANIFEST);
 		$saved = [];
 		$this->captureSave($saved);
 
@@ -331,6 +331,94 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 		self::assertSame('built-app', $saved['schema']);
 
 	}//end testAnUnresolvableProductionVersionFallsBackToTheApplication()
+
+	/**
+	 * An editor's save onto the production version is refused and nothing is
+	 * written: editors make their changes on a draft, which an owner releases
+	 * (REQ-BQCV-027).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnEditorsSaveOntoTheProductionVersionIsRefused(): void {
+		$this->givenApplication(['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice'], 'editors' => ['user:ed']]]);
+		$this->objects['applicationVersion']['v-1'] = $this->buildEntity(['id' => 'v-1', 'semver' => '1.2.0', 'manifest' => ['old' => true]]);
+		$this->asUserSending(uid: 'ed', manifest: self::MANIFEST);
+		$this->objectService->expects(self::never())->method('saveObject');
+
+		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame('buildiq.rbac.owner_required', $response->getData()['code']);
+
+	}//end testAnEditorsSaveOntoTheProductionVersionIsRefused()
+
+	/**
+	 * An editor's save into an embedded production version is refused too.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnEditorsSaveIntoAnEmbeddedProductionVersionIsRefused(): void {
+		$this->givenApplication(
+			[
+				'productionVersion' => ['semver' => '0.3.0', 'manifest' => ['old' => true]],
+				'permissions'       => ['editors' => ['user:ed']],
+			]
+		);
+		$this->asUserSending(uid: 'ed', manifest: self::MANIFEST);
+		$this->objectService->expects(self::never())->method('saveObject');
+
+		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame('buildiq.rbac.owner_required', $response->getData()['code']);
+
+	}//end testAnEditorsSaveIntoAnEmbeddedProductionVersionIsRefused()
+
+	/**
+	 * An administrator who is not an owner gets no bypass onto the production
+	 * version, the same rule as promoting onto production.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnAdminWhoIsNotAnOwnerIsRefusedTheProductionVersion(): void {
+		$this->isAdmin = true;
+		$this->givenApplication(['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice']]]);
+		$this->objects['applicationVersion']['v-1'] = $this->buildEntity(['id' => 'v-1', 'semver' => '1.2.0', 'manifest' => ['old' => true]]);
+		$this->asUserSending(uid: 'root', manifest: self::MANIFEST);
+		$this->objectService->expects(self::never())->method('saveObject');
+
+		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame('buildiq.rbac.owner_required', $response->getData()['code']);
+
+	}//end testAnAdminWhoIsNotAnOwnerIsRefusedTheProductionVersion()
+
+	/**
+	 * An editor keeps saving a legacy app without versions: it has no draft to save onto.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	public function testAnEditorSavesALegacyAppWithoutVersions(): void {
+		$this->givenApplication(['permissions' => ['editors' => ['user:ed']]]);
+		$this->asUserSending(uid: 'ed', manifest: self::MANIFEST);
+		$saved = [];
+		$this->captureSave($saved);
+
+		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
+
+		self::assertSame(['status' => 'ok', 'target' => 'application'], $response->getData());
+		self::assertSame('built-app', $saved['schema']);
+
+	}//end testAnEditorSavesALegacyAppWithoutVersions()
 
 	/**
 	 * An embedded production version gets the manifest nested in it, and the

@@ -66,6 +66,7 @@ use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\HelperFactory;
 use OCA\Buildiq\Kernel\Values\LocalApplicationRef;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Service\SchemaExportFlag;
@@ -645,7 +646,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 			[$application, $applicationArray] = $resolved;
 
-			$denied = $this->authorizeManifestWrite(slug: $slug, resolved: $resolved);
+			$denied = ($this->authorizeManifestWrite(slug: $slug, resolved: $resolved)
+				?? $this->refuseLiveManifestWrite(applicationArray: $applicationArray));
 			if ($denied !== null) {
 				return $denied;
 			}
@@ -673,6 +675,45 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 		}//end try
 	}//end saveManifest()
+
+	/**
+	 * Refuse a non-owner's save onto a versioned app's production version.
+	 *
+	 * This endpoint writes the version the app's users see (the production
+	 * ApplicationVersion, or the version embedded on the Application). Only an
+	 * owner changes that; an editor, and an administrator who is not an owner,
+	 * make their changes on a draft version, which an owner releases
+	 * (REQ-BQCV-027). A legacy app without versions keeps its one manifest.
+	 *
+	 * @param array<string,mixed> $applicationArray The resolved Application.
+	 *
+	 * @return JSONResponse|null The 403, or null when the write may proceed.
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	private function refuseLiveManifestWrite(array $applicationArray): JSONResponse|null {
+		$productionVersion = ($applicationArray['productionVersion'] ?? null);
+		if ($this->isVersionReference(productionVersion: $productionVersion) === false && is_array($productionVersion) === false) {
+			return null;
+		}
+
+		$user = $this->userSession->getUser();
+		if ($user !== null && $this->permissionResolver->matchesCaller(
+			permissions: ($applicationArray['permissions'] ?? []),
+			caller: $user,
+			userGroups: $this->permissionResolver->resolveUserGroups($user),
+			allowAdminBypass: false,
+			roles: ['owners']
+		) === true
+		) {
+			return null;
+		}
+
+		return new JSONResponse(
+			data: ['error' => 'forbidden', 'code' => LiveVersionWriteGuard::CODE, 'message' => LiveVersionWriteGuard::MESSAGE],
+			statusCode: Http::STATUS_FORBIDDEN
+		);
+	}//end refuseLiveManifestWrite()
 
 	/**
 	 * Refuse a manifest write without owner/editor role; NC admins get an audited bypass.
