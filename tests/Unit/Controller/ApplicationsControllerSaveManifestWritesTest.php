@@ -363,7 +363,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 */
 	public function testAnEditorsSaveIntoAnEmbeddedProductionVersionIsRefused(): void {
 		$this->givenApplication(
-			[
+			application: [
 				'productionVersion' => ['semver' => '0.3.0', 'manifest' => ['old' => true]],
 				'permissions'       => ['editors' => ['user:ed']],
 			]
