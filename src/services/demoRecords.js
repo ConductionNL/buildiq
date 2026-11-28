@@ -8,7 +8,7 @@
  * lists them on the Application as `demoRecords`; removing deletes exactly
  * those, so records a maker created are kept.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -28,7 +28,7 @@ function demoRecordsUrl(appUuid) {
  *
  * @param {string} appUuid The Application's uuid.
  * @return {Promise<{created: number, skipped: string[], failed: number, total: number}>} The server's answer.
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 export async function fillDemoRecords(appUuid) {
 	const { data } = await axios.post(demoRecordsUrl(appUuid))
@@ -40,7 +40,7 @@ export async function fillDemoRecords(appUuid) {
  *
  * @param {string} appUuid The Application's uuid.
  * @return {Promise<{removed: number, failed: number}>} The server's answer.
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 export async function removeDemoRecords(appUuid) {
 	const { data } = await axios.delete(demoRecordsUrl(appUuid))
@@ -52,7 +52,7 @@ export async function removeDemoRecords(appUuid) {
  *
  * @param {object|null} application The Application record.
  * @return {number} The count.
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 export function demoRecordCount(application) {
 	const listed = application && application.demoRecords
@@ -64,7 +64,7 @@ export function demoRecordCount(application) {
  *
  * @param {{created?: number, skipped?: string[]}} result The server's answer.
  * @return {string} The message.
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 export function fillMessage(result) {
 	const created = Number(result && result.created) || 0
@@ -81,7 +81,7 @@ export function fillMessage(result) {
  *
  * @param {{removed?: number, failed?: number}} result The server's answer.
  * @return {string} The message.
- * @spec openspec/changes/capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-creation-wizard/spec.md#requirement-a-maker-fills-a-new-app-with-demo-records-req-bqcv-030
  */
 export function removeMessage(result) {
 	const removed = Number(result && result.removed) || 0

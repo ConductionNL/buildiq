@@ -393,7 +393,7 @@ export default {
 		 * Whether "Start from a spreadsheet" is off, or has a readable file and no database beside it.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 		 */
 		fileChoiceComplete() {
 			const choice = this.payload.fromFile

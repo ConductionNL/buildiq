@@ -167,7 +167,7 @@ export default {
 		 * is drawn on the page.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		addCount() {
 			const widgets = Array.isArray(this.config.widgets) ? this.config.widgets : []

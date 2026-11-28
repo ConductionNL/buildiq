@@ -419,7 +419,7 @@ export default {
 		 *
 		 * @param {boolean} enabled - the checkbox's new state.
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-searches-its-records-by-keyword-req-bqcv-005
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-searches-its-records-by-keyword-req-bqcv-005
 		 */
 		onInlineSearchToggle(enabled) {
 			const next = { ...this.config }
@@ -438,7 +438,7 @@ export default {
 		 *
 		 * @param {boolean} enabled - the checkbox's new state.
 		 * @return {void}
-		 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
 		 */
 		onExportToggle(enabled) {
 			this.$emit('update:config', { ...this.config, allowExport: enabled === true })

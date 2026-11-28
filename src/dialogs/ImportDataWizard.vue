@@ -846,7 +846,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/archive/2026-07-07-openbuild-data-import-wizard/tasks.md#2.1
-		 * @spec openspec/changes/capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-undoes-an-import-from-its-summary-req-bqcv-022
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-undoes-an-import-from-its-summary-req-bqcv-022
 		 */
 		async undo() {
 			if (!this.result.importJobId) {

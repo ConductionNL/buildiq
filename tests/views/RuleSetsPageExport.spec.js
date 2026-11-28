@@ -8,7 +8,7 @@
  * the test cases and no execution logs. What the server puts in the document
  * is asserted by RulesControllerExportTest.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/business-rules-engine/spec.md#requirement-a-rule-set-can-be-exported-as-a-file-req-bqcv-017
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 
 declare(strict_types=1);
@@ -47,7 +47,7 @@ use Psr\Log\LoggerInterface;
  * only (AppPageSettingsAccess); nothing is read or written before the role
  * check passes.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 class AppPageSettingsController extends Controller {
 	/**
@@ -77,7 +77,7 @@ class AppPageSettingsController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the values; 400, 401, 403, 404 or 500 otherwise.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
 	 */
 	#[NoAdminRequired]
 	public function show(string $appSlug, string $pageId): JSONResponse {
@@ -107,7 +107,7 @@ class AppPageSettingsController extends Controller {
 	 *
 	 * @return JSONResponse 200 with `{values}`; 400, 401, 403, 404 or 500 otherwise.
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
 	 */
 	#[NoAdminRequired]
 	public function update(string $appSlug, string $pageId): JSONResponse {

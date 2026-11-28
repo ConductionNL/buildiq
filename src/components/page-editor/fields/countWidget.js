@@ -11,7 +11,7 @@
  * already the v1 `widgetDef` shape, so the form's content is written straight
  * onto the widget and no `content` key is stored.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
  */
 
 /** The widget type of a count tile. */
@@ -23,7 +23,7 @@ export const COUNT_WIDGET_TYPE = 'stats-block'
  *
  * @param {object} widget - the saved widget definition.
  * @return {{ content: { title: string, props: object, dataSource: object } }} the form input.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
  */
 export function countFormInput(widget) {
 	const source = widget || {}
@@ -43,7 +43,7 @@ export function countFormInput(widget) {
  * @param {object} widget - the widget being edited.
  * @param {{ title: string, props: object, dataSource: object }} content - the form's `update:content` payload.
  * @return {object} the updated widget definition.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
  */
 export function widgetWithCountContent(widget, content) {
 	const rest = { ...(widget || {}) }
@@ -62,7 +62,7 @@ export function widgetWithCountContent(widget, content) {
  *
  * @param {Array<object>} widgets - the page's widgets.
  * @return {string} the id.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
  */
 export function nextCountId(widgets) {
 	const used = new Set((widgets || []).map((widget) => widget && widget.id))
@@ -78,7 +78,7 @@ export function nextCountId(widgets) {
  *
  * @param {string} id - the widget id.
  * @return {object} the widget definition.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
  */
 export function newCountWidget(id) {
 	return {

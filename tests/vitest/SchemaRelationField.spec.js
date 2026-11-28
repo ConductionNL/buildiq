@@ -9,7 +9,7 @@
  * cardinality, a many relation is stored as a list, and the Relations section
  * lists every relation field with its target and cardinality.
  *
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

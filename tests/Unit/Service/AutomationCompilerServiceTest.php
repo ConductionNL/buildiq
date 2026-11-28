@@ -1939,7 +1939,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/automation-designer/spec.md#requirement-a-status-change-starts-an-automation-req-bqcv-028
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/automation-designer/spec.md#requirement-a-status-change-starts-an-automation-req-bqcv-028
 	 */
 	public function testAStatusChangeAutomationListensToItsTransitionOnly(): void {
 		$plan = $this->compiler->compile(automation: [
@@ -1973,7 +1973,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-requirements-backfill/specs/automation-approval-action/spec.md#requirement-an-approval-step-holds-the-run-until-it-is-approved-req-bqcv-029
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/automation-approval-action/spec.md#requirement-an-approval-step-holds-the-run-until-it-is-approved-req-bqcv-029
 	 */
 	public function testAnApprovalStepHoldsTheRunUntilADecision(): void {
 		$plan = $this->compiler->compile(automation: [

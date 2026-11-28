@@ -188,7 +188,7 @@ export default {
  *
  * @param {Array<object>} fields The field editor rows.
  * @return {Array<{name: string, target: string, cardinality: string}>} The relation fields.
- * @spec openspec/changes/capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+ * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
  */
 export function relationsFromFields(fields) {
 	if (!Array.isArray(fields)) {
