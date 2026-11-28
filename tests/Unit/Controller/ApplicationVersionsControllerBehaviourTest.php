@@ -695,8 +695,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 
 		$response = $this->controller()->update('shop', 'v1');
 
-		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
-		$this->assertSame('buildiq.rbac.owner_required', $response->getData()['error']);
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $response->getStatus());
+		$this->assertSame(expected: 'buildiq.rbac.owner_required', actual: $response->getData()['error']);
 
 	}//end testAnEditorsChangeToTheProductionManifestIsRefused()
 
@@ -715,7 +715,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 
 		$response = $this->controller()->update('shop', 'v1');
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
 
 	}//end testAnOwnerChangesTheProductionManifest()
 
@@ -734,7 +734,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 
 		$response = $this->controller()->update('shop', 'v1');
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
 
 	}//end testAnEditorsUpdateThatKeepsTheProductionManifestPasses()
 
@@ -746,7 +746,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 */
 	private function givenProductionVersion(): void {
 		$this->apps     = [self::APP + ['productionVersion' => 'v-1']];
-		$this->versions = [['id' => 'v-1', 'slug' => 'v1', 'application' => 'app-uuid', 'status' => 'published', 'manifest' => ['pages' => [['id' => 'home']]]]];
+		$this->versions = [
+			['id' => 'v-1', 'slug' => 'v1', 'application' => 'app-uuid', 'status' => 'published', 'manifest' => ['pages' => [['id' => 'home']]]],
+		];
 		$this->versionService->method('onSave')->willReturnArgument(1);
 		$this->versionService->method('hashManifest')->willReturnCallback(static fn (array $manifest): string => md5((string)json_encode($manifest)));
 

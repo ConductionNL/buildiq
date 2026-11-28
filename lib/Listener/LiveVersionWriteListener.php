@@ -61,8 +61,9 @@ class LiveVersionWriteListener implements IEventListener {
 	 *
 	 * @param ContainerInterface                $container Resolves OpenRegister's object service at use time
 	 *                                                     (see LazyObjectService for why a listener cannot inject it).
-	 * @param ObjectSchemaSlugResolverInterface $slugs     Tells an ApplicationVersion apart.
-	 * @param LiveVersionWriteGuard             $guard     Decides who may change the live version.
+	 * @param ObjectSchemaSlugResolverInterface  $slugs     Tells an ApplicationVersion apart.
+	 * @param LiveVersionWriteGuard              $guard     Decides who may change the live version.
+	 * @param ApplicationVersionServiceInterface $versions  Hashes manifests canonically.
 	 *
 	 * @return void
 	 */
@@ -70,6 +71,7 @@ class LiveVersionWriteListener implements IEventListener {
 		ContainerInterface $container,
 		private readonly ObjectSchemaSlugResolverInterface $slugs,
 		private readonly LiveVersionWriteGuard $guard,
+		private readonly ApplicationVersionServiceInterface $versions,
 	) {
 		$this->objects = new LazyObjectService(container: $container);
 	}//end __construct()
@@ -94,25 +96,8 @@ class LiveVersionWriteListener implements IEventListener {
 			return;
 		}
 
-		$old    = $event->getOldObject();
-		$entity = $event->getNewObject();
-		if ($old === null || $this->isApplicationVersion(entity: $entity) === false) {
-			return;
-		}
-
-		$before = ObjectRecord::entityData(entity: $old);
-		$after  = ObjectRecord::entityData(entity: $entity);
-		if (array_key_exists('manifest', $after) === false
-			|| $this->guard->changesManifest(before: ($before['manifest'] ?? null), after: $after['manifest']) === false
-		) {
-			return;
-		}
-
-		$application = $this->applicationOf(version: $after);
-		if ($application === null
-			|| ProductionVersion::isProduction(application: $application, version: (string)$entity->getUuid()) === false
-			|| $this->guard->mayChangeLive(application: $application) === true
-		) {
+		$after = $this->changedVersion(event: $event);
+		if ($after === null || $this->mayWrite(version: $after, uuid: (string)$event->getNewObject()->getUuid()) === true) {
 			return;
 		}
 
@@ -125,6 +110,58 @@ class LiveVersionWriteListener implements IEventListener {
 			]
 		);
 	}//end handle()
+
+	/**
+	 * The ApplicationVersion being written when the update changes its manifest, else null.
+	 *
+	 * A write that keeps the manifest (a status change, a release archiving
+	 * the previous production version) is not a change to what users see.
+	 *
+	 * @param ObjectUpdatingEvent $event The update event.
+	 *
+	 * @return array<string,mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function changedVersion(ObjectUpdatingEvent $event): ?array {
+		$old = $event->getOldObject();
+		if ($old === null || $this->isApplicationVersion(entity: $event->getNewObject()) === false) {
+			return null;
+		}
+
+		$after = ObjectRecord::entityData(entity: $event->getNewObject());
+		if (is_array($after['manifest'] ?? null) === false) {
+			return null;
+		}
+
+		$before = (ObjectRecord::entityData(entity: $old)['manifest'] ?? []);
+		if (is_array($before) === true
+			&& $this->versions->hashManifest(manifest: $before) === $this->versions->hashManifest(manifest: $after['manifest'])
+		) {
+			return null;
+		}
+
+		return $after;
+	}//end changedVersion()
+
+	/**
+	 * Whether the caller may write this version: it is not the app's production version, or they own the app.
+	 *
+	 * @param array<string,mixed> $version The version being written.
+	 * @param string              $uuid    Its uuid.
+	 *
+	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ProductionVersion::isProduction() is pure.
+	 */
+	private function mayWrite(array $version, string $uuid): bool {
+		$application = $this->applicationOf(version: $version);
+		if ($application === null || ProductionVersion::isProduction(application: $application, version: $uuid) === false) {
+			return true;
+		}
+
+		return $this->guard->mayChangeLive(application: $application);
+	}//end mayWrite()
 
 	/**
 	 * Whether an object is an ApplicationVersion in this app's register.
@@ -148,12 +185,8 @@ class LiveVersionWriteListener implements IEventListener {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function applicationOf(array $version): ?array {
-		$reference = ($version['application'] ?? null);
-		if (is_array($reference) === true) {
-			$reference = ($reference['id'] ?? $reference['uuid'] ?? null);
-		}
-
-		if (is_string($reference) === false || $reference === '') {
+		$reference = $this->referenceOf(value: ($version['application'] ?? null));
+		if ($reference === '') {
 			return null;
 		}
 
@@ -172,4 +205,23 @@ class LiveVersionWriteListener implements IEventListener {
 
 		return ObjectRecord::toArray(object: $application);
 	}//end applicationOf()
+
+	/**
+	 * The uuid of a relation as OpenRegister serves it: a string, or an object with `id` or `uuid`.
+	 *
+	 * @param mixed $value The relation.
+	 *
+	 * @return string The uuid, or '' when there is none.
+	 */
+	private function referenceOf(mixed $value): string {
+		if (is_array($value) === true) {
+			$value = ($value['id'] ?? $value['uuid'] ?? null);
+		}
+
+		if (is_string($value) === false) {
+			return '';
+		}
+
+		return $value;
+	}//end referenceOf()
 }//end class

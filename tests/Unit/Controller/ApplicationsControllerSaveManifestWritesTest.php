@@ -318,7 +318,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnresolvableProductionVersionFallsBackToTheApplication(): void {
-		$this->givenApplication(['productionVersion' => 'v-gone', 'permissions' => ['owners' => ['user:alice']]]);
+		$this->givenApplication(application: ['productionVersion' => 'v-gone', 'permissions' => ['owners' => ['user:alice']]]);
 		$this->asUserSending(uid: 'alice', manifest: self::MANIFEST);
 		$saved = [];
 		$this->captureSave($saved);
@@ -342,15 +342,15 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorsSaveOntoTheProductionVersionIsRefused(): void {
-		$this->givenApplication(['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice'], 'editors' => ['user:ed']]]);
-		$this->objects['applicationVersion']['v-1'] = $this->buildEntity(['id' => 'v-1', 'semver' => '1.2.0', 'manifest' => ['old' => true]]);
+		$this->givenApplication(application: ['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice'], 'editors' => ['user:ed']]]);
+		$this->objects['applicationVersion']['v-1'] = $this->buildEntity(payload: ['id' => 'v-1', 'semver' => '1.2.0', 'manifest' => ['old' => true]]);
 		$this->asUserSending(uid: 'ed', manifest: self::MANIFEST);
 		$this->objectService->expects(self::never())->method('saveObject');
 
 		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
 
-		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
-		self::assertSame('buildiq.rbac.owner_required', $response->getData()['code']);
+		self::assertSame(expected: Http::STATUS_FORBIDDEN, actual: $response->getStatus());
+		self::assertSame(expected: 'buildiq.rbac.owner_required', actual: $response->getData()['code']);
 
 	}//end testAnEditorsSaveOntoTheProductionVersionIsRefused()
 
@@ -373,8 +373,8 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 
 		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
 
-		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
-		self::assertSame('buildiq.rbac.owner_required', $response->getData()['code']);
+		self::assertSame(expected: Http::STATUS_FORBIDDEN, actual: $response->getStatus());
+		self::assertSame(expected: 'buildiq.rbac.owner_required', actual: $response->getData()['code']);
 
 	}//end testAnEditorsSaveIntoAnEmbeddedProductionVersionIsRefused()
 
@@ -388,15 +388,15 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 */
 	public function testAnAdminWhoIsNotAnOwnerIsRefusedTheProductionVersion(): void {
 		$this->isAdmin = true;
-		$this->givenApplication(['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice']]]);
-		$this->objects['applicationVersion']['v-1'] = $this->buildEntity(['id' => 'v-1', 'semver' => '1.2.0', 'manifest' => ['old' => true]]);
+		$this->givenApplication(application: ['productionVersion' => 'v-1', 'permissions' => ['owners' => ['user:alice']]]);
+		$this->objects['applicationVersion']['v-1'] = $this->buildEntity(payload: ['id' => 'v-1', 'semver' => '1.2.0', 'manifest' => ['old' => true]]);
 		$this->asUserSending(uid: 'root', manifest: self::MANIFEST);
 		$this->objectService->expects(self::never())->method('saveObject');
 
 		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
 
-		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
-		self::assertSame('buildiq.rbac.owner_required', $response->getData()['code']);
+		self::assertSame(expected: Http::STATUS_FORBIDDEN, actual: $response->getStatus());
+		self::assertSame(expected: 'buildiq.rbac.owner_required', actual: $response->getData()['code']);
 
 	}//end testAnAdminWhoIsNotAnOwnerIsRefusedTheProductionVersion()
 
@@ -408,15 +408,15 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAnEditorSavesALegacyAppWithoutVersions(): void {
-		$this->givenApplication(['permissions' => ['editors' => ['user:ed']]]);
+		$this->givenApplication(application: ['permissions' => ['editors' => ['user:ed']]]);
 		$this->asUserSending(uid: 'ed', manifest: self::MANIFEST);
 		$saved = [];
-		$this->captureSave($saved);
+		$this->captureSave(saved: $saved);
 
 		$response = $this->controller()->saveManifest(slug: 'permit-tracker');
 
-		self::assertSame(['status' => 'ok', 'target' => 'application'], $response->getData());
-		self::assertSame('built-app', $saved['schema']);
+		self::assertSame(expected: ['status' => 'ok', 'target' => 'application'], actual: $response->getData());
+		self::assertSame(expected: 'built-app', actual: $saved['schema']);
 
 	}//end testAnEditorSavesALegacyAppWithoutVersions()
 

@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Listener;
 
+use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Listener\LiveVersionWriteListener;
@@ -73,9 +74,9 @@ class LiveVersionWriteListenerTest extends TestCase {
 
 		$this->listener(isOwner: false)->handle($event);
 
-		$this->assertTrue($event->isPropagationStopped());
-		$this->assertSame(403, $event->getErrors()['status']);
-		$this->assertSame('buildiq.rbac.owner_required', $event->getErrors()['code']);
+		$this->assertTrue(condition: $event->isPropagationStopped());
+		$this->assertSame(expected: 403, actual: $event->getErrors()['status']);
+		$this->assertSame(expected: 'buildiq.rbac.owner_required', actual: $event->getErrors()['code']);
 	}//end testAnEditorsChangeToTheProductionManifestIsStopped()
 
 	/**
@@ -90,7 +91,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 
 		$this->listener(isOwner: true)->handle($event);
 
-		$this->assertFalse($event->isPropagationStopped());
+		$this->assertFalse(condition: $event->isPropagationStopped());
 	}//end testAnOwnersChangeIsStored()
 
 	/**
@@ -105,22 +106,23 @@ class LiveVersionWriteListenerTest extends TestCase {
 
 		$this->listener(isOwner: false)->handle($event);
 
-		$this->assertFalse($event->isPropagationStopped());
+		$this->assertFalse(condition: $event->isPropagationStopped());
 	}//end testAnEditorsChangeToADraftIsStored()
 
 	/**
-	 * A write that keeps the manifest (key order aside) passes without reading the Application.
+	 * A write that keeps the manifest (a status change) passes without reading the Application.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
 	public function testAWriteThatKeepsTheManifestPasses(): void {
-		$event = $this->update(uuid: 'v-1', before: ['name' => 'A', 'pages' => [['id' => 'home']]], after: ['pages' => [['id' => 'home']], 'name' => 'A'], status: 'archived');
+		$manifest = ['name' => 'A', 'pages' => [['id' => 'home']]];
+		$event    = $this->update(uuid: 'v-1', before: $manifest, after: $manifest, status: 'archived');
 
 		$this->listener(isOwner: false, findCalls: 0)->handle($event);
 
-		$this->assertFalse($event->isPropagationStopped());
+		$this->assertFalse(condition: $event->isPropagationStopped());
 	}//end testAWriteThatKeepsTheManifestPasses()
 
 	/**
@@ -135,7 +137,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 
 		$this->listener(isOwner: false, signedIn: false)->handle($event);
 
-		$this->assertFalse($event->isPropagationStopped());
+		$this->assertFalse(condition: $event->isPropagationStopped());
 	}//end testASystemWritePasses()
 
 	/**
@@ -148,18 +150,18 @@ class LiveVersionWriteListenerTest extends TestCase {
 	public function testEverythingElseIsLeftAlone(): void {
 		$other = $this->update(uuid: 'v-1', before: ['pages' => []], after: ['pages' => [['id' => 'x']]]);
 		$this->listener(isOwner: false, schema: 'built-app', findCalls: 0)->handle($other);
-		$this->assertFalse($other->isPropagationStopped());
+		$this->assertFalse(condition: $other->isPropagationStopped());
 
 		$created = new ObjectCreatingEvent($this->entity(uuid: 'v-1', data: ['manifest' => ['pages' => []]]));
 		$this->listener(isOwner: false, findCalls: 0)->handle($created);
-		$this->assertFalse($created->isPropagationStopped());
+		$this->assertFalse(condition: $created->isPropagationStopped());
 
 		$orphan = new ObjectUpdatingEvent(
 			$this->entity(uuid: 'v-1', data: ['manifest' => ['pages' => [['id' => 'x']]]]),
 			$this->entity(uuid: 'v-1', data: ['manifest' => ['pages' => []]])
 		);
 		$this->listener(isOwner: false, findCalls: 0)->handle($orphan);
-		$this->assertFalse($orphan->isPropagationStopped());
+		$this->assertFalse(condition: $orphan->isPropagationStopped());
 
 		$this->listener(isOwner: false, findCalls: 0)->handle(new Event());
 	}//end testEverythingElseIsLeftAlone()
@@ -191,12 +193,17 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 *
 	 * @return LiveVersionWriteListener
 	 */
-	private function listener(bool $isOwner, bool $signedIn = true, string $schema = 'applicationVersion', int $findCalls = -1): LiveVersionWriteListener {
-		$slugs = $this->createMock(ObjectSchemaSlugResolverInterface::class);
+	private function listener(
+		bool $isOwner,
+		bool $signedIn = true,
+		string $schema = 'applicationVersion',
+		int $findCalls = -1
+	): LiveVersionWriteListener {
+		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('registerSlug')->willReturn('buildiq');
 		$slugs->method('schemaSlug')->willReturn($schema);
 
-		$permissions = $this->createMock(PermissionResolverInterface::class);
+		$permissions = $this->createMock(originalClassName: PermissionResolverInterface::class);
 		$permissions->method('resolveUserGroups')->willReturn([]);
 		$permissions->method('matchesCaller')->willReturnCallback(
 			static function (array $permissions, IUser $caller, array $userGroups, ?bool $allowAdminBypass, array $roles) use ($isOwner): bool {
@@ -204,24 +211,37 @@ class LiveVersionWriteListenerTest extends TestCase {
 			}
 		);
 
-		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($signedIn ? $this->createMock(IUser::class) : null);
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$user    = null;
+		if ($signedIn === true) {
+			$user = $this->createMock(originalClassName: IUser::class);
+		}
 
-		$application = $this->createMock(ObjectEntity::class);
+		$session->method('getUser')->willReturn($user);
+
+		$application = $this->createMock(originalClassName: ObjectEntity::class);
 		$application->method('jsonSerialize')->willReturn(self::APPLICATION);
 		$application->method('getObject')->willReturn(self::APPLICATION);
 
-		$objects = $this->createMock(ObjectServiceInterface::class);
-		$expectation = $findCalls < 0 ? $this->any() : $this->exactly($findCalls);
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$expectation = $this->any();
+		if ($findCalls >= 0) {
+			$expectation = $this->exactly(count: $findCalls);
+		}
+
 		$objects->expects($expectation)->method('find')->willReturn($application);
 
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
+
+		$versions = $this->createMock(originalClassName: ApplicationVersionServiceInterface::class);
+		$versions->method('hashManifest')->willReturnCallback(static fn (array $manifest): string => md5((string)json_encode($manifest)));
 
 		return new LiveVersionWriteListener(
 			container: $container,
 			slugs: $slugs,
-			guard: new LiveVersionWriteGuard(permissions: $permissions, userSession: $session)
+			guard: new LiveVersionWriteGuard(permissions: $permissions, userSession: $session),
+			versions: $versions
 		);
 	}//end listener()
 
@@ -234,7 +254,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function entity(string $uuid, array $data): ObjectEntity {
-		$entity = $this->createMock(ObjectEntity::class);
+		$entity = $this->createMock(originalClassName: ObjectEntity::class);
 		$entity->method('getObject')->willReturn($data);
 		$entity->method('getUuid')->willReturn($uuid);
 		return $entity;

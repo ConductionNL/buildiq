@@ -693,19 +693,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 */
 	private function refuseLiveManifestWrite(array $applicationArray): JSONResponse|null {
 		$productionVersion = ($applicationArray['productionVersion'] ?? null);
-		if ($this->isVersionReference(productionVersion: $productionVersion) === false && is_array($productionVersion) === false) {
-			return null;
-		}
-
-		$user = $this->userSession->getUser();
-		if ($user !== null && $this->permissionResolver->matchesCaller(
-			permissions: ($applicationArray['permissions'] ?? []),
-			caller: $user,
-			userGroups: $this->permissionResolver->resolveUserGroups($user),
-			allowAdminBypass: false,
-			roles: ['owners']
-		) === true
-		) {
+		$versioned         = ($this->isVersionReference(productionVersion: $productionVersion) === true || is_array($productionVersion) === true);
+		if ($versioned === false || $this->callerOwns(applicationArray: $applicationArray) === true) {
 			return null;
 		}
 
@@ -714,6 +703,30 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			statusCode: Http::STATUS_FORBIDDEN
 		);
 	}//end refuseLiveManifestWrite()
+
+	/**
+	 * Whether the signed-in caller is an owner of the Application, by name or group. No admin bypass.
+	 *
+	 * @param array<string,mixed> $applicationArray The resolved Application.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 */
+	private function callerOwns(array $applicationArray): bool {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return false;
+		}
+
+		return $this->permissionResolver->matchesCaller(
+			permissions: ($applicationArray['permissions'] ?? []),
+			caller: $user,
+			userGroups: $this->permissionResolver->resolveUserGroups($user),
+			allowAdminBypass: false,
+			roles: ['owners']
+		);
+	}//end callerOwns()
 
 	/**
 	 * Refuse a manifest write without owner/editor role; NC admins get an audited bypass.
@@ -814,15 +827,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 		}
 
-		$user    = $this->userSession->getUser();
-		$isOwner = ($user !== null && $this->permissionResolver->matchesCaller(
-			permissions: ($applicationArray['permissions'] ?? []),
-			caller: $user,
-			userGroups: $this->permissionResolver->resolveUserGroups($user),
-			allowAdminBypass: false,
-			roles: ['owners']
-		) === true);
-		if ($isOwner === false) {
+		if ($this->callerOwns(applicationArray: $applicationArray) === false) {
 			return new JSONResponse(
 				data: ['error' => 'forbidden', 'code' => 'buildiq.code.owners_only', 'message' => 'Only app owners can add code to a page.'],
 				statusCode: Http::STATUS_FORBIDDEN
