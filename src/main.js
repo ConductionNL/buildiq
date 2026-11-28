@@ -24,7 +24,9 @@ import { registerDirectives } from './registerDirectives.js'
 import registry from './registry.js'
 
 // Library CSS — must be an explicit import (webpack tree-shakes side-effect imports from aliased packages).
-import '@conduction/nextcloud-vue/css/index.css'
+// Library CSS: templates/index.php links css/nextcloud-vue.css (LibraryStylesheetCopy in
+// webpack.config.js), so the sheet stays parsed between page loads instead of being
+// inserted from this bundle as text.
 // Toast styles. Without them every showSuccess/showError renders as bare text
 // in the top-left corner, which reads as no message at all.
 import '@nextcloud/dialogs/style.css'
