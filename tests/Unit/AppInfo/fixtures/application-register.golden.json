@@ -582,6 +582,13 @@
     {
         "method": "registerEventListener",
         "args": {
+            "event": "OCA\\OpenRegister\\Event\\ObjectUpdatingEvent",
+            "listener": "OCA\\Buildiq\\Listener\\LiveVersionWriteListener"
+        }
+    },
+    {
+        "method": "registerEventListener",
+        "args": {
             "event": "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
             "listener": "OCA\\Buildiq\\Listener\\FormLiveValuesListener"
         }
