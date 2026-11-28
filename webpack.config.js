@@ -193,4 +193,10 @@ webpackConfig.resolve.alias['@nextcloud/vue$'] = path.resolve(
 // `path` must be a real polyfill, not `false`. An empty stub makes
 // `path.join` undefined and the picker throws at runtime.
 
-module.exports = webpackConfig
+// nextcloud-vue's stylesheet is linked by templates/index.php as css/nextcloud-vue.css
+// (LibraryStylesheetCopy) instead of inserted from the main bundle as text.
+const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+// Shared chunks take only what every page loads; no CSS source maps inside the JavaScript.
+module.exports = withLeanBundles(webpackConfig)

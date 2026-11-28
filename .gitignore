@@ -147,3 +147,4 @@ bom-npm.cdx.json
 # .claude/commands/: short commands that run this repo's own workflows.
 /.claude/*
 !/.claude/commands/
+/css/nextcloud-vue.css
