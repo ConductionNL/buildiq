@@ -25,6 +25,17 @@ Each step also has a **time limit** (1 to 30 seconds, 10 by default) and a
 **note** saying in words what the script does, for whoever reads the
 automation later.
 
+## Testing a script
+
+Under the script, the **Sample items** box takes one JSON object or a list of
+them (at most 50): the `json` part of the items the script will receive.
+*Test script* runs the script once on them in OpenRegister's code runner, on
+all items at once and within the time limit, exactly as the saved step will,
+and shows the items it returned with the runner's log lines, or the error it
+stopped on. Nothing is saved and no record is written. Testing needs
+OpenRegister's `flow.code` right (administrators by default), the same right a
+flow with a code step needs.
+
 ## Where the script runs
 
 Only in OpenRegister's code runner, a separate container. Buildiq never runs
