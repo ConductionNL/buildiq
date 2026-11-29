@@ -79,7 +79,7 @@ final class RegistrationFormTargetWarningsTest extends TestCase {
 		$warnings = new RegistrationFormTargetWarnings(check: $this->checkAnswering(findings: [])[0]);
 
 		$typed = $warnings->mappingOf(form: ['typeProperty' => 'caseType', 'typeValue' => 'uuid-melding', 'fields' => []]);
-		self::assertSame(['caseType' => 'uuid-melding'], $typed['fixed']);
+		self::assertSame(expected: ['caseType' => 'uuid-melding'], actual: $typed['fixed']);
 
 		$preset = $warnings->mappingOf(
 			form: [
@@ -88,11 +88,11 @@ final class RegistrationFormTargetWarningsTest extends TestCase {
 				'presets' => [['field' => 'caseType', 'value' => 'uuid-preset'], ['field' => 'intakeChannel', 'value' => 'portal']],
 			]
 		);
-		self::assertSame(['caseType' => 'uuid-preset', 'intakeChannel' => 'portal'], $preset['fixed']);
+		self::assertSame(expected: ['caseType' => 'uuid-preset', 'intakeChannel' => 'portal'], actual: $preset['fixed']);
 
-		self::assertSame([], $warnings->mappingOf(form: ['typeProperty' => 'caseType'])['fixed']);
-		self::assertSame([], $warnings->mappingOf(form: ['typeProperty' => '', 'typeValue' => 'x'])['fixed']);
-		self::assertSame([], $warnings->mappingOf(form: ['typeProperty' => 'caseType', 'typeValue' => ''])['fixed']);
+		self::assertSame(expected: [], actual: $warnings->mappingOf(form: ['typeProperty' => 'caseType'])['fixed']);
+		self::assertSame(expected: [], actual: $warnings->mappingOf(form: ['typeProperty' => '', 'typeValue' => 'x'])['fixed']);
+		self::assertSame(expected: [], actual: $warnings->mappingOf(form: ['typeProperty' => 'caseType', 'typeValue' => ''])['fixed']);
 	}//end testTheFormsTypeIsAFixedValueOnItsTypeProperty()
 
 	/**
