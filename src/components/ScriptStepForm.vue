@@ -4,7 +4,8 @@
   - ScriptStepForm — the "Run a script" step of the automation composer
   - (logic-script-step D1, D5, REQ-BQSS-001): the JavaScript the code runner
   - runs over the flow's items, how long it may run, and a note saying what
-  - it does. The code is edited as text; buildiq never runs it.
+  - it does. The code is edited as text; buildiq never runs it. "Test script"
+  - runs it once on sample items in OpenRegister's code runner (REQ-BQSS-004).
   -->
 <template>
 	<div class="script-step-form" data-testid="script-step-form">
@@ -37,16 +38,44 @@
 			:label="t('buildiq', 'What the script does')"
 			data-testid="script-step-note"
 			@update:modelValue="emitKey('note', $event)" />
+		<div class="script-step-form__test" data-testid="script-step-test">
+			<CnJsonViewer
+				:value="sampleText"
+				language="json"
+				height="120px"
+				:aria-label="t('buildiq', 'Sample items (JSON)')"
+				data-testid="script-step-sample"
+				@update:value="sampleText = $event" />
+			<NcButton
+				:disabled="testDisabled"
+				data-testid="script-step-test-button"
+				@click="runTest">
+				{{ testing ? t('buildiq', 'Testing…') : t('buildiq', 'Test script') }}
+			</NcButton>
+			<p v-if="testError" class="script-step-form__error" role="alert" data-testid="script-step-test-error">
+				{{ testError }}
+			</p>
+			<CnJsonViewer
+				v-if="testItems !== null"
+				:value="JSON.stringify(testItems, null, 2)"
+				language="json"
+				height="120px"
+				:readOnly="true"
+				:aria-label="t('buildiq', 'Returned items')"
+				data-testid="script-step-test-result" />
+			<pre v-if="testLogs.length > 0" class="script-step-form__logs" data-testid="script-step-test-logs">{{ testLogs.join('\n') }}</pre>
+		</div>
 	</div>
 </template>
 
 <script>
 import { CnJsonViewer } from '@conduction/nextcloud-vue'
-import { NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
+import { parseSampleItems, testScriptStep } from '../services/scriptSteps.js'
 
 export default {
 	name: 'ScriptStepForm',
-	components: { CnJsonViewer, NcTextField },
+	components: { CnJsonViewer, NcButton, NcTextField },
 
 	props: {
 		modelValue: { type: Object, required: true },
@@ -56,7 +85,55 @@ export default {
 
 	emits: ['update'],
 
+	data() {
+		return {
+			sampleText: '{\n  \n}',
+			testing: false,
+			testItems: null,
+			testLogs: [],
+			testError: '',
+		}
+	},
+
+	computed: {
+		/**
+		 * Whether "Test script" cannot be pressed: no code, or a test is running.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+		 */
+		testDisabled() {
+			return this.testing || String(this.modelValue.code || '').trim() === ''
+		},
+	},
+
 	methods: {
+		/**
+		 * Run the script on the sample items in OpenRegister's code runner and
+		 * show what came back, or why it failed. Nothing is written.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+		 */
+		async runTest() {
+			this.testItems = null
+			this.testLogs = []
+			const sample = parseSampleItems(this.sampleText)
+			this.testError = sample.error
+			if (sample.error !== '') {
+				return
+			}
+			this.testing = true
+			try {
+				const answer = await testScriptStep(this.modelValue, sample.items)
+				this.testLogs = answer.logs
+				this.testError = answer.error
+				this.testItems = answer.error === '' ? answer.items : null
+			} finally {
+				this.testing = false
+			}
+		},
+
 		/**
 		 * Hand one changed field to the composer.
 		 *
@@ -97,6 +174,34 @@ export default {
 .script-step-form__locked {
 	font-weight: bold;
 	margin: 0;
+}
+
+.script-step-form__test {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	align-items: flex-start;
+}
+
+.script-step-form__test > * {
+	align-self: stretch;
+}
+
+.script-step-form__test > button {
+	align-self: flex-start;
+}
+
+.script-step-form__error {
+	color: var(--color-error);
+	margin: 0;
+}
+
+.script-step-form__logs {
+	background: var(--color-background-dark);
+	border-radius: var(--border-radius);
+	margin: 0;
+	padding: 8px;
+	white-space: pre-wrap;
 }
 
 .script-step-form__hint {

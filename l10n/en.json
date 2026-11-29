@@ -3095,7 +3095,16 @@
         "The rollback failed. The version is unchanged.": "The rollback failed. The version is unchanged.",
         "The saves could not be loaded.": "The saves could not be loaded.",
         "You need a role on this app to see its saves.": "You need a role on this app to see its saves.",
-        "You need to be an owner or editor of this app to roll it back.": "You need to be an owner or editor of this app to roll it back."
+        "You need to be an owner or editor of this app to roll it back.": "You need to be an owner or editor of this app to roll it back.",
+        "Enter at least one sample item.": "Enter at least one sample item.",
+        "Returned items": "Returned items",
+        "Sample items (JSON)": "Sample items (JSON)",
+        "Sample items are an object, or a list of objects.": "Sample items are an object, or a list of objects.",
+        "Test script": "Test script",
+        "Test with at most 50 sample items.": "Test with at most 50 sample items.",
+        "Testing…": "Testing…",
+        "The sample items are not valid JSON.": "The sample items are not valid JSON.",
+        "The script could not be tested.": "The script could not be tested."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
