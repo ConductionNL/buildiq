@@ -27,12 +27,21 @@
  * BUILDIQ_E2E_SUBSTANTIAL_BEARER holds the bearer of such a session. Without
  * it those tests are skipped and say why.
  *
- * Paying itself ("returns as paid with integriq's `log` provider") needs the
- * case app's pay action: the endpoint action named by the case type's
- * `payAction` creates the payment through integriq and returns
- * `{checkoutUrl, paymentIntentId}`. No case app offers one yet (dossiq is the
- * named sibling half of portaliq's intake-pay-on-submit), so that test is a
- * `fixme` until it does.
+ * Paying itself ("returns as paid with integriq's `log` provider") runs only
+ * with BUILDIQ_E2E_PAY_WALK=1: the form's requests become dossiq cases, the
+ * case type's `payAction` is dossiq's `payFee`, shillinq has "Sandbox
+ * payments" on, integriq's `log` provider hands out its own checkout, and the
+ * instance is served over https (the portal follows only an https checkout
+ * on one of its `paymentHosts`).
+ *
+ * Live 29 Nov 2026 that walk stops before the resident: portaliq refuses to
+ * publish a binding onto `dossiq/case` (`destination-not-public`), because
+ * every portal submit is an anonymous write and dossiq's case create names
+ * staff groups only. OpenRegister's `portal-system` validator audience is on
+ * main; the write scope it stands for (the portal writing for its
+ * organisation without the anonymous evaluation) is not, and
+ * `runForOrganisation()` deliberately evaluates as anonymous. Until it lands
+ * the paying test fails at the binding.
  *
  * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md
  * @e2e registration-form-builder/requirement-a-registration-form-can-carry-a-fee-to-pay-on-submit-req-obrf-010/a-permit-with-a-fee
@@ -40,7 +49,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 
 const OR_OBJECTS = '/index.php/apps/openregister/api/objects'
@@ -258,7 +266,7 @@ async function seedPayingForm(request: APIRequestContext): Promise<{ pageRoute: 
 			fee: FORM_FEE,
 			// A case needs a title and a dossiq case type: the resident gives
 			// the title, the form presets the case type.
-			fields: [{ name: 'title', order: 1, required: true }],
+			fields: [{ name: 'title', order: 1, required: true, maxLength: 255 }],
 			presets: [{ field: 'caseType', value: dossiqType }],
 		},
 	})
