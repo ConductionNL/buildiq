@@ -3161,7 +3161,16 @@ OC.L10N.register(
         "The rollback failed. The version is unchanged.": "Terugdraaien is mislukt. De versie is ongewijzigd.",
         "The saves could not be loaded.": "De opslagmomenten konden niet worden geladen.",
         "You need a role on this app to see its saves.": "Je hebt een rol in deze app nodig om de opslagmomenten te zien.",
-        "You need to be an owner or editor of this app to roll it back.": "Je moet eigenaar of bewerker van deze app zijn om terug te draaien."
+        "You need to be an owner or editor of this app to roll it back.": "Je moet eigenaar of bewerker van deze app zijn om terug te draaien.",
+        "Enter at least one sample item.": "Voer minstens één voorbeelditem in.",
+        "Returned items": "Teruggegeven items",
+        "Sample items (JSON)": "Voorbeelditems (JSON)",
+        "Sample items are an object, or a list of objects.": "Voorbeelditems zijn een object of een lijst van objecten.",
+        "Test script": "Script testen",
+        "Test with at most 50 sample items.": "Test met hoogstens 50 voorbeelditems.",
+        "Testing…": "Bezig met testen…",
+        "The sample items are not valid JSON.": "De voorbeelditems zijn geen geldige JSON.",
+        "The script could not be tested.": "Het script kon niet worden getest."
     },
     "nplurals=2; plural=(n != 1);"
 )

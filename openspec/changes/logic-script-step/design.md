@@ -59,8 +59,11 @@ in the dry run, not in the browser.
 
 The composer shows `CnJsonViewer` in `text` mode for the code, a sample items
 box (JSON), and "Test script". The test asks OpenRegister to run the code step
-alone on the sample items (OpenRegister's single node run, `or-flow-run-node`)
-and shows the returned items or the error. Nothing is written. The dry run of
+alone on the sample items (`POST /api/flow-code/test`, OpenRegister's
+`flow-code-step-in-a-sidecar` task 2.5) and shows the returned items or the
+error. OpenRegister's single node run (`or-flow-run-node`) does not fit: it runs
+a node of a published flow against a stored subject, while a script under test
+is not saved into any flow yet. Nothing is written. The dry run of
 REQ-AUTD-007 lists the script step as "runs in the code runner" and does not
 execute it.
 

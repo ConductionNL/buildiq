@@ -150,3 +150,78 @@ export function toPersistedScriptStep(action) {
 	}
 	return persisted
 }
+
+/** At most this many sample items per test, as OpenRegister accepts. */
+export const MAX_SAMPLE_ITEMS = 50
+
+/**
+ * The sample items a maker typed, as a list of objects: one JSON object, or
+ * a JSON list of objects.
+ *
+ * @param {string} text What the maker typed in the sample items box.
+ * @return {{items: Array<object>, error: string}} The items, or why they cannot be used.
+ * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ */
+export function parseSampleItems(text) {
+	const trimmed = String(text ?? '').trim()
+	if (trimmed === '') {
+		return { items: [], error: t('buildiq', 'Enter at least one sample item.') }
+	}
+	let parsed
+	try {
+		parsed = JSON.parse(trimmed)
+	} catch {
+		return { items: [], error: t('buildiq', 'The sample items are not valid JSON.') }
+	}
+	const list = Array.isArray(parsed) ? parsed : [parsed]
+	const isObject = (item) => item !== null && typeof item === 'object' && !Array.isArray(item)
+	if (list.length === 0 || !list.every(isObject)) {
+		return { items: [], error: t('buildiq', 'Sample items are an object, or a list of objects.') }
+	}
+	if (list.length > MAX_SAMPLE_ITEMS) {
+		return { items: [], error: t('buildiq', 'Test with at most 50 sample items.') }
+	}
+	return { items: list, error: '' }
+}
+
+/**
+ * Run the script once on sample items in OpenRegister's code runner
+ * (`POST /api/flow-code/test`), the same way the compiled step runs it:
+ * on all items at once, within its time limit, with no network access.
+ * Nothing is stored and no record is written; buildiq never runs the code.
+ *
+ * @param {object} action The editor action, with `code` and `timeoutSeconds`.
+ * @param {Array<object>} items The sample items.
+ * @return {Promise<{items: Array<object>, logs: Array<string>, error: string}>} What the script returned, or why it failed.
+ * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ */
+export async function testScriptStep(action, items) {
+	const { code = '', timeoutSeconds } = action ?? {}
+	const body = {
+		source: String(code ?? ''),
+		mode: 'allItems',
+		timeoutMs: timeoutOf(timeoutSeconds) * 1000,
+		items,
+	}
+	try {
+		const { data } = await axios.post(generateUrl('/apps/openregister/api/flow-code/test'), body)
+		return { items: listOf(data?.items), logs: listOf(data?.logs), error: '' }
+	} catch (failure) {
+		const data = failure?.response?.data ?? {}
+		const error = typeof data.error === 'string' && data.error !== ''
+			? data.error
+			: t('buildiq', 'The script could not be tested.')
+		return { items: [], logs: listOf(data.logs), error }
+	}
+}
+
+/**
+ * A value as a list: the value when it is one, else an empty list.
+ *
+ * @param {unknown} value What the code runner returned for a list field.
+ * @return {Array} The list.
+ * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ */
+function listOf(value) {
+	return Array.isArray(value) ? value : []
+}

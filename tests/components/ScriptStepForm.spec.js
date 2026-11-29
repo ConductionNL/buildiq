@@ -4,9 +4,16 @@
  *
  * Vitest spec for ScriptStepForm.vue (logic-script-step D1, D5, REQ-BQSS-001).
  */
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../src/services/scriptSteps.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	testScriptStep: vi.fn(),
+}))
+
 import ScriptStepForm from '../../src/components/ScriptStepForm.vue'
+import { testScriptStep } from '../../src/services/scriptSteps.js'
 
 const stubs = {
 	CnJsonViewer: {
@@ -20,6 +27,12 @@ const stubs = {
 		props: ['modelValue', 'label', 'type', 'disabled'],
 		emits: ['update:modelValue'],
 		template: '<input class="nctextfield-stub" :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
+	},
+	NcButton: {
+		name: 'NcButton',
+		props: ['disabled'],
+		emits: ['click'],
+		template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
 	},
 }
 
@@ -73,5 +86,69 @@ describe('ScriptStepForm', () => {
 
 		await wrapper.find('.cnjsonviewer-stub').setValue('return []')
 		expect(wrapper.emitted('update')).toBeUndefined()
+	})
+
+	describe('REQ-BQSS-004: Test script', () => {
+		beforeEach(() => {
+			testScriptStep.mockReset()
+		})
+
+		/**
+		 * Type sample items into the sample box.
+		 *
+		 * @param {object} wrapper The mounted form.
+		 * @param {string} text The sample items.
+		 * @return {Promise<void>}
+		 */
+		async function typeSample(wrapper, text) {
+			await wrapper.find('[data-testid="script-step-sample"]').setValue(text)
+		}
+
+		it('shows the items the runner returned, and writes nothing', async () => {
+			testScriptStep.mockResolvedValue({ items: [{ postcode: '1234AB' }], logs: ['1 item'], error: '' })
+			const action = { code: 'return items.map((i) => ({ ...i, postcode: i.postcode.toUpperCase() }))', timeoutSeconds: 10, note: '' }
+			const wrapper = mountForm(action)
+
+			await typeSample(wrapper, '{"postcode": "1234ab"}')
+			await wrapper.find('[data-testid="script-step-test-button"]').trigger('click')
+			await flushPromises()
+
+			expect(testScriptStep).toHaveBeenCalledWith(action, [{ postcode: '1234ab' }])
+			const result = wrapper.findAllComponents({ name: 'CnJsonViewer' }).find((viewer) => viewer.attributes('data-testid') === 'script-step-test-result')
+			expect(JSON.parse(result.props('value'))).toEqual([{ postcode: '1234AB' }])
+			expect(result.props('readOnly')).toBe(true)
+			expect(wrapper.find('[data-testid="script-step-test-logs"]').text()).toBe('1 item')
+			expect(wrapper.emitted('update')).toBeUndefined()
+		})
+
+		it('shows the error the runner gave, with its logs', async () => {
+			testScriptStep.mockResolvedValue({ items: [], logs: ['before boom'], error: 'boom' })
+			const wrapper = mountForm({ code: 'throw new Error("boom")', timeoutSeconds: 10, note: '' })
+
+			await typeSample(wrapper, '[{"a": 1}]')
+			await wrapper.find('[data-testid="script-step-test-button"]').trigger('click')
+			await flushPromises()
+
+			expect(wrapper.find('[data-testid="script-step-test-error"]').text()).toBe('boom')
+			expect(wrapper.find('[data-testid="script-step-test-result"]').exists()).toBe(false)
+			expect(wrapper.find('[data-testid="script-step-test-logs"]').text()).toBe('before boom')
+		})
+
+		it('refuses unusable sample items without calling the runner', async () => {
+			const wrapper = mountForm({ code: 'return items', timeoutSeconds: 10, note: '' })
+
+			await typeSample(wrapper, '{not json')
+			await wrapper.find('[data-testid="script-step-test-button"]').trigger('click')
+			await flushPromises()
+
+			expect(testScriptStep).not.toHaveBeenCalled()
+			expect(wrapper.find('[data-testid="script-step-test-error"]').text()).toBe('The sample items are not valid JSON.')
+		})
+
+		it('cannot test before there is code', () => {
+			const wrapper = mountForm({ code: '  ', timeoutSeconds: 10, note: '' })
+
+			expect(wrapper.find('[data-testid="script-step-test-button"]').attributes('disabled')).toBeDefined()
+		})
 	})
 })
