@@ -19,5 +19,10 @@ if [ ! -f /apps/openregister/appinfo/info.xml ]; then
 	rm -rf /tmp/stage
 fi
 
+# The post-installation hook that enables both apps, executable, in the volume
+# Nextcloud mounts as /docker-entrypoint-hooks.d/post-installation.
+mkdir -p /hooks
+install -m 0755 /enable-apps.sh /hooks/10-enable-apps.sh
+
 # 33 is www-data inside the Nextcloud image.
 chown -R 33:33 /apps
