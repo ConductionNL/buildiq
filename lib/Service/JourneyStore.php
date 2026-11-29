@@ -107,7 +107,7 @@ class JourneyStore implements JourneyStoreInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister refuses the write.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
 	 */
 	#[\Override]
 	public function put(array $row, ?string $uuid): array {
