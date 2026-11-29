@@ -133,21 +133,25 @@ final class ExportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testServerBundleDockerfileBuildsWithoutLockfiles(): void {
-		$appManager = $this->createMock(IAppManager::class);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
 		$appManager->method('getAppVersion')->with('openregister')->willReturn('1.14.2');
-		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter($appManager));
+		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter(appManager: $appManager));
 
 		$entries = $this->export(service: $service, includeServerBundle: true);
 
-		self::assertArrayNotHasKey('composer.lock', $entries);
-		self::assertArrayNotHasKey('package-lock.json', $entries);
+		self::assertArrayNotHasKey(key: 'composer.lock', array: $entries);
+		self::assertArrayNotHasKey(key: 'package-lock.json', array: $entries);
 
 		$dockerfile = $entries['deploy/Dockerfile'];
-		self::assertStringContainsString('if [ -f composer.lock ]', $dockerfile);
-		self::assertStringContainsString('unset($c["require-dev"])', $dockerfile);
-		self::assertStringContainsString('COMPOSER=composer.runtime.json composer update --no-dev', $dockerfile);
-		self::assertStringContainsString('if [ -f package-lock.json ]; then npm ci; else npm install', $dockerfile);
-		self::assertDoesNotMatchRegularExpression('/^RUN npm ci &&/m', $dockerfile, 'bare npm ci fails without a package-lock.json');
+		self::assertStringContainsString(needle: 'if [ -f composer.lock ]', haystack: $dockerfile);
+		self::assertStringContainsString(needle: 'unset($c["require-dev"])', haystack: $dockerfile);
+		self::assertStringContainsString(needle: 'COMPOSER=composer.runtime.json composer update --no-dev', haystack: $dockerfile);
+		self::assertStringContainsString(needle: 'if [ -f package-lock.json ]; then npm ci; else npm install', haystack: $dockerfile);
+		self::assertDoesNotMatchRegularExpression(
+			pattern: '/^RUN npm ci &&/m',
+			string: $dockerfile,
+			message: 'bare npm ci fails without a package-lock.json'
+		);
 	}//end testServerBundleDockerfileBuildsWithoutLockfiles()
 
 	/**
@@ -164,15 +168,15 @@ final class ExportServiceTest extends TestCase {
 	public function testExportedAppImportsItsRegistersOnFirstInstall(): void {
 		$entries = $this->export(service: $this->buildService());
 
-		self::assertArrayHasKey('appinfo/info.xml', $entries);
+		self::assertArrayHasKey(key: 'appinfo/info.xml', array: $entries);
 		$info = simplexml_load_string($entries['appinfo/info.xml']);
-		self::assertNotFalse($info);
+		self::assertNotFalse(condition: $info);
 
 		foreach (['install', 'post-migration'] as $list) {
 			$steps = array_map('strval', $info->xpath('/info/repair-steps/' . $list . '/step'));
 			$import = array_values(array_filter($steps, static fn (string $step): bool => str_ends_with($step, '\Repair\InitializeSettings')));
-			self::assertCount(1, $import, 'InitializeSettings is not a ' . $list . ' repair step');
-			self::assertStringNotContainsString('AppTemplate', $import[0], 'unresolved template namespace in ' . $list);
+			self::assertCount(expectedCount: 1, haystack: $import, message: 'InitializeSettings is not a ' . $list . ' repair step');
+			self::assertStringNotContainsString(needle: 'AppTemplate', haystack: $import[0], message: 'unresolved template namespace in ' . $list);
 		}
 	}//end testExportedAppImportsItsRegistersOnFirstInstall()
 
