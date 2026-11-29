@@ -8,7 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils'
  * fragment and only the open tab mounted. General is the shell's default slot
  * (version card, Configuration); Starter templates holds the install action.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/tasks.md#task-1.1
  */
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'

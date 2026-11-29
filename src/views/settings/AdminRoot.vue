@@ -63,7 +63,7 @@ export default {
 		 * the address (`#templates`); keep them once shipped.
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+		 * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/tasks.md#task-1.1
 		 */
 		tabs() {
 			return [

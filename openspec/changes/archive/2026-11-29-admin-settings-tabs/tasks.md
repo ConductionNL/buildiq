@@ -24,4 +24,16 @@
       Sharing floor's 400 ms, total 1133 vs 1329 ms (median of 7, warm). Sandbox reference stack (nginx,
       php-fpm, MariaDB, Redis; opcache, APCu): first content 192 ms vs the Sharing floor's 188 ms (+4 ms,
       budget +150 ms), total 519 vs 559 ms, TTFB 68 vs 68 ms (median of 7, warm); axe 0 on both tabs there too.
-- [ ] 3.2 Board BqBeheerInstellingen draws the strip (design-system), then the pixel pass against it.
+- [x] 3.2 Board BqBeheerInstellingen draws the strip (design-system), then the pixel pass against it.
+      Board drawn in design-system#1244. Pixel pass live 29 Nov 2026 (own sandbox, NC 34, OpenRegister main,
+      buildiq development f392858a, 1440 px, nl): the strip drew as filled pill buttons because the admin page
+      never linked the library stylesheet (0 `cn-tabs--underline` rules loaded); `templates/settings/admin.php`
+      now links `css/nextcloud-vue.css` (test `AdminSettingsTemplateTest`), after which the strip matches the
+      board: plain labels on a rule, the open tab bold with the 3 px primary underline, General first, Starter
+      templates second. The nl label follows the board: Startersjablonen (was Startsjablonen), and the card
+      title Startersjablonen installeren.
+      Outside the strip (not this change, follow-up for the app's builder): the board's General tab splits
+      Configuration into Register and Sjabloonregistry cards that each save on their own and adds Gezondheid
+      and Taalmodel cards; the page's Offline, Script steps and Code on pages settings are not on the board
+      (board amendment or a place for them is a board question first); the board header shows the path
+      Beheerinstellingen / Buildiq / Algemeen in place of the title and description.
