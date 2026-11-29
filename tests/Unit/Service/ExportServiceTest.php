@@ -122,6 +122,65 @@ final class ExportServiceTest extends TestCase {
 	}//end testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn()
 
 	/**
+	 * REQ-BQSD-002: an exported app carries neither composer.lock nor
+	 * package-lock.json, so the Dockerfile must build without them: `npm ci`
+	 * refuses to run without a lock, and `composer install` without a lock
+	 * resolves require-dev (phpqa needs ext-xsl, absent from composer:2).
+	 * Found in the apps-standalone-deploy T07 live run.
+	 *
+	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+	 *
+	 * @return void
+	 */
+	public function testServerBundleDockerfileBuildsWithoutLockfiles(): void {
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager->method('getAppVersion')->with('openregister')->willReturn('1.14.2');
+		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter(appManager: $appManager));
+
+		$entries = $this->export(service: $service, includeServerBundle: true);
+
+		self::assertArrayNotHasKey(key: 'composer.lock', array: $entries);
+		self::assertArrayNotHasKey(key: 'package-lock.json', array: $entries);
+
+		$dockerfile = $entries['deploy/Dockerfile'];
+		self::assertStringContainsString(needle: 'if [ -f composer.lock ]', haystack: $dockerfile);
+		self::assertStringContainsString(needle: 'unset($c["require-dev"])', haystack: $dockerfile);
+		self::assertStringContainsString(needle: 'COMPOSER=composer.runtime.json composer update --no-dev', haystack: $dockerfile);
+		self::assertStringContainsString(needle: 'if [ -f package-lock.json ]; then npm ci; else npm install', haystack: $dockerfile);
+		self::assertDoesNotMatchRegularExpression(
+			pattern: '/^RUN npm ci &&/m',
+			string: $dockerfile,
+			message: 'bare npm ci fails without a package-lock.json'
+		);
+	}//end testServerBundleDockerfileBuildsWithoutLockfiles()
+
+	/**
+	 * REQ-BQSD-002: an exported app imports its registers on its first
+	 * install, not only on upgrades. Nextcloud runs only `<install>` repair
+	 * steps when an app is first enabled, so the step must be listed there
+	 * as well as under `<post-migration>`. Found in the apps-standalone-deploy
+	 * T07 live run: the own-server Nextcloud came up with no app register.
+	 *
+	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+	 *
+	 * @return void
+	 */
+	public function testExportedAppImportsItsRegistersOnFirstInstall(): void {
+		$entries = $this->export(service: $this->buildService());
+
+		self::assertArrayHasKey(key: 'appinfo/info.xml', array: $entries);
+		$info = simplexml_load_string($entries['appinfo/info.xml']);
+		self::assertNotFalse(condition: $info);
+
+		foreach (['install', 'post-migration'] as $list) {
+			$steps = array_map('strval', $info->xpath('/info/repair-steps/' . $list . '/step'));
+			$import = array_values(array_filter($steps, static fn (string $step): bool => str_ends_with($step, '\Repair\InitializeSettings')));
+			self::assertCount(expectedCount: 1, haystack: $import, message: 'InitializeSettings is not a ' . $list . ' repair step');
+			self::assertStringNotContainsString(needle: 'AppTemplate', haystack: $import[0], message: 'unresolved template namespace in ' . $list);
+		}
+	}//end testExportedAppImportsItsRegistersOnFirstInstall()
+
+	/**
 	 * REQ-BQSD-001: without the flag there is no deploy/ folder, even when
 	 * the writer is wired.
 	 *
