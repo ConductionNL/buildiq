@@ -196,27 +196,32 @@ export function parseSampleItems(text) {
  * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
  */
 export async function testScriptStep(action, items) {
+	const { code = '', timeoutSeconds } = action ?? {}
 	const body = {
-		source: String((action && action.code) || ''),
+		source: String(code ?? ''),
 		mode: 'allItems',
-		timeoutMs: timeoutOf(action && action.timeoutSeconds) * 1000,
+		timeoutMs: timeoutOf(timeoutSeconds) * 1000,
 		items,
 	}
 	try {
 		const { data } = await axios.post(generateUrl('/apps/openregister/api/flow-code/test'), body)
-		return {
-			items: Array.isArray(data && data.items) ? data.items : [],
-			logs: Array.isArray(data && data.logs) ? data.logs : [],
-			error: '',
-		}
+		return { items: listOf(data?.items), logs: listOf(data?.logs), error: '' }
 	} catch (failure) {
-		const data = (failure && failure.response && failure.response.data) || {}
-		return {
-			items: [],
-			logs: Array.isArray(data.logs) ? data.logs : [],
-			error: typeof data.error === 'string' && data.error !== ''
-				? data.error
-				: t('buildiq', 'The script could not be tested.'),
-		}
+		const data = failure?.response?.data ?? {}
+		const error = typeof data.error === 'string' && data.error !== ''
+			? data.error
+			: t('buildiq', 'The script could not be tested.')
+		return { items: [], logs: listOf(data.logs), error }
 	}
+}
+
+/**
+ * A value as a list: the value when it is one, else an empty list.
+ *
+ * @param {unknown} value What the code runner returned for a list field.
+ * @return {Array} The list.
+ * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ */
+function listOf(value) {
+	return Array.isArray(value) ? value : []
 }
