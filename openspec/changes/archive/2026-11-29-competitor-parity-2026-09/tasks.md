@@ -17,7 +17,8 @@
   > Told 25 Nov: dossiq ConductionNL/dossiq#6918 (competitor-parity-2026-09 task 15, shapes in buildiq-consumer-halves.md), task 15.3.
 - [x] 3.2 Record that the consolidated candidates C-tasks-and-phases-33 and C-access-and-privacy-37 are split: buildiq stores and serves, clusters 53 and 58 render.
   > Recorded 24 Nov in `proposal.md` under "Two decisions that change how the clusters are read".
-- [ ] 4.1 Add any later buildiq change that cites the gap register or the discovery sweep to the index above, in the same PR that opens it.
+- [x] 4.1 Add any later buildiq change that cites the gap register or the discovery sweep to the index above, in the same PR that opens it.
+  > Checked 29 Nov 2026 on buildiq development b050c81: no open buildiq change cites the gap register or the discovery sweep; the three indexed changes (`forms-per-case-type`, `case-page-layout-per-case-type`, `screen-overrides-as-a-patch-with-fall-through`) are built and archived. A later change that does cites this archived umbrella in its own proposal.
 - [x] 5.1 Build `screen-overrides-as-a-patch-with-fall-through` (gap-register rows 11.43 and 11.51), after `case-page-layout-per-case-type`. Archive it on merge and tick it here.
 - [x] 5.2 Tell the dossiq lane which audience to ask the `buildiq-page-layout` leaf with on the desk channel.
   > Told 25 Nov: dossiq ConductionNL/dossiq#6918 (competitor-parity-2026-09 task 15, shapes in buildiq-consumer-halves.md), task 15.1.
