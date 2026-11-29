@@ -49,14 +49,12 @@ src/App.vue
 src/assets/app.css
 src/main.js
 src/manifest.json
-src/navigation/MainMenu.vue
 src/pinia.js
-src/router/index.js
+src/routes.js
 src/settings.js
 src/store/modules/object.js
 src/store/modules/settings.js
 src/store/store.js
-src/views/Dashboard.vue
 src/views/settings/AdminRoot.vue
 src/views/settings/Settings.vue
 src/views/settings/UserSettings.vue
