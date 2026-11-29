@@ -68,6 +68,34 @@ final class RegistrationFormTargetWarningsTest extends TestCase {
 	}//end testTheMappingCarriesFieldsAndPresetsAsFixedValues()
 
 	/**
+	 * The form's typeValue is a fixed value on its typeProperty; a preset on
+	 * that property wins, and a form without both names no type value.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/form-destination-authoring/spec.md#requirement-a-registration-forms-presets-are-checked-against-its-destination
+	 */
+	public function testTheFormsTypeIsAFixedValueOnItsTypeProperty(): void {
+		$warnings = new RegistrationFormTargetWarnings(check: $this->checkAnswering(findings: [])[0]);
+
+		$typed = $warnings->mappingOf(form: ['typeProperty' => 'caseType', 'typeValue' => 'uuid-melding', 'fields' => []]);
+		self::assertSame(expected: ['caseType' => 'uuid-melding'], actual: $typed['fixed']);
+
+		$preset = $warnings->mappingOf(
+			form: [
+				'typeProperty' => 'caseType',
+				'typeValue' => 'uuid-melding',
+				'presets' => [['field' => 'caseType', 'value' => 'uuid-preset'], ['field' => 'intakeChannel', 'value' => 'portal']],
+			]
+		);
+		self::assertSame(expected: ['caseType' => 'uuid-preset', 'intakeChannel' => 'portal'], actual: $preset['fixed']);
+
+		self::assertSame(expected: [], actual: $warnings->mappingOf(form: ['typeProperty' => 'caseType'])['fixed']);
+		self::assertSame(expected: [], actual: $warnings->mappingOf(form: ['typeProperty' => '', 'typeValue' => 'x'])['fixed']);
+		self::assertSame(expected: [], actual: $warnings->mappingOf(form: ['typeProperty' => 'caseType', 'typeValue' => ''])['fixed']);
+	}//end testTheFormsTypeIsAFixedValueOnItsTypeProperty()
+
+	/**
 	 * A public form is checked with audience `public`; any other form names none.
 	 *
 	 * @return void

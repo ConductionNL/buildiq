@@ -70,10 +70,16 @@ Publishing a form for an anonymous audience SHALL require the destination schema
 
 ### Requirement: A registration form's presets are checked against its destination
 
-Presets SHALL count as fixed values for OpenRegister's form destination validator. A preset whose value the target property refuses SHALL be a finding, and SHALL refuse publishing. This replaces the "Saving SHALL warn" clause of REQ-OBRF-005 in the open change `forms-per-case-type`.
+Presets SHALL count as fixed values for OpenRegister's form destination validator. A preset whose value the target property refuses SHALL be a finding, and SHALL refuse publishing. This replaces the "Saving SHALL warn" clause of REQ-OBRF-005 in the open change `forms-per-case-type`. A form's `typeValue` SHALL count as a fixed value on its `typeProperty` in the same way, because the consumer writes the type onto every object the form creates; a preset on that property SHALL win (29 Nov 2026, found live: a form onto dossiq/case was refused with `caseType` `required-unmapped`).
 
 #### Scenario: A preset outside the target enum is refused
 - **GIVEN** a preset `intakeChannel = fax` where the target enum is `portal, phone, desk`
 - **WHEN** the form is published
 - **THEN** the publish is refused with `fixed-value-invalid` on `intakeChannel`
 - @e2e exclude needs a destination with an `intakeChannel` enum; covered by PHPUnit against the real validator (`RegistrationFormTargetWarningsTest::testTheSpecScenariosAgainstTheRealValidator`)
+
+#### Scenario: The form's type fills its type property
+- **GIVEN** a form for dossiq/case with `typeProperty` `caseType` and a `typeValue`, and no `caseType` field or preset
+- **WHEN** the form is published
+- **THEN** `caseType` is a fixed value with the `typeValue`, and the publish is not refused with `required-unmapped` on `caseType`
+- @e2e exclude mapping contract; PHPUnit `RegistrationFormTargetWarningsTest::testTheFormsTypeIsAFixedValueOnItsTypeProperty`
