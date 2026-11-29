@@ -18,4 +18,8 @@
       `#templates` opens Starter templates, a click puts the tab in the address and a reload keeps it,
       `#section-store` lands on General) green, axe (WCAG 2.1 A/AA) clean on both tabs, the
       settings-floor speed check.
+      Live 29 Nov 2026 (own sandbox, NC 34.0.6, OpenRegister main ac28fe08, buildiq development b2bddc21):
+      `admin-settings-tabs.spec.ts` 4/4 green; axe (wcag2a/aa, wcag21a/aa) 0 violations on General and on
+      Starter templates. Speed on php -S + sqlite (not the reference stack): first content 324 ms vs the
+      Sharing floor's 400 ms, total 1133 vs 1329 ms (median of 7, warm). Reference-stack number: next.
 - [ ] 3.2 Board BqBeheerInstellingen draws the strip (design-system), then the pixel pass against it.
