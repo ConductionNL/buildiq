@@ -1,24 +1,36 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <template>
+	<!-- The shared admin settings shell in the board look with two tabs
+	     (admin-settings-tabs, hydra fleet change row 15): General holds the
+	     version card and the Configuration section, Starter templates the
+	     install action. Only the open tab is mounted, and the open tab is the
+	     URL fragment (`#templates`). -->
 	<CnAdminSettingsShell
 		appId="buildiq"
 		appName="Buildiq"
+		look="board"
+		:tabs="tabs"
+		tabsVariant="underline"
+		tabInFragment
+		lazyTabs
 		@reimported="onReimported">
 		<Settings v-if="storesReady" :key="settingsKey" />
-		<!-- Seeding the starter templates is an admin action, never a setup
-		     wizard step (wizard-dataset-card-load). Same `seed-templates`
-		     action the wizard ran. -->
-		<CnAdminActionCard
-			appId="buildiq"
-			action="seed-templates"
-			:title="t('buildiq', 'Install starter templates')"
-			:description="
-				t(
-					'buildiq',
-					'Fills the Marketplace with the starter templates. Run it after you enable OpenRegister, or to repair a partial install. Templates that are already there stay as they are.',
-				)
-			"
-			:buttonLabel="t('buildiq', 'Install templates')" />
+		<template #tab-templates>
+			<!-- Seeding the starter templates is an admin action, never a setup
+			     wizard step (wizard-dataset-card-load). Same `seed-templates`
+			     action the wizard ran. -->
+			<CnAdminActionCard
+				appId="buildiq"
+				action="seed-templates"
+				:title="t('buildiq', 'Install starter templates')"
+				:description="
+					t(
+						'buildiq',
+						'Fills the Marketplace with the starter templates. Run it after you enable OpenRegister, or to repair a partial install. Templates that are already there stay as they are.',
+					)
+				"
+				:buttonLabel="t('buildiq', 'Install templates')" />
+		</template>
 	</CnAdminSettingsShell>
 </template>
 
@@ -42,6 +54,23 @@ export default {
 			// re-reads the refreshed store state in its `created` hook.
 			settingsKey: 0,
 		}
+	},
+
+	computed: {
+		/**
+		 * The tab strip: General (version card, Configuration) and Starter
+		 * templates. General's panel is the shell's default slot. The ids are
+		 * the address (`#templates`); keep them once shipped.
+		 *
+		 * @return {Array<{id: string, label: string}>}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+		 */
+		tabs() {
+			return [
+				{ id: 'general', label: this.t('buildiq', 'General') },
+				{ id: 'templates', label: this.t('buildiq', 'Starter templates') },
+			]
+		},
 	},
 
 	/**
