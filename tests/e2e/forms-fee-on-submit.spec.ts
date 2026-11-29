@@ -41,6 +41,8 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 
+import { E2E_BASE_URL } from './support/baseUrl.ts'
+
 const OR_OBJECTS = '/index.php/apps/openregister/api/objects'
 const FORMS = '/index.php/apps/buildiq/api/registration-forms'
 const PORTAL_API = '/index.php/apps/portaliq/portal/api'
@@ -56,6 +58,19 @@ const NO_SUBSTANTIAL = 'needs BUILDIQ_E2E_SUBSTANTIAL_BEARER: a form with a fee 
 
 /** The case type's own fee; the form's fee must win over its amount. */
 const CASE_TYPE_FEE = { amount: '38.50', currency: 'EUR', description: 'Leges', payAction: 'create-payment' }
+
+/**
+ * The paying walk needs more than buildiq and portaliq: dossiq (its `payFee`
+ * action and the case the form files), shillinq with "Sandbox payments" on,
+ * integriq with its `log` provider, and the instance served over https (the
+ * portal follows only an https checkout on one of its `paymentHosts`).
+ * BUILDIQ_E2E_PAY_WALK=1 says the run has all of that.
+ */
+const PAY_WALK = process.env.BUILDIQ_E2E_PAY_WALK === '1'
+const NO_PAY_WALK = 'needs BUILDIQ_E2E_PAY_WALK=1: dossiq, shillinq with Sandbox payments on, integriq, and the instance on https'
+
+/** The case type's fee when dossiq takes the payment: its `payFee` endpoint action. */
+const DOSSIQ_CASE_TYPE_FEE = { ...CASE_TYPE_FEE, payAction: 'payFee' }
 
 /** The form's fee, as the maker sets it in buildiq (REQ-OBRF-010). */
 const FORM_FEE = { amount: 25, currency: 'EUR', description: 'Leges evenementenvergunning' }
@@ -201,6 +216,115 @@ async function seedFeeForm(request: APIRequestContext): Promise<{ route: string,
 }
 
 /**
+ * A form with a fee of 25 EUR whose requests become dossiq cases, on a case
+ * type whose fee is paid through dossiq's `payFee`: the form's amount, the
+ * case type's pay action. Every case needs a dossiq case type and a title,
+ * which the binding sets as fixed values; the resident's subject lands on
+ * `portalSubject`, the field dossiq's pay action finds the case by.
+ *
+ * @param request - The request fixture.
+ * @return The page's route.
+ */
+async function seedPayingForm(request: APIRequestContext): Promise<{ pageRoute: string }> {
+	const stamp = Date.now()
+	const route = `aanvragen/evenement-betalen-${stamp}`
+	const pageRoute = `/e2e/evenement-betalen-${stamp}`
+
+	const dossiqTypes = await request.get(`${OR_OBJECTS}/dossiq/caseType`, { headers: ADMIN_HEADERS, params: { _limit: '1' } })
+	expect(dossiqTypes.ok(), `dossiq's case types must be readable: ${await dossiqTypes.text()}`).toBeTruthy()
+	const dossiqType = String(((await dossiqTypes.json()).results ?? [])[0]?.id ?? '')
+	expect(dossiqType, 'dossiq has a case type for the filed case').not.toBe('')
+
+	const typeId = await seed(request, 'portaliq', 'portalCaseType', {
+		title: `Evenementenvergunning betalen ${stamp}`,
+		portalFee: DOSSIQ_CASE_TYPE_FEE,
+	})
+
+	const name = `evenement-betalen-${stamp}-client`
+	const saved = await request.put(FORMS, {
+		headers: { ...ADMIN_HEADERS, 'Content-Type': 'application/json' },
+		data: {
+			targetApp: 'portaliq',
+			typeProperty: 'caseType',
+			typeValue: typeId,
+			caseType: typeId,
+			audience: 'client',
+			name,
+			status: 'published',
+			register: 'dossiq',
+			schema: 'case',
+			isPublic: false,
+			minTrust: 'substantial',
+			fee: FORM_FEE,
+			// A case needs a title and a dossiq case type: the resident gives
+			// the title, the form presets the case type.
+			fields: [{ name: 'title', order: 1, required: true }],
+			presets: [{ field: 'caseType', value: dossiqType }],
+		},
+	})
+	expect(saved.ok(), `buildiq must store the form with its fee: ${await saved.text()}`).toBeTruthy()
+	const found = await request.get(`${OR_OBJECTS}/buildiq/registrationForm`, { headers: ADMIN_HEADERS, params: { name, _limit: '1' } })
+	const formId = String(((await found.json()).results ?? [])[0]?.id ?? '')
+	expect(formId, `the stored form ${name} is listed`).not.toBe('')
+	created.push(`buildiq/registrationForm/${formId}`)
+
+	await seed(request, 'portaliq', 'portalFormBinding', {
+		portal: PORTAL,
+		route,
+		typeRegister: 'portaliq',
+		typeSchema: 'portalCaseType',
+		typeId,
+		audience: 'client',
+		formRegister: 'buildiq',
+		formSchema: 'registrationForm',
+		destination: {
+			register: 'dossiq',
+			schema: 'case',
+			subjectField: 'portalSubject',
+			paymentField: 'paymentState',
+			fixed: { caseType: dossiqType },
+		},
+		intakeKind: 'hosted',
+		status: 'published',
+	})
+	await seed(request, 'portaliq', 'page', {
+		title: `Evenementenvergunning betalen ${stamp}`,
+		route: pageRoute,
+		portal: PORTAL,
+		status: 'published',
+		locale: 'nl',
+		summary: 'Testpagina met een formulier dat leges kost en betaald wordt.',
+		body: {
+			type: 'grid',
+			widgets: [{ id: 'aanvraag', widgetKey: 'intakeForm', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, props: { route } }],
+		},
+	})
+
+	return { pageRoute }
+}
+
+/**
+ * Let the portal follow a checkout on this instance's host: the sandbox
+ * checkout is integriq's own page. Returns what puts the portal back.
+ *
+ * @param request - The request fixture.
+ * @param host - The host name the checkout is on.
+ * @return Restores the portal's `paymentHosts`.
+ */
+async function allowCheckoutHost(request: APIRequestContext, host: string): Promise<() => Promise<void>> {
+	const portals = await request.get(`${OR_OBJECTS}/portaliq/portal`, { headers: ADMIN_HEADERS, params: { slug: PORTAL, _limit: '1' } })
+	const portal = ((await portals.json()).results ?? [])[0] as Record<string, unknown> | undefined
+	expect(portal?.id, `the portal ${PORTAL} exists`).toBeTruthy()
+	const before = Array.isArray(portal?.paymentHosts) ? portal?.paymentHosts as string[] : []
+	const set = async (hosts: string[]) => {
+		const res = await request.patch(`${OR_OBJECTS}/portaliq/portal/${portal?.id}`, { headers: ADMIN_HEADERS, data: { paymentHosts: hosts } })
+		expect(res.ok(), `the portal's paymentHosts must be writable: ${await res.text()}`).toBeTruthy()
+	}
+	await set([...new Set([...before, host])])
+	return () => set(before)
+}
+
+/**
  * Put the bearer where the site reads it before the app boots.
  *
  * @param page - The page, not yet navigated.
@@ -267,9 +391,32 @@ test.describe('forms-fee-on-submit: the form\'s fee is what the resident pays', 
 		await expect(page.getByTestId('intake-form-pay')).toContainText(new RegExp(`(Betaal ${AMOUNT} nu|Nu ${AMOUNT} betalen|Pay ${AMOUNT} now)`))
 	})
 
-	test.fixme('paying with integriq\'s log provider brings the resident back to Paid', async () => {
-		// Waits on the case app's pay action (dossiq, the sibling half of
-		// portaliq's intake-pay-on-submit): without an endpoint action named by
-		// the case type's `payAction`, portaliq's pay route answers 403.
+	test('paying with integriq\'s log provider brings the resident back to Paid', async ({ page, request }) => {
+		test.skip(SUBSTANTIAL_BEARER === '', NO_SUBSTANTIAL)
+		test.skip(!PAY_WALK, NO_PAY_WALK)
+		test.setTimeout(120_000)
+		const { pageRoute } = await seedPayingForm(request)
+		const restoreHosts = await allowCheckoutHost(request, new URL(E2E_BASE_URL).hostname)
+		try {
+			await signIn(page, SUBSTANTIAL_BEARER)
+			await page.goto(siteAddress(pageRoute))
+			await page.waitForLoadState('domcontentloaded')
+			await page.getByTestId('intake-field-title').fill('Buurtfeest Kerkstraat')
+			await page.getByTestId('intake-form-submit').click()
+			await expect(page.getByTestId('intake-form-done')).toBeVisible()
+			const reference = (await page.getByTestId('intake-form-reference').innerText()).trim()
+			expect(reference).not.toBe('')
+
+			// "Pay €25.00 now": dossiq's payFee raises the fee in shillinq,
+			// integriq's log provider hands out its sandbox checkout, and
+			// opening that settles the payment and sends the resident back.
+			await page.getByTestId('intake-form-pay').click()
+			await page.waitForURL(/\/apps\/portaliq\/site.*reference=/, { timeout: 60_000 })
+			await expect(page.getByTestId('intake-form-reference')).toHaveText(reference)
+			await expect(page.getByTestId('intake-form-payment')).toContainText(/Betaald|Paid/, { timeout: 30_000 })
+			await expect(page.getByTestId('intake-form-pay')).toHaveCount(0)
+		} finally {
+			await restoreHosts()
+		}
 	})
 })
