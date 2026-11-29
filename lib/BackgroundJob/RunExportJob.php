@@ -149,7 +149,7 @@ class RunExportJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#task-T07
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#task-T07
 	 */
 	private function executeAsOwner(string $jobUuid): void {
 		$this->exportJobService->runAsJobOwner(

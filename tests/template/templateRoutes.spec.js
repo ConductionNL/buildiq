@@ -3,7 +3,7 @@
 //
 // The exported app's router is built from its manifest alone.
 //
-// @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+// @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#T07
 import { describe, expect, it } from 'vitest'
 import { routerBase, routesFromManifest } from '../../lib/Resources/template/src/routes.js'
 

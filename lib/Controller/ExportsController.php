@@ -734,7 +734,7 @@ class ExportsController extends Controller {
 	 *
 	 * @return JSONResponse `{nextcloud, openregister, php, database}` minimum versions.
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
 	 */
 	#[NoAdminRequired]
 	public function serverRequirements(): JSONResponse {

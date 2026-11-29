@@ -72,7 +72,7 @@ class ServerBundleWriter implements ServerBundleWriterInterface {
 	 *
 	 * @return array{nextcloud: string, openregister: string, php: string, database: string} Minimum versions.
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
 	 */
 	public function requirements(): array {
 		$nextcloud = '';
@@ -109,8 +109,8 @@ class ServerBundleWriter implements ServerBundleWriterInterface {
 	 *
 	 * @throws RuntimeException When the deploy template is missing.
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
-	 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-openregister-matches-the-builder-s-version-req-bqsd-004
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-openregister-matches-the-builder-s-version-req-bqsd-004
 	 */
 	public function write(string $rootDir): void {
 		if (is_dir($this->deployRoot) === false) {
@@ -145,7 +145,7 @@ class ServerBundleWriter implements ServerBundleWriterInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
 	 */
 	public function pointReadme(string $rootDir): void {
 		$readme = $rootDir . '/README.md';

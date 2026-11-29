@@ -5,7 +5,7 @@
 // (tests/vitest/setup.js stubs CnAppRoot, so the shell's own rendering is the
 // library's to test; this checks the app's half of the contract.)
 //
-// @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+// @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#T07
 import { CnPageRenderer } from '@conduction/nextcloud-vue'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
