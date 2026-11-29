@@ -78,7 +78,8 @@ class FormJourneyController extends Controller {
 	 *
 	 * @param string $id The registration form's uuid.
 	 *
-	 * @return JSONResponse `{journeyRef, journey}`; 400 for a destination that is not an object, 401 or 403 for a caller who may not author journeys, 404 for an unknown form, 422 with the findings.
+	 * @return JSONResponse `{journeyRef, journey}`; 400 for a destination that is not an object, 401 or 403 for a caller
+	 *                      who may not author journeys, 404 for an unknown form, 422 with the findings.
 	 *
 	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002

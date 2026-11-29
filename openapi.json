@@ -4428,6 +4428,76 @@
                 }
             }
         },
+        "/registration-forms/{id}/journey": {
+            "post": {
+                "operationId": "registration-form-journey-author",
+                "summary": "Author a registration form's journey",
+                "description": "Author, or author again, the one-step journey of a registration form, so a portal form binding can name it as its `journeyRef` and OpenRegister's journey run service can save and resume a filer's answers. The journey writes the form's fields onto its destination with the form's type value and presets as fixed values; `access` follows the form's sign-in settings and `status` is published exactly when the form is. Authoring again for the same form and destination updates the same journey. Body: optional `{ destination: { register, schema, fields, fixed } }`. Answer: `{ journeyRef, journey }`; 404 for an unknown form, 422 with the findings when the destination refuses the write. Needs a Nextcloud administrator: a journey can write into any register.",
+                "tags": [
+                    "journey-designer"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The registration form uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "destination": {
+                                        "description": "Optional destination of the caller's own: `register`, `schema`, `fields` (form field to property) and `fixed` (property to value). The form's own target when left out."
+                                    }
+                                },
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
+        },
         "/rules": {
             "get": {
                 "operationId": "rules-index",

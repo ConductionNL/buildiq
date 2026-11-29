@@ -204,6 +204,13 @@
     {
         "method": "registerServiceAlias",
         "args": {
+            "alias": "OCA\\Buildiq\\Kernel\\Contracts\\FormJourneyAuthorInterface",
+            "target": "OCA\\Buildiq\\Service\\FormJourneyAuthor"
+        }
+    },
+    {
+        "method": "registerServiceAlias",
+        "args": {
             "alias": "OCA\\Buildiq\\Kernel\\Contracts\\FormLiveBindingIndexInterface",
             "target": "OCA\\Buildiq\\Service\\FormLiveBindingIndex"
         }

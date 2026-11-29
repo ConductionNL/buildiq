@@ -98,7 +98,8 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 * @param string               $formId      The registration form's uuid.
 	 * @param array<string, mixed> $destination Optional `{register, schema, fields: {field: property}, fixed: {property: value}}`.
 	 *
-	 * @return array{journeyRef: string|null, journey: array<string, mixed>, findings: array<int, array<string, mixed>>} The stored journey, or the findings that kept it from being stored.
+	 * @return array{journeyRef: string|null, journey: array<string, mixed>, findings: array<int, array<string, mixed>>}
+	 *         The stored journey, or the findings that kept it from being stored.
 	 *
 	 * @throws OutOfBoundsException When no registration form has that id.
 	 * @throws RuntimeException     When OpenRegister refuses the write.
