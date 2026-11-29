@@ -2451,6 +2451,7 @@
         "What the filer reads after submitting.": "What the filer reads after submitting.",
         "What the form asks and who it is for.": "What the form asks and who it is for.",
         "Where the form came from and where it can go: a form page of an app, or a registration form for a schema and type value.": "Where the form came from and where it can go: a form page of an app, or a registration form for a schema and type value.",
+        "Starter templates": "Starter templates",
         "Install starter templates": "Install starter templates",
         "Fills the Marketplace with the starter templates. Run it after you enable OpenRegister, or to repair a partial install. Templates that are already there stay as they are.": "Fills the Marketplace with the starter templates. Run it after you enable OpenRegister, or to repair a partial install. Templates that are already there stay as they are.",
         "Install templates": "Install templates",

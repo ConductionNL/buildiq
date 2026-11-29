@@ -1545,6 +1545,7 @@
         "Failed to load settings": "Instellingen laden mislukt",
         "Welcome to Buildiq": "Welkom bij Buildiq",
         "Buildiq builds apps from templates. This quick setup offers example data and can connect a remote template marketplace. The starter templates install on their own. An admin can reinstall them in the admin settings.": "Buildiq bouwt apps uit sjablonen. Deze korte installatie biedt voorbeeldgegevens aan en kan een externe sjablonenmarktplaats koppelen. De startsjablonen installeren zichzelf. Een beheerder kan ze opnieuw installeren via de beheerinstellingen.",
+        "Starter templates": "Startsjablonen",
         "Install starter templates": "Startsjablonen installeren",
         "Remote template marketplace (optional)": "Externe sjablonenmarktplaats (optioneel)",
         "Connect a remote template catalogue to offer more starter apps. The bundled templates work without it, so leave this blank to skip.": "Koppel een externe sjablooncatalogus om meer start-apps aan te bieden. De meegeleverde sjablonen werken ook zonder; laat dit leeg om over te slaan.",
