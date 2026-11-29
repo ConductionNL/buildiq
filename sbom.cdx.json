@@ -20957,8 +20957,8 @@
     {
       "type": "library",
       "name": "postcss-html",
-      "version": "1.8.1",
-      "bom-ref": "buildiq@0.2.0|postcss-html@1.8.1",
+      "version": "2.0.1",
+      "bom-ref": "buildiq@0.2.0|postcss-html@2.0.1",
       "licenses": [
         {
           "license": {
@@ -20966,15 +20966,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/postcss-html@1.8.1",
+      "purl": "pkg:npm/postcss-html@2.0.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/postcss-html/-/postcss-html-1.8.1.tgz",
+          "url": "https://registry.npmjs.org/postcss-html/-/postcss-html-2.0.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "38b17a3fba9cb5f0166b23a12e97159d31aa55e273bb65b75a92187a57f3dbe255e681b17e4704bf078df54e17a5ea84d0ff7c75c0fdb2cbac1b0945d132b4b9"
+              "content": "16abad237bba0fb8f6f1982f8841631826c8775ef84c7695c4500c7bfc9de98ffe052422758621da7442c4593c6edc0457ae1fdd3bdf373eeeade1a7933aad98"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -20995,7 +20995,7 @@
           "type": "library",
           "name": "js-tokens",
           "version": "9.0.1",
-          "bom-ref": "buildiq@0.2.0|postcss-html@1.8.1|js-tokens@9.0.1",
+          "bom-ref": "buildiq@0.2.0|postcss-html@2.0.1|js-tokens@9.0.1",
           "licenses": [
             {
               "license": {
