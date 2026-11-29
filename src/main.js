@@ -29,7 +29,9 @@ import registry from './registry.js'
 // inserted from this bundle as text.
 // Toast styles. Without them every showSuccess/showError renders as bare text
 // in the top-left corner, which reads as no message at all.
-import '@nextcloud/dialogs/style.css'
+// @nextcloud/dialogs 8 has no style.css export: its toast entry imports
+// the toast stylesheet itself, so loading that entry brings the styles.
+import '@nextcloud/dialogs/toast'
 // nc-vue's CnDashboardGrid/CnWidgetGrid no longer bundle gridstack's JS or
 // CSS (nc-vue#557) — it is a peerDependency now, so this app must supply
 // both. Without this import every grid item renders 0px wide (height comes
