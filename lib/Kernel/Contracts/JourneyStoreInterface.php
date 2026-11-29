@@ -56,7 +56,7 @@ interface JourneyStoreInterface {
 	 *
 	 * @return array<string, mixed> The row, with the id OpenRegister gave it.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
 	 */
 	public function put(array $row, ?string $uuid): array;
 }//end interface

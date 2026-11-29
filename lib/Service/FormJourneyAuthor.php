@@ -30,7 +30,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+ * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Turns a registration form into a journey OpenRegister can run.
  *
- * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+ * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
  */
 final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 
@@ -83,7 +83,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 * @param JourneyWritesCheckInterface             $writes   Judges the journey's write.
 	 * @param JourneyStoreInterface                   $journeys Stores the journey.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 */
 	public function __construct(
 		private readonly ObjectServiceInterface $objects,
@@ -105,7 +105,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 * @throws OutOfBoundsException When no registration form has that id.
 	 * @throws RuntimeException     When OpenRegister refuses the write.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
 	 */
 	#[\Override]
 	public function author(string $formId, array $destination = []): array {
@@ -134,7 +134,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 *
 	 * @return array<string, mixed> The journey as it is stored.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 */
 	public function journeyOf(array $form, string $formId, array $destination = []): array {
 		$target = $this->targetOf(form: $form, destination: $destination);
@@ -179,7 +179,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 *
 	 * @return string `anonymous` for a public form, `minTrust` for one with a sign-in level, else `authenticated`.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 */
 	public static function accessOf(array $form): string {
 		if (trim((string)($form['minTrust'] ?? '')) !== '') {
@@ -201,7 +201,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 *
 	 * @return string A sha1 over both.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
 	 */
 	public static function keyOf(string $formId, array $target): string {
 		$fields = $target['fields'];
@@ -224,7 +224,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 *
 	 * @return string A version-5 style uuid.
 	 *
-	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
 	 */
 	public static function uuidOf(string $key): string {
 		$hex = sha1('buildiq-form-journey:' . $key);
