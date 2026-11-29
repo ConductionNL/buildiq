@@ -23,7 +23,9 @@
  * Every field writes the property it is named after. Every preset, hidden or
  * visible, is a fixed value: the consumer writes it onto the object it creates
  * (ADR-066), so it fills a required property and is checked against the
- * property's type and enum.
+ * property's type and enum. The form's `typeValue` is a fixed value on its
+ * `typeProperty` the same way, since the consumer writes the type onto every
+ * object the form creates; a preset on that property wins.
  *
  * WHICH FINDINGS DO NOT APPLY
  * ---------------------------
@@ -152,7 +154,16 @@ final class RegistrationFormTargetWarnings implements RegistrationFormTargetWarn
 			$fields[] = $entry;
 		}
 
+		// The type the form is for is written onto every object it creates
+		// (the consumer fills typeProperty with typeValue), so it fills that
+		// property like a preset does. A preset on the same property wins.
 		$fixed = [];
+		$typeProperty = trim((string)($form['typeProperty'] ?? ''));
+		$typeValue = ($form['typeValue'] ?? null);
+		if ($typeProperty !== '' && is_scalar($typeValue) === true && (string)$typeValue !== '') {
+			$fixed[$typeProperty] = $typeValue;
+		}
+
 		foreach ((array)($form['presets'] ?? []) as $preset) {
 			if (is_array($preset) === false) {
 				continue;
