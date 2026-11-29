@@ -56,11 +56,13 @@ describe('schema designer copy', () => {
 })
 
 describe('toast styles', () => {
-	it.each(['src/main.js', 'src/builder.js'])(
+	// @nextcloud/dialogs 8 has no style.css export; its toast entry imports
+	// the toast stylesheet itself.
+	it.each(['src/main.js', 'src/builder.js', 'src/ncDashboard.js'])(
 		'%s imports the toast stylesheet',
 		(file) => {
 			const source = readFileSync(resolve(root, file), 'utf8')
-			expect(source).toMatch(/import '@nextcloud\/dialogs\/style\.css'/)
+			expect(source).toMatch(/import '@nextcloud\/dialogs\/toast'/)
 		},
 	)
 })

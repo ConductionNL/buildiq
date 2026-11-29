@@ -112,7 +112,10 @@ webpackConfig.resolve = {
 	// dialogs). That bundled FilePicker chunk imports node's `path`, and
 	// webpack 5 no longer polyfills node builtins automatically — without this
 	// fallback the build fails with "Can't resolve 'path'".
-	fallback: { path: require.resolve('path-browserify') },
+	// @nextcloud/dialogs 8 reaches `sax` through @nextcloud/files and webdav;
+	// sax requires node's `stream` only for its SAXStream and falls back to a
+	// stub when it is missing, so no polyfill is bundled for it.
+	fallback: { path: require.resolve('path-browserify'), stream: false },
 	alias: {
 		'@': path.resolve(__dirname, 'src'),
 		...(useLocalLib ? { '@conduction/nextcloud-vue': localLib } : {}),

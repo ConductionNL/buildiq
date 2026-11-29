@@ -67,7 +67,9 @@ import { virtualAppSupportDialog } from './utils/virtualAppSupportDialog.js'
 
 import '@conduction/nextcloud-vue/css/index.css'
 // Toast styles: without them every toast renders as bare text in a corner.
-import '@nextcloud/dialogs/style.css'
+// @nextcloud/dialogs 8 has no style.css export: its toast entry imports
+// the toast stylesheet itself, so loading that entry brings the styles.
+import '@nextcloud/dialogs/toast'
 // nc-vue's CnDashboardGrid/CnWidgetGrid no longer bundle gridstack's JS or
 // CSS (nc-vue#557) — it is a peerDependency now. A virtual app's manifest
 // can declare a type:"dashboard" page (this entry calls

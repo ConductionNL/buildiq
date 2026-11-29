@@ -43,7 +43,9 @@ import { registerDirectives } from './registerDirectives.js'
 import { runtimeRegistry } from './runtimeRegistry.js'
 
 import '@conduction/nextcloud-vue/css/index.css'
-import '@nextcloud/dialogs/style.css'
+// @nextcloud/dialogs 8 has no style.css export: its toast entry imports
+// the toast stylesheet itself, so loading that entry brings the styles.
+import '@nextcloud/dialogs/toast'
 // See lesson 2 above. Without this every grid item renders 0px wide.
 import 'gridstack/dist/gridstack.min.css'
 import './assets/app.css'
