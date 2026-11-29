@@ -47,6 +47,7 @@ use OCA\Buildiq\Kernel\Contracts\ExportAppContentBundlerInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportArchiveStoreInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportServiceInterface;
+use OCA\Buildiq\Kernel\Contracts\FormJourneyAuthorInterface;
 use OCA\Buildiq\Kernel\Contracts\FormLiveBindingIndexInterface;
 use OCA\Buildiq\Kernel\Contracts\FormLiveValuesRecomputerInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
@@ -142,6 +143,7 @@ final class ContractBindings {
 		$context->registerServiceAlias(ExportArchiveStoreInterface::class, ExportArchiveStore::class);
 		$context->registerServiceAlias(ExportJobServiceInterface::class, ExportJobService::class);
 		$context->registerServiceAlias(ExportServiceInterface::class, ExportService::class);
+		$context->registerServiceAlias(FormJourneyAuthorInterface::class, FormJourneyAuthor::class);
 		$context->registerServiceAlias(FormLiveBindingIndexInterface::class, FormLiveBindingIndex::class);
 		$context->registerServiceAlias(FormLiveValuesRecomputerInterface::class, FormLiveValuesRecomputer::class);
 		$context->registerServiceAlias(GitHubAppSyncServiceInterface::class, GitHubAppSyncService::class);

@@ -1,0 +1,6 @@
+# Tasks: form-journey-for-a-bound-form
+
+- [ ] **T01**: `journey` schema in `lib/Settings/register.d/84-journeys.json` gains `status`, `access`, `minTrust`, `sourceForm` and `sourceKey`, version 0.2.0 (REQ-BQFJ-001, REQ-BQFJ-002). Verify: PHPUnit on the fragment.
+- [ ] **T02**: `lib/Service/FormJourneyAuthor.php`: `journeyOf()` builds the one-step journey from a form and an optional destination (fields, fixed type value and presets, access, status); `author()` reads the form, judges the write with `JourneyWritesCheck` and stores the journey under an id derived from the form and destination (REQ-BQFJ-001, REQ-BQFJ-002). Verify: `tests/Unit/Service/FormJourneyAuthorTest.php`.
+- [ ] **T03**: `lib/Controller/FormJourneyController.php` and the route `POST /api/registration-forms/{id}/journey`: administrators only, 404 for an unknown form, 422 with the findings, `{ journeyRef, journey }` otherwise (REQ-BQFJ-001). Verify: `tests/Unit/Controller/FormJourneyControllerTest.php`.
+- [ ] **T04**: Consumer half for the portaliq lane: `portalFormBinding.journeyRef`, filled from this route when a binding is saved, then portaliq `intake-conditional-questions-and-drafts` T06-T08. Stays open until portaliq ships it.
