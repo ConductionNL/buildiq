@@ -54,9 +54,9 @@ final class AdminSettingsTemplateTest extends TestCase {
 		$style  = strpos($template, "Util::addStyle(\$appId, 'nextcloud-vue');");
 		$script = strpos($template, "Util::addScript(\$appId, \$appId . '-settings');");
 
-		$this->assertNotFalse($style, 'the admin page links css/nextcloud-vue.css');
-		$this->assertNotFalse($script, 'the admin page loads the settings bundle');
-		$this->assertLessThan($script, $style, 'the stylesheet is linked before the bundle runs');
+		$this->assertNotFalse(condition: $style, message: 'the admin page links css/nextcloud-vue.css');
+		$this->assertNotFalse(condition: $script, message: 'the admin page loads the settings bundle');
+		$this->assertLessThan(expected: $script, actual: $style, message: 'the stylesheet is linked before the bundle runs');
 	}//end testAdminTemplateLinksTheLibraryStylesheet()
 
 	/**
@@ -67,6 +67,6 @@ final class AdminSettingsTemplateTest extends TestCase {
 	public function testWebpackWritesTheLinkedStylesheet(): void {
 		$config = (string) file_get_contents($this->root() . '/webpack.config.js');
 
-		$this->assertStringContainsString('nextcloud-vue.css', $config);
+		$this->assertStringContainsString(needle: 'nextcloud-vue.css', haystack: $config);
 	}//end testWebpackWritesTheLinkedStylesheet()
 }//end class
