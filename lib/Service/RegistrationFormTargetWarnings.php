@@ -154,16 +154,8 @@ final class RegistrationFormTargetWarnings implements RegistrationFormTargetWarn
 			$fields[] = $entry;
 		}
 
-		// The type the form is for is written onto every object it creates
-		// (the consumer fills typeProperty with typeValue), so it fills that
-		// property like a preset does. A preset on the same property wins.
-		$fixed = [];
-		$typeProperty = trim((string)($form['typeProperty'] ?? ''));
-		$typeValue = ($form['typeValue'] ?? null);
-		if ($typeProperty !== '' && is_scalar($typeValue) === true && (string)$typeValue !== '') {
-			$fixed[$typeProperty] = $typeValue;
-		}
-
+		// A preset on the type property wins over the form's own type.
+		$fixed = $this->typeFixed(form: $form);
 		foreach ((array)($form['presets'] ?? []) as $preset) {
 			if (is_array($preset) === false) {
 				continue;
@@ -177,6 +169,28 @@ final class RegistrationFormTargetWarnings implements RegistrationFormTargetWarn
 
 		return ['fields' => $fields, 'fixed' => $fixed];
 	}//end mappingOf()
+
+	/**
+	 * The form's type as a fixed value on its type property, or nothing.
+	 *
+	 * The consumer writes `typeValue` onto `typeProperty` of every object the
+	 * form creates, so the type fills that property like a preset does.
+	 *
+	 * @param array<string, mixed> $form The registration form.
+	 *
+	 * @return array<string, mixed> `{typeProperty: typeValue}`, or empty.
+	 *
+	 * @spec openspec/specs/form-destination-authoring/spec.md#requirement-a-registration-forms-presets-are-checked-against-its-destination
+	 */
+	private function typeFixed(array $form): array {
+		$property = trim((string)($form['typeProperty'] ?? ''));
+		$value = ($form['typeValue'] ?? null);
+		if ($property === '' || is_scalar($value) === false || (string)$value === '') {
+			return [];
+		}
+
+		return [$property => $value];
+	}//end typeFixed()
 
 	/**
 	 * The form's fields keyed by the property they write.
