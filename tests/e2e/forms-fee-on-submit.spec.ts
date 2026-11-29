@@ -79,7 +79,7 @@ const PAY_WALK = process.env.BUILDIQ_E2E_PAY_WALK === '1'
 const NO_PAY_WALK = 'needs BUILDIQ_E2E_PAY_WALK=1: dossiq, shillinq with Sandbox payments on, integriq, and the instance on https'
 
 /** The case type's fee when dossiq takes the payment: its `payFee` endpoint action. */
-const DOSSIQ_CASE_TYPE_FEE = { ...CASE_TYPE_FEE, payAction: 'payFee' }
+const DOSSIQ_CASE_TYPE_FEE = { ...CASE_TYPE_FEE, payAction: 'payFee', statusAction: 'feeStatus' }
 
 /** The form's fee, as the maker sets it in buildiq (REQ-OBRF-010). */
 const FORM_FEE = { amount: 25, currency: 'EUR', description: 'Leges evenementenvergunning' }
