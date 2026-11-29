@@ -122,6 +122,35 @@ final class ExportServiceTest extends TestCase {
 	}//end testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn()
 
 	/**
+	 * REQ-BQSD-002: an exported app carries neither composer.lock nor
+	 * package-lock.json, so the Dockerfile must build without them: `npm ci`
+	 * refuses to run without a lock, and `composer install` without a lock
+	 * resolves require-dev (phpqa needs ext-xsl, absent from composer:2).
+	 * Found in the apps-standalone-deploy T07 live run.
+	 *
+	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+	 *
+	 * @return void
+	 */
+	public function testServerBundleDockerfileBuildsWithoutLockfiles(): void {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getAppVersion')->with('openregister')->willReturn('1.14.2');
+		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter($appManager));
+
+		$entries = $this->export(service: $service, includeServerBundle: true);
+
+		self::assertArrayNotHasKey('composer.lock', $entries);
+		self::assertArrayNotHasKey('package-lock.json', $entries);
+
+		$dockerfile = $entries['deploy/Dockerfile'];
+		self::assertStringContainsString('if [ -f composer.lock ]', $dockerfile);
+		self::assertStringContainsString('unset($c["require-dev"])', $dockerfile);
+		self::assertStringContainsString('COMPOSER=composer.runtime.json composer update --no-dev', $dockerfile);
+		self::assertStringContainsString('if [ -f package-lock.json ]; then npm ci; else npm install', $dockerfile);
+		self::assertDoesNotMatchRegularExpression('/^RUN npm ci &&/m', $dockerfile, 'bare npm ci fails without a package-lock.json');
+	}//end testServerBundleDockerfileBuildsWithoutLockfiles()
+
+	/**
 	 * REQ-BQSD-001: without the flag there is no deploy/ folder, even when
 	 * the writer is wired.
 	 *
