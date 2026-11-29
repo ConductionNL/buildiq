@@ -6,6 +6,7 @@ volumes:
   db:
   nextcloud:
   apps:
+  hooks:
 
 services:
   db:
@@ -32,6 +33,7 @@ services:
       OPENREGISTER_VERSION: ${OPENREGISTER_VERSION:?Set OPENREGISTER_VERSION in deploy/.env}
     volumes:
       - apps:/apps
+      - hooks:/hooks
 
   nextcloud:
     image: nextcloud:${NEXTCLOUD_VERSION:-{{nextcloudVersion}}}-apache
@@ -54,13 +56,7 @@ services:
     volumes:
       - nextcloud:/var/www/html
       - apps:/var/www/html/custom_apps
-    configs:
-      - source: enable-apps
-        target: /docker-entrypoint-hooks.d/post-installation/10-enable-apps.sh
-        mode: "0755"
-
-# A config, not a bind mount: Nextcloud skips a hook that is not executable,
-# and an unpacked archive does not keep the execute bit.
-configs:
-  enable-apps:
-    file: ./enable-apps.sh
+      # Nextcloud skips a hook that is not executable. A bind mount (and a
+      # file-based config, which compose also bind-mounts) keeps the mode of
+      # the unpacked archive, so the installer hands the hook over in a volume.
+      - hooks:/docker-entrypoint-hooks.d/post-installation:ro

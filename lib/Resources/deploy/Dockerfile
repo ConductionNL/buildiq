@@ -27,5 +27,6 @@ FROM alpine:3.20
 RUN apk add --no-cache curl tar
 COPY --from=frontend /app /app-src/{{appId}}
 COPY deploy/install-apps.sh /install-apps.sh
+COPY deploy/enable-apps.sh /enable-apps.sh
 RUN rm -rf /app-src/{{appId}}/deploy && chmod 0755 /install-apps.sh
 CMD ["/bin/sh", "/install-apps.sh"]

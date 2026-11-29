@@ -151,6 +151,32 @@ final class ExportServiceTest extends TestCase {
 	}//end testServerBundleDockerfileBuildsWithoutLockfiles()
 
 	/**
+	 * REQ-BQSD-002: an exported app imports its registers on its first
+	 * install, not only on upgrades. Nextcloud runs only `<install>` repair
+	 * steps when an app is first enabled, so the step must be listed there
+	 * as well as under `<post-migration>`. Found in the apps-standalone-deploy
+	 * T07 live run: the own-server Nextcloud came up with no app register.
+	 *
+	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+	 *
+	 * @return void
+	 */
+	public function testExportedAppImportsItsRegistersOnFirstInstall(): void {
+		$entries = $this->export(service: $this->buildService());
+
+		self::assertArrayHasKey('appinfo/info.xml', $entries);
+		$info = simplexml_load_string($entries['appinfo/info.xml']);
+		self::assertNotFalse($info);
+
+		foreach (['install', 'post-migration'] as $list) {
+			$steps = array_map('strval', $info->xpath('/info/repair-steps/' . $list . '/step'));
+			$import = array_values(array_filter($steps, static fn (string $step): bool => str_ends_with($step, '\Repair\InitializeSettings')));
+			self::assertCount(1, $import, 'InitializeSettings is not a ' . $list . ' repair step');
+			self::assertStringNotContainsString('AppTemplate', $import[0], 'unresolved template namespace in ' . $list);
+		}
+	}//end testExportedAppImportsItsRegistersOnFirstInstall()
+
+	/**
 	 * REQ-BQSD-001: without the flag there is no deploy/ folder, even when
 	 * the writer is wired.
 	 *
