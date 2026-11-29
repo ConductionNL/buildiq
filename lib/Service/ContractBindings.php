@@ -47,6 +47,7 @@ use OCA\Buildiq\Kernel\Contracts\ExportAppContentBundlerInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportArchiveStoreInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportServiceInterface;
+use OCA\Buildiq\Kernel\Contracts\FormJourneyAuthorInterface;
 use OCA\Buildiq\Kernel\Contracts\FormLiveBindingIndexInterface;
 use OCA\Buildiq\Kernel\Contracts\FormLiveValuesRecomputerInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
@@ -116,6 +117,20 @@ final class ContractBindings {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	public function register(IRegistrationContext $context): void {
+		$this->registerAToE(context: $context);
+		$this->registerFToZ(context: $context);
+	}//end register()
+
+	/**
+	 * Alias the contracts from App to E to their implementations.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md
+	 */
+	private function registerAToE(IRegistrationContext $context): void {
 		$context->registerServiceAlias(AppCatalogueInterface::class, AppCatalogue::class);
 		$context->registerServiceAlias(AppChannelApplierInterface::class, AppChannelApplier::class);
 		$context->registerServiceAlias(AppHealthServiceInterface::class, AppHealthService::class);
@@ -142,6 +157,19 @@ final class ContractBindings {
 		$context->registerServiceAlias(ExportArchiveStoreInterface::class, ExportArchiveStore::class);
 		$context->registerServiceAlias(ExportJobServiceInterface::class, ExportJobService::class);
 		$context->registerServiceAlias(ExportServiceInterface::class, ExportService::class);
+	}//end registerAToE()
+
+	/**
+	 * Alias the contracts from F to Z to their implementations.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md
+	 */
+	private function registerFToZ(IRegistrationContext $context): void {
+		$context->registerServiceAlias(FormJourneyAuthorInterface::class, FormJourneyAuthor::class);
 		$context->registerServiceAlias(FormLiveBindingIndexInterface::class, FormLiveBindingIndex::class);
 		$context->registerServiceAlias(FormLiveValuesRecomputerInterface::class, FormLiveValuesRecomputer::class);
 		$context->registerServiceAlias(GitHubAppSyncServiceInterface::class, GitHubAppSyncService::class);
@@ -176,5 +204,5 @@ final class ContractBindings {
 		$context->registerServiceAlias(VersionPromotionServiceInterface::class, VersionPromotionService::class);
 		$context->registerServiceAlias(VirtualAppCredentialRegistrarInterface::class, VirtualAppCredentialRegistrar::class);
 		$context->registerServiceAlias(WidgetItemProjectorInterface::class, WidgetItemProjector::class);
-	}//end register()
+	}//end registerFToZ()
 }//end class

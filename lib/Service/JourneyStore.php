@@ -91,6 +91,26 @@ class JourneyStore implements JourneyStoreInterface {
 			$uuid = $id;
 		}
 
+		return $this->put(row: $row, uuid: $uuid);
+	}//end save()
+
+	/**
+	 * Store a journey row as given, under a uuid of the caller's choosing or a new one.
+	 *
+	 * The uuid names a row to create or to update, so a caller that derives it
+	 * from its own key updates the same journey every time.
+	 *
+	 * @param array<string, mixed> $row  The journey as it is stored.
+	 * @param string|null          $uuid The uuid to store it under; null for a new one.
+	 *
+	 * @return array<string, mixed> The row, with the id OpenRegister gave it.
+	 *
+	 * @throws RuntimeException When OpenRegister refuses the write.
+	 *
+	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 */
+	#[\Override]
+	public function put(array $row, ?string $uuid): array {
 		try {
 			$entity = $this->objects->saveObject(
 				object: $row,
@@ -105,9 +125,9 @@ class JourneyStore implements JourneyStoreInterface {
 			throw new RuntimeException('OpenRegister refused the journey: ' . $e->getMessage(), 0, $e);
 		}
 
-		$row['id'] = (string)($entity->getUuid() ?? $id);
+		$row['id'] = (string)($entity->getUuid() ?? $uuid ?? '');
 		return $row;
-	}//end save()
+	}//end put()
 
 	/**
 	 * The journey as it is stored: title, description and the steps, each

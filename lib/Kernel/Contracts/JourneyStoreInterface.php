@@ -47,4 +47,16 @@ interface JourneyStoreInterface {
 	 * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-the-designer-must-author-steps-over-existing-form-objects
 	 */
 	public function save(array $journey): array;
+
+	/**
+	 * Store a journey row as given, under a uuid of the caller's choosing or a new one.
+	 *
+	 * @param array<string, mixed> $row  The journey as it is stored.
+	 * @param string|null          $uuid The uuid to store it under; null for a new one.
+	 *
+	 * @return array<string, mixed> The row, with the id OpenRegister gave it.
+	 *
+	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-authoring-a-forms-journey-again-updates-the-same-journey-req-bqfj-002
+	 */
+	public function put(array $row, ?string $uuid): array;
 }//end interface

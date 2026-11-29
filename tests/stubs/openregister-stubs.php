@@ -1395,6 +1395,15 @@ namespace OCA\OpenRegister\Db {
 				$block = ($this->configuration[$key] ?? null);
 				return is_array($block) === true ? $block : null;
 			}//end configBlock()
+
+			/**
+			 * The schema's preview URL template; the stub declares none.
+			 *
+			 * @return string|null Always null.
+			 */
+			public function getPreviewUrl(): ?string {
+				return null;
+			}//end getPreviewUrl()
 		}//end class
 	}
 
