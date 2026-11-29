@@ -56,7 +56,7 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 	 * @return array<string, mixed> The served form.
 	 *
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-005, REQ-OBRF-008)
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	#[\Override]
 	public function serve(array $form): array {

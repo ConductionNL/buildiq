@@ -9455,19 +9455,19 @@
 			"mendix": "unknown",
 			"power-apps": "partial",
 			"built": {
-				"state": "specified",
-				"evidence": "Searched: grep -iE 'payment|betal|mollie|stripe|ideal' over buildiq src/ lib/ (only an icon label at src/utils/openGemeentenIcons.json:574) and portaliq origin/development lib/ (no hits); no form or portal step takes a payment",
-				"reachedOn": "nothing reaches it",
+				"state": "built",
+				"evidence": "lib/Settings/register.d/50-registration-forms.json (registrationForm.fee), lib/Service/RegistrationFormValidator.php (fee needs minTrust substantial), lib/Service/RegistrationFormPresenter.php serve() (fee beside minTrust), src RegistrationFormEditor.vue (Fee on submit section); portaliq PortalFee::forBinding takes the form's fee; tests/e2e/forms-fee-on-submit.spec.ts 3/3 live 30 Nov 2026 (pay with integriq log provider, back to Paid)",
+				"reachedOn": "buildiq form editor, Fee on submit section; the resident pays on the portaliq form page",
 				"owner": "ConductionNL/portaliq",
-				"note": "Provider half built: portaliq intake-pay-on-submit (fee on portalCaseType, pay route, payment state; only a live check and validate open). buildiq half: the registration form has no fee; planned in forms-fee-on-submit, with a portaliq hand-off (T05) to read the form's fee.",
+				"note": "Built: buildiq stores and serves the form's fee; portaliq renders it and forwards the case type's payAction (dossiq payFee -> shillinq -> integriq checkout); the return page reads the state through statusAction (dossiq feeStatus).",
 				"change": "forms-fee-on-submit",
-				"requirement": "openspec/changes/forms-fee-on-submit/specs/registration-form-builder :: A registration form can carry a fee to pay on submit (REQ-OBRF-010)"
+				"requirement": "openspec/specs/registration-form-builder :: A registration form can carry a fee to pay on submit (REQ-OBRF-010)"
 			},
 			"provider": "portaliq",
 			"providerHow": "read-from-code",
 			"feature": "external-form-provisioning",
 			"featureConfidence": "medium",
-			"reachedOn": "nothing reaches it",
+			"reachedOn": "buildiq form editor, Fee on submit section; the resident pays on the portaliq form page",
 			"note": "Mined 2026-09-26 from tender: Katwijk e-formulieren 2025.",
 			"evidence": {
 				"nocobase": "source read at v2.2.18, not driven: searched every en-US.json and package name for payment, stripe, mollie, ideal, checkout: none (only a Permissions-Policy string about the Payment Request API in packages/core/client/src/locale/en-US.json); packages/plugins/@nocobase/plugin-public-forms/src/client-v2/models/PublicFormPageModel.tsx:75 ends with a success prompt only",

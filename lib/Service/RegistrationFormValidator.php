@@ -73,7 +73,7 @@ final class RegistrationFormValidator {
 	 * @throws InvalidArgumentException When a rule refuses the form.
 	 *
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004, REQ-OBRF-005, REQ-OBRF-007, REQ-OBRF-008)
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	public function validate(
 		array $form,

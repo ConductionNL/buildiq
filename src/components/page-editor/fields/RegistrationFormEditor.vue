@@ -515,7 +515,7 @@ export default {
 		 * Whether the form carries a fee.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+		 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 		 */
 		hasFee() {
 			const fee = this.modelValue.fee
@@ -527,7 +527,7 @@ export default {
 		 * refuses a fee on a form below level substantial.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+		 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 		 */
 		feeNeedsSignIn() {
 			return this.hasFee && !['substantial', 'high'].includes(this.modelValue.minTrust)
@@ -646,7 +646,7 @@ export default {
 		 *
 		 * @param {boolean} checked - whether the filer pays.
 		 * @return {void}
-		 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+		 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 		 */
 		writeFeeOn(checked) {
 			const next = { ...this.modelValue }
@@ -665,7 +665,7 @@ export default {
 		 * @param {string} key - amount, currency or description.
 		 * @param {number|string|null} value - the new value.
 		 * @return {void}
-		 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+		 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 		 */
 		writeFee(key, value) {
 			const fee = { ...(this.modelValue.fee || {}), [key]: value }

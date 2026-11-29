@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+ * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,7 +32,7 @@ use InvalidArgumentException;
 /**
  * Checks and reads a registration form's fee.
  *
- * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+ * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
  */
 final class RegistrationFormFee {
 	/**
@@ -55,7 +55,7 @@ final class RegistrationFormFee {
 	 *
 	 * @throws InvalidArgumentException When the fee or its sign-in level is refused.
 	 *
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	public function assertValid(array $form): void {
 		$fee = ($form['fee'] ?? null);
@@ -86,7 +86,7 @@ final class RegistrationFormFee {
 	 *
 	 * @throws InvalidArgumentException When a part is refused.
 	 *
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	private function assertParts(array $fee): void {
 		if (self::isPositiveAmount(amount: ($fee['amount'] ?? null)) === false) {
@@ -114,7 +114,7 @@ final class RegistrationFormFee {
 	 *
 	 * @return array{amount: float, currency: string, description: string}|null The fee.
 	 *
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	public function served(array $form): ?array {
 		$fee = ($form['fee'] ?? null);
@@ -152,7 +152,7 @@ final class RegistrationFormFee {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	private function levelAllowsAFee(mixed $level): bool {
 		$rank = array_search($level, RegistrationFormSignInLevel::LEVELS, true);
@@ -170,7 +170,7 @@ final class RegistrationFormFee {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	private static function isPositiveAmount(mixed $amount): bool {
 		return (is_int($amount) === true || is_float($amount) === true) && $amount > 0;
@@ -183,7 +183,7 @@ final class RegistrationFormFee {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 	 */
 	private static function isCurrencyCode(mixed $currency): bool {
 		return is_string($currency) === true && preg_match('/^[A-Z]{3}$/', $currency) === 1;

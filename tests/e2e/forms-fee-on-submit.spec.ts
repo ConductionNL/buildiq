@@ -37,14 +37,14 @@
  * Live 29 Nov 2026, after openregister#11435, the walk reaches the payment:
  * the binding publishes onto `dossiq/case`, the checkout settles and the
  * resident comes back to the form page with their reference (dossiq#7183,
- * shillinq#3421, portaliq#3008). The last assertion, "Paid" on that page,
- * waits for the case's payment state to be read on return; until then the
- * paying test fails there. A fresh instance also needs: shillinq's
+ * shillinq#3421, portaliq#3008). Live 30 Nov 2026 all three pass: the return
+ * page asks dossiq's `feeStatus` (portaliq#3030), which reads the request as
+ * dossiq (shillinq#3431, dossiq#7308), and says "Paid". A fresh instance also needs: shillinq's
  * `paymentActionApps` granting dossiq `payment.request`, an enabled integriq
  * payment source with provider `log`, dossiq's background service account,
  * and the instance's TLS certificate trusted by Nextcloud itself.
  *
- * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md
+ * @spec openspec/changes/archive/2026-11-30-forms-fee-on-submit/specs/registration-form-builder/spec.md
  * @e2e registration-form-builder/requirement-a-registration-form-can-carry-a-fee-to-pay-on-submit-req-obrf-010/a-permit-with-a-fee
  */
 import type { APIRequestContext, Page } from '@playwright/test'
