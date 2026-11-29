@@ -37,14 +37,15 @@
  * Live 29 Nov 2026, after openregister#11435, the walk reaches the payment:
  * the binding publishes onto `dossiq/case`, the checkout settles and the
  * resident comes back to the form page with their reference (dossiq#7183,
- * shillinq#3421, portaliq#3008). The last assertion, "Paid" on that page,
- * waits for the case's payment state to be read on return; until then the
- * paying test fails there. A fresh instance also needs: shillinq's
+ * shillinq#3421, portaliq#3008). Since portaliq#3030, dossiq#7308 and
+ * shillinq#3431 the page asks the case type's `statusAction` (dossiq's
+ * `feeStatus`) live and shows "Paid": all three tests passed live on
+ * 29 Nov 2026. A fresh instance also needs: shillinq's
  * `paymentActionApps` granting dossiq `payment.request`, an enabled integriq
  * payment source with provider `log`, dossiq's background service account,
  * and the instance's TLS certificate trusted by Nextcloud itself.
  *
- * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md
+ * @spec openspec/specs/registration-form-builder/spec.md
  * @e2e registration-form-builder/requirement-a-registration-form-can-carry-a-fee-to-pay-on-submit-req-obrf-010/a-permit-with-a-fee
  */
 import type { APIRequestContext, Page } from '@playwright/test'
@@ -79,7 +80,7 @@ const PAY_WALK = process.env.BUILDIQ_E2E_PAY_WALK === '1'
 const NO_PAY_WALK = 'needs BUILDIQ_E2E_PAY_WALK=1: dossiq, shillinq with Sandbox payments on, integriq, and the instance on https'
 
 /** The case type's fee when dossiq takes the payment: its `payFee` endpoint action. */
-const DOSSIQ_CASE_TYPE_FEE = { ...CASE_TYPE_FEE, payAction: 'payFee' }
+const DOSSIQ_CASE_TYPE_FEE = { ...CASE_TYPE_FEE, payAction: 'payFee', statusAction: 'feeStatus' }
 
 /** The form's fee, as the maker sets it in buildiq (REQ-OBRF-010). */
 const FORM_FEE = { amount: 25, currency: 'EUR', description: 'Leges evenementenvergunning' }
