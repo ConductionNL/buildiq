@@ -395,7 +395,7 @@ export default {
 		/**
 		 * Whether the export runs the app on its own server.
 		 *
-		 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+		 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
 		 * @return {boolean} True for the Own server target.
 		 */
 		/**
@@ -425,7 +425,7 @@ export default {
 		 * The server's needs as table rows; a version the server did not
 		 * report reads as unknown.
 		 *
-		 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+		 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
 		 * @return {Array<{key: string, part: string, version: string, why: string}>} Rows.
 		 */
 		requirementRows() {
@@ -578,7 +578,7 @@ export default {
 		 * Load what a server needs to run the app on its own. A failure
 		 * leaves the versions unknown; the export itself still works.
 		 *
-		 * @spec openspec/changes/apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
+		 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/specs/standalone-server-bundle/spec.md#requirement-the-export-offers-its-own-server-as-a-target-req-bqsd-001
 		 * @return {Promise<void>}
 		 */
 		async fetchServerRequirements() {

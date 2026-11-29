@@ -508,7 +508,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @return mixed What the work returns.
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#task-T07
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#task-T07
 	 */
 	#[\Override]
 	public function runAsJobOwner(string $jobUuid, callable $work): mixed {

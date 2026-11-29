@@ -128,7 +128,7 @@ final class ExportServiceTest extends TestCase {
 	 * resolves require-dev (phpqa needs ext-xsl, absent from composer:2).
 	 * Found in the apps-standalone-deploy T07 live run.
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#T07
 	 *
 	 * @return void
 	 */
@@ -161,7 +161,7 @@ final class ExportServiceTest extends TestCase {
 	 * as well as under `<post-migration>`. Found in the apps-standalone-deploy
 	 * T07 live run: the own-server Nextcloud came up with no app register.
 	 *
-	 * @spec openspec/changes/apps-standalone-deploy/tasks.md#T07
+	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#T07
 	 *
 	 * @return void
 	 */
