@@ -18,6 +18,7 @@ const PAGE = '/index.php/settings/admin/buildiq'
 
 test.describe('Admin page in tabs', () => {
 	test('the page opens on General with Configuration and no install action', async ({ page }) => {
+		// @e2e settings-and-observability::the-page-opens-on-general
 		await page.goto(PAGE)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
@@ -30,6 +31,7 @@ test.describe('Admin page in tabs', () => {
 	})
 
 	test('a link opens the Starter templates tab', async ({ page }) => {
+		// @e2e settings-and-observability::a-link-opens-the-starter-templates-tab
 		await page.goto(`${PAGE}#templates`)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
@@ -50,6 +52,7 @@ test.describe('Admin page in tabs', () => {
 	})
 
 	test('the store anchor of the Integrations page still lands on General', async ({ page }) => {
+		// @e2e settings-and-observability::an-anchor-that-names-no-tab-opens-general
 		// lib/Settings/connections.json links the Template store row to
 		// `#section-store`; a fragment that names no tab opens the first one.
 		await page.goto(`${PAGE}#section-store`)
