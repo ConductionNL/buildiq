@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Kernel\Contracts\JourneyWritesCheckInterface;
 use OCA\Buildiq\Service\FormDestinationCheck;
 use OCA\Buildiq\Service\FormJourneyAuthor;
+use OCA\Buildiq\Service\JourneyStore;
 use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -69,12 +70,13 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(ObjectServiceInterface::class);
-		$this->writes  = $this->createMock(JourneyWritesCheckInterface::class);
+		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->writes  = $this->createMock(originalClassName: JourneyWritesCheckInterface::class);
 		$this->author  = new FormJourneyAuthor(
 			objects: $this->objects,
-			forms: new RegistrationFormTargetWarnings(check: $this->createMock(FormDestinationCheck::class)),
-			writes: $this->writes
+			forms: new RegistrationFormTargetWarnings(check: $this->createMock(originalClassName: FormDestinationCheck::class)),
+			writes: $this->writes,
+			journeys: new JourneyStore(objects: $this->objects)
 		);
 	}//end setUp()
 
@@ -86,23 +88,23 @@ final class FormJourneyAuthorTest extends TestCase {
 	public function testAPublicFormBecomesAnAnonymousJourney(): void {
 		$journey = $this->author->journeyOf(form: $this->form(), formId: 'f-1');
 
-		$this->assertSame('published', $journey['status']);
-		$this->assertSame('anonymous', $journey['access']);
-		$this->assertArrayNotHasKey('minTrust', $journey);
-		$this->assertSame('f-1', $journey['sourceForm']);
-		$this->assertCount(1, $journey['steps']);
+		$this->assertSame(expected: 'published', actual: $journey['status']);
+		$this->assertSame(expected: 'anonymous', actual: $journey['access']);
+		$this->assertArrayNotHasKey(key: 'minTrust', array: $journey);
+		$this->assertSame(expected: 'f-1', actual: $journey['sourceForm']);
+		$this->assertCount(expectedCount: 1, haystack: $journey['steps']);
 
 		$step = $journey['steps'][0];
-		$this->assertSame(FormJourneyAuthor::STEP_ID, $step['id']);
-		$this->assertSame('form', $step['type']);
-		$this->assertSame('f-1', $step['formId']);
+		$this->assertSame(expected: FormJourneyAuthor::STEP_ID, actual: $step['id']);
+		$this->assertSame(expected: 'form', actual: $step['type']);
+		$this->assertSame(expected: 'f-1', actual: $step['formId']);
 
 		$write = $step['writes'][0];
-		$this->assertSame('dossiq', $write['register']);
-		$this->assertSame('case', $write['schema']);
-		$this->assertSame(['omschrijving', 'locatie'], array_column($write['mapping']['fields'], 'field'));
-		$this->assertSame(['omschrijving', 'locatie'], array_column($write['mapping']['fields'], 'property'));
-		$this->assertSame(['caseType' => 'melding', 'intakeChannel' => 'portal'], $write['mapping']['fixed']);
+		$this->assertSame(expected: 'dossiq', actual: $write['register']);
+		$this->assertSame(expected: 'case', actual: $write['schema']);
+		$this->assertSame(expected: ['omschrijving', 'locatie'], actual: array_column($write['mapping']['fields'], 'field'));
+		$this->assertSame(expected: ['omschrijving', 'locatie'], actual: array_column($write['mapping']['fields'], 'property'));
+		$this->assertSame(expected: ['caseType' => 'melding', 'intakeChannel' => 'portal'], actual: $write['mapping']['fixed']);
 	}//end testAPublicFormBecomesAnAnonymousJourney()
 
 	/**
@@ -115,9 +117,9 @@ final class FormJourneyAuthorTest extends TestCase {
 
 		$journey = $this->author->journeyOf(form: $form, formId: 'f-1');
 
-		$this->assertSame('minTrust', $journey['access']);
-		$this->assertSame('substantial', $journey['minTrust']);
-		$this->assertSame('draft', $journey['status']);
+		$this->assertSame(expected: 'minTrust', actual: $journey['access']);
+		$this->assertSame(expected: 'substantial', actual: $journey['minTrust']);
+		$this->assertSame(expected: 'draft', actual: $journey['status']);
 	}//end testAFormWithASignInLevel()
 
 	/**
@@ -126,8 +128,8 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPrivateFormTakesASignedInFiler(): void {
-		$this->assertSame('authenticated', FormJourneyAuthor::accessOf(form: ['isPublic' => false]));
-		$this->assertSame('authenticated', FormJourneyAuthor::accessOf(form: []));
+		$this->assertSame(expected: 'authenticated', actual: FormJourneyAuthor::accessOf(form: ['isPublic' => false]));
+		$this->assertSame(expected: 'authenticated', actual: FormJourneyAuthor::accessOf(form: []));
 	}//end testAPrivateFormTakesASignedInFiler()
 
 	/**
@@ -144,12 +146,12 @@ final class FormJourneyAuthorTest extends TestCase {
 		);
 
 		$write = $bound['steps'][0]['writes'][0];
-		$this->assertSame('request', $write['schema']);
-		$this->assertSame(['omschrijving', 'adres'], array_column($write['mapping']['fields'], 'property'));
-		$this->assertSame(['omschrijving', 'locatie'], array_column($write['mapping']['fields'], 'field'));
-		$this->assertSame('portal-x', $write['mapping']['fixed']['source']);
-		$this->assertNotSame($own['sourceKey'], $bound['sourceKey']);
-		$this->assertNotSame(FormJourneyAuthor::uuidOf(key: $own['sourceKey']), FormJourneyAuthor::uuidOf(key: $bound['sourceKey']));
+		$this->assertSame(expected: 'request', actual: $write['schema']);
+		$this->assertSame(expected: ['omschrijving', 'adres'], actual: array_column($write['mapping']['fields'], 'property'));
+		$this->assertSame(expected: ['omschrijving', 'locatie'], actual: array_column($write['mapping']['fields'], 'field'));
+		$this->assertSame(expected: 'portal-x', actual: $write['mapping']['fixed']['source']);
+		$this->assertNotSame(expected: $own['sourceKey'], actual: $bound['sourceKey']);
+		$this->assertNotSame(expected: FormJourneyAuthor::uuidOf(key: $own['sourceKey']), actual: FormJourneyAuthor::uuidOf(key: $bound['sourceKey']));
 	}//end testABindingWithItsOwnDestination()
 
 	/**
@@ -162,12 +164,12 @@ final class FormJourneyAuthorTest extends TestCase {
 		$shuffled = ['register' => 'r', 'schema' => 's', 'fields' => ['b' => 'y', 'a' => 'x'], 'fixed' => ['q' => 2, 'p' => 1]];
 
 		$key = FormJourneyAuthor::keyOf(formId: 'f-1', target: $target);
-		$this->assertSame($key, FormJourneyAuthor::keyOf(formId: 'f-1', target: $shuffled));
-		$this->assertNotSame($key, FormJourneyAuthor::keyOf(formId: 'f-2', target: $target));
+		$this->assertSame(expected: $key, actual: FormJourneyAuthor::keyOf(formId: 'f-1', target: $shuffled));
+		$this->assertNotSame(expected: $key, actual: FormJourneyAuthor::keyOf(formId: 'f-2', target: $target));
 
 		$uuid = FormJourneyAuthor::uuidOf(key: $key);
-		$this->assertSame($uuid, FormJourneyAuthor::uuidOf(key: $key));
-		$this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $uuid);
+		$this->assertSame(expected: $uuid, actual: FormJourneyAuthor::uuidOf(key: $key));
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', string: $uuid);
 	}//end testTheSameFormAndDestinationGiveTheSameJourneyId()
 
 	/**
@@ -177,14 +179,14 @@ final class FormJourneyAuthorTest extends TestCase {
 	 */
 	public function testAuthoringStoresUnderTheDerivedId(): void {
 		$this->objects->method('find')->willReturn($this->entity(uuid: 'f-1', data: $this->form()));
-		$this->writes->expects($this->exactly(2))->method('findings')
-			->with($this->callback(static fn (array $journey): bool => ($journey['audience'] ?? null) === 'public'))
+		$this->writes->expects($this->exactly(count: 2))->method('findings')
+			->with($this->callback(callback: static fn (array $journey): bool => ($journey['audience'] ?? null) === 'public'))
 			->willReturn([]);
 
 		$saved = [];
-		$this->objects->expects($this->exactly(2))->method('saveObject')
+		$this->objects->expects($this->exactly(count: 2))->method('saveObject')
 			->willReturnCallback(function (array $object, $options) use (&$saved): ObjectEntityInterface {
-				$this->assertArrayNotHasKey('audience', $object);
+				$this->assertArrayNotHasKey(key: 'audience', array: $object);
 				$saved[] = $options->uuid;
 				return $this->entity(uuid: (string)$options->uuid, data: $object);
 			});
@@ -192,11 +194,11 @@ final class FormJourneyAuthorTest extends TestCase {
 		$first  = $this->author->author(formId: 'f-1');
 		$second = $this->author->author(formId: ' f-1 ');
 
-		$this->assertSame([], $first['findings']);
-		$this->assertSame($saved[0], $first['journeyRef']);
-		$this->assertSame($first['journeyRef'], $second['journeyRef']);
-		$this->assertSame($saved[0], $saved[1]);
-		$this->assertSame($first['journeyRef'], $first['journey']['id']);
+		$this->assertSame(expected: [], actual: $first['findings']);
+		$this->assertSame(expected: $saved[0], actual: $first['journeyRef']);
+		$this->assertSame(expected: $first['journeyRef'], actual: $second['journeyRef']);
+		$this->assertSame(expected: $saved[0], actual: $saved[1]);
+		$this->assertSame(expected: $first['journeyRef'], actual: $first['journey']['id']);
 	}//end testAuthoringStoresUnderTheDerivedId()
 
 	/**
@@ -212,8 +214,8 @@ final class FormJourneyAuthorTest extends TestCase {
 
 		$result = $this->author->author(formId: 'f-1');
 
-		$this->assertNull($result['journeyRef']);
-		$this->assertSame([$finding], $result['findings']);
+		$this->assertNull(actual: $result['journeyRef']);
+		$this->assertSame(expected: [$finding], actual: $result['findings']);
 	}//end testARefusedWriteIsNotStored()
 
 	/**
@@ -225,16 +227,16 @@ final class FormJourneyAuthorTest extends TestCase {
 		$this->objects->method('find')->willReturnOnConsecutiveCalls(
 			null,
 			$this->entity(uuid: 'x', data: ['title' => 'not a form']),
-			$this->throwException(new RuntimeException('gone'))
+			$this->throwException(exception: new RuntimeException('gone'))
 		);
 		$this->objects->expects($this->never())->method('saveObject');
 
 		foreach (['missing', 'x', 'broken', ''] as $id) {
 			try {
 				$this->author->author(formId: $id);
-				$this->fail('Expected not found for ' . $id);
+				$this->fail(message: 'Expected not found for ' . $id);
 			} catch (OutOfBoundsException) {
-				$this->addToAssertionCount(1);
+				$this->addToAssertionCount(count: 1);
 			}
 		}
 	}//end testAnUnknownFormIsNotFound()
@@ -249,8 +251,8 @@ final class FormJourneyAuthorTest extends TestCase {
 		$this->writes->method('findings')->willReturn([]);
 		$this->objects->method('saveObject')->willThrowException(new RuntimeException('schema missing'));
 
-		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('OpenRegister refused the journey: schema missing');
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister refused the journey: schema missing');
 
 		$this->author->author(formId: 'f-1');
 	}//end testARefusedSaveIsAFailure()
@@ -288,7 +290,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return ObjectEntityInterface The double.
 	 */
 	private function entity(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(ObjectEntityInterface::class);
+		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;

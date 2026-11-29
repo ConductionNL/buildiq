@@ -36,9 +36,7 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
 use OutOfBoundsException;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -53,19 +51,17 @@ class FormJourneyController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param IRequest                   $request      The request.
-	 * @param FormJourneyAuthorInterface $author       Authors and stores the journey.
-	 * @param IUserSession               $userSession  The caller.
-	 * @param IGroupManager              $groupManager Whether the caller is an administrator.
-	 * @param LoggerInterface            $logger       Logs a failure that is not a refusal.
+	 * @param IRequest                   $request The request.
+	 * @param FormJourneyAuthorInterface $author  Authors and stores the journey.
+	 * @param AdminAuthoringGuard        $guard   Lets only an administrator through.
+	 * @param LoggerInterface            $logger  Logs a failure that is not a refusal.
 	 *
 	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly FormJourneyAuthorInterface $author,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
+		private readonly AdminAuthoringGuard $guard,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: 'buildiq', request: $request);
@@ -86,8 +82,7 @@ class FormJourneyController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function author(string $id): JSONResponse {
-		$guard   = new AdminAuthoringGuard(userSession: $this->userSession, groupManager: $this->groupManager);
-		$refusal = $guard->refuseNonAdmin(forbiddenDetail: JourneyDesignerController::FORBIDDEN_DETAIL);
+		$refusal = $this->guard->refuseNonAdmin(forbiddenDetail: JourneyDesignerController::FORBIDDEN_DETAIL);
 		if ($refusal !== null) {
 			return $refusal;
 		}

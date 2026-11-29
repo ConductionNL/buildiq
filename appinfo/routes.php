@@ -404,7 +404,7 @@ return \OCA\Buildiq\Middleware\Support\ApiPathAliases::withVersionedAliases(\OCA
         // journey-designer: a journey's writes judged by OpenRegister's form destination validator; administrators only.
         ['name' => 'journeyDesigner#check', 'url' => '/api/journeys/check', 'verb' => 'POST'],
         ['name' => 'journeyDesigner#save', 'url' => '/api/journeys', 'verb' => 'POST'],
-        // form-journey-for-a-bound-form: the one-step journey of a registration form, for a portal binding's journeyRef; administrators only.
+        // Form-journey-for-a-bound-form: the one-step journey of a registration form, for a portal binding's journeyRef; administrators only.
         ['name' => 'formJourney#author', 'url' => '/api/registration-forms/{id}/journey', 'verb' => 'POST'],
 
         // Remote template store (buildiq-remote-template-store). Consume-only:

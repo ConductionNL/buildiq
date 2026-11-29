@@ -15,8 +15,8 @@
  * The journey's id follows from the form and the destination, so authoring
  * again updates the same journey and a stored reference keeps naming it.
  * The caller decides who may author; FormJourneyController lets only
- * administrators through, so the reads and the write skip OpenRegister's
- * per-object RBAC like JourneyStore does.
+ * administrators through, so the form is read past OpenRegister's per-object
+ * RBAC, and JourneyStore writes the journey the same way.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
@@ -38,12 +38,11 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\FormJourneyAuthorInterface;
+use OCA\Buildiq\Kernel\Contracts\JourneyStoreInterface;
 use OCA\Buildiq\Kernel\Contracts\JourneyWritesCheckInterface;
 use OCA\Buildiq\Kernel\Contracts\RegistrationFormTargetWarningsInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OutOfBoundsException;
 use RuntimeException;
 use Throwable;
@@ -79,9 +78,10 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectServiceInterface                  $objects Reads the form, writes the journey.
-	 * @param RegistrationFormTargetWarningsInterface $forms   Maps a form the way its destination check does.
-	 * @param JourneyWritesCheckInterface             $writes  Judges the journey's write.
+	 * @param ObjectServiceInterface                  $objects  Reads the form.
+	 * @param RegistrationFormTargetWarningsInterface $forms    Maps a form the way its destination check does.
+	 * @param JourneyWritesCheckInterface             $writes   Judges the journey's write.
+	 * @param JourneyStoreInterface                   $journeys Stores the journey.
 	 *
 	 * @spec openspec/changes/form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 */
@@ -89,6 +89,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 		private readonly ObjectServiceInterface $objects,
 		private readonly RegistrationFormTargetWarningsInterface $forms,
 		private readonly JourneyWritesCheckInterface $writes,
+		private readonly JourneyStoreInterface $journeys,
 	) {
 	}//end __construct()
 
@@ -120,23 +121,8 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 			return ['journeyRef' => null, 'journey' => $journey, 'findings' => $findings];
 		}
 
-		$uuid = self::uuidOf(key: (string)$journey['sourceKey']);
-		try {
-			$entity = $this->objects->saveObject(
-				object: $journey,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: JourneyStore::REGISTER, schema: JourneyStore::SCHEMA),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			throw new RuntimeException('OpenRegister refused the journey: ' . $e->getMessage(), 0, $e);
-		}
-
-		$journey['id'] = (string)($entity->getUuid() ?? $uuid);
-		return ['journeyRef' => $journey['id'], 'journey' => $journey, 'findings' => []];
+		$stored = $this->journeys->put(row: $journey, uuid: self::uuidOf(key: (string)$journey['sourceKey']));
+		return ['journeyRef' => (string)$stored['id'], 'journey' => $stored, 'findings' => []];
 	}//end author()
 
 	/**

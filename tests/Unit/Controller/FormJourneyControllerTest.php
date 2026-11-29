@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Controller\AdminAuthoringGuard;
 use OCA\Buildiq\Controller\FormJourneyController;
 use OCA\Buildiq\Kernel\Contracts\FormJourneyAuthorInterface;
 use OCP\AppFramework\Http;
@@ -65,8 +66,8 @@ final class FormJourneyControllerTest extends TestCase {
 
 		$response = $controller->author(id: 'f-1');
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame(['journeyRef' => 'j-1', 'journey' => ['id' => 'j-1']], $response->getData());
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: ['journeyRef' => 'j-1', 'journey' => ['id' => 'j-1']], actual: $response->getData());
 	}//end testAnAdministratorGetsTheJourneyRef()
 
 	/**
@@ -79,7 +80,7 @@ final class FormJourneyControllerTest extends TestCase {
 		$this->author->expects($this->once())->method('author')->with('f-1', [])
 			->willReturn(['journeyRef' => 'j-1', 'journey' => [], 'findings' => []]);
 
-		$this->assertSame(Http::STATUS_OK, $controller->author(id: 'f-1')->getStatus());
+		$this->assertSame(expected: Http::STATUS_OK, actual: $controller->author(id: 'f-1')->getStatus());
 	}//end testNoDestinationIsTheFormsOwnTarget()
 
 	/**
@@ -90,11 +91,11 @@ final class FormJourneyControllerTest extends TestCase {
 	public function testANonAdministratorIsRefused(): void {
 		$controller = $this->controller(uid: 'editor', admin: false, destination: null);
 		$this->author->expects($this->never())->method('author');
-		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->author(id: 'f-1')->getStatus());
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $controller->author(id: 'f-1')->getStatus());
 
 		$controller = $this->controller(uid: null, admin: false, destination: null);
 		$this->author->expects($this->never())->method('author');
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->author(id: 'f-1')->getStatus());
+		$this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $controller->author(id: 'f-1')->getStatus());
 	}//end testANonAdministratorIsRefused()
 
 	/**
@@ -106,7 +107,7 @@ final class FormJourneyControllerTest extends TestCase {
 		$controller = $this->controller(uid: 'admin', admin: true, destination: 'dossiq');
 		$this->author->expects($this->never())->method('author');
 
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->author(id: 'f-1')->getStatus());
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $controller->author(id: 'f-1')->getStatus());
 	}//end testADestinationThatIsNotAnObject()
 
 	/**
@@ -118,18 +119,18 @@ final class FormJourneyControllerTest extends TestCase {
 		$controller = $this->controller(uid: 'admin', admin: true, destination: null);
 		$finding    = ['property' => 'locatie', 'code' => 'property-unknown', 'message' => 'No such property.'];
 		$this->author->method('author')->willReturnOnConsecutiveCalls(
-			$this->throwException(new OutOfBoundsException('none')),
+			$this->throwException(exception: new OutOfBoundsException('none')),
 			['journeyRef' => null, 'journey' => [], 'findings' => [$finding]],
-			$this->throwException(new RuntimeException('database down'))
+			$this->throwException(exception: new RuntimeException('database down'))
 		);
 
-		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->author(id: 'nope')->getStatus());
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $controller->author(id: 'nope')->getStatus());
 
 		$refused = $controller->author(id: 'f-1');
-		$this->assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $refused->getStatus());
-		$this->assertSame([$finding], $refused->getData()['findings']);
+		$this->assertSame(expected: Http::STATUS_UNPROCESSABLE_ENTITY, actual: $refused->getStatus());
+		$this->assertSame(expected: [$finding], actual: $refused->getData()['findings']);
 
-		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $controller->author(id: 'f-1')->getStatus());
+		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $controller->author(id: 'f-1')->getStatus());
 	}//end testRefusalsAndFailures()
 
 	/**
@@ -142,29 +143,44 @@ final class FormJourneyControllerTest extends TestCase {
 	 * @return FormJourneyController The controller.
 	 */
 	private function controller(?string $uid, bool $admin, mixed $destination): FormJourneyController {
-		$request = $this->createMock(IRequest::class);
-		$request->method('getParam')->willReturnCallback(static fn (string $key) => ($key === 'destination' ? $destination : null));
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getParam')->willReturnCallback(static fn (string $key): mixed => self::paramOf(key: $key, destination: $destination));
 
-		$session = $this->createMock(IUserSession::class);
+		$session = $this->createMock(originalClassName: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(IUser::class);
+			$user = $this->createMock(originalClassName: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$groups = $this->createMock(IGroupManager::class);
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
 		$groups->method('isAdmin')->willReturnCallback(static fn (string $id): bool => ($admin === true && $id === $uid));
 
-		$this->author = $this->createMock(FormJourneyAuthorInterface::class);
+		$this->author = $this->createMock(originalClassName: FormJourneyAuthorInterface::class);
 
 		return new FormJourneyController(
 			request: $request,
 			author: $this->author,
-			userSession: $session,
-			groupManager: $groups,
-			logger: $this->createMock(LoggerInterface::class),
+			guard: new AdminAuthoringGuard(userSession: $session, groupManager: $groups),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
 		);
 	}//end controller()
+
+	/**
+	 * The request parameter for a key: the destination, else nothing.
+	 *
+	 * @param string $key         The parameter name.
+	 * @param mixed  $destination The `destination` parameter.
+	 *
+	 * @return mixed The value.
+	 */
+	private static function paramOf(string $key, mixed $destination): mixed {
+		if ($key === 'destination') {
+			return $destination;
+		}
+
+		return null;
+	}//end paramOf()
 }//end class

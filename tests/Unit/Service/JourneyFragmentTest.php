@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\FormDestinationCheck;
 use OCA\Buildiq\Service\FormJourneyAuthor;
+use OCA\Buildiq\Kernel\Contracts\JourneyStoreInterface;
 use OCA\Buildiq\Kernel\Contracts\JourneyWritesCheckInterface;
 use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -53,7 +54,7 @@ final class JourneyFragmentTest extends TestCase {
 	 */
 	private function journeySchema(): array {
 		$data = json_decode((string)file_get_contents($this->path), true);
-		self::assertSame(JSON_ERROR_NONE, json_last_error(), json_last_error_msg());
+		self::assertSame(expected: JSON_ERROR_NONE, actual: json_last_error(), message: json_last_error_msg());
 
 		return $data['components']['schemas']['journey'];
 	}//end journeySchema()
@@ -66,12 +67,12 @@ final class JourneyFragmentTest extends TestCase {
 	public function testTheSchemaDeclaresTheRunnableFields(): void {
 		$schema = $this->journeySchema();
 
-		self::assertSame('0.2.0', $schema['version']);
-		self::assertSame(['draft', 'published'], $schema['properties']['status']['enum']);
-		self::assertSame(['anonymous', 'authenticated', 'minTrust'], $schema['properties']['access']['enum']);
-		self::assertSame(['low', 'substantial', 'high'], $schema['properties']['minTrust']['enum']);
-		self::assertArrayHasKey('sourceForm', $schema['properties']);
-		self::assertArrayHasKey('sourceKey', $schema['properties']);
+		self::assertSame(expected: '0.2.0', actual: $schema['version']);
+		self::assertSame(expected: ['draft', 'published'], actual: $schema['properties']['status']['enum']);
+		self::assertSame(expected: ['anonymous', 'authenticated', 'minTrust'], actual: $schema['properties']['access']['enum']);
+		self::assertSame(expected: ['low', 'substantial', 'high'], actual: $schema['properties']['minTrust']['enum']);
+		self::assertArrayHasKey(key: 'sourceForm', array: $schema['properties']);
+		self::assertArrayHasKey(key: 'sourceKey', array: $schema['properties']);
 	}//end testTheSchemaDeclaresTheRunnableFields()
 
 	/**
@@ -81,19 +82,27 @@ final class JourneyFragmentTest extends TestCase {
 	 */
 	public function testAnAuthoredJourneyIsValid(): void {
 		$author = new FormJourneyAuthor(
-			objects: $this->createMock(ObjectServiceInterface::class),
-			forms: new RegistrationFormTargetWarnings(check: $this->createMock(FormDestinationCheck::class)),
-			writes: $this->createMock(JourneyWritesCheckInterface::class)
+			objects: $this->createMock(originalClassName: ObjectServiceInterface::class),
+			forms: new RegistrationFormTargetWarnings(check: $this->createMock(originalClassName: FormDestinationCheck::class)),
+			writes: $this->createMock(originalClassName: JourneyWritesCheckInterface::class),
+			journeys: $this->createMock(originalClassName: JourneyStoreInterface::class)
 		);
 		$journey = $author->journeyOf(
-			form: ['name' => 'aanvraag', 'register' => 'dossiq', 'schema' => 'case', 'minTrust' => 'substantial', 'status' => 'published', 'fields' => [['name' => 'a']]],
+			form: [
+				'name'     => 'aanvraag',
+				'register' => 'dossiq',
+				'schema'   => 'case',
+				'minTrust' => 'substantial',
+				'status'   => 'published',
+				'fields'   => [['name' => 'a']],
+			],
 			formId: 'f-1'
 		);
 
 		$schema = json_decode((string)json_encode($this->journeySchema()));
 		$valid  = static fn (array $row): bool => (new Validator())->validate(json_decode((string)json_encode($row)), $schema)->isValid();
 
-		self::assertTrue($valid($journey));
-		self::assertFalse($valid(['access' => 'everyone'] + $journey));
+		self::assertTrue(condition: $valid($journey));
+		self::assertFalse(condition: $valid(['access' => 'everyone'] + $journey));
 	}//end testAnAuthoredJourneyIsValid()
 }//end class
