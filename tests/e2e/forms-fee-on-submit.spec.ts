@@ -34,14 +34,15 @@
  * instance is served over https (the portal follows only an https checkout
  * on one of its `paymentHosts`).
  *
- * Live 29 Nov 2026 that walk stops before the resident: portaliq refuses to
- * publish a binding onto `dossiq/case` (`destination-not-public`), because
- * every portal submit is an anonymous write and dossiq's case create names
- * staff groups only. OpenRegister's `portal-system` validator audience is on
- * main; the write scope it stands for (the portal writing for its
- * organisation without the anonymous evaluation) is not, and
- * `runForOrganisation()` deliberately evaluates as anonymous. Until it lands
- * the paying test fails at the binding.
+ * Live 29 Nov 2026, after openregister#11435, the walk reaches the payment:
+ * the binding publishes onto `dossiq/case`, the checkout settles and the
+ * resident comes back to the form page with their reference (dossiq#7183,
+ * shillinq#3421, portaliq#3008). The last assertion, "Paid" on that page,
+ * waits for the case's payment state to be read on return; until then the
+ * paying test fails there. A fresh instance also needs: shillinq's
+ * `paymentActionApps` granting dossiq `payment.request`, an enabled integriq
+ * payment source with provider `log`, dossiq's background service account,
+ * and the instance's TLS certificate trusted by Nextcloud itself.
  *
  * @spec openspec/changes/forms-fee-on-submit/specs/registration-form-builder/spec.md
  * @e2e registration-form-builder/requirement-a-registration-form-can-carry-a-fee-to-pay-on-submit-req-obrf-010/a-permit-with-a-fee
