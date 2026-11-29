@@ -3845,7 +3845,7 @@
 					"openspec/changes/archive/2026-11-25-forms-per-case-type/specs/registration-form-builder :: Several forms per type value, one default per audience (REQ-OBRF-004)",
 					"openspec/changes/archive/2026-11-25-forms-per-case-type/specs/registration-form-builder :: A form declares the intake channel it serves (REQ-OBRF-007)"
 				],
-				"plan": "openspec/changes/competitor-parity-2026-09"
+				"plan": "openspec/changes/archive/2026-11-29-competitor-parity-2026-09"
 			},
 			"provider": "buildiq",
 			"providerHow": "read-from-code",
@@ -7832,7 +7832,7 @@
 					"openspec/changes/archive/2026-11-25-forms-per-case-type/specs/registration-form-builder :: The leaf serves by audience and by name (REQ-OBRF-006)"
 				],
 				"plan": [
-					"openspec/changes/competitor-parity-2026-09",
+					"openspec/changes/archive/2026-11-29-competitor-parity-2026-09",
 					"openspec/changes/archive/2026-11-25-pages-task-panel-beside-case-tabs"
 				]
 			},
