@@ -12,7 +12,9 @@ OC.L10N.register(
         "_This form uses a property its schema does not have. Remove the field or add the property first:_::_This form uses properties its schema does not have. Remove the fields or add the properties first:_": ["This form uses a property its schema does not have. Remove the field or add the property first:","This form uses properties its schema does not have. Remove the fields or add the properties first:"],
         "_The form and the definition of {count} property are saved. No records are saved._::_The form and the definitions of {count} properties are saved. No records are saved._": ["The form and the definition of {count} property are saved. No records are saved.","The form and the definitions of {count} properties are saved. No records are saved."],
         "_The schema does not have this property yet:_::_The schema does not have these properties yet:_": ["The schema does not have this property yet:","The schema does not have these properties yet:"],
-        "_{count} check failed, so production is unchanged._::_{count} checks failed, so production is unchanged._": ["{count} check failed, so production is unchanged.","{count} checks failed, so production is unchanged."]
+        "_{count} check failed, so production is unchanged._::_{count} checks failed, so production is unchanged._": ["{count} check failed, so production is unchanged.","{count} checks failed, so production is unchanged."],
+        "_last run %n minute ago_::_last run %n minutes ago_": ["last run %n minute ago","last run %n minutes ago"],
+        "_last run %n hour ago_::_last run %n hours ago_": ["last run %n hour ago","last run %n hours ago"]
     },
     "nplurals=2; plural=(n != 1);"
 )
