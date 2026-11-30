@@ -86,7 +86,7 @@
 					<NcCheckboxRadioSwitch v-model="form.allow_offline_apps" type="switch">
 						{{ t('buildiq', 'Let apps work offline') }}
 					</NcCheckboxRadioSwitch>
-					<p class="settings-help">
+					<p class="settings-help bq-admin-general__switch-help">
 						{{ t('buildiq', 'An app whose maker chose records or forms to take along keeps them on the device and syncs forms filled in offline.') }}
 					</p>
 				</div>
@@ -94,7 +94,7 @@
 					<NcCheckboxRadioSwitch v-model="form.allow_script_steps" type="switch">
 						{{ t('buildiq', 'Allow script steps in automations') }}
 					</NcCheckboxRadioSwitch>
-					<p class="settings-help">
+					<p class="settings-help bq-admin-general__switch-help">
 						{{ t('buildiq', 'App owners may add a script step to an automation. The script runs only in the OpenRegister code runner. Turning it off disables every automation with a script step.') }}
 					</p>
 				</div>
@@ -104,7 +104,7 @@
 					<NcCheckboxRadioSwitch v-model="allowPageCode" type="switch">
 						{{ t('buildiq', 'Allow code on pages') }}
 					</NcCheckboxRadioSwitch>
-					<p class="settings-help">
+					<p class="settings-help bq-admin-general__switch-help">
 						{{ t('buildiq', 'App owners then write their own HTML, CSS and JavaScript on a page, and computed columns and fields. The code runs in a sandbox without network. Off: code shows a placeholder and computed values stay empty.') }}
 					</p>
 				</div>
@@ -462,6 +462,15 @@ export default {
 
 .bq-admin-general__field input {
 	width: 100%;
+}
+
+.bq-admin-general__field :deep(.v-select) {
+	width: 100%;
+}
+
+/* The board sets a switch's description under its label, not under the switch. */
+.bq-admin-general .form-group .bq-admin-general__switch-help {
+	padding-inline-start: 48px;
 }
 
 .form-group {
