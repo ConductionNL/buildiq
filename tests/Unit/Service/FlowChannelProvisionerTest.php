@@ -179,6 +179,46 @@ class FlowChannelProvisionerTest extends TestCase {
 	}//end testNewFlowsAreCreatedAndBound()
 
 	/**
+	 * A schedule flow published with an empty trigger node gets the flow's cron on that node; a node's own cron,
+	 * other node types and non-schedule flows are left as published.
+	 *
+	 * @return void
+	 */
+	public function testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode(): void {
+		$this->objectService->method('find')->willReturn($this->entity(['flows' => []]));
+		$saved = [];
+		$this->flowService->method('save')->willReturnCallback(
+			function (array $data) use (&$saved): Flow {
+				$saved[] = $data;
+				return $this->flow('local-'.count($saved));
+			}
+		);
+		$this->objectService->method('saveObject')->willReturn($this->entity([]));
+
+		$empty = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => []];
+		$own = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => '0 3 * * *']];
+		$other = ['id' => 'step', 'type' => 'openregister.http-request', 'config' => []];
+		$report = new ChannelApplyReport();
+		$this->provisioner()->apply(
+			[
+				'f-empty' => ['trigger' => 'schedule', 'cron' => '*/5 * * * *', 'nodes' => [$empty, $other]],
+				'f-own' => ['trigger' => 'schedule', 'cron' => '*/5 * * * *', 'nodes' => [$own]],
+				'f-event' => ['trigger' => 'object.created', 'cron' => '*/5 * * * *', 'nodes' => [$empty]],
+				'f-nocron' => ['trigger' => 'schedule', 'nodes' => [$empty]],
+			],
+			self::APP_UUID,
+			$report
+		);
+
+		$this->assertSame(['cron' => '*/5 * * * *'], $saved[0]['nodes'][0]['config']);
+		$this->assertSame([], $saved[0]['nodes'][1]['config']);
+		$this->assertSame(['cron' => '0 3 * * *'], $saved[1]['nodes'][0]['config']);
+		$this->assertSame([], $saved[2]['nodes'][0]['config']);
+		$this->assertSame([], $saved[3]['nodes'][0]['config']);
+		$this->assertSame(4, $report->toArray()['channels']['flows']['created']);
+	}//end testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode()
+
+	/**
 	 * Only already-bound flows: nothing is created and the application is not rewritten.
 	 *
 	 * @return void
