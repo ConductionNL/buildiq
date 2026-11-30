@@ -71,9 +71,10 @@ describe('VirtualAppsActions', () => {
 		expect(router.replace).toHaveBeenCalledWith({ query: { filter: 'virtual' } })
 	})
 
-	it('opens the wizard from the Add app button', async () => {
+	// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+	it('opens the wizard from the Add app button, and renders it only then', async () => {
 		const wrapper = mountWith({ query: {} }, routerMock())
-		expect(wrapper.find('.wizard-stub').attributes('data-show')).toBe('no')
+		expect(wrapper.find('.wizard-stub').exists()).toBe(false)
 		await wrapper.find('[data-walkthrough-id="add-app"]').trigger('click')
 		expect(wrapper.vm.showWizard).toBe(true)
 		expect(wrapper.find('.wizard-stub').attributes('data-show')).toBe('yes')
@@ -83,6 +84,7 @@ describe('VirtualAppsActions', () => {
 		const router = routerMock()
 		const wrapper = mountWith({ query: {} }, router)
 		wrapper.vm.showWizard = true
+		await wrapper.vm.$nextTick()
 		wrapper.findComponent(WizardStub).vm.$emit('created', 'uuid-1')
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.showWizard).toBe(false)
