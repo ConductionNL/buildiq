@@ -13,7 +13,7 @@ of buildiq.
 ### Requirement: The export offers its own server as a target (REQ-BQSD-001)
 
 The export dialog SHALL offer the target "Own server" next to "ZIP download" and
-"Push to GitHub" (board BqExporterenZelfstandig). With that target the dialog
+"Push to GitHub" (board BqExportSelfHosted). With that target the dialog
 SHALL show a "Run on its own server" section: one sentence on what it means, a table of what the server needs, and what goes in
 the package: the app package (always) and "Docker Compose file" (on by default,
 sent as `includeServerBundle`). Only an own-server export with that file on

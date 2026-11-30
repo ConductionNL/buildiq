@@ -1,3 +1,3 @@
 # Screens
 
-- BqAppWerking https://identity.conduction.nl/screens/board?id=buildiq/BqAppWerking
+- BqAppOperation https://identity.conduction.nl/screens/board?id=buildiq/BqAppOperation

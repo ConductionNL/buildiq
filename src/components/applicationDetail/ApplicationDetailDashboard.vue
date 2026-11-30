@@ -160,7 +160,7 @@
 			</p>
 		</section>
 
-		<!-- 3b. Performance and errors of the active version (board BqAppWerking). -->
+		<!-- 3b. Performance and errors of the active version (board BqAppOperation). -->
 		<ApplicationHealthSection
 			:appUuid="healthAppUuid"
 			:versionUuid="activeVersionUuid || ''"
@@ -168,7 +168,7 @@
 			:pageTitles="pageTitles" />
 
 		<!-- 3c. The app's outside systems and their health (built-app-connections-page,
-		     board BqAppWerking): for its owners and editors, and admins; the
+		     board BqAppOperation): for its owners and editors, and admins; the
 		     server checks the same before it reads anything. -->
 		<ApplicationConnectionsSection
 			v-if="canSeeConnections && appSlug"

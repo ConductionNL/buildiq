@@ -1,4 +1,4 @@
 # Screens
 
-- BqPaginaOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqPaginaOntwerper
-- BqAppKaartpagina https://identity.conduction.nl/screens/board?id=buildiq/BqAppKaartpagina (the built map page: markers, layer switcher, marker popup and own position)
+- BqPageDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqPageDesigner
+- BqAppMapPage https://identity.conduction.nl/screens/board?id=buildiq/BqAppMapPage (the built map page: markers, layer switcher, marker popup and own position)

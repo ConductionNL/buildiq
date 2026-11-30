@@ -1,5 +1,5 @@
 # Screens
 
 - BqCopilot https://identity.conduction.nl/screens/board?id=buildiq/BqCopilot
-- BqNieuweApp https://identity.conduction.nl/screens/board?id=buildiq/BqNieuweApp
-- BqGenererenMetAI https://identity.conduction.nl/screens/board?id=buildiq/BqGenererenMetAI
+- BqNewApp https://identity.conduction.nl/screens/board?id=buildiq/BqNewApp
+- BqGenerateWithAI https://identity.conduction.nl/screens/board?id=buildiq/BqGenerateWithAI

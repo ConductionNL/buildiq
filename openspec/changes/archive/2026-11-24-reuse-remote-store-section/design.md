@@ -29,7 +29,7 @@ one list of sources:
 
 Order on the page: built-in templates, shared catalogue, apps on GitHub. The
 shared catalogue sits above GitHub because an organisation chose it: an admin
-configured it in setup step 3 of board **`BqBuildiqInstellen`** ("Externe
+configured it in setup step 3 of board **`BqSetUpBuildiq`** ("Externe
 sjabloonwinkel").
 
 ## Where it sits in the code

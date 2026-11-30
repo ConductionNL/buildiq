@@ -27,7 +27,7 @@ Rows: `form-file-upload`, `form-camera-capture`, `form-subtable-children`, `form
 
 ## Screens
 
-BqFormulierOntwerper draws the field panel; the board does not yet draw these four settings (matrix list (b)). See `screens.md`.
+BqFormDesigner draws the field panel; the board does not yet draw these four settings (matrix list (b)). See `screens.md`.
 
 ## Out of scope
 

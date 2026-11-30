@@ -1,4 +1,4 @@
 # Screens
 
-- BqAutomatiseringen https://identity.conduction.nl/screens/board?id=buildiq/BqAutomatiseringen
-- BqAutomatiseringBewerken https://identity.conduction.nl/screens/board?id=buildiq/BqAutomatiseringBewerken
+- BqAutomations https://identity.conduction.nl/screens/board?id=buildiq/BqAutomations
+- BqEditAutomation https://identity.conduction.nl/screens/board?id=buildiq/BqEditAutomation

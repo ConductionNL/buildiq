@@ -1,5 +1,5 @@
 # Screens
 
-- BqFormulierOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqFormulierOntwerper
-- BqBedrijfsregels https://identity.conduction.nl/screens/board?id=buildiq/BqBedrijfsregels
-- BqFormulierVelden https://identity.conduction.nl/screens/board?id=buildiq/BqFormulierVelden
+- BqFormDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqFormDesigner
+- BqBusinessRules https://identity.conduction.nl/screens/board?id=buildiq/BqBusinessRules
+- BqFormFields https://identity.conduction.nl/screens/board?id=buildiq/BqFormFields

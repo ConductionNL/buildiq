@@ -1,5 +1,5 @@
 # Screens
 
-- BqBedrijfsregels https://identity.conduction.nl/screens/board?id=buildiq/BqBedrijfsregels
-- BqBeslistabel https://identity.conduction.nl/screens/board?id=buildiq/BqBeslistabel
-- BqRegelsTesten https://identity.conduction.nl/screens/board?id=buildiq/BqRegelsTesten
+- BqBusinessRules https://identity.conduction.nl/screens/board?id=buildiq/BqBusinessRules
+- BqDecisionTable https://identity.conduction.nl/screens/board?id=buildiq/BqDecisionTable
+- BqTestRules https://identity.conduction.nl/screens/board?id=buildiq/BqTestRules

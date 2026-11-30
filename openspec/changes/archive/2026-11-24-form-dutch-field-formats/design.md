@@ -6,8 +6,8 @@ Two boards on canvas `5NkFW28vZUUij43xzxHg5a`.
 
 | Board | Element | Change |
 | --- | --- | --- |
-| BqFormulierOntwerper | Block "Controle": Verplicht, Minimum, Maximum, Patroon (regex), Eigen melding | "Formaat" select above "Patroon (regex)". When a format is chosen, Patroon is disabled with the hint "Het formaat controleert dit veld al." |
-| BqVeldBewerken | "Formaat (niet verplicht)", "geen" | The Dutch entries follow the JSON Schema ones, under a group label "Nederlandse formaten". |
+| BqFormDesigner | Block "Controle": Verplicht, Minimum, Maximum, Patroon (regex), Eigen melding | "Formaat" select above "Patroon (regex)". When a format is chosen, Patroon is disabled with the hint "Het formaat controleert dit veld al." |
+| BqEditField | "Formaat (niet verplicht)", "geen" | The Dutch entries follow the JSON Schema ones, under a group label "Nederlandse formaten". |
 
 The labels: BSN, IBAN, Kenteken, Telefoonnummer (Nederlands), Telefoonnummer (internationaal), Postcode, KvK-nummer, Vestigingsnummer. Each option has a one-line hint shown under the select ("Controleert de elfproef", "Controleert het controlegetal", "Met of zonder streepjes", "1234 AB, de spatie mag weg").
 

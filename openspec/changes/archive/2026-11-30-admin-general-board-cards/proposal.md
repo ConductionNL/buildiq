@@ -2,7 +2,7 @@
 
 ## Why
 
-The board BqBeheerInstellingen (design-system#1244, amended in design-system#1257) draws the General tab of the
+The board BqAdminSettings (design-system#1244, amended in design-system#1257) draws the General tab of the
 admin page as separate cards: Register, Template registry, Features, Health and Language model. Each card that
 holds settings saves on its own. The page ships one Configuration section with one Save button. That section
 also holds the three admin switches (Offline, Script steps, Code on pages), which the board did not draw. The

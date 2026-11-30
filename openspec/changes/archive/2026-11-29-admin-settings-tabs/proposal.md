@@ -23,6 +23,6 @@ The hydra fleet table (row 15) proposes two tabs: `general` (version card, Confi
 
 ## Out of scope
 
-The board: BqBeheerInstellingen draws the admin page without a tab strip (and with Gezondheid and Taalmodel cards
+The board: BqAdminSettings draws the admin page without a tab strip (and with Gezondheid and Taalmodel cards
 the page does not have yet); the strip is drawn there in a design-system follow-up. The hydra gate (hydra
 admin-settings-tabs 1.6).

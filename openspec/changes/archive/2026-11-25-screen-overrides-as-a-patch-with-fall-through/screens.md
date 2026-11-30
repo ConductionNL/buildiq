@@ -1,4 +1,4 @@
 # Screens
 
-- BqManifestlagen https://identity.conduction.nl/screens/board?id=buildiq/BqManifestlagen (REQ-OBSO-007, the organisation override in the layer list)
-- BqEigenLaagBewerken https://identity.conduction.nl/screens/board?id=buildiq/BqEigenLaagBewerken (REQ-OBSO-007, the Geldt voor panel with audience kind organisatie)
+- BqManifestLayers https://identity.conduction.nl/screens/board?id=buildiq/BqManifestLayers (REQ-OBSO-007, the organisation override in the layer list)
+- BqEditOwnLayer https://identity.conduction.nl/screens/board?id=buildiq/BqEditOwnLayer (REQ-OBSO-007, the Geldt voor panel with audience kind organisatie)

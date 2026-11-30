@@ -1,5 +1,5 @@
 # Screens
 
-- BqWalkthroughOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqWalkthroughOntwerper
-- BqRondleidingOpnemen https://identity.conduction.nl/screens/board?id=buildiq/BqRondleidingOpnemen
-- BqSetupWizardOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqSetupWizardOntwerper
+- BqWalkthroughDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqWalkthroughDesigner
+- BqRecordTour https://identity.conduction.nl/screens/board?id=buildiq/BqRecordTour
+- BqSetupWizardDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqSetupWizardDesigner

@@ -1,4 +1,4 @@
 # Screens
 
-- BqBedrijfsregels https://identity.conduction.nl/screens/board?id=buildiq/BqBedrijfsregels
-- BqRegelsTesten https://identity.conduction.nl/screens/board?id=buildiq/BqRegelsTesten
+- BqBusinessRules https://identity.conduction.nl/screens/board?id=buildiq/BqBusinessRules
+- BqTestRules https://identity.conduction.nl/screens/board?id=buildiq/BqTestRules

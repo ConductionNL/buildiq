@@ -11,7 +11,7 @@ per page, in the maker's own browser.
 ### Requirement: The designer logs the preview's requests and errors (REQ-BQDM-001)
 
 The page designer SHALL show an "Error log" under the live preview (board
-BqPaginaOntwerperFouten). It SHALL list each request of the preview that failed
+BqPageDesignerErrors). It SHALL list each request of the preview that failed
 (a 4xx or 5xx status, or no answer) and each render error and unknown
 component, each with its page, the time it last happened and how often; the
 same problem SHALL be one entry with a count. The log SHALL keep the last 200

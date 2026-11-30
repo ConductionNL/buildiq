@@ -2,7 +2,7 @@
 
 ## Board
 
-**BqVeldBewerken** draws the field dialog "Veld bewerken: onderwerp": Naam,
+**BqEditField** draws the field dialog "Veld bewerken: onderwerp": Naam,
 Type, Formaat (optioneel), Verplicht, Omschrijving, then grouped sections
 "Controles voor tekst", "Controles voor getallen" ("Alleen bij type number of
 integer"), "Lijsten en relaties" ("Alleen bij type array of een relatie"), and
@@ -11,7 +11,7 @@ one more grouped section after "Controles voor tekst", in the same form:
 heading "Waarde uit een register" ("Value source"), a grey lead line "Alleen bij
 type string of object", then the controls. Nothing else on the board moves.
 
-**BqOntwerperKoppelingen** draws a page-level external source ("Gegevensbron
+**BqDesignerConnections** draws a page-level external source ("Gegevensbron
 van de pagina Bedrijven", source "KvK Handelsregister", endpoint
 `kvk/companies`). That is a list page reading an integriq endpoint and already
 exists; it is not this field-level declaration. The two do not share UI.
@@ -66,7 +66,7 @@ it, the same way a name clash is shown today.
 
 ## D5. The fields table
 
-The "Format" column of the fields table on BqVeldBewerken shows
+The "Format" column of the fields table on BqEditField shows
 "{provider label}, live" or "{provider label}, starting value" for a field with
 a declaration, so a maker sees which fields read a registry without opening
 each one.

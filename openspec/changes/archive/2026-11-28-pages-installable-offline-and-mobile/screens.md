@@ -1,4 +1,4 @@
 # Screens
 
-- BqAppBereik https://identity.conduction.nl/screens/board?id=buildiq/BqAppBereik
-- BqPaginaOntwerperFouten https://identity.conduction.nl/screens/board?id=buildiq/BqPaginaOntwerperFouten
+- BqAppReach https://identity.conduction.nl/screens/board?id=buildiq/BqAppReach
+- BqPageDesignerErrors https://identity.conduction.nl/screens/board?id=buildiq/BqPageDesignerErrors

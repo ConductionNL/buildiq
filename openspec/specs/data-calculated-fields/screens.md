@@ -1,3 +1,3 @@
 # Screens
 
-- BqSchemaBerekeningen https://identity.conduction.nl/screens/board?id=buildiq/BqSchemaBerekeningen
+- BqSchemaCalculations https://identity.conduction.nl/screens/board?id=buildiq/BqSchemaCalculations

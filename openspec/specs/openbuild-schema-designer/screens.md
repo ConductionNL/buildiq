@@ -2,7 +2,7 @@
 
 - BqSchemas https://identity.conduction.nl/screens/board?id=buildiq/BqSchemas
 - BqSchema https://identity.conduction.nl/screens/board?id=buildiq/BqSchema
-- BqSchemaToevoegen https://identity.conduction.nl/screens/board?id=buildiq/BqSchemaToevoegen
-- BqBrekendeWijziging https://identity.conduction.nl/screens/board?id=buildiq/BqBrekendeWijziging
-- BqSchemaVerwijderen https://identity.conduction.nl/screens/board?id=buildiq/BqSchemaVerwijderen
-- BqVeldVerwijderen https://identity.conduction.nl/screens/board?id=buildiq/BqVeldVerwijderen
+- BqAddSchema https://identity.conduction.nl/screens/board?id=buildiq/BqAddSchema
+- BqBreakingChange https://identity.conduction.nl/screens/board?id=buildiq/BqBreakingChange
+- BqDeleteSchema https://identity.conduction.nl/screens/board?id=buildiq/BqDeleteSchema
+- BqDeleteField https://identity.conduction.nl/screens/board?id=buildiq/BqDeleteField

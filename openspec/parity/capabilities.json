@@ -870,31 +870,31 @@
 		},
 		"app-nav-entries": {
 			"board": [
-				"BqAppInstellingen"
+				"BqAppSettings"
 			]
 		},
 		"application-delta-layers-ui": {
 			"board": [
-				"BqManifestlagen",
-				"BqEigenLaagBewerken",
+				"BqManifestLayers",
+				"BqEditOwnLayer",
 				"BqApp"
 			]
 		},
 		"layered-app-deltas": {
 			"board": [
-				"BqManifestlagen",
-				"BqEigenLaagBewerken",
-				"BqAppInstellingen"
+				"BqManifestLayers",
+				"BqEditOwnLayer",
+				"BqAppSettings"
 			]
 		},
 		"first-time-setup": {
 			"board": [
-				"BqBuildiqInstellen"
+				"BqSetUpBuildiq"
 			]
 		},
 		"openbuild-schedules-authoring": {
 			"board": [
-				"BqGeplandeTaak"
+				"BqScheduledTask"
 			]
 		},
 		"beta-alignment": {
@@ -1001,9 +1001,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqNieuweApp",
-					"BqNieuweAppVersies",
-					"BqNieuweAppControleren"
+					"BqNewApp",
+					"BqNewAppVersions",
+					"BqNewAppReview"
 				]
 			}
 		},
@@ -1045,10 +1045,10 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqNieuweApp",
-					"BqNieuweAppVersies",
-					"BqNieuweAppControleren",
-					"BqNieuweAppKeten"
+					"BqNewApp",
+					"BqNewAppVersions",
+					"BqNewAppReview",
+					"BqNewAppOwnChain"
 				]
 			}
 		},
@@ -1087,7 +1087,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqSjabloonGebruiken"
+					"BqUseTemplate"
 				]
 			}
 		},
@@ -1127,8 +1127,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqDataImporteren",
-					"BqDataImporterenDoel"
+					"BqImportData",
+					"BqImportDataTarget"
 				]
 			}
 		},
@@ -1164,7 +1164,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqNieuweApp"
+				"board": "BqNewApp"
 			}
 		},
 		{
@@ -1244,7 +1244,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqApp",
-					"BqAppActies"
+					"BqAppActions"
 				]
 			}
 		},
@@ -1320,7 +1320,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAppVerwijderen"
+				"board": "BqDeleteApp"
 			}
 		},
 		{
@@ -1358,7 +1358,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqApp",
-					"BqAppInstellingen"
+					"BqAppSettings"
 				]
 			}
 		},
@@ -1395,7 +1395,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAppInstellingen"
+				"board": "BqAppSettings"
 			}
 		},
 		{
@@ -1436,7 +1436,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqApp",
-					"BqNieuweApp"
+					"BqNewApp"
 				]
 			}
 		},
@@ -1514,7 +1514,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqNieuweAppControleren",
+					"BqNewAppReview",
 					"BqApp"
 				]
 			}
@@ -1555,7 +1555,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqBuildiqInstellen"
+				"board": "BqSetUpBuildiq"
 			}
 		},
 		{
@@ -1593,7 +1593,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppBereik"
+				"board": "BqAppReach"
 			}
 		},
 		{
@@ -1631,7 +1631,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqExporterenZelfstandig"
+				"board": "BqExportSelfHosted"
 			}
 		},
 		{
@@ -1674,10 +1674,10 @@
 				"board": [
 					"BqSchemas",
 					"BqSchema",
-					"BqSchemaToevoegen",
-					"BqBrekendeWijziging",
-					"BqSchemaVerwijderen",
-					"BqVeldVerwijderen"
+					"BqAddSchema",
+					"BqBreakingChange",
+					"BqDeleteSchema",
+					"BqDeleteField"
 				]
 			}
 		},
@@ -1758,7 +1758,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqSchema",
-					"BqVeldBewerken"
+					"BqEditField"
 				]
 			}
 		},
@@ -1832,7 +1832,7 @@
 			"reachedOn": "Schema designer of an app version, open a schema, Calculations section",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqSchemaBerekeningen"
+				"board": "BqSchemaCalculations"
 			}
 		},
 		{
@@ -1941,9 +1941,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqDataImporteren",
-					"BqDataImporterenDoel",
-					"BqDataImporterenResultaat"
+					"BqImportData",
+					"BqImportDataTarget",
+					"BqImportDataResult"
 				]
 			}
 		},
@@ -1984,8 +1984,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqDataImporteren",
-					"BqDataImporterenResultaat"
+					"BqImportData",
+					"BqImportDataResult"
 				]
 			}
 		},
@@ -2025,9 +2025,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqExporteren",
+					"BqExporting",
 					"BqExport",
-					"BqVersiesExports"
+					"BqVersionsExports"
 				]
 			}
 		},
@@ -2147,7 +2147,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqOntwerperKoppelingen"
+				"board": "BqDesignerConnections"
 			}
 		},
 		{
@@ -2187,8 +2187,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOntwerperKoppelingen",
-					"BqGeplandeTaak"
+					"BqDesignerConnections",
+					"BqScheduledTask"
 				]
 			}
 		},
@@ -2230,8 +2230,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"openregister/OrBestanden"
+					"BqPageDesigner",
+					"openregister/OrFiles"
 				]
 			}
 		},
@@ -2272,8 +2272,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"openregister/OrObjectHistorie"
+					"BqPageDesigner",
+					"openregister/OrObjectHistory"
 				]
 			}
 		},
@@ -2351,8 +2351,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAppInstellingen",
-					"BqDataBewerken"
+					"BqAppSettings",
+					"BqEditData"
 				]
 			}
 		},
@@ -2389,7 +2389,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2470,7 +2470,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2511,8 +2511,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen"
+					"BqPageDesigner",
+					"BqAddPage"
 				]
 			}
 		},
@@ -2552,7 +2552,7 @@
 			"reachedOn": "Published app, Edit with Buildiq, a dashboard page or a detail page with a widget grid, drag or resize a widget, Save",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2592,7 +2592,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2632,7 +2632,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
+					"BqPageDesigner",
 					"BqSchema"
 				]
 			}
@@ -2672,9 +2672,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -2718,8 +2718,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen"
+					"BqPageDesigner",
+					"BqAddPage"
 				]
 			}
 		},
@@ -2758,9 +2758,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -2794,7 +2794,7 @@
 			"evidence": {},
 			"screen": {
 				"board": [
-					"BqPaginaOntwerper",
+					"BqPageDesigner",
 					"BqNextcloudDashboard"
 				],
 				"canvas": "design-system"
@@ -2839,7 +2839,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2880,7 +2880,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2916,7 +2916,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2955,7 +2955,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -2992,9 +2992,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqAppKaartpagina"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqAppMapPage"
 				]
 			}
 		},
@@ -3032,9 +3032,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -3072,9 +3072,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -3112,9 +3112,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -3152,9 +3152,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -3192,9 +3192,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -3232,9 +3232,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqAppInstellingenpagina"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqAppSettingsPage"
 				]
 			}
 		},
@@ -3272,9 +3272,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqMenuBewerken",
-					"BqPaginasBewerken"
+					"BqPageDesigner",
+					"BqEditMenu",
+					"BqEditPages"
 				]
 			}
 		},
@@ -3316,8 +3316,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -3359,8 +3359,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqActiesBewerken"
+					"BqPageDesigner",
+					"BqEditActions"
 				]
 			}
 		},
@@ -3400,8 +3400,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen"
+					"BqPageDesigner",
+					"BqAddPage"
 				]
 			}
 		},
@@ -3437,7 +3437,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -3511,7 +3511,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppBereik"
+				"board": "BqAppReach"
 			}
 		},
 		{
@@ -3547,7 +3547,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqPaginaOntwerperFouten"
+				"board": "BqPageDesignerErrors"
 			}
 		},
 		{
@@ -3587,8 +3587,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqWalkthroughOntwerper",
-					"BqRondleidingOpnemen"
+					"BqWalkthroughDesigner",
+					"BqRecordTour"
 				]
 			}
 		},
@@ -3668,7 +3668,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -3705,7 +3705,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -3742,7 +3742,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -3778,7 +3778,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -3819,8 +3819,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqFormulierOntwerper",
-					"BqExterneToegang"
+					"BqFormDesigner",
+					"BqExternalAccess"
 				]
 			}
 		},
@@ -3862,7 +3862,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -3901,7 +3901,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -3939,7 +3939,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -3976,7 +3976,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -4045,7 +4045,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -4113,7 +4113,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -4152,7 +4152,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -4194,7 +4194,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqManifestlagen"
+				"board": "BqManifestLayers"
 			}
 		},
 		{
@@ -4233,9 +4233,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken",
-					"BqRegelBewerken"
+					"BqAutomations",
+					"BqEditAutomation",
+					"BqEditRule"
 				]
 			}
 		},
@@ -4275,8 +4275,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqBedrijfsregels",
-					"BqBeslistabel"
+					"BqBusinessRules",
+					"BqDecisionTable"
 				]
 			}
 		},
@@ -4315,9 +4315,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqBedrijfsregels",
-					"BqBeslistabel",
-					"BqRegelBewerken"
+					"BqBusinessRules",
+					"BqDecisionTable",
+					"BqEditRule"
 				]
 			}
 		},
@@ -4356,8 +4356,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqBedrijfsregels",
-					"BqRegelsTesten"
+					"BqBusinessRules",
+					"BqTestRules"
 				]
 			}
 		},
@@ -4460,8 +4460,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4500,8 +4500,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4543,8 +4543,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4585,8 +4585,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4628,8 +4628,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringBewerken",
-					"BqAutomatiseringen"
+					"BqEditAutomation",
+					"BqAutomations"
 				]
 			}
 		},
@@ -4671,9 +4671,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken",
-					"BqOntwerperKoppelingen"
+					"BqAutomations",
+					"BqEditAutomation",
+					"BqDesignerConnections"
 				]
 			}
 		},
@@ -4714,9 +4714,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken",
-					"BqFlowsBewerken"
+					"BqAutomations",
+					"BqEditAutomation",
+					"BqEditFlows"
 				]
 			}
 		},
@@ -4757,8 +4757,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4798,8 +4798,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4842,8 +4842,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4882,9 +4882,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken",
-					"BqAutomatiseringTesten"
+					"BqAutomations",
+					"BqEditAutomation",
+					"BqTestAutomation"
 				]
 			}
 		},
@@ -4923,8 +4923,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -4968,8 +4968,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -5013,7 +5013,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFlowsBewerken"
+				"board": "BqEditFlows"
 			}
 		},
 		{
@@ -5051,8 +5051,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -5094,7 +5094,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAppInstellingen"
+				"board": "BqAppSettings"
 			}
 		},
 		{
@@ -5136,7 +5136,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqOntwerperKoppelingen"
+				"board": "BqDesignerConnections"
 			}
 		},
 		{
@@ -5176,7 +5176,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppWerking"
+				"board": "BqAppOperation"
 			}
 		},
 		{
@@ -5214,7 +5214,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqOntwerperKoppelingen"
+				"board": "BqDesignerConnections"
 			}
 		},
 		{
@@ -5287,7 +5287,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqOntwerperKoppelingen"
+				"board": "BqDesignerConnections"
 			}
 		},
 		{
@@ -5326,7 +5326,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqOntwerperKoppelingen"
+				"board": "BqDesignerConnections"
 			}
 		},
 		{
@@ -5370,7 +5370,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqGitHub",
-					"BqRepoKoppelen"
+					"BqLinkRepo"
 				]
 			}
 		},
@@ -5413,8 +5413,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken",
+					"BqAutomations",
+					"BqEditAutomation",
 					"openregister/OrWebhooks"
 				]
 			}
@@ -5571,8 +5571,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOntwerperKoppelingen",
-					"BqDocumentSjabloonKoppelen"
+					"BqDesignerConnections",
+					"BqLinkDocumentTemplate"
 				]
 			}
 		},
@@ -5613,8 +5613,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqVeldBewerken",
-					"BqOntwerperKoppelingen"
+					"BqEditField",
+					"BqDesignerConnections"
 				]
 			}
 		},
@@ -5656,7 +5656,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqOntwerperKoppelingen"
+				"board": "BqDesignerConnections"
 			}
 		},
 		{
@@ -5732,8 +5732,8 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp",
-					"BqGenererenMetAI"
+					"BqNewApp",
+					"BqGenerateWithAI"
 				]
 			}
 		},
@@ -5772,8 +5772,8 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp",
-					"BqGenererenMetAI"
+					"BqNewApp",
+					"BqGenerateWithAI"
 				]
 			}
 		},
@@ -5813,7 +5813,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp"
+					"BqNewApp"
 				]
 			}
 		},
@@ -5854,7 +5854,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqAgents",
-					"BqAgentBewerken"
+					"BqEditAgent"
 				]
 			}
 		},
@@ -5895,7 +5895,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqAgents",
-					"BqAgentBewerken"
+					"BqEditAgent"
 				]
 			}
 		},
@@ -5975,8 +5975,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -6017,7 +6017,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp"
+					"BqNewApp"
 				]
 			}
 		},
@@ -6102,7 +6102,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp"
+					"BqNewApp"
 				]
 			}
 		},
@@ -6181,7 +6181,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqRechtenBeheren",
+					"BqManagePermissions",
 					"BqApps"
 				]
 			}
@@ -6220,7 +6220,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqRechtenBeheren"
+				"board": "BqManagePermissions"
 			}
 		},
 		{
@@ -6347,8 +6347,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -6386,7 +6386,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqRechtenBeheren",
+					"BqManagePermissions",
 					"BqApps"
 				]
 			}
@@ -6464,7 +6464,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqRechtengeschiedenis"
+				"board": "BqPermissionHistory"
 			}
 		},
 		{
@@ -6505,8 +6505,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"openregister/OrObjectHistorie"
+					"BqPageDesigner",
+					"openregister/OrObjectHistory"
 				]
 			}
 		},
@@ -6549,7 +6549,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPublicerenGitHub",
+					"BqPublishToGitHub",
 					"BqGitHub"
 				]
 			}
@@ -6632,8 +6632,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqFormulierOntwerper",
-					"BqExterneToegang"
+					"BqFormDesigner",
+					"BqExternalAccess"
 				]
 			}
 		},
@@ -6675,8 +6675,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqManifestlagen",
-					"BqVersiePromoveren"
+					"BqManifestLayers",
+					"BqPromoteVersion"
 				]
 			}
 		},
@@ -6752,7 +6752,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqManifestlagen"
+				"board": "BqManifestLayers"
 			}
 		},
 		{
@@ -6788,7 +6788,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqVersiePromoveren"
+				"board": "BqPromoteVersion"
 			}
 		},
 		{
@@ -6825,8 +6825,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqManifestlagen",
-					"BqTerugzetten"
+					"BqManifestLayers",
+					"BqRestoreVersion"
 				]
 			}
 		},
@@ -6863,7 +6863,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqManifestlagen"
+				"board": "BqManifestLayers"
 			}
 		},
 		{
@@ -6903,9 +6903,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqNieuweAppVersies",
-					"BqManifestlagen",
-					"BqNieuweAppKeten"
+					"BqNewAppVersions",
+					"BqManifestLayers",
+					"BqNewAppOwnChain"
 				]
 			}
 		},
@@ -7031,9 +7031,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqExporteren",
+					"BqExporting",
 					"BqExport",
-					"BqVersiesExports"
+					"BqVersionsExports"
 				]
 			}
 		},
@@ -7071,9 +7071,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqExporteren",
+					"BqExporting",
 					"BqExport",
-					"BqVersiesExports"
+					"BqVersionsExports"
 				]
 			}
 		},
@@ -7112,10 +7112,10 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqExporteren",
+					"BqExporting",
 					"BqExport",
-					"BqVersiesExports",
-					"BqPublicerenZonderRepo"
+					"BqVersionsExports",
+					"BqPublishWithoutRepo"
 				]
 			}
 		},
@@ -7154,9 +7154,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqExporteren",
+					"BqExporting",
 					"BqExport",
-					"BqVersiesExports"
+					"BqVersionsExports"
 				]
 			}
 		},
@@ -7272,8 +7272,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqBedrijfsregels",
-					"BqRegelsTesten"
+					"BqBusinessRules",
+					"BqTestRules"
 				]
 			}
 		},
@@ -7355,7 +7355,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqSjabloonGebruiken"
+					"BqUseTemplate"
 				]
 			}
 		},
@@ -7396,8 +7396,8 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqBuildiqInstellen",
-					"BqBeheerInstellingen"
+					"BqSetUpBuildiq",
+					"BqAdminSettings"
 				]
 			}
 		},
@@ -7441,8 +7441,8 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqSjabloonGebruiken",
-					"BqInstallatieRapport"
+					"BqUseTemplate",
+					"BqInstallationReport"
 				]
 			}
 		},
@@ -7480,7 +7480,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOpslaanAlsSjabloon",
+					"BqSaveAsTemplate",
 					"BqStore"
 				]
 			}
@@ -7523,10 +7523,10 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqPaginaOntwerper",
-					"BqSjabloonGebruiken",
-					"BqBlokHerkoppelen",
-					"BqBlokOpslaan"
+					"BqPageDesigner",
+					"BqUseTemplate",
+					"BqRelinkBlock",
+					"BqSaveBlock"
 				]
 			}
 		},
@@ -7566,8 +7566,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqBewerkenMenu",
-					"BqManifestlagen"
+					"BqEditMenuOnPage",
+					"BqManifestLayers"
 				]
 			}
 		},
@@ -7610,9 +7610,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqManifestlagen",
-					"BqBewerkenMenu",
-					"BqEigenLaagBewerken"
+					"BqManifestLayers",
+					"BqEditMenuOnPage",
+					"BqEditOwnLayer"
 				]
 			}
 		},
@@ -7656,8 +7656,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqManifestlagen",
-					"BqEigenLaagBewerken"
+					"BqManifestLayers",
+					"BqEditOwnLayer"
 				]
 			}
 		},
@@ -7695,7 +7695,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqManifestlagen"
+				"board": "BqManifestLayers"
 			}
 		},
 		{
@@ -7763,7 +7763,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqBedrijfsregels"
+				"board": "BqBusinessRules"
 			}
 		},
 		{
@@ -7805,8 +7805,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAppInstellingen",
-					"BqExporteren"
+					"BqAppSettings",
+					"BqExporting"
 				]
 			}
 		},
@@ -7891,8 +7891,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOntwerperKoppelingen",
-					"BqThemaKiezen"
+					"BqDesignerConnections",
+					"BqChooseTheme"
 				]
 			}
 		},
@@ -8001,7 +8001,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppBereik"
+				"board": "BqAppReach"
 			}
 		},
 		{
@@ -8181,8 +8181,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOntwerperKoppelingen",
-					"BqThemaKiezen"
+					"BqDesignerConnections",
+					"BqChooseTheme"
 				]
 			}
 		},
@@ -8219,7 +8219,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqBuildiqInstellen"
+				"board": "BqSetUpBuildiq"
 			}
 		},
 		{
@@ -8256,9 +8256,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqPaginaToevoegen",
-					"BqPaginaEditors"
+					"BqPageDesigner",
+					"BqAddPage",
+					"BqPageEditors"
 				]
 			}
 		},
@@ -8411,7 +8411,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppBereik"
+				"board": "BqAppReach"
 			}
 		},
 		{
@@ -8509,7 +8509,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqBeheerInstellingen"
+				"board": "BqAdminSettings"
 			}
 		},
 		{
@@ -8586,7 +8586,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppWerking"
+				"board": "BqAppOperation"
 			}
 		},
 		{
@@ -8705,7 +8705,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqAppWerking"
+				"board": "BqAppOperation"
 			}
 		},
 		{
@@ -8744,8 +8744,8 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqPaginaOntwerper",
-					"BqSjabloonGebruiken"
+					"BqPageDesigner",
+					"BqUseTemplate"
 				]
 			}
 		},
@@ -8786,7 +8786,7 @@
 				"board": [
 					"BqApps",
 					"BqApp",
-					"BqManifestlagen"
+					"BqManifestLayers"
 				]
 			}
 		},
@@ -8866,7 +8866,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -8907,7 +8907,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -8944,7 +8944,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -8984,7 +8984,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqRechtengeschiedenis"
+				"board": "BqPermissionHistory"
 			}
 		},
 		{
@@ -9022,8 +9022,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -9066,9 +9066,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqWidgetToevoegen",
-					"BqMijnGoedkeuringen"
+					"BqPageDesigner",
+					"BqAddWidget",
+					"BqMyApprovals"
 				]
 			}
 		},
@@ -9106,7 +9106,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqBedrijfsregels"
+				"board": "BqBusinessRules"
 			}
 		},
 		{
@@ -9144,8 +9144,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOntwerperKoppelingen",
-					"BqDocumentSjabloonKoppelen"
+					"BqDesignerConnections",
+					"BqLinkDocumentTemplate"
 				]
 			}
 		},
@@ -9187,8 +9187,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqOntwerperKoppelingen",
-					"BqZaaktypeKoppelen"
+					"BqDesignerConnections",
+					"BqLinkCaseType"
 				]
 			}
 		},
@@ -9229,8 +9229,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringen",
-					"BqAutomatiseringBewerken"
+					"BqAutomations",
+					"BqEditAutomation"
 				]
 			}
 		},
@@ -9396,8 +9396,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringBewerken",
-					"BqGoedkeuringVoorOpslaan"
+					"BqEditAutomation",
+					"BqApprovalBeforeSaving"
 				]
 			}
 		},
@@ -9438,7 +9438,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -9478,7 +9478,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -9518,8 +9518,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqFormulierOntwerper",
-					"BqExterneToegang"
+					"BqFormDesigner",
+					"BqExternalAccess"
 				]
 			}
 		},
@@ -9563,7 +9563,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -9606,7 +9606,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -9646,7 +9646,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAppKopieren"
+				"board": "BqCopyApp"
 			}
 		},
 		{
@@ -9685,7 +9685,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierOntwerper"
+				"board": "BqFormDesigner"
 			}
 		},
 		{
@@ -9728,9 +9728,9 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqStore",
-					"BqSjabloonGebruiken",
-					"BqFormulierGebruiken",
-					"BqStoreFormulieren"
+					"BqUseTemplate",
+					"BqUseForm",
+					"BqStoreForms"
 				]
 			}
 		},
@@ -9772,8 +9772,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqBedrijfsregels",
-					"BqFormulierOntwerper"
+					"BqBusinessRules",
+					"BqFormDesigner"
 				]
 			}
 		},
@@ -9817,7 +9817,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -9858,8 +9858,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringBewerken",
-					"BqGoedkeuringVoorOpslaan"
+					"BqEditAutomation",
+					"BqApprovalBeforeSaving"
 				]
 			}
 		},
@@ -9945,7 +9945,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -10062,7 +10062,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAgentBewerken"
+				"board": "BqEditAgent"
 			}
 		},
 		{
@@ -10108,7 +10108,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp"
+					"BqNewApp"
 				]
 			}
 		},
@@ -10345,8 +10345,8 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"BqCopilot",
-					"BqNieuweApp",
-					"BqGenererenMetAI"
+					"BqNewApp",
+					"BqGenerateWithAI"
 				]
 			}
 		},
@@ -10575,7 +10575,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -10744,8 +10744,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqPaginaOntwerper",
-					"BqZijbalkBewerken"
+					"BqPageDesigner",
+					"BqEditSidebar"
 				]
 			}
 		},
@@ -10786,7 +10786,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -10831,9 +10831,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringBewerken",
-					"BqMijnGoedkeuringen",
-					"BqAutomatiseringen"
+					"BqEditAutomation",
+					"BqMyApprovals",
+					"BqAutomations"
 				]
 			}
 		},
@@ -10899,7 +10899,7 @@
 			"feature": "application-insights",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqRapportages"
+				"board": "BqReports"
 			}
 		},
 		{
@@ -11019,7 +11019,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAutomatiseringBewerken"
+				"board": "BqEditAutomation"
 			}
 		},
 		{
@@ -11060,7 +11060,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"BqAutomatiseringBewerken",
+					"BqEditAutomation",
 					"openregister/OrFlowTriggerWebhook"
 				]
 			}
@@ -11102,7 +11102,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqPaginaOntwerper"
+				"board": "BqPageDesigner"
 			}
 		},
 		{
@@ -11182,7 +11182,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqSchemaBerekeningen"
+				"board": "BqSchemaCalculations"
 			}
 		},
 		{
@@ -11256,7 +11256,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -11299,7 +11299,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -11325,7 +11325,7 @@
 			"feature": "walkthroughs",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqSetupWizardOntwerper"
+				"board": "BqSetupWizardDesigner"
 			}
 		},
 		{
@@ -11368,7 +11368,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqFormulierVelden"
+				"board": "BqFormFields"
 			}
 		},
 		{
@@ -11409,7 +11409,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqAppKopieren"
+				"board": "BqCopyApp"
 			}
 		},
 		{
@@ -11452,7 +11452,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "BqPaginaOntwerperFouten"
+				"board": "BqPageDesignerErrors"
 			}
 		},
 		{
@@ -11535,7 +11535,7 @@
 			"feature": "app-management",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "BqSupportBewerken"
+				"board": "BqEditSupport"
 			}
 		}
 	],
