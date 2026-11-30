@@ -430,4 +430,40 @@ class DashboardControllerTest extends TestCase {
 			$this->assertSame(expected: $expected, actual: $published['scriptStepsAllowed']);
 		}
 	}//end testTheScriptStepSettingIsPublished()
+
+	/**
+	 * page() carries the setup status and the walkthrough preferences as
+	 * initial state, so the shell does not ask for them in its boot burst;
+	 * a status that cannot be read now is left to the browser.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 *
+	 * @return void
+	 */
+	public function testPageCarriesTheBootReads(): void {
+		foreach ([['completed' => true], null] as $status) {
+			$this->setUp();
+			$boot = $this->createMock(\OCA\Buildiq\Kernel\Contracts\PageBootReadsInterface::class);
+			$boot->method('walkthroughPreferences')->willReturn(['seen' => '2', 'progress' => null]);
+			$boot->method('setupStatus')->willReturn($status);
+			$published = $this->captureInitialState();
+			$controller = new DashboardController(
+				request: $this->request,
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager,
+				navigationManager: $this->navigationManager,
+				bootReads: $boot
+			);
+
+			$controller->page();
+
+			$this->assertSame(['seen' => '2', 'progress' => null], $published['walkthrough_preferences']);
+			if ($status === null) {
+				$this->assertFalse(isset($published['setup_status']));
+			} else {
+				$this->assertSame($status, $published['setup_status']);
+			}
+		}
+	}//end testPageCarriesTheBootReads()
 }//end class
