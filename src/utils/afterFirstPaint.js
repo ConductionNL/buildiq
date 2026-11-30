@@ -12,7 +12,7 @@
  * @param {object} [env] The window-like environment (for tests).
  * @return {void}
  *
- * @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+ * @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
  */
 export function afterFirstPaint(callback, env = globalThis) {
 	const later = () => env.setTimeout(callback, 0)

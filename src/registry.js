@@ -59,7 +59,7 @@ import DashboardIndex from './views/DashboardIndex.vue'
 // Designers, custom pages and detail-sidebar tabs load as their own chunk the
 // first time they render, so the Apps index and the Dashboard do not parse
 // them (buildiq-main.js carried every designer).
-// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+// @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
 
 // VirtualAppDetail sidebar tab: the app's API.
 const ApplicationApiTab = lazy(() => import('./components/tabs/ApplicationApiTab.vue'))
@@ -129,7 +129,7 @@ const WalkthroughDesignerView = lazy(() => import('./views/WalkthroughDesignerHo
  *
  * @return {object} An async component.
  *
- * @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+ * @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
  */
 function lazy(loader) {
 	return defineAsyncComponent(loader)
