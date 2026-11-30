@@ -307,4 +307,11 @@ describe('AdminRoot.vue', () => {
 		expect(initializeStores).toHaveBeenCalledTimes(2)
 		expect(ctx.settingsKey).toBe(2)
 	})
+
+	it('hands the shell the version card title from buildiq\'s own catalogue', () => {
+		const ctx = context(AdminRoot)
+		ctx.t = (app, text) => `${app}:${text}`
+
+		expect(ctx.versionTitle).toBe('buildiq:Version information')
+	})
 })

@@ -8,6 +8,7 @@
 	<CnAdminSettingsShell
 		appId="buildiq"
 		appName="Buildiq"
+		:versionTitle="versionTitle"
 		look="board"
 		:tabs="tabs"
 		tabsVariant="underline"
@@ -57,6 +58,19 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The version card's title in the board's words (BqBeheerInstellingen
+		 * "Versie-informatie"). The shell's own default is translated when its
+		 * props are first read, which can be before the library's catalogue is
+		 * registered, so on this page it stayed English.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-11-30-admin-general-board-cards/tasks.md#task-2.2
+		 */
+		versionTitle() {
+			return this.t('buildiq', 'Version information')
+		},
+
 		/**
 		 * The tab strip: General (version card, Configuration) and Starter
 		 * templates. General's panel is the shell's default slot. The ids are
