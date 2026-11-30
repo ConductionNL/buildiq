@@ -24,7 +24,7 @@
 
 import type { Page } from '@playwright/test'
 
-import { expect, test } from '@playwright/test'
+import { expect, request, test } from '@playwright/test'
 import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
@@ -73,16 +73,25 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  */
 async function seedFormPage(page: Page, config: Record<string, unknown>): Promise<number> {
 	const url = `${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
-	const read = await page.request.get(url, { headers: { 'OCS-APIRequest': 'true' } })
+	// The designer edits the production version here, and only an owner may
+	// write that (buildiq.rbac.owner_required since T27), so the seed runs as
+	// the owner (admin); the editor only opens the designer.
+	const owner = await request.newContext({ storageState: ADMIN_STORAGE_STATE })
+	const read = await owner.get(url, { headers: { 'OCS-APIRequest': 'true' } })
 	expect(read.ok(), 'GET manifest must succeed').toBeTruthy()
 	const manifest = await read.json()
 	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== FORM_PAGE_ID)
 	pages.push({ id: FORM_PAGE_ID, type: 'form', route: `/${FORM_PAGE_ID}`, title: 'Nieuwe klant', config: { fields: FIELDS, ...config } })
-	const write = await page.request.put(url, {
+	// A menu entry lets the live preview, which starts on the app's own `/`
+	// page, be navigated to the form page.
+	const menu = (manifest.menu || []).filter((m: { id: string }) => m.id !== FORM_PAGE_ID)
+	menu.push({ id: FORM_PAGE_ID, label: 'Nieuwe klant', route: FORM_PAGE_ID, order: 99 })
+	const write = await owner.put(url, {
 		headers: { 'OCS-APIRequest': 'true' },
-		data: { manifest: { ...manifest, pages } },
+		data: { manifest: { ...manifest, menu, pages } },
 	})
-	expect(write.ok(), 'seeding the form page via the manifest API must succeed').toBeTruthy()
+	expect(write.ok(), `seeding the form page via the manifest API must succeed: ${write.status()}`).toBeTruthy()
+	await owner.dispose()
 	return pages.length - 1
 }
 
@@ -173,8 +182,10 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 
 	test('REQ-BQSP-003: the preview shows the control with a sample answer', async ({ page }) => {
 		// @e2e openspec/specs/form-smart-paste/spec.md#requirement-the-authored-behaviour-is-fixed-for-the-renderer-req-bqsp-003
-		await openFormPage(page, { mode: 'create', smartPaste: { enabled: true, fields: ['naam', 'adres', 'telefoon'] } })
+		await openFormPage(page, { mode: 'create', smartPaste: { enabled: true, handler: 'buildiq-smart-paste', fields: ['naam', 'adres', 'telefoon'] } })
 
+		// The preview runs its own router: open the form page through its menu.
+		await page.locator('.page-designer__preview').getByRole('link', { name: 'Nieuwe klant' }).first().click()
 		const preview = page.getByTestId('smart-paste-preview')
 		await expect(preview).toBeVisible({ timeout: 30_000 })
 		await preview.getByTestId('smart-paste-preview-toggle').click()
@@ -188,7 +199,7 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 		// @e2e openspec/specs/form-smart-paste/spec.md#requirement-the-authored-behaviour-is-fixed-for-the-renderer-req-bqsp-003
 		test.skip(FILL_ROUTE === '', 'needs the CnFormPage control and the Hermiq fill endpoint (T04, T05); set SMART_PASTE_FILL_ROUTE to the endpoint URL glob')
 
-		await seedFormPage(page, { mode: 'create', smartPaste: { enabled: true, fields: ['naam', 'adres', 'telefoon'] } })
+		await seedFormPage(page, { mode: 'create', smartPaste: { enabled: true, handler: 'buildiq-smart-paste', fields: ['naam', 'adres', 'telefoon'] } })
 		const sent: Array<Record<string, any>> = []
 		await page.route(FILL_ROUTE, async (route) => {
 			sent.push(route.request().postDataJSON())
