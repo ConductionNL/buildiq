@@ -27,7 +27,7 @@
 
 import type { Page } from '@playwright/test'
 
-import { expect, test } from '@playwright/test'
+import { expect, request, test } from '@playwright/test'
 import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
@@ -72,13 +72,18 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  */
 async function seedFormPage(page: Page, config: Record<string, unknown>): Promise<number> {
 	const url = `${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
-	const read = await page.request.get(url, { headers: { 'OCS-APIRequest': 'true' } })
+	// The designer edits the production version here, and only an owner may
+	// write that (buildiq.rbac.owner_required since T27), so the seed runs as
+	// the owner (admin); the editor only opens the designer.
+	const owner = await request.newContext({ storageState: ADMIN_STORAGE_STATE })
+	const read = await owner.get(url, { headers: { 'OCS-APIRequest': 'true' } })
 	expect(read.ok(), 'GET manifest must succeed').toBeTruthy()
 	const manifest = await read.json()
 	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== FORM_PAGE_ID)
 	pages.push({ id: FORM_PAGE_ID, type: 'form', route: `/${FORM_PAGE_ID}`, title: 'Bestelling', config })
-	const write = await page.request.put(url, { headers: { 'OCS-APIRequest': 'true' }, data: { manifest: { ...manifest, pages } } })
-	expect(write.ok(), 'seeding the form page via the manifest API must succeed').toBeTruthy()
+	const write = await owner.put(url, { headers: { 'OCS-APIRequest': 'true' }, data: { manifest: { ...manifest, pages } } })
+	expect(write.ok(), `seeding the form page via the manifest API must succeed: ${write.status()}`).toBeTruthy()
+	await owner.dispose()
 	return pages.length - 1
 }
 
