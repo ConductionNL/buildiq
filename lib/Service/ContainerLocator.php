@@ -30,7 +30,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
+ * @spec openspec/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
  */
 
 declare(strict_types=1);
@@ -66,7 +66,7 @@ class ContainerLocator {
 	 *
 	 * @return object|null The service, or null when it cannot be resolved.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
 	 */
 	public function get(string $className): ?object {
 		$name = ltrim($className, '\\');

@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 
 declare(strict_types=1);
@@ -242,7 +242,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-every-install-path-applies-the-v2-channels
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-every-install-path-applies-the-v2-channels
 	 */
 	public function testAppliesTheChannelShapeTheParserActuallyProduces(): void {
 		$files = [
