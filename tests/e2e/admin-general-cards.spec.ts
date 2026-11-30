@@ -14,6 +14,7 @@
  */
 
 import { expect, test } from '@playwright/test'
+import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 /** The admin page, relative to the configured base URL. */
 const PAGE = '/index.php/settings/admin/buildiq'
 
@@ -51,5 +52,23 @@ test.describe('General tab in the board cards', () => {
 		await expect(page.getByText('installed and reachable')).toBeVisible()
 		await expect(page.getByText('Background jobs')).toBeVisible()
 		await expect(page.getByText(/Task Processing/).last()).not.toHaveText('Checking Task Processing…')
+	})
+
+	test('a user who is not an administrator never learns when the background jobs ran', async ({ browser }) => {
+		// @e2e settings-and-observability::only-an-administrator-learns-when-the-background-jobs-ran
+		const context = await browser.newContext({ storageState: 'tests/e2e/.auth/rbac-editor.json' })
+		try {
+			const response = await context.request.get(`${BASE_URL}/apps/buildiq/api/settings`, {
+				headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+			})
+			// A refusal also keeps it from them; an answer must carry 0.
+			if (response.ok()) {
+				expect((await response.json()).last_cron).toBe(0)
+			} else {
+				expect([401, 403]).toContain(response.status())
+			}
+		} finally {
+			await context.close()
+		}
 	})
 })
