@@ -30,6 +30,7 @@ use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Service\Automation\ScriptStepSweep;
 use OCA\Buildiq\Service\Connection\ConnectionReporter;
 use OCP\App\IAppManager;
+use OCP\Exceptions\AppConfigTypeConflictException;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
@@ -228,9 +229,37 @@ class SettingsService implements SettingsServiceInterface {
 				PageCodeGuard::SETTING => $this->appConfig->getValueBool(AppIdentity::APP_ID, PageCodeGuard::SETTING, false),
 				// "Allow script steps" (logic-script-step D3): off by default.
 				ScriptStepSweep::SETTING => $this->appConfig->getValueBool(AppIdentity::APP_ID, ScriptStepSweep::SETTING, false),
+				// The Health card of the admin page (admin-general-board-cards): when
+				// Nextcloud's background jobs last ran. Admins only; 0 for anyone else.
+				'last_cron' => $this->lastCronFor(isAdmin: $isAdmin),
 			]
 		);
 	}//end getSettings()
+
+	/**
+	 * When Nextcloud's background jobs last ran, as a Unix timestamp.
+	 *
+	 * Nextcloud writes `core/lastcron` at the end of every cron run. Only an
+	 * admin's settings carry it; anyone else, an unset key or a value of
+	 * another type reads as 0 ("never").
+	 *
+	 * @param bool $isAdmin Whether the caller is a Nextcloud admin.
+	 *
+	 * @return int The timestamp, or 0.
+	 *
+	 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-1.2
+	 */
+	private function lastCronFor(bool $isAdmin): int {
+		if ($isAdmin === false) {
+			return 0;
+		}
+
+		try {
+			return max(0, $this->appConfig->getValueInt('core', 'lastcron', 0));
+		} catch (AppConfigTypeConflictException) {
+			return 0;
+		}
+	}//end lastCronFor()
 
 	/**
 	 * Update settings with the provided data.
