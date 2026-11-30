@@ -19,5 +19,20 @@
       and Language model show). The spec is written and runs in the nightly.
       30 Nov 2026: 4 passed on a sandbox Nextcloud 34 (sqlite, php -S) with OpenRegister and buildiq development,
       after the heading check moved to the accessible name (the section heading renders a trailing space).
-- [ ] 2.2 Pixel pass of the General tab against BqBeheerInstellingen once design-system#1257 is merged and on
+- [x] 2.2 Pixel pass of the General tab against BqBeheerInstellingen once design-system#1257 is merged and on
       identity.conduction.nl/screens.
+      30 Nov 2026, own sandbox (Nextcloud 34, sqlite, php -S; OpenRegister main, buildiq development 9827c04),
+      1440 px, nl, against the board as merged in design-system#1257 (main 561bccf; the served page still had the
+      cached pre-#1257 board when checked). Fixed to the board: the cards stack full width, one under the other
+      (they sat two-up in the shell's grid; the wrapper now lays out its own cards with `cn-settings-cards`); Register
+      is a select of OpenRegister's registers shown as "slug (title)" (was a text field); the registry card reads
+      Sjabloonregistry, Registry-URL, Registersegment and Leestoken (alleen schrijven), and points to the setup step;
+      the Functies texts follow the board and sit under their switch's label; Taalmodel says Task Processing.
+      Unit tests in `SettingsViews.spec.js`. Not taken from the board, on purpose: its registry note ("only https
+      addresses on the allowed list") and "stap 5" describe behaviour buildiq does not have (OpenRegister's guard
+      allows any public http(s) host; the store is step 3 of the setup), so the board should drop or correct them;
+      the GitHub-credential Health row stays out (see 1.3); "nu llm2 (lokaal)" needs the provider's name, which
+      the copilot health probe does not return. Outside this app (nextcloud-vue version card): the title
+      "Version information" has no nl translation, the card lists "Ingestelde versie" and puts Support under a
+      rule instead of a third row, and the header shows "Buildiq-instellingen" with a description where the board
+      draws "Buildiq" with crumbs and a Documentatie button.
