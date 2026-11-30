@@ -6,7 +6,7 @@
  * designer, sidebar tab or create-app wizard code, and Nextcloud's header paints
  * before the app mounts; a designer and the wizard load when they are opened.
  *
- *   @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+ *   @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
  *
  * Uses the admin session the project's storage state carries; it creates no data.
  */
