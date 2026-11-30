@@ -248,8 +248,8 @@ class FlowChannelProvisioner {
 	 *
 	 * @return array<string,mixed>|null The new binding to add, or null on failure.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
 	private function createOne(string $sourceUuid, array $blob, string $item, ChannelApplyReport $report): ?array {
 		try {
@@ -304,7 +304,7 @@ class FlowChannelProvisioner {
 	 *
 	 * @return array<string,mixed> The definition to save.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
 	 */
 	private function withScheduleCronOnTheTrigger(array $blob): array {
 		$cron = trim((string)($blob['cron'] ?? ''));
@@ -338,7 +338,7 @@ class FlowChannelProvisioner {
 	 *
 	 * @return bool True when at least one schedule trigger node lacks a `runAs`.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
 	private function hasScheduleTriggerWithoutRunAs(array $blob): bool {
 		if (is_array($blob['nodes'] ?? null) === false) {

@@ -29,7 +29,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
+ * @spec openspec/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
  */
 
 declare(strict_types=1);
@@ -95,7 +95,7 @@ class SkillChannelDelegate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
 	 */
 	public function apply(
 		array $skills,
@@ -147,7 +147,7 @@ class SkillChannelDelegate {
 	 *
 	 * @return object|null The installer.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
 	 */
 	private function installer(): ?object {
 		if ($this->appManager->isEnabledForUser('hermiq') === false) {
@@ -174,7 +174,7 @@ class SkillChannelDelegate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
 	 */
 	private function adoptCounts(array $result, ChannelApplyReport $report): void {
 		$installed = (int)($result['installed'] ?? 0);

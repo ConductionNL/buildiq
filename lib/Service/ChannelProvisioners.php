@@ -29,7 +29,7 @@ namespace OCA\Buildiq\Service;
 /**
  * The per-channel provisioners a published repository is applied through.
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 final class ChannelProvisioners {
 	/**
