@@ -146,15 +146,17 @@ class ChannelApplyReportTest extends TestCase {
 	 * @return void
 	 */
 	public function testNeedsRunAsIsListedOncePerFlow(): void {
-		$empty = new ChannelApplyReport();
-		self::assertSame([], $empty->toArray()['needsRunAs']);
-
 		$report = new ChannelApplyReport();
-		$report->needsRunAs(flow: 'flow/sequencer');
-		$report->needsRunAs(flow: 'flow/dispatch');
-		$report->needsRunAs(flow: 'flow/sequencer');
+		$report->declareChannel(channel: 'flows', declared: 4);
+		$report->recordCreated(channel: 'flows', item: 'flows/sequencer', needs: ChannelApplyReport::NEEDS_RUN_AS);
+		$report->recordCreated(channel: 'flows', item: 'flows/dispatch', needs: ChannelApplyReport::NEEDS_RUN_AS);
+		$report->recordCreated(channel: 'flows', item: 'flows/sequencer', needs: ChannelApplyReport::NEEDS_RUN_AS);
+		$report->recordCreated(channel: 'flows', item: 'flows/plain');
 
-		self::assertSame(['flow/dispatch', 'flow/sequencer'], $report->toArray()['needsRunAs']);
+		$out = $report->toArray();
+
+		self::assertSame(expected: ['flows/dispatch', 'flows/sequencer'], actual: $out['needsRunAs']);
+		self::assertSame(expected: [], actual: (new ChannelApplyReport())->toArray()['needsRunAs']);
 
 	}//end testNeedsRunAsIsListedOncePerFlow()
 

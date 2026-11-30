@@ -271,10 +271,12 @@ class FlowChannelProvisioner {
 			// call symmetric with the published shape.
 			$created = $this->flowService->save(data: $data);
 
-			$report->recordCreated(channel: self::CHANNEL, item: $item);
+			$needs = null;
 			if ($needsRunAs === true) {
-				$report->needsRunAs(flow: $item);
+				$needs = ChannelApplyReport::NEEDS_RUN_AS;
 			}
+
+			$report->recordCreated(channel: self::CHANNEL, item: $item, needs: $needs);
 
 			return [
 				'flow' => (string)$created->getUuid(),

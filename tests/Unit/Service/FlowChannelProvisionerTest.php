@@ -250,13 +250,13 @@ class FlowChannelProvisionerTest extends TestCase {
 			$report
 		);
 
-		$this->assertFalse($saved[0]['enabled']);
-		$this->assertTrue($saved[1]['enabled']);
-		$this->assertFalse($saved[2]['enabled']);
-		$this->assertTrue($saved[3]['enabled']);
+		$this->assertFalse(condition: $saved[0]['enabled']);
+		$this->assertTrue(condition: $saved[1]['enabled']);
+		$this->assertFalse(condition: $saved[2]['enabled']);
+		$this->assertTrue(condition: $saved[3]['enabled']);
 		$out = $report->toArray();
 		$this->assertSame(expected: 4, actual: $out['channels']['flows']['created']);
-		$this->assertCount(2, $out['needsRunAs']);
+		$this->assertSame(expected: ['flows/f-mixed', 'flows/f-norunas'], actual: $out['needsRunAs']);
 	}//end testAScheduleFlowWithoutRunAsIsImportedSwitchedOff()
 
 	/**
@@ -274,7 +274,7 @@ class FlowChannelProvisionerTest extends TestCase {
 
 		$out = $report->toArray();
 		$this->assertSame(expected: 1, actual: $out['channels']['flows']['failed']);
-		$this->assertSame([], $out['needsRunAs']);
+		$this->assertSame(expected: [], actual: $out['needsRunAs']);
 	}//end testAFailedScheduleFlowIsNotListedAsNeedingRunAs()
 
 	/**

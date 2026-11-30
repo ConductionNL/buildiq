@@ -84,6 +84,13 @@ class ChannelApplyReport {
 	public const REASON_TRUNCATED = 'channel-bound-exceeded';
 
 	/**
+	 * A created item that runs only once an administrator names its `runAs`.
+	 *
+	 * @var string
+	 */
+	public const NEEDS_RUN_AS = 'runAs';
+
+	/**
 	 * Per-channel state, keyed by channel name.
 	 *
 	 * @var array<string,array<string,mixed>>
@@ -145,15 +152,25 @@ class ChannelApplyReport {
 	/**
 	 * Record an item that was written.
 	 *
+	 * A flow written switched off because a schedule trigger names no `runAs`
+	 * is created all the same, but will not run until an administrator names
+	 * the account and switches it on. Like an unresolved credential, that gap
+	 * is listed under `needsRunAs`, once per item, rather than found later.
+	 *
 	 * @param string $channel The channel name.
 	 * @param string $item The item identity (e.g. `source/<uuid>`).
+	 * @param string|null $needs What the item still needs before it can run: {@see self::NEEDS_RUN_AS}, or null.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
-	public function recordCreated(string $channel, string $item): void {
+	public function recordCreated(string $channel, string $item, ?string $needs=null): void {
 		$this->record(channel: $channel, item: $item, outcome: self::OUTCOME_CREATED, reason: null);
+		if ($needs === self::NEEDS_RUN_AS && in_array($item, $this->needsRunAs, true) === false) {
+			$this->needsRunAs[] = $item;
+		}
 
 	}//end recordCreated()
 
@@ -321,26 +338,6 @@ class ChannelApplyReport {
 			$this->needsCredentials[$credential][] = $connector;
 		}
 	}//end needsCredential()
-
-	/**
-	 * Note a flow that was imported switched off for want of a `runAs`.
-	 *
-	 * The flow installed, but it will not run until an administrator names
-	 * the account it runs as and switches it on. Like an unresolved
-	 * credential, that gap must be visible in the report, not found later.
-	 *
-	 * @param string $flow The flow's report item identity.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
-	 */
-	public function needsRunAs(string $flow): void {
-		if (in_array($flow, $this->needsRunAs, true) === false) {
-			$this->needsRunAs[] = $flow;
-		}
-
-	}//end needsRunAs()
 
 	/**
 	 * Record a top-level, actionable warning.
