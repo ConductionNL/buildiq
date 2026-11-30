@@ -216,7 +216,10 @@ test.describe('pages-custom-code: code on pages', () => {
 		const saved = await saveCode(page, { ...CODE, js: "document.body.textContent = 'editor';" })
 
 		expect(saved.status).toBe(403)
-		expect(saved.data.code).toBe('buildiq.code.owners_only')
+		// This endpoint writes the production version, which only an owner
+		// changes since T27, so the editor can be refused by that rule before
+		// the code rule is reached: either way only an owner writes code.
+		expect(['buildiq.code.owners_only', 'buildiq.rbac.owner_required']).toContain(saved.data.code)
 	})
 
 	test('REQ-BQCC-005: with the instance setting off, even an owner is refused', async ({ browser, page }) => {

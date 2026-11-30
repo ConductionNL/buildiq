@@ -136,6 +136,13 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	private array $objects = [];
 
 	/**
+	 * The _rbac flag of each find(), by id.
+	 *
+	 * @var array<string,bool>
+	 */
+	private array $findRbac = [];
+
+	/**
 	 * Wire the collaborator mocks.
 	 *
 	 * @return void
@@ -169,8 +176,10 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 			[['id' => 'route-1', 'slug' => 'permit-tracker', 'applicationUuid' => 'app-uuid']]
 		);
 		$this->objectService->method('find')->willReturnCallback(
-			fn (string|int $id, ?ObjectFindOptions $options = null): ?ObjectEntity
-				=> ($this->objects[(string)($options?->schema)][$id] ?? null)
+			function (string|int $id, ?ObjectFindOptions $options = null, bool $_rbac = true): ?ObjectEntity {
+				$this->findRbac[(string)$id] = $_rbac;
+				return ($this->objects[(string)($options?->schema)][$id] ?? null);
+			}
 		);
 
 	}//end setUp()
@@ -277,11 +286,11 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 */
 	private function captureSave(array &$saved): void {
 		$this->objectService->expects(self::once())->method('saveObject')->willReturnCallback(
-			function (mixed $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saved) {
+			function (mixed $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) use (&$saved) {
 				$extend = $options->extend;
 				$register = $options->target->register;
 				$schema = $options->target->schema;
-				$saved = ['object' => $object, 'register' => $register, 'schema' => $schema];
+				$saved = ['object' => $object, 'register' => $register, 'schema' => $schema, 'rbac' => $_rbac];
 				return $this->buildEntity([]);
 			}
 		);
@@ -308,6 +317,10 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 		self::assertSame(['id' => 'v-1', 'semver' => '1.0.0', 'manifest' => self::MANIFEST], $saved['object']);
 		self::assertSame('buildiq', $saved['register']);
 		self::assertSame('applicationVersion', $saved['schema']);
+		// The saveManifest() call decided who may write; the register reserves the
+		// schema for Nextcloud admins, so an owner's write skips OR RBAC.
+		self::assertFalse(condition: $saved['rbac']);
+		self::assertFalse(condition: $this->findRbac['v-1']);
 
 	}//end testWritesOntoTheProductionVersion()
 
@@ -444,6 +457,8 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 		self::assertArrayNotHasKey('manifest', $saved['object']);
 		self::assertSame('built-app', $saved['schema']);
 
+		self::assertFalse(condition: $saved['rbac'], message: 'an owner who is not an admin must be able to save');
+
 	}//end testWritesIntoAnEmbeddedProductionVersion()
 
 	/**
@@ -470,6 +485,8 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 			],
 			$saved['object']
 		);
+
+		self::assertFalse(condition: $saved['rbac'], message: 'an owner who is not an admin must be able to save');
 
 	}//end testWritesTheLegacyApplicationManifest()
 
