@@ -192,12 +192,12 @@ class BuildiqLeafRegistrationListenerTest extends TestCase {
 	 */
 	public function testTheLiteralLeafIdsMatchTheProviders(): void {
 		$this->assertSame(
-			RegistrationFormLeafProvider::LEAF_ID,
-			BuildiqLeafRegistrationListener::REGISTRATION_FORM_LEAF_ID
+			expected: RegistrationFormLeafProvider::LEAF_ID,
+			actual: BuildiqLeafRegistrationListener::REGISTRATION_FORM_LEAF_ID
 		);
 		$this->assertSame(
-			PageLayoutLeafProvider::LEAF_ID,
-			BuildiqLeafRegistrationListener::PAGE_LAYOUT_LEAF_ID
+			expected: PageLayoutLeafProvider::LEAF_ID,
+			actual: BuildiqLeafRegistrationListener::PAGE_LAYOUT_LEAF_ID
 		);
 
 		$ids = array_map(
@@ -205,8 +205,8 @@ class BuildiqLeafRegistrationListenerTest extends TestCase {
 			$this->announced()
 		);
 		$this->assertSame(
-			[RegistrationFormLeafProvider::LEAF_ID, PageLayoutLeafProvider::LEAF_ID],
-			$ids
+			expected: [RegistrationFormLeafProvider::LEAF_ID, PageLayoutLeafProvider::LEAF_ID],
+			actual: $ids
 		);
 	}//end testTheLiteralLeafIdsMatchTheProviders()
 }//end class
