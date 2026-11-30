@@ -68,6 +68,7 @@ Acceptance criteria
 
 - [x] 7.4 The three published schedule flows need a `runAs` before OpenRegister accepts them; who an imported schedule flow runs as is an access decision, queued for Ruben (COORDINATOR-QUEUE 30 Nov 2026)
   > Decided 30 Nov 2026 03:50Z (FINISH-ORDER DECISIONS, option a): such flows import with `enabled: false` and the report lists them under `needsRunAs`; OpenRegister skips the `runAs` check only on a disabled flow and still refuses enabling one without (openregister#11497, main through the integrator). buildiq half: `FlowChannelProvisioner::hasScheduleTriggerWithoutRunAs()` + `ChannelApplyReport::needsRunAs()`, unit tests in FlowChannelProvisionerTest/ChannelApplyReportTest. The live re-install of buildiq-hydra (3 schedule flows created disabled) runs once #11497 is on OpenRegister main.
+- [ ] 7.5 Live: once openregister#11497 is on OpenRegister main, re-install `ConductionNL/buildiq-hydra` and assert the 3 schedule flows (sequencer, dispatch, lock reaper) are created with `enabled: false` and listed under `channels.needsRunAs`, and that switching one on without a `runAs` is refused
 
 Acceptance criteria
 - Counts are read from the published artifact, never from the applier's own output
