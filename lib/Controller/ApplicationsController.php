@@ -930,6 +930,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return JSONResponse The 200 response naming the write target.
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; saveManifest() answers it with a 500 and a correlation id.
+	 *
 	 * @spec openspec/specs/openbuild-rbac/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
@@ -1004,6 +1006,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @param array<string,mixed> $manifest    The manifest to persist.
 	 *
 	 * @return JSONResponse|null The 200 response, or null when the version is not found.
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; saveManifest() answers it with a 500 and a correlation id.
 	 *
 	 * @spec openspec/specs/openbuild-rbac/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
