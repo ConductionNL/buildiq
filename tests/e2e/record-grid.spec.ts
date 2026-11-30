@@ -55,7 +55,8 @@ const COLLEAGUE_PASS = process.env.NC_RBAC_EDITOR_PASS ?? 'RbacEditor-1!'
 
 const APP_SLUG = 'pw-record-grid'
 const TEMPLATE = 'incident-reporter'
-const SCHEMA = 'incident'
+// A template's schemas are namespaced per app on creation (`<app slug>-incident`).
+const SCHEMA = `${APP_SLUG}-incident`
 const GRID_TITLE = 'Stock grid'
 const GRID_ID = 'pw-stock-grid'
 const EDITABLE = 'location'
@@ -229,7 +230,8 @@ test.describe('data-index-grid-and-saved-views: a grid page edits records in pla
 		await page.locator('.page-list-editor__add-id').fill(GRID_ID)
 		await page.locator('.page-list-editor__add-row').getByRole('button', { name: 'Confirm' }).click()
 
-		const row = page.locator('.page-list-editor__row').filter({ hasText: GRID_TITLE }).first()
+		// The row shows its title in an input (not as text); the added page is the last row.
+		const row = page.locator('.page-list-editor__row').last()
 		await row.scrollIntoViewIfNeeded()
 		await row.dispatchEvent('click')
 		const editor = page.locator('.grid-page-editor')
