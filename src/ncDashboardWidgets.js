@@ -27,7 +27,7 @@
 //  3. `publicPath: 'auto'` is set globally in `webpack.config.js`. Leave it. A
 //     hardcoded `/apps/{appId}/js/` breaks async chunks under `custom_apps/`.
 //
-// @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+// @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
 
 import {
 	CnWidgetWrapper,
@@ -159,7 +159,7 @@ let booted = false
  * with the library strings in English.
  *
  * @return {void}
- * @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+ * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
 export function bootLibrary() {
 	if (booted) {
@@ -187,7 +187,7 @@ export function bootLibrary() {
  * @param {Element} el The panel's content element.
  * @param {object} descriptor A promoted widget descriptor.
  * @return {object} The mounted Vue app.
- * @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+ * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
 export function mountNcDashboardWidget(el, descriptor) {
 	bootLibrary()

@@ -13,7 +13,7 @@
  * A page without a dashboard registers nothing. A widgets module that fails to
  * load is logged with the widget id.
  *
- * @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+ * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
 
 import { readFileSync } from 'node:fs'

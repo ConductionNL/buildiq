@@ -14,7 +14,7 @@
 // It imports nothing from `@conduction/nextcloud-vue`, `vue` or a stylesheet
 // on purpose: one such import makes every Dashboard load the whole library.
 //
-// @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+// @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
 
 import { loadState } from '@nextcloud/initial-state'
 
@@ -24,7 +24,7 @@ let widgets = null
  * Load the widgets module once.
  *
  * @return {Promise<object>} The module.
- * @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+ * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
 export function loadWidgets() {
 	if (widgets === null) {
@@ -56,7 +56,7 @@ function hasWidgetId(descriptor) {
  * @param {object} [dashboard] The `OCA.Dashboard` registry.
  * @param {function(): Promise<object>} [load] Loads the widgets module.
  * @return {number} How many widgets were registered.
- * @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+ * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
 export function registerNcDashboardWidgets(descriptors, dashboard, load = loadWidgets) {
 	if (!dashboard || typeof dashboard.register !== 'function') {
