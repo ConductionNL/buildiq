@@ -1178,7 +1178,7 @@
 			"type": "flow",
 			"title": "Flow",
 			"config": { "app": "buildiq", "listMode": true, "testPayload": true },
-			"_note": "The shared flow canvas over the same native flow store the rest of the fleet uses - not an app-owned editor. listMode offers the list view beside the canvas (board BqFlowsBewerken, a variant of OrFlowLijst)."
+			"_note": "The shared flow canvas over the same native flow store the rest of the fleet uses - not an app-owned editor. listMode offers the list view beside the canvas (board BqEditFlows, a variant of OrFlowList)."
 		},
 		{
 			"id": "ApplicationFlow",
