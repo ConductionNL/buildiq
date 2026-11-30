@@ -59,9 +59,14 @@ Acceptance criteria
 
 ### 7. Live verification (the acceptance evidence)
 
-- [ ] Install `ConductionNL/buildiq-spectr` onto a clean instance and assert 1 data register and 4 connector kinds land, counts compared against the published repository rather than the report
-- [ ] Install `ConductionNL/buildiq-hydra` and assert 94 skills land, again compared against the published repository
-- [ ] Verify a second install of the same repo skips every already-present item and reports it, changing nothing
+- [x] Install `ConductionNL/buildiq-spectr` onto a clean instance and assert 1 data register and 4 connector kinds land, counts compared against the published repository rather than the report
+  > Live 30 Nov 2026 (sandbox NC 34, PostgreSQL 16, OpenRegister main, integriq/hermiq/buildiq development; both repos private throughout). Published repo: 1 data register file (`spectr-live`, 179 schemas), 65 connector files in 4 kinds, of which 52 distinct objects (13 mappings are published twice, as `<uuid>.json` and `<slug>.json` with the same uuid), 21 skills. Database after install: register `spectr-live` with 179 schemas; integriq register holds all 13 sources, 12 jobs, 14 mappings and 13 synchronizations by published uuid; 21 hub skills by name. Report: dataRegisters 1 created, connectors 52 created + 13 skipped `already-exists` (the in-repo duplicates), skills 21, `needsCredentials` doffin.
+- [x] Install `ConductionNL/buildiq-hydra` and assert 94 skills land, again compared against the published repository
+  > Live 30 Nov 2026: the published repo now carries 100 skills (not 94). All 100 present afterwards (96 new hub rows; the 4 names hermiq seeds locally were reported 2 updated + 2 unchanged). Flows: 11 of 14 created; the 3 schedule flows (sequencer, dispatch, lock reaper) were refused, first for an empty node cron (fixed here: the flow's cron is carried onto an empty schedule trigger node) and then for a missing `runAs`, see 7.4.
+- [x] Verify a second install of the same repo skips every already-present item and reports it, changing nothing
+  > Live 30 Nov 2026: same slug again answers 409 `slug_collision` with no row changed (hash of every touched table identical). Same repo under a new slug: dataRegisters 1 skipped, connectors 65 skipped `already-exists`, skills hermiq `unchanged` 100/21. Same app again via link + pull: dataRegisters skipped, flows 11 skipped `already-exists` (no duplicate), connector, register and flow rows byte-identical. Skill content is identical; hermiq's installer re-scans on an unchanged re-install and rewrites its own bookkeeping (scan time, last activity, object version), which is hermiq's behaviour, not this applier's. Note: the skills channel reports hermiq's `unchanged` under `created` by design (present as intended); `sourceCounts` carries the split.
+
+- [ ] 7.4 The three published schedule flows need a `runAs` before OpenRegister accepts them; who an imported schedule flow runs as is an access decision, queued for Ruben (COORDINATOR-QUEUE 30 Nov 2026)
 
 Acceptance criteria
 - Counts are read from the published artifact, never from the applier's own output
