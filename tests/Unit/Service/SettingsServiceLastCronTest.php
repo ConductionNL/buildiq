@@ -56,7 +56,7 @@ final class SettingsServiceLastCronTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->appConfig = $this->createMock(IAppConfig::class);
+		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => $default
 		);
@@ -71,25 +71,25 @@ final class SettingsServiceLastCronTest extends TestCase {
 	 * @return SettingsService
 	 */
 	private function sut(bool $admin): SettingsService {
-		$user = $this->createMock(IUser::class);
+		$user = $this->createMock(originalClassName: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$userSession = $this->createMock(IUserSession::class);
+		$userSession = $this->createMock(originalClassName: IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
-		$groupManager = $this->createMock(IGroupManager::class);
+		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($admin);
 
-		$appManager = $this->createMock(IAppManager::class);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
 
 		return new SettingsService(
 			appConfig: $this->appConfig,
 			appManager: $appManager,
-			container: $this->createMock(ContainerInterface::class),
+			container: $this->createMock(originalClassName: ContainerInterface::class),
 			caller: new CallerContext(
 				userSession: $userSession,
 				groupManager: $groupManager,
-				permissionResolver: $this->createMock(PermissionResolver::class)
+				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
 			),
 			logger: new NullLogger(),
 		);
@@ -112,7 +112,7 @@ final class SettingsServiceLastCronTest extends TestCase {
 		$settings = $this->sut(admin: true)->getSettings();
 
 		self::assertSame(expected: 1764460800, actual: $settings['last_cron']);
-		self::assertTrue($settings['openregisters']);
+		self::assertTrue(condition: $settings['openregisters']);
 	}//end testAnAdminGetsTheLastCronRun()
 
 	/**
