@@ -185,15 +185,15 @@ class FlowChannelProvisionerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode(): void {
-		$this->objectService->method('find')->willReturn($this->entity(['flows' => []]));
+		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
 		$saved = [];
 		$this->flowService->method('save')->willReturnCallback(
 			function (array $data) use (&$saved): Flow {
 				$saved[] = $data;
-				return $this->flow('local-'.count($saved));
+				return $this->flow(uuid: 'local-'.count($saved));
 			}
 		);
-		$this->objectService->method('saveObject')->willReturn($this->entity([]));
+		$this->objectService->method('saveObject')->willReturn($this->entity(payload: []));
 
 		$empty = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => []];
 		$own = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => '0 3 * * *']];
@@ -210,12 +210,12 @@ class FlowChannelProvisionerTest extends TestCase {
 			$report
 		);
 
-		$this->assertSame(['cron' => '*/5 * * * *'], $saved[0]['nodes'][0]['config']);
-		$this->assertSame([], $saved[0]['nodes'][1]['config']);
-		$this->assertSame(['cron' => '0 3 * * *'], $saved[1]['nodes'][0]['config']);
-		$this->assertSame([], $saved[2]['nodes'][0]['config']);
-		$this->assertSame([], $saved[3]['nodes'][0]['config']);
-		$this->assertSame(4, $report->toArray()['channels']['flows']['created']);
+		$this->assertSame(expected: ['cron' => '*/5 * * * *'], actual: $saved[0]['nodes'][0]['config']);
+		$this->assertSame(expected: [], actual: $saved[0]['nodes'][1]['config']);
+		$this->assertSame(expected: ['cron' => '0 3 * * *'], actual: $saved[1]['nodes'][0]['config']);
+		$this->assertSame(expected: [], actual: $saved[2]['nodes'][0]['config']);
+		$this->assertSame(expected: [], actual: $saved[3]['nodes'][0]['config']);
+		$this->assertSame(expected: 4, actual: $report->toArray()['channels']['flows']['created']);
 	}//end testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode()
 
 	/**
