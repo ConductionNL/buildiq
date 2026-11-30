@@ -934,6 +934,11 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function writeManifest(array $applicationArray, array $manifest): JSONResponse {
+		// The saveManifest() method has already decided who may write (owner/editor roles,
+		// the owner-only production rule, the audited admin bypass). The
+		// register's own authorization reserves these schemas for Nextcloud
+		// admins, so the writes run without OpenRegister RBAC; otherwise an app
+		// owner who is not an admin could never save (500 from OR's 403).
 		// Versioned model: write onto the production ApplicationVersion when one
 		// is resolvable; fall back to the Application object for legacy apps.
 		// Mirror ManifestResolverService::resolveProductionManifest's read
@@ -960,7 +965,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			$applicationArray['productionVersion']['manifest'] = $manifest;
 			$this->objectService->saveObject(
 				object: $applicationArray,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app'))
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
+				_rbac: false
 			);
 			return new JSONResponse(data: ['status' => 'ok', 'target' => 'embedded'], statusCode: Http::STATUS_OK);
 		}
@@ -969,7 +975,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		$applicationArray['manifest'] = $manifest;
 		$this->objectService->saveObject(
 			object: $applicationArray,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app'))
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
+			_rbac: false
 		);
 		return new JSONResponse(data: ['status' => 'ok', 'target' => 'application'], statusCode: Http::STATUS_OK);
 	}//end writeManifest()
@@ -1007,7 +1014,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			options: new ObjectFindOptions(
 				register: 'buildiq',
 				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-			)
+			),
+			_rbac: false
 		);
 		if ($versionEntity !== null) {
 			$versionArray = ObjectRecord::toArray(object: $versionEntity);
@@ -1017,7 +1025,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(
 						register: 'buildiq',
 						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
+					)),
+				_rbac: false
 			);
 			return new JSONResponse(data: ['status' => 'ok', 'target' => 'version'], statusCode: Http::STATUS_OK);
 		}
