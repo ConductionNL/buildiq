@@ -221,10 +221,22 @@ export default {
 		 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
 		 */
 		registerChoice: {
+			/**
+			 * The option of the stored register, or null.
+			 *
+			 * @return {{id: string, label: string}|null}
+			 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
+			 */
 			get() {
 				return this.registerOptions.find((o) => o.id === this.form.register) || null
 			},
 
+			/**
+			 * Store the chosen option's slug ('' when cleared).
+			 *
+			 * @param {{id: string, label: string}|null} option The chosen option.
+			 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
+			 */
 			set(option) {
 				this.form.register = option ? option.id : ''
 			},
