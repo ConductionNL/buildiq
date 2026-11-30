@@ -34,7 +34,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Whether the connector register can be written to here, and with which slug.
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 class ConnectorRegisterAvailability {
 
@@ -120,7 +120,7 @@ class ConnectorRegisterAvailability {
 	 *  substitute. Injecting it would add a constructor argument to every
 	 *  consumer to no end.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md
+	 * @spec openspec/specs/app-channel-application/spec.md
 	 */
 	public function slugOrSkip(string $channel, int $declared, ChannelApplyReport $report): ?string {
 		if (FleetAppId::isEnabledForUser(appManager: $this->appManager, canonical: self::CANONICAL_REGISTER) === false) {
