@@ -98,6 +98,13 @@ class ChannelApplyReport {
 	private array $needsCredentials = [];
 
 	/**
+	 * Flows imported switched off because a schedule trigger names no `runAs`.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $needsRunAs = [];
+
+	/**
 	 * Structured, actionable warnings a caller should surface prominently —
 	 * distinct from `needsCredentials`, which is a data-level `credentialRef`
 	 * that never resolves. A warning here is about the credential USED FOR
@@ -316,6 +323,26 @@ class ChannelApplyReport {
 	}//end needsCredential()
 
 	/**
+	 * Note a flow that was imported switched off for want of a `runAs`.
+	 *
+	 * The flow installed, but it will not run until an administrator names
+	 * the account it runs as and switches it on. Like an unresolved
+	 * credential, that gap must be visible in the report, not found later.
+	 *
+	 * @param string $flow The flow's report item identity.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
+	 */
+	public function needsRunAs(string $flow): void {
+		if (in_array($flow, $this->needsRunAs, true) === false) {
+			$this->needsRunAs[] = $flow;
+		}
+
+	}//end needsRunAs()
+
+	/**
 	 * Record a top-level, actionable warning.
 	 *
 	 * Unlike a per-channel `reason`, a warning is meant to be visible WITHOUT
@@ -365,10 +392,13 @@ class ChannelApplyReport {
 		}
 
 		ksort($this->needsCredentials);
+		$needsRunAs = $this->needsRunAs;
+		sort($needsRunAs);
 
 		return [
 			'channels' => $out,
 			'needsCredentials' => $this->needsCredentials,
+			'needsRunAs' => $needsRunAs,
 			'warnings' => $this->warnings,
 		];
 
