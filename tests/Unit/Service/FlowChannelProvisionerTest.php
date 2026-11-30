@@ -179,6 +179,46 @@ class FlowChannelProvisionerTest extends TestCase {
 	}//end testNewFlowsAreCreatedAndBound()
 
 	/**
+	 * A schedule flow published with an empty trigger node gets the flow's cron on that node; a node's own cron,
+	 * other node types and non-schedule flows are left as published.
+	 *
+	 * @return void
+	 */
+	public function testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode(): void {
+		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
+		$saved = [];
+		$this->flowService->method('save')->willReturnCallback(
+			function (array $data) use (&$saved): Flow {
+				$saved[] = $data;
+				return $this->flow(uuid: 'local-'.count($saved));
+			}
+		);
+		$this->objectService->method('saveObject')->willReturn($this->entity(payload: []));
+
+		$empty = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => []];
+		$own = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => '0 3 * * *']];
+		$other = ['id' => 'step', 'type' => 'openregister.http-request', 'config' => []];
+		$report = new ChannelApplyReport();
+		$this->provisioner()->apply(
+			[
+				'f-empty' => ['trigger' => 'schedule', 'cron' => '*/5 * * * *', 'nodes' => [$empty, $other]],
+				'f-own' => ['trigger' => 'schedule', 'cron' => '*/5 * * * *', 'nodes' => [$own]],
+				'f-event' => ['trigger' => 'object.created', 'cron' => '*/5 * * * *', 'nodes' => [$empty]],
+				'f-nocron' => ['trigger' => 'schedule', 'nodes' => [$empty]],
+			],
+			self::APP_UUID,
+			$report
+		);
+
+		$this->assertSame(expected: ['cron' => '*/5 * * * *'], actual: $saved[0]['nodes'][0]['config']);
+		$this->assertSame(expected: [], actual: $saved[0]['nodes'][1]['config']);
+		$this->assertSame(expected: ['cron' => '0 3 * * *'], actual: $saved[1]['nodes'][0]['config']);
+		$this->assertSame(expected: [], actual: $saved[2]['nodes'][0]['config']);
+		$this->assertSame(expected: [], actual: $saved[3]['nodes'][0]['config']);
+		$this->assertSame(expected: 4, actual: $report->toArray()['channels']['flows']['created']);
+	}//end testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode()
+
+	/**
 	 * Only already-bound flows: nothing is created and the application is not rewritten.
 	 *
 	 * @return void

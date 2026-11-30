@@ -142,3 +142,21 @@ that needs it.
   exists on the target instance
 - **THEN** the report lists `doffin` under `needsCredentials` together with that connector
 - **AND** the install still reports the connector as created
+
+### Requirement: A published schedule flow carries its cron onto its trigger node
+
+A flow stored before OpenRegister validated trigger nodes keeps its cron only on the flow
+and publishes its `openregister.trigger-schedule` node with an empty config, which
+`FlowService::save()` refuses. When a published flow is on the `schedule` trigger and carries
+a flow-level `cron`, the applier SHALL copy that cron onto every schedule trigger node whose
+config has none before saving it. A node that states its own cron SHALL keep it.
+
+#### Scenario: A schedule flow published with an empty trigger node is created
+- **WHEN** a template declares a flow with `trigger: schedule`, `cron: "*/5 * * * *"` and a
+  schedule trigger node with an empty config
+- **THEN** the flow is saved with that cron in the trigger node's config
+- **AND** the report records the item as `created`
+
+#### Scenario: A trigger node's own cron wins
+- **WHEN** the schedule trigger node already carries a cron
+- **THEN** the node keeps its own cron and the flow-level cron is not copied over it

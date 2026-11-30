@@ -116,6 +116,13 @@ class FlowChannelProvisioner {
 	private const MAX_FLOWS = 512;
 
 	/**
+	 * The node type of OpenRegister's schedule trigger.
+	 *
+	 * @var string
+	 */
+	private const SCHEDULE_TRIGGER_NODE = 'openregister.trigger-schedule';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FlowService $flowService The sanctioned single entry point for creating flows (ADR-022).
@@ -240,10 +247,12 @@ class FlowChannelProvisioner {
 	 * @param ChannelApplyReport $report The report to write into.
 	 *
 	 * @return array<string,mixed>|null The new binding to add, or null on failure.
+	 *
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
 	 */
 	private function createOne(string $sourceUuid, array $blob, string $item, ChannelApplyReport $report): ?array {
 		try {
-			$data = $blob;
+			$data = $this->withScheduleCronOnTheTrigger(blob: $blob);
 			$data['app'] = self::OWNING_APP;
 			// The published `uuid` travels in the blob for readability, but
 			// `FlowService::save()` never reads a `uuid` key — a fresh one is
@@ -265,6 +274,43 @@ class FlowChannelProvisioner {
 			return null;
 		}
 	}//end createOne()
+
+	/**
+	 * Carry a schedule flow's own `cron` onto its schedule trigger node.
+	 *
+	 * A flow stored before OpenRegister validated trigger nodes keeps its cron
+	 * only on the flow (the field the scheduler reads) and publishes its
+	 * schedule node with an empty config. `FlowService::save()` now refuses a
+	 * schedule node without a cron, so such a published flow could never be
+	 * created. Only an EMPTY node cron is filled, and only from the flow's own
+	 * cron on a `schedule` flow; a node that states its own cron keeps it.
+	 *
+	 * @param array<string,mixed> $blob The published flow definition.
+	 *
+	 * @return array<string,mixed> The definition to save.
+	 *
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 */
+	private function withScheduleCronOnTheTrigger(array $blob): array {
+		$cron = trim((string)($blob['cron'] ?? ''));
+		if (($blob['trigger'] ?? '') !== 'schedule' || $cron === '' || is_array($blob['nodes'] ?? null) === false) {
+			return $blob;
+		}
+
+		foreach ($blob['nodes'] as $key => $node) {
+			if (is_array($node) === false || ($node['type'] ?? '') !== self::SCHEDULE_TRIGGER_NODE) {
+				continue;
+			}
+
+			$config = (array)($node['config'] ?? []);
+			if (trim((string)($config['cron'] ?? '')) === '') {
+				$config['cron'] = $cron;
+				$blob['nodes'][$key]['config'] = $config;
+			}
+		}
+
+		return $blob;
+	}//end withScheduleCronOnTheTrigger()
 
 	/**
 	 * Load the local Application object by uuid.
