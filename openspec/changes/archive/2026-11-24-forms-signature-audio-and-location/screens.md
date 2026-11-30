@@ -1,4 +1,4 @@
 # Screens
 
-- BqFormulierOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqFormulierOntwerper
-- BqFormulierVelden https://identity.conduction.nl/screens/board?id=buildiq/BqFormulierVelden
+- BqFormDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqFormDesigner
+- BqFormFields https://identity.conduction.nl/screens/board?id=buildiq/BqFormFields

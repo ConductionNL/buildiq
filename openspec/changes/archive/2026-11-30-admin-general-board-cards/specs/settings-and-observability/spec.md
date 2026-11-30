@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The General tab draws the board's cards (REQ-BQCV-027)
-The General tab of the admin page MUST show the cards that the board BqBeheerInstellingen draws, in this order:
+The General tab of the admin page MUST show the cards that the board BqAdminSettings draws, in this order:
 Register, Template registry, Features, Health and Language model. Register, Template registry and Features MUST
 each save on their own and send only their own keys. Features MUST hold the three admin switches: Let apps work
 offline, Allow script steps in automations and Allow code on pages. Health and Language model MUST only read.

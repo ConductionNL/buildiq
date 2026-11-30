@@ -2,7 +2,7 @@
 
 ## Board
 
-**BqSupportBewerken** on canvas part 2 (`QAAxpcsFKBCvDUGbQbwtCa`) draws the
+**BqEditSupport** on canvas part 2 (`QAAxpcsFKBCvDUGbQbwtCa`) draws the
 dialog "Support en donatie bewerken" over the app detail page of a hybrid app
 (Pipelinq). Top to bottom: the intro line, the switch "De supportnotitie tonen
 bij de eerste keer openen", title, body ("een alinea per regel"), the

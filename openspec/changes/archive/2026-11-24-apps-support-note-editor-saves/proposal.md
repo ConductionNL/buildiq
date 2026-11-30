@@ -8,7 +8,7 @@ kind: code
 
 **buildiq matrix, row `app-support-note`**, "Write the support and donation note
 a user sees the first time an app opens.", rated `partial`, `built.state`
-`specified`. Drawn on board **BqSupportBewerken** (canvas part 2,
+`specified`. Drawn on board **BqEditSupport** (canvas part 2,
 `QAAxpcsFKBCvDUGbQbwtCa`). Added by decision 99 (8 Oct).
 
 The editor is there. The app detail page has "Support & donation" in its

@@ -1,3 +1,3 @@
 # Screens
 
-- BqFormulierOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqFormulierOntwerper
+- BqFormDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqFormDesigner

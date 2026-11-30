@@ -1,4 +1,4 @@
 # Screens
 
-- BqPaginaOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqPaginaOntwerper
-- BqActiesBewerken https://identity.conduction.nl/screens/board?id=buildiq/BqActiesBewerken
+- BqPageDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqPageDesigner
+- BqEditActions https://identity.conduction.nl/screens/board?id=buildiq/BqEditActions

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * REQ-BQDM-001, REQ-BQDM-002: the page designer's error log (board BqPaginaOntwerperFouten).
+ * REQ-BQDM-001, REQ-BQDM-002: the page designer's error log (board BqPageDesignerErrors).
  *
  * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/builder-debug-log/spec.md
  */

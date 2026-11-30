@@ -46,7 +46,7 @@ SHALL delete samples older than the retention setting (30 days by default).
 ### Requirement: The app detail page shows the app's health (REQ-BQDM-006)
 
 The app detail page SHALL show a "Performance and errors" section (board
-BqAppWerking) for the selected version and window (7, 30 or 90 days), with the
+BqAppOperation) for the selected version and window (7, 30 or 90 days), with the
 totals and the five slowest pages the scenarios name. It SHALL show no
 percentile, since the samples hold a histogram and not single durations, and it
 SHALL be visible to exactly the users who may see that version's insights.

@@ -5,12 +5,12 @@
 No board on the canvas (`5NkFW28vZUUij43xzxHg5a`) draws a run log. The two
 nearest boards set the shape, and this design follows them:
 
-- **BqAutomatiseringen** draws the automation rows with three buttons on the
+- **BqAutomations** draws the automation rows with three buttons on the
   right: "Aan", "Testen", "Bewerken". The "Runs" button ("Uitvoeringen") joins
   them between "Testen" and "Bewerken", and the last-run line sits under the
   action summary in the same small grey type the board uses for the trigger
   detail ("schema klacht, overgang indienen").
-- **BqAutomatiseringTesten** draws the dry-run result as a two-column table
+- **BqTestAutomation** draws the dry-run result as a two-column table
   "Actie | Uitkomst" with a duration line under it ("Duur 184 ms"). The per-run
   detail reuses exactly that table, so a maker reads a real run the way they
   already read a test run.

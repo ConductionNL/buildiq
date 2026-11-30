@@ -1,3 +1,3 @@
 # Screens
 
-- BqAppInstellingen https://identity.conduction.nl/screens/board?id=buildiq/BqAppInstellingen
+- BqAppSettings https://identity.conduction.nl/screens/board?id=buildiq/BqAppSettings

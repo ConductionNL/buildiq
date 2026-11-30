@@ -2,7 +2,7 @@
 
 ## Board
 
-**BqRapportages** on canvas part 2 (`QAAxpcsFKBCvDUGbQbwtCa`) draws one page
+**BqReports** on canvas part 2 (`QAAxpcsFKBCvDUGbQbwtCa`) draws one page
 "Rapportages" with the subtitle "Alle apps van deze installatie, bijgewerkt om
 08.10" and two buttons on the right of the title: "Downloaden" (secondary) and
 "Acties". Under it the tabs "Apps" and "Versies en exports", then the counts,

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!--
-	The page designer's error log (board BqPaginaOntwerperFouten): the live
+	The page designer's error log (board BqPageDesignerErrors): the live
 	preview's failed requests, render errors, unknown components and binding
 	problems, each counted once. It lives in this browser tab only.
 -->

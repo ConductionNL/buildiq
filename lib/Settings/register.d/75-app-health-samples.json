@@ -1,5 +1,5 @@
 {
-	"_comment": "ADR-037 register fragment, operate-debug-log-and-monitoring (board BqAppWerking). One app-health-sample per page per five-minute batch of a running built app: counts only, never a user, a path, a body or a message (REQ-BQDM-004). Written by AppHealthService with the app and version the server derived, read back by AppHealthService::computeHealth() for the app detail page, deleted after 30 days by AppHealthSampleCleanup. Samples are append-only, so two browsers never overwrite each other. The register version in openbuild_register.json is bumped so the import runs.",
+	"_comment": "ADR-037 register fragment, operate-debug-log-and-monitoring (board BqAppOperation). One app-health-sample per page per five-minute batch of a running built app: counts only, never a user, a path, a body or a message (REQ-BQDM-004). Written by AppHealthService with the app and version the server derived, read back by AppHealthService::computeHealth() for the app detail page, deleted after 30 days by AppHealthSampleCleanup. Samples are append-only, so two browsers never overwrite each other. The register version in openbuild_register.json is bumped so the import runs.",
 	"components": {
 		"schemas": {
 			"AppHealthSample": {

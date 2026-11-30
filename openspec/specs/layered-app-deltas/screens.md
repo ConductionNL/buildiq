@@ -1,5 +1,5 @@
 # Screens
 
-- BqManifestlagen https://identity.conduction.nl/screens/board?id=buildiq/BqManifestlagen (the organisation layer between the admin layer and the team layers)
-- BqEigenLaagBewerken https://identity.conduction.nl/screens/board?id=buildiq/BqEigenLaagBewerken (the Geldt voor panel with the organisation picker)
-- BqAppInstellingen https://identity.conduction.nl/screens/board?id=buildiq/BqAppInstellingen
+- BqManifestLayers https://identity.conduction.nl/screens/board?id=buildiq/BqManifestLayers (the organisation layer between the admin layer and the team layers)
+- BqEditOwnLayer https://identity.conduction.nl/screens/board?id=buildiq/BqEditOwnLayer (the Geldt voor panel with the organisation picker)
+- BqAppSettings https://identity.conduction.nl/screens/board?id=buildiq/BqAppSettings

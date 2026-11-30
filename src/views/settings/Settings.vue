@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <template>
-	<!-- The General tab's cards as the board BqBeheerInstellingen draws them
+	<!-- The General tab's cards as the board BqAdminSettings draws them
 	     (admin-general-board-cards, decision 29 Nov 2026 option a): Register,
 	     Template registry and Features each save on their own; Health and
 	     Language model only read. -->
@@ -460,7 +460,7 @@ export default {
 
 <style scoped>
 /* The board stacks the General cards full width, one under the other
-   (BqBeheerInstellingen); `cn-settings-cards` tells the shell this element
+   (BqAdminSettings); `cn-settings-cards` tells the shell this element
    lays out its own cards instead of the shell's two-column grid. */
 .bq-admin-general {
 	grid-column: 1 / -1;

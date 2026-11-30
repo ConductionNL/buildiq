@@ -39,7 +39,7 @@ Source: buildiq `openspec/parity/capabilities.json`.
 
 ## Screens
 
-One row has a builder screen: `ai-self-hosted-model` shows on BqCopilot and BqNieuweApp, where the copilot runs on the model the instance provides. The other eleven are properties, see `screens.md`.
+One row has a builder screen: `ai-self-hosted-model` shows on BqCopilot and BqNewApp, where the copilot runs on the model the instance provides. The other eleven are properties, see `screens.md`.
 
 ## Out of scope
 

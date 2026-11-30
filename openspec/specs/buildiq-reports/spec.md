@@ -9,7 +9,7 @@
 Give an administrator of buildiq one place to read how the builder is used
 across every app on the instance: how many apps exist and how far along they
 are, and what has been versioned and exported where. Written after the fact
-(8 Oct 2026, decision 99) for row `ops-reports` and board **BqRapportages**;
+(8 Oct 2026, decision 99) for row `ops-reports` and board **BqReports**;
 the pages landed in commit 37ad4814b without a spec.
 
 The reports are declarative pages in buildiq's own manifest over buildiq's own

@@ -2,7 +2,7 @@
 
 ## Screens
 
-No board for the resident: portaliq's design shows only the outcome, and the table itself is drawn as buildiq's **BqBeslistabel** board (canvas `5NkFW28vZUUij43xzxHg5a`). This change adds one field to the rule set's settings next to "Eigenaar-app" and "Globaal": "Mag worden aangeroepen door", a multi-select of installed apps (NcSelect with `inputLabel`).
+No board for the resident: portaliq's design shows only the outcome, and the table itself is drawn as buildiq's **BqDecisionTable** board (canvas `5NkFW28vZUUij43xzxHg5a`). This change adds one field to the rule set's settings next to "Eigenaar-app" and "Globaal": "Mag worden aangeroepen door", a multi-select of installed apps (NcSelect with `inputLabel`).
 
 ## D1. Resolution for a caller app
 

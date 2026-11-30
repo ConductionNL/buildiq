@@ -1,4 +1,4 @@
 # Screens
 
-- BqOntwerperKoppelingen https://identity.conduction.nl/screens/board?id=buildiq/BqOntwerperKoppelingen
-- BqGeplandeTaak https://identity.conduction.nl/screens/board?id=buildiq/BqGeplandeTaak
+- BqDesignerConnections https://identity.conduction.nl/screens/board?id=buildiq/BqDesignerConnections
+- BqScheduledTask https://identity.conduction.nl/screens/board?id=buildiq/BqScheduledTask

@@ -1,4 +1,4 @@
 # Screens
 
-- BqBewerkenMenu https://identity.conduction.nl/screens/board?id=buildiq/BqBewerkenMenu
-- BqManifestlagen https://identity.conduction.nl/screens/board?id=buildiq/BqManifestlagen
+- BqEditMenuOnPage https://identity.conduction.nl/screens/board?id=buildiq/BqEditMenuOnPage
+- BqManifestLayers https://identity.conduction.nl/screens/board?id=buildiq/BqManifestLayers

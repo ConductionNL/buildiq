@@ -59,7 +59,7 @@ export default {
 
 	computed: {
 		/**
-		 * The version card's title in the board's words (BqBeheerInstellingen
+		 * The version card's title in the board's words (BqAdminSettings
 		 * "Versie-informatie"). The shell's own default is translated when its
 		 * props are first read, which can be before the library's catalogue is
 		 * registered, so on this page it stayed English.

@@ -1,3 +1,3 @@
 # Screens
 
-- BqEigenLaagBewerken https://identity.conduction.nl/screens/board?id=buildiq/BqEigenLaagBewerken
+- BqEditOwnLayer https://identity.conduction.nl/screens/board?id=buildiq/BqEditOwnLayer

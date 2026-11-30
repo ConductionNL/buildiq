@@ -1,6 +1,6 @@
 # Screens
 
 - BqStore https://identity.conduction.nl/screens/board?id=buildiq/BqStore
-- BqSjabloonGebruiken https://identity.conduction.nl/screens/board?id=buildiq/BqSjabloonGebruiken
-- BqFormulierGebruiken https://identity.conduction.nl/screens/board?id=buildiq/BqFormulierGebruiken
-- BqStoreFormulieren https://identity.conduction.nl/screens/board?id=buildiq/BqStoreFormulieren
+- BqUseTemplate https://identity.conduction.nl/screens/board?id=buildiq/BqUseTemplate
+- BqUseForm https://identity.conduction.nl/screens/board?id=buildiq/BqUseForm
+- BqStoreForms https://identity.conduction.nl/screens/board?id=buildiq/BqStoreForms

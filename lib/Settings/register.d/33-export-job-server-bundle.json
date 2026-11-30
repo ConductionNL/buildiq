@@ -1,5 +1,5 @@
 {
-	"_comment": "ADR-037 register fragment, apps-standalone-deploy (board BqExporterenZelfstandig). Declares exportJob.includeServerBundle, set by ExportJobService::queue() for the `server` target. OpenRegister drops a property a schema does not declare, so without this the flag never reaches RunExportJob. The exportJob schema version and the register version in openbuild_register.json are bumped with it, because OpenRegister skips an import whose version is not newer.",
+	"_comment": "ADR-037 register fragment, apps-standalone-deploy (board BqExportSelfHosted). Declares exportJob.includeServerBundle, set by ExportJobService::queue() for the `server` target. OpenRegister drops a property a schema does not declare, so without this the flag never reaches RunExportJob. The exportJob schema version and the register version in openbuild_register.json are bumped with it, because OpenRegister skips an import whose version is not newer.",
 	"components": {
 		"schemas": {
 			"exportJob": {

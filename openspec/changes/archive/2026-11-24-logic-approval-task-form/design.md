@@ -2,20 +2,20 @@
 
 ## Boards
 
-- **BqAutomatiseringBewerken** draws "Actie 1: goedkeuring vragen" with "Soort
+- **BqEditAutomation** draws "Actie 1: goedkeuring vragen" with "Soort
   actie", "Groep die goedkeurt", "Bij goedkeuren", "Bij afwijzen". The fields
   list is not drawn. It goes directly under "Groep die goedkeurt", as the
   label "Velden die de goedkeurder invult (optioneel)", a field picker, and per
   chosen field a row with the field name, a "Verplicht" switch, move up and
   move down, and remove. Below it a grey line: "Leeg laten: de goedkeurder
   kiest alleen goedkeuren of afwijzen."
-- **BqMijnGoedkeuringen** draws "My approvals" as rows with a title, a line
+- **BqMyApprovals** draws "My approvals" as rows with a title, a line
   "Approval step 1 of 1 · requested by ... · group ...", a deadline flag, and
   "Reject | Approve". The board draws no form. This change keeps the row
   exactly as drawn; "Approve" on a row with a form opens the form dialog. A
   row whose task has a form gets one extra line, "2 fields to fill in", so the
   approver knows before clicking.
-- **BqAutomatiseringTesten** draws "Goedkeuringsstatus: in afwachting,
+- **BqTestAutomation** draws "Goedkeuringsstatus: in afwachting,
   goedgekeurd of afgewezen". The dry run lists the declared fields under the
   approval step ("vraagt 2 velden: bedrag, motivering"); nothing else changes.
 
