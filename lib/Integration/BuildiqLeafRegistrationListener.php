@@ -58,6 +58,31 @@ final class BuildiqLeafRegistrationListener implements IEventListener {
 	public const RETIRED_FORM_PANEL_ID = 'buildiq-registration-form-panel';
 
 	/**
+	 * The id of the registration-form data leaf, as a literal.
+	 *
+	 * Equal to RegistrationFormLeafProvider::LEAF_ID (a unit test pins the two);
+	 * written out here so hydra gate-24 (integration-parity) can read the id
+	 * of each announced leaf from this file alone.
+	 *
+	 * @var string
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-006)
+	 */
+	public const REGISTRATION_FORM_LEAF_ID = 'buildiq-registration-form';
+
+	/**
+	 * The id of the page-layout data leaf, as a literal.
+	 *
+	 * Equal to PageLayoutLeafProvider::LEAF_ID (a unit test pins the two), for
+	 * the same reason as REGISTRATION_FORM_LEAF_ID.
+	 *
+	 * @var string
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-006)
+	 */
+	public const PAGE_LAYOUT_LEAF_ID = 'buildiq-page-layout';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param RegistrationFormLeafProvider $forms The registration-form data provider.
@@ -89,7 +114,7 @@ final class BuildiqLeafRegistrationListener implements IEventListener {
 		$event->registerLeaf(
 			new LeafDescriptor(
 				identity: new LeafIdentity(
-					id: RegistrationFormLeafProvider::LEAF_ID,
+					id: self::REGISTRATION_FORM_LEAF_ID,
 					label: 'Registration forms',
 					icon: 'FormSelect',
 					group: 'Forms',
@@ -129,7 +154,7 @@ final class BuildiqLeafRegistrationListener implements IEventListener {
 		$event->registerLeaf(
 			new LeafDescriptor(
 				identity: new LeafIdentity(
-					id: PageLayoutLeafProvider::LEAF_ID,
+					id: self::PAGE_LAYOUT_LEAF_ID,
 					label: 'Page layout',
 					icon: 'ViewDashboardOutline',
 					group: 'Design',

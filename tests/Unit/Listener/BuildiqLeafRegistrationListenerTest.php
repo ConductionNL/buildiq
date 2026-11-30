@@ -181,4 +181,32 @@ class BuildiqLeafRegistrationListenerTest extends TestCase {
 			BuildiqLeafRegistrationListener::RETIRED_FORM_PANEL_ID
 		);
 	}//end testTheRetiredIdIsStillNamed()
+
+	/**
+	 * The listener's literal leaf ids are the ids the providers answer to.
+	 *
+	 * The listener spells them out for gate-24; this keeps the copies from
+	 * drifting away from the providers.
+	 *
+	 * @return void
+	 */
+	public function testTheLiteralLeafIdsMatchTheProviders(): void {
+		$this->assertSame(
+			expected: RegistrationFormLeafProvider::LEAF_ID,
+			actual: BuildiqLeafRegistrationListener::REGISTRATION_FORM_LEAF_ID
+		);
+		$this->assertSame(
+			expected: PageLayoutLeafProvider::LEAF_ID,
+			actual: BuildiqLeafRegistrationListener::PAGE_LAYOUT_LEAF_ID
+		);
+
+		$ids = array_map(
+			static fn (LeafDescriptor $descriptor): string => $descriptor->getId(),
+			$this->announced()
+		);
+		$this->assertSame(
+			expected: [RegistrationFormLeafProvider::LEAF_ID, PageLayoutLeafProvider::LEAF_ID],
+			actual: $ids
+		);
+	}//end testTheLiteralLeafIdsMatchTheProviders()
 }//end class

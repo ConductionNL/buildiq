@@ -685,6 +685,7 @@ export default {
 	flex-wrap: wrap;
 	gap: 8px;
 }
+
 .github-sync__branch-list {
 	margin: 4px 0 0;
 	padding-inline-start: 16px;
