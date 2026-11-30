@@ -14,11 +14,11 @@ import { registerDashboardWidget } from '@conduction/nextcloud-vue'
 import { mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
+import { registerNcDashboardWidgets } from '../../src/ncDashboard.js'
 import {
 	createNcDashboardWidget,
-	registerNcDashboardWidgets,
 	resolveWidgetComponent,
-} from '../../src/ncDashboard.js'
+} from '../../src/ncDashboardWidgets.js'
 
 const KNOWN_KEY = 'spec-open-cases-tile'
 const UNKNOWN_KEY = 'spec-key-that-resolves-to-nothing'
@@ -137,13 +137,13 @@ describe('ncDashboard entry', () => {
 		expect(resolveWidgetComponent(descriptor(), { [KNOWN_KEY]: 0 })).toBe(KnownWidget)
 	})
 
-	it('skips empty descriptors, refuses a registry without register(), and mounts on callback', () => {
+	it('skips empty descriptors, refuses a registry without register(), and mounts on callback', async () => {
 		expect(registerNcDashboardWidgets([descriptor()], { register: 'x' })).toBe(0)
 		const register = vi.fn()
 		expect(registerNcDashboardWidgets([null, descriptor()], { register })).toBe(1)
 		const el = document.createElement('div')
 		document.body.appendChild(el)
-		register.mock.calls[0][1](el)
+		await register.mock.calls[0][1](el)
 		expect(el.querySelector('.cn-widget-wrapper-stub')).not.toBeNull()
 		expect(el.textContent).toContain('rendered by the registry')
 	})
