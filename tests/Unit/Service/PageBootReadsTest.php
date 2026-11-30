@@ -47,7 +47,7 @@ class PageBootReadsTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(IUser::class);
+		$user = $this->createMock(originalClassName: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()
@@ -62,16 +62,16 @@ class PageBootReadsTest extends TestCase {
 	 * @return PageBootReads
 	 */
 	private function reads(bool $isAdmin, ?ContainerInterface $container=null, array $prefs=[]): PageBootReads {
-		$groups = $this->createMock(IGroupManager::class);
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($isAdmin);
-		$config = $this->createMock(IConfig::class);
+		$config = $this->createMock(originalClassName: IConfig::class);
 		$config->method('getUserValue')->willReturnCallback(
 			static function (string $uid, string $app, string $key, $default='') use ($prefs) {
 				return $prefs[$key] ?? $default;
 			}
 		);
 		if ($container === null) {
-			$container = $this->createMock(ContainerInterface::class);
+			$container = $this->createMock(originalClassName: ContainerInterface::class);
 			$container->expects($this->never())->method('get');
 		}
 
@@ -85,7 +85,7 @@ class PageBootReadsTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonAdminReadsForbidden(): void {
-		$this->assertSame(['forbidden' => true], $this->reads(isAdmin: false)->setupStatus(user: $this->user('jan')));
+		$this->assertSame(expected: ['forbidden' => true], actual: $this->reads(isAdmin: false)->setupStatus(user: $this->user(uid: 'jan')));
 	}//end testANonAdminReadsForbidden()
 
 	/**
@@ -95,12 +95,12 @@ class PageBootReadsTest extends TestCase {
 	 */
 	public function testAnAdminReadsTheSetupReport(): void {
 		$report = ['version' => 1, 'completed' => true, 'steps' => ['welcome' => ['done' => true]]];
-		$setup = $this->createMock(SetupController::class);
+		$setup = $this->createMock(originalClassName: SetupController::class);
 		$setup->expects($this->once())->method('report')->willReturn($report);
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->with(SetupController::class)->willReturn($setup);
 
-		$this->assertSame($report, $this->reads(isAdmin: true, container: $container)->setupStatus(user: $this->user('admin')));
+		$this->assertSame(expected: $report, actual: $this->reads(isAdmin: true, container: $container)->setupStatus(user: $this->user(uid: 'admin')));
 	}//end testAnAdminReadsTheSetupReport()
 
 	/**
@@ -110,10 +110,10 @@ class PageBootReadsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReportIsLeftToTheBrowser(): void {
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
 
-		$this->assertNull($this->reads(isAdmin: true, container: $container)->setupStatus(user: $this->user('admin')));
+		$this->assertNull(actual: $this->reads(isAdmin: true, container: $container)->setupStatus(user: $this->user(uid: 'admin')));
 	}//end testAFailingReportIsLeftToTheBrowser()
 
 	/**
@@ -125,6 +125,6 @@ class PageBootReadsTest extends TestCase {
 	public function testWalkthroughPreferencesUseThePreferenceEndpointKeys(): void {
 		$reads = $this->reads(isAdmin: false, prefs: ['pref_walkthroughcompletedversion' => '3']);
 
-		$this->assertSame(['seen' => '3', 'progress' => null], $reads->walkthroughPreferences(user: $this->user('jan')));
+		$this->assertSame(expected: ['seen' => '3', 'progress' => null], actual: $reads->walkthroughPreferences(user: $this->user(uid: 'jan')));
 	}//end testWalkthroughPreferencesUseThePreferenceEndpointKeys()
 }//end class

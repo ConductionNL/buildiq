@@ -55,7 +55,7 @@ class SetupControllerReportTest extends TestCase {
 	 * @return SetupController
 	 */
 	private function controller(array $values, array &$writes): SetupController {
-		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default='') => $values[$key] ?? $default
 		);
@@ -66,29 +66,29 @@ class SetupControllerReportTest extends TestCase {
 			}
 		);
 
-		$user = $this->createMock(IUser::class);
+		$user = $this->createMock(originalClassName: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(IUserSession::class);
+		$session = $this->createMock(originalClassName: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(IGroupManager::class);
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(true);
-		$seed = $this->createMock(TemplateSeedService::class);
+		$seed = $this->createMock(originalClassName: TemplateSeedService::class);
 		$seed->method('countSeeded')->willReturn(2);
-		$demo = $this->createMock(DemoDataService::class);
+		$demo = $this->createMock(originalClassName: DemoDataService::class);
 		$demo->method('listChoices')->willReturn([]);
 
 		return new SetupController(
-			request: $this->createMock(IRequest::class),
-			logger: $this->createMock(LoggerInterface::class),
+			request: $this->createMock(originalClassName: IRequest::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
 			appConfig: $appConfig,
 			caller: new CallerContext(
 				userSession: $session,
 				groupManager: $groups,
-				permissionResolver: $this->createMock(PermissionResolver::class)
+				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
 			),
 			setup: new SetupServices(
 				demoDataService: $demo,
-				settings: $this->createMock(SettingsService::class),
+				settings: $this->createMock(originalClassName: SettingsService::class),
 				seedService: $seed
 			)
 		);
@@ -105,10 +105,10 @@ class SetupControllerReportTest extends TestCase {
 
 		$response = $controller->status();
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame($controller->report(), $response->getData());
-		$this->assertTrue($response->getData()['templatesSeeded']);
-		$this->assertTrue($response->getData()['steps']['store']['done']);
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: $controller->report(), actual: $response->getData());
+		$this->assertTrue(condition: $response->getData()['templatesSeeded']);
+		$this->assertTrue(condition: $response->getData()['steps']['store']['done']);
 	}//end testStatusAnswersTheReport()
 
 	/**
@@ -120,7 +120,7 @@ class SetupControllerReportTest extends TestCase {
 		$writes = [];
 		$report = $this->controller(values: [], writes: $writes)->report();
 
-		$this->assertSame([['setup_completed_version', (string)$report['version']]], $writes);
+		$this->assertSame(expected: [['setup_completed_version', (string)$report['version']]], actual: $writes);
 	}//end testTheFirstReadStampsCompletion()
 
 	/**
@@ -136,6 +136,6 @@ class SetupControllerReportTest extends TestCase {
 
 		$this->controller(values: ['setup_completed_version' => $version], writes: $writes)->report();
 
-		$this->assertSame([], $writes);
+		$this->assertSame(expected: [], actual: $writes);
 	}//end testAStampedInstallReadsWithoutWriting()
 }//end class

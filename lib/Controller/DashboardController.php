@@ -34,7 +34,6 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AppNavigationServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\DeviceFeaturesInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
-use OCA\Buildiq\Kernel\Contracts\PageBootReadsInterface;
 use OCA\Buildiq\Kernel\Contracts\PublishedApplicationProviderInterface;
 use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Service\Icon\SvgRasteriser;
@@ -76,7 +75,6 @@ class DashboardController extends Controller {
 	 * @param AppOrganisationGuard|null $organisationGuard Tells the settings whether an app can be kept to its organisation
 	 * @param ManifestResolverServiceInterface|null $manifestResolver Reads an app's embedding setting; null serves no embed
 	 * @param EmbedOrigins|null $embedOrigins The sites an embedded app may be framed by; null serves no embed
-	 * @param PageBootReadsInterface|null $bootReads The shell's boot reads, carried as initial state; null leaves them to the browser
 	 *
 	 * @return void
 	 */
@@ -93,7 +91,6 @@ class DashboardController extends Controller {
 		private readonly ?AppOrganisationGuard $organisationGuard=null,
 		private readonly ?ManifestResolverServiceInterface $manifestResolver=null,
 		private readonly ?EmbedOrigins $embedOrigins=null,
-		private readonly ?PageBootReadsInterface $bootReads=null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -123,34 +120,8 @@ class DashboardController extends Controller {
 			'organisationScopeAvailable',
 			$this->organisationGuard?->multitenancyOn() === true
 		);
-		$this->publishBootReads();
 		return new TemplateResponse(AppIdentity::APP_ID, 'index');
 	}//end page()
-
-	/**
-	 * Carry the shell's boot reads as initial state: the setup status
-	 * (`setup_status`) and the walkthrough preferences
-	 * (`walkthrough_preferences`), which nextcloud-vue reads before it would
-	 * ask `GET /api/setup/status` and `GET /api/preferences/{key}`. Anything
-	 * that cannot be read now is left out, so the browser asks as before.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/first-time-setup/spec.md
-	 * @spec openspec/specs/openbuild-walkthrough-editor/spec.md
-	 */
-	private function publishBootReads(): void {
-		$user = $this->userSession->getUser();
-		if ($this->bootReads === null || $user === null) {
-			return;
-		}
-
-		$this->initialState->provideInitialState('walkthrough_preferences', $this->bootReads->walkthroughPreferences(user: $user));
-		$status = $this->bootReads->setupStatus(user: $user);
-		if ($status !== null) {
-			$this->initialState->provideInitialState('setup_status', $status);
-		}
-	}//end publishBootReads()
 
 	/**
 	 * Serve the SPA for deep links (Vue history mode). Delegates to {@see page()}.
