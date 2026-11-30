@@ -32,6 +32,9 @@ from ~640 to ~960 ms.
   in the bundle.
 - `VirtualAppsActions` and `DashboardIndex` load `CreateApplicationWizard`
   when it opens (`v-if` on the open flag, async component).
+- `src/utils/iconCatalogues.js` imports `@mdi/js/commonjs/mdi.js` instead of a
+  namespace of the ESM `@mdi/js`, so the full icon set no longer rides along on
+  every page.
 - The `main` entry is a small `src/mainEntry.js` that imports `src/main.js` as
   an async chunk after the browser has painted once (`afterFirstPaint`), so
   Nextcloud's header draws before the app's first long script run.
@@ -54,8 +57,13 @@ blocked, nextcloud-vue `measurePage`, 3 interleaved rounds x 7 warm, development
 
 `buildiq-main.js` 10,582,007 -> 65,106 bytes (the app is an async chunk graph).
 
-Not changed: the whole `@mdi/js` module (2.7 MB) still loads on these pages.
-The wizard's icon catalogue and the library's lazy icon catalogue import it as a
-namespace, so webpack cannot drop unused icons, and splitChunks puts it with
-nextcloud-vue's `NcIconSvgWrapper`, which every page needs. Separating it needs
-the catalogue to stop importing the namespace (a follow-up).
+The whole `@mdi/js` module (2.7 MB) also loaded on every buildiq page:
+`src/utils/iconCatalogues.js` imported the ESM module as a namespace, so webpack
+kept every icon wherever a component imports one named icon, and splitChunks
+paired it with nextcloud-vue's `NcIconSvgWrapper`. The catalogue now imports the
+CommonJS build (`@mdi/js/commonjs/mdi.js`), the file the library's icon picker
+already loads lazily, so the shared vendor chunk drops from 2,706,481 to 2,986
+bytes and the full set loads with the create-app wizard. Dashboard, 3 rounds x 7
+warm, before/after this step: 1151/1126/1073 -> 1063/1051/999 ms; Apps
+1201/1182/1135 -> 1196/1215/1145 (noise). The wizard's icon search shows the same
+174 results for "account" on both builds.

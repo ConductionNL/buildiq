@@ -42,6 +42,12 @@ describe('the main bundle carries only what the first page draws', () => {
 		},
 	)
 
+	it('the icon catalogue never imports the ESM @mdi/js as a namespace', () => {
+		const source = read('src/utils/iconCatalogues.js')
+		expect(source).not.toMatch(/import \* as \w+ from '@mdi\/js'/)
+		expect(source).toMatch(/import \* as mdiJs from '@mdi\/js\/commonjs\/mdi\.js'/)
+	})
+
 	it('the main entry loads the app after the first paint', () => {
 		expect(read('webpack.config.js')).toMatch(/import: path\.join\(__dirname, 'src', 'mainEntry\.js'\)/)
 		expect(read('src/mainEntry.js')).toMatch(/afterFirstPaint\(\(\) => import\([^)]*'\.\/main\.js'\)\)/)
