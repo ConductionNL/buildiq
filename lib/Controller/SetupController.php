@@ -150,6 +150,21 @@ class SetupController extends Controller {
 			return $denied;
 		}
 
+		return new JSONResponse($this->report());
+	}//end status()
+
+	/**
+	 * The setup status document `status()` answers, for a caller that already
+	 * checked the admin gate (the page render carries it as initial state).
+	 *
+	 * The only write is the completion stamp, and only when the stored value
+	 * is not the current setup version yet, so repeated reads write nothing.
+	 *
+	 * @return array<string,mixed> `{ version, completed, templatesSeeded, datasets, steps: { <id>: { done } } }`.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	public function report(): array {
 		$seedDone = $this->setup->seedService->countSeeded() > 0;
 		$storeDone = $this->appConfig->getValueString(AppIdentity::APP_ID, 'registry_url', '') !== '';
 		// DEALT WITH, not "demo objects exist". An operator who declines demo
@@ -159,34 +174,45 @@ class SetupController extends Controller {
 		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
 		// No step is required, so setup is complete by definition. A missing
 		// OpenRegister is the manifest's dependency gate, not a wizard step.
-		$this->appConfig->setValueString(
-			AppIdentity::APP_ID,
-			self::COMPLETION_KEY,
-			(string)self::SETUP_VERSION
-		);
+		$this->stampCompletion();
 
-		return new JSONResponse(
-			[
-				'version' => self::SETUP_VERSION,
-				'completed' => true,
-				'templatesSeeded' => $seedDone,
-				// The choice step reads its options from here: it declares
-				// `optionsSource: datasets` and no options of its own, so a
-				// dataset missing from this list is a dataset nobody can pick.
-				'datasets' => $this->setup->demoDataService->listChoices(),
-				// Exactly the ids of `manifest.setup.steps`: a step the server
-				// never reports stays open and reopens the wizard.
-				'steps' => [
-					'welcome' => ['done' => true],
-					// A pick without a load still counts: a wizard that
-					// predates `loadAction` can only record the pick.
-					'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
-					'store' => ['done' => $storeDone],
-					'done' => ['done' => true],
-				],
-			]
-		);
-	}//end status()
+		return [
+			'version' => self::SETUP_VERSION,
+			'completed' => true,
+			'templatesSeeded' => $seedDone,
+			// The choice step reads its options from here: it declares
+			// `optionsSource: datasets` and no options of its own, so a
+			// dataset missing from this list is a dataset nobody can pick.
+			'datasets' => $this->setup->demoDataService->listChoices(),
+			// Exactly the ids of `manifest.setup.steps`: a step the server
+			// never reports stays open and reopens the wizard.
+			'steps' => [
+				'welcome' => ['done' => true],
+				// A pick without a load still counts: a wizard that
+				// predates `loadAction` can only record the pick.
+				'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
+				'store' => ['done' => $storeDone],
+				'done' => ['done' => true],
+			],
+		];
+	}//end report()
+
+	/**
+	 * Stamp the completion key with the current setup version, unless it
+	 * already holds it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function stampCompletion(): void {
+		$version = (string)self::SETUP_VERSION;
+		if ($this->appConfig->getValueString(AppIdentity::APP_ID, self::COMPLETION_KEY, '') === $version) {
+			return;
+		}
+
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::COMPLETION_KEY, $version);
+	}//end stampCompletion()
 
 	/**
 	 * Persist app-config values from a `config-fields` step (the remote
