@@ -75,7 +75,7 @@
             lets psalm see that `RegisterSlugResolution::isResolved()` returns
             bool and that `->slug` is `?string`.
         -->
-        <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectServiceInterface.php" />
+        <file name="tests/Stubs/Contract/ObjectServiceInterface.php" />
         <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectEntityInterface.php" />
         <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/RegisterSlugResolution.php" />
         <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/RegisterSlugResolverInterface.php" />
