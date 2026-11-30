@@ -71,7 +71,7 @@ describe('VirtualAppsActions', () => {
 		expect(router.replace).toHaveBeenCalledWith({ query: { filter: 'virtual' } })
 	})
 
-	// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+	// @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
 	it('opens the wizard from the Add app button, and renders it only then', async () => {
 		const wrapper = mountWith({ query: {} }, routerMock())
 		expect(wrapper.find('.wizard-stub').exists()).toBe(false)

@@ -124,7 +124,7 @@ import KpiLinkTile from '../components/dashboard/KpiLinkTile.vue'
 
 // The wizard (and the icon catalogues it builds) loads the first time it
 // opens, not with the page.
-// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+// @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
 const CreateApplicationWizard = defineAsyncComponent(() => import('../dialogs/CreateApplicationWizard.vue'))
 
 export default {
