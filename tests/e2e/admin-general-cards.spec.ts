@@ -23,9 +23,10 @@ test.describe('General tab in the board cards', () => {
 		// @e2e settings-and-observability::the-page-opens-on-general
 		await page.goto(PAGE)
 		await expect(page.getByTestId('cn-admin-settings-tabs')).toBeVisible({ timeout: 30_000 })
-		const headings = page.getByRole('heading', { level: 2 })
+		// Match on the accessible name: the section heading renders its text with a
+		// trailing space, so an anchored regex on the raw text content never matches.
 		for (const name of ['Register', 'Template registry', 'Features', 'Health', 'Language model']) {
-			await expect(headings.filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible()
+			await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
 		}
 		await expect(page.locator('#register')).toBeVisible()
 		await expect(page.locator('#section-store')).toBeVisible()
