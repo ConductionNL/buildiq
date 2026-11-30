@@ -15,7 +15,10 @@
 
 ## 2. Verify
 
-- [ ] 2.1 Live, own sandbox: `tests/e2e/admin-general-cards.spec.ts` green (each card saves only its keys, Health
-      and Language model show). The spec is written and runs in the nightly.
+- [x] 2.1 Live, own sandbox: `tests/e2e/admin-general-cards.spec.ts` green (each card saves only its keys, Health
+      and Language model show). The spec is written and runs in the nightly. Run 30 Nov 2026 on a disposable
+      Nextcloud 34.0 (sqlite, php -S), OpenRegister main 12774b4c, buildiq development 69cc800e: 4/4 passed.
+      The heading check now matches the exact accessible name (the anchored hasText regex missed the
+      template's whitespace).
 - [ ] 2.2 Pixel pass of the General tab against BqBeheerInstellingen once design-system#1257 is merged and on
       identity.conduction.nl/screens.
