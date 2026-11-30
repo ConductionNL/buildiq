@@ -96,6 +96,59 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	}//end testViolationsCarryTheirPaths()
 
 	/**
+	 * Only keyed arrays need their merge key: a dashboard widget added in
+	 * buildiq edit mode carries columns and a layout without ids, and the
+	 * merge replaces those lists whole.
+	 *
+	 * @return void
+	 */
+	public function testOnlyKeyedListsNeedTheirKey(): void {
+		$validator = new AppOverrideDeltaValidator();
+
+		$this->assertSame(
+			[],
+			$validator->validateDeltaShape(
+				[
+					'pages' => [
+						[
+							'id'     => 'Dashboard',
+							'config' => [
+								'widgets' => [
+									[
+										'id'      => 'w-object-list-1',
+										'type'    => 'object-list',
+										'content' => ['columns' => [['key' => 'title', 'label' => 'Title']]],
+									],
+								],
+								'layout'  => [['id' => 11, 'widgetId' => 'w-object-list-1', 'gridX' => 0]],
+							],
+							'defaultSavedViews' => [['slug' => 'mine', 'name' => 'Mine']],
+						],
+					],
+				]
+			)
+		);
+
+		$this->assertSame(
+			[
+				'$.pages[0].config.widgets[0] entry is missing a string "id" (page/widget entries must carry ids for keyed merge)',
+				'$.pages[0].defaultSavedViews[0] entry is missing a string "slug" (page/widget entries must carry ids for keyed merge)',
+			],
+			$validator->validateDeltaShape(
+				[
+					'pages' => [
+						[
+							'id'                => 'Dashboard',
+							'config'            => ['widgets' => [['type' => 'object-list']]],
+							'defaultSavedViews' => [['id' => 'mine']],
+						],
+					],
+				]
+			)
+		);
+	}//end testOnlyKeyedListsNeedTheirKey()
+
+	/**
 	 * A delta blanks the app only when it touches pages or menu and leaves neither renderable.
 	 *
 	 * @return void

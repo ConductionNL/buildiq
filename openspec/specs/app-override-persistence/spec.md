@@ -159,6 +159,12 @@ The system SHALL validate, before persisting, that the request body is a keyed d
 - **THEN** the shape check SHALL accept it
 - **AND** a body whose `$op` is an unknown value, or whose `__order` is not an array of ids, SHALL be answered `422`
 
+#### Scenario: Only keyed lists need their merge key
+
+- **WHEN** a PUT body adds a dashboard widget whose `content.columns` entries and whose page `layout` entries carry no string `id`
+- **THEN** the shape check SHALL accept it, because the merge replaces those lists whole
+- **AND** an entry of a keyed list (`pages`, `widgets`, `menu`, `children` by `id`; `defaultSavedViews` by `slug`) without its key SHALL still be answered `422`
+
 #### Scenario: App-blanking delta is rejected
 
 - **WHEN** a PUT body is a delta that removes every page and leaves no menu

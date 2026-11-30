@@ -160,6 +160,8 @@ class AppOverrideDeltaValidator {
 	 * @param array<int,string> $violations Accumulator (by reference).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-delta-validation-checks-keyed-lists-only/tasks.md#task-1
 	 */
 	private function checkDeltaKey(string $key, mixed $value, string $path, array &$violations): void {
 		// `$op` markers must be the known deletion marker.
@@ -189,10 +191,18 @@ class AppOverrideDeltaValidator {
 			return;
 		}
 
-		// Lists of page/widget entries: every object entry must carry an id
-		// (or be a deletion marker), so mergeManifestDelta can key it.
 		if (array_is_list($value) === true) {
-			$this->validateEntryList(list: $value, path: $path . '.' . $key, violations: $violations);
+			// Only the keyed arrays (pages, widgets, menu, children by `id`,
+			// defaultSavedViews by `slug`) merge entry by entry, so only their
+			// entries need the key. Every other list (a widget's columns, a
+			// dashboard's layout, ...) is replaced whole by the merge and is a
+			// plain value: its entries carry no merge key. Requiring one refused
+			// every dashboard widget added in buildiq edit mode with a 422.
+			$keyField = (ManifestDeltaMerger::KEYED_ARRAYS[$key] ?? null);
+			if ($keyField !== null) {
+				$this->validateEntryList(list: $value, path: $path . '.' . $key, keyField: $keyField, violations: $violations);
+			}
+
 			return;
 		}
 
@@ -202,19 +212,23 @@ class AppOverrideDeltaValidator {
 	}//end checkDeltaKey()
 
 	/**
-	 * Validate a list of page/widget entries inside a delta.
+	 * Validate a keyed list of entries inside a delta.
 	 *
-	 * Each object entry must carry an `id` (the merge key) unless it is itself
-	 * a pure deletion marker (`{ "$op": "remove" }`). Scalar entries are
-	 * tolerated (e.g. a bare id in an `__order` list, handled elsewhere).
+	 * Each object entry must carry its merge key (`id`, or `slug` for
+	 * defaultSavedViews) unless it is itself a pure deletion marker
+	 * (`{ "$op": "remove" }`). Scalar entries are tolerated (e.g. a bare id in
+	 * an `__order` list, handled elsewhere).
 	 *
 	 * @param array<int,mixed> $list The list of entries.
 	 * @param string $path The breadcrumb for messages.
+	 * @param string $keyField The field that identifies an entry of this list.
 	 * @param array<int,string> $violations Accumulator (by reference).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-delta-validation-checks-keyed-lists-only/tasks.md#task-1
 	 */
-	private function validateEntryList(array $list, string $path, array &$violations): void {
+	private function validateEntryList(array $list, string $path, string $keyField, array &$violations): void {
 		foreach ($list as $index => $entry) {
 			if (is_array($entry) === false) {
 				// A non-object entry in a keyed list is not a page/widget entry — skip.
@@ -227,8 +241,8 @@ class AppOverrideDeltaValidator {
 				continue;
 			}
 
-			if (isset($entry['id']) === false || is_string($entry['id']) === false || $entry['id'] === '') {
-				$violations[] = $path . '[' . $index . '] entry is missing a string "id" (page/widget entries must carry ids for keyed merge)';
+			if (isset($entry[$keyField]) === false || is_string($entry[$keyField]) === false || $entry[$keyField] === '') {
+				$violations[] = $path . '[' . $index . '] entry is missing a string "' . $keyField . '" (page/widget entries must carry ids for keyed merge)';
 			}
 
 			$this->collectDeltaViolations(node: $entry, path: $path . '[' . $index . ']', violations: $violations);
