@@ -664,7 +664,7 @@ export default {
 		 */
 		openCatalogueSetup() {
 			const query = { ...(this.$route?.query || {}), setup: 'store' }
-			this.$router?.push({ query }).catch?.(() => {})
+			this.$router?.push({ query })?.catch?.(() => {})
 		},
 
 		/**
