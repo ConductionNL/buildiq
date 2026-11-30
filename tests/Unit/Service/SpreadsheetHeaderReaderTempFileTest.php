@@ -28,6 +28,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SpreadsheetHeaderReader::tempFile() and removeFile().
+ *
+ * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
 final class SpreadsheetHeaderReaderTempFileTest extends TestCase {
 

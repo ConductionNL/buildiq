@@ -32,6 +32,8 @@ use ReflectionMethod;
  * ApprovalOutcomeListener and RuleEngineService hold the interface and call it
  * as `($this->actionDispatcher)($type, $params, $payload)`. An interface with
  * no __invoke left that call unchecked (psalm InvalidFunctionCall).
+ *
+ * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
 final class RuleActionDispatcherInterfaceTest extends TestCase {
 
