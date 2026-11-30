@@ -49,7 +49,8 @@ const PAGE_ID = 'pw-chart-dashboard'
 const MANIFEST_URL = `/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 
 /** The chart's source: a register and schema every buildiq install holds. */
-const SOURCE = { register: 'buildiq', schema: 'application', field: 'status' }
+// Stored by slug, picked by the title the selects show.
+const SOURCE = { register: 'buildiq', schema: 'built-app', field: 'status', registerTitle: 'OpenBuild Register', schemaTitle: 'Application' }
 
 /**
  * Call the app's own API from the page, with its request token.
@@ -122,7 +123,8 @@ async function storedConfig(page: Page): Promise<{ widgets?: any[]; layout?: any
  */
 async function choose(page: Page, label: string, option: RegExp): Promise<void> {
 	await page.getByLabel(label, { exact: true }).click()
-	await page.getByRole('option', { name: option }).first().click()
+	// NcSelect's options carry no accessible name: match them by their text.
+	await page.getByRole('option').filter({ hasText: option }).first().click()
 }
 
 test.describe('a chart on a dashboard page', () => {
@@ -144,7 +146,9 @@ test.describe('a chart on a dashboard page', () => {
 		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
 		await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 		await dismissOverlays(page)
-		await page.locator('.page-list-editor__row').filter({ hasText: 'Chart fixture' }).first().click()
+		// A row shows its title in an input (not as text); seedDashboard() puts the
+		// fixture page first. Dispatch the row's own click: its inputs stop propagation.
+		await page.locator('.page-list-editor__row').first().dispatchEvent('click')
 
 		const editor = page.locator('.dashboard-page-editor')
 		await expect(editor, 'a dashboard page opens the dashboard editor').toBeVisible({ timeout: 30_000 })
@@ -154,8 +158,8 @@ test.describe('a chart on a dashboard page', () => {
 		await expect(form, 'the new chart opens the library\'s chart form').toBeVisible({ timeout: 15_000 })
 		await choose(page, 'Chart type', /^bar$/i)
 		await choose(page, 'Breakdown', /By category/)
-		await choose(page, 'Register', new RegExp(SOURCE.register, 'i'))
-		await choose(page, 'Schema', new RegExp(`^${SOURCE.schema}$`, 'i'))
+		await choose(page, 'Register', new RegExp(`^${SOURCE.registerTitle}$`))
+		await choose(page, 'Schema', new RegExp(`^${SOURCE.schemaTitle}$`))
 
 		const fieldSelect = form.getByRole('combobox', { name: 'Group by field' })
 		if ((await fieldSelect.count()) > 0) {
