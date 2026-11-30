@@ -54,7 +54,7 @@ function hasWidgetId(descriptor) {
  *
  * @param {Array<object>} descriptors The descriptors this user may see.
  * @param {object} [dashboard] The `OCA.Dashboard` registry.
- * @param {Function} [load] Loads the widgets module.
+ * @param {function(): Promise<object>} [load] Loads the widgets module.
  * @return {number} How many widgets were registered.
  * @spec openspec/changes/nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
