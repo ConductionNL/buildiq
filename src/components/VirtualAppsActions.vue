@@ -46,6 +46,7 @@
 		</NcButton>
 
 		<CreateApplicationWizard
+			v-if="showWizard"
 			v-model:show="showWizard"
 			@created="onWizardCreated" />
 
@@ -58,8 +59,13 @@
 <script>
 import { showSuccess, showWarning } from '@nextcloud/dialogs'
 import { NcButton } from '@nextcloud/vue'
-import CreateApplicationWizard from '../dialogs/CreateApplicationWizard.vue'
+import { defineAsyncComponent } from 'vue'
 import ImportAppDialog from '../dialogs/ImportAppDialog.vue'
+
+// The wizard (and the icon catalogues it builds) loads the first time it
+// opens, not with the page.
+// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+const CreateApplicationWizard = defineAsyncComponent(() => import('../dialogs/CreateApplicationWizard.vue'))
 
 /**
  * The route's query with `filter` set to a value, or cleared for 'all'; the

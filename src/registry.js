@@ -26,8 +26,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  */
 
+import { defineAsyncComponent } from 'vue'
 // ── Virtual apps — index card ─────────────────────────────────────────────────
-
 import AppDeleteDialogSlot from './components/AppDeleteDialogSlot.vue'
 // VirtualApps index card — name, status pill, version, "live" marker, caller's
 // role; click navigates to VirtualAppDetail.
@@ -46,50 +46,57 @@ import ApplicationDetailHeader from './components/applicationDetail/ApplicationD
 // permissions (PermissionsModal, ADR-004 modal isolation), Design pages, Open
 // virtual app.
 import ApplicationDetailActions from './components/ApplicationDetailActions.vue'
-// VirtualAppDetail sidebar tab: manifest diff between versions.
-import ApplicationApiTab from './components/tabs/ApplicationApiTab.vue'
-import ApplicationDiffTab from './components/tabs/ApplicationDiffTab.vue'
-// ── Virtual apps — actions components ────────────────────────────────────────
-// VirtualAppDetail sidebar tab: icon upload and preview.
-import ApplicationIconTab from './components/tabs/ApplicationIconTab.vue'
-// VirtualAppDetail sidebar tab: raw-JSON manifest editor (the visual designer
-// lives at /builder/:slug/pages).
-import ApplicationManifestTab from './components/tabs/ApplicationManifestTab.vue'
-// ── Virtual apps — detail header ──────────────────────────────────────────────
-// VirtualAppDetail sidebar tab: the app's test suite, record tests and runs.
-import ApplicationTestsTab from './components/tabs/ApplicationTestsTab.vue'
-// VirtualAppDetail sidebar tab: version history + rollback.
-import ApplicationVersionsTab from './components/tabs/ApplicationVersionsTab.vue'
-// Export jobs tab — wraps ExportJobsList as the "Exports" sidebar tab on the
-// VirtualAppDetail page (spec buildiq-exporter task 9.2).
-import ExportJobsTab from './components/tabs/ExportJobsTab.vue'
 // VirtualApps index actions bar — "Add application" button that opens the
 // four-step CreateApplicationWizard (buildiq-app-creation-wizard).
 import VirtualAppsActions from './components/VirtualAppsActions.vue'
-// ── Custom page components (kind: "page") ────────────────────────────────────
-// Agent workspace — named, tool-scoped AI agents reusing the ai-copilot
-// plan/execute engine + CopilotPanel chat UX, with a transparent per-run
-// tool-call log (spec agent-workspace).
-import AgentsPageView from './views/AgentsPage.vue'
-// Automation designer — the unified "when X happens, do Y" surface composing
-// trigger + optional condition + actions, compiled to the existing
-// notifications/lifecycle/schedules/rules-engine primitives (spec
-// automation-designer).
-import AutomationsPageView from './views/AutomationsPage.vue'
-// Virtual-app host — nested CnAppRoot rendering a virtual app's own manifest.
-import BuilderHostView from './views/BuilderHost.vue'
 // DashboardIndex — custom dashboard view (KPI cards + Recent apps + Quick start),
 // modelled on the DocuDesk dashboard pattern; mounted via the type:"custom"
 // Dashboard manifest page to avoid the dashboard-in-dashboard antipattern.
 import DashboardIndex from './views/DashboardIndex.vue'
-import JourneyDesignerView from './views/JourneyDesigner.vue'
+
+// ── Loaded on first use ──────────────────────────────────────────────────────
+//
+// Designers, custom pages and detail-sidebar tabs load as their own chunk the
+// first time they render, so the Apps index and the Dashboard do not parse
+// them (buildiq-main.js carried every designer).
+// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+
+// VirtualAppDetail sidebar tab: the app's API.
+const ApplicationApiTab = lazy(() => import('./components/tabs/ApplicationApiTab.vue'))
+// VirtualAppDetail sidebar tab: manifest diff between versions.
+const ApplicationDiffTab = lazy(() => import('./components/tabs/ApplicationDiffTab.vue'))
+// VirtualAppDetail sidebar tab: icon upload and preview.
+const ApplicationIconTab = lazy(() => import('./components/tabs/ApplicationIconTab.vue'))
+// VirtualAppDetail sidebar tab: raw-JSON manifest editor (the visual designer
+// lives at /builder/:slug/pages).
+const ApplicationManifestTab = lazy(() => import('./components/tabs/ApplicationManifestTab.vue'))
+// VirtualAppDetail sidebar tab: the app's test suite, record tests and runs.
+const ApplicationTestsTab = lazy(() => import('./components/tabs/ApplicationTestsTab.vue'))
+// VirtualAppDetail sidebar tab: version history + rollback.
+const ApplicationVersionsTab = lazy(() => import('./components/tabs/ApplicationVersionsTab.vue'))
+// Export jobs tab — wraps ExportJobsList as the "Exports" sidebar tab on the
+// VirtualAppDetail page (spec buildiq-exporter task 9.2).
+const ExportJobsTab = lazy(() => import('./components/tabs/ExportJobsTab.vue'))
+// ── Custom page components (kind: "page") ────────────────────────────────────
+// Agent workspace — named, tool-scoped AI agents reusing the ai-copilot
+// plan/execute engine + CopilotPanel chat UX, with a transparent per-run
+// tool-call log (spec agent-workspace).
+const AgentsPageView = lazy(() => import('./views/AgentsPage.vue'))
+// Automation designer — the unified "when X happens, do Y" surface composing
+// trigger + optional condition + actions, compiled to the existing
+// notifications/lifecycle/schedules/rules-engine primitives (spec
+// automation-designer).
+const AutomationsPageView = lazy(() => import('./views/AutomationsPage.vue'))
+// Virtual-app host — nested CnAppRoot rendering a virtual app's own manifest.
+const BuilderHostView = lazy(() => import('./views/BuilderHost.vue'))
+const JourneyDesignerView = lazy(() => import('./views/JourneyDesigner.vue'))
 // ManifestLayersDetail — routed Manifest detail page (delta layers + per-layer
 // OR version history + rollback), reached from the app-detail Manifest widget
 // (layered-versioned-app-deltas).
-import ManifestLayersDetail from './views/ManifestLayersDetail.vue'
+const ManifestLayersDetail = lazy(() => import('./views/ManifestLayersDetail.vue'))
 // Visual manifest page designer — three-pane editor that reads and writes a
 // virtual app's manifest via PATCH (REQ-OBPD-003).
-import PageDesignerView from './views/PageDesignerHost.vue'
+const PageDesignerView = lazy(() => import('./views/PageDesignerHost.vue'))
 // ── Dashboard widgets (kind: "widget") ───────────────────────────────────────
 //
 // These widgetKeys are referenced by the dashboard manifest (slot "body" /
@@ -100,19 +107,33 @@ import PageDesignerView from './views/PageDesignerHost.vue'
 //   - audit-trail: recent audit entries for the object (detail sidebar).
 // Business-rules engine dashboard — lists RuleSets, opens the decision-table /
 // condition-action editors and the test sandbox (spec business-rules-engine).
-import RuleSetsPageView from './views/RuleSetsPage.vue'
+const RuleSetsPageView = lazy(() => import('./views/RuleSetsPage.vue'))
 // Visual schema designer — three-pane canvas with drag-and-drop field
 // placement. Handles both /schemas (shortcut) and /builder/:slug/schemas[/:id].
-import SchemaDesignerView from './views/SchemaDesigner.vue'
+const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
 // TemplateGallery — the Templates page as a store-aware gallery: remote store
 // search (when a registry is configured) primary + built-in local templates,
 // install via CloneTemplateDialog (buildiq-remote-template-store).
-import TemplateGalleryView from './views/TemplateGallery.vue'
+const TemplateGalleryView = lazy(() => import('./views/TemplateGallery.vue'))
 // Visual walkthrough designer — form-based editor for the manifest `walkthrough`
 // block (ADR-043); persists onto the active ApplicationVersion like PageDesigner.
-import WalkthroughDesignerView from './views/WalkthroughDesignerHost.vue'
+const WalkthroughDesignerView = lazy(() => import('./views/WalkthroughDesignerHost.vue'))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * Wrap a dynamic import as an async component, so the view lands in its own
+ * chunk and loads the first time it renders.
+ *
+ * @param {() => Promise<object>} loader Returns the module promise.
+ *
+ * @return {object} An async component.
+ *
+ * @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+ */
+function lazy(loader) {
+	return defineAsyncComponent(loader)
+}
 
 /**
  * Wrap a Vue component into the v2 registry shape required by CnAppRoot's

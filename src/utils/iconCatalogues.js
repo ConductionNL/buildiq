@@ -28,7 +28,12 @@
  */
 
 import { fromMdiJs, fromOpenGemeenten } from '@conduction/nextcloud-vue'
-import * as mdiJs from '@mdi/js'
+// The CommonJS build, not '@mdi/js': a namespace import of the ESM module makes
+// webpack keep every icon wherever any component imports one named icon, which
+// put the whole set (2.7 MB) on every buildiq page. This is the same file the
+// library's icon picker loads lazily, so both share one chunk.
+// @spec openspec/changes/main-bundle-after-first-paint/specs/frontend-foundation/spec.md
+import * as mdiJs from '@mdi/js/commonjs/mdi.js'
 import DOMPurify from 'dompurify'
 import openGemeentenIcons from './openGemeentenIcons.json'
 
