@@ -159,17 +159,26 @@ final class SpreadsheetHeaderReader {
 	 *
 	 * @return string The file's path.
 	 *
-	 * @throws RuntimeException When no temporary file can be made.
+	 * @throws InvalidArgumentException When the extension is not csv, xlsx or xls.
+	 * @throws RuntimeException         When no temporary file can be made.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function tempFile(string $bytes, string $extension): string {
+		// Only a known spreadsheet suffix reaches the file name, whatever the caller passed.
+		$suffix = match ($extension) {
+			'csv' => 'csv',
+			'xlsx' => 'xlsx',
+			'xls' => 'xls',
+			default => throw new InvalidArgumentException('Choose a CSV, XLS or XLSX file.'),
+		};
+
 		$base = tempnam(sys_get_temp_dir(), 'buildiq-sheet-');
 		if ($base === false) {
 			throw new RuntimeException('No temporary file for the spreadsheet.');
 		}
 
-		$path = $base . '.' . $extension;
+		$path = $base . '.' . $suffix;
 		if (rename($base, $path) === false || file_put_contents($path, $bytes) === false) {
 			$this->removeFile(path: $base);
 			throw new RuntimeException('No temporary file for the spreadsheet.');

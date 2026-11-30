@@ -75,7 +75,7 @@
             lets psalm see that `RegisterSlugResolution::isResolved()` returns
             bool and that `->slug` is `?string`.
         -->
-        <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectServiceInterface.php" />
+        <file name="tests/Stubs/Contract/ObjectServiceInterface.php" />
         <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/ObjectEntityInterface.php" />
         <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/RegisterSlugResolution.php" />
         <file name="vendor/conduction/hydra-gates/hydra-gates/contracts/RegisterSlugResolverInterface.php" />
@@ -140,6 +140,24 @@
                     CI green without masking real buildiq bugs.
                 -->
                 <referencedClass name="OCA\OpenRegister\Db\ObjectEntity"/>
+                <referencedClass name="OCA\OpenRegister\AppHost\Listener\GenericDeepLinkRegistrationListener"/>
+                <referencedClass name="OCA\OpenRegister\AppHost\Settings\AdminFormServices"/>
+                <referencedClass name="OCA\OpenRegister\AppHost\Settings\SectionAppearance"/>
+                <referencedClass name="OCA\OpenRegister\AppHost\Settings\SettingsPlacement"/>
+                <referencedClass name="OCA\OpenRegister\Contract\RegisterSchemaSlugs"/>
+                <referencedClass name="OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent"/>
+                <referencedClass name="OCA\OpenRegister\Db\OrganisationMapper"/>
+                <referencedClass name="OCA\OpenRegister\Db\SourceMapperInterface"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\ObjectImporterInterface"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\RegisterInterface"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\SchemaInterface"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\Value\ImportScope"/>
+                <referencedClass name="OCA\OpenRegister\Service\Flow\FlowRunOptions"/>
+                <referencedClass name="OCA\OpenRegister\Service\Flow\FlowVersionServiceInterface"/>
+                <referencedClass name="OCA\OpenRegister\Service\Form\FormDestination"/>
+                <referencedClass name="OCA\OpenRegister\Service\Task\ResolvedChain"/>
+                <referencedClass name="OCA\OpenRegister\Service\Task\SequenceAnchor"/>
                 <referencedClass name="OCA\OpenRegister\Db\Register"/>
                 <referencedClass name="OCA\OpenRegister\Db\AuditTrailMapper"/>
                 <referencedClass name="OCA\OpenRegister\Db\AuditTrail"/>
@@ -219,6 +237,9 @@
                 <!-- Nextcloud server internals -->
                 <referencedClass name="OC"/>
                 <referencedClass name="OC_App"/>
+                <!-- Imagick (optional PHP extension; SvgRasteriser checks class_exists first) -->
+                <referencedClass name="Imagick"/>
+                <referencedClass name="ImagickPixel"/>
                 <!-- GuzzleHttp (loaded via composer at runtime) -->
                 <referencedClass name="GuzzleHttp\Client"/>
                 <referencedClass name="GuzzleHttp\Exception\GuzzleException"/>

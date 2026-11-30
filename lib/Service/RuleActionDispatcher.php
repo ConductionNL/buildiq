@@ -134,6 +134,7 @@ class RuleActionDispatcher implements RuleActionDispatcherInterface {
 	 *
 	 * @return mixed Action-specific result (ignored by the executor); never throws.
 	 */
+	#[\Override]
 	public function __invoke(string $type, array $params, array $payload): mixed {
 		try {
 			return match ($type) {

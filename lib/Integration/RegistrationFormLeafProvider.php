@@ -279,6 +279,8 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
 	 *   IntegrationProvider interface. A draft is scoped to the form it answers and to
 	 *   the person who owns it, never to the host object, so the host coordinates are
 	 *   deliberately not read here.
+	 *
+	 * @psalm-suppress UnusedParam Refuse-only: the parameters keep the leaf call shape OpenRegister invokes.
 	 */
 	public function create(string $register, string $schema, string $objectId, array $payload): array {
 		$user = $this->userSession->getUser();
@@ -333,6 +335,8 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The parameters are mandated by the
 	 *   IntegrationProvider interface; this method refuses the call, and a provider that
 	 *   dropped them could not be registered as a leaf at all.
+	 *
+	 * @psalm-suppress UnusedParam Refuse-only: the parameters keep the leaf call shape OpenRegister invokes.
 	 */
 	public function update(string $register, string $schema, string $objectId, string $entityId, array $payload): array {
 		throw new RuntimeException('A registration form is edited in buildiq, where the rules that validate it live.');
@@ -353,6 +357,8 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The parameters are mandated by the
 	 *   IntegrationProvider interface; this method refuses the call, and a provider that
 	 *   dropped them could not be registered as a leaf at all.
+	 *
+	 * @psalm-suppress UnusedParam Refuse-only: the parameters keep the leaf call shape OpenRegister invokes.
 	 */
 	public function delete(string $register, string $schema, string $objectId, string $entityId): void {
 		throw new RuntimeException('A registration form is retired in buildiq, not deleted from a consuming app.');
