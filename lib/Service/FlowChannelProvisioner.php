@@ -249,10 +249,20 @@ class FlowChannelProvisioner {
 	 * @return array<string,mixed>|null The new binding to add, or null on failure.
 	 *
 	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
 	private function createOne(string $sourceUuid, array $blob, string $item, ChannelApplyReport $report): ?array {
 		try {
 			$data = $this->withScheduleCronOnTheTrigger(blob: $blob);
+			$needsRunAs = $this->hasScheduleTriggerWithoutRunAs(blob: $data);
+			if ($needsRunAs === true) {
+				// A published app cannot know a user of the instance it lands
+				// on, so its schedule flow is imported switched off; OpenRegister
+				// accepts an empty `runAs` only on a disabled flow and refuses
+				// switching it on until an administrator names the account.
+				$data['enabled'] = false;
+			}
+
 			$data['app'] = self::OWNING_APP;
 			// The published `uuid` travels in the blob for readability, but
 			// `FlowService::save()` never reads a `uuid` key — a fresh one is
@@ -261,7 +271,12 @@ class FlowChannelProvisioner {
 			// call symmetric with the published shape.
 			$created = $this->flowService->save(data: $data);
 
-			$report->recordCreated(channel: self::CHANNEL, item: $item);
+			$needs = null;
+			if ($needsRunAs === true) {
+				$needs = ChannelApplyReport::NEEDS_RUN_AS;
+			}
+
+			$report->recordCreated(channel: self::CHANNEL, item: $item, needs: $needs);
 
 			return [
 				'flow' => (string)$created->getUuid(),
@@ -311,6 +326,38 @@ class FlowChannelProvisioner {
 
 		return $blob;
 	}//end withScheduleCronOnTheTrigger()
+
+	/**
+	 * Whether the flow has a schedule trigger node that names no `runAs`.
+	 *
+	 * Who a scheduled flow runs as is an account of THIS instance, which a
+	 * published app cannot carry. Any schedule trigger node with an empty
+	 * `runAs` makes the whole flow one an administrator must complete.
+	 *
+	 * @param array<string,mixed> $blob The definition to save.
+	 *
+	 * @return bool True when at least one schedule trigger node lacks a `runAs`.
+	 *
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
+	 */
+	private function hasScheduleTriggerWithoutRunAs(array $blob): bool {
+		if (is_array($blob['nodes'] ?? null) === false) {
+			return false;
+		}
+
+		foreach ($blob['nodes'] as $node) {
+			if (is_array($node) === false || ($node['type'] ?? '') !== self::SCHEDULE_TRIGGER_NODE) {
+				continue;
+			}
+
+			$config = (array)($node['config'] ?? []);
+			if (trim((string)($config['runAs'] ?? '')) === '') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasScheduleTriggerWithoutRunAs()
 
 	/**
 	 * Load the local Application object by uuid.

@@ -219,6 +219,65 @@ class FlowChannelProvisionerTest extends TestCase {
 	}//end testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode()
 
 	/**
+	 * A flow whose schedule trigger names no runAs is saved switched off and listed under needsRunAs; a trigger
+	 * that names one, and a flow without a schedule trigger, keep their published enabled state and are not listed.
+	 *
+	 * @return void
+	 */
+	public function testAScheduleFlowWithoutRunAsIsImportedSwitchedOff(): void {
+		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
+		$saved = [];
+		$this->flowService->method('save')->willReturnCallback(
+			function (array $data) use (&$saved): Flow {
+				$saved[] = $data;
+				return $this->flow(uuid: 'local-'.count($saved));
+			}
+		);
+		$this->objectService->method('saveObject')->willReturn($this->entity(payload: []));
+
+		$noRunAs = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => '0 3 * * *']];
+		$runAs = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => '0 3 * * *', 'runAs' => 'admin']];
+		$other = ['id' => 'step', 'type' => 'openregister.http-request', 'config' => []];
+		$report = new ChannelApplyReport();
+		$this->provisioner()->apply(
+			[
+				'f-norunas' => ['trigger' => 'schedule', 'enabled' => true, 'nodes' => [$noRunAs, $other]],
+				'f-runas' => ['trigger' => 'schedule', 'enabled' => true, 'nodes' => [$runAs]],
+				'f-mixed' => ['trigger' => 'schedule', 'enabled' => true, 'nodes' => [$runAs, $noRunAs]],
+				'f-event' => ['trigger' => 'object.created', 'enabled' => true, 'nodes' => [$other]],
+			],
+			self::APP_UUID,
+			$report
+		);
+
+		$this->assertFalse(condition: $saved[0]['enabled']);
+		$this->assertTrue(condition: $saved[1]['enabled']);
+		$this->assertFalse(condition: $saved[2]['enabled']);
+		$this->assertTrue(condition: $saved[3]['enabled']);
+		$out = $report->toArray();
+		$this->assertSame(expected: 4, actual: $out['channels']['flows']['created']);
+		$this->assertSame(expected: ['flows/f-mixed', 'flows/f-norunas'], actual: $out['needsRunAs']);
+	}//end testAScheduleFlowWithoutRunAsIsImportedSwitchedOff()
+
+	/**
+	 * A flow that fails to save is not listed under needsRunAs: it was never imported.
+	 *
+	 * @return void
+	 */
+	public function testAFailedScheduleFlowIsNotListedAsNeedingRunAs(): void {
+		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
+		$this->flowService->method('save')->willThrowException(new RuntimeException('refused'));
+
+		$node = ['id' => 'start', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => '0 3 * * *']];
+		$report = new ChannelApplyReport();
+		$this->provisioner()->apply(['f-norunas' => ['trigger' => 'schedule', 'nodes' => [$node]]], self::APP_UUID, $report);
+
+		$out = $report->toArray();
+		$this->assertSame(expected: 1, actual: $out['channels']['flows']['failed']);
+		$this->assertSame(expected: [], actual: $out['needsRunAs']);
+	}//end testAFailedScheduleFlowIsNotListedAsNeedingRunAs()
+
+	/**
 	 * Only already-bound flows: nothing is created and the application is not rewritten.
 	 *
 	 * @return void

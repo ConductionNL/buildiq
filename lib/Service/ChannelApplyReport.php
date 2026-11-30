@@ -84,6 +84,13 @@ class ChannelApplyReport {
 	public const REASON_TRUNCATED = 'channel-bound-exceeded';
 
 	/**
+	 * A created item that runs only once an administrator names its `runAs`.
+	 *
+	 * @var string
+	 */
+	public const NEEDS_RUN_AS = 'runAs';
+
+	/**
 	 * Per-channel state, keyed by channel name.
 	 *
 	 * @var array<string,array<string,mixed>>
@@ -96,6 +103,13 @@ class ChannelApplyReport {
 	 * @var array<string,array<int,string>>
 	 */
 	private array $needsCredentials = [];
+
+	/**
+	 * Flows imported switched off because a schedule trigger names no `runAs`.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $needsRunAs = [];
 
 	/**
 	 * Structured, actionable warnings a caller should surface prominently —
@@ -138,15 +152,25 @@ class ChannelApplyReport {
 	/**
 	 * Record an item that was written.
 	 *
+	 * A flow written switched off because a schedule trigger names no `runAs`
+	 * is created all the same, but will not run until an administrator names
+	 * the account and switches it on. Like an unresolved credential, that gap
+	 * is listed under `needsRunAs`, once per item, rather than found later.
+	 *
 	 * @param string $channel The channel name.
 	 * @param string $item The item identity (e.g. `source/<uuid>`).
+	 * @param string|null $needs What the item still needs before it can run: {@see self::NEEDS_RUN_AS}, or null.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
-	public function recordCreated(string $channel, string $item): void {
+	public function recordCreated(string $channel, string $item, ?string $needs=null): void {
 		$this->record(channel: $channel, item: $item, outcome: self::OUTCOME_CREATED, reason: null);
+		if ($needs === self::NEEDS_RUN_AS && in_array($item, $this->needsRunAs, true) === false) {
+			$this->needsRunAs[] = $item;
+		}
 
 	}//end recordCreated()
 
@@ -365,10 +389,13 @@ class ChannelApplyReport {
 		}
 
 		ksort($this->needsCredentials);
+		$needsRunAs = $this->needsRunAs;
+		sort($needsRunAs);
 
 		return [
 			'channels' => $out,
 			'needsCredentials' => $this->needsCredentials,
+			'needsRunAs' => $needsRunAs,
 			'warnings' => $this->warnings,
 		];
 
