@@ -224,6 +224,7 @@ export default {
 			get() {
 				return this.registerOptions.find((o) => o.id === this.form.register) || null
 			},
+
 			set(option) {
 				this.form.register = option ? option.id : ''
 			},
@@ -328,7 +329,7 @@ export default {
 				this.registers = rows
 					.filter((r) => r && typeof r.slug === 'string' && r.slug !== '')
 					.map((r) => ({ slug: r.slug, title: typeof r.title === 'string' ? r.title : '' }))
-			} catch (e) {
+			} catch {
 				this.registers = []
 			}
 		},
