@@ -22,6 +22,17 @@ vi.mock('../../../src/services/copilot.js', () => ({
 	fetchCopilotHealth: (...args) => copilotHealth(...args),
 }))
 
+const axiosGet = vi.fn()
+
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: (...args) => axiosGet(...args) },
+}))
+
+vi.mock('@nextcloud/router', async (importOriginal) => ({
+	...(await importOriginal()),
+	generateUrl: (url) => url,
+}))
+
 vi.mock('../../../src/store/store.js', () => ({
 	initializeStores: (...args) => initializeStores(...args),
 }))
@@ -38,7 +49,11 @@ const { default: AdminRoot } = await import('../../../src/views/settings/AdminRo
 function context(component) {
 	const ctx = { ...component.data.call({}) }
 	for (const [name, getter] of Object.entries(component.computed || {})) {
-		Object.defineProperty(ctx, name, { get: getter.bind(ctx), configurable: true })
+		if (typeof getter === 'function') {
+			Object.defineProperty(ctx, name, { get: getter.bind(ctx), configurable: true })
+		} else {
+			Object.defineProperty(ctx, name, { get: getter.get.bind(ctx), set: getter.set.bind(ctx), configurable: true })
+		}
 	}
 	for (const [name, method] of Object.entries(component.methods || {})) {
 		ctx[name] = method.bind(ctx)
@@ -50,6 +65,8 @@ beforeEach(() => {
 	settingsStore.settings = null
 	settingsStore.saveSettings = vi.fn()
 	initializeStores.mockReset()
+	axiosGet.mockReset()
+	axiosGet.mockResolvedValue({ data: { results: [] } })
 })
 
 describe('Settings.vue', () => {
@@ -231,6 +248,40 @@ describe('Settings.vue', () => {
 	})
 })
 
+describe('Settings.vue Register choice (admin-general-board-cards 2.2)', () => {
+	it('offers OpenRegister\'s registers as "slug (title)" and stores the slug', async () => {
+		axiosGet.mockResolvedValue({ data: { results: [
+			{ slug: 'openbuild', title: 'OpenBuild Register' },
+			{ slug: 'buildiq', title: 'buildiq' },
+			{ title: 'no slug' },
+		] } })
+		const ctx = context(Settings)
+		await ctx.loadRegisters()
+
+		expect(axiosGet.mock.calls[0][0]).toBe('/apps/openregister/api/registers')
+		expect(ctx.registerOptions).toEqual([
+			{ id: 'openbuild', label: 'openbuild (OpenBuild Register)' },
+			{ id: 'buildiq', label: 'buildiq' },
+		])
+		ctx.registerChoice = ctx.registerOptions[0]
+		expect(ctx.form.register).toBe('openbuild')
+		expect(ctx.registerChoice).toEqual({ id: 'openbuild', label: 'openbuild (OpenBuild Register)' })
+	})
+
+	it('keeps the stored register as a choice when the list fails or lacks it', async () => {
+		axiosGet.mockRejectedValue(new Error('offline'))
+		const ctx = context(Settings)
+		ctx.form.register = 'legacy'
+		await ctx.loadRegisters()
+
+		expect(ctx.registers).toEqual([])
+		expect(ctx.registerOptions).toEqual([{ id: 'legacy', label: 'legacy' }])
+		expect(ctx.registerChoice).toEqual({ id: 'legacy', label: 'legacy' })
+		ctx.registerChoice = null
+		expect(ctx.form.register).toBe('')
+	})
+})
+
 describe('AdminRoot.vue', () => {
 	it('shows the settings only once the stores are initialised', async () => {
 		let release
@@ -255,5 +306,12 @@ describe('AdminRoot.vue', () => {
 
 		expect(initializeStores).toHaveBeenCalledTimes(2)
 		expect(ctx.settingsKey).toBe(2)
+	})
+
+	it('hands the shell the version card title from buildiq\'s own catalogue', () => {
+		const ctx = context(AdminRoot)
+		ctx.t = (app, text) => `${app}:${text}`
+
+		expect(ctx.versionTitle).toBe('buildiq:Version information')
 	})
 })
