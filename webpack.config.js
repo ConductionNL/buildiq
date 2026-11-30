@@ -36,7 +36,7 @@ webpackConfig.output = { ...webpackConfig.output, publicPath: 'auto' }
 const appId = 'buildiq'
 webpackConfig.entry = {
 	main: {
-		import: path.join(__dirname, 'src', 'main.js'),
+		import: path.join(__dirname, 'src', 'mainEntry.js'),
 		filename: appId + '-main.js',
 	},
 	adminSettings: {
