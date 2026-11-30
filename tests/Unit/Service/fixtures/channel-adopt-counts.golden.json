@@ -13,6 +13,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated false / breakdown none / twice": {
@@ -29,6 +30,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated false / breakdown some / once": {
@@ -50,6 +52,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated false / breakdown some / twice": {
@@ -71,6 +74,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated true / breakdown none / once": {
@@ -87,6 +91,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated true / breakdown none / twice": {
@@ -103,6 +108,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated true / breakdown some / once": {
@@ -124,6 +130,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / empty / truncated true / breakdown some / twice": {
@@ -145,6 +152,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated false / breakdown none / once": {
@@ -161,6 +169,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated false / breakdown none / twice": {
@@ -177,6 +186,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated false / breakdown some / once": {
@@ -198,6 +208,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated false / breakdown some / twice": {
@@ -219,6 +230,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated true / breakdown none / once": {
@@ -235,6 +247,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated true / breakdown none / twice": {
@@ -251,6 +264,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated true / breakdown some / once": {
@@ -272,6 +286,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / all created / truncated true / breakdown some / twice": {
@@ -293,6 +308,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated false / breakdown none / once": {
@@ -309,6 +325,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated false / breakdown none / twice": {
@@ -325,6 +342,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated false / breakdown some / once": {
@@ -346,6 +364,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated false / breakdown some / twice": {
@@ -367,6 +386,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated true / breakdown none / once": {
@@ -383,6 +403,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated true / breakdown none / twice": {
@@ -399,6 +420,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated true / breakdown some / once": {
@@ -420,6 +442,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / mixed / truncated true / breakdown some / twice": {
@@ -441,6 +464,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated false / breakdown none / once": {
@@ -457,6 +481,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated false / breakdown none / twice": {
@@ -473,6 +498,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated false / breakdown some / once": {
@@ -494,6 +520,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated false / breakdown some / twice": {
@@ -515,6 +542,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated true / breakdown none / once": {
@@ -531,6 +559,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated true / breakdown none / twice": {
@@ -547,6 +576,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated true / breakdown some / once": {
@@ -568,6 +598,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / short / truncated true / breakdown some / twice": {
@@ -589,6 +620,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated false / breakdown none / once": {
@@ -605,6 +637,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated false / breakdown none / twice": {
@@ -621,6 +654,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated false / breakdown some / once": {
@@ -642,6 +676,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated false / breakdown some / twice": {
@@ -663,6 +698,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated true / breakdown none / once": {
@@ -679,6 +715,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated true / breakdown none / twice": {
@@ -695,6 +732,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated true / breakdown some / once": {
@@ -716,6 +754,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared none / over / truncated true / breakdown some / twice": {
@@ -737,6 +776,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated false / breakdown none / once": {
@@ -753,6 +793,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated false / breakdown none / twice": {
@@ -769,6 +810,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated false / breakdown some / once": {
@@ -790,6 +832,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated false / breakdown some / twice": {
@@ -811,6 +854,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated true / breakdown none / once": {
@@ -827,6 +871,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated true / breakdown none / twice": {
@@ -843,6 +888,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated true / breakdown some / once": {
@@ -864,6 +910,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / empty / truncated true / breakdown some / twice": {
@@ -885,6 +932,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared zero / all created / truncated false / breakdown none / once": {
@@ -997,6 +1045,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated false / breakdown none / twice": {
@@ -1013,6 +1062,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated false / breakdown some / once": {
@@ -1034,6 +1084,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated false / breakdown some / twice": {
@@ -1055,6 +1106,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated true / breakdown none / once": {
@@ -1071,6 +1123,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated true / breakdown none / twice": {
@@ -1087,6 +1140,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated true / breakdown some / once": {
@@ -1108,6 +1162,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / empty / truncated true / breakdown some / twice": {
@@ -1129,6 +1184,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated false / breakdown none / once": {
@@ -1145,6 +1201,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated false / breakdown none / twice": {
@@ -1161,6 +1218,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated false / breakdown some / once": {
@@ -1182,6 +1240,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated false / breakdown some / twice": {
@@ -1203,6 +1262,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated true / breakdown none / once": {
@@ -1219,6 +1279,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated true / breakdown none / twice": {
@@ -1235,6 +1296,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated true / breakdown some / once": {
@@ -1256,6 +1318,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / all created / truncated true / breakdown some / twice": {
@@ -1277,6 +1340,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated false / breakdown none / once": {
@@ -1293,6 +1357,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated false / breakdown none / twice": {
@@ -1309,6 +1374,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated false / breakdown some / once": {
@@ -1330,6 +1396,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated false / breakdown some / twice": {
@@ -1351,6 +1418,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated true / breakdown none / once": {
@@ -1367,6 +1435,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated true / breakdown none / twice": {
@@ -1383,6 +1452,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated true / breakdown some / once": {
@@ -1404,6 +1474,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / mixed / truncated true / breakdown some / twice": {
@@ -1425,6 +1496,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated false / breakdown none / once": {
@@ -1441,6 +1513,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated false / breakdown none / twice": {
@@ -1457,6 +1530,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated false / breakdown some / once": {
@@ -1478,6 +1552,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated false / breakdown some / twice": {
@@ -1499,6 +1574,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated true / breakdown none / once": {
@@ -1515,6 +1591,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated true / breakdown none / twice": {
@@ -1531,6 +1608,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated true / breakdown some / once": {
@@ -1552,6 +1630,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / short / truncated true / breakdown some / twice": {
@@ -1573,6 +1652,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared three / over / truncated false / breakdown none / once": {
@@ -1613,6 +1693,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated false / breakdown none / twice": {
@@ -1629,6 +1710,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated false / breakdown some / once": {
@@ -1650,6 +1732,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated false / breakdown some / twice": {
@@ -1671,6 +1754,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated true / breakdown none / once": {
@@ -1687,6 +1771,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated true / breakdown none / twice": {
@@ -1703,6 +1788,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated true / breakdown some / once": {
@@ -1724,6 +1810,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / empty / truncated true / breakdown some / twice": {
@@ -1745,6 +1832,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated false / breakdown none / once": {
@@ -1761,6 +1849,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated false / breakdown none / twice": {
@@ -1777,6 +1866,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated false / breakdown some / once": {
@@ -1798,6 +1888,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated false / breakdown some / twice": {
@@ -1819,6 +1910,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated true / breakdown none / once": {
@@ -1835,6 +1927,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated true / breakdown none / twice": {
@@ -1851,6 +1944,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated true / breakdown some / once": {
@@ -1872,6 +1966,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / all created / truncated true / breakdown some / twice": {
@@ -1893,6 +1988,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated false / breakdown none / once": {
@@ -1909,6 +2005,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated false / breakdown none / twice": {
@@ -1925,6 +2022,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated false / breakdown some / once": {
@@ -1946,6 +2044,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated false / breakdown some / twice": {
@@ -1967,6 +2066,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated true / breakdown none / once": {
@@ -1983,6 +2083,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated true / breakdown none / twice": {
@@ -1999,6 +2100,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated true / breakdown some / once": {
@@ -2020,6 +2122,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / mixed / truncated true / breakdown some / twice": {
@@ -2041,6 +2144,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated false / breakdown none / once": {
@@ -2057,6 +2161,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated false / breakdown none / twice": {
@@ -2073,6 +2178,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated false / breakdown some / once": {
@@ -2094,6 +2200,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated false / breakdown some / twice": {
@@ -2115,6 +2222,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated true / breakdown none / once": {
@@ -2131,6 +2239,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated true / breakdown none / twice": {
@@ -2147,6 +2256,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated true / breakdown some / once": {
@@ -2168,6 +2278,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / short / truncated true / breakdown some / twice": {
@@ -2189,6 +2300,7 @@
             }
         },
         "needsCredentials": [],
+        "needsRunAs": [],
         "warnings": []
     },
     "declared ten / over / truncated false / breakdown none / once": {

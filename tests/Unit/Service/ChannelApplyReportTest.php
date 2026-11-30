@@ -141,6 +141,26 @@ class ChannelApplyReportTest extends TestCase {
 	}//end testNeedsCredentialsAreCollected()
 
 	/**
+	 * Flows waiting for a runAs are listed once each, sorted, and empty by default.
+	 *
+	 * @return void
+	 */
+	public function testNeedsRunAsIsListedOncePerFlow(): void {
+		$report = new ChannelApplyReport();
+		$report->declareChannel(channel: 'flows', declared: 4);
+		$report->recordCreated(channel: 'flows', item: 'flows/sequencer', needs: ChannelApplyReport::NEEDS_RUN_AS);
+		$report->recordCreated(channel: 'flows', item: 'flows/dispatch', needs: ChannelApplyReport::NEEDS_RUN_AS);
+		$report->recordCreated(channel: 'flows', item: 'flows/sequencer', needs: ChannelApplyReport::NEEDS_RUN_AS);
+		$report->recordCreated(channel: 'flows', item: 'flows/plain');
+
+		$out = $report->toArray();
+
+		self::assertSame(expected: ['flows/dispatch', 'flows/sequencer'], actual: $out['needsRunAs']);
+		self::assertSame(expected: [], actual: (new ChannelApplyReport())->toArray()['needsRunAs']);
+
+	}//end testNeedsRunAsIsListedOncePerFlow()
+
+	/**
 	 * A recorded warning renders verbatim at the top level, distinct from
 	 * `needsCredentials` — a warning is about the credential used for the
 	 * REQUEST ITSELF lacking a scope, not a data-level `credentialRef`.
