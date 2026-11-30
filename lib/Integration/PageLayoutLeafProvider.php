@@ -531,6 +531,8 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The parameters are mandated by the
 	 *   IntegrationProvider interface; this method refuses the call, and a provider that
 	 *   dropped them could not be registered as a leaf at all.
+	 *
+	 * @psalm-suppress UnusedParam Refuse-only: the parameters keep the leaf call shape OpenRegister invokes.
 	 */
 	public function create(string $register, string $schema, string $objectId, array $payload): array {
 		throw new RuntimeException('A page layout is authored in buildiq; this leaf reads and never appends.');
@@ -552,6 +554,8 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The parameters are mandated by the
 	 *   IntegrationProvider interface; this method refuses the call, and a provider that
 	 *   dropped them could not be registered as a leaf at all.
+	 *
+	 * @psalm-suppress UnusedParam Refuse-only: the parameters keep the leaf call shape OpenRegister invokes.
 	 */
 	public function update(string $register, string $schema, string $objectId, string $entityId, array $payload): array {
 		throw new RuntimeException('A page layout is edited in buildiq, where the rules that validate it live.');
@@ -572,6 +576,8 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The parameters are mandated by the
 	 *   IntegrationProvider interface; this method refuses the call, and a provider that
 	 *   dropped them could not be registered as a leaf at all.
+	 *
+	 * @psalm-suppress UnusedParam Refuse-only: the parameters keep the leaf call shape OpenRegister invokes.
 	 */
 	public function delete(string $register, string $schema, string $objectId, string $entityId): void {
 		throw new RuntimeException('A page layout is retired in buildiq, not deleted from a consuming app.');

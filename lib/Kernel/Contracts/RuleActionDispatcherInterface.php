@@ -36,6 +36,14 @@ namespace OCA\Buildiq\Kernel\Contracts;
  * @spec exclude Structural contract, no functional requirement.
  */
 interface RuleActionDispatcherInterface {
-
-
+	/**
+	 * Dispatch one side-effecting action.
+	 *
+	 * @param string              $type    Action type (send-notification, webhook, object-op, ...).
+	 * @param array<string,mixed> $params  Action-specific parameters.
+	 * @param array<string,mixed> $payload The working payload at dispatch time.
+	 *
+	 * @return mixed Action-specific result (ignored by the executor); never throws.
+	 */
+	public function __invoke(string $type, array $params, array $payload): mixed;
 }//end interface
