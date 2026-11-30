@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!--
-	Connections of one app built in buildiq (board BqAppWerking,
+	Connections of one app built in buildiq (board BqAppOperation,
 	built-app-connections-page REQ-BIQ-CONN-005): the integriq sources its
 	manifest binds and the integriq connections registered for it, each with
 	its health and when integriq last checked it. Read from

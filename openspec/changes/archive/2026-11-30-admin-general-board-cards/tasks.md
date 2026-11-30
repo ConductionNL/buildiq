@@ -19,7 +19,7 @@
       and Language model show). The spec is written and runs in the nightly.
       30 Nov 2026: 4 passed on a sandbox Nextcloud 34 (sqlite, php -S) with OpenRegister and buildiq development,
       after the heading check moved to the accessible name (the section heading renders a trailing space).
-- [x] 2.2 Pixel pass of the General tab against BqBeheerInstellingen once design-system#1257 is merged and on
+- [x] 2.2 Pixel pass of the General tab against BqAdminSettings once design-system#1257 is merged and on
       identity.conduction.nl/screens.
       30 Nov 2026, own sandbox (Nextcloud 34, sqlite, php -S; OpenRegister main, buildiq development 9827c04),
       1440 px, nl, against the board as merged in design-system#1257 (main 561bccf; the served page still had the

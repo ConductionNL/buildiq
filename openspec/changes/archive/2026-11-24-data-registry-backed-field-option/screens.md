@@ -1,4 +1,4 @@
 # Screens
 
-- BqVeldBewerken https://identity.conduction.nl/screens/board?id=buildiq/BqVeldBewerken
-- BqOntwerperKoppelingen https://identity.conduction.nl/screens/board?id=buildiq/BqOntwerperKoppelingen
+- BqEditField https://identity.conduction.nl/screens/board?id=buildiq/BqEditField
+- BqDesignerConnections https://identity.conduction.nl/screens/board?id=buildiq/BqDesignerConnections

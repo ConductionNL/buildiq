@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!--
-	Performance and errors of one app version (board BqAppWerking): the counts
+	Performance and errors of one app version (board BqAppOperation): the counts
 	running copies of the app sent, for the window the page's toggle chose.
 	Read from GET /api/applications/{app}/versions/{version}/health, which
 	answers only to whoever may see the version's insights.

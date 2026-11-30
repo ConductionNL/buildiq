@@ -9,7 +9,7 @@
   - Done: without integriq the manifest's endpoint paths are listed with no status and `healthNeedsIntegriq: true`, and integriq is not read.
 
 ## 2. Interface
-- [x] 2.1 Add a Connections tab to the application detail page (BqAppWerking) that renders the list with the `connectionStatus` formatter, all seven integriq statuses and "Not checked".
+- [x] 2.1 Add a Connections tab to the application detail page (BqAppOperation) that renders the list with the `connectionStatus` formatter, all seven integriq statuses and "Not checked".
   - Done: `src/components/applicationDetail/ApplicationConnectionsSection.vue` in the detail dashboard (shown to owners, editors and admins): kind, name, status with message, last check. The library's `connectionStatus` formatter is not exported, so `src/services/appConnections.js` renders the same seven labels plus "Not checked" from buildiq's catalogue, and says that health needs integriq when it is absent.
 - [x] 2.2 Each row links to the source or connection in integriq.
   - Done: a source links to `/apps/integriq/sources/{uuid}`, an integration to `/apps/integriq/connections?app={slug}`; a source without an integriq record has no link.

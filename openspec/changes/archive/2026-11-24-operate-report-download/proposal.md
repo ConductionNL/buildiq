@@ -8,7 +8,7 @@ kind: code
 
 **buildiq matrix, row `ops-reports`**, "See reports across all apps: apps by
 status and type, versions and exports.", rated `partial`, `built.state`
-`specified`. Drawn on board **BqRapportages** (canvas part 2,
+`specified`. Drawn on board **BqReports** (canvas part 2,
 `QAAxpcsFKBCvDUGbQbwtCa`). Added by decision 99 (8 Oct).
 
 The reports are built, and the board's figures are all there: the

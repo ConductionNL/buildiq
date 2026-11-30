@@ -1,7 +1,7 @@
 ---
 kind: code
 depends_on: [adopt-connection-registry]
-screens: [BqAppWerking, BqOntwerperKoppelingen]
+screens: [BqAppOperation, BqDesignerConnections]
 ---
 
 # Proposal: built-app-connections-page

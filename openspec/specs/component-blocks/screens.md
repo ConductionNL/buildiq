@@ -1,7 +1,7 @@
 # Screens
 
 - BqStore https://identity.conduction.nl/screens/board?id=buildiq/BqStore
-- BqPaginaOntwerper https://identity.conduction.nl/screens/board?id=buildiq/BqPaginaOntwerper
-- BqSjabloonGebruiken https://identity.conduction.nl/screens/board?id=buildiq/BqSjabloonGebruiken
-- BqBlokHerkoppelen https://identity.conduction.nl/screens/board?id=buildiq/BqBlokHerkoppelen
-- BqBlokOpslaan https://identity.conduction.nl/screens/board?id=buildiq/BqBlokOpslaan
+- BqPageDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqPageDesigner
+- BqUseTemplate https://identity.conduction.nl/screens/board?id=buildiq/BqUseTemplate
+- BqRelinkBlock https://identity.conduction.nl/screens/board?id=buildiq/BqRelinkBlock
+- BqSaveBlock https://identity.conduction.nl/screens/board?id=buildiq/BqSaveBlock

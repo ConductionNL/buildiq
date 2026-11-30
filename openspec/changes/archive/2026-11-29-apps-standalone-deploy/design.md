@@ -71,7 +71,7 @@ the same `resolvePlaceholders()` pass (app id, name, OpenRegister version). The
 GitHub path gets them through `buildScaffoldMap()`, so both targets produce the
 same folder. A new optional `exportJob.includeServerBundle` boolean, declared in
 a `register.d/33-export-job-server-bundle.json` fragment with the schema version
-bumped, carries the choice. The board (BqExporterenZelfstandig) makes "Own
+bumped, carries the choice. The board (BqExportSelfHosted) makes "Own
 server" a target of its own rather than a switch on every export: the `server`
 target is a ZIP download with the bundle, and the dialog shows the server's
 requirements from `ServerBundleWriter::requirements()`, so the numbers it shows

@@ -144,7 +144,7 @@ describe('ExportDialog — Data registers includeData toggle (data-registers-run
 	})
 })
 
-describe('ExportDialog — Own server target (apps-standalone-deploy, board BqExporterenZelfstandig)', () => {
+describe('ExportDialog — Own server target (apps-standalone-deploy, board BqExportSelfHosted)', () => {
 	beforeEach(() => {
 		axiosPostMock.mockReset()
 		axiosPostMock.mockResolvedValue({ data: { uuid: 'job-uuid' } })

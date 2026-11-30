@@ -1,5 +1,5 @@
 # Screens
 
-- BqDataImporteren https://identity.conduction.nl/screens/board?id=buildiq/BqDataImporteren
-- BqDataImporterenDoel https://identity.conduction.nl/screens/board?id=buildiq/BqDataImporterenDoel
-- BqDataImporterenResultaat https://identity.conduction.nl/screens/board?id=buildiq/BqDataImporterenResultaat
+- BqImportData https://identity.conduction.nl/screens/board?id=buildiq/BqImportData
+- BqImportDataTarget https://identity.conduction.nl/screens/board?id=buildiq/BqImportDataTarget
+- BqImportDataResult https://identity.conduction.nl/screens/board?id=buildiq/BqImportDataResult
