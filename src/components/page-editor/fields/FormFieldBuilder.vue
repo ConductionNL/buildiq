@@ -1437,6 +1437,7 @@ export default {
 	color: var(--color-text-maxcontrast);
 	text-transform: uppercase;
 }
+
 .form-field-builder__fx-default {
 	display: flex;
 	flex-wrap: wrap;
