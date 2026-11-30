@@ -15,8 +15,8 @@ the Dashboard 1199-1297 ms (+120..+220).
 journey, walkthrough), the virtual-app host, the template gallery, the rules,
 automations and agents pages and every detail-sidebar tab, because
 `src/registry.js` imported them all at top level. The Apps index and the
-Dashboard also pulled in the create-app wizard with the whole `@mdi/js` icon set
-it builds its picker from, although the wizard only opens on a click.
+Dashboard also pulled in the create-app wizard (~490 KB), although it only opens
+on a click.
 
 Making only the bundle smaller moved the cost instead of removing it: the smaller
 script arrived earlier and ran before Nextcloud's header had painted, so the
@@ -53,3 +53,9 @@ blocked, nextcloud-vue `measurePage`, 3 interleaved rounds x 7 warm, development
 | Apps | 1340/648, 1296/652, 1300/960 | 1200/652, 1229/648, 1184/644 |
 
 `buildiq-main.js` 10,582,007 -> 65,106 bytes (the app is an async chunk graph).
+
+Not changed: the whole `@mdi/js` module (2.7 MB) still loads on these pages.
+The wizard's icon catalogue and the library's lazy icon catalogue import it as a
+namespace, so webpack cannot drop unused icons, and splitChunks puts it with
+nextcloud-vue's `NcIconSvgWrapper`, which every page needs. Separating it needs
+the catalogue to stop importing the namespace (a follow-up).
