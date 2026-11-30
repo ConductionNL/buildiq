@@ -262,6 +262,7 @@
         "Built-in templates": "Built-in templates",
         "Template registry": "Template registry",
         "Connect a remote registry to browse and install shared templates from a marketplace.": "Connect a remote registry to browse and install shared templates from a marketplace.",
+        "Connect a remote registry to browse and install shared templates from a marketplace. The same is in the Remote template marketplace step of the Buildiq setup.": "Connect a remote registry to browse and install shared templates from a marketplace. The same is in the Remote template marketplace step of the Buildiq setup.",
         "Registry URL": "Registry URL",
         "https://store.example.com": "https://store.example.com",
         "Registry register": "Registry register",

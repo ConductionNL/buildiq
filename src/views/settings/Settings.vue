@@ -4,18 +4,19 @@
 	     (admin-general-board-cards, decision 29 Nov 2026 option a): Register,
 	     Template registry and Features each save on their own; Health and
 	     Language model only read. -->
-	<div class="bq-admin-general">
+	<div class="bq-admin-general cn-settings-cards">
 		<CnSettingsSection
 			:name="t('buildiq', 'Register')"
 			:description="t('buildiq', 'The OpenRegister register where buildiq keeps apps, versions and exports.')">
 			<form @submit.prevent="saveRegister">
-				<div class="form-group">
-					<label for="register">{{ t('buildiq', 'Register') }}</label>
-					<input
-						id="register"
-						v-model="form.register"
-						type="text"
-						:placeholder="t('buildiq', 'OpenRegister register ID')" />
+				<div class="form-group bq-admin-general__field">
+					<NcSelect
+						v-model="registerChoice"
+						inputId="register"
+						:inputLabel="t('buildiq', 'Register')"
+						:options="registerOptions"
+						:clearable="false"
+						label="label" />
 				</div>
 				<div class="bq-admin-general__actions">
 					<span v-if="savedSection === 'register'" class="success-message" role="status">
@@ -33,9 +34,9 @@
 		<CnSettingsSection
 			id="section-store"
 			:name="t('buildiq', 'Template registry')"
-				:description="t('buildiq', 'Connect a remote registry to browse and install shared templates from a marketplace.')">
+				:description="t('buildiq', 'Connect a remote registry to browse and install shared templates from a marketplace. The same is in the Remote template marketplace step of the Buildiq setup.')">
 				<form @submit.prevent="saveRegistry">
-					<div class="form-group">
+					<div class="form-group bq-admin-general__field">
 						<label for="registry_url">{{ t('buildiq', 'Registry URL') }}</label>
 						<input
 							id="registry_url"
@@ -44,8 +45,8 @@
 							:placeholder="t('buildiq', 'https://store.example.com')" />
 					</div>
 
-					<div class="form-group">
-						<label for="registry_register">{{ t('buildiq', 'Registry register') }}</label>
+					<div class="form-group bq-admin-general__field">
+						<label for="registry_register">{{ t('buildiq', 'Register segment') }}</label>
 						<input
 							id="registry_register"
 							v-model="form.registry_register"
@@ -53,8 +54,8 @@
 							:placeholder="t('buildiq', 'buildiq')" />
 					</div>
 
-					<div class="form-group">
-						<label for="registry_token">{{ t('buildiq', 'Registry token') }}</label>
+					<div class="form-group bq-admin-general__field">
+						<label for="registry_token">{{ t('buildiq', 'Read token (write-only)') }}</label>
 						<input
 							id="registry_token"
 							v-model="form.registry_token"
@@ -86,7 +87,7 @@
 						{{ t('buildiq', 'Let apps work offline') }}
 					</NcCheckboxRadioSwitch>
 					<p class="settings-help">
-						{{ t('buildiq', 'When this is on, an app whose maker chose records or forms to take along keeps them on the device and syncs forms filled in offline. Off by default.') }}
+						{{ t('buildiq', 'An app whose maker chose records or forms to take along keeps them on the device and syncs forms filled in offline.') }}
 					</p>
 				</div>
 				<div class="form-group">
@@ -94,7 +95,7 @@
 						{{ t('buildiq', 'Allow script steps in automations') }}
 					</NcCheckboxRadioSwitch>
 					<p class="settings-help">
-						{{ t('buildiq', 'App owners may then add a script step to an automation. The script runs only in the OpenRegister code runner. Turning this off disables every automation that holds a script step. Off by default.') }}
+						{{ t('buildiq', 'App owners may add a script step to an automation. The script runs only in the OpenRegister code runner. Turning it off disables every automation with a script step.') }}
 					</p>
 				</div>
 				<!-- "Allow code on pages" (pages-custom-code, REQ-BQCC-005): off by
@@ -104,7 +105,7 @@
 						{{ t('buildiq', 'Allow code on pages') }}
 					</NcCheckboxRadioSwitch>
 					<p class="settings-help">
-						{{ t('buildiq', 'Lets app owners write their own HTML, CSS and JavaScript on a page, and computed columns and fields. The code runs in a sandbox with no network access. When off, code shows a placeholder and computed values stay empty.') }}
+						{{ t('buildiq', 'App owners then write their own HTML, CSS and JavaScript on a page, and computed columns and fields. The code runs in a sandbox without network. Off: code shows a placeholder and computed values stay empty.') }}
 					</p>
 				</div>
 				<div class="bq-admin-general__actions">
@@ -151,7 +152,9 @@
 
 <script>
 import { CnSettingsSection } from '@conduction/nextcloud-vue'
-import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
+import { NcButton, NcCheckboxRadioSwitch, NcSelect } from '@nextcloud/vue'
 import { fetchCopilotHealth } from '../../services/copilot.js'
 import { useSettingsStore } from '../../store/modules/settings.js'
 
@@ -163,6 +166,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
+		NcSelect,
 		CnSettingsSection,
 	},
 
@@ -177,6 +181,8 @@ export default {
 				allow_script_steps: false,
 			},
 
+			// OpenRegister's registers for the Register card: {slug, title}.
+			registers: [],
 			tokenIsSet: false,
 			allowPageCode: false,
 			openRegister: false,
@@ -191,6 +197,38 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The Register card's choices, as the board draws them: "slug (title)".
+		 * The stored register stays a choice when OpenRegister does not list it.
+		 *
+		 * @return {Array<{id: string, label: string}>}
+		 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
+		 */
+		registerOptions() {
+			const options = this.registers.map((r) => ({
+				id: r.slug,
+				label: r.title && r.title !== r.slug ? `${r.slug} (${r.title})` : r.slug,
+			}))
+			if (this.form.register !== '' && !options.some((o) => o.id === this.form.register)) {
+				options.unshift({ id: this.form.register, label: this.form.register })
+			}
+			return options
+		},
+
+		/**
+		 * The chosen register as a select option; choosing one stores its slug.
+		 *
+		 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
+		 */
+		registerChoice: {
+			get() {
+				return this.registerOptions.find((o) => o.id === this.form.register) || null
+			},
+			set(option) {
+				this.form.register = option ? option.id : ''
+			},
+		},
+
 		/**
 		 * Placeholder for the registry token field. Hides whether a token is
 		 * already configured (the token value is never returned by the backend).
@@ -270,9 +308,31 @@ export default {
 		this.openRegister = settings.openregisters === true
 		this.lastCron = Number.isInteger(settings.last_cron) ? settings.last_cron : 0
 		this.probeLanguageModel()
+		this.loadRegisters()
 	},
 
 	methods: {
+		/**
+		 * Read OpenRegister's registers for the Register card. Never rejects:
+		 * without the list the stored register stays the only choice.
+		 *
+		 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
+		 */
+		async loadRegisters() {
+			try {
+				const { data } = await axios.get(generateUrl('/apps/openregister/api/registers'), {
+					params: { _limit: 1000 },
+					headers: { 'OCS-APIREQUEST': 'true' },
+				})
+				const rows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
+				this.registers = rows
+					.filter((r) => r && typeof r.slug === 'string' && r.slug !== '')
+					.map((r) => ({ slug: r.slug, title: typeof r.title === 'string' ? r.title : '' }))
+			} catch (e) {
+				this.registers = []
+			}
+		},
+
 		/**
 		 * Ask the copilot health endpoint whether a text model answers. Never rejects.
 		 *
@@ -386,8 +446,22 @@ export default {
 </script>
 
 <style scoped>
+/* The board stacks the General cards full width, one under the other
+   (BqBeheerInstellingen); `cn-settings-cards` tells the shell this element
+   lays out its own cards instead of the shell's two-column grid. */
 .bq-admin-general {
-	display: contents;
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	gap: var(--cn-board-section-gap, 20px);
+}
+
+.bq-admin-general__field {
+	max-width: 540px;
+}
+
+.bq-admin-general__field input {
+	width: 100%;
 }
 
 .form-group {
