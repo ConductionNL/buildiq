@@ -491,6 +491,7 @@ OC.L10N.register(
         "Icons": "Pictogrammen",
         "Include seed data": "Voorbeeldgegevens meenemen",
         "Index page": "Indexpagina",
+        "Version information": "Versie-informatie",
         "Information about the current Buildiq installation": "Informatie over de huidige Buildiq-installatie",
         "Initial": "Begin",
         "Input columns": "Invoerkolommen",
