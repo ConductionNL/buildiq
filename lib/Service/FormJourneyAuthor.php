@@ -177,13 +177,25 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 *
 	 * @param array<string, mixed> $form The registration form.
 	 *
-	 * @return string `anonymous` for a public form, `minTrust` for one with a sign-in level, else `authenticated`.
+	 * `low` is any sign-in, which is what OpenRegister calls `authenticated`:
+	 * a journey with access `minTrust` is refused until OpenRegister is handed
+	 * a trust level, so mapping `low` there left a resident who IS signed in
+	 * unable to save a draft (portaliq "Opslaan en later verdergaan" answered
+	 * "This journey requires a verified identity.", Zuiddrecht Buurtfeest,
+	 * 3 Dec 2026). `substantial` and `high` keep `minTrust` and fail closed.
+	 *
+	 * @return string `anonymous` for a public form, `minTrust` for one that asks `substantial` or `high`, else `authenticated`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
 	 */
 	public static function accessOf(array $form): string {
-		if (trim((string)($form['minTrust'] ?? '')) !== '') {
+		$level = trim((string)($form['minTrust'] ?? ''));
+		if ($level !== '' && $level !== 'low') {
 			return 'minTrust';
+		}
+
+		if ($level === 'low') {
+			return 'authenticated';
 		}
 
 		if (($form['isPublic'] ?? false) === true) {

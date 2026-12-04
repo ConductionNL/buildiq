@@ -316,6 +316,13 @@
     {
         "method": "registerServiceAlias",
         "args": {
+            "alias": "OCA\\Buildiq\\Kernel\\Contracts\\PageBootReadsInterface",
+            "target": "OCA\\Buildiq\\Service\\PageBootReads"
+        }
+    },
+    {
+        "method": "registerServiceAlias",
+        "args": {
             "alias": "OCA\\Buildiq\\Kernel\\Contracts\\PageLayoutAuthoringServiceInterface",
             "target": "OCA\\Buildiq\\Service\\PageLayoutAuthoringService"
         }
@@ -710,6 +717,13 @@
         "args": {
             "event": "OCA\\Buildiq\\Event\\RuleEvaluationRequestedEvent",
             "listener": "OCA\\Buildiq\\Listener\\RuleEvaluationListener"
+        }
+    },
+    {
+        "method": "registerEventListener",
+        "args": {
+            "event": "OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent",
+            "listener": "OCA\\Buildiq\\Listener\\PageBootReadsListener"
         }
     },
     {

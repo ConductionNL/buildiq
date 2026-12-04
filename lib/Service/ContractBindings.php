@@ -63,6 +63,7 @@ use OCA\Buildiq\Kernel\Contracts\ListenerSlugContractInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestFormDestinationsInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
+use OCA\Buildiq\Kernel\Contracts\PageBootReadsInterface;
 use OCA\Buildiq\Kernel\Contracts\PageLayoutAuthoringServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PageLayoutFrozenBaseInterface;
 use OCA\Buildiq\Kernel\Contracts\PageLayoutLayerStackInterface;
@@ -185,6 +186,7 @@ final class ContractBindings {
 		$context->registerServiceAlias(ManifestFormDestinationsInterface::class, ManifestFormDestinations::class);
 		$context->registerServiceAlias(ManifestResolverServiceInterface::class, ManifestResolverService::class);
 		$context->registerServiceAlias(ObjectSchemaSlugResolverInterface::class, ObjectSchemaSlugResolver::class);
+		$context->registerServiceAlias(PageBootReadsInterface::class, PageBootReads::class);
 		$context->registerServiceAlias(PageLayoutAuthoringServiceInterface::class, PageLayoutAuthoringService::class);
 		$context->registerServiceAlias(PageLayoutFrozenBaseInterface::class, PageLayoutFrozenBase::class);
 		$context->registerServiceAlias(PageLayoutLayerStackInterface::class, PageLayoutLayerStack::class);

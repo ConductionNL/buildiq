@@ -38,6 +38,7 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\OpenRegister\Event\TaskSequenceCompletedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -300,6 +301,23 @@ final class ListenerRegistrar {
 			listener: RuleEvaluationListener::class
 		);
 	}//end registerRuleCommandListeners()
+
+	/**
+	 * Register the listener that carries the shell's boot reads (setup status,
+	 * walkthrough preferences) as initial state on buildiq's page.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	public function registerPageBootReadsListener(IRegistrationContext $context): void {
+		$context->registerEventListener(
+			event: BeforeTemplateRenderedEvent::class,
+			listener: PageBootReadsListener::class
+		);
+	}//end registerPageBootReadsListener()
 
 	/**
 	 * Register the deep-link listener for buildiq's own schemas and the records of built apps.

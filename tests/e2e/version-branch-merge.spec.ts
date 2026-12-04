@@ -137,6 +137,8 @@ test.describe('A branch is merged back, with its conflict resolved in the dialog
 
 	test('the maintainer merges the branch, taking the branch side of the conflict', async ({ page }) => {
 		test.skip(branchSlug === '', 'needs the set-up test')
+		// A fresh page sits on about:blank, where the relative API path does not parse.
+		await page.goto('/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 		const app = (await api(page, 'GET', '/applications')).data
 		const rows: any[] = Array.isArray(app) ? app : (app?.results ?? [])
 		const application = rows.find((a) => a?.slug === APP_SLUG)
@@ -145,7 +147,17 @@ test.describe('A branch is merged back, with its conflict resolved in the dialog
 
 		await page.goto(`/apps/buildiq/applications/${objectId}`)
 		await dismissOverlays(page)
-		await page.getByRole('tab', { name: /Version history|Versiegeschiedenis/ }).first().click()
+		// The Version history tab lives in the object sidebar, which the detail
+		// page opens closed (and can re-close while hydrating): open it and pick
+		// the tab as one idempotent step, as iconUpload.spec.ts does.
+		const sidebar = page.locator('[data-testid="cn-object-sidebar"]')
+		await expect(async () => {
+			if (!(await sidebar.isVisible().catch(() => false))) {
+				await page.locator('.app-sidebar__toggle').first().click()
+				await expect(sidebar, 'the object sidebar must open').toBeVisible({ timeout: 10_000 })
+			}
+			await page.getByRole('tab', { name: /Version history|Versiegeschiedenis/ }).first().click({ timeout: 10_000 })
+		}).toPass({ timeout: 90_000 })
 
 		const row = page.locator('li, tr').filter({ hasText: BRANCH_NAME }).filter({ has: page.locator('[data-test="version-merge"]') }).first()
 		await expect(row).toBeVisible({ timeout: 45_000 })
@@ -153,8 +165,11 @@ test.describe('A branch is merged back, with its conflict resolved in the dialog
 
 		const dialog = page.getByRole('dialog')
 		await dialog.getByRole('combobox').first().click()
-		await page.getByRole('option', { name: new RegExp(BASE_SLUG) }).first().click()
+		// NcSelect's options carry no accessible name, so match them by their text.
+		await page.getByRole('option').filter({ hasText: BASE_SLUG }).first().click()
 
+		// The dialog compares only when asked: Preview loads the conflicts.
+		await dialog.locator('[data-test="merge-preview"]').click()
 		const conflict = dialog.locator('[data-test="merge-conflict"]').first()
 		await expect(conflict, 'the page changed on both sides is a conflict').toBeVisible({ timeout: 30_000 })
 		const merge = dialog.getByRole('button', { name: 'Merge', exact: true })

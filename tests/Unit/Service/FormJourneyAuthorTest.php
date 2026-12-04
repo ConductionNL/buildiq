@@ -133,6 +133,20 @@ final class FormJourneyAuthorTest extends TestCase {
 	}//end testAPrivateFormTakesASignedInFiler()
 
 	/**
+	 * A form that asks the lowest sign-in takes any signed-in filer: OpenRegister
+	 * refuses every `minTrust` journey, so `low` there would refuse a resident
+	 * who is signed in.
+	 *
+	 * @return void
+	 */
+	public function testALowSignInLevelTakesASignedInFiler(): void {
+		$this->assertSame(expected: 'authenticated', actual: FormJourneyAuthor::accessOf(form: ['isPublic' => false, 'minTrust' => 'low']));
+		$this->assertSame(expected: 'authenticated', actual: FormJourneyAuthor::accessOf(form: ['minTrust' => ' low ']));
+		$this->assertSame(expected: 'minTrust', actual: FormJourneyAuthor::accessOf(form: ['minTrust' => 'substantial']));
+		$this->assertSame(expected: 'minTrust', actual: FormJourneyAuthor::accessOf(form: ['minTrust' => 'high']));
+	}//end testALowSignInLevelTakesASignedInFiler()
+
+	/**
 	 * A destination of the caller's own renames fields, adds fixed values and keys a journey of its own.
 	 *
 	 * @return void
