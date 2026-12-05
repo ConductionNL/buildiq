@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
  * action's own onApprove/onReject lists, and a hold beside an OpenRegister
  * without change gates.
  *
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
  */
 final class ApprovalHoldDeclaration {
 
@@ -69,7 +69,7 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @return list<string>|null The fields, in order and without repeats; null without a hold.
 	 *
-	 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
 	 */
 	public static function heldFields(array $action): ?array {
 		$hold = ($action['holdChange'] ?? null);
@@ -96,7 +96,7 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @return array{change: array{properties: list<string>, on: list<string>}}|null
 	 *
-	 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-the-hold-compiles-to-an-openregister-change-gate-req-bqhc-002
+	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-the-hold-compiles-to-an-openregister-change-gate-req-bqhc-002
 	 */
 	public static function gate(array $action, string $triggerType): ?array {
 		$fields = self::heldFields(action: $action);
@@ -130,7 +130,7 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @throws UnsupportedAutomationCombinationException For the first hold refused.
 	 *
-	 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
+	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
 	 */
 	public function check(array $actions): void {
 		$holds = [];
