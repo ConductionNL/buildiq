@@ -104,6 +104,65 @@ function dexieVersionsIn(text) {
 }
 
 /**
+ * The Dexie version package-lock.json resolves, or null when unreadable.
+ *
+ * @spec openspec/specs/installable-offline-apps/spec.md
+ * @return {string|null} The locked version.
+ */
+function lockedDexieVersion() {
+	try {
+		const lock = JSON.parse(
+			fs.readFileSync(path.join(repoRoot, 'package-lock.json'), 'utf8'),
+		)
+		return (
+			(lock.packages
+				&& lock.packages['node_modules/dexie']
+				&& lock.packages['node_modules/dexie'].version)
+			|| null
+		)
+	} catch (e) {
+		console.log(
+			`i dexie singleton: could not read package-lock.json (${e.message}); checking chunk agreement only`,
+		)
+		return null
+	}
+}
+
+/**
+ * Every Dexie copy the built chunks under js/ embed, one entry per version per chunk.
+ *
+ * Exits 1 when a chunk embeds Dexie without a recognisable version: the
+ * marker contract changed, and a guard that cannot see must say so rather
+ * than pass.
+ *
+ * @spec openspec/specs/installable-offline-apps/spec.md
+ * @return {Array<{file: string, version: string}>} The copies found.
+ */
+function builtDexieCopies() {
+	const findings = []
+	for (const name of fs.readdirSync(jsDir).sort()) {
+		if (!name.endsWith('.js')) {
+			continue
+		}
+		const text = fs.readFileSync(path.join(jsDir, name), 'utf8')
+		if (!text.includes(SENTINEL)) {
+			continue
+		}
+		const versions = dexieVersionsIn(text)
+		if (versions.size === 0) {
+			console.error(
+				`x dexie singleton: js/${name} embeds Dexie (sentinel found) but no semVer literal matched; update SEMVER_RE in ${path.basename(__filename)}`,
+			)
+			process.exit(1)
+		}
+		for (const v of versions) {
+			findings.push({ file: name, version: v })
+		}
+	}
+	return findings
+}
+
+/**
  * Check every built chunk under js/ and exit with the guard's verdict.
  *
  * @spec openspec/specs/installable-offline-apps/spec.md
@@ -117,45 +176,8 @@ function main() {
 		process.exit(0)
 	}
 
-	let expected = null
-	try {
-		const lock = JSON.parse(
-			fs.readFileSync(path.join(repoRoot, 'package-lock.json'), 'utf8'),
-		)
-		expected =
-			(lock.packages
-				&& lock.packages['node_modules/dexie']
-				&& lock.packages['node_modules/dexie'].version)
-			|| null
-	} catch (e) {
-		console.log(
-			`i dexie singleton: could not read package-lock.json (${e.message}); checking chunk agreement only`,
-		)
-	}
-
-	const findings = []
-	for (const name of fs.readdirSync(jsDir).sort()) {
-		if (!name.endsWith('.js')) {
-			continue
-		}
-		const text = fs.readFileSync(path.join(jsDir, name), 'utf8')
-		if (!text.includes(SENTINEL)) {
-			continue
-		}
-		const versions = dexieVersionsIn(text)
-		if (versions.size === 0) {
-			// A chunk carries Dexie's error string but no recognisable version
-			// literal. The marker contract changed, so the guard can no longer
-			// see, and a guard that cannot see must say so rather than pass.
-			console.error(
-				`x dexie singleton: js/${name} embeds Dexie (sentinel found) but no semVer literal matched; update SEMVER_RE in ${path.basename(__filename)}`,
-			)
-			process.exit(1)
-		}
-		for (const v of versions) {
-			findings.push({ file: name, version: v })
-		}
-	}
+	const expected = lockedDexieVersion()
+	const findings = builtDexieCopies()
 
 	if (findings.length === 0) {
 		console.log('+ dexie singleton: no built chunk embeds Dexie')
