@@ -673,7 +673,7 @@ export default {
 	 * degradation and `ConnectorSourcePicker`'s existing `setup()` usage).
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-automation-document-action/tasks.md#4.2
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 	 */
 	setup() {
 		const docudeskStatus = useAppStatus('filinq')
@@ -987,7 +987,7 @@ export default {
 		 * off or the code runner is missing (REQ-BQSS-001).
 		 *
 		 * @return {{value: string, label: string, disabled: boolean}}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 		 */
 		scriptStepTypeOption() {
 			const reason = scriptStepDisabledReason({ ...this.scriptSupport, owner: !this.scriptsReadOnly })
@@ -1005,7 +1005,7 @@ export default {
 		 * Why a script step cannot be used here, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 		 */
 		scriptStepReason() {
 			return scriptStepDisabledReason(this.scriptSupport)
@@ -1619,7 +1619,7 @@ export default {
 		 * script step is offered disabled (REQ-BQSS-001).
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 		 */
 		async fetchScriptStepSupport() {
 			this.scriptSupport.runnerAvailable = await fetchCodeNodeAvailable()

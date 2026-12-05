@@ -257,7 +257,7 @@ class GitHubSyncController extends Controller {
 	 *
 	 * @return array<string,mixed>|JSONResponse The Application object, or an error response.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function requireRole(string $slug, array $roles): array|JSONResponse {
 		$caller = $this->userSession->getUser();

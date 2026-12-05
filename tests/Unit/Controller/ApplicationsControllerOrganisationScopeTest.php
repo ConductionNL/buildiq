@@ -16,7 +16,7 @@
  * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl
  * @link     https://github.com/ConductionNL/buildiq
  *
- * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+ * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
  */
 
 declare(strict_types=1);

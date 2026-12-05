@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+ * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use ReflectionMethod;
  *
  * @coversNothing
  *
- * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+ * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
  */
 class AppListOrganisationScopeTest extends TestCase {
 
@@ -85,6 +85,27 @@ class AppListOrganisationScopeTest extends TestCase {
 			}
 		}
 	}//end testTheApplicationSchemaSharesOnlyAllScopedAppsAcrossOrganisations()
+
+	/**
+	 * An `all` app (or one without a scope) is listed to members of other
+	 * organisations: the read list carries exactly the two marked rules T02
+	 * tried live, beside the plain `authenticated` read (T10).
+	 *
+	 * @return void
+	 */
+	public function testTheApplicationSchemaSharesAllScopedAppsAcrossOrganisations(): void {
+		$read = ($this->applicationSchema()['authorization']['read'] ?? []);
+
+		$this->assertContains(needle: 'authenticated', haystack: $read);
+		$this->assertContains(
+			needle: ['group' => 'authenticated', 'match' => ['organisationScope' => 'all'], 'crossOrganisation' => true],
+			haystack: $read
+		);
+		$this->assertContains(
+			needle: ['group' => 'authenticated', 'match' => ['organisationScope' => ['$exists' => false]], 'crossOrganisation' => true],
+			haystack: $read
+		);
+	}//end testTheApplicationSchemaSharesAllScopedAppsAcrossOrganisations()
 
 	/**
 	 * The limit check itself: a cross-organisation rule must pin the scope to

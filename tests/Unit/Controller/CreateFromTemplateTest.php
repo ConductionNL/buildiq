@@ -565,7 +565,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * An installed app starts with the same organisation scope as a new app:
 	 * the guard's default, `holder` while multitenancy is on (REQ-BQOS-005).
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-installs-land-in-the-installer-s-organisation-req-bqos-005
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-installs-land-in-the-installer-s-organisation-req-bqos-005
 	 *
 	 * @return void
 	 */

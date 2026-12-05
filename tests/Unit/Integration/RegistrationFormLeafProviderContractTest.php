@@ -220,4 +220,29 @@ final class RegistrationFormLeafProviderContractTest extends TestCase {
 		self::assertSame(1, $listed['total']);
 		self::assertSame([], $listed['drafts']);
 	}//end testAVisitorGetsNoDrafts()
+
+	/**
+	 * Asked on the case type object (dossiq/caseType/<id>), the form that
+	 * creates a case of that type is served: the host's schema is the type's,
+	 * not the target's. A form of the same type value in another register is not.
+	 *
+	 * @return void
+	 */
+	public function testTheFormIsServedOnItsTypeObject(): void {
+		$typeId = '3f6b0c2e-1111-4000-8000-000000000001';
+		$provider = $this->makeProvider(
+			[
+				'registrationForm' => [
+					$this->form(['id' => 'rf-case', 'schema' => 'case', 'typeValue' => $typeId, 'audience' => 'internal']),
+					$this->form(['id' => 'rf-other-register', 'register' => 'pipelinq', 'schema' => 'case', 'typeValue' => $typeId, 'audience' => 'internal']),
+					$this->form(['id' => 'rf-other-type', 'schema' => 'case', 'typeValue' => 'another-type', 'audience' => 'internal']),
+				],
+			]
+		);
+
+		$listed = $provider->list('dossiq', 'caseType', $typeId, ['audience' => 'internal', 'channel' => 'balie']);
+
+		self::assertSame(['rf-case'], array_column($listed['items'], 'id'));
+		self::assertSame('rf-case', $provider->get('dossiq', 'caseType', $typeId, 'rf-case')['id']);
+	}//end testTheFormIsServedOnItsTypeObject()
 }//end class

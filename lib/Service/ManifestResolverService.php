@@ -102,7 +102,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 *
 	 * @return bool True when the app is visible to the caller.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function visibleToCaller(array $application, ?IUser $caller): bool {
 		if (AppOrganisationGuard::isShared(application: $application) === true) {
@@ -123,7 +123,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The Application, or null when it is unknown or not visible.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function findVisibleApplication(string $appSlug, ?IUser $caller): ?array {
 		$application = $this->findApplicationBySlug(appSlug: $appSlug);
@@ -449,15 +449,9 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 */
 	private function findApplicationBySlug(string $appSlug): ?array {
 		try {
-			// Spec decision (L2): _multitenancy: false is used throughout
-			// ManifestResolverService so that all register/schema/object lookups
-			// operate in the global (non-tenant-isolated) scope.  Buildiq ships
-			// virtual apps as a shared-instance service — each Application is owned
-			// and accessed by specific NC users, but the Application objects themselves
-			// are not partitioned by tenant/organisation.  Cross-tenant slug
-			// uniqueness depends on this flag being consistently false across every
-			// lookup in this service.  Changing it to true would silo Applications
-			// per org and break the shared-registry model.
+			// Register and schema are read globally. The Application keeps OpenRegister's
+			// organisation filter, so a `holder` app stays inside its organisation; its
+			// versions are then read past that filter (REQ-BQOS-001, T10).
 			$registerId = $this->registerMapper->find(ApplicationVersionService::REGISTER_SLUG, _multitenancy: false)->getId();
 			$schemaId = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
 
@@ -579,7 +573,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 					],
 					'slug' => $versionSlug,
 					'application' => $applicationUuid,
-				]
+				],
+				_multitenancy: false
 			);
 
 			if (empty($results) === false) {
@@ -627,7 +622,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 						'schema' => $schemaId,
 					],
 					'application' => $applicationUuid,
-				]
+				],
+				_multitenancy: false
 			);
 
 			foreach ($allVersions as $entry) {
@@ -664,7 +660,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				options: new ObjectFindOptions(
 					register: 'buildiq',
 					schema: ApplicationVersionService::APPLICATION_VERSION_SCHEMA
-				)
+				),
+				_multitenancy: false
 			);
 
 			if ($version === null) {

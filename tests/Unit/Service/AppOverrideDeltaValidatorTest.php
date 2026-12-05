@@ -149,6 +149,33 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	}//end testOnlyKeyedListsNeedTheirKey()
 
 	/**
+	 * A side column or query presets delta may carry key-less entries: the
+	 * merge then replaces that list whole, so the validator does not refuse it.
+	 *
+	 * @return void
+	 */
+	public function testWholeListReplacementsNeedNoKey(): void {
+		$validator = new AppOverrideDeltaValidator();
+
+		$this->assertSame(
+			expected: [],
+			actual: $validator->validateDeltaShape(
+				delta: [
+					'pages' => [
+						[
+							'id'     => 'case',
+							'config' => [
+								'sideColumn'   => ['notes', ['title' => 'Taken']],
+								'queryPresets' => [['title' => 'Open']],
+							],
+						],
+					],
+				]
+			)
+		);
+	}//end testWholeListReplacementsNeedNoKey()
+
+	/**
 	 * A delta blanks the app only when it touches pages or menu and leaves neither renderable.
 	 *
 	 * @return void

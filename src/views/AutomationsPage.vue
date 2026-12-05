@@ -261,7 +261,7 @@ export default {
 		 * script step; the server checks the same (REQ-BQSS-002).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
 		 */
 		ownsSelectedApp() {
 			return useRole(this.selectedApp, getCurrentUserGroups()) === 'owner'

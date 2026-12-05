@@ -112,6 +112,8 @@ test.describe('builder-undo-redo — page designer (REQ-BUR-001..004)', () => {
 			if (
 				['PUT', 'PATCH', 'POST'].includes(req.method())
 				&& req.url().includes('/apps/openregister/')
+				// POST /objects/reads is OpenRegister's batched READ, not a write.
+				&& !/\/objects\/reads(\?|$)/.test(req.url())
 			) {
 				writes.push(`${req.method()} ${req.url()}`)
 			}

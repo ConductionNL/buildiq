@@ -1044,7 +1044,7 @@ export default {
 		 * @param {string} scope The new scope.
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+		 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
 		 */
 		async setOrganisationScope(scope) {
 			if (this.obAppRole !== 'owner' || !this.obApp) {

@@ -305,32 +305,28 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	}//end withStories()
 
 	/**
-	 * Create the Application record with the caller as sole owner.
+	 * The Application as the wizard stores it: the caller as sole owner, the
+	 * stories, the bound database and the organisation scope. Each full save of
+	 * the record starts from it, so a later save keeps what the first one wrote.
 	 *
 	 * @param array<string,mixed> $plan The validated slug, name, description and versions
 	 *
-	 * @return string The UUID OpenRegister assigned ('' when none)
-	 *
-	 * @throws WizardCreationException On a slug conflict or any other save failure
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 * @return array<string,mixed> The Application payload
 	 */
-	private function createApplicationRecord(array $plan): string {
-		$caller = $this->resolveCallerUid();
-		$permissions = [
-			'owners' => ['user:' . $caller],
-			'editors' => [],
-			'viewers' => [],
-		];
-
+	private function applicationPayload(array $plan): array {
 		$applicationPayload = [
 			'slug' => $plan['slug'],
 			'name' => $plan['name'],
 			'description' => $plan['description'],
-			'permissions' => $permissions,
+			'permissions' => [
+				'owners' => ['user:' . $this->resolveCallerUid()],
+				'editors' => [],
+				'viewers' => [],
+			],
 		];
 		$applicationPayload = $this->withStories(payload: $applicationPayload, plan: $plan);
 
-		if ($plan['database'] !== null) {
+		if (($plan['database'] ?? null) !== null) {
 			// REQ-BQDB-003: the database is bound as a data register; whether it
 			// takes writes is read from OpenRegister each time, never stored here.
 			$applicationPayload['dataRegisters'] = [
@@ -343,6 +339,22 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		if ($this->organisationGuard !== null) {
 			$applicationPayload['organisationScope'] = $this->organisationGuard->defaultScope();
 		}
+
+		return $applicationPayload;
+	}//end applicationPayload()
+
+	/**
+	 * Create the Application record with the caller as sole owner.
+	 *
+	 * @param array<string,mixed> $plan The validated slug, name, description and versions
+	 *
+	 * @return string The UUID OpenRegister assigned ('' when none)
+	 *
+	 * @throws WizardCreationException On a slug conflict or any other save failure
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function createApplicationRecord(array $plan): string {
+		$applicationPayload = $this->applicationPayload(plan: $plan);
 
 		try {
 			$created = $this->store->objectService->saveObject(
@@ -725,18 +737,8 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 			// OR runs full-schema validation on saveObject even with UUID set;
 			// build a full Application payload with the productionVersion field
 			// patched, mirroring the chain-wiring fix above (issue #71).
-			$fullPayload = [
-				'slug' => $plan['slug'],
-				'name' => $plan['name'],
-				'description' => $plan['description'],
-				'permissions' => [
-					'owners' => ['user:' . $this->resolveCallerUid()],
-					'editors' => [],
-					'viewers' => [],
-				],
-				'productionVersion' => $terminalUuid,
-			];
-			$fullPayload = $this->withStories(payload: $fullPayload, plan: $plan);
+			$fullPayload = $this->applicationPayload(plan: $plan);
+			$fullPayload['productionVersion'] = $terminalUuid;
 
 			$this->store->objectService->saveObject(
 				object: $fullPayload,
