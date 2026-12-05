@@ -103,8 +103,8 @@ final class McpRegistrarTest extends TestCase {
 		$provider = $this->createMock(originalClassName: BuildiqToolProvider::class);
 		$event    = new RegisterMcpToolProvidersEvent();
 
-		(new McpProviderListener($provider))->handle($event);
-		(new McpProviderListener($provider))->handle(new \OCP\EventDispatcher\Event());
+		(new McpProviderListener(provider: $provider))->handle($event);
+		(new McpProviderListener(provider: $provider))->handle(new \OCP\EventDispatcher\Event());
 
 		$this->assertSame(expected: [$provider], actual: $event->getProviders());
 	}//end testTheListenerRegistersTheProvider()
