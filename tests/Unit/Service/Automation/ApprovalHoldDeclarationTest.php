@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * What a held approval compiles to, and what is refused.
  *
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
  */
 class ApprovalHoldDeclarationTest extends TestCase {
 
