@@ -39,6 +39,8 @@ const ADMIN = { baseURL: E2E_BASE_URL, storageState: path.resolve(__dirname, '.a
 
 const RUN = Date.now().toString(36)
 const SLUG = `e2e-codes-${RUN}`.slice(0, 32)
+// A template's schemas are namespaced per app on creation (`<app slug>-incident`).
+const SCHEMA = `${SLUG}-incident`
 const MATCH = `SN-40211-${RUN}`
 const NO_MATCH = `SN-99999-${RUN}`
 
@@ -172,8 +174,8 @@ test.beforeAll(async ({ browser }) => {
 	const manifestUrl = `/index.php/apps/buildiq/api/applications/${SLUG}/manifest`
 	const manifest = (await api(page, 'GET', manifestUrl)).json
 	const pages = manifest.pages as Array<Record<string, any>>
-	const index = pages.find((p) => p.type === 'index' && p.config?.schema === 'incident')
-	const detail = pages.find((p) => p.type === 'detail' && p.config?.schema === 'incident')
+	const index = pages.find((p) => p.type === 'index' && p.config?.schema === SCHEMA)
+	const detail = pages.find((p) => p.type === 'detail' && p.config?.schema === SCHEMA)
 	expect(index && detail, 'the template has an incident index and detail page').toBeTruthy()
 	register = String(detail!.config.register ?? index!.config.register ?? `buildiq-${SLUG}`)
 
@@ -185,11 +187,11 @@ test.beforeAll(async ({ browser }) => {
 	if (Array.isArray(detail!.config.layout)) {
 		detail!.config.layout.push({ gridHeight: 4, gridWidth: 4, gridX: 0, gridY: 20, id: 'code-1-cell', widgetId: 'code-1' })
 	}
-	const saved = await api(page, 'PUT', manifestUrl, manifest)
+	const saved = await api(page, 'PUT', manifestUrl, { manifest })
 	expect(saved.status, JSON.stringify(saved.json).slice(0, 300)).toBeLessThan(300)
 
 	for (const [key, location] of [['match', MATCH], ['noMatch', NO_MATCH]]) {
-		const obj = await api(page, 'POST', `/index.php/apps/openregister/api/objects/${register}/incident`, {
+		const obj = await api(page, 'POST', `/index.php/apps/openregister/api/objects/${register}/${SCHEMA}`, {
 			incidentType: 'equipment',
 			location,
 			reportedBy: 'e2e',
@@ -205,7 +207,7 @@ test.afterAll(async ({ browser }) => {
 	const page = await browser.newPage(ADMIN)
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 	for (const id of Object.values(records)) {
-		await api(page, 'DELETE', `/index.php/apps/openregister/api/objects/${register}/incident/${id}`).catch(() => undefined)
+		await api(page, 'DELETE', `/index.php/apps/openregister/api/objects/${register}/${SCHEMA}/${id}`).catch(() => undefined)
 	}
 	if (appUuid !== '') {
 		await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${appUuid}`).catch(() => undefined)
@@ -218,7 +220,7 @@ test('the detail page shows the record\'s code with a download as SVG', async ({
 	await expect(page.getByRole('button', { name: /download as svg/i }).or(page.getByRole('link', { name: /download as svg/i })).first()).toBeVisible()
 
 	codes.noMatch = await qrOf(page, records.noMatch)
-	const gone = await api(page, 'DELETE', `/index.php/apps/openregister/api/objects/${register}/incident/${records.noMatch}`)
+	const gone = await api(page, 'DELETE', `/index.php/apps/openregister/api/objects/${register}/${SCHEMA}/${records.noMatch}`)
 	expect(gone.status).toBeLessThan(300)
 	delete records.noMatch
 })

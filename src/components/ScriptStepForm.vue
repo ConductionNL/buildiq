@@ -100,7 +100,7 @@ export default {
 		 * Whether "Test script" cannot be pressed: no code, or a test is running.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
 		 */
 		testDisabled() {
 			return this.testing || String(this.modelValue.code || '').trim() === ''
@@ -113,7 +113,7 @@ export default {
 		 * show what came back, or why it failed. Nothing is written.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
 		 */
 		async runTest() {
 			this.testItems = null
@@ -140,7 +140,7 @@ export default {
 		 * @param {string} key - the field.
 		 * @param {unknown} value - its new value.
 		 * @return {void}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 		 */
 		emitKey(key, value) {
 			if (this.readOnly) {
@@ -154,7 +154,7 @@ export default {
 		 *
 		 * @param {string} text - what was typed.
 		 * @return {number|string}
-		 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 		 */
 		timeoutValue(text) {
 			const trimmed = String(text ?? '').trim()

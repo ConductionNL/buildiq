@@ -129,6 +129,16 @@ first; with `name` that form. Every entry SHALL carry `name`, `audience`,
 - **THEN** `desk-intake` is returned first with `isDefault = true`, and `CnFormDialog` renders its steps
 - e2e: `tests/e2e/registration-form-leaf.spec.ts`
 
+#### Scenario: The leaf is asked on the type object
+The consumer places the leaf on the type object (dossiq `caseType/<id>`), because OpenRegister's
+integration route only reaches a host that exists. A form is bound to that host when its `register`
+and its `typeValue` equal the host's register and id; its `schema` names the object the form
+creates (`case`), not the host's, and is not compared.
+
+- **WHEN** dossiq asks `GET /api/objects/dossiq/caseType/<id>/integrations/buildiq-registration-form` with `audience = internal`
+- **THEN** the published form `{register: dossiq, schema: case, typeValue: <id>, audience: internal}` is returned, and a form with the same type value in another register is not
+- @e2e exclude covered by PHPUnit on the provider (RegistrationFormLeafProviderContractTest::testTheFormIsServedOnItsTypeObject)
+
 #### Scenario: An unknown name returns nothing
 
 - **WHEN** a consumer asks for `name = nope`

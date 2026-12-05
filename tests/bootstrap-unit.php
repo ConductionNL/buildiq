@@ -128,6 +128,10 @@ require_once __DIR__ . '/stubs/DoctrineStubs.php';
 // IMcpToolProvider` doesn't blow up at class-load time.
 require_once __DIR__ . '/Stubs/Mcp/IMcpToolProvider.php';
 
+// OpenRegister's MCP provider registration event (or-mcp-registration-event),
+// for McpRegistrar's guarded listener. The real class wins when it loads.
+require_once __DIR__ . '/Stubs/Mcp/RegisterMcpToolProvidersEvent.php';
+
 // Integriq's connection-registry events, which ConnectionReporter sends by
 // class name behind class_exists (ADR-041). Loaded only when integriq is absent.
 foreach (['ConnectionStatusReportedEvent', 'ConnectionRefreshRequestedEvent'] as $integriqStubEvent) {
