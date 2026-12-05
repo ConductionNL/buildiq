@@ -426,7 +426,7 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
 	 * Every published form bound to the type this host object represents.
 	 *
 	 * @param string $register The host object's register.
-	 * @param string $schema The host object's schema.
+	 * @param string $schema The host object's schema; not compared, see the loop.
 	 * @param string $objectId The host object's id, read as the type value.
 	 *
 	 * @return array<int, array<string, mixed>> The forms.
@@ -444,9 +444,13 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
 		$mine = [];
 		foreach ($rows as $row) {
 			$row = ObjectRecord::toArray(object: $row);
+			// The host is the type object the form is bound to: its id is the
+			// form's typeValue. The form's `schema` names the object the form
+			// creates (dossiq `case`), not the host's (`caseType`), and
+			// OpenRegister's integration route only reaches a host that exists, so
+			// the schema is not compared; the register and the type value are.
 			if ((string)($row['status'] ?? '') !== 'published'
 				|| (string)($row['register'] ?? '') !== $register
-				|| (string)($row['schema'] ?? '') !== $schema
 				|| (string)($row['typeValue'] ?? '') !== $objectId
 			) {
 				continue;
