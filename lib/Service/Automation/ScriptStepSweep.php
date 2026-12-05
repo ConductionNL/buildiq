@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * counted without stopping the others. The author of its last script change
  * stays in its provenance.
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
  */
 class ScriptStepSweep {
 
@@ -57,7 +57,7 @@ class ScriptStepSweep {
 	 * @param AutomationWriteServiceInterface    $writeService  Stores the disabled automation.
 	 * @param LoggerInterface                    $logger        PSR logger.
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public function __construct(
 		private readonly ObjectServiceInterface $objectService,
@@ -74,7 +74,7 @@ class ScriptStepSweep {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords and ScriptSteps are pure reads.
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public function disableAll(): array {
 		$counts = ['disabled' => 0, 'failed' => 0];

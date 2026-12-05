@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Buildiq\Service\Automation;
  * Buildiq never evaluates a script: these methods only compare and copy the
  * stored text.
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
  */
 final class ScriptSteps {
 
@@ -77,7 +77,7 @@ final class ScriptSteps {
 	 *
 	 * @return list<array{code: string, timeoutSeconds: int, note: string}>
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
 	 */
 	public static function stepsOf(array $actions): array {
 		$steps = [];
@@ -103,7 +103,7 @@ final class ScriptSteps {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public static function holds(array $automation): bool {
 		return self::stepsOf(actions: self::actionsOf(automation: $automation)) !== [];
@@ -117,7 +117,7 @@ final class ScriptSteps {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
 	 */
 	public static function changed(array $before, array $after): bool {
 		return self::stepsOf(actions: self::actionsOf(automation: $before)) !== self::stepsOf(actions: self::actionsOf(automation: $after));
@@ -135,7 +135,7 @@ final class ScriptSteps {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public static function authored(array $provenance, string $stored, ?string $caller): array {
 		unset($provenance[self::AUTHOR_KEY]);
@@ -160,7 +160,7 @@ final class ScriptSteps {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public static function stamp(array $payload, array $before, string $caller): array {
 		$provenance = self::arrayOf(value: $payload['provenance'] ?? null);

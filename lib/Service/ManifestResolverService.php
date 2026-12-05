@@ -102,7 +102,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 *
 	 * @return bool True when the app is visible to the caller.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function visibleToCaller(array $application, ?IUser $caller): bool {
 		if (AppOrganisationGuard::isShared(application: $application) === true) {
@@ -123,7 +123,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The Application, or null when it is unknown or not visible.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function findVisibleApplication(string $appSlug, ?IUser $caller): ?array {
 		$application = $this->findApplicationBySlug(appSlug: $appSlug);

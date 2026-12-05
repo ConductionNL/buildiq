@@ -829,7 +829,7 @@ export default {
 		 * @param {boolean} holderOnly Whether the switch is now on.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+		 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
 		 */
 		onOrganisationScope(holderOnly) {
 			if (holderOnly) {
@@ -845,7 +845,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+		 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
 		 */
 		shareWithAll() {
 			this.confirmingShare = false
