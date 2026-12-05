@@ -50,7 +50,7 @@ use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
-use OCA\OpenRegister\Lifecycle\LifecycleGuardInterface;
+use OCA\OpenRegister\Lifecycle\LifecycleTransitionGuardInterface;
 use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
@@ -65,9 +65,14 @@ use Psr\Log\LoggerInterface;
  * synthetically created Application — only the audited NC-admin escape hatch is
  * granted; every ordinary caller is still denied.
  *
+ * The parent `application`, the row's `scope` and its `owner` are read from
+ * the stored version, not from the write that drives the transition.
+ *
  * @spec openspec/changes/archive/2026-06-14-openbuild-rbac/tasks.md#2.1
  */
-class ApplicationVersionOwnerGuard implements LifecycleGuardInterface {
+class ApplicationVersionOwnerGuard implements LifecycleTransitionGuardInterface {
+	use DecidesOnStoredOwnership;
+
 	/**
 	 * The role buckets that authorise a destructive version transition.
 	 *
@@ -76,6 +81,15 @@ class ApplicationVersionOwnerGuard implements LifecycleGuardInterface {
 	 * @var array<int, string>
 	 */
 	private const OWNER_ROLES = ['owners'];
+
+	/**
+	 * The version fields that decide whose row this is; read from the stored version.
+	 *
+	 * @return array<int, string>
+	 */
+	protected function storedOwnershipFields(): array {
+		return ['application', 'scope', 'owner'];
+	}//end storedOwnershipFields()
 
 	/**
 	 * Constructor.
