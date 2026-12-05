@@ -868,8 +868,8 @@
       "type": "library",
       "name": "nextcloud-vue",
       "group": "@conduction",
-      "version": "2.271.0",
-      "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.271.0",
+      "version": "2.284.1",
+      "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.284.1",
       "licenses": [
         {
           "license": {
@@ -877,15 +877,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40conduction/nextcloud-vue@2.271.0",
+      "purl": "pkg:npm/%40conduction/nextcloud-vue@2.284.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@conduction/nextcloud-vue/-/nextcloud-vue-2.271.0.tgz",
+          "url": "https://registry.npmjs.org/@conduction/nextcloud-vue/-/nextcloud-vue-2.284.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "bd0184afb6103812d40509cbc7b6cb911a2fe85c1a4509639bd74a7567b6ddc8fd5c7dc0465d0443897523f82205b97c5266863f1c143e52f484133aa0a37f69"
+              "content": "b1d119e50fb0e8a1eb038d28c58d91e022dcc0cbd6ba9f2fe53453e3926a3402348ea33040be5eae52545c9a10647e85dc672bb1dbc12d787e7b2e679a5a6b42"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -903,7 +903,7 @@
           "name": "dialogs",
           "group": "@nextcloud",
           "version": "7.6.0",
-          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.271.0|@nextcloud/dialogs@7.6.0",
+          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.284.1|@nextcloud/dialogs@7.6.0",
           "licenses": [
             {
               "license": {
@@ -937,7 +937,7 @@
               "name": "core",
               "group": "@vueuse",
               "version": "15.1.0",
-              "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.271.0|@nextcloud/dialogs@7.6.0|@vueuse/core@15.1.0",
+              "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.284.1|@nextcloud/dialogs@7.6.0|@vueuse/core@15.1.0",
               "licenses": [
                 {
                   "license": {
@@ -973,7 +973,7 @@
           "name": "web-bluetooth",
           "group": "@types",
           "version": "0.0.22",
-          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.271.0|@types/web-bluetooth@0.0.22",
+          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.284.1|@types/web-bluetooth@0.0.22",
           "licenses": [
             {
               "license": {
@@ -1007,7 +1007,7 @@
           "name": "metadata",
           "group": "@vueuse",
           "version": "15.1.0",
-          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.271.0|@vueuse/metadata@15.1.0",
+          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.284.1|@vueuse/metadata@15.1.0",
           "licenses": [
             {
               "license": {
@@ -1041,7 +1041,7 @@
           "name": "shared",
           "group": "@vueuse",
           "version": "15.1.0",
-          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.271.0|@vueuse/shared@15.1.0",
+          "bom-ref": "buildiq@0.2.0|@conduction/nextcloud-vue@2.284.1|@vueuse/shared@15.1.0",
           "licenses": [
             {
               "license": {

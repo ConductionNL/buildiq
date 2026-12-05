@@ -678,7 +678,7 @@
 		}
 	},
 	{
-		"name": "non-object entries in a keyed delta array are skipped",
+		"name": "a keyed delta array with non-object entries replaces the array",
 		"base": {
 			"pages": [
 				{
@@ -700,13 +700,154 @@
 		"expected": {
 			"manifest": {
 				"pages": [
-					{
-						"id": "home",
-						"route": "/home"
-					},
+					"junk",
+					5,
 					{
 						"id": "next",
 						"route": "/next"
+					}
+				]
+			},
+			"orphanedDeltaPaths": []
+		}
+	},
+	{
+		"name": "a keyed delta array with a key-less object replaces the array",
+		"base": {
+			"pages": [
+				{
+					"id": "home",
+					"route": "/home"
+				}
+			]
+		},
+		"delta": {
+			"pages": [
+				{
+					"route": "/other"
+				}
+			]
+		},
+		"expected": {
+			"manifest": {
+				"pages": [
+					{
+						"route": "/other"
+					}
+				]
+			},
+			"orphanedDeltaPaths": []
+		}
+	},
+	{
+		"name": "query presets merge by id",
+		"base": {
+			"pages": [
+				{
+					"id": "cases",
+					"config": {
+						"queryPresets": [
+							{
+								"id": "open",
+								"title": "Open"
+							},
+							{
+								"id": "mine",
+								"title": "Mine"
+							}
+						]
+					}
+				}
+			]
+		},
+		"delta": {
+			"pages": [
+				{
+					"id": "cases",
+					"config": {
+						"queryPresets": [
+							{
+								"id": "open",
+								"title": "Lopend"
+							}
+						]
+					}
+				}
+			]
+		},
+		"expected": {
+			"manifest": {
+				"pages": [
+					{
+						"id": "cases",
+						"config": {
+							"queryPresets": [
+								{
+									"id": "open",
+									"title": "Lopend"
+								},
+								{
+									"id": "mine",
+									"title": "Mine"
+								}
+							]
+						}
+					}
+				]
+			},
+			"orphanedDeltaPaths": []
+		}
+	},
+	{
+		"name": "a side column with a bare widget id replaces the column",
+		"base": {
+			"pages": [
+				{
+					"id": "case",
+					"config": {
+						"sideColumn": [
+							{
+								"id": "notes",
+								"title": "Notes"
+							},
+							{
+								"id": "tasks"
+							}
+						]
+					}
+				}
+			]
+		},
+		"delta": {
+			"pages": [
+				{
+					"id": "case",
+					"config": {
+						"sideColumn": [
+							"notes",
+							{
+								"id": "tasks",
+								"title": "Taken"
+							}
+						]
+					}
+				}
+			]
+		},
+		"expected": {
+			"manifest": {
+				"pages": [
+					{
+						"id": "case",
+						"config": {
+							"sideColumn": [
+								"notes",
+								{
+									"id": "tasks",
+									"title": "Taken"
+								}
+							]
+						}
 					}
 				]
 			},
