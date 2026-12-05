@@ -73,7 +73,7 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 	 */
 	public function testANewAppStartsWithTheGuardsDefaultScope(): void {
 		$guard = $this->createMock(AppOrganisationGuard::class);
-		$guard->expects(self::once())->method('defaultScope')->willReturn('holder');
+		$guard->expects(self::atLeastOnce())->method('defaultScope')->willReturn('holder');
 
 		$uuid = $this->service(guard: $guard, existing: [])->createApplication(['name' => 'Toezicht', 'slug' => 'toezicht', 'preset' => 'single']);
 
@@ -82,6 +82,26 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 		self::assertSame('holder', $this->saved[0]['organisationScope']);
 		self::assertSame(['user:maker'], $this->saved[0]['permissions']['owners']);
 	}//end testANewAppStartsWithTheGuardsDefaultScope()
+
+	/**
+	 * The wizard saves the Application a second time to set its production
+	 * version; that full save keeps the scope, so a new app does not end up
+	 * shared with every organisation (found live 5 Dec).
+	 *
+	 * @return void
+	 */
+	public function testTheProductionVersionSaveKeepsTheScope(): void {
+		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard->method('defaultScope')->willReturn('holder');
+
+		$this->service(guard: $guard, existing: [])->createApplication(['name' => 'Toezicht', 'slug' => 'toezicht', 'preset' => 'single']);
+
+		$applicationSaves = array_values(array_filter($this->saved, static fn (array $object): bool => ($object['slug'] ?? null) === 'toezicht' && isset($object['permissions']) === true));
+		self::assertGreaterThan(1, count($applicationSaves), 'The Application is saved again with its production version');
+		$last = $applicationSaves[count($applicationSaves) - 1];
+		self::assertArrayHasKey('productionVersion', $last);
+		self::assertSame('holder', $last['organisationScope']);
+	}//end testTheProductionVersionSaveKeepsTheScope()
 
 	/**
 	 * With multitenancy off the guard answers `all`, and the app is shared.

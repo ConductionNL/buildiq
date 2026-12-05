@@ -334,7 +334,7 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 			await member.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, { waitUntil: 'domcontentloaded' })
 			expect((await manifest).status(), 'the runtime gets the manifest').toBe(200)
 			await dismissOverlays(member)
-			await expect(member.getByText('Messages').first(), 'the app opens on its page').toBeVisible({ timeout: 45_000 })
+			await expect(member.getByText('Messages', { exact: true }).first(), 'the app opens on its page').toBeVisible({ timeout: 45_000 })
 			await expect(member.getByText('App not found'), 'a member never sees the not-found page').toHaveCount(0)
 		} finally {
 			await context.close()
@@ -359,7 +359,7 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 			await outsider.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, { waitUntil: 'domcontentloaded' })
 			await dismissOverlays(outsider)
 			await expect(outsider.getByText('App not found').first(), 'the link shows the not-found page').toBeVisible({ timeout: 45_000 })
-			await expect(outsider.getByText('Messages'), 'nothing of the app is shown').toHaveCount(0)
+			await expect(outsider.getByText('Messages', { exact: true }), 'nothing of the app is shown').toHaveCount(0)
 
 			// The list page reads the Application objects from OpenRegister; wait
 			// for that answer before saying the app is not among them.
@@ -371,6 +371,41 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 				outsider.locator('.ob-app-card').filter({ hasText: APP_NAME }),
 				'the app list does not show it',
 			).toHaveCount(0)
+		} finally {
+			await context.close()
+		}
+	})
+
+	// @e2e organisation-scoped-apps::an-app-shared-with-every-organisation
+	test('once the owner shares it with every organisation, the member of the other organisation sees it listed and opens it', async ({ browser, page }) => {
+		test.skip(state.skipReason !== '', state.skipReason)
+		// T10: the owner turns "This organisation only" off; the app stays held by north.
+		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		const patched = await page.request.patch(`${OR_APPLICATIONS}/${state.appUuid}`, {
+			headers: HEADERS,
+			data: { organisationScope: 'all' },
+		})
+		expect(patched.ok(), `share the app: ${patched.status()} ${(await patched.text()).slice(0, 200)}`).toBeTruthy()
+		const stored = await storedApplication(page)
+		expect(stored?.organisationScope, 'the app is shared with every organisation').toBe('all')
+		expect(stored?.['@self']?.organisation, 'and still held by north').toBe(state.north)
+
+		const context = await userContext(browser, OUTSIDER_STATE)
+		const outsider = await context.newPage()
+		try {
+			await suppressSupportDialog(outsider)
+			await suppressSetupWizard(outsider)
+			await outsider.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await setActive(outsider, state.south)
+
+			const direct = await outsider.request.get(`${API}/applications/${APP_SLUG}/manifest`, { headers: HEADERS })
+			expect(direct.status(), 'the manifest endpoint answers for the other organisation').toBe(200)
+			expect(await listedSlugs(outsider), 'the applications API lists it').toContain(APP_SLUG)
+
+			await outsider.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, { waitUntil: 'domcontentloaded' })
+			await dismissOverlays(outsider)
+			await expect(outsider.getByText('Messages', { exact: true }).first(), 'the app opens on its page').toBeVisible({ timeout: 45_000 })
+			await expect(outsider.getByText('App not found'), 'no not-found page').toHaveCount(0)
 		} finally {
 			await context.close()
 		}
