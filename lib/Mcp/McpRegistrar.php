@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Mcp;
 
 use OCA\Buildiq\Kernel\Contracts\BuildiqToolProviderInterface;
+use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
@@ -41,7 +42,7 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 final class McpRegistrar {
 
 	/**
-	 * Register the MCP tool provider under its MCP alias and its contract.
+	 * Announce the MCP tool provider to OpenRegister and alias its contract.
 	 *
 	 * @param IRegistrationContext $context The registration context
 	 *
@@ -50,18 +51,36 @@ final class McpRegistrar {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	public function registerToolProvider(IRegistrationContext $context): void {
-		// Register BuildiqToolProvider as the MCP tool provider for the AI Chat Companion.
-		// The alias key 'OCA\OpenRegister\Mcp\IMcpToolProvider::buildiq' is the format
-		// that OR's McpToolsService enumerates to discover per-app providers (hydra ADR-035).
-		// The interface ships in openregister PR #1466 (ai-chat-companion-orchestrator);
-		// until then Buildiq implements the test stub at tests/Stubs/Mcp/IMcpToolProvider.php.
-		$context->registerServiceAlias(
-			'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::buildiq',
-			BuildiqToolProvider::class
-		);
+		$this->announceProvider(context: $context);
+
 		$context->registerServiceAlias(
 			BuildiqToolProviderInterface::class,
 			BuildiqToolProvider::class
 		);
 	}//end registerToolProvider()
+
+	/**
+	 * Announce BuildiqToolProvider as the MCP tool provider for the AI Chat Companion.
+	 *
+	 * An OpenRegister that dispatches RegisterMcpToolProvidersEvent collects providers
+	 * from listeners (or-mcp-registration-event); an older one scans for the alias
+	 * 'OCA\OpenRegister\Mcp\IMcpToolProvider::buildiq' (hydra ADR-035).
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md
+	 */
+	private function announceProvider(IRegistrationContext $context): void {
+		if (class_exists(RegisterMcpToolProvidersEvent::class) === true) {
+			$context->registerEventListener(RegisterMcpToolProvidersEvent::class, McpProviderListener::class);
+			return;
+		}
+
+		$context->registerServiceAlias(
+			'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::buildiq',
+			BuildiqToolProvider::class
+		);
+	}//end announceProvider()
 }//end class
