@@ -46,6 +46,7 @@ use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Service\Integration\DeclaresListExtraKeys;
 use OCP\IAppConfig;
 use OCP\IUserSession;
 use RuntimeException;
@@ -55,7 +56,7 @@ use RuntimeException;
  *
  * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-006)
  */
-final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
+final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements DeclaresListExtraKeys {
 	/**
 	 * The leaf id, equal on both halves so gate-24 can pair them.
 	 *
@@ -377,6 +378,21 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider {
 
 
 
+
+	/**
+	 * The top-level keys of list() OpenRegister passes through beside its envelope.
+	 *
+	 * Without this the object-integration route drops `drafts`, and a consumer
+	 * never sees the half-written answers the leaf appends.
+	 *
+	 * @return array<int, string> The key names.
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-006)
+	 */
+	#[\Override]
+	public function listExtraKeys(): array {
+		return ['drafts'];
+	}//end listExtraKeys()
 
 	/**
 	 * The calling user's own drafts for the listed forms.
