@@ -100,7 +100,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 	 */
 	public function scriptStepsAllowed(): bool;
 }//end interface

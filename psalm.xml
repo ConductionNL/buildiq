@@ -210,6 +210,8 @@
                 <referencedClass name="OCA\OpenRegister\Service\SecurityService"/>
                 <referencedClass name="OCA\OpenRegister\Service\CalendarEventService"/>
                 <referencedClass name="OCA\OpenRegister\Mcp\IMcpToolProvider"/>
+                <!-- OpenRegister's MCP provider registration event (or-mcp-registration-event); McpRegistrar guards on it. -->
+                <referencedClass name="OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent"/>
                 <referencedClass name="OCA\OpenRegister\Lifecycle\LifecycleGuardInterface"/>
                 <referencedClass name="OCA\OpenRegister\Lifecycle\GuardResult"/>
                 <!-- AppHost engine (ADR-040) — lives in the sibling openregister app -->

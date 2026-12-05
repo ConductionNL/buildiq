@@ -90,6 +90,7 @@ final class ControllerRegistrar {
 				publishedApps: $c->get(PublishedApplicationProviderInterface::class),
 				deviceFeatures: $c->get(DeviceFeaturesInterface::class),
 				settings: $c->get(SettingsServiceInterface::class),
+				organisationGuard: $c->get('OCA\\Buildiq\\Service\\AppOrganisationGuard'),
 				manifestResolver: $c->get('OCA\\Buildiq\\Kernel\\Contracts\\ManifestResolverServiceInterface'),
 				embedOrigins: $c->get('OCA\\Buildiq\\Service\\EmbedOrigins')
 			)

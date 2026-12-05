@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
 /**
  * Builds and refuses the node of a script step.
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
  */
 final class ScriptStepNodes {
 
@@ -83,7 +83,7 @@ final class ScriptStepNodes {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public static function holdsScriptStep(array $actions): bool {
 		foreach ($actions as $action) {
@@ -102,7 +102,7 @@ final class ScriptStepNodes {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public static function flowRunsCode(array $flow): bool {
 		foreach ((array)($flow['nodes'] ?? []) as $node) {
@@ -124,7 +124,7 @@ final class ScriptStepNodes {
 	 *
 	 * @throws UnsupportedAutomationCombinationException Without a code step in the catalogue, or for an empty script.
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public function build(array $action, int $index): array {
 		if ($this->catalogueEntry === null) {
