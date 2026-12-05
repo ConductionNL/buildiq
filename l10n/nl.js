@@ -2173,6 +2173,7 @@ OC.L10N.register(
         "Let users restore an earlier version": "Gebruikers een eerdere versie laten terugzetten",
         "Only users who may edit a record can restore it. A restore is saved as a new version; records that point at it are not changed.": "Alleen gebruikers die een record mogen bewerken, kunnen het terugzetten. Terugzetten wordt opgeslagen als een nieuwe versie; records die ernaar verwijzen veranderen niet.",
         "Value source": "Waarde uit een register",
+        "Who may see and change this field": "Wie mag dit veld zien en wijzigen",
         "Only for type string or object": "Alleen bij type string of object",
         "Typed in": "Zelf ingevuld",
         "From a registry": "Uit een register",

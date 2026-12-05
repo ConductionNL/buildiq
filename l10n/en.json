@@ -2601,6 +2601,7 @@
         "Let users restore an earlier version": "Let users restore an earlier version",
         "Only users who may edit a record can restore it. A restore is saved as a new version; records that point at it are not changed.": "Only users who may edit a record can restore it. A restore is saved as a new version; records that point at it are not changed.",
         "Value source": "Value source",
+        "Who may see and change this field": "Who may see and change this field",
         "Only for type string or object": "Only for type string or object",
         "Typed in": "Typed in",
         "From a registry": "From a registry",
