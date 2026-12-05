@@ -160,7 +160,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		'object-updated' => ['send-notification', 'approval', 'generateDocument', 'ai-step'],
 		'object-deleted' => ['send-notification', 'approval', 'generateDocument'],
 		'lifecycle-transition' => ['send-notification', 'object-op', 'webhook', 'approval', 'generateDocument'],
-		'schedule' => ['run-synchronization'],
+		'schedule' => ['run-flow', 'run-synchronization'],
 		// Logic-script-step D1: a script step runs on the flow triggers, and the
 		// flow builder refuses it until it compiles to OpenRegister's code step.
 		'manual' => ['send-notification', 'object-op', 'webhook', 'ai-step', 'script-step'],
@@ -1283,7 +1283,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	}//end dialectEventType()
 
 	/**
-	 * Schedules backend: `schedule` trigger + `run-synchronization`.
+	 * Schedules backend: `schedule` trigger + `run-flow` (an OpenRegister flow)
+	 * or the classic `run-synchronization` (ADR-092 retires it; kept for
+	 * automations that already use it).
 	 *
 	 * @param CompileInput $input The automation being compiled.
 	 * @param array<string,mixed> $plan The plan being built (by reference).
@@ -1293,7 +1295,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function compileSchedulesBackend(CompileInput $input, array &$plan): void {
 		$index = 0;
 		foreach ($input->actions as $action) {
-			if ((string)($action['type'] ?? '') !== 'run-synchronization') {
+			$call = $this->scheduleCall(action: $action);
+			if ($call === null) {
 				continue;
 			}
 
@@ -1301,8 +1304,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$entry = [
 				'id' => 'aut-' . $input->slug . '-' . $index,
 				'enabled' => $input->enabled,
-				'action' => 'openconnector:synchronization',
-				'arguments' => ['synchronizationId' => (string)($action['synchronizationId'] ?? '')],
+				'action' => $call['action'],
+				'arguments' => $call['arguments'],
 			];
 
 			$cron = (string)($input->trigger['cron'] ?? '');
@@ -1316,6 +1319,29 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}//end foreach
 
 	}//end compileSchedulesBackend()
+
+	/**
+	 * The manifest schedule action and arguments an automation action runs.
+	 *
+	 * @param array<string,mixed> $action The automation action.
+	 *
+	 * @return array{action: string, arguments: array<string,string>}|null Null for
+	 *         an action a schedule does not run.
+	 */
+	private function scheduleCall(array $action): ?array {
+		return match ((string)($action['type'] ?? '')) {
+			'run-flow' => [
+				'action' => 'openregister:flow',
+				'arguments' => ['flowId' => (string)($action['flowId'] ?? '')],
+			],
+			'run-synchronization' => [
+				'action' => 'openconnector:synchronization',
+				'arguments' => ['synchronizationId' => (string)($action['synchronizationId'] ?? '')],
+			],
+			default => null,
+		};
+
+	}//end scheduleCall()
 
 	/**
 	 * Rules backend: `manual` trigger.

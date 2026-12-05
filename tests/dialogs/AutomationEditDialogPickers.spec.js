@@ -315,4 +315,22 @@ describe('AutomationEditDialog live pickers', () => {
 		expect(wrapper.vm.actions[0].synchronizationId).toBe('')
 		delete globalThis.OC
 	})
+
+	it('lists OpenRegister flows for run-flow, applies a pick, and offers the classic synchronization only where one is used', async () => {
+		route({ '/api/flows': () => Promise.resolve({ data: { results: [{ uuid: 'f-1', name: 'Import' }] } }) })
+		const automation = baseAutomation()
+		automation.actions = [{ type: 'run-flow', flowId: '' }]
+
+		const wrapper = factory(automation)
+		await openDialog(wrapper)
+
+		expect(wrapper.vm.flowPickerAvailable).toBe(true)
+		expect(wrapper.vm.flowOptions).toEqual([{ id: 'f-1', label: 'Import' }])
+		wrapper.vm.onFlowSelect(0, { id: 'f-1', label: 'Import' })
+		expect(wrapper.vm.actions[0].flowId).toBe('f-1')
+		expect(wrapper.vm.flowOption('f-1')).toEqual({ id: 'f-1', label: 'Import' })
+		const types = wrapper.vm.actionTypeOptions.map((o) => o.value)
+		expect(types).toContain('run-flow')
+		expect(types).not.toContain('run-synchronization')
+	})
 })

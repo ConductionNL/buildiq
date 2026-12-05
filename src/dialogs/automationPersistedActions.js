@@ -109,6 +109,10 @@ const BUILDERS = Object.freeze({
 		recipients: action.recipients,
 		subject: { en: action.subjectEn, nl: action.subjectNl },
 	}),
+	'run-flow': (action) => ({
+		type: 'run-flow',
+		flowId: action.flowId,
+	}),
 	'run-synchronization': (action) => ({
 		type: 'run-synchronization',
 		synchronizationId: action.synchronizationId,
