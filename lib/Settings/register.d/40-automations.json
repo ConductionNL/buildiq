@@ -26,7 +26,7 @@
 					}
 				},
 				"icon": "VectorPolylinePlus",
-				"version": "1.3.0",
+				"version": "1.4.0",
 				"title": "Automation",
 				"description": "A single trigger→condition→actions declarative automation, compiled on demand to Buildiq's existing declarative primitives (notifications dialect, lifecycle actions, schedules, rules engine). One automation is managed as one unit: list/edit/enable/disable/dry-run/delete.",
 				"authorization": {
@@ -360,6 +360,25 @@
 													"field"
 												]
 											}
+										}
+									}
+								},
+								"holdChange": {
+									"title": "Hold the change",
+									"type": "object",
+									"description": "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.",
+									"properties": {
+										"enabled": {
+											"title": "Enabled",
+											"type": "boolean",
+											"default": false,
+											"description": "Whether the change waits for approval."
+										},
+										"properties": {
+											"title": "Held fields",
+											"type": "array",
+											"items": {"type": "string"},
+											"description": "The fields of the trigger schema the hold guards; a write that changes none of them goes through."
 										}
 									}
 								},

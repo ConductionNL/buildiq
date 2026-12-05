@@ -109,7 +109,8 @@ final class AutomationScriptStepFragmentTest extends TestCase {
 	public function testTheSchemaVersionIsBumped(): void {
 		$schema = $this->automationSchema();
 
-		$this->assertSame(expected: '1.3.0', actual: $schema->version);
+		$atLeast = version_compare(version1: $schema->version, version2: '1.3.0', operator: '>=');
+		$this->assertTrue(condition: $atLeast, message: 'at least the version that brought script-step');
 		$this->assertContains(needle: 'script-step', haystack: $schema->properties->actions->items->properties->type->enum);
 	}//end testTheSchemaVersionIsBumped()
 }//end class
