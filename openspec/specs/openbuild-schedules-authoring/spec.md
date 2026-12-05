@@ -65,30 +65,44 @@ entry SHALL carry exactly one of `interval` or `cron`, never both.
 ### Requirement: Action select and synchronization picker write the action arguments (REQ-OBSA-003)
 
 The edit dialog SHALL present an **Action** `NcSelect` (`:input-label`) whose
-first and currently only option "Run a synchronization" maps to
-`action: "openconnector:synchronization"`, and — for that action — a
-**synchronization picker** `NcSelect` that writes the chosen id to
-`arguments.synchronizationId`. The action select SHALL remain extensible: new
-action types add options without removing the sync action.
+first option "Run a flow" maps to `action: "openregister:flow"`, and a
+**target picker** `NcSelect` that, for that action, lists OpenRegister's flows
+(`GET /apps/openregister/api/flows`) and writes the chosen flow's uuid to
+`arguments.flowId`. "Run a synchronization" (`action:
+"openconnector:synchronization"`, `arguments.synchronizationId`) is the classic
+dialect ADR-092 retires: the dialog SHALL offer it only for an entry that
+already uses it, so a stored schedule stays editable and can move to a flow,
+and no new schedule adopts it. The action-to-argument map lives in one module
+(`src/services/scheduleTargets.js`), mirrored by OpenRegister's
+`ScheduleActionNodes`.
 
 **ID:** REQ-OBSA-003
 
-#### Scenario: Choosing the sync action and a synchronization writes both fields
+#### Scenario: Choosing a flow writes both fields
 
-- **WHEN** the developer selects "Run a synchronization" and picks a
-  synchronization from the picker and saves
-- **THEN** the entry has `action: "openconnector:synchronization"` and
-  `arguments.synchronizationId` set to the picked id
-  (e.g. `"00000000-0000-0000-0000-000000000000"`)
+- **WHEN** the developer adds a scheduled task, keeps "Run a flow", picks a
+  flow and saves
+- **THEN** the entry has `action: "openregister:flow"` and `arguments.flowId`
+  set to the picked flow's uuid
+- **AND** "Run a synchronization" is not among the action options
 
-#### Scenario: Synchronization picker degrades to free text when the list can't load
+#### Scenario: A stored synchronization schedule stays and can move to a flow
 
-- **WHEN** the synchronization list cannot be fetched (OpenConnector/OR absent,
-  route 404, or network error)
-- **THEN** the picker falls back to a plain text field for a raw
-  `synchronizationId`
-- **AND** any already-stored `arguments.synchronizationId` remains visible and
-  is preserved on save
+- **WHEN** the developer edits an entry with `action:
+  "openconnector:synchronization"`
+- **THEN** the dialog shows that action with its synchronization picker and
+  saves it unchanged
+- **AND WHEN** the developer switches the action to "Run a flow" and picks a
+  flow
+- **THEN** the entry has `action: "openregister:flow"` and only
+  `arguments.flowId`
+
+#### Scenario: Target picker degrades to free text when the list can't load
+
+- **WHEN** the flow (or synchronization) list cannot be fetched (OpenRegister
+  absent, route 404, or network error)
+- **THEN** the picker falls back to a plain text field for a raw id
+- **AND** any already-stored id remains visible and is preserved on save
 
 ### Requirement: Enabled switch and stable id (REQ-OBSA-004)
 
@@ -139,8 +153,10 @@ preserving its `id`) and remove an entry (deleting it from
 The system SHALL run `services/manifestValidation/schedules.js` (wired into
 `useManifestValidator`) and block an invalid entry with a clear message rather
 than writing it. An entry is invalid when it has both or neither of
-`interval`/`cron`, a malformed cron, an action not on the allow-list, a missing
-`arguments.synchronizationId` for the sync action, or a duplicate/empty id.
+`interval`/`cron`, a malformed cron, an action not on the allow-list
+(`openregister:flow`, `openconnector:synchronization`), a missing
+`arguments.flowId` for the flow action or `arguments.synchronizationId` for the
+sync action, or a duplicate/empty id.
 
 **ID:** REQ-OBSA-006
 
@@ -169,6 +185,13 @@ than writing it. An entry is invalid when it has both or neither of
   `arguments.synchronizationId` is empty
 - **THEN** validation reports the missing synchronization and the entry cannot
   be saved
+
+#### Scenario: A flow without its id is rejected
+
+- **WHEN** an entry has `action: "openregister:flow"` and no non-blank
+  `arguments.flowId` (a `synchronizationId` does not count)
+- **THEN** validation reports `buildiq.schedule.error.flow-required` and the
+  entry cannot be saved
 
 ### Requirement: Edits persist via the existing ApplicationVersion save (REQ-OBSA-007)
 
