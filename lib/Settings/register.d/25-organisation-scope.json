@@ -1,0 +1,41 @@
+{
+	"_comment": "ADR-037 register fragment, operate-organisation-scoped-apps. Application.organisationScope: `all` (every organisation sees the app) or `holder` (only members of the organisation OpenRegister stamped on the Application, and of its child organisations). Absent means `all`, so every app from before this fragment behaves as it did. AppOrganisationGuard enforces it at every door that resolves an app (REQ-BQOS-001, REQ-BQOS-002). The register version in openbuild_register.json is bumped so the import runs. T10 (decision 5 Dec, option b): the two read rules below let a member of another organisation list and open an Application whose scope is `all` or absent; they carry `crossOrganisation` as OpenRegister's rbac-cross-organisation-is-explicit requires. Concatenated onto the base read list (`authenticated`). A `holder` app stays inside its organisation. The app's versions are read by ManifestResolverService with the organisation filter off, only for an Application the caller already sees.",
+	"components": {
+		"schemas": {
+			"Application": {
+				"version": "0.7.1",
+				"properties": {
+					"organisationScope": {
+						"title": "Organisation scope",
+						"type": "string",
+						"enum": [
+							"all",
+							"holder"
+						],
+						"description": "Who sees this app: all organisations, or only the organisation that holds it. Absent means all organisations."
+					}
+				},
+				"authorization": {
+					"read": [
+						{
+							"group": "authenticated",
+							"match": {
+								"organisationScope": "all"
+							},
+							"crossOrganisation": true
+						},
+						{
+							"group": "authenticated",
+							"match": {
+								"organisationScope": {
+									"$exists": false
+								}
+							},
+							"crossOrganisation": true
+						}
+					]
+				}
+			}
+		}
+	}
+}

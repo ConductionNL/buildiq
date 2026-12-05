@@ -3,6 +3,9 @@
 /**
  * Buildiq FlowChannelProvisioner
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Applies a published app repo's `flows/` channel: creates OpenRegister `Flow`
  * ENTITIES for every published flow definition the local Application does not
  * already carry, and re-binds the newly created flows onto the local
@@ -46,9 +49,6 @@
  * before this class ever writes it, so OpenRegister's `additionalProperties:
  * false` validation does not silently reject the rebind.
  *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2026 Conduction B.V.
- *
  * @category Service
  * @package  OCA\Buildiq\Service
  *
@@ -58,7 +58,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/app-repo-format-flow-agent-export/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 
 declare(strict_types=1);
@@ -66,6 +66,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Flow\FlowService;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -73,7 +76,7 @@ use Throwable;
 /**
  * Creates the flows a published app repo declares, and rebinds them locally.
  *
- * @spec openspec/changes/app-repo-format-flow-agent-export/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 class FlowChannelProvisioner {
 
@@ -113,6 +116,13 @@ class FlowChannelProvisioner {
 	private const MAX_FLOWS = 512;
 
 	/**
+	 * The node type of OpenRegister's schedule trigger.
+	 *
+	 * @var string
+	 */
+	private const SCHEDULE_TRIGGER_NODE = 'openregister.trigger-schedule';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FlowService $flowService The sanctioned single entry point for creating flows (ADR-022).
@@ -140,7 +150,7 @@ class FlowChannelProvisioner {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/app-repo-format-flow-agent-export/specs/app-channel-application/spec.md#requirement-published-flows-are-created-and-rebound-onto-the-local-application
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-published-flows-are-created-and-rebound-onto-the-local-application
 	 */
 	public function apply(array $flows, ?string $applicationUuid, ChannelApplyReport $report): void {
 		$report->declareChannel(channel: self::CHANNEL, declared: count($flows));
@@ -237,10 +247,22 @@ class FlowChannelProvisioner {
 	 * @param ChannelApplyReport $report The report to write into.
 	 *
 	 * @return array<string,mixed>|null The new binding to add, or null on failure.
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
 	private function createOne(string $sourceUuid, array $blob, string $item, ChannelApplyReport $report): ?array {
 		try {
-			$data = $blob;
+			$data = $this->withScheduleCronOnTheTrigger(blob: $blob);
+			$needsRunAs = $this->hasScheduleTriggerWithoutRunAs(blob: $data);
+			if ($needsRunAs === true) {
+				// A published app cannot know a user of the instance it lands
+				// on, so its schedule flow is imported switched off; OpenRegister
+				// accepts an empty `runAs` only on a disabled flow and refuses
+				// switching it on until an administrator names the account.
+				$data['enabled'] = false;
+			}
+
 			$data['app'] = self::OWNING_APP;
 			// The published `uuid` travels in the blob for readability, but
 			// `FlowService::save()` never reads a `uuid` key — a fresh one is
@@ -249,7 +271,12 @@ class FlowChannelProvisioner {
 			// call symmetric with the published shape.
 			$created = $this->flowService->save(data: $data);
 
-			$report->recordCreated(channel: self::CHANNEL, item: $item);
+			$needs = null;
+			if ($needsRunAs === true) {
+				$needs = ChannelApplyReport::NEEDS_RUN_AS;
+			}
+
+			$report->recordCreated(channel: self::CHANNEL, item: $item, needs: $needs);
 
 			return [
 				'flow' => (string)$created->getUuid(),
@@ -264,6 +291,75 @@ class FlowChannelProvisioner {
 	}//end createOne()
 
 	/**
+	 * Carry a schedule flow's own `cron` onto its schedule trigger node.
+	 *
+	 * A flow stored before OpenRegister validated trigger nodes keeps its cron
+	 * only on the flow (the field the scheduler reads) and publishes its
+	 * schedule node with an empty config. `FlowService::save()` now refuses a
+	 * schedule node without a cron, so such a published flow could never be
+	 * created. Only an EMPTY node cron is filled, and only from the flow's own
+	 * cron on a `schedule` flow; a node that states its own cron keeps it.
+	 *
+	 * @param array<string,mixed> $blob The published flow definition.
+	 *
+	 * @return array<string,mixed> The definition to save.
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 */
+	private function withScheduleCronOnTheTrigger(array $blob): array {
+		$cron = trim((string)($blob['cron'] ?? ''));
+		if (($blob['trigger'] ?? '') !== 'schedule' || $cron === '' || is_array($blob['nodes'] ?? null) === false) {
+			return $blob;
+		}
+
+		foreach ($blob['nodes'] as $key => $node) {
+			if (is_array($node) === false || ($node['type'] ?? '') !== self::SCHEDULE_TRIGGER_NODE) {
+				continue;
+			}
+
+			$config = (array)($node['config'] ?? []);
+			if (trim((string)($config['cron'] ?? '')) === '') {
+				$config['cron'] = $cron;
+				$blob['nodes'][$key]['config'] = $config;
+			}
+		}
+
+		return $blob;
+	}//end withScheduleCronOnTheTrigger()
+
+	/**
+	 * Whether the flow has a schedule trigger node that names no `runAs`.
+	 *
+	 * Who a scheduled flow runs as is an account of THIS instance, which a
+	 * published app cannot carry. Any schedule trigger node with an empty
+	 * `runAs` makes the whole flow one an administrator must complete.
+	 *
+	 * @param array<string,mixed> $blob The definition to save.
+	 *
+	 * @return bool True when at least one schedule trigger node lacks a `runAs`.
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
+	 */
+	private function hasScheduleTriggerWithoutRunAs(array $blob): bool {
+		if (is_array($blob['nodes'] ?? null) === false) {
+			return false;
+		}
+
+		foreach ($blob['nodes'] as $node) {
+			if (is_array($node) === false || ($node['type'] ?? '') !== self::SCHEDULE_TRIGGER_NODE) {
+				continue;
+			}
+
+			$config = (array)($node['config'] ?? []);
+			if (trim((string)($config['runAs'] ?? '')) === '') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasScheduleTriggerWithoutRunAs()
+
+	/**
 	 * Load the local Application object by uuid.
 	 *
 	 * @param string $uuid The Application uuid.
@@ -274,8 +370,7 @@ class FlowChannelProvisioner {
 		try {
 			$found = $this->objectService->find(
 				id: $uuid,
-				register: self::REGISTER_SLUG,
-				schema: self::APPLICATION_SCHEMA,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -335,9 +430,10 @@ class FlowChannelProvisioner {
 		try {
 			$this->objectService->saveObject(
 				object: $application,
-				register: self::REGISTER_SLUG,
-				schema: self::APPLICATION_SCHEMA,
-				uuid: $applicationUuid,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA),
+					uuid: $applicationUuid
+				),
 				_rbac: false,
 				_multitenancy: false
 			);

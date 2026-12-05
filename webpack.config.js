@@ -4,6 +4,7 @@ const fs = require('fs')
 const webpack = require('webpack')
 const webpackConfig = require('@nextcloud/webpack-vue-config')
 const { VueLoaderPlugin } = require('vue-loader')
+const { readAppVersion } = require('./scripts/app-version.js')
 
 const buildMode = process.env.NODE_ENV
 const isDev = buildMode === 'development'
@@ -35,7 +36,7 @@ webpackConfig.output = { ...webpackConfig.output, publicPath: 'auto' }
 const appId = 'buildiq'
 webpackConfig.entry = {
 	main: {
-		import: path.join(__dirname, 'src', 'main.js'),
+		import: path.join(__dirname, 'src', 'mainEntry.js'),
 		filename: appId + '-main.js',
 	},
 	adminSettings: {
@@ -46,6 +47,19 @@ webpackConfig.entry = {
 	builder: {
 		import: path.join(__dirname, 'src', 'builder.js'),
 		filename: appId + '-builder.js',
+	},
+	// Browser half of a promoted virtual-app widget on the NEXTCLOUD dashboard.
+	// Added by VirtualAppWidget::load(), which also provides the descriptors
+	// this user may see as initial state.
+	ncDashboard: {
+		import: path.join(__dirname, 'src', 'ncDashboard.js'),
+		filename: appId + '-ncDashboard.js',
+	},
+	// The offline worker a running app registers under its run scope; served
+	// by GET /run/{slug}/offline-worker.js (pages-installable-offline-and-mobile T05).
+	offlineWorker: {
+		import: path.join(__dirname, 'src', 'offlineWorker.js'),
+		filename: appId + '-offline-worker.js',
 	},
 }
 
@@ -98,7 +112,10 @@ webpackConfig.resolve = {
 	// dialogs). That bundled FilePicker chunk imports node's `path`, and
 	// webpack 5 no longer polyfills node builtins automatically — without this
 	// fallback the build fails with "Can't resolve 'path'".
-	fallback: { path: require.resolve('path-browserify') },
+	// @nextcloud/dialogs 8 reaches `sax` through @nextcloud/files and webdav;
+	// sax requires node's `stream` only for its SAXStream and falls back to a
+	// stub when it is missing, so no polyfill is bundled for it.
+	fallback: { path: require.resolve('path-browserify'), stream: false },
 	alias: {
 		'@': path.resolve(__dirname, 'src'),
 		...(useLocalLib ? { '@conduction/nextcloud-vue': localLib } : {}),
@@ -130,8 +147,11 @@ webpackConfig.module = {
 webpackConfig.plugins = [
 	new VueLoaderPlugin(),
 	new webpack.DefinePlugin({ appName: JSON.stringify(appId) }),
+	// The version comes from appinfo/info.xml, which every release bump
+	// writes. package.json's version is never moved, so reading it showed
+	// "buildiq 0.2.0" on a 0.7.x install. See scripts/app-version.js.
 	new webpack.DefinePlugin({
-		appVersion: JSON.stringify(process.env.npm_package_version),
+		appVersion: JSON.stringify(readAppVersion()),
 	}),
 ]
 
@@ -176,4 +196,10 @@ webpackConfig.resolve.alias['@nextcloud/vue$'] = path.resolve(
 // `path` must be a real polyfill, not `false`. An empty stub makes
 // `path.join` undefined and the picker throws at runtime.
 
-module.exports = webpackConfig
+// nextcloud-vue's stylesheet is linked by templates/index.php as css/nextcloud-vue.css
+// (LibraryStylesheetCopy) instead of inserted from the main bundle as text.
+const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+// Shared chunks take only what every page loads; no CSS source maps inside the JavaScript.
+module.exports = withLeanBundles(webpackConfig)
