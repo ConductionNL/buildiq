@@ -1602,7 +1602,7 @@ class CopilotService implements CopilotServiceInterface {
 	 *
 	 * @throws CopilotException (404 not_found) When the caller may not see the app.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function assertSeesApp(array $app, IUser $caller): void {
 		if ($this->permissionResolver->seesApplication(application: $app, caller: $caller) === false) {

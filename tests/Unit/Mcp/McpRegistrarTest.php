@@ -24,7 +24,9 @@ namespace OCA\Buildiq\Tests\Unit\Mcp;
 
 use OCA\Buildiq\Kernel\Contracts\BuildiqToolProviderInterface;
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
+use OCA\Buildiq\Mcp\McpProviderListener;
 use OCA\Buildiq\Mcp\McpRegistrar;
+use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\TestCase;
 
@@ -32,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  * Registration of the MCP tool provider.
  *
  * @covers \OCA\Buildiq\Mcp\McpRegistrar
+ * @covers \OCA\Buildiq\Mcp\McpProviderListener
  */
 final class McpRegistrarTest extends TestCase {
 
@@ -54,52 +57,57 @@ final class McpRegistrarTest extends TestCase {
 	}//end recordingContext()
 
 	/**
-	 * Both aliases are registered, in order, and both point at the provider.
+	 * The provider is announced on OpenRegister's event, and only the contract is aliased.
 	 *
 	 * @return void
 	 */
-	public function testRegistersTheMcpAliasThenTheContract(): void {
+	public function testAnnouncesOnTheEventThenAliasesTheContract(): void {
 		[$context, $calls] = $this->recordingContext();
+		$listeners = [];
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$listeners): void {
+				$listeners[] = [$event, $listener];
+			}
+		);
 
 		(new McpRegistrar())->registerToolProvider($context);
 
+		$this->assertSame(expected: [[RegisterMcpToolProvidersEvent::class, McpProviderListener::class]], actual: $listeners);
 		$this->assertSame(
-			expected: [
-				['OCA\\OpenRegister\\Mcp\\IMcpToolProvider::buildiq', BuildiqToolProvider::class],
-				[BuildiqToolProviderInterface::class, BuildiqToolProvider::class],
-			],
+			expected: [[BuildiqToolProviderInterface::class, BuildiqToolProvider::class]],
 			actual: $calls->getArrayCopy()
 		);
-	}//end testRegistersTheMcpAliasThenTheContract()
+	}//end testAnnouncesOnTheEventThenAliasesTheContract()
 
 	/**
-	 * The MCP alias carries the app id suffix openregister discovers providers by.
+	 * Registration touches only the listener and the contract alias: no services or middleware.
 	 *
 	 * @return void
 	 */
-	public function testMcpAliasIsKeyedByTheAppId(): void {
-		[$context, $calls] = $this->recordingContext();
-
-		(new McpRegistrar())->registerToolProvider($context);
-
-		$this->assertStringEndsWith(suffix: '::buildiq', string: $calls[0][0]);
-		$this->assertStringStartsWith(prefix: 'OCA\\OpenRegister\\Mcp\\IMcpToolProvider', string: $calls[0][0]);
-	}//end testMcpAliasIsKeyedByTheAppId()
-
-	/**
-	 * Registration touches only service aliases: no services, listeners or middleware.
-	 *
-	 * @return void
-	 */
-	public function testRegistersNothingButTheTwoAliases(): void {
+	public function testRegistersNothingButTheListenerAndTheContract(): void {
 		$context = $this->createMock(originalClassName: IRegistrationContext::class);
-		$context->expects($this->exactly(count: 2))->method('registerServiceAlias');
+		$context->expects($this->once())->method('registerServiceAlias');
+		$context->expects($this->once())->method('registerEventListener');
 		$context->expects($this->never())->method('registerService');
-		$context->expects($this->never())->method('registerEventListener');
 		$context->expects($this->never())->method('registerMiddleware');
 
 		(new McpRegistrar())->registerToolProvider($context);
-	}//end testRegistersNothingButTheTwoAliases()
+	}//end testRegistersNothingButTheListenerAndTheContract()
+
+	/**
+	 * The listener puts the provider on OpenRegister's collector.
+	 *
+	 * @return void
+	 */
+	public function testTheListenerRegistersTheProvider(): void {
+		$provider = $this->createMock(originalClassName: BuildiqToolProvider::class);
+		$event    = new RegisterMcpToolProvidersEvent();
+
+		(new McpProviderListener(provider: $provider))->handle($event);
+		(new McpProviderListener(provider: $provider))->handle(new \OCP\EventDispatcher\Event());
+
+		$this->assertSame(expected: [$provider], actual: $event->getProviders());
+	}//end testTheListenerRegistersTheProvider()
 
 	/**
 	 * The registered target fulfils the contract it is aliased under.
@@ -111,6 +119,6 @@ final class McpRegistrarTest extends TestCase {
 
 		(new McpRegistrar())->registerToolProvider($context);
 
-		$this->assertTrue(condition: is_subclass_of(object_or_class: $calls[1][1], class: $calls[1][0]));
+		$this->assertTrue(condition: is_subclass_of(object_or_class: $calls[0][1], class: $calls[0][0]));
 	}//end testTheTargetImplementsTheContract()
 }//end class

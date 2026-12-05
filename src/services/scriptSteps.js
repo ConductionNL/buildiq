@@ -9,7 +9,7 @@
  *  - It is offered only while the instance setting "Allow script steps" is on
  *    and OpenRegister's node catalogue lists the code step (REQ-BQSS-001).
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 
 import axios from '@nextcloud/axios'
@@ -32,7 +32,7 @@ export const DEFAULT_TIMEOUT = 10
  * Whether the instance allows script steps, as the page was told on load.
  *
  * @return {boolean} True when "Allow script steps" is on.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 export function scriptStepsAllowed() {
 	try {
@@ -47,7 +47,7 @@ export function scriptStepsAllowed() {
  * answers false: the kind stays disabled rather than failing on save.
  *
  * @return {Promise<boolean>} Whether the code runner is there.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 export async function fetchCodeNodeAvailable() {
 	try {
@@ -69,7 +69,7 @@ export async function fetchCodeNodeAvailable() {
  * @param {boolean} support.runnerAvailable Whether the code runner is installed.
  * @param {boolean} [support.owner] Whether the caller owns the app; false refuses (REQ-BQSS-002).
  * @return {string} The reason, or ''.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 export function scriptStepDisabledReason({ allowed, runnerAvailable, owner }) {
 	if (allowed !== true) {
@@ -102,7 +102,7 @@ function timeoutOf(value) {
  *
  * @param {object} action The stored action.
  * @return {{code: string, timeoutSeconds: number, note: string}} The editor fields.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 export function scriptStepToEditor(action) {
 	const stored = action || {}
@@ -118,7 +118,7 @@ export function scriptStepToEditor(action) {
  *
  * @param {object} action The editor action.
  * @return {string} The refusal, or ''.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 export function scriptStepIncomplete(action) {
 	if (String((action && action.code) || '').trim() === '') {
@@ -136,7 +136,7 @@ export function scriptStepIncomplete(action) {
  *
  * @param {object} action The editor action.
  * @return {{type: string, code: string, timeoutSeconds: number, note?: string}} The stored action.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
  */
 export function toPersistedScriptStep(action) {
 	const persisted = {
@@ -160,7 +160,7 @@ export const MAX_SAMPLE_ITEMS = 50
  *
  * @param {string} text What the maker typed in the sample items box.
  * @return {{items: Array<object>, error: string}} The items, or why they cannot be used.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
  */
 export function parseSampleItems(text) {
 	const trimmed = String(text ?? '').trim()
@@ -193,7 +193,7 @@ export function parseSampleItems(text) {
  * @param {object} action The editor action, with `code` and `timeoutSeconds`.
  * @param {Array<object>} items The sample items.
  * @return {Promise<{items: Array<object>, logs: Array<string>, error: string}>} What the script returned, or why it failed.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
  */
 export async function testScriptStep(action, items) {
 	const { code = '', timeoutSeconds } = action ?? {}
@@ -220,7 +220,7 @@ export async function testScriptStep(action, items) {
  *
  * @param {unknown} value What the code runner returned for a list field.
  * @return {Array} The list.
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004
  */
 function listOf(value) {
 	return Array.isArray(value) ? value : []

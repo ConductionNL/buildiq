@@ -7,22 +7,14 @@
  * script and tests it on sample items, an editor is refused a change, and
  * without the code runner the kind is offered disabled with the reason.
  *
- * WHY EVERY TEST IS GUARDED, AND BY WHAT
- * --------------------------------------
- * Two things this spec needs do not exist yet, and they are guarded apart
- * because they become true at different times:
- *
- *   1. OpenRegister's code runner (openregister#2066). The script runs only
- *      there (D4), so the owner, editor and test-run scenarios skip while
- *      OpenRegister's node catalogue lists no code step, and the "no runner"
- *      scenario skips once it does. This is a property of the instance, so it
- *      is a runtime `test.skip` with the reason.
- *   2. Buildiq's own half: the "Allow script steps" setting (T01), the
- *      `script-step` action kind (T02), the owner-only write (T03), the
- *      compile (T04) and the script form with "Test script" (T05). Until
- *      those ship there is no "Run a script" to pick, so every test is marked
- *      `test.fixme` naming the open task. Remove each `test.fixme` as its task
- *      lands; the body below it is the test that should then pass.
+ * WHY THE TESTS ARE GUARDED
+ * --------------------------
+ * The script runs only in OpenRegister's code runner (the `flow-code-runner`
+ * ExApp, D4). The owner, editor and test-run scenarios skip while
+ * OpenRegister's node catalogue lists no code step, and the "no runner"
+ * scenario skips once it does. This is a property of the instance, so it is
+ * a runtime `test.skip` with the reason. Buildiq's own half (T01 to T05) has
+ * shipped, so nothing here is `test.fixme` any more.
  *
  * THE FIXTURE
  * -----------
@@ -32,7 +24,7 @@
  * name; BUILDIQ_E2E_SCRIPT_SETTING overrides the assumed `allow_script_steps`.
  * `afterAll` puts the setting back and removes the automations and the app.
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md
  * @e2e automation-script-step/requirement-the-composer-offers-a-script-step-req-bqss-001/an-owner-adds-a-script-step
  * @e2e automation-script-step/requirement-the-composer-offers-a-script-step-req-bqss-001/no-runner-no-script-step
  * @e2e automation-script-step/requirement-only-app-owners-change-script-steps-req-bqss-002/an-editor-cannot-change-the-code
@@ -68,9 +60,6 @@ const APP_NAME = `PW script step ${RUN}`
 const JOIN_NAME = 'return items.map((item) => ({ ...item, json: { ...item.json, naam: `${item.json.voornaam} ${item.json.achternaam}` } }))'
 const UPPERCASE_POSTCODE = 'return items.map((item) => ({ ...item, json: { ...item.json, postcode: String(item.json.postcode).toUpperCase() } }))'
 
-/** Why every test waits on buildiq's own half of the change. */
-const NOT_SHIPPED = 'buildiq has no script step yet: logic-script-step T01 to T05 are open'
-
 test.describe.configure({ mode: 'serial', timeout: 90_000 })
 
 let app: TemplateApp | null = null
@@ -91,7 +80,8 @@ async function codeStepListed(page: Page): Promise<boolean> {
 		return false
 	}
 	const nodes = (catalogue.json?.results ?? catalogue.json ?? []) as Array<Record<string, unknown>>
-	return Array.isArray(nodes) && nodes.some((node) => /(^|[.-])code([.-]|$)/i.test(`${node?.id ?? ''} ${node?.type ?? ''}`))
+	return Array.isArray(nodes) && nodes.some((node) =>
+		[node?.id, node?.type].some((value) => /(^|[.-])code([.-]|$)/i.test(String(value ?? ''))))
 }
 
 /**
@@ -155,6 +145,18 @@ async function storedCode(page: Page, uuid: string): Promise<string | null> {
 }
 
 /**
+ * An open NcSelect's option by its text. vue-select's options carry no
+ * accessible name Playwright can match by role, so they are found by text.
+ *
+ * @param page The page with the dropdown open.
+ * @param text The option's text, or a pattern.
+ * @return The option.
+ */
+function selectOption(page: Page, text: string | RegExp) {
+	return page.locator('.vs__dropdown-menu .vs__dropdown-option').filter({ hasText: text })
+}
+
+/**
  * Open the composer for a new automation on the fixture app.
  *
  * @param page The admin page.
@@ -165,9 +167,9 @@ async function openComposer(page: Page): Promise<void> {
 	await page.goto('/index.php/apps/buildiq/automations')
 	await page.waitForSelector('.automations-page', { timeout: 20_000 })
 	await page.getByRole('combobox', { name: /application/i }).click()
-	await page.getByRole('option', { name: APP_NAME }).first().click()
+	await selectOption(page, APP_NAME).first().click()
 	await page.getByRole('combobox', { name: /version/i }).click()
-	await page.getByRole('option').first().click()
+	await page.locator('.vs__dropdown-menu .vs__dropdown-option').first().click()
 	await page.getByRole('button', { name: /new automation/i }).click()
 	await expect(page.locator('.automation-edit')).toBeVisible()
 }
@@ -181,7 +183,7 @@ async function openComposer(page: Page): Promise<void> {
 async function openActionKinds(page: Page) {
 	await page.getByRole('button', { name: /add action/i }).click()
 	await page.locator('[data-testid="action-row"]').last().getByRole('combobox', { name: /action type/i }).click()
-	return page.getByRole('option', { name: /run a script/i })
+	return selectOption(page, /run a script/i)
 }
 
 /**
@@ -228,16 +230,15 @@ test.afterAll(async ({ browser }) => {
 })
 
 test('REQ-BQSS-001: an owner adds a script step', async ({ page }) => {
-	test.fixme(true, NOT_SHIPPED)
 	test.skip(!runnerInstalled, 'OpenRegister lists no code step: its code runner (openregister#2066) is not installed')
 
 	await openComposer(page)
 	await page.getByRole('textbox', { name: /^name$/i }).fill(`PW joins names ${RUN}`)
 	await page.getByRole('combobox', { name: /^when$/i }).click()
-	await page.getByRole('option', { name: /^manual$/i }).click()
+	await selectOption(page, /^\s*manual\s*$/i).first().click()
 
 	const option = await openActionKinds(page)
-	await expect(option, 'with the runner and the setting on, the kind is offered').toBeEnabled()
+	await expect(option, 'with the runner and the setting on, the kind is offered').not.toHaveClass(/vs__dropdown-option--disabled/)
 	await option.click()
 	await typeScript(page, JOIN_NAME)
 	await page.getByRole('button', { name: /^save$/i }).click()
@@ -256,19 +257,17 @@ test('REQ-BQSS-001: an owner adds a script step', async ({ page }) => {
 })
 
 test('REQ-BQSS-001: no runner, no script step', async ({ page }) => {
-	test.fixme(true, NOT_SHIPPED)
 	test.skip(runnerInstalled, 'OpenRegister has a code runner here, so the kind is not disabled for that reason')
 
 	await openComposer(page)
 	const option = await openActionKinds(page)
 	await expect(option, '"Run a script" is listed, but cannot be picked').toBeVisible()
-	await expect(option).toHaveAttribute('aria-disabled', 'true')
+	await expect(option).toHaveClass(/vs__dropdown-option--disabled/)
+	await expect(option, 'with the reason in its label').toContainText(/code runner is not installed/i)
 	await page.keyboard.press('Escape')
-	await expect(page.locator('.automation-edit').getByText(/code runner is not installed/i).first()).toBeVisible()
 })
 
 test('REQ-BQSS-002: an editor cannot change the code', async ({ page, playwright }) => {
-	test.fixme(true, NOT_SHIPPED)
 	test.skip(!runnerInstalled, 'OpenRegister lists no code step: its code runner (openregister#2066) is not installed')
 
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
@@ -306,7 +305,6 @@ test('REQ-BQSS-002: an editor cannot change the code', async ({ page, playwright
 })
 
 test('REQ-BQSS-004: a test shows the result', async ({ page }) => {
-	test.fixme(true, NOT_SHIPPED)
 	test.skip(!runnerInstalled, 'OpenRegister lists no code step: its code runner (openregister#2066) is not installed')
 
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
@@ -319,11 +317,17 @@ test('REQ-BQSS-004: a test shows the result', async ({ page }) => {
 	await typeScript(page, UPPERCASE_POSTCODE)
 
 	const row = page.locator('[data-testid="action-row"]').last()
-	await row.getByRole('textbox', { name: /sample items/i }).fill('[{"json": {"postcode": "1234ab"}}]')
-	await row.getByRole('button', { name: /test script/i }).click()
+	// The sample box is a code editor too; OpenRegister hands each sample to the
+	// script as `item.json`, as a flow step gets it.
+	const sample = row.locator('[data-testid="script-step-sample"] .cm-content').first()
+	await sample.click()
+	await page.keyboard.press('ControlOrMeta+A')
+	await page.keyboard.insertText('[{"postcode": "1234ab"}]')
+	await row.locator('[data-testid="script-step-test-button"]').click()
 
 	// The runner's answer, shown in the composer.
-	await expect(row.getByText('1234AB').first()).toBeVisible({ timeout: 30_000 })
+	await expect(row.locator('[data-testid="script-step-test-result"]')).toContainText('1234AB', { timeout: 30_000 })
+	await expect(row.locator('[data-testid="script-step-test-error"]')).toHaveCount(0)
 
 	// Nothing was written.
 	await page.keyboard.press('Escape')
