@@ -3493,7 +3493,10 @@
         "webhook: POST target URL.": "webhook: POST target URL.",
         "webhook: payload body template with `{{payload}}` placeholders.": "webhook: payload body template with `{{payload}}` placeholders.",
         "webhook: the path on that source the payload is posted to, e.g. /intake.": "webhook: the path on that source the payload is posted to, e.g. /intake.",
-        "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.": "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema."
+        "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.": "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.",
+        "Hold the change until it is approved": "Hold the change until it is approved",
+        "Only a new or a changed record can be held for approval.": "Only a new or a changed record can be held for approval.",
+        "Fields the hold guards": "Fields the hold guards"
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

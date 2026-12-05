@@ -14,6 +14,7 @@
 import { toPersistedAiStep } from '../services/aiSteps.js'
 import { toPersistedScriptStep } from '../services/scriptSteps.js'
 import { storedForm } from './approvalFormFields.js'
+import { storedHold } from './approvalHold.js'
 
 /**
  * Parse a JSON text into an object with at least one key, or null.
@@ -84,6 +85,23 @@ function withForm(target, fields) {
 	return target
 }
 
+/**
+ * An approval action with its `holdChange` when the hold is on; off stores
+ * nothing (automation-approval-holds-the-change, design D1).
+ *
+ * @param {object} target - the persisted approval action.
+ * @param {object|undefined} hold - the editor's hold.
+ * @return {object}
+ * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ */
+function withHold(target, hold) {
+	const stored = storedHold(hold)
+	if (stored !== null) {
+		target.holdChange = stored
+	}
+	return target
+}
+
 const BUILDERS = Object.freeze({
 	'send-notification': (action) => ({
 		type: 'send-notification',
@@ -99,12 +117,12 @@ const BUILDERS = Object.freeze({
 		{ type: 'object-op', operation: action.operation, schema: action.schema },
 		{ key: 'fieldMapping', text: action.fieldMappingText },
 	),
-	approval: (action) => withForm({
+	approval: (action) => withHold(withForm({
 		type: 'approval',
 		assigneeGroup: action.assigneeGroup,
 		onApprove: listOrEmpty(action.onApprove),
 		onReject: listOrEmpty(action.onReject),
-	}, action.formFields),
+	}, action.formFields), action.holdChange),
 	generateDocument: (action) => ({
 		type: 'generateDocument',
 		templateId: action.templateId,

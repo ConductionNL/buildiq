@@ -3556,7 +3556,10 @@ OC.L10N.register(
         "webhook: POST target URL.": "webhook: doel-URL voor de POST.",
         "webhook: payload body template with `{{payload}}` placeholders.": "webhook: sjabloon voor de payloadtekst met `{{payload}}`-placeholders.",
         "webhook: the path on that source the payload is posted to, e.g. /intake.": "webhook: het pad op die bron waar de payload naartoe wordt gestuurd, bijv. /intake.",
-        "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.": "x-openregister-notifications-items met de sleutel `aut-<slug>-<n>` op het genoemde schema."
+        "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.": "x-openregister-notifications-items met de sleutel `aut-<slug>-<n>` op het genoemde schema.",
+        "Hold the change until it is approved": "Houd de wijziging vast tot ze is goedgekeurd",
+        "Only a new or a changed record can be held for approval.": "Alleen een nieuw of gewijzigd record kan worden vastgehouden voor goedkeuring.",
+        "Fields the hold guards": "Velden die worden vastgehouden"
     },
     "nplurals=2; plural=(n != 1);"
 )

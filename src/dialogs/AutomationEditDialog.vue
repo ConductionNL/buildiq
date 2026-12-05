@@ -484,6 +484,13 @@
 							@update:modelValue="
 								updateAction(index, 'formFields', $event)
 							" />
+						<ApprovalHoldEditor
+							:modelValue="action.holdChange"
+							:options="holdFieldOptions"
+							:holdable="holdableTrigger"
+							@update:modelValue="
+								updateAction(index, 'holdChange', $event)
+							" />
 
 						<AutomationActionListEditor
 							:modelValue="action.onApprove"
@@ -577,6 +584,7 @@ import {
 import { reactive } from 'vue'
 import AiStepForm from '../components/AiStepForm.vue'
 import ApprovalFormFieldsEditor from '../components/ApprovalFormFieldsEditor.vue'
+import ApprovalHoldEditor from '../components/ApprovalHoldEditor.vue'
 import AutomationActionListEditor from '../components/AutomationActionListEditor.vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import ScriptStepForm from '../components/ScriptStepForm.vue'
@@ -616,6 +624,7 @@ import {
 import { fetchAutomations, RUN_AUTOMATION, runAutomationOptions } from '../services/sharedAutomations.js'
 import { slugify } from '../utils/slugify.js'
 import { askableFieldOptions, formFieldsOf } from './approvalFormFields.js'
+import { canHold, holdFieldOptions, holdOf } from './approvalHold.js'
 import {
 	inboundInputFields,
 	inboundTriggerReason,
@@ -656,6 +665,7 @@ export default {
 		ScriptStepForm,
 		CopilotAssistButton,
 		ApprovalFormFieldsEditor,
+		ApprovalHoldEditor,
 	},
 
 	props: {
@@ -724,6 +734,7 @@ export default {
 			syncFetchFailed: false,
 			groupOptions: [],
 			formFieldOptions: [],
+			holdFieldOptions: [],
 			groupLoading: false,
 			groupFetchFailed: false,
 			docudeskTemplateOptions: [],
@@ -905,6 +916,16 @@ export default {
 			return ['object-created', 'object-updated', 'object-deleted'].includes(
 				this.triggerType,
 			)
+		},
+
+		/**
+		 * Whether this trigger's write can be held for approval.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+		 */
+		holdableTrigger() {
+			return canHold(this.triggerType)
 		},
 
 		/**
@@ -1405,6 +1426,7 @@ export default {
 				onApprove: Array.isArray(action.onApprove) ? action.onApprove : [],
 				onReject: Array.isArray(action.onReject) ? action.onReject : [],
 				formFields: formFieldsOf(action),
+				holdChange: holdOf(action),
 				templateId: action.templateId || '',
 				...aiStepToEditor(action),
 				...scriptStepToEditor(action),
@@ -1521,6 +1543,7 @@ export default {
 		async fetchFormFieldOptions(schema) {
 			if (!schema) {
 				this.formFieldOptions = []
+				this.holdFieldOptions = []
 				return
 			}
 			try {
@@ -1529,9 +1552,11 @@ export default {
 				)
 				if (schema === this.formFieldSchema) {
 					this.formFieldOptions = askableFieldOptions(data && data.properties)
+					this.holdFieldOptions = holdFieldOptions(data && data.properties)
 				}
 			} catch {
 				this.formFieldOptions = []
+				this.holdFieldOptions = []
 			}
 		},
 
