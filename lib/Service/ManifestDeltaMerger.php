@@ -55,6 +55,8 @@ class ManifestDeltaMerger {
 		'menu' => 'id',
 		'children' => 'id',
 		'defaultSavedViews' => 'slug',
+		'queryPresets' => 'id',
+		'sideColumn' => 'id',
 	];
 
 	/**
@@ -136,6 +138,9 @@ class ManifestDeltaMerger {
 	/**
 	 * Merge one key of an object: a keyed array by key, an object recursively, anything else replaced.
 	 *
+	 * A keyed array whose delta holds an entry without its key (a bare value,
+	 * a key-less object) is replaced as a whole, as the JS util does.
+	 *
 	 * @param string       $key     The key.
 	 * @param mixed        $base    The base's value under it.
 	 * @param mixed        $delta   The delta's value under it.
@@ -143,10 +148,16 @@ class ManifestDeltaMerger {
 	 * @param list<string> $orphans The orphan paths found so far.
 	 *
 	 * @return mixed The merged value.
+	 *
+	 * @spec openspec/changes/app-delta-override/tasks.md#task-2.1
 	 */
 	private function mergeChild(string $key, mixed $base, mixed $delta, string $path, array &$orphans): mixed {
 		$keyField = (self::KEYED_ARRAYS[$key] ?? null);
-		if ($keyField !== null && $this->shape->isList(value: $delta) === true && $this->shape->isList(value: $base) === true) {
+		if ($keyField !== null
+			&& $this->shape->isList(value: $delta) === true
+			&& $this->shape->isList(value: $base) === true
+			&& $this->allKeyed(entries: $delta, keyField: $keyField) === true
+		) {
 			return $this->mergeKeyedArray(base: $base, delta: $delta, keyField: $keyField, path: $path, orphans: $orphans);
 		}
 
@@ -156,6 +167,26 @@ class ManifestDeltaMerger {
 
 		return $delta;
 	}//end mergeChild()
+
+	/**
+	 * Whether every entry of a delta list is an object carrying its key.
+	 *
+	 * @param list<mixed> $entries  The delta entries.
+	 * @param string      $keyField The field that identifies an entry.
+	 *
+	 * @return bool True when the list is a keyed patch, false when it replaces the array.
+	 *
+	 * @spec openspec/changes/app-delta-override/tasks.md#task-2.1
+	 */
+	private function allKeyed(array $entries, string $keyField): bool {
+		foreach ($entries as $entry) {
+			if ($this->shape->isObject(value: $entry) === false || array_key_exists($keyField, $entry) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allKeyed()
 
 	/**
 	 * Reorder the keyed arrays an `__order` map names.

@@ -49,6 +49,23 @@ class AppOverrideDeltaValidator {
 	private const REMOVE_MARKER = 'remove';
 
 	/**
+	 * The keyed lists whose object entries must carry their merge key.
+	 *
+	 * The merger also merges `queryPresets` and `sideColumn` by `id`, but a
+	 * delta for those may carry key-less entries on purpose: the merge then
+	 * replaces the list whole. Only these lists keep the stricter rule.
+	 *
+	 * @var array<string, string>
+	 */
+	private const ENTRY_KEYED_LISTS = [
+		'pages' => 'id',
+		'widgets' => 'id',
+		'menu' => 'id',
+		'children' => 'id',
+		'defaultSavedViews' => 'slug',
+	];
+
+	/**
 	 * Validate that a body is a well-formed keyed manifest delta.
 	 *
 	 * Returns a (possibly empty) list of human-readable violation strings.
@@ -198,7 +215,7 @@ class AppOverrideDeltaValidator {
 			// dashboard's layout, ...) is replaced whole by the merge and is a
 			// plain value: its entries carry no merge key. Requiring one refused
 			// every dashboard widget added in buildiq edit mode with a 422.
-			$keyField = (ManifestDeltaMerger::KEYED_ARRAYS[$key] ?? null);
+			$keyField = (self::ENTRY_KEYED_LISTS[$key] ?? null);
 			if ($keyField !== null) {
 				$this->validateEntryList(list: $value, path: $path . '.' . $key, keyField: $keyField, violations: $violations);
 			}
