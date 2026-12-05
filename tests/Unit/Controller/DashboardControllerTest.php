@@ -182,7 +182,7 @@ class DashboardControllerTest extends TestCase {
 	 * page() tells the settings whether the organisation scope can be offered:
 	 * only while OpenRegister's multitenancy is on, and never without a guard.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
 	 *
 	 * @return void
 	 */
@@ -407,7 +407,7 @@ class DashboardControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 	 */
 	public function testTheScriptStepSettingIsPublished(): void {
 		$published = $this->captureInitialState();

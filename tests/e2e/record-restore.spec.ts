@@ -73,7 +73,8 @@ const NO_RENDERER = 'the installed @conduction/nextcloud-vue has no allowRestore
 
 const APP_SLUG = 'pw-record-restore'
 const TEMPLATE = 'incident-reporter'
-const SCHEMA = 'incident'
+// A template's schemas are namespaced per app on creation (`<app slug>-incident`).
+const SCHEMA = `${APP_SLUG}-incident`
 const MANIFEST_URL = `/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 
 let appUuid = ''

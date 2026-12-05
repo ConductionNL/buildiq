@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (capability-requirements-backfill, REQ-BQCV-030).
 
 ### Changed
+
+- **Buildiq announces its MCP tools with a listener (openregister `or-mcp-registration-event`).** `McpProviderListener` registers `BuildiqToolProvider` on OpenRegister's `RegisterMcpToolProvidersEvent` instead of the `IMcpToolProvider::buildiq` container alias. On an OpenRegister without the event the alias stays, so the tools never disappear.
 - A registration form now lists only the fields an admin put on it, in the
   order and sections the form sets (forms-per-case-type). Before, a form showed
   every property of its target schema in the order the schema returned them.
