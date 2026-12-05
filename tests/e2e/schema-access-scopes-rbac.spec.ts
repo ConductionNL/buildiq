@@ -166,12 +166,15 @@ test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-0
 		const prodBefore = await readSchema(schemas.productionSchema)
 
 		await openSchemaDetail(page, schemas.stagingSchema, STAGING_VERSION)
-		await scopeReadToGroup(page, 'staging-only-group')
+		// Unique per run: the fixture schema keeps the previous run's scope.
+		const group = `staging-only-${Date.now()}`
+		await scopeReadToGroup(page, group)
 		// Wait for the schema WRITE, not `networkidle` (ADR-074 rule 4).
 		await saveSchemaAndAwait(page)
 
 		const draftAfter = await readSchema(schemas.stagingSchema)
-		expect(draftAfter.authorization?.read).toEqual(['staging-only-group'])
+		// The picker adds to the groups already on the row (earlier runs' scopes).
+		expect(draftAfter.authorization?.read).toContain(group)
 
 		const prodAfter = await readSchema(schemas.productionSchema)
 		expect(
