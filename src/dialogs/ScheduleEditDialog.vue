@@ -79,10 +79,10 @@
 			<NcSelect
 				:modelValue="actionOption"
 				:inputLabel="t('buildiq', 'Action')"
-				@update:modelValue="onActionSelect"
 				:options="actionOptions"
 				:clearable="false"
-				label="label" />
+				label="label"
+				@update:modelValue="onActionSelect" />
 
 			<div v-if="actionOption" class="ob-schedule-edit__sync">
 				<NcSelect
@@ -153,16 +153,16 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import {
-	SCHEDULE_ACTION_ARGUMENTS,
-	SCHEDULE_ACTION_FLOW,
-	SCHEDULE_ACTION_SYNCHRONIZATION,
-	fetchScheduleTargets,
-	scheduleTargetId,
-} from '../services/scheduleTargets.js'
-import {
 	isValidCron,
 	validateScheduleEntry,
 } from '../services/manifestValidation/schedules.js'
+import {
+	fetchScheduleTargets,
+	SCHEDULE_ACTION_ARGUMENTS,
+	SCHEDULE_ACTION_FLOW,
+	SCHEDULE_ACTION_SYNCHRONIZATION,
+	scheduleTargetId,
+} from '../services/scheduleTargets.js'
 import { slugify } from '../utils/slugify.js'
 import {
 	cadenceById,

@@ -3608,7 +3608,10 @@
         "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.": "x-openregister-notifications-items met de sleutel `aut-<slug>-<n>` op het genoemde schema.",
         "Hold the change until it is approved": "Houd de wijziging vast tot ze is goedgekeurd",
         "Only a new or a changed record can be held for approval.": "Alleen een nieuw of gewijzigd record kan worden vastgehouden voor goedkeuring.",
-        "Fields the hold guards": "Velden die worden vastgehouden"
+        "Fields the hold guards": "Velden die worden vastgehouden",
+        "Run a flow": "Een flow uitvoeren",
+        "No flow": "Geen flow",
+        "The flow list could not be loaded. Enter a flow id manually.": "De flowlijst kon niet worden geladen. Voer handmatig een flow-id in."
     },
     "plurals": null,
     "pluralForm": "nplurals=2; plural=(n != 1);"

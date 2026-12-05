@@ -270,7 +270,10 @@
         "Registry token": "Registry token",
         "A token is set. Leave blank to keep the current token.": "A token is set. Leave blank to keep the current token.",
         "Leave blank to keep the current token": "Leave blank to keep the current token",
-        "Bearer token (optional)": "Bearer token (optional)"
+        "Bearer token (optional)": "Bearer token (optional)",
+        "Run a flow": "Run a flow",
+        "No flow": "No flow",
+        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually."
     },
     "plurals": ""
 }
