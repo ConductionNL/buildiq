@@ -30,10 +30,10 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-// PLAYWRIGHT_BASE_URL wins — see tests/e2e/support/baseUrl.ts.
-import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 import { suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
+// PLAYWRIGHT_BASE_URL wins — see tests/e2e/support/baseUrl.ts.
+import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 import { ensureDraftSchemaChain } from './support/draftSchemaChain.ts'
 import { saveSchemaAndAwait } from './support/schemaSave.ts'
 
@@ -98,11 +98,17 @@ async function scopeReadToGroup(page: Page, group: string): Promise<void> {
 		.filter({ has: page.locator('h4', { hasText: /^\s*Read\s*$/ }) })
 	await readRow.getByLabel('Scope').click()
 	await page.getByRole('option', { name: /specific groups/i }).click()
+	// The Groups picker is taggable: the typed id is offered as an option even
+	// when no such group exists. Pick that option; Enter alone does not commit.
 	const groupInput = readRow.getByLabel('Groups')
 	await groupInput.click()
-	await groupInput.fill(group)
-	await groupInput.press('Enter')
+	await groupInput.pressSequentially(group)
+	await page
+		.getByRole('option', { name: new RegExp(`^\\s*${group}\\s*$`) })
+		.first()
+		.click()
 	await page.keyboard.press('Escape')
+	await expect(readRow.locator('.vs__selected')).toContainText(group)
 }
 
 test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-004/006/007)', () => {

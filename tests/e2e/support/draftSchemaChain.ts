@@ -13,9 +13,9 @@
  * distinct schemas: an editable one on a draft version and the production one
  * beside it. This fixture provisions
  *
- *     production -> register `{slug}`          (made by the wizard)
+ *     production -> register `openbuild-{slug}` (made by the wizard)
  *                   schema   `{slug}-production-{schema}`
- *     staging    -> register `{slug}-staging`  (explicit `register` on create)
+ *     staging    -> register `openbuild-{slug}-staging` (explicit `register`)
  *                   schema   `{slug}-staging-{schema}`
  *
  * following the `{app}-{version}-{schema}` slug convention the designer reads.
@@ -153,7 +153,8 @@ export async function ensureDraftSchemaChain(
 				return prodSchema
 			}
 
-			const stagingRegisterSlug = `${slug}-staging`
+			// Version registers must match `^openbuild-...`; production's already does.
+			const stagingRegisterSlug = `${String(production.register)}-staging`
 			const stagingRegister = await ensureRegister(stagingRegisterSlug)
 			if (typeof stagingRegister === 'string') {
 				return stagingRegister

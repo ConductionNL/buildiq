@@ -729,9 +729,10 @@ export default {
 			const pv = this.applicationRecord.productionVersion
 			const productionUuid =
 				typeof pv === 'string' ? pv : (pv && (pv.uuid || pv.id)) || null
-			return (
-				!!productionUuid && productionUuid === this.applicationVersion.uuid
-			)
+			// The version endpoint serves the uuid as `id`; `uuid` is absent.
+			const v = this.applicationVersion
+			const versionUuid = v.uuid || v.id || (v['@self'] && v['@self'].id) || null
+			return !!productionUuid && productionUuid === versionUuid
 		},
 
 		/**
