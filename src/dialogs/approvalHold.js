@@ -6,7 +6,7 @@
  * (automation-approval-holds-the-change, design D1 and D4): the editor's
  * shape, the stored shape, and the triggers that can hold.
  *
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
  */
 
 /** The triggers whose write OpenRegister can hold. */
@@ -17,7 +17,7 @@ export const HOLDABLE_TRIGGERS = Object.freeze(['object-created', 'object-update
  *
  * @param {string} triggerType - the automation's trigger type.
  * @return {boolean}
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
  */
 export function canHold(triggerType) {
 	return HOLDABLE_TRIGGERS.includes(triggerType)
@@ -28,7 +28,7 @@ export function canHold(triggerType) {
  *
  * @param {object} action - the stored approval action.
  * @return {{enabled: boolean, properties: string[]}}
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
  */
 export function holdOf(action) {
 	const hold = action && action.holdChange
@@ -43,7 +43,7 @@ export function holdOf(action) {
  *
  * @param {?{enabled: boolean, properties: string[]}} hold - the editor's hold.
  * @return {?{enabled: true, properties: string[]}}
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
  */
 export function storedHold(hold) {
 	if (!hold || hold.enabled !== true) {
@@ -57,7 +57,7 @@ export function storedHold(hold) {
  *
  * @param {object} properties - the schema's properties.
  * @return {Array<{value: string, label: string}>}
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
  */
 export function holdFieldOptions(properties) {
 	if (!properties || typeof properties !== 'object') {

@@ -618,7 +618,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-the-hold-compiles-to-an-openregister-change-gate-req-bqhc-002
+	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-the-hold-compiles-to-an-openregister-change-gate-req-bqhc-002
 	 */
 	public function testAHeldApprovalWritesTheChangeGate(): void {
 		$captured = [];

@@ -922,7 +922,7 @@ export default {
 		 * Whether this trigger's write can be held for approval.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+		 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
 		 */
 		holdableTrigger() {
 			return canHold(this.triggerType)

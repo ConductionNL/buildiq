@@ -18,7 +18,7 @@
  * Needs OpenRegister with openregister#12365 (a held change and its approval
  * task survive the write's rollback).
  *
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md
+ * @spec openspec/specs/automation-approval-action/spec.md
  */
 
 import type { APIResponse, Page } from '@playwright/test'

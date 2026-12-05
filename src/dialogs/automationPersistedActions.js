@@ -92,7 +92,7 @@ function withForm(target, fields) {
  * @param {object} target - the persisted approval action.
  * @param {object|undefined} hold - the editor's hold.
  * @return {object}
- * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+ * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
  */
 function withHold(target, hold) {
 	const stored = storedHold(hold)
