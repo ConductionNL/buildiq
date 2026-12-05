@@ -103,12 +103,15 @@ async function scopeReadToGroup(page: Page, group: string): Promise<void> {
 	const groupInput = readRow.getByLabel('Groups')
 	await groupInput.click()
 	await groupInput.pressSequentially(group)
+	// NcSelect splits the label into two spans, so the option's accessible name
+	// is not the plain id; its `title` is.
 	await page
-		.getByRole('option', { name: new RegExp(`^\\s*${group}\\s*$`) })
+		.locator('.vs__dropdown-option')
+		.filter({ has: page.locator(`[title="${group}"]`) })
 		.first()
 		.click()
 	await page.keyboard.press('Escape')
-	await expect(readRow.locator('.vs__selected')).toContainText(group)
+	await expect(readRow.locator('.vs__selected').filter({ hasText: group })).toHaveCount(1)
 }
 
 test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-004/006/007)', () => {

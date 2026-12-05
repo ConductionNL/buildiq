@@ -129,6 +129,14 @@ describe('AccessEditor rows', () => {
 		expect(emittedRow(wrapper, 1, 'read')).toEqual({ op: 'read', kind: 'group', groups: [] })
 	})
 
+	it('a freshly typed group that vue-select built as `{ label }` (object options) is kept', () => {
+		const wrapper = mountEditor(access({ read: { op: 'read', kind: 'group', groups: [] } }))
+
+		select(wrapper, 'Groups').vm.$emit('update:modelValue', [{ value: 'vets', label: 'vets' }, { label: 'cooks' }])
+
+		expect(emittedRow(wrapper, 0, 'read')).toEqual({ op: 'read', kind: 'group', groups: ['vets', 'cooks'] })
+	})
+
 	it('a typed tag is appended to the row\'s groups; an empty tag is ignored', () => {
 		const wrapper = mountEditor(access({ read: { op: 'read', kind: 'group', groups: ['vets'] } }))
 
