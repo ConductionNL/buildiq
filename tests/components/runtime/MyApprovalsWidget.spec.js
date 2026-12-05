@@ -214,6 +214,22 @@ describe('My approvals with an approval form', () => {
 		expect(body).toEqual({ outcome: 'rejected', comment: 'Rejected from the My approvals widget.' })
 		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(false)
 	})
+
+	it('claims a pooled row before completing it, and skips the claim when the viewer already holds it', async () => {
+		axios.post.mockResolvedValue({ data: {} })
+		const wrapper = await widget()
+
+		await rowOf(wrapper, 4).find('[data-testid="approve-button"]').trigger('click')
+		await flush()
+		const urls = axios.post.mock.calls.map(([url]) => url)
+		expect(urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/claim')).toBeGreaterThan(-1)
+		expect(urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/claim'))
+			.toBeLessThan(urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/complete'))
+
+		axios.post.mockClear()
+		await wrapper.vm.decide({ ...row(9, false), assignee: 'piet' }, 'approve')
+		expect(axios.post.mock.calls.map(([url]) => url)).toEqual(['/index.php/apps/openregister/api/flow-tasks/task-9/complete'])
+	})
 })
 
 describe('ApprovalTaskFormDialog', () => {
