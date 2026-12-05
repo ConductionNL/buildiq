@@ -12,7 +12,8 @@ rules included.
 
 - GIVEN a schema with a field `salary` open in the field editor
 - WHEN the author ticks Read for `hr` and `payroll` and Change for `payroll`, and saves
-- THEN the schema's `salary` property carries `authorization: {read: ['hr', 'payroll'], update: ['payroll']}`
+- THEN the schema's `salary` property carries an `authorization` block whose `read` rules name `hr` and `payroll` and whose `update` rules name `payroll` (a plain rule is written as `{group: 'hr'}`, which OpenRegister reads as the bare group name)
+- AND OpenRegister returns the salary to a member of `hr` or `payroll` and leaves it out for a user in neither group
 
 #### Scenario: a conditional rule survives a save
 

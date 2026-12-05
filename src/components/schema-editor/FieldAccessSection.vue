@@ -54,7 +54,7 @@ export default {
 		/**
 		 * The groups as the editor wants them, `{ id, name }`, each id once.
 		 *
-		 * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+		 * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
 		 * @return {Array<{id: string, name: string}>} The group options.
 		 */
 		groupOptions() {
@@ -66,7 +66,7 @@ export default {
 /**
  * One group as an option, or null when it names no group.
  *
- * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
  * @param {string|{id: string, name?: string, displayname?: string}} group The group.
  * @return {{id: string, name: string}|null} The option.
  */
@@ -84,7 +84,7 @@ function groupOption(group) {
 /**
  * Turn group ids (or `{ id, name }` objects) into the editor's options, each id once.
  *
- * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
  * @param {Array<string|{id: string, name?: string}>} groups The groups.
  * @return {Array<{id: string, name: string}>} The options.
  */

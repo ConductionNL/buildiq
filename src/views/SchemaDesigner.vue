@@ -643,7 +643,7 @@ export default {
 		 * The schema's `authorization` block as the staged access rows compile,
 		 * so a field's access table can warn about creators it locks out.
 		 *
-		 * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+		 * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
 		 * @return {object|null} The block, or null when the schema has none.
 		 */
 		stagedAuthorization() {
