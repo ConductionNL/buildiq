@@ -449,15 +449,9 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 */
 	private function findApplicationBySlug(string $appSlug): ?array {
 		try {
-			// Spec decision (L2): _multitenancy: false is used throughout
-			// ManifestResolverService so that all register/schema/object lookups
-			// operate in the global (non-tenant-isolated) scope.  Buildiq ships
-			// virtual apps as a shared-instance service — each Application is owned
-			// and accessed by specific NC users, but the Application objects themselves
-			// are not partitioned by tenant/organisation.  Cross-tenant slug
-			// uniqueness depends on this flag being consistently false across every
-			// lookup in this service.  Changing it to true would silo Applications
-			// per org and break the shared-registry model.
+			// Register and schema are read globally. The Application keeps OpenRegister's
+			// organisation filter, so a `holder` app stays inside its organisation; its
+			// versions are then read past that filter (REQ-BQOS-001, T10).
 			$registerId = $this->registerMapper->find(ApplicationVersionService::REGISTER_SLUG, _multitenancy: false)->getId();
 			$schemaId = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
 
@@ -547,10 +541,6 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 *
 	 * Two-step lookup: uses the Application's UUID to filter versions by the
 	 * `application` relation + the `slug` field.
-	 *
-	 * Versions are read with OpenRegister's organisation filter off: they are
-	 * only reached through an Application OpenRegister already showed the caller,
-	 * so an `all` app held by another organisation opens (REQ-BQOS-001, T10).
 	 *
 	 * @param array<string, mixed> $application The normalised Application data.
 	 * @param string $versionSlug The requested version slug.
@@ -657,10 +647,6 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 
 	/**
 	 * Fetch an ApplicationVersion by its UUID.
-	 *
-	 * Versions are read with OpenRegister's organisation filter off: they are
-	 * only reached through an Application OpenRegister already showed the caller,
-	 * so an `all` app held by another organisation opens (REQ-BQOS-001, T10).
 	 *
 	 * @param string $uuid The ApplicationVersion UUID.
 	 *

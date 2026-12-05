@@ -138,7 +138,7 @@ final class RegisterFragmentMergeTest extends TestCase {
 		$application = $merged['components']['schemas']['Application'];
 
 		$this->assertSame(['all', 'holder'], $application['properties']['organisationScope']['enum']);
-		$this->assertSame('0.7.0', $application['version']);
+		$this->assertSame('0.7.1', $application['version']);
 		$this->assertSame('built-app', $application['slug']);
 		foreach (array_keys($base['components']['schemas']['Application']['properties']) as $property) {
 			$this->assertArrayHasKey($property, $application['properties']);
