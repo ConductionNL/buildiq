@@ -181,6 +181,8 @@
 					:schemaSlug="staged.slug || ''"
 					:propertySources="propertySources"
 					:sourceRefusals="sourceRefusals"
+					:availableGroups="availableGroups"
+					:schemaAuthorization="stagedAuthorization"
 					@update:fields="onFieldsChange" />
 
 				<LifecycleEditor
@@ -635,6 +637,20 @@ export default {
 		applicationVersionUuid() {
 			const version = this.applicationVersion || {}
 			return String(version.uuid || version.id || (version['@self'] && version['@self'].id) || '')
+		},
+
+		/**
+		 * The schema's `authorization` block as the staged access rows compile,
+		 * so a field's access table can warn about creators it locks out.
+		 *
+		 * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+		 * @return {object|null} The block, or null when the schema has none.
+		 */
+		stagedAuthorization() {
+			if (!this.staged) {
+				return null
+			}
+			return editorToAccess(this.staged.access, this.staged.rawAuthorization) || null
 		},
 
 		fieldNames() {
