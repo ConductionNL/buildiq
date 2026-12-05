@@ -287,7 +287,9 @@ test.describe('data-field-types-and-choice-lists: named field types in the schem
 		await expect(startsOn.locator('.vs__selected').first(), 'the stored date opens with the named type').toHaveText(/^\s*Date\s*$/)
 
 		await startsOn.getByLabel('Name', { exact: false }).first().fill('beginsOn')
-		await saveSchemaAndAwait(page)
+		// A rename removes a property records may hold: OpenRegister classifies it
+		// breaking, and the designer asks the author to confirm.
+		await saveSchemaAndAwait(page, { confirmBreaking: true })
 
 		const properties = (await storedSchema(page))?.properties ?? {}
 		expect(properties.beginsOn, 'the renamed field is still a date').toMatchObject({ type: 'string', format: 'date' })

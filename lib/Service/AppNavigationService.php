@@ -269,7 +269,7 @@ class AppNavigationService implements AppNavigationServiceInterface {
 	 *
 	 * @return bool True when the app is visible to the current user.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function visibleToOrganisation(array $application, IUserSession $userSession): bool {
 		if (AppOrganisationGuard::isShared(application: $application) === true) {

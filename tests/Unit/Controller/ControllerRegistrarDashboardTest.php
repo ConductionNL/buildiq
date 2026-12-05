@@ -23,6 +23,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Controller\ControllerRegistrar;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
+use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -71,5 +72,10 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		$settings = new ReflectionProperty(DashboardController::class, 'settings');
 		$this->assertArrayHasKey(key: SettingsServiceInterface::class, array: $services);
 		$this->assertSame(expected: $services[SettingsServiceInterface::class], actual: $settings->getValue(object: $controller));
+
+		// The organisation guard, so the scope switch is offered while multitenancy is on (REQ-BQOS-001).
+		$guard = new ReflectionProperty(DashboardController::class, 'organisationGuard');
+		$this->assertArrayHasKey(key: AppOrganisationGuard::class, array: $services);
+		$this->assertSame(expected: $services[AppOrganisationGuard::class], actual: $guard->getValue(object: $controller));
 	}//end testDashboardFactoryPassesTheSettingsService()
 }//end class

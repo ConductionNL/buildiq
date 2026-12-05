@@ -127,7 +127,7 @@ final class RegisterFragmentMergeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
 	 */
 	public function testOrganisationScopeFragmentExtendsTheApplicationSchema(): void {
 		$settings = dirname(__DIR__, 3) . '/lib/Settings';
@@ -138,7 +138,7 @@ final class RegisterFragmentMergeTest extends TestCase {
 		$application = $merged['components']['schemas']['Application'];
 
 		$this->assertSame(['all', 'holder'], $application['properties']['organisationScope']['enum']);
-		$this->assertSame('0.7.0', $application['version']);
+		$this->assertSame('0.7.1', $application['version']);
 		$this->assertSame('built-app', $application['slug']);
 		foreach (array_keys($base['components']['schemas']['Application']['properties']) as $property) {
 			$this->assertArrayHasKey($property, $application['properties']);
