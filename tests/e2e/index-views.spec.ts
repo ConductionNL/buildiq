@@ -131,7 +131,8 @@ async function openIndexEditor(page: Page): Promise<Locator> {
  */
 async function pickField(page: Page, label: RegExp, option: string): Promise<void> {
 	await page.getByRole('combobox', { name: label }).click()
-	await page.getByRole('option', { name: option, exact: true }).first().click()
+	// NcSelect's options carry no accessible name: match the option's whole text.
+	await page.getByRole('option').filter({ hasText: new RegExp(`^\\s*${option}\\s*$`) }).first().click()
 }
 
 /**
