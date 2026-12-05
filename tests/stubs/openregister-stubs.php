@@ -3733,6 +3733,50 @@ namespace OCA\OpenRegister\Lifecycle {
 			public function check(array $object, string $action, string $userId): GuardResult;
 		}//end interface
 	}
+
+	if (class_exists(LifecycleGuardContext::class, autoload: false) === false) {
+		/**
+		 * Stub LifecycleGuardContext — the payload and the stored object a transition guard sees.
+		 */
+		final class LifecycleGuardContext {
+			/**
+			 * @param array<string, mixed>               $object The incoming payload.
+			 * @param \OCA\OpenRegister\Db\ObjectEntity $stored The object as stored before this write.
+			 * @param string                             $action The transition action.
+			 * @param string                             $userId The acting user UID.
+			 */
+			public function __construct(
+				public readonly array $object,
+				public readonly \OCA\OpenRegister\Db\ObjectEntity $stored,
+				public readonly string $action,
+				public readonly string $userId,
+			) {
+			}//end __construct()
+
+			/**
+			 * The stored object's data.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function storedData(): array {
+				return ($this->stored->getObject() ?? []);
+			}//end storedData()
+		}//end class
+	}
+
+	if (interface_exists(LifecycleTransitionGuardInterface::class, autoload: false) === false) {
+		/**
+		 * Stub LifecycleTransitionGuardInterface — a guard that decides on the stored object.
+		 */
+		interface LifecycleTransitionGuardInterface extends LifecycleGuardInterface {
+			/**
+			 * @param LifecycleGuardContext $context Payload, stored object, action and user.
+			 *
+			 * @return GuardResult Allow or deny verdict.
+			 */
+			public function checkTransition(LifecycleGuardContext $context): GuardResult;
+		}
+	}
 }
 
 namespace OCA\OpenRegister\Exception {
