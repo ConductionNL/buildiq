@@ -44,6 +44,7 @@ export const TRIGGER_TYPES = Object.freeze([
 /** Every action type the v1 designer supports. */
 export const ACTION_TYPES = Object.freeze([
 	'send-notification',
+	'run-flow',
 	'run-synchronization',
 	'object-op',
 	'webhook',
@@ -113,7 +114,9 @@ export const MATRIX = Object.freeze({
 		'approval',
 		'generateDocument',
 	]),
-	schedule: Object.freeze(['run-synchronization']),
+	// schedules-editor-flow-migration: a schedule runs a flow; the classic
+	// synchronization stays for automations that already use it (ADR-092).
+	schedule: Object.freeze(['run-flow', 'run-synchronization']),
 	// logic-script-step D1: a script step runs where a flow runs from a
 	// manual, mail or webhook trigger (AutomationCompilerService::MATRIX).
 	manual: Object.freeze([

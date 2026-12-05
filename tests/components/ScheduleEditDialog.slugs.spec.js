@@ -84,18 +84,18 @@ describe('ScheduleEditDialog slugs and pickers', () => {
 		expect(wrapper.vm.derivedId).toBe('weekly-report')
 	})
 
-	it('takes the picked synchronization, and clears it on an empty pick', async () => {
+	it('takes the picked target, and clears it on an empty pick', async () => {
 		const wrapper = factory()
 		await openDialog(wrapper)
 
-		wrapper.vm.onSyncSelect({ id: 'sync-7', label: 'BRP' })
-		expect(wrapper.vm.syncId).toBe('sync-7')
+		wrapper.vm.onTargetSelect({ id: 'sync-7', label: 'BRP' })
+		expect(wrapper.vm.targetId).toBe('sync-7')
 
-		wrapper.vm.onSyncSelect(null)
-		expect(wrapper.vm.syncId).toBe('')
+		wrapper.vm.onTargetSelect(null)
+		expect(wrapper.vm.targetId).toBe('')
 
-		wrapper.vm.onSyncSelect({ label: 'no id' })
-		expect(wrapper.vm.syncId).toBe('')
+		wrapper.vm.onTargetSelect({ label: 'no id' })
+		expect(wrapper.vm.targetId).toBe('')
 	})
 
 	it('closes on request without saving', async () => {

@@ -20,8 +20,20 @@
  * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
  */
 
-/** The allow-list of supported schedule actions in v1. */
-export const SCHEDULE_ACTIONS = Object.freeze(['openconnector:synchronization'])
+import {
+	SCHEDULE_ACTION_ARGUMENTS,
+	SCHEDULE_ACTION_FLOW,
+	SCHEDULE_ACTION_SYNCHRONIZATION,
+} from '../scheduleTargets.js'
+
+/** The allow-list of supported schedule actions. */
+export const SCHEDULE_ACTIONS = Object.freeze(Object.keys(SCHEDULE_ACTION_ARGUMENTS))
+
+/** The error code for an action whose target argument is missing. */
+const TARGET_REQUIRED = Object.freeze({
+	[SCHEDULE_ACTION_FLOW]: 'buildiq.schedule.error.flow-required',
+	[SCHEDULE_ACTION_SYNCHRONIZATION]: 'buildiq.schedule.error.synchronization-required',
+})
 
 /** The only keys a schedule entry may carry. */
 const ALLOWED_KEYS = Object.freeze([
@@ -155,24 +167,22 @@ function actionErrors(entry, pointer) {
 	if (!SCHEDULE_ACTIONS.includes(entry.action)) {
 		return [`${pointer}: buildiq.schedule.error.action-unsupported`]
 	}
-	if (
-		entry.action === 'openconnector:synchronization'
-		&& !hasSynchronizationId(entry.arguments)
-	) {
-		return [`${pointer}: buildiq.schedule.error.synchronization-required`]
+	if (!hasTargetId(entry.arguments, SCHEDULE_ACTION_ARGUMENTS[entry.action])) {
+		return [`${pointer}: ${TARGET_REQUIRED[entry.action]}`]
 	}
 	return []
 }
 
 /**
- * Whether the arguments name a synchronization (a non-blank string id).
+ * Whether the arguments name the action's target (a non-blank string id).
  *
  * @param {unknown} args - the entry's arguments.
+ * @param {string} key - the argument the action reads.
  * @return {boolean}
  */
-function hasSynchronizationId(args) {
-	const syncId = args && args.synchronizationId
-	return typeof syncId === 'string' && syncId.trim() !== ''
+function hasTargetId(args, key) {
+	const id = args && args[key]
+	return typeof id === 'string' && id.trim() !== ''
 }
 
 /**
