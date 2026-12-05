@@ -21,10 +21,11 @@
  * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md
  */
 
-import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
+import type { APIResponse, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
@@ -73,27 +74,6 @@ async function expectOk(resp: APIResponse, what: string): Promise<void> {
  */
 function rowsOf(data: any): Array<Record<string, any>> {
 	return Array.isArray(data) ? data : (data?.results ?? [])
-}
-
-/**
- * The open approval task OpenRegister opened for a record, if any.
- *
- * @param request The admin request context.
- * @param record  The record uuid.
- * @return The task, or null.
- */
-async function openTaskFor(request: APIRequestContext, record: string): Promise<Record<string, any> | null> {
-	for (const scope of ['pooled', 'assigned']) {
-		const resp = await request.get(`${BASE_URL}${OR_API}/flow-tasks?scope=${scope}&isTerminal=false&limit=200`, { headers: HEADERS })
-		if (!resp.ok()) {
-			continue
-		}
-		const task = rowsOf(await resp.json()).find((row) => row?.objectUuid === record)
-		if (task) {
-			return task
-		}
-	}
-	return null
 }
 
 /**
@@ -165,6 +145,8 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Approval Hold')
 			await seedApprovalsPage(page)
+			// The approver opens the fixture app, so its group needs a role on it.
+			await grantAppRoles(page, APP_SLUG, { viewers: [`group:${APPROVER_GROUP}`] })
 		} finally {
 			await admin.close()
 		}
@@ -233,24 +215,24 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 		expect(again.status(), 'a second change waits behind the first').toBe(409)
 
 		// 3. The approver signs in and approves in My approvals.
-		const approver = await browser.newContext()
+		// An empty storage state: a bare newContext() inherits the project's admin session.
+		const approver = await browser.newContext({ storageState: { cookies: [], origins: [] } })
 		const page = await approver.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/login`)
+			// The login page's `load` can wait on a long-lived request; the form is there at DOM ready.
+			await page.goto(`${BASE_URL}/index.php/login`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
 			await page.locator('input[name="user"]').fill(APPROVER.user)
 			await page.locator('input[name="password"]').fill(APPROVER.pass)
-			await page.locator('button[type="submit"]').first().click()
+			await Promise.all([
+				page.waitForURL((url) => !url.pathname.endsWith('/login'), { waitUntil: 'domcontentloaded', timeout: 30_000 }),
+				page.locator('button[type="submit"]').first().click({ noWaitAfter: true }),
+			])
 			await page.waitForSelector('#header, header.header', { timeout: 30_000 })
 			await suppressSupportDialog(page)
-			await page.route(/\/apps\/openregister\/api\/flow-tasks\?/, async (route) => {
-				const response = await route.fetch()
-				const data = await response.json().catch(() => null)
-				const rows = rowsOf(data).filter((row) => row?.objectUuid === state.record)
-				await route.fulfill({ response, json: Array.isArray(data) ? rows : { ...(data ?? {}), results: rows, total: rows.length } })
-			})
 			await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`, { waitUntil: 'domcontentloaded' })
 			await dismissOverlays(page)
-			const row = page.getByTestId('my-approvals-row')
+			// The task title names the automation, so this run's row is found among older ones.
+			const row = page.getByTestId('my-approvals-row').filter({ hasText: `pw-approval-hold-${RUN_ID}` })
 			await expect(row).toHaveCount(1, { timeout: 30_000 })
 			const decided = page.waitForResponse((resp) => /\/flow-tasks\/[^/]+\/complete/.test(resp.url()) && resp.request().method() === 'POST', { timeout: 20_000 })
 			await row.getByTestId('approve-button').click()
