@@ -87,6 +87,27 @@ class AppListOrganisationScopeTest extends TestCase {
 	}//end testTheApplicationSchemaSharesOnlyAllScopedAppsAcrossOrganisations()
 
 	/**
+	 * An `all` app (or one without a scope) is listed to members of other
+	 * organisations: the read list carries exactly the two marked rules T02
+	 * tried live, beside the plain `authenticated` read (T10).
+	 *
+	 * @return void
+	 */
+	public function testTheApplicationSchemaSharesAllScopedAppsAcrossOrganisations(): void {
+		$read = ($this->applicationSchema()['authorization']['read'] ?? []);
+
+		$this->assertContains(needle: 'authenticated', haystack: $read);
+		$this->assertContains(
+			needle: ['group' => 'authenticated', 'match' => ['organisationScope' => 'all'], 'crossOrganisation' => true],
+			haystack: $read
+		);
+		$this->assertContains(
+			needle: ['group' => 'authenticated', 'match' => ['organisationScope' => ['$exists' => false]], 'crossOrganisation' => true],
+			haystack: $read
+		);
+	}//end testTheApplicationSchemaSharesAllScopedAppsAcrossOrganisations()
+
+	/**
 	 * The limit check itself: a cross-organisation rule must pin the scope to
 	 * `all` or to absent; anything wider is refused.
 	 *

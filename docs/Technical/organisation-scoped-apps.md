@@ -65,3 +65,16 @@ organisation filter hides an Application held by another organisation.
 Application schema may share rows across organisations only for apps whose
 scope is `all` (or absent), and no manifest page or frontend file that reads
 Application objects may drop OpenRegister's organisation filter or access rules.
+
+## Apps shared with every organisation
+
+An app whose scope is `all` (or has no scope) is listed to members of other
+organisations and opens for them too. Two read rules on the Application schema
+do that, each marked `crossOrganisation` as OpenRegister requires: one matches
+`organisationScope: all`, the other an absent scope. A `holder` app matches
+neither, so it stays inside its organisation.
+
+The app's versions are held by the same organisation as the Application. The
+manifest resolver reads them with OpenRegister's organisation filter off, but
+only for an Application that OpenRegister has already shown the caller. A
+version can therefore never be reached for an app the caller cannot see.

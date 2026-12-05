@@ -548,6 +548,10 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 * Two-step lookup: uses the Application's UUID to filter versions by the
 	 * `application` relation + the `slug` field.
 	 *
+	 * Versions are read with OpenRegister's organisation filter off: they are
+	 * only reached through an Application OpenRegister already showed the caller,
+	 * so an `all` app held by another organisation opens (REQ-BQOS-001, T10).
+	 *
 	 * @param array<string, mixed> $application The normalised Application data.
 	 * @param string $versionSlug The requested version slug.
 	 *
@@ -579,7 +583,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 					],
 					'slug' => $versionSlug,
 					'application' => $applicationUuid,
-				]
+				],
+				_multitenancy: false
 			);
 
 			if (empty($results) === false) {
@@ -627,7 +632,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 						'schema' => $schemaId,
 					],
 					'application' => $applicationUuid,
-				]
+				],
+				_multitenancy: false
 			);
 
 			foreach ($allVersions as $entry) {
@@ -652,6 +658,10 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	/**
 	 * Fetch an ApplicationVersion by its UUID.
 	 *
+	 * Versions are read with OpenRegister's organisation filter off: they are
+	 * only reached through an Application OpenRegister already showed the caller,
+	 * so an `all` app held by another organisation opens (REQ-BQOS-001, T10).
+	 *
 	 * @param string $uuid The ApplicationVersion UUID.
 	 *
 	 * @return array<string, mixed>|null
@@ -664,7 +674,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				options: new ObjectFindOptions(
 					register: 'buildiq',
 					schema: ApplicationVersionService::APPLICATION_VERSION_SCHEMA
-				)
+				),
+				_multitenancy: false
 			);
 
 			if ($version === null) {
