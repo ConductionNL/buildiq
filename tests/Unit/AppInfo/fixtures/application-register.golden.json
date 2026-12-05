@@ -727,10 +727,10 @@
         }
     },
     {
-        "method": "registerServiceAlias",
+        "method": "registerEventListener",
         "args": {
-            "alias": "OCA\\OpenRegister\\Mcp\\IMcpToolProvider::buildiq",
-            "target": "OCA\\Buildiq\\Mcp\\BuildiqToolProvider"
+            "event": "OCA\\OpenRegister\\Mcp\\RegisterMcpToolProvidersEvent",
+            "listener": "OCA\\Buildiq\\Mcp\\McpProviderListener"
         }
     },
     {
