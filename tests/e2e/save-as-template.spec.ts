@@ -30,8 +30,10 @@ import { expect, test } from '@playwright/test'
 import {
 	dismissOverlays,
 	ensureApp,
+	suppressSetupWizard,
 	suppressSupportDialog,
 } from './support/appFixture.ts'
+import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins — see tests/e2e/support/baseUrl.ts.
 import { E2E_BASE_URL as NEXTCLOUD_URL } from './support/baseUrl.ts'
 
@@ -202,10 +204,11 @@ test.describe('Buildiq save as template', () => {
 		expect(JSON.stringify(stored.manifest)).not.toContain('"results"')
 	})
 
-	// ⚠️ TWO `@e2e` ANCHORS WERE REMOVED FROM HERE. DO NOT PUT THEM BACK.
+	// ⚠️ TWO `@e2e` ANCHORS WERE REMOVED FROM THIS TEST. viewer-cannot-save-a-template
+	// now sits on the real two-session test above; do not put either back HERE.
 	//
 	// This test used to carry
-	//     @e2e save-as-template::viewer-cannot-save-a-template
+	//     @e2e save-as-template::viewer-cannot-save-a-template (now real, above)
 	//     @e2e save-as-template::seeded-cards-remain-read-only
 	// and hydra gate-19 counted both scenarios as COVERED — while the comment
 	// immediately below, written by the same hand, states in plain words that
@@ -234,6 +237,45 @@ test.describe('Buildiq save as template', () => {
 	// that keeps rbac-403.spec.ts and schema-access-scopes-rbac.spec.ts skipped.
 	// It is asserted at the unit level in tests/components/... via `obAppRole`,
 	// and left out here rather than faked with an admin session.
+	// @e2e save-as-template::viewer-cannot-save-a-template
+	// A real second session (globalSetup's rbac-viewer, granted the viewer role
+	// on the source app through `group:rbac-viewers`): the detail page renders
+	// for them, and its Actions menu offers no "Save as template". The admin
+	// test above proves the same entry IS there for an owner.
+	test('a viewer of the app is not offered Save as template', async ({
+		page,
+		browser,
+	}) => {
+		await grantAppRoles(page, SOURCE_APP, { viewers: ['group:rbac-viewers'] })
+
+		const context = await browser.newContext({
+			storageState: 'tests/e2e/.auth/rbac-viewer.json',
+		})
+		const viewer = await context.newPage()
+		await suppressSupportDialog(viewer)
+		await suppressSetupWizard(viewer)
+		await viewer.goto(
+			`${NEXTCLOUD_URL}/apps/buildiq/applications/${SOURCE_APP}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
+		await dismissOverlays(viewer)
+		await expect(viewer.getByText('PW SAT Source').first()).toBeVisible({
+			timeout: 30_000,
+		})
+
+		const actions = viewer.getByRole('button', { name: /^Actions$/i }).first()
+		if ((await actions.count()) > 0) {
+			await actions.click()
+		}
+		await expect(
+			viewer.locator('[data-testid="cn-action-app-save-as-template"]'),
+		).toHaveCount(0)
+		await expect(
+			viewer.getByRole('menuitem', { name: /Save as template/i }),
+		).toHaveCount(0)
+		await context.close()
+	})
+
 	test('the capture action is offered per application, not on the index', async ({
 		page,
 	}) => {
