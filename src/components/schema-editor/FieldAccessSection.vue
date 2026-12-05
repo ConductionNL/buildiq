@@ -64,6 +64,24 @@ export default {
 }
 
 /**
+ * One group as an option, or null when it names no group.
+ *
+ * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @param {string|{id: string, name?: string, displayname?: string}} group The group.
+ * @return {{id: string, name: string}|null} The option.
+ */
+function groupOption(group) {
+	if (typeof group === 'string') {
+		return group === '' ? null : { id: group, name: group }
+	}
+	const id = String((group && group.id) || '')
+	if (id === '') {
+		return null
+	}
+	return { id, name: String(group.name || group.displayname || id) }
+}
+
+/**
  * Turn group ids (or `{ id, name }` objects) into the editor's options, each id once.
  *
  * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
@@ -71,18 +89,13 @@ export default {
  * @return {Array<{id: string, name: string}>} The options.
  */
 export function groupOptionsOf(groups) {
-	const seen = new Set()
-	const out = []
-	for (const group of Array.isArray(groups) ? groups : []) {
-		const id = typeof group === 'string' ? group : String((group && group.id) || '')
-		if (id === '' || seen.has(id)) {
-			continue
+	const byId = new Map()
+	for (const option of (Array.isArray(groups) ? groups : []).map(groupOption)) {
+		if (option && !byId.has(option.id)) {
+			byId.set(option.id, option)
 		}
-		seen.add(id)
-		const name = typeof group === 'string' ? group : String(group.name || group.displayname || id)
-		out.push({ id, name })
 	}
-	return out
+	return [...byId.values()]
 }
 </script>
 
