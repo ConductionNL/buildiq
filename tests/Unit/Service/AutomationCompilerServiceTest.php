@@ -614,6 +614,44 @@ final class AutomationCompilerServiceTest extends TestCase {
 	}//end testTheAppliedChainCarriesTheFormAndAChangedFormShowsInTheLiveHash()
 
 	/**
+	 * A held approval writes OpenRegister's change gate, and a gate changed outside buildiq shows in the live hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/automation-approval-holds-the-change/specs/automation-approval-action/spec.md#requirement-the-hold-compiles-to-an-openregister-change-gate-req-bqhc-002
+	 */
+	public function testAHeldApprovalWritesTheChangeGate(): void {
+		$captured = [];
+		$schema = $this->schemaWithConfig([], $captured);
+		$schema->method('getId')->willReturn(42);
+		$schema->method('getProperties')->willReturn(['iban' => ['type' => 'string'], 'bic' => ['type' => 'string']]);
+		$this->schemaMapper->method('find')->willReturn($schema);
+		$automation = self::approvalWithForm(fields: []);
+		$automation['actions'][0]['holdChange'] = ['enabled' => true, 'properties' => ['iban']];
+
+		$plan = $this->compiler->compile($automation);
+		$this->assertSame(['change' => ['properties' => ['iban'], 'on' => ['update']]], $plan['approvalChain']['hold']);
+		$this->assertNotSame($this->compiler->compile(self::approvalWithForm(fields: []))['hash'], $plan['hash'], 'the hold is in the compiled hash');
+
+		$provenance = $this->compiler->apply($automation, $plan, []);
+		$this->assertSame(
+			[
+				'approvers' => [['role' => 'teamleiders']],
+				'enabled' => true,
+				'gate' => ['change' => ['properties' => ['iban'], 'on' => ['update']]],
+				'onApprove' => 'applyChange',
+			],
+			$captured['x-openregister-approval-chains']['aut-klacht-ter-goedkeuring']
+		);
+
+		$before = $this->compiler->status($automation, $provenance)['liveHash'];
+		$edited = $captured;
+		$edited['x-openregister-approval-chains']['aut-klacht-ter-goedkeuring']['gate']['change']['properties'] = ['iban', 'bic'];
+		$schema->setConfiguration($edited);
+		$this->assertNotSame($before, $this->compiler->status($automation, $provenance)['liveHash']);
+	}//end testAHeldApprovalWritesTheChangeGate()
+
+	/**
 	 * An empty field list is no form: the approval compiles as before, without reading the schema.
 	 *
 	 * @return void

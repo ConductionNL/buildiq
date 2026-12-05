@@ -4526,3 +4526,16 @@ namespace OCA\OpenRegister\Db {
 		}//end class
 	}//end if
 }
+
+namespace OCA\OpenRegister\Listener {
+
+	if (class_exists(ChangeGateListener::class, autoload: false) === false) {
+		/**
+		 * Stub ChangeGateListener — present on an OpenRegister that holds a
+		 * change behind an approval chain (records-change-held-for-approval).
+		 * The compiler only asks whether the class exists.
+		 */
+		final class ChangeGateListener {
+		}
+	}
+}
