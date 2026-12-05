@@ -44,7 +44,7 @@
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
  *
- * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md
+ * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md
  */
 
 import type { Browser, BrowserContext, Page } from '@playwright/test'

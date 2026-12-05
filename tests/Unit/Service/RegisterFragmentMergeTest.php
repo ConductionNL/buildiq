@@ -127,7 +127,7 @@ final class RegisterFragmentMergeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
 	 */
 	public function testOrganisationScopeFragmentExtendsTheApplicationSchema(): void {
 		$settings = dirname(__DIR__, 3) . '/lib/Settings';

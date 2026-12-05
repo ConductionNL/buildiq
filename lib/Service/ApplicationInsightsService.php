@@ -700,7 +700,7 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 	 * @return bool True when authorised, false otherwise.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-17
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function isAuthorised(array $application, array $version, ?IUser $caller): bool {
 		// No caller, or another organisation's scoped app: not found, before any role (REQ-BQOS-002).
@@ -752,7 +752,7 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) AppOrganisationGuard::isShared() is a pure scope check with no collaborators.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function seesApplication(array $application, IUser $caller): bool {
 		return $this->permissionResolver?->seesApplication(application: $application, caller: $caller)

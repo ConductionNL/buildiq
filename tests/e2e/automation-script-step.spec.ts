@@ -24,7 +24,7 @@
  * name; BUILDIQ_E2E_SCRIPT_SETTING overrides the assumed `allow_script_steps`.
  * `afterAll` puts the setting back and removes the automations and the app.
  *
- * @spec openspec/changes/logic-script-step/specs/automation-script-step/spec.md
+ * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md
  * @e2e automation-script-step/requirement-the-composer-offers-a-script-step-req-bqss-001/an-owner-adds-a-script-step
  * @e2e automation-script-step/requirement-the-composer-offers-a-script-step-req-bqss-001/no-runner-no-script-step
  * @e2e automation-script-step/requirement-only-app-owners-change-script-steps-req-bqss-002/an-editor-cannot-change-the-code

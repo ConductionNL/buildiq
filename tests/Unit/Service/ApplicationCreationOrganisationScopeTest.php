@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
+ * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-an-app-has-an-organisation-scope-req-bqos-001
  */
 
 declare(strict_types=1);
@@ -132,7 +132,7 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 	 * A slug held by another organisation's scoped app is refused with the
 	 * generic message, which names neither the app nor its organisation.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-slugs-stay-unique-without-leaking-req-bqos-004
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-slugs-stay-unique-without-leaking-req-bqos-004
 	 *
 	 * @return void
 	 */
