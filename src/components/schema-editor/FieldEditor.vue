@@ -1882,7 +1882,7 @@ function propertyFromField(field, schemaSlug = '') {
  * The access part of a row: `{ authorization }`, a copy of the loaded block,
  * when the property has one, else nothing, so other rows keep their shape.
  *
- * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
  * @param {object} prop The loaded property.
  * @return {object} The part.
  */
@@ -1899,7 +1899,7 @@ function authorizationRow(prop) {
  * has one, no key when the author cleared it. A row without the slot (a new
  * row, or one another editor made) leaves the loaded property's block as is.
  *
- * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
  * @param {object} prop The property being saved.
  * @param {object} field Editor field row.
  * @return {void}

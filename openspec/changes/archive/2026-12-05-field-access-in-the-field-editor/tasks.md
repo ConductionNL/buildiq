@@ -12,5 +12,6 @@
 ## 3. Tests and docs
 
 - [x] 3.1 Jest test of the section: ticking Read for a group writes `authorization.read`; clearing every rule removes the key.
-- [ ] 3.2 Live: on a Nextcloud with OpenRegister main, set the salary example in buildiq, save, and read the schema back from OpenRegister; a user outside `hr` and `payroll` does not get the field.
+- [x] 3.2 Live: on a Nextcloud with OpenRegister main, set the salary example in buildiq, save, and read the schema back from OpenRegister; a user outside `hr` and `payroll` does not get the field.
+  Done 2026-12-05 on Nextcloud 34.0.6 + PostgreSQL 16, OpenRegister main, buildiq development: `tests/e2e/field-access-salary.spec.ts` 1/1 (the author ticks Read hr/payroll and Change payroll in the field editor, saves; OpenRegister returns the salary to the hr and payroll users and leaves it out for a user in neither group). The editor writes plain rules as `{group: 'hr'}`, which OpenRegister reads as the bare group name.
 - [x] 3.3 User docs: a short paragraph in the field editor docs, pointing at OpenRegister's `docs/features/organisation-roles.md` salary example.

@@ -6,7 +6,7 @@
  * per field and saves the property's `authorization` block, carrying it
  * through untouched when the author does not edit it.
  *
- * @spec openspec/changes/field-access-in-the-field-editor/specs/field-access/spec.md
+ * @spec openspec/specs/field-access/spec.md
  */
 
 import { mount } from '@vue/test-utils'
