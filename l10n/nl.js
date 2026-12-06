@@ -3562,7 +3562,13 @@ OC.L10N.register(
         "Fields the hold guards": "Velden die worden vastgehouden",
         "Run a flow": "Een flow uitvoeren",
         "No flow": "Geen flow",
-        "The flow list could not be loaded. Enter a flow id manually.": "De flowlijst kon niet worden geladen. Voer handmatig een flow-id in."
+        "The flow list could not be loaded. Enter a flow id manually.": "De flowlijst kon niet worden geladen. Voer handmatig een flow-id in.",
+        "Group: {name}": "Groep: {name}",
+        "People who can manage the record": "Mensen die het record mogen beheren",
+        "Pick who this notification tells.": "Kies wie deze melding krijgt.",
+        "Tell": "Melden aan",
+        "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.": "Deze automatisering draait als flow en kan de mensen die het record mogen beheren niet bereiken. Kies gebruikers of groepen die de melding krijgen.",
+        "User: {name}": "Gebruiker: {name}"
     },
     "nplurals=2; plural=(n != 1);"
 )
