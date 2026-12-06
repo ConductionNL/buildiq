@@ -164,4 +164,32 @@ class AppTemplateCaptureTest extends TestCase {
 		self::assertSame($this->schemas(), $schemas);
 
 	}//end testNoRowsAndNoMutation()
+
+	/**
+	 * A stored schema's instance-bound fields (id, uuid, owner, ...) stay behind.
+	 *
+	 * @return void
+	 */
+	public function testInstanceFieldsAreDropped(): void {
+		$stored = [
+			'id' => 71,
+			'uuid' => 'e68ac8a0-4d99-419b-b54f-00055b7107f4',
+			'uri' => null,
+			'owner' => 'admin',
+			'organisation' => '6ff2c3bc-d07a-49b7-bfba-000000000000',
+			'application' => null,
+			'created' => '2026-12-06T03:03:07+00:00',
+			'updated' => '2026-12-06T03:03:07+00:00',
+			'slug' => 'my-permits-permit-application',
+			'title' => 'Permit',
+		];
+		$template = (new AppTemplateCapture())->capture(
+			application: ['slug' => 'my-permits'],
+			schemas: [$stored],
+			manifest: $this->manifest()
+		);
+
+		self::assertSame(expected: ['slug' => 'permit-application', 'title' => 'Permit'], actual: $template['companionSchemas'][0]);
+
+	}//end testInstanceFieldsAreDropped()
 }//end class
