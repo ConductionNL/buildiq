@@ -687,11 +687,13 @@ export default {
 			// freshly created entry is the raw STRING, not a `{ value, label }`
 			// option — so mapping `o.value` blindly turned every newly typed group
 			// into `undefined`, which persisted as `null`. The `@tag` handler had
-			// already stored the right value; this then clobbered it. Accept both
-			// shapes and drop anything empty.
+			// already stored the right value; this then clobbered it. When the
+			// options are objects, vue-select builds the new entry as `{ label }`
+			// with no `value`, which was dropped the same way. Accept every shape
+			// and drop anything empty.
 			const groups = Array.isArray(options)
 				? options
-						.map((o) => (typeof o === 'string' ? o : o?.value))
+						.map((o) => (typeof o === 'string' ? o : (o?.value ?? o?.label)))
 						.filter((g) => g !== undefined && g !== null && g !== '')
 				: []
 			this.emitRowChange(op, { op, kind: 'group', groups })

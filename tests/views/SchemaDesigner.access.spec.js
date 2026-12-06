@@ -376,6 +376,18 @@ describe('SchemaDesigner — accessReadOnly truth table (REQ-OBDSA-007)', () => 
 		expect(wrapper.vm.accessReadOnly).toBe(true)
 	})
 
+	it('production version served with `id` only (no `uuid`) + editor role → read-only', async () => {
+		// GET /api/applications/{slug}/versions/{version} carries the uuid as `id`.
+		const wrapper = await mountDetail()
+		wrapper.vm.applicationRecord = {
+			permissions: { owners: [], editors: ['editors-group'], viewers: [] },
+			productionVersion: 'prod-uuid',
+		}
+		wrapper.vm.applicationVersion = { id: 'prod-uuid' }
+		mockedUserGroups = ['editors-group']
+		expect(wrapper.vm.accessReadOnly).toBe(true)
+	})
+
 	it('production version + owner role → editable', async () => {
 		const wrapper = await mountDetail()
 		wrapper.vm.applicationRecord = {

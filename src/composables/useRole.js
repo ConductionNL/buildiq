@@ -113,8 +113,13 @@ const ROLE_BUCKETS = Object.freeze([
  * @return {function(string): boolean} The predicate.
  */
 function principalMatcher(caller) {
+	// Buckets store `group:<gid>` / `user:<uid>` (and older bare ids); the
+	// caller's groups come bare from initial state.
 	return (p) =>
 		caller.groups.includes(p)
+		|| (typeof p === 'string'
+			&& p.startsWith('group:')
+			&& caller.groups.includes(p.slice('group:'.length)))
 		|| (caller.uid !== '' && (p === `user:${caller.uid}` || p === caller.uid))
 }
 
