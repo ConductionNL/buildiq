@@ -105,7 +105,7 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 			'applicationSlug' => 'meldingen',
 			'versionUuid' => 'version-1',
 			'trigger' => array_merge(['type' => $type], $trigger),
-			'actions' => ($actions ?? [['type' => 'object-op', 'operation' => 'create', 'schema' => 'melding', 'mapping' => ['title' => '{{subject}}']]]),
+			'actions' => ($actions ?? [['type' => 'object-op', 'operation' => 'create', 'schema' => 'melding', 'fieldMapping' => ['title' => '{{subject}}']]]),
 		];
 	}//end automation()
 
