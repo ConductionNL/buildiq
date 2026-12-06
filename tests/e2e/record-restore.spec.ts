@@ -206,10 +206,15 @@ async function openHistory(page: Page, id: string): Promise<Locator> {
 	// a restore works from is the record's writes.
 	const entries = page.locator('.cn-audit-entry').filter({ has: page.getByText(/^(create|update|revert)$/) })
 	await expect(async () => {
-		if (!(await tab.isVisible().catch(() => false))) {
-			await openSidebar.click({ timeout: 10_000 })
+		// A sidebar with one tab draws no tab strip: its history is already shown.
+		if (!(await entries.first().isVisible().catch(() => false))) {
+			if (!(await tab.isVisible().catch(() => false)) && await openSidebar.isVisible().catch(() => false)) {
+				await openSidebar.click({ timeout: 10_000 })
+			}
+			if (await tab.isVisible().catch(() => false)) {
+				await tab.click({ timeout: 10_000 })
+			}
 		}
-		await tab.click({ timeout: 10_000 })
 		await expect(entries.first()).toBeVisible({ timeout: 5_000 })
 	}, 'the History tab must open and list the record\'s entries').toPass({ timeout: 60_000, intervals: [500, 1_000, 2_000] })
 	return entries
