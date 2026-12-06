@@ -10611,406 +10611,22 @@
         }
     },
     "manual / keyed / full / enabled default": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-close-case",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:503fa3696df6301fcf45faaddb5cc13f958138f8ff6923670fbb0f3358740990",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / keyed / full / enabled off": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-close-case",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:503fa3696df6301fcf45faaddb5cc13f958138f8ff6923670fbb0f3358740990",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / keyed / uuid only / enabled default": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:ba1bb0c75fbce0fb8ea1e35ae33092f37d450f7e6afa8458964e964ea20341a0",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / keyed / uuid only / enabled off": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:ba1bb0c75fbce0fb8ea1e35ae33092f37d450f7e6afa8458964e964ea20341a0",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / keyed / no id / enabled default": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-nameless",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:6ae7b242b0c26dc0c79e61d0befda1806e2f1655202583e2894137686f505c15",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / keyed / no id / enabled off": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-nameless",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:6ae7b242b0c26dc0c79e61d0befda1806e2f1655202583e2894137686f505c15",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / notify / full / enabled default": {
         "plan": {
@@ -11032,14 +10648,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -11056,7 +10669,7 @@
                     }
                 ]
             },
-            "hash": "sha256:ddfb2cfb9d51132829fb98ecc835b568f858c8c86627817e2197cea4065a49fb",
+            "hash": "sha256:251ef414698fc29b890d3899295811a6190f69cf8b19e71886310599de1d287b",
             "ruleSetVersions": []
         }
     },
@@ -11080,14 +10693,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -11104,7 +10714,7 @@
                     }
                 ]
             },
-            "hash": "sha256:ddfb2cfb9d51132829fb98ecc835b568f858c8c86627817e2197cea4065a49fb",
+            "hash": "sha256:251ef414698fc29b890d3899295811a6190f69cf8b19e71886310599de1d287b",
             "ruleSetVersions": []
         }
     },
@@ -11128,14 +10738,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -11152,7 +10759,7 @@
                     }
                 ]
             },
-            "hash": "sha256:61d767bee347b2350a0b7f81908376222165fbf397c11fcaab21f56d5a103ecf",
+            "hash": "sha256:9bdffa04537f8f6135ee60d9b370eddd51d62124419017a814a467c45796f34f",
             "ruleSetVersions": []
         }
     },
@@ -11176,14 +10783,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -11200,7 +10804,7 @@
                     }
                 ]
             },
-            "hash": "sha256:61d767bee347b2350a0b7f81908376222165fbf397c11fcaab21f56d5a103ecf",
+            "hash": "sha256:9bdffa04537f8f6135ee60d9b370eddd51d62124419017a814a467c45796f34f",
             "ruleSetVersions": []
         }
     },
@@ -11224,14 +10828,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -11248,7 +10849,7 @@
                     }
                 ]
             },
-            "hash": "sha256:bb843622464576d4d0841aa680c9137b1dfb8d5f8e8d1b80ae4f66ac24673a6d",
+            "hash": "sha256:303e1926ba8f52fdcb445ae525619b9004b9ffc4b46c401bf2f53503cda0250b",
             "ruleSetVersions": []
         }
     },
@@ -11272,14 +10873,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -11296,549 +10894,27 @@
                     }
                 ]
             },
-            "hash": "sha256:bb843622464576d4d0841aa680c9137b1dfb8d5f8e8d1b80ae4f66ac24673a6d",
+            "hash": "sha256:303e1926ba8f52fdcb445ae525619b9004b9ffc4b46c401bf2f53503cda0250b",
             "ruleSetVersions": []
         }
     },
     "manual / notify x3 / full / enabled default": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-close-case",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-3",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    },
-                    {
-                        "id": "e3",
-                        "from": [
-                            "step-2"
-                        ],
-                        "to": [
-                            "step-3"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:1cde21c27fb6a3e605c4e996d7e85483a5d7a319838b13c5ab2da7d9928d81d3",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / notify x3 / full / enabled off": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-close-case",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-3",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    },
-                    {
-                        "id": "e3",
-                        "from": [
-                            "step-2"
-                        ],
-                        "to": [
-                            "step-3"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:1cde21c27fb6a3e605c4e996d7e85483a5d7a319838b13c5ab2da7d9928d81d3",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / notify x3 / uuid only / enabled default": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-3",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    },
-                    {
-                        "id": "e3",
-                        "from": [
-                            "step-2"
-                        ],
-                        "to": [
-                            "step-3"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:47532e3bbd5c7ba54b621056a15f81266558441ba395d57cbbcddc3ad263d944",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / notify x3 / uuid only / enabled off": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-3",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    },
-                    {
-                        "id": "e3",
-                        "from": [
-                            "step-2"
-                        ],
-                        "to": [
-                            "step-3"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:47532e3bbd5c7ba54b621056a15f81266558441ba395d57cbbcddc3ad263d944",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / notify x3 / no id / enabled default": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-nameless",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-3",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    },
-                    {
-                        "id": "e3",
-                        "from": [
-                            "step-2"
-                        ],
-                        "to": [
-                            "step-3"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:1edc087a49a992322cb8d140a3a874d3f298e8d0e2cc477d29c4879be87872ef",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / notify x3 / no id / enabled off": {
-        "plan": {
-            "notifications": [],
-            "lifecycleActions": [],
-            "schedules": [],
-            "ruleSet": null,
-            "conditionActionRule": null,
-            "approvalChain": null,
-            "flow": {
-                "name": "aut-nameless",
-                "nodes": [
-                    {
-                        "id": "trigger",
-                        "type": "openregister.trigger-manual",
-                        "config": []
-                    },
-                    {
-                        "id": "step-1",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-2",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [],
-                            "recipients": [],
-                            "subject": "",
-                            "message": ""
-                        }
-                    },
-                    {
-                        "id": "step-3",
-                        "type": "openregister.send-notification",
-                        "config": {
-                            "channels": [
-                                "email"
-                            ],
-                            "recipients": [
-                                "group:a"
-                            ],
-                            "subject": "Hi",
-                            "message": ""
-                        },
-                        "exit": true
-                    }
-                ],
-                "edges": [
-                    {
-                        "id": "e1",
-                        "from": [
-                            "trigger"
-                        ],
-                        "to": [
-                            "step-1"
-                        ]
-                    },
-                    {
-                        "id": "e2",
-                        "from": [
-                            "step-1"
-                        ],
-                        "to": [
-                            "step-2"
-                        ]
-                    },
-                    {
-                        "id": "e3",
-                        "from": [
-                            "step-2"
-                        ],
-                        "to": [
-                            "step-3"
-                        ]
-                    }
-                ]
-            },
-            "hash": "sha256:1edc087a49a992322cb8d140a3a874d3f298e8d0e2cc477d29c4879be87872ef",
-            "ruleSetVersions": []
-        }
+        "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A notification step in a flow needs users or groups to tell; \"the people who can manage the record\" cannot be reached from a flow yet."
     },
     "manual / approval / full / enabled default": {
         "refused": "OCA\\Buildiq\\Exception\\UnsupportedAutomationCombinationException: A \"approval\" step cannot share an automation with record, webhook or rule steps in this version."
@@ -12118,14 +11194,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -12142,7 +11215,7 @@
                     }
                 ]
             },
-            "hash": "sha256:ddfb2cfb9d51132829fb98ecc835b568f858c8c86627817e2197cea4065a49fb",
+            "hash": "sha256:251ef414698fc29b890d3899295811a6190f69cf8b19e71886310599de1d287b",
             "ruleSetVersions": []
         }
     },
@@ -12196,14 +11269,11 @@
                         "id": "step-1",
                         "type": "openregister.send-notification",
                         "config": {
-                            "channels": [
-                                "email"
-                            ],
                             "recipients": [
                                 "group:a"
                             ],
-                            "subject": "Hi",
-                            "message": ""
+                            "title": "Hi",
+                            "message": "Hi"
                         },
                         "exit": true
                     }
@@ -12220,7 +11290,7 @@
                     }
                 ]
             },
-            "hash": "sha256:ddfb2cfb9d51132829fb98ecc835b568f858c8c86627817e2197cea4065a49fb",
+            "hash": "sha256:251ef414698fc29b890d3899295811a6190f69cf8b19e71886310599de1d287b",
             "ruleSetVersions": []
         }
     },
