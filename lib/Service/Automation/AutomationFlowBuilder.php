@@ -492,7 +492,9 @@ final class AutomationFlowBuilder {
 	/**
 	 * The `openregister.object-write` config of a record step, limited to the
 	 * app version's schemas (D4). An update names the fields that find the
-	 * record to change; without them it is refused rather than guessed.
+	 * record to change; without them it is refused rather than guessed. A
+	 * step that writes no field is refused too: OpenRegister's node refuses
+	 * an object-write with nothing to write, so it could never publish.
 	 *
 	 * @param array<string, mixed> $action   The action.
 	 * @param string               $register The register.
@@ -500,7 +502,7 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema, an unknown operation or an update without a match.
+	 * @throws UnsupportedAutomationCombinationException For a foreign schema, an unknown operation, no field to write or an update without a match.
 	 */
 	private function recordConfig(array $action, string $register, array $schemas): array {
 		$config = [
@@ -509,6 +511,12 @@ final class AutomationFlowBuilder {
 			'operation' => self::recordOperation(action: $action),
 			'fields' => self::templated(mapping: (array)($action['fieldMapping'] ?? [])),
 		];
+		if ($config['fields'] === []) {
+			throw new UnsupportedAutomationCombinationException(
+				message: 'A record step needs at least one field to write; map a value onto a field of "' . $config['schema'] . '".'
+			);
+		}
+
 		if ($config['operation'] === 'update') {
 			$config['match'] = self::recordMatch(action: $action);
 		}

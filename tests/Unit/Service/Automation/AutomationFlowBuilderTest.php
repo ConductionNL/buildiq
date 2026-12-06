@@ -503,4 +503,16 @@ final class AutomationFlowBuilderTest extends TestCase {
 		$action = ['type' => 'send-notification', 'recipients' => [['kind' => 'object-acl', 'permission' => 'manage']], 'subject' => ['en' => 'Hi']];
 		$this->builder()->build(self::input(['type' => 'manual'], [$action]), 'reg', ['permit']);
 	}//end testNotificationToTheAccessListIsRefusedInAFlow()
+	/**
+	 * A record step with no field to write is refused at compile time: the node would refuse to publish it.
+	 *
+	 * @return void
+	 */
+	public function testRecordStepWithoutFieldsIsRefused(): void {
+		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectExceptionMessage('needs at least one field to write');
+
+		$step = ['type' => 'object-op', 'operation' => 'create', 'schema' => 'inspectie', 'fieldMapping' => []];
+		$this->builder()->build(self::input(['type' => 'manual'], [$step]), 'reg', ['inspectie']);
+	}//end testRecordStepWithoutFieldsIsRefused()
 }//end class
