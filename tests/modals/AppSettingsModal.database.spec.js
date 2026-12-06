@@ -19,7 +19,7 @@ vi.mock('../../src/composables/useConnectedDatabases.js', () => ({
 const { default: AppSettingsModal } = await import('../../src/modals/AppSettingsModal.vue')
 
 const stubs = {
-	NcModal: { name: 'NcModal', template: '<div><slot /></div>' },
+	CnDialog: { name: 'CnDialog', template: '<div><slot /></div>' },
 	NcButton: { name: 'NcButton', props: ['disabled'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
 	NcCheckboxRadioSwitch: { name: 'NcCheckboxRadioSwitch', template: '<input type="checkbox" />' },
 	NcTextField: { name: 'NcTextField', props: ['modelValue', 'label'], template: '<input class="nc-textfield-stub" :value="modelValue" />' },

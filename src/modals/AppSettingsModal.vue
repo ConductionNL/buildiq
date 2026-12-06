@@ -12,15 +12,12 @@
   - calls. Kept in its own file per ADR-004 gate-modal-isolation.
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'App settings')"
-		@close="$emit('update:open', false)">
+		:subtitle="appName"
+		@closing="$emit('update:open', false)">
 		<div class="app-settings">
-			<h3 class="app-settings__title">
-				{{ appName }}
-			</h3>
-
 			<div class="app-settings__row">
 				<NcCheckboxRadioSwitch
 					type="switch"
@@ -422,14 +419,14 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getLanguage } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcModal from '@nextcloud/vue/components/NcModal'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import AppEmbedSettings from '../components/AppEmbedSettings.vue'
@@ -451,7 +448,7 @@ export default {
 	name: 'AppSettingsModal',
 	components: {
 		AppEmbedSettings,
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcTextField,
@@ -1223,12 +1220,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 18px;
-}
-
-.app-settings__title {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 600;
 }
 
 .app-settings__subtitle {

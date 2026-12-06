@@ -91,10 +91,10 @@ const linkedStatus = {
 }
 
 const STUBS = {
-	NcModal: {
-		name: 'NcModal',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['name', 'size'],
-		template: '<div class="nc-modal-stub"><slot /></div>',
+		template: '<div class="cn-dialog-stub"><slot /></div>',
 	},
 	NcButton: {
 		name: 'NcButton',

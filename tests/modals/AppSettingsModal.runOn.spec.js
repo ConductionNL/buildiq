@@ -21,7 +21,7 @@ import {
 } from '../../src/utils/flowBindings.js'
 
 const stubs = {
-	NcModal: { name: 'NcModal', template: '<div><slot /></div>' },
+	CnDialog: { name: 'CnDialog', template: '<div><slot /></div>' },
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
