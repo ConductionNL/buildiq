@@ -59,7 +59,7 @@
 				<h3>{{ t('buildiq', 'What will be captured') }}</h3>
 				<p v-if="dependencySummary.length">
 					{{
-						t('buildiq', 'Bindings reference {count} schema(s).', {
+						n('buildiq', 'Bindings reference {count} schema.', 'Bindings reference {count} schemas.', dependencySummary.length, {
 							count: dependencySummary.length,
 						})
 					}}

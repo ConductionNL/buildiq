@@ -46,7 +46,7 @@
 					<dd>
 						{{ health.failures }}
 						<span class="ob-health__hint">{{
-							t('buildiq', '{share} of {count} requests', {
+							n('buildiq', '{share} of {count} request', '{share} of {count} requests', health.requests, {
 								share: percent(health.failureShare),
 								count: health.requests,
 							})

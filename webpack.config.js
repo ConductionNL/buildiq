@@ -122,7 +122,9 @@ webpackConfig.resolve = {
 		// Deduplicate shared packages so the aliased library source uses
 		// the same instances as the app (prevents dual-Pinia / dual-Vue bugs).
 		vue$: path.resolve(__dirname, 'node_modules/vue'),
-		pinia$: path.resolve(__dirname, 'node_modules/pinia'),
+		// pinia 4 is exports-only (no main/module), so a directory alias no longer
+		// resolves; point at the entry file its exports map names.
+		pinia$: require.resolve('pinia', { paths: [__dirname] }),
 		'@nextcloud/vue$': path.resolve(__dirname, 'node_modules/@nextcloud/vue'),
 	},
 }

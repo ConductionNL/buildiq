@@ -108,8 +108,8 @@ export default {
 		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-application-detail-ui/tasks.md#task-2
 		 */
 		formatCount(count) {
-			const n = Number(count || 0)
-			return t('buildiq', '{count} objects', { count: n })
+			const total = Number(count || 0)
+			return n('buildiq', '{count} object', '{count} objects', total, { count: total })
 		},
 
 		/**

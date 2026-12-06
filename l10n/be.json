@@ -572,7 +572,13 @@
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "id виджета",
         "{count} buckets, {sum} total events": "{count} групп, {sum} событий всего",
-        "{count} objects": "{count} объектов",
+        "_{count} object_::_{count} objects_": [
+            "{count} аб'ект",
+            "{count} аб'екты",
+            "{count} аб'ектаў"
+        ],
+        "{count} object": "{count} аб'ект",
+        "{count} objects": "{count} аб'ектаў",
         "{n} lifecycle state": "{n} состояние жизненного цикла",
         "{n} lifecycle states": "{n} состояний жизненного цикла",
         "{n} properties": "{n} свойств",

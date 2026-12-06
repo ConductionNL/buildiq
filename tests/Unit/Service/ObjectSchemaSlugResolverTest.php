@@ -118,49 +118,14 @@ class ObjectSchemaSlugResolverTest extends TestCase {
 	 * @return ObjectSchemaSlugResolver
 	 */
 	private function resolver(array $schemas, array $registers): ObjectSchemaSlugResolver {
-		$mapperFor = static function (array $map) {
-			return new class($map) {
-				/**
-				 * @param array<string,string> $map Id => slug.
-				 */
-				public function __construct(
-					private array $map,
-				) {
-				}
-
-				/**
-				 * Mirror SchemaMapper/RegisterMapper::find().
-				 *
-				 * @param string $id The id.
-				 * @param array $extend Extend.
-				 * @param bool $rbac RBAC.
-				 * @param bool $tenant Multitenancy.
-				 *
-				 * @return MagicSlugEntityFixture
-				 *
-				 * @throws \RuntimeException When the id is unknown.
-				 */
-				public function find(string $id, array $extend = [], bool $rbac = true, bool $tenant = true): MagicSlugEntityFixture {
-					if (isset($this->map[$id]) === false) {
-						throw new \RuntimeException('not found');
-					}
-
-					$entity = new MagicSlugEntityFixture();
-					$entity->setSlug($this->map[$id]);
-
-					return $entity;
-				}
-			};
-		};
-
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $class) use ($mapperFor, $schemas, $registers) {
+			static function (string $class) use ($schemas, $registers) {
 				if (str_contains($class, 'SchemaMapper') === true) {
-					return $mapperFor($schemas);
+					return new SchemaMapperFindDouble($schemas);
 				}
 
-				return $mapperFor($registers);
+				return new RegisterMapperFindDouble($registers);
 			}
 		);
 
@@ -285,3 +250,80 @@ class ObjectSchemaSlugResolverTest extends TestCase {
 		$this->assertSame('', $resolver->registerSlug(entity: new \stdClass()));
 	}//end testPlainObjectWithoutAccessorsYieldsEmptyString()
 }//end class
+
+
+/**
+ * Mirrors SchemaMapper::find(): the id, then $_extend, $_rbac, $_multitenancy.
+ */
+class SchemaMapperFindDouble {
+	/**
+	 * @param array<string,string> $map Id => slug.
+	 */
+	public function __construct(
+		private array $map,
+	) {
+	}
+
+	/**
+	 * @param string     $id            The id.
+	 * @param array|null $_extend       Extend.
+	 * @param bool       $_rbac         RBAC.
+	 * @param bool       $_multitenancy Multitenancy.
+	 *
+	 * @return MagicSlugEntityFixture
+	 *
+	 * @throws \RuntimeException When the id is unknown.
+	 */
+	public function find(string|int $id, array|null $_extend=[], bool $_rbac=true, bool $_multitenancy=true): MagicSlugEntityFixture {
+		return slugFixtureFor(map: $this->map, id: (string)$id);
+	}
+}
+
+/**
+ * Mirrors RegisterMapper::find(), which takes no $_extend: the id, then
+ * $_rbac and $_multitenancy. A positional `find($id, [], false, false)`
+ * throws a TypeError on it, as it does on OpenRegister's own mapper.
+ */
+class RegisterMapperFindDouble {
+	/**
+	 * @param array<string,string> $map Id => slug.
+	 */
+	public function __construct(
+		private array $map,
+	) {
+	}
+
+	/**
+	 * @param string $id            The id.
+	 * @param bool   $_rbac         RBAC.
+	 * @param bool   $_multitenancy Multitenancy.
+	 *
+	 * @return MagicSlugEntityFixture
+	 *
+	 * @throws \RuntimeException When the id is unknown.
+	 */
+	public function find(string|int $id, bool $_rbac=true, bool $_multitenancy=true): MagicSlugEntityFixture {
+		return slugFixtureFor(map: $this->map, id: (string)$id);
+	}
+}
+
+/**
+ * An entity carrying the slug the map holds for the id.
+ *
+ * @param array<string,string> $map Id => slug.
+ * @param string               $id  The id.
+ *
+ * @return MagicSlugEntityFixture
+ *
+ * @throws \RuntimeException When the id is unknown.
+ */
+function slugFixtureFor(array $map, string $id): MagicSlugEntityFixture {
+	if (isset($map[$id]) === false) {
+		throw new \RuntimeException('not found');
+	}
+
+	$entity = new MagicSlugEntityFixture();
+	$entity->setSlug($map[$id]);
+
+	return $entity;
+}

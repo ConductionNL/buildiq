@@ -27,3 +27,22 @@ A `object-op` action compiled into an OpenRegister flow MUST map at least one va
 - **GIVEN** a manual automation with a create step on schema `inspectie` and an empty `fieldMapping`
 - **WHEN** it compiles
 - **THEN** compiling is refused with a reason that asks for a field to write
+
+### Requirement: The composer lets a maker pick users and groups to tell (REQ-BQNF-003)
+
+The automation composer MUST offer, for each `send-notification` step, one recipient picker holding "People who can manage the record" (`{kind: object-acl, permission: manage}`), every Nextcloud group (`{kind: group, id}`) and the users Nextcloud's own autocomplete finds for what the maker types (`{kind: user, id}`). A recipient stored as a bare id MUST round-trip unchanged. A step with no recipient MUST NOT be savable. When the automation compiles to a flow (a manual or inbound trigger, or a record, webhook, rule-decision, AI or run-automation step beside it), a step whose only recipient is the access list MUST NOT be savable, with a reason that asks for users or groups, the same step the compiler refuses (REQ-BQNF-001).
+
+#### Scenario: A maker picks a group and a user for a manual automation
+
+- **GIVEN** a manual automation with a notification step that still holds the default access list
+- **WHEN** the maker opens the composer
+- **THEN** saving is refused with a reason that asks for users or groups
+- **WHEN** the maker searches "fen" and picks group `beheerders` and user `fenna`
+- **THEN** the step stores `[{kind: group, id: beheerders}, {kind: user, id: fenna}]`
+- **AND** the composer allows saving
+
+#### Scenario: A record trigger keeps the access list
+
+- **GIVEN** an automation on `object-created` whose only step is a notification to the access list
+- **WHEN** the maker opens the composer
+- **THEN** saving is allowed, because the schema dialect resolves the access list

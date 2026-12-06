@@ -95,6 +95,11 @@
         "(unnamed)": "(unnamed)",
         "(untitled)": "(untitled)",
         "{count} buckets, {sum} total events": "{count} buckets, {sum} total events",
+        "_{count} object_::_{count} objects_": [
+            "{count} object",
+            "{count} objects"
+        ],
+        "{count} object": "{count} object",
         "{count} objects": "{count} objects",
         "{message} (in {file})": "{message} (in {file})",
         "{n} B": "{n} B",
@@ -1173,7 +1178,12 @@
         "That slug belongs to a Conduction-curated template and cannot be overwritten. Pick another slug.": "That slug belongs to a Conduction-curated template and cannot be overwritten. Pick another slug.",
         "That slug is already used by a template you cannot edit. Pick another slug.": "That slug is already used by a template you cannot edit. Pick another slug.",
         "The app is removed but its data is kept in OpenRegister.": "The app is removed but its data is kept in OpenRegister.",
-        "The application manifest and {count} companion schema(s).": "The application manifest and {count} companion schema(s).",
+        "_The application manifest and {count} companion schema._::_The application manifest and {count} companion schemas._": [
+            "The application manifest and {count} companion schema.",
+            "The application manifest and {count} companion schemas."
+        ],
+        "The application manifest and {count} companion schema.": "The application manifest and {count} companion schema.",
+        "The application manifest and {count} companion schemas.": "The application manifest and {count} companion schemas.",
         "The attached template no longer exists in Docudesk. Pick another template or detach.": "The attached template no longer exists in Docudesk. Pick another template or detach.",
         "The built app manifest. Read-only.": "The built app manifest. Read-only.",
         "The captured manifest is invalid and cannot be published:": "The captured manifest is invalid and cannot be published:",
@@ -1258,6 +1268,11 @@
         "Files attached to this agent that its plan prompt reads, in this order. The files are stored on the agent object, so only the people who may run the agent can read them.": "Files attached to this agent that its plan prompt reads, in this order. The files are stored on the agent object, so only the people who may run the agent can read them.",
         "How long the call took.": "How long the call took.",
         "Knowledge": "Knowledge",
+        "_{count} character_::_{count} characters_": [
+            "{count} character",
+            "{count} characters"
+        ],
+        "{count} character": "{count} character",
         "{count} characters": "{count} characters",
         "{file} has {size} characters, but only {room} characters of room are left.": "{file} has {size} characters, but only {room} characters of room are left.",
         "{file} is already in this agent's knowledge.": "{file} is already in this agent's knowledge.",
@@ -1767,7 +1782,12 @@
         "Link copied.": "Link copied.",
         "(shared schema — captured unchanged)": "(shared schema — captured unchanged)",
         "{count} tool(s) enabled": "{count} tool(s) enabled",
-        "{count} widget(s) in this section": "{count} widget(s) in this section",
+        "_{count} widget in this section_::_{count} widgets in this section_": [
+            "{count} widget in this section",
+            "{count} widgets in this section"
+        ],
+        "{count} widget in this section": "{count} widget in this section",
+        "{count} widgets in this section": "{count} widgets in this section",
         "{name}: ratio {ratio}, level {level}": "{name}: ratio {ratio}, level {level}",
         "Acting as:": "Acting as:",
         "Agents": "Agents",
@@ -1802,7 +1822,12 @@
         "The form of this approval could not be loaded.": "The form of this approval could not be loaded.",
         "The form of this approval cannot be filled in.": "The form of this approval cannot be filled in.",
         "Attach to object": "Attach to object",
-        "Bindings reference {count} schema(s).": "Bindings reference {count} schema(s).",
+        "_Bindings reference {count} schema._::_Bindings reference {count} schemas._": [
+            "Bindings reference {count} schema.",
+            "Bindings reference {count} schemas."
+        ],
+        "Bindings reference {count} schema.": "Bindings reference {count} schema.",
+        "Bindings reference {count} schemas.": "Bindings reference {count} schemas.",
         "Block name": "Block name",
         "Blocks": "Blocks",
         "Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page — editing the source later never changes an already-inserted copy.": "Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page — editing the source later never changes an already-inserted copy.",
@@ -2492,6 +2517,11 @@
         "Average load time": "Average load time",
         "Loads of 3 s or more": "Loads of 3 s or more",
         "Failed requests": "Failed requests",
+        "_{share} of {count} request_::_{share} of {count} requests_": [
+            "{share} of {count} request",
+            "{share} of {count} requests"
+        ],
+        "{share} of {count} request": "{share} of {count} request",
         "{share} of {count} requests": "{share} of {count} requests",
         "Requests over 1 s": "Requests over 1 s",
         "Slowest pages": "Slowest pages",
@@ -3499,7 +3529,13 @@
         "Fields the hold guards": "Fields the hold guards",
         "Run a flow": "Run a flow",
         "No flow": "No flow",
-        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually."
+        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually.",
+        "Group: {name}": "Group: {name}",
+        "People who can manage the record": "People who can manage the record",
+        "Pick who this notification tells.": "Pick who this notification tells.",
+        "Tell": "Tell",
+        "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.": "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.",
+        "User: {name}": "User: {name}"
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

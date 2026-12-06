@@ -573,6 +573,11 @@
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "vidina id",
         "{count} buckets, {sum} total events": "{count} ämbrit, {sum} sündmust kokku",
+        "_{count} object_::_{count} objects_": [
+            "{count} objekt",
+            "{count} objekti"
+        ],
+        "{count} object": "{count} objekt",
         "{count} objects": "{count} objekti",
         "{n} lifecycle state": "{n} elutsükli olek",
         "{n} lifecycle states": "{n} elutsükli olekut",

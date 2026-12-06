@@ -407,7 +407,7 @@ final class AppTestSuiteServiceTest extends TestCase {
 	public function testTheSuiteChecksRecordsAgainstTheVersionsRegister(): void {
 		$this->objects = ['app-record-test' => [['application' => 'app-1', 'schema' => 'permit', 'name' => 'Accepts', 'record' => ['title' => 'x'], 'expect' => 'accept']]];
 		$records = $this->createMock(ObjectServiceInterface::class);
-		$records->expects($this->once())->method('validateObject')->with(['title' => 'x'], 'openbuild-vergunningen-development', 'permit')->willReturn(new ObjectValidationVerdict());
+		$records->expects($this->once())->method('validateObject')->with(['title' => 'x'], 'openbuild-vergunningen-development', 'vergunningen-development-permit')->willReturn(new ObjectValidationVerdict());
 
 		$report = $this->suite(properties: ['title' => [], 'kvkNumber' => [], 'applicant' => [], 'notes' => []], records: $records)
 			->run(['slug' => 'vergunningen', 'id' => 'app-1'], self::VERSION + ['register' => 'openbuild-vergunningen-development']);
@@ -415,4 +415,63 @@ final class AppTestSuiteServiceTest extends TestCase {
 		$this->assertSame('passed', $report['checks'][8]['outcome']);
 		$this->assertSame(0, $report['skipped']);
 	}//end testTheSuiteChecksRecordsAgainstTheVersionsRegister()
+
+	/**
+	 * A record test names the schema as the designer shows it; on a version register that
+	 * carries it namespaced, the suite checks the namespaced schema.
+	 *
+	 * @return void
+	 */
+	public function testARecordTestReachesTheNamespacedSchemaOfItsVersion(): void {
+		$records = $this->createMock(ObjectServiceInterface::class);
+		$records->expects($this->exactly(2))->method('validateObject')->willReturnCallback(
+			static function (array $object, string $register, string $schema): ObjectValidationVerdict {
+				if ($schema !== 'vergunningen-development-permit') {
+					throw new RuntimeException('Schema slug "' . $schema . '" is not carried by register "' . $register . '"');
+				}
+
+				return new ObjectValidationVerdict();
+			}
+		);
+		$this->objects = ['app-record-test' => [
+			['application' => 'app-1', 'schema' => 'permit', 'name' => 'Short name', 'record' => [], 'expect' => 'accept'],
+			['application' => 'app-1', 'schema' => 'vergunningen-development-permit', 'name' => 'Full name', 'record' => [], 'expect' => 'accept'],
+		]];
+
+		$checks = $this->suite(properties: [], records: $records)->recordChecks(appId: 'app-1', register: 'openbuild-vergunningen-development');
+
+		$this->assertSame(['passed', 'passed'], array_column($checks, 'outcome'));
+	}//end testARecordTestReachesTheNamespacedSchemaOfItsVersion()
+
+	/**
+	 * A version register that carries its schemas unprefixed (hello-world) still reaches the schema by
+	 * the name the record test gives; when neither name exists the failure says why.
+	 *
+	 * @return void
+	 */
+	public function testARecordTestFallsBackToTheSchemaAsNamed(): void {
+		$tried   = [];
+		$records = $this->createMock(ObjectServiceInterface::class);
+		$records->method('validateObject')->willReturnCallback(
+			static function (array $object, string $register, string $schema) use (&$tried): ObjectValidationVerdict {
+				$tried[] = $schema;
+				if ($schema !== 'hello-message') {
+					throw new RuntimeException('Schema slug "' . $schema . '" is not carried by register "' . $register . '"');
+				}
+
+				return new ObjectValidationVerdict();
+			}
+		);
+		$this->objects = ['app-record-test' => [
+			['application' => 'app-1', 'schema' => 'hello-message', 'name' => 'Plain', 'record' => [], 'expect' => 'accept'],
+			['application' => 'app-1', 'schema' => 'missing', 'name' => 'Gone', 'record' => [], 'expect' => 'accept'],
+		]];
+
+		$checks = $this->suite(properties: [], records: $records)->recordChecks(appId: 'app-1', register: 'openbuild-hello-world');
+
+		$this->assertSame(['hello-world-hello-message', 'hello-message', 'hello-world-missing', 'missing'], $tried);
+		$this->assertSame('passed', $checks[0]['outcome']);
+		$this->assertSame('failed', $checks[1]['outcome']);
+		$this->assertStringContainsString('"missing" is not carried', $checks[1]['message']);
+	}//end testARecordTestFallsBackToTheSchemaAsNamed()
 }//end class

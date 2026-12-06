@@ -60,9 +60,11 @@
 				<h3>{{ t('buildiq', 'What will be captured') }}</h3>
 				<p>
 					{{
-						t(
+						n(
 							'buildiq',
-							'The application manifest and {count} companion schema(s).',
+							'The application manifest and {count} companion schema.',
+							'The application manifest and {count} companion schemas.',
+							captureSummary.length,
 							{ count: captureSummary.length },
 						)
 					}}
