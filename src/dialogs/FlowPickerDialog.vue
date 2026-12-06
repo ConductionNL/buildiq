@@ -10,7 +10,7 @@
   - it up here would race the flow page's own `open('new')`.
   -->
 <template>
-	<NcDialog :name="t('buildiq', 'Flows')" size="normal" @closing="$emit('close')">
+	<CnDialog :name="t('buildiq', 'Flows')" size="normal" @closing="$emit('close')">
 		<NcLoadingIcon v-if="loading" :size="32" />
 
 		<NcNoteCard v-else-if="error" type="error">
@@ -50,13 +50,14 @@
 				{{ t('buildiq', 'New flow') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 
 export default {
@@ -64,7 +65,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		Plus,

@@ -23,7 +23,7 @@
   - `useScopedTheme().evaluateContrast()`, and never block Save (REQ-NTS-008).
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Choose an NL Design theme')"
 		size="normal"
@@ -129,16 +129,16 @@
 				{{ t('buildiq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { useScopedTheme } from '@conduction/nextcloud-vue'
-import { NcButton, NcDialog, NcSelect } from '@nextcloud/vue'
+import { CnDialog, useScopedTheme } from '@conduction/nextcloud-vue'
+import { NcButton, NcSelect } from '@nextcloud/vue'
 
 export default {
 	name: 'ThemePickerDialog',
-	components: { NcDialog, NcButton, NcSelect },
+	components: { CnDialog, NcButton, NcSelect },
 	props: {
 		open: {
 			type: Boolean,

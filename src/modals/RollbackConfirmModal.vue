@@ -7,7 +7,7 @@
   - the confirm/cancel UX only.
   -->
 <template>
-	<NcDialog :open="open" :name="title" size="normal" @update:open="onUpdateOpen">
+	<CnDialog :open="open" :name="title" size="normal" @update:open="onUpdateOpen">
 		<template #default>
 			<p class="rollback-confirm__body">
 				{{
@@ -32,16 +32,17 @@
 				{{ t('buildiq', 'Roll back') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'RollbackConfirmModal',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 	},
 
@@ -111,7 +112,7 @@ export default {
 		 * Observed behaviour of `onUpdateOpen` (retrofit annotation).
 		 *
 		 * @param {boolean} value - The `update:open` payload from the underlying
-		 *   NcDialog, i.e. the state the dialog itself wants to move to. Any close it
+		 *   CnDialog, i.e. the state the dialog itself wants to move to. Any close it
 		 *   originates (close button, Escape, backdrop) is reported to the parent as a
 		 *   `cancel`; the state change is forwarded upwards either way, since `open` is
 		 *   the parent's to own.

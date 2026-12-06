@@ -11,7 +11,7 @@
   - ADR-004 (`gate-nc-input-labels`).
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Permissions')"
 		:open="open"
 		size="normal"
@@ -70,19 +70,19 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 
 export default {
 	name: 'PermissionsModal',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcSelect,
 	},
 

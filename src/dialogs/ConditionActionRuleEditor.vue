@@ -3,13 +3,13 @@
   -
   - ConditionActionRuleEditor — form editor for a condition-action rule (spec
   - business-rules-engine REQ-BRE-003). Per ADR-004 modal isolation it is a
-  - standalone NcDialog under src/dialogs/, imported by RuleSetsPage. Owns a
+  - standalone CnDialog under src/dialogs/, imported by RuleSetsPage. Owns a
   - staged rule with name, priority, salience, a FEEL condition, an ordered
   - action list (set-field / send-notification / start-workflow / call-rule-set)
   - and an active toggle. Persists via OpenRegister REST and emits `saved`.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Condition-action rule editor')"
 		size="large"
 		@closing="$emit('close')">
@@ -79,16 +79,16 @@
 				@cancel="$emit('close')"
 				@save="save" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -104,7 +104,7 @@ export default {
 		CopilotAssistButton,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,

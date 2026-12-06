@@ -10,7 +10,7 @@
   - decides whether anything persists. Reject emits nothing but the close.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'Ask AI')"
 		size="normal"
@@ -84,12 +84,12 @@
 				</NcButton>
 			</template>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
@@ -97,7 +97,7 @@ import { assist } from '../services/copilot.js'
 
 export default {
 	name: 'CopilotAssistDialog',
-	components: { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcTextArea },
+	components: { NcButton, CnDialog, NcLoadingIcon, NcNoteCard, NcTextArea },
 	props: {
 		/** Whether the dialog is shown (bind with `v-model:open`). */
 		open: { type: Boolean, default: false },

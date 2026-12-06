@@ -11,7 +11,7 @@
 	written before the maker confirms.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Use this form')"
 		size="normal"
@@ -139,16 +139,16 @@
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -245,7 +245,7 @@ function libraryFormErrorMessage(error) {
 export default {
 	name: 'UseLibraryFormDialog',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcSelect, NcTextField },
+	components: { NcButton, NcCheckboxRadioSwitch, CnDialog, NcSelect, NcTextField },
 
 	props: {
 		open: { type: Boolean, default: false },

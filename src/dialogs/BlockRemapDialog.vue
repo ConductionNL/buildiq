@@ -11,7 +11,7 @@
 	never a silent drop).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Resolve schema references')"
 		size="normal"
@@ -50,15 +50,16 @@
 				{{ t('buildiq', 'Insert block') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcSelect } from '@nextcloud/vue'
 
 export default {
 	name: 'BlockRemapDialog',
-	components: { NcButton, NcDialog, NcSelect },
+	components: { NcButton, CnDialog, NcSelect },
 	props: {
 		open: { type: Boolean, default: false },
 		// The mismatched dependency slugs (from computeSchemaMismatches).
