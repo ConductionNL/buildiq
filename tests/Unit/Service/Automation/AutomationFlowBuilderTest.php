@@ -278,7 +278,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * @return void
 	 */
 	public function testRecompilingIsIdentical(): void {
-		$input = self::input(['type' => 'object-updated', 'schema' => 'permit'], [self::createStep(), ['type' => 'send-notification', 'channels' => ['nc-notification']]]);
+		$input = self::input(['type' => 'object-updated', 'schema' => 'permit'], [self::createStep(), ['type' => 'send-notification', 'channels' => ['nc-notification'], 'recipients' => ['beheerders']]]);
 
 		self::assertSame(
 			json_encode($this->builder()->build($input, 'reg', ['permit', 'inspectie'])),
@@ -456,4 +456,51 @@ final class AutomationFlowBuilderTest extends TestCase {
 			}
 		}
 	}//end testARuleSetConditionRefusesWhatItCannotRun()
+	/**
+	 * A notification step is written in the keys OpenRegister's node reads:
+	 * recipients as ids, the subject as title, and as message when none is given.
+	 *
+	 * @return void
+	 */
+	public function testNotificationStepSpeaksTheNodeDialect(): void {
+		$action = [
+			'type' => 'send-notification',
+			'channels' => ['nc-notification'],
+			'recipients' => ['beheerders', ['kind' => 'user', 'id' => 'fenna'], ['kind' => 'group', 'id' => 'beheerders'], ''],
+			'subject' => ['nl' => 'Vergunning {{ name }} binnen', 'en' => 'Permit {{ name }} received'],
+		];
+		$flow = $this->builder()->build(self::input(['type' => 'manual'], [$action]), 'reg', ['permit']);
+		$step = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openregister.send-notification'))[0];
+
+		self::assertSame(
+			['recipients' => ['beheerders', 'fenna'], 'title' => 'Permit {{ name }} received', 'message' => 'Permit {{ name }} received'],
+			$step['config']
+		);
+	}//end testNotificationStepSpeaksTheNodeDialect()
+
+	/**
+	 * A Dutch-only subject is used; an explicit message wins over the subject.
+	 *
+	 * @return void
+	 */
+	public function testNotificationMessageAndDutchSubject(): void {
+		$action = ['type' => 'send-notification', 'recipients' => ['fenna'], 'subject' => ['nl' => 'Nieuwe aanvraag', 'en' => ''], 'message' => 'Kijk ernaar'];
+		$flow = $this->builder()->build(self::input(['type' => 'manual'], [$action]), 'reg', ['permit']);
+		$step = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openregister.send-notification'))[0];
+
+		self::assertSame(['recipients' => ['fenna'], 'title' => 'Nieuwe aanvraag', 'message' => 'Kijk ernaar'], $step['config']);
+	}//end testNotificationMessageAndDutchSubject()
+
+	/**
+	 * The object's access list cannot be reached from a flow: refused at compile time.
+	 *
+	 * @return void
+	 */
+	public function testNotificationToTheAccessListIsRefusedInAFlow(): void {
+		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectExceptionMessage('needs users or groups to tell');
+
+		$action = ['type' => 'send-notification', 'recipients' => [['kind' => 'object-acl', 'permission' => 'manage']], 'subject' => ['en' => 'Hi']];
+		$this->builder()->build(self::input(['type' => 'manual'], [$action]), 'reg', ['permit']);
+	}//end testNotificationToTheAccessListIsRefusedInAFlow()
 }//end class
