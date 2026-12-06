@@ -259,6 +259,16 @@
 					</NcNoteCard>
 
 					<template v-else-if="action.type === 'send-notification'">
+						<NcSelect
+							:modelValue="recipientSelection(action.recipients)"
+							:inputLabel="t('buildiq', 'Tell')"
+							:options="recipientOptions"
+							:loading="groupLoading || userSearchLoading"
+							:multiple="true"
+							label="label"
+							data-testid="notification-recipients"
+							@search="onRecipientSearch"
+							@update:modelValue="onRecipientsSelect(index, $event)" />
 						<NcTextField
 							:modelValue="action.subjectEn"
 							:label="t('buildiq', 'Subject (English)')"
@@ -647,6 +657,17 @@ import {
 import { toPersistedAction } from './automationPersistedActions.js'
 import { missingStepField } from './automationStepRequirements.js'
 import {
+	ACCESS_LIST,
+	defaultRecipients,
+	groupRecipientOptions,
+	notificationRecipientsIncomplete,
+	recipientFromValue,
+	recipientOption,
+	recipientValue,
+	runsAsFlow,
+	userRecipientOptions,
+} from './notificationRecipients.js'
+import {
 	cadenceById,
 	cadenceOptions,
 	presetById,
@@ -751,6 +772,8 @@ export default {
 			holdFieldOptions: [],
 			groupLoading: false,
 			groupFetchFailed: false,
+			userRecipientOptions: [],
+			userSearchLoading: false,
 			docudeskTemplateOptions: [],
 			sourceOptions: [],
 			sourcesLoading: false,
@@ -1146,8 +1169,34 @@ export default {
 				if (missing !== '') {
 					return missing
 				}
+				// A notification needs someone the automation's backend can reach
+				// (automation-notification-flow-step 3.1).
+				const unreachable = notificationRecipientsIncomplete(
+					action,
+					runsAsFlow(this.triggerType, this.actions),
+				)
+				if (unreachable !== '') {
+					return unreachable
+				}
 			}
 			return ''
+		},
+
+		/**
+		 * The options of a notification's recipient picker: the record's access
+		 * list, every group, and the users the last search found.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		recipientOptions() {
+			return [
+				recipientOption({ kind: ACCESS_LIST }),
+				...groupRecipientOptions(
+					this.groupOptions.map((option) => option.value),
+				),
+				...this.userRecipientOptions,
+			]
 		},
 
 		/**
@@ -1422,9 +1471,7 @@ export default {
 				subjectEn: subject.en || '',
 				subjectNl: subject.nl || '',
 				channels: action.channels || ['nc-notification'],
-				recipients: action.recipients || [
-					{ kind: 'object-acl', permission: 'manage' },
-				],
+				recipients: action.recipients || defaultRecipients(),
 
 				synchronizationId: action.synchronizationId || '',
 				flowId: action.flowId || '',
@@ -1867,6 +1914,80 @@ export default {
 		 */
 		onGroupSelect(index, option) {
 			this.updateAction(index, 'assigneeGroup', option ? option.value : '')
+		},
+
+		/**
+		 * The picker options of a notification's stored recipients.
+		 *
+		 * @param {Array<object>} recipients - the stored recipients.
+		 * @return {Array<object>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		recipientSelection(recipients) {
+			return (Array.isArray(recipients) ? recipients : [])
+				.map((recipient) => recipientOption(recipient, this.recipientOptions))
+				.filter((option) => option !== null)
+		},
+
+		/**
+		 * Store a recipient-picker selection on a notification row.
+		 *
+		 * @param {number} index - the action's index in `actions`.
+		 * @param {Array<object>} options - the selected options.
+		 * @return {void}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		onRecipientsSelect(index, options) {
+			const records = (Array.isArray(options) ? options : [])
+				.map((option) => recipientFromValue(option && option.value))
+				.filter((record) => record !== null)
+			const seen = new Set()
+			this.updateAction(
+				index,
+				'recipients',
+				records.filter((record) => {
+					const value = recipientValue(record)
+					if (seen.has(value)) {
+						return false
+					}
+					seen.add(value)
+					return true
+				}),
+			)
+		},
+
+		/**
+		 * Find users to tell through Nextcloud's own autocomplete (users only),
+		 * so a maker can pick a person without the admin-only user list.
+		 *
+		 * @param {string} query - what the maker typed.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		async onRecipientSearch(query) {
+			const search = String(query || '').trim()
+			if (search === '') {
+				this.userRecipientOptions = []
+				return
+			}
+			this.userSearchLoading = true
+			try {
+				const params = new URLSearchParams({ search, itemType: '', itemId: '', limit: '10', format: 'json' })
+				params.append('shareTypes[]', '0')
+				const response = await fetch(
+					'/ocs/v2.php/core/autocomplete/get?' + params.toString(),
+					{ headers: { 'OCS-APIRequest': 'true' } },
+				)
+				if (!response.ok) {
+					throw new Error('OCS autocomplete request failed')
+				}
+				const data = await response.json()
+				this.userRecipientOptions = userRecipientOptions(data && data.ocs && data.ocs.data)
+			} catch {
+				this.userRecipientOptions = []
+			} finally {
+				this.userSearchLoading = false
+			}
 		},
 
 		/**

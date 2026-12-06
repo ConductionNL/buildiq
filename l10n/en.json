@@ -3499,7 +3499,13 @@
         "Fields the hold guards": "Fields the hold guards",
         "Run a flow": "Run a flow",
         "No flow": "No flow",
-        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually."
+        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually.",
+        "Group: {name}": "Group: {name}",
+        "People who can manage the record": "People who can manage the record",
+        "Pick who this notification tells.": "Pick who this notification tells.",
+        "Tell": "Tell",
+        "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.": "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.",
+        "User: {name}": "User: {name}"
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

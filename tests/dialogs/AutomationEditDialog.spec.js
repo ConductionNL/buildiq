@@ -766,7 +766,7 @@ describe('AutomationEditDialog', () => {
 
 			wrapper.vm.name = 'Meldingen per mail'
 			wrapper.vm.triggerType = 'email-received'
-			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'send-notification' })]
+			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'send-notification', recipients: [{ kind: 'group', id: 'meldingen' }] })]
 			wrapper.vm.actions[0].subjectEn = 'New report'
 			wrapper.vm.actions[0].subjectNl = 'Nieuwe melding'
 			await wrapper.vm.$nextTick()
