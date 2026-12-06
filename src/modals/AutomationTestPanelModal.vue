@@ -9,13 +9,12 @@
   - artifact is mutated (design.md Decision 9).
   -->
 <template>
-	<NcModal size="normal" @close="$emit('close')">
+	<CnDialog
+		:name="t('buildiq', 'Test automation')"
+		:subtitle="automation.name || automation.slug"
+		size="normal"
+		@closing="$emit('close')">
 		<div class="automation-test-panel">
-			<h2>
-				{{ t('buildiq', 'Test automation') }} —
-				{{ automation.name || automation.slug }}
-			</h2>
-
 			<NcTextArea
 				v-model="payloadText"
 				:label="t('buildiq', 'Sample payload (JSON)')"
@@ -92,18 +91,19 @@
 				{{ errorMessage }}
 			</NcNoteCard>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcTextArea } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextArea } from '@nextcloud/vue'
 import { formFieldsOf } from '../dialogs/approvalFormFields.js'
 
 export default {
 	name: 'AutomationTestPanelModal',
-	components: { NcButton, NcModal, NcNoteCard, NcTextArea },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextArea },
 	props: {
 		automation: {
 			type: Object,

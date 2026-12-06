@@ -5,13 +5,15 @@
   - REQ-BRE-004). Lists a RuleSet's TestCases with their last result, runs the
   - full suite through the buildiq RulesController test-all endpoint, and lets
   - the analyst add a TestCase (sample payload + expected result) persisted via
-  - OpenRegister REST. Rendered as a NcModal so it overlays the dashboard.
+  - OpenRegister REST. Rendered as a CnDialog so it overlays the dashboard.
   -->
 <template>
-	<NcModal size="large" @close="$emit('close')">
+	<CnDialog
+		:name="t('buildiq', 'Test sandbox')"
+		:subtitle="ruleSet.name"
+		size="large"
+		@closing="$emit('close')">
 		<div class="rule-set-test-sandbox">
-			<h2>{{ t('buildiq', 'Test sandbox') }} — {{ ruleSet.name }}</h2>
-
 			<div class="rule-set-test-sandbox__toolbar">
 				<NcButton variant="primary" :disabled="running" @click="runAll">
 					{{
@@ -91,16 +93,16 @@
 				{{ errorMessage }}
 			</NcNoteCard>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 	NcTextField,
@@ -111,7 +113,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 		NcTextField,
