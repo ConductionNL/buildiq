@@ -11,9 +11,12 @@
   - gate-modal-isolation. Opened from GitHubSyncModal.
   -->
 <template>
-	<NcModal v-if="open" size="small" @close="onClose">
+	<CnDialog
+		v-if="open"
+		:name="t('buildiq', 'Link a GitHub repository')"
+		size="small"
+		@closing="onClose">
 		<div class="link-repo">
-			<h2>{{ t('buildiq', 'Link a GitHub repository') }}</h2>
 			<p class="link-repo__summary">
 				{{
 					t(
@@ -35,29 +38,31 @@
 			<p v-if="error" class="link-repo__error" role="alert">
 				{{ error }}
 			</p>
-			<div class="link-repo__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="!canSubmit || submitting"
-					@click="submit">
-					{{
-						submitting
-							? t('buildiq', 'Linking…')
-							: t('buildiq', 'Link repository')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canSubmit || submitting"
+				@click="submit">
+				{{
+					submitting
+						? t('buildiq', 'Linking…')
+						: t('buildiq', 'Link repository')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
 
 /**
  * What to say when linking failed: the server's detail or error, the request's
@@ -78,7 +83,7 @@ function linkFailureMessage(e) {
 
 export default {
 	name: 'LinkRepoDialog',
-	components: { NcButton, NcModal, NcTextField },
+	components: { NcButton, CnDialog, NcTextField },
 	props: {
 		/** Whether the modal is shown. */
 		open: { type: Boolean, default: false },

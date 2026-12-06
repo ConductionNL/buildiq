@@ -12,7 +12,7 @@
   - be saved in an unsupported shape.
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		size="large"
 		:name="
@@ -20,16 +20,8 @@
 				? t('buildiq', 'Edit automation')
 				: t('buildiq', 'New automation')
 		"
-		@close="onClose">
+		@closing="onClose">
 		<div class="automation-edit">
-			<h2 class="automation-edit__title">
-				{{
-					editing
-						? t('buildiq', 'Edit automation')
-						: t('buildiq', 'New automation')
-				}}
-			</h2>
-
 			<NcTextField
 				:modelValue="name"
 				:label="t('buildiq', 'Name')"
@@ -575,25 +567,25 @@
 			<NcNoteCard v-if="errorMessage" type="error">
 				{{ errorMessage }}
 			</NcNoteCard>
-
-			<div class="automation-edit__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="saving" @click="onSave">
-					{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="saving" @click="onSave">
+				{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -674,7 +666,7 @@ export default {
 	name: 'AutomationEditDialog',
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,

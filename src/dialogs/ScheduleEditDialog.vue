@@ -21,23 +21,15 @@
   - Emits the assembled entry on save.
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		:name="
 			editing
 				? t('buildiq', 'Edit scheduled task')
 				: t('buildiq', 'Add scheduled task')
 		"
-		@close="onClose">
+		@closing="onClose">
 		<div class="ob-schedule-edit">
-			<h2 class="ob-schedule-edit__title">
-				{{
-					editing
-						? t('buildiq', 'Edit scheduled task')
-						: t('buildiq', 'Add scheduled task')
-				}}
-			</h2>
-
 			<NcTextField
 				:modelValue="label"
 				:label="t('buildiq', 'Label')"
@@ -131,24 +123,24 @@
 					t('buildiq', 'Please complete the scheduled task before saving.')
 				}}
 			</p>
-
-			<div class="ob-schedule-edit__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="!valid" @click="onSave">
-					{{ t('buildiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="!valid" @click="onSave">
+				{{ t('buildiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -194,7 +186,7 @@ function uniqueSlug(base, taken) {
 
 export default {
 	name: 'ScheduleEditDialog',
-	components: { NcModal, NcButton, NcSelect, NcTextField, NcCheckboxRadioSwitch },
+	components: { CnDialog, NcButton, NcSelect, NcTextField, NcCheckboxRadioSwitch },
 	props: {
 		// Whether the dialog is open.
 		open: {
