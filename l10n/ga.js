@@ -578,6 +578,8 @@ OC.L10N.register(
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "aitheantas giuirléide",
         "{count} buckets, {sum} total events": "{count} buicéad, {sum} imeacht ar fad",
+        "_{count} object_::_{count} objects_": ["{count} réad","{count} réad","{count} réad"],
+        "{count} object": "{count} réad",
         "{count} objects": "{count} réad",
         "{n} lifecycle state": "{n} stát timthrialla saoil",
         "{n} lifecycle states": "{n} stát timthrialla saoil",

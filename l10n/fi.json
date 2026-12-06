@@ -573,6 +573,11 @@
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "widgetin tunniste",
         "{count} buckets, {sum} total events": "{count} ryhmää, {sum} tapahtumaa yhteensä",
+        "_{count} object_::_{count} objects_": [
+            "{count} objekti",
+            "{count} objektia"
+        ],
+        "{count} object": "{count} objekti",
         "{count} objects": "{count} objektia",
         "{n} lifecycle state": "{n} elinkaaren tila",
         "{n} lifecycle states": "{n} elinkaaren tilaa",
