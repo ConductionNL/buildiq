@@ -252,10 +252,4 @@ export default {
 .copy-app-dialog__error {
 	color: var(--color-error-text, var(--color-error));
 }
-
-.copy-app-dialog__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-}
 </style>

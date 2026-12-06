@@ -701,10 +701,6 @@ export default {
 	min-width: 420px;
 }
 
-.agent-edit__title {
-	margin: 0;
-}
-
 .agent-edit__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -751,11 +747,5 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-}
-
-.agent-edit__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

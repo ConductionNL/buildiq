@@ -604,13 +604,6 @@ export default {
 	overflow-wrap: anywhere;
 }
 
-.copilot-generate__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
-}
-
 .copilot-generate__document {
 	display: flex;
 	flex-wrap: wrap;

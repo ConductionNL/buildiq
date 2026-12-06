@@ -225,12 +225,6 @@ export default {
 	padding: 20px;
 }
 
-.ob-user-delta-modal__title {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 600;
-}
-
 .ob-user-delta-modal__hint {
 	margin: 0;
 	font-size: 13px;
@@ -241,11 +235,5 @@ export default {
 	margin: 0;
 	font-size: 13px;
 	color: var(--color-error, #d63f3f);
-}
-
-.ob-user-delta-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

@@ -2216,10 +2216,6 @@ export default {
 	min-width: 420px;
 }
 
-.automation-edit__title {
-	margin: 0;
-}
-
 .automation-edit__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -2267,13 +2263,6 @@ export default {
 .automation-edit__error {
 	color: var(--color-error);
 	margin: 0;
-}
-
-.automation-edit__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 
 .automation-edit__assisted {

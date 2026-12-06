@@ -432,11 +432,4 @@ export default {
 	color: var(--color-error);
 	margin: 4px 0 0 0;
 }
-
-.publish-confirm__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 12px;
-}
 </style>
