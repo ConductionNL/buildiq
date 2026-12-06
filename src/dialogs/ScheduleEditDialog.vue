@@ -490,10 +490,6 @@ export default {
 	min-width: 320px;
 }
 
-.ob-schedule-edit__title {
-	margin: 0;
-}
-
 .ob-schedule-edit__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -513,12 +509,5 @@ export default {
 .ob-schedule-edit__error {
 	color: var(--color-error);
 	margin: 0;
-}
-
-.ob-schedule-edit__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>
