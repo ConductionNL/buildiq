@@ -42,10 +42,10 @@ function field (name) {
 }
 }
 const stubs = {
-	NcModal: {
-		name: 'NcModal',
-		emits: ['close'],
-		template: '<div class="modal"><slot /></div>',
+	CnDialog: {
+		name: 'CnDialog',
+		emits: ['closing'],
+		template: '<div class="modal"><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		props: ['disabled'],
@@ -133,13 +133,13 @@ describe('PublishConfirmDialog fields', () => {
 			repo: { owner: 'acme', name: 'pets', branch: 'main' },
 		})
 		await submit(wrapper).trigger('click')
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		await wrapper.findAll('button')[0].trigger('click')
 		expect(wrapper.emitted('close')).toBeUndefined()
 
 		finish({ data: { outcome: 'push_conflict' } })
 		await flushPromises()
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 })

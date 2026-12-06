@@ -32,9 +32,9 @@ function valueStub (tag) {
 }
 
 const stubs = {
-	NcModal: {
-		emits: ['close'],
-		template: '<div><button class="modal-close" @click="$emit(\'close\')" /><slot /></div>',
+	CnDialog: {
+		emits: ['closing'],
+		template: '<div><button class="modal-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},
 	NcTextField: valueStub('input'),
 	NcTextArea: valueStub('textarea'),

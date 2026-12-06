@@ -1,14 +1,11 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
+		:name="dialogHeading"
 		size="normal"
-		labelId="clone-template-dialog-title"
-		@close="onClose">
+		@closing="onClose">
 		<div class="clone-dialog">
-			<h2 id="clone-template-dialog-title">
-				{{ dialogHeading }}
-			</h2>
 			<p v-if="template" class="clone-dialog__summary">
 				{{ dialogSummaryLead }}
 				<strong>{{ resolvedTitle }}</strong
@@ -34,25 +31,27 @@
 			<p v-if="error" class="clone-dialog__error" role="alert">
 				{{ error }}
 			</p>
-			<div class="clone-dialog__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="!canSubmit || submitting"
-					@click="submit">
-					{{ submitLabel }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canSubmit || submitting"
+				@click="submit">
+				{{ submitLabel }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
 
 /**
  * The name a template suggests: its title, else its slug.
@@ -134,7 +133,7 @@ function githubInstallFailureMessage(e) {
 
 export default {
 	name: 'CloneTemplateDialog',
-	components: { NcButton, NcModal, NcTextField },
+	components: { NcButton, CnDialog, NcTextField },
 	props: {
 		open: { type: Boolean, default: false },
 		template: { type: Object, default: null },
@@ -178,7 +177,7 @@ export default {
 		},
 
 		/**
-		 * Title shown in the dialog heading and used as the NcModal `name`
+		 * Title shown in the dialog heading and used as the CnDialog `name`
 		 * (required for accessibility — provides the modal's accessible label).
 		 *
 		 * @return {string} The translated dialog title.

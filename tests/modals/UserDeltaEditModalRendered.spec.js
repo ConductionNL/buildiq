@@ -22,10 +22,10 @@ vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 import UserDeltaEditModal from '../../src/modals/UserDeltaEditModal.vue'
 
 const stubs = {
-	NcModal: {
-		name: 'NcModal',
-		emits: ['close'],
-		template: '<div class="modal"><slot /></div>',
+	CnDialog: {
+		name: 'CnDialog',
+		emits: ['closing'],
+		template: '<div class="modal"><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		props: ['disabled'],
@@ -112,7 +112,7 @@ describe('UserDeltaEditModal rendered', () => {
 	it('asks the parent to close from Cancel and from the modal', async () => {
 		const wrapper = await openModal()
 		await wrapper.findAll('button')[0].trigger('click')
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('update:open')).toEqual([[false], [false]])
 	})
 })

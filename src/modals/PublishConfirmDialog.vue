@@ -10,9 +10,12 @@
   - Kept in its own file per ADR-004 gate-modal-isolation.
   -->
 <template>
-	<NcModal v-if="open" size="small" @close="onClose">
+	<CnDialog
+		v-if="open"
+		:name="t('buildiq', 'Publish to GitHub')"
+		size="small"
+		@closing="onClose">
 		<div class="publish-confirm">
-			<h2>{{ t('buildiq', 'Publish to GitHub') }}</h2>
 			<p v-if="linked" class="publish-confirm__summary">
 				{{
 					t(
@@ -66,30 +69,32 @@
 			<p v-if="error" class="publish-confirm__error" role="alert">
 				{{ error }}
 			</p>
-			<div class="publish-confirm__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="!credentialId || submitting"
-					data-testid="publish-confirm-submit"
-					@click="submit">
-					{{
-						submitting
-							? t('buildiq', 'Publishing…')
-							: t('buildiq', 'Publish')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!credentialId || submitting"
+				data-testid="publish-confirm-submit"
+				@click="submit">
+				{{
+					submitting
+						? t('buildiq', 'Publishing…')
+						: t('buildiq', 'Publish')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
 
 /**
  * The version slug a selection names: an option object by its id, a plain slug as it is.
@@ -114,7 +119,7 @@ function isRefusedPush(data) {
 
 export default {
 	name: 'PublishConfirmDialog',
-	components: { NcButton, NcModal, NcSelect, NcTextField },
+	components: { NcButton, CnDialog, NcSelect, NcTextField },
 	props: {
 		/** Whether the modal is shown. */
 		open: { type: Boolean, default: false },
