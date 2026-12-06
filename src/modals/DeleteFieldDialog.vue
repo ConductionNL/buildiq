@@ -6,7 +6,7 @@
   - rule + hydra-gate-13 (modal isolation).
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Delete property')"
 		:open="open"
 		size="small"
@@ -28,15 +28,16 @@
 				{{ t('buildiq', 'Delete property') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'DeleteFieldDialog',
-	components: { NcButton, NcDialog },
+	components: { NcButton, CnDialog },
 	props: {
 		open: { type: Boolean, default: false },
 		fieldName: { type: String, default: '' },
@@ -47,7 +48,7 @@ export default {
 		/**
 		 * Confirm field removal.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-2
 		 * @return {void}
 		 */
 		onConfirm() {
@@ -57,7 +58,7 @@ export default {
 		/**
 		 * Cancel field removal.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-2
 		 * @return {void}
 		 */
 		onCancel() {
@@ -67,7 +68,7 @@ export default {
 		/**
 		 * Sync modal open state and emit cancel when closed.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-2
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */

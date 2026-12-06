@@ -29,7 +29,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-existing-register-or-schema-is-never-mutated
+ * @spec openspec/specs/app-channel-application/spec.md#requirement-an-existing-register-or-schema-is-never-mutated
  */
 
 declare(strict_types=1);
@@ -84,7 +84,7 @@ class DataRegisterProvisioner {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-existing-register-or-schema-is-never-mutated
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-an-existing-register-or-schema-is-never-mutated
 	 */
 	public function apply(array $registers, ChannelApplyReport $report): void {
 		$report->declareChannel(channel: self::CHANNEL, declared: count($registers));

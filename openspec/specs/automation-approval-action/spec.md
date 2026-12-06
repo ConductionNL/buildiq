@@ -1,6 +1,6 @@
 # automation-approval-action Specification
 
-**OpenSpec changes**: [automation-approval-steps](../../changes/archive/2026-07-23-automation-approval-steps/) _(archived 2026-07-23)_
+**OpenSpec changes**: [automation-approval-steps](../../changes/archive/2026-07-23-automation-approval-steps/) _(archived 2026-07-23)_, [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 **Status**: done
 
@@ -63,3 +63,162 @@ a way that could mask a bug.
 - **THEN** OpenRegister's `verifyRole` check rejects the call with `403`
 - **AND** Buildiq performs no separate authorization check that would
   produce a different outcome
+
+### Requirement: A maker names the fields an approver fills in (REQ-BQTF-001)
+
+The "Require approval" action in the automation editor SHALL offer an optional
+ordered list "Fields the approver fills in", chosen from the properties of the
+trigger's schema, each with a "Required" switch. The list SHALL be stored on
+the action as `form.fields[]` with `field` and `required`. Saving MUST be
+refused, naming the field, when a chosen field is not in the schema, is
+`readOnly`, is hidden, or is a relation or array field. An empty list SHALL
+leave the approval exactly as it is without a form.
+
+@e2e tests/e2e/automation-approval-form.spec.ts
+
+#### Scenario: A maker asks the approver for two fields
+
+- **GIVEN** an automation "Klacht ter goedkeuring" on schema `klacht` with a "Require approval" action
+- **WHEN** the maker adds `bedrag` (required) and `motivering` (not required) to "Fields the approver fills in" and saves
+- **THEN** the action stores `form.fields` as `bedrag` required and `motivering` not required, in that order
+
+#### Scenario: A read-only field is refused at save
+
+- **GIVEN** the property `zaaknummer` of `klacht` is `readOnly`
+- **WHEN** the maker adds `zaaknummer` to the list and saves
+- **THEN** the save is refused with a message naming `zaaknummer`
+
+### Requirement: The form is compiled into the approval chain, or refused (REQ-BQTF-002)
+
+The compiler SHALL write a non-empty field list as
+`form: {kind: "fields", fields: [...]}` on the approval chain position it
+compiles, and the compiled hash MUST include it. While OpenRegister does not
+carry a chain position's form into the tasks it opens, the compiler MUST refuse
+a non-empty field list with the message "Approval forms need OpenRegister to
+carry a form into the task" and MUST NOT compile the approval without it.
+
+@e2e exclude depends on an OpenRegister capability that is not on development yet; covered by PHPUnit on AutomationCompilerService for both the refusal and the compiled chain
+
+#### Scenario: The chain carries the form
+
+- **GIVEN** OpenRegister accepts a form on a chain position
+- **WHEN** the automation with `bedrag` and `motivering` compiles
+- **THEN** the chain position carries `form.kind` "fields" and both fields in order
+
+#### Scenario: Without OpenRegister support the form is refused, not dropped
+
+- **GIVEN** OpenRegister does not accept a form on a chain position
+- **WHEN** the maker saves an approval with one field in the list
+- **THEN** the save is refused with "Approval forms need OpenRegister to carry a form into the task"
+
+#### Scenario: Changing the fields shows as drift
+
+- **GIVEN** a compiled automation with a form
+- **WHEN** someone removes `motivering` from the chain position outside buildiq
+- **THEN** the Automations page shows the drift badge for that automation
+
+### Requirement: An approver fills in the form before approving (REQ-BQTF-003)
+
+In the "My approvals" widget, a task whose form state is `ready` SHALL show
+"{n} fields to fill in" on its row, and "Approve" SHALL open the nextcloud-vue
+task form component with that task's form. Confirming SHALL complete the task
+with `outcome` "approved" and the typed values as `data`. A task whose form is
+`broken` or `unresolvable` SHALL show OpenRegister's reason on its row and
+MUST disable "Approve". "Reject" MUST NOT send `data`. A task without a form
+SHALL complete on "Approve" as it does today. buildiq MUST NOT validate the
+values itself.
+
+@e2e tests/e2e/automation-approval-form.spec.ts
+
+#### Scenario: Approving with a form writes the values
+
+- **GIVEN** an open approval task for complaint C-2026-0412 asking for `bedrag` (required) and `motivering`
+- **WHEN** a team lead clicks "Approve", fills in `bedrag` 450 and confirms
+- **THEN** the task completes with outcome `approved`
+- **AND** complaint C-2026-0412 has `bedrag` 450
+
+#### Scenario: A missing required field keeps the dialog open
+
+- **WHEN** the team lead confirms without filling in `bedrag`
+- **THEN** the dialog stays open with `motivering` still filled in
+- **AND** `bedrag` is marked as required
+- **AND** the task is still open
+
+#### Scenario: A broken form cannot be approved
+
+- **GIVEN** the schema `klacht` dropped `bedrag` after the task was opened
+- **WHEN** the team lead opens "My approvals"
+- **THEN** the row shows the reason that `bedrag` no longer exists
+- **AND** "Approve" is disabled
+
+#### Scenario: An approval without a form is unchanged
+
+- **GIVEN** an approval task with no form
+- **WHEN** the team lead clicks "Approve"
+- **THEN** the task completes at once with outcome `approved`
+
+### Requirement: An approval step holds the run until it is approved (REQ-BQCV-029)
+
+An approval action in an automation SHALL stop the run at that step and put a pending approval in front of the named person or group. The run SHALL continue with the on-approve actions when one of them approves, and with the on-reject actions when one of them rejects. Nothing after the approval step SHALL run while the approval is pending.
+
+#### Scenario: The run waits for the group and continues on approval
+
+- **GIVEN** an automation on `request` whose actions are "ask the group managers for approval", then on approve "set status to approved"
+- **WHEN** a request triggers the automation
+- **THEN** the managers see a pending approval and the request's status is not changed yet
+- **WHEN** a manager approves
+- **THEN** the request's status is set to approved
+
+#### Scenario: A rejection takes the other path
+
+- **WHEN** a manager rejects the pending approval
+- **THEN** the on-reject actions run and the on-approve actions do not
+
+### Requirement: A maker can hold the change until it is approved (REQ-BQHC-001)
+
+The "Require approval" action SHALL offer a switch "Hold the change until it is
+approved" and, when it is on, a list of the trigger schema's properties the
+hold guards. They SHALL be stored on the action as `holdChange.enabled` and
+`holdChange.properties`. The switch SHALL be disabled, with the reason, when
+the trigger is a lifecycle transition or a delete.
+
+@e2e tests/e2e/automation-approval-holds-the-change.spec.ts
+
+#### Scenario: A maker holds a supplier's bank account
+
+- **GIVEN** an automation "Bankrekening wijzigen" on schema `leverancier` with the trigger "record updated" and a "Require approval" action for group `financieel-beheer`
+- **WHEN** the maker turns on "Hold the change until it is approved", picks `iban` and saves
+- **THEN** the action stores `holdChange` as enabled with the properties `iban`
+
+### Requirement: The hold compiles to an OpenRegister change gate (REQ-BQHC-002)
+
+For an approval action with a hold, the compiler SHALL write the approval chain
+with `gate.change.properties` set to the held fields, `gate.change.on` set to
+`create` for a "record created" trigger and `update` for a "record updated"
+trigger, and `onApprove: applyChange`. The hold MUST be part of the compiled
+hash. An approval action without a hold SHALL compile exactly as before.
+
+@e2e tests/e2e/automation-approval-holds-the-change.spec.ts
+
+#### Scenario: A changed bank account waits for the second person
+
+- **GIVEN** the automation above is compiled and enabled
+- **WHEN** a colleague changes `iban` on a supplier
+- **THEN** the supplier still shows the old `iban` and "My approvals" shows the change to `financieel-beheer`
+- **AND** after a member of `financieel-beheer` other than the colleague approves, the supplier shows the new `iban`
+
+### Requirement: A hold OpenRegister cannot apply is refused (REQ-BQHC-003)
+
+Saving and compiling SHALL be refused, with a message that names the cause, for
+a hold on a lifecycle-transition or delete trigger, a hold without fields, a
+held field the trigger schema does not have, a hold together with `onApprove`
+or `onReject` action lists, and a hold beside an OpenRegister without change
+gates.
+
+@e2e exclude refusals at save and compile; covered by PHPUnit on AutomationCompilerService, one case per refusal
+
+#### Scenario: A hold on a transition trigger is refused
+
+- **GIVEN** an automation with the trigger "lifecycle transition" and a "Require approval" action
+- **WHEN** the maker saves it with a hold
+- **THEN** the save is refused with a message that a transition cannot be held

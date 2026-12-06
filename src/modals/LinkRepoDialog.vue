@@ -3,19 +3,25 @@
   - SPDX-FileCopyrightText: 2026 Conduction B.V.
   -
   - LinkRepoDialog — owner affordance to link (or re-link) an Application to a
-  - GitHub repository. Collects owner + name (+ optional org) and POSTs to the
-  - GitHub sync link endpoint. Kept in its own file per ADR-004
+  - GitHub repository that ALREADY exists. Collects owner + name and POSTs to
+  - the GitHub sync link endpoint, which records the linkage and resolves the
+  - default branch; it creates nothing. Creating a repository is the publish
+  - dialog's job, because the push endpoint is the seam that creates, tags and
+  - links in one call. Kept in its own file per ADR-004
   - gate-modal-isolation. Opened from GitHubSyncModal.
   -->
 <template>
-	<NcModal v-if="open" size="small" @close="onClose">
+	<CnDialog
+		v-if="open"
+		:name="t('buildiq', 'Link a GitHub repository')"
+		size="small"
+		@closing="onClose">
 		<div class="link-repo">
-			<h2>{{ t('buildiq', 'Link a GitHub repository') }}</h2>
 			<p class="link-repo__summary">
 				{{
 					t(
 						'buildiq',
-						'Connect this app to a GitHub repository so you can publish and pull versions.',
+						'Point this app at a repository that already exists, so you can publish and pull versions. To make a new one, publish instead: it creates the repository for you.',
 					)
 				}}
 			</p>
@@ -29,41 +35,55 @@
 				:label="t('buildiq', 'Repository name')"
 				:placeholder="t('buildiq', 'my-app')"
 				@update:modelValue="name = $event" />
-			<NcTextField
-				:modelValue="org"
-				:label="t('buildiq', 'Create under organisation (optional)')"
-				:placeholder="t('buildiq', 'Leave empty to use your own account')"
-				@update:modelValue="org = $event" />
 			<p v-if="error" class="link-repo__error" role="alert">
 				{{ error }}
 			</p>
-			<div class="link-repo__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="!canSubmit || submitting"
-					@click="submit">
-					{{
-						submitting
-							? t('buildiq', 'Linking…')
-							: t('buildiq', 'Link repository')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canSubmit || submitting"
+				@click="submit">
+				{{
+					submitting
+						? t('buildiq', 'Linking…')
+						: t('buildiq', 'Link repository')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
+
+/**
+ * What to say when linking failed: the server's detail or error, the request's
+ * message, or a generic line.
+ *
+ * @param {Error|object|null} e The failure.
+ * @return {string} The message.
+ */
+function linkFailureMessage(e) {
+	const data = e?.response?.data
+	return (
+		data?.detail
+		|| data?.error
+		|| e?.message
+		|| t('buildiq', 'Could not link the repository.')
+	)
+}
 
 export default {
 	name: 'LinkRepoDialog',
-	components: { NcButton, NcModal, NcTextField },
+	components: { NcButton, CnDialog, NcTextField },
 	props: {
 		/** Whether the modal is shown. */
 		open: { type: Boolean, default: false },
@@ -76,7 +96,6 @@ export default {
 		return {
 			owner: '',
 			name: '',
-			org: '',
 			submitting: false,
 			error: '',
 		}
@@ -100,7 +119,6 @@ export default {
 			if (value) {
 				this.owner = ''
 				this.name = ''
-				this.org = ''
 				this.error = ''
 				this.submitting = false
 			}
@@ -133,26 +151,27 @@ export default {
 			this.submitting = true
 			this.error = ''
 			try {
-				const url = generateUrl(
-					'/apps/buildiq/api/applications/{slug}/github/link',
-					{ slug: this.slug },
-				)
-				const body = { owner: this.owner.trim(), name: this.name.trim() }
-				if (this.org.trim()) {
-					body.org = this.org.trim()
-				}
-				const { data } = await axios.post(url, body)
-				this.$emit('linked', data)
-				this.$emit('close')
+				await this.postLink()
 			} catch (e) {
-				const data = e?.response?.data
-				this.error =
-					data?.detail
-					|| data?.error
-					|| e?.message
-					|| t('buildiq', 'Could not link the repository.')
+				this.error = linkFailureMessage(e)
 				this.submitting = false
 			}
+		},
+
+		/**
+		 * POST the trimmed owner and name, then report the link and close.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async postLink() {
+			const url = generateUrl(
+				'/apps/buildiq/api/applications/{slug}/github/link',
+				{ slug: this.slug },
+			)
+			const body = { owner: this.owner.trim(), name: this.name.trim() }
+			const { data } = await axios.post(url, body)
+			this.$emit('linked', data)
+			this.$emit('close')
 		},
 	},
 }
@@ -175,12 +194,5 @@ export default {
 .link-repo__error {
 	color: var(--color-error);
 	margin: 4px 0 0 0;
-}
-
-.link-repo__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 12px;
 }
 </style>

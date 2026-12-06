@@ -17,11 +17,23 @@
  * path-prefix → inline-mark mechanism (REQ-OBPD-011) lights up the offending
  * editor entry.
  *
- * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
  */
 
-/** The allow-list of supported schedule actions in v1. */
-export const SCHEDULE_ACTIONS = Object.freeze(['openconnector:synchronization'])
+import {
+	SCHEDULE_ACTION_ARGUMENTS,
+	SCHEDULE_ACTION_FLOW,
+	SCHEDULE_ACTION_SYNCHRONIZATION,
+} from '../scheduleTargets.js'
+
+/** The allow-list of supported schedule actions. */
+export const SCHEDULE_ACTIONS = Object.freeze(Object.keys(SCHEDULE_ACTION_ARGUMENTS))
+
+/** The error code for an action whose target argument is missing. */
+const TARGET_REQUIRED = Object.freeze({
+	[SCHEDULE_ACTION_FLOW]: 'buildiq.schedule.error.flow-required',
+	[SCHEDULE_ACTION_SYNCHRONIZATION]: 'buildiq.schedule.error.synchronization-required',
+})
 
 /** The only keys a schedule entry may carry. */
 const ALLOWED_KEYS = Object.freeze([
@@ -62,6 +74,141 @@ export function isValidCron(expr) {
 }
 
 /**
+ * Unknown keys on the entry.
+ *
+ * @param {object} entry - the schedule entry.
+ * @param {string} pointer - the entry's JSON-Pointer.
+ * @return {string[]}
+ */
+function keyErrors(entry, pointer) {
+	return Object.keys(entry)
+		.filter((key) => !ALLOWED_KEYS.includes(key))
+		.map((key) => `${pointer}/${key}: buildiq.schedule.error.unknown-key`)
+}
+
+/**
+ * id: a required kebab-case slug.
+ *
+ * @param {object} entry - the schedule entry.
+ * @param {string} pointer - the entry's JSON-Pointer.
+ * @return {string[]}
+ */
+function idErrors(entry, pointer) {
+	if (typeof entry.id !== 'string' || entry.id.trim() === '') {
+		return [`${pointer}: buildiq.schedule.error.id-required`]
+	}
+	if (!SLUG_RE.test(entry.id)) {
+		return [`${pointer}: buildiq.schedule.error.id-not-slug`]
+	}
+	return []
+}
+
+/**
+ * The cadence error code of an entry: exactly one of interval | cron, and
+ * that one well-formed. Null when the cadence is valid.
+ *
+ * @param {object} entry - the schedule entry.
+ * @return {string|null}
+ */
+function cadenceErrorCode(entry) {
+	const hasInterval = entry.interval !== undefined
+	if (hasInterval === (entry.cron !== undefined)) {
+		return hasInterval
+			? 'buildiq.schedule.error.cadence-both'
+			: 'buildiq.schedule.error.cadence-required'
+	}
+	return hasInterval
+		? intervalErrorCode(entry.interval)
+		: cronErrorCode(entry.cron)
+}
+
+/**
+ * The error code of an interval that is not a positive integer, else null.
+ *
+ * @param {unknown} interval - the entry's interval.
+ * @return {string|null}
+ */
+function intervalErrorCode(interval) {
+	return Number.isInteger(interval) && interval > 0
+		? null
+		: 'buildiq.schedule.error.interval-invalid'
+}
+
+/**
+ * The error code of a malformed cron expression, else null.
+ *
+ * @param {unknown} cron - the entry's cron expression.
+ * @return {string|null}
+ */
+function cronErrorCode(cron) {
+	return isValidCron(cron) ? null : 'buildiq.schedule.error.cron-invalid'
+}
+
+/**
+ * cadence: exactly one of interval | cron.
+ *
+ * @param {object} entry - the schedule entry.
+ * @param {string} pointer - the entry's JSON-Pointer.
+ * @return {string[]}
+ */
+function cadenceErrors(entry, pointer) {
+	const code = cadenceErrorCode(entry)
+	return code === null ? [] : [`${pointer}: ${code}`]
+}
+
+/**
+ * action: allow-listed, with the arguments that action needs.
+ *
+ * @param {object} entry - the schedule entry.
+ * @param {string} pointer - the entry's JSON-Pointer.
+ * @return {string[]}
+ */
+function actionErrors(entry, pointer) {
+	if (!SCHEDULE_ACTIONS.includes(entry.action)) {
+		return [`${pointer}: buildiq.schedule.error.action-unsupported`]
+	}
+	if (!hasTargetId(entry.arguments, SCHEDULE_ACTION_ARGUMENTS[entry.action])) {
+		return [`${pointer}: ${TARGET_REQUIRED[entry.action]}`]
+	}
+	return []
+}
+
+/**
+ * Whether the arguments name the action's target (a non-blank string id).
+ *
+ * @param {unknown} args - the entry's arguments.
+ * @param {string} key - the argument the action reads.
+ * @return {boolean}
+ */
+function hasTargetId(args, key) {
+	const id = args && args[key]
+	return typeof id === 'string' && id.trim() !== ''
+}
+
+/**
+ * enabled: an optional boolean.
+ *
+ * @param {object} entry - the schedule entry.
+ * @param {string} pointer - the entry's JSON-Pointer.
+ * @return {string[]}
+ */
+function enabledErrors(entry, pointer) {
+	if (entry.enabled !== undefined && typeof entry.enabled !== 'boolean') {
+		return [`${pointer}: buildiq.schedule.error.enabled-invalid`]
+	}
+	return []
+}
+
+/** The per-entry checks, in the order their errors are reported. */
+const SCHEDULE_CHECKS = Object.freeze([
+	keyErrors,
+	idErrors,
+	cadenceErrors,
+	actionErrors,
+	enabledErrors,
+])
+
+/**
  * Validate one schedule entry (no cross-entry uniqueness — that is the
  * array-level check). Used both by the pipeline validator below and by the
  * dialog's live save-gating.
@@ -69,61 +216,14 @@ export function isValidCron(expr) {
  * @param {object} entry - the schedule entry.
  * @param {number|string} [idx] - index for the JSON-Pointer prefix.
  * @return {string[]} - list of `<pointer>: <code>` error strings.
- * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
  */
 export function validateScheduleEntry(entry, idx = 0) {
-	const errors = []
-	const at = (code) => `/schedules/${idx}: ${code}`
+	const pointer = `/schedules/${idx}`
 	if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-		errors.push(at('buildiq.schedule.error.invalid-shape'))
-		return errors
+		return [`${pointer}: buildiq.schedule.error.invalid-shape`]
 	}
-	for (const key of Object.keys(entry)) {
-		if (!ALLOWED_KEYS.includes(key)) {
-			errors.push(
-				`/schedules/${idx}/${key}: buildiq.schedule.error.unknown-key`,
-			)
-		}
-	}
-	// id
-	if (typeof entry.id !== 'string' || entry.id.trim() === '') {
-		errors.push(at('buildiq.schedule.error.id-required'))
-	} else if (!SLUG_RE.test(entry.id)) {
-		errors.push(at('buildiq.schedule.error.id-not-slug'))
-	}
-	// cadence: exactly one of interval | cron
-	const hasInterval = entry.interval !== undefined
-	const hasCron = entry.cron !== undefined
-	if (hasInterval && hasCron) {
-		errors.push(at('buildiq.schedule.error.cadence-both'))
-	} else if (!hasInterval && !hasCron) {
-		errors.push(at('buildiq.schedule.error.cadence-required'))
-	} else if (hasInterval) {
-		if (
-			typeof entry.interval !== 'number'
-			|| !Number.isInteger(entry.interval)
-			|| entry.interval <= 0
-		) {
-			errors.push(at('buildiq.schedule.error.interval-invalid'))
-		}
-	} else if (!isValidCron(entry.cron)) {
-		errors.push(at('buildiq.schedule.error.cron-invalid'))
-	}
-	// action
-	if (!SCHEDULE_ACTIONS.includes(entry.action)) {
-		errors.push(at('buildiq.schedule.error.action-unsupported'))
-	} else if (entry.action === 'openconnector:synchronization') {
-		const args = entry.arguments
-		const syncId = args && args.synchronizationId
-		if (typeof syncId !== 'string' || syncId.trim() === '') {
-			errors.push(at('buildiq.schedule.error.synchronization-required'))
-		}
-	}
-	// enabled (optional boolean)
-	if (entry.enabled !== undefined && typeof entry.enabled !== 'boolean') {
-		errors.push(at('buildiq.schedule.error.enabled-invalid'))
-	}
-	return errors
+	return SCHEDULE_CHECKS.flatMap((check) => check(entry, pointer))
 }
 
 /**
@@ -131,7 +231,7 @@ export function validateScheduleEntry(entry, idx = 0) {
  *
  * @param {object} manifest - the in-flight manifest.
  * @return {string[]} - list of `<pointer>: <code>` error strings.
- * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-006
  */
 export function validateSchedules(manifest) {
 	const errors = []

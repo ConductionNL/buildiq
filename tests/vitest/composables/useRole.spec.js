@@ -119,6 +119,26 @@ describe('useRole — REQ-OBR-008 / REQ-OBRBAC-004', () => {
 		})
 	})
 
+	describe('useRole — prefixed group principals', () => {
+		it('matches a `group:<gid>` bucket entry against the bare gid the caller holds', () => {
+			loadState.mockReturnValue(['rbac-editors'])
+			const app = {
+				permissions: {
+					owners: ['user:admin'],
+					editors: ['group:rbac-editors'],
+					viewers: [],
+				},
+			}
+			expect(useRole(app)).toBe('editor')
+		})
+
+		it('does not match `group:<gid>` for a caller outside that group', () => {
+			loadState.mockReturnValue(['rbac-viewers'])
+			const app = { permissions: { editors: ['group:rbac-editors'] } }
+			expect(useRole(app)).toBe('none')
+		})
+	})
+
 	describe('useRole — denial paths', () => {
 		it("returns 'none' when the user has no intersecting group", () => {
 			loadState.mockReturnValue(['team-outsider'])

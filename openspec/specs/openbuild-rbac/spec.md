@@ -1,6 +1,6 @@
 # buildiq-rbac Specification
 
-**OpenSpec changes**: [layered-versioned-app-deltas](../../changes/layered-versioned-app-deltas/), [harden-rules-authz-and-audit-parity](../../changes/harden-rules-authz-and-audit-parity/)
+**OpenSpec changes**: [layered-versioned-app-deltas](../../changes/layered-versioned-app-deltas/), [harden-rules-authz-and-audit-parity](../../changes/harden-rules-authz-and-audit-parity/), [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 **Status**: in-progress
 
@@ -286,3 +286,84 @@ holders only.
 - **THEN** the "Permission history" panel SHALL NOT be visible
 - **AND** any direct API call the panel would make SHALL be gated by
   the same owner-only check
+
+### Requirement: MCP admin-bypass MUST be recorded to the OpenRegister audit trail
+
+An MCP tool handler that grants an admin bypass SHALL write the bypass to the
+OpenRegister per-object audit trail (via `recordAdminBypass` / `AuditTrailMapper`),
+at parity with the HTTP path (REQ-OBRBAC-007), rather than logging only to PSR.
+`AbstractToolHandler` MUST receive `AuditTrailMapper` and record the bypass in its
+admin-bypass branch; a write failure MUST fail soft (logged, non-aborting), never
+suppressing the operation.
+
+#### Scenario: An MCP admin bypass appears in the audit trail
+- **WHEN** an administrator invokes an MCP write tool that takes the admin-bypass
+  branch
+- **THEN** an audit-trail entry is created for the bypass, visible in the
+  permission-history panel — not only a PSR log line
+
+#### Scenario: An audit-write failure does not abort the operation
+- **WHEN** the audit-trail write fails
+- **THEN** the operation still completes and the failure is logged at critical
+
+### Requirement: User-scope delta ownership is enforced fail-closed
+
+The system SHALL enforce that a `scope: user` `ApplicationVersion` (a per-user
+manifest delta) is created, read, edited, and rolled back ONLY by its `owner` UID
+or an audited Nextcloud administrator, and ONLY when the parent
+`Application.allowUserOverrides` is `true`. The rule SHALL extend the existing
+`ApplicationVersionOwnerGuard` (`lib/Lifecycle/`) and `PermissionResolver`
+(`lib/Service/`) — NOT a new service — using OCP `IUserSession` / `IGroupManager`
+for principal resolution. Enforcement SHALL be default-secure: an unresolvable
+owner, a foreign owner, or a missing/false flag SHALL deny. The admin bypass SHALL
+reuse the existing audited `PermissionResolver::isAdmin()` path and be recorded in
+OR's per-object change trail. A user SHALL NEVER read or write another user's
+delta: list/read of `scope: user` rows SHALL be filtered to `owner == caller.uid`,
+and a `scope: user` write whose `owner` is not the caller SHALL be rejected.
+
+@e2e exclude backend RBAC contract — the user-scope guard, owner filter, and flag gate are verified by PHPUnit (ApplicationVersionOwnerGuard + PermissionResolver) and a no-admin-idor cross-user test; no standalone Playwright surface
+
+**ID:** REQ-OBRBAC-008
+
+#### Scenario: Owner is authorised on their own user delta
+
+- **GIVEN** an Application with `allowUserOverrides: true` and a `scope: user`
+  delta owned by user A
+- **WHEN** user A reads, edits, or rolls back that delta
+- **THEN** the guard allows the operation
+
+#### Scenario: Foreign user is denied on another's user delta
+
+- **WHEN** user B requests a `scope: user` delta owned by user A
+- **THEN** the guard denies the operation (403) or the row is filtered out of B's
+  list
+- **AND** none of user A's delta content is leaked
+
+#### Scenario: User-scope write is denied when the flag is false
+
+- **GIVEN** an Application with `allowUserOverrides: false`
+- **WHEN** any user attempts to write a `scope: user` delta for it
+- **THEN** the guard denies the write fail-closed
+
+#### Scenario: Admin bypass on a user delta is audited
+
+- **WHEN** a Nextcloud administrator accesses a `scope: user` delta they do not
+  own
+- **THEN** the operation is allowed
+- **AND** the OR audit trail records the admin action with actor and timestamp
+
+### Requirement: An owner sees who changed an app's design and when (REQ-BQCV-014)
+
+The app detail page SHALL offer a change history that lists, newest first, every save of the app record and of its versions' manifests, read from the OpenRegister audit trail, with the user, the time and the version changed. Only users with a role on the app SHALL see it.
+
+#### Scenario: An owner reads the design history
+
+- **GIVEN** an app whose editor `sanne` saved the development version's manifest at 10:15
+- **WHEN** an owner opens the change history on the app's detail page
+- **THEN** the list shows an entry for the development version by `sanne` at 10:15
+
+#### Scenario: A user without a role sees nothing
+
+- **GIVEN** a user with no role on the app
+- **WHEN** they request the app's change history
+- **THEN** the request is refused

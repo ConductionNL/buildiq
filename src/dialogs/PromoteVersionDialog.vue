@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Promote version')"
 		:noClose="false"
 		size="normal"
@@ -105,7 +105,7 @@
 			</div>
 		</form>
 
-		<!-- Actions slot — always at NcDialog level -->
+		<!-- Actions slot — always at CnDialog level -->
 		<template #actions>
 			<NcButton variant="tertiary" @click="onCancel">
 				{{ t('buildiq', 'Cancel') }}
@@ -118,13 +118,13 @@
 				{{ t('buildiq', 'Promote') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { defaultStrategyFor } from './promoteVersionDefaults.js'
 
@@ -157,7 +157,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 	},
 
@@ -190,7 +190,7 @@ export default {
 		 * Summary heading rendered above the strategy radio group.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		summaryText() {
 			const sourceName =
@@ -212,7 +212,7 @@ export default {
 		 * (case-sensitive byte-equal).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		isDestructiveGateMet() {
 			if (this.selectedStrategy !== 'empty-start') {
@@ -227,7 +227,7 @@ export default {
 		 * i18n'd label for the destructive-confirmation input.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		confirmInputLabel() {
 			return t('buildiq', 'Type the application slug to confirm')
@@ -237,7 +237,7 @@ export default {
 		 * Hint string under the destructive-confirmation input.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		confirmHelperText() {
 			return t(
@@ -252,7 +252,7 @@ export default {
 		/**
 		 * Observed behaviour of `targetVersion` (retrofit annotation).
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		targetVersion() {
 			this.selectedStrategy = this.computeDefaultStrategy()
@@ -262,7 +262,7 @@ export default {
 		/**
 		 * Observed behaviour of `application` (retrofit annotation).
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		application() {
 			this.selectedStrategy = this.computeDefaultStrategy()
@@ -276,7 +276,7 @@ export default {
 		 * Mirrors `VersionPromotionService::defaultStrategyFor()` (PHP).
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		computeDefaultStrategy() {
 			if (!this.targetVersion || !this.application) {
@@ -290,7 +290,7 @@ export default {
 		 * Emit `confirm` with the chosen strategy when the gate is met.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		onConfirm() {
 			if (!this.isDestructiveGateMet) {
@@ -304,7 +304,7 @@ export default {
 		 * Emit `cancel` and let the parent close the dialog.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-2
 		 */
 		onCancel() {
 			this.$emit('cancel')

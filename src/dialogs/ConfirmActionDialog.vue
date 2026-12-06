@@ -10,7 +10,7 @@
   - themed, and inside Nextcloud's modal stack it renders outside the dialog
   - the user is already in. Every caller had the same shape — a boolean guard
   - in front of a destructive continuation — so they share one dialog rather
-  - than each growing an inline NcDialog (which ADR-004 / gate-13 forbids).
+  - than each growing an inline CnDialog (which ADR-004 / gate-13 forbids).
   -
   - Contract: the parent owns the pending action. This component NEVER runs it;
   - it only emits `confirm`. That keeps the fail-safe direction intact — a
@@ -18,7 +18,7 @@
   - path cannot run by default.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="name"
 		:noClose="busy"
@@ -45,17 +45,17 @@
 				{{ confirmLabel || t('buildiq', 'Confirm') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 
 export default {
 	name: 'ConfirmActionDialog',
-	components: { NcDialog, NcButton, NcLoadingIcon },
+	components: { CnDialog, NcButton, NcLoadingIcon },
 	props: {
 		/** Whether the dialog is shown (bind with `.sync`). */
 		open: { type: Boolean, default: false },

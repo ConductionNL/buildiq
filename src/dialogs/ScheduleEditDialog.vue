@@ -9,33 +9,27 @@
   - EITHER `interval` OR `cron`, never both — the one-of invariant is enforced
   - at write time, not only at validate time.
   -
-  - Action: an NcSelect (`:input-label`) whose only v1 option "Run a
-  - synchronization" maps to `action: "openconnector:synchronization"`, plus a
-  - synchronization picker fed by OpenRegister objects that degrades to a
-  - free-text id field when the list can't load (mirrors ConnectorSourcePicker).
+  - Action: an NcSelect (`:input-label`). "Run a flow" maps to
+  - `action: "openregister:flow"` + `arguments.flowId`, with a picker fed by
+  - OpenRegister's flows. "Run a synchronization" (the classic dialect ADR-092
+  - retires) is offered only when the entry being edited already uses it. The
+  - picker degrades to a free-text id field when the list can't load (mirrors
+  - ConnectorSourcePicker).
   -
   - Enabled: an NcCheckboxRadioSwitch (default true). Id: a stable kebab-case
   - slug derived from a human label (or typed), unique within the manifest.
   - Emits the assembled entry on save.
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		:name="
 			editing
 				? t('buildiq', 'Edit scheduled task')
 				: t('buildiq', 'Add scheduled task')
 		"
-		@close="onClose">
+		@closing="onClose">
 		<div class="ob-schedule-edit">
-			<h2 class="ob-schedule-edit__title">
-				{{
-					editing
-						? t('buildiq', 'Edit scheduled task')
-						: t('buildiq', 'Add scheduled task')
-				}}
-			</h2>
-
 			<NcTextField
 				:modelValue="label"
 				:label="t('buildiq', 'Label')"
@@ -75,38 +69,42 @@
 				@update:modelValue="intervalSeconds = $event" />
 
 			<NcSelect
-				v-model="actionOption"
+				:modelValue="actionOption"
 				:inputLabel="t('buildiq', 'Action')"
 				:options="actionOptions"
 				:clearable="false"
-				label="label" />
+				label="label"
+				@update:modelValue="onActionSelect" />
 
-			<div v-if="isSyncAction" class="ob-schedule-edit__sync">
+			<div v-if="actionOption" class="ob-schedule-edit__sync">
 				<NcSelect
-					v-if="syncPickerAvailable"
-					v-model="syncOption"
-					:inputLabel="t('buildiq', 'Synchronization')"
-					:options="syncOptions"
-					:loading="syncLoading"
+					v-if="targetPickerAvailable"
+					v-model="targetOption"
+					:inputLabel="isSyncAction ? t('buildiq', 'Synchronization') : t('buildiq', 'Flow')"
+					:options="targetOptions"
+					:loading="targetLoading"
 					label="label"
-					@update:modelValue="onSyncSelect" />
+					@update:modelValue="onTargetSelect" />
 				<div v-else class="ob-schedule-edit__sync-manual">
 					<p
 						class="ob-schedule-edit__hint ob-schedule-edit__hint--warning">
 						{{
-							t(
-								'buildiq',
-								'The synchronization list could not be loaded. Enter a synchronization id manually.',
-							)
+							isSyncAction
+								? t(
+									'buildiq',
+									'The synchronization list could not be loaded. Enter a synchronization id manually.',
+								)
+								: t(
+									'buildiq',
+									'The flow list could not be loaded. Enter a flow id manually.',
+								)
 						}}
 					</p>
 					<NcTextField
-						:modelValue="syncId"
-						:label="t('buildiq', 'Synchronization id')"
-						:placeholder="
-							t('buildiq', 'e.g. 00000000-0000-0000-0000-000000000000')
-						"
-						@update:modelValue="syncId = $event" />
+						:modelValue="targetId"
+						:label="isSyncAction ? t('buildiq', 'Synchronization id') : t('buildiq', 'Flow id')"
+						placeholder="00000000-0000-0000-0000-000000000000"
+						@update:modelValue="targetId = $event" />
 				</div>
 			</div>
 
@@ -125,26 +123,24 @@
 					t('buildiq', 'Please complete the scheduled task before saving.')
 				}}
 			</p>
-
-			<div class="ob-schedule-edit__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="!valid" @click="onSave">
-					{{ t('buildiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="!valid" @click="onSave">
+				{{ t('buildiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -152,28 +148,20 @@ import {
 	isValidCron,
 	validateScheduleEntry,
 } from '../services/manifestValidation/schedules.js'
-
-/** Cadence presets that write an `interval` in seconds. */
-const INTERVAL_PRESETS = Object.freeze([
-	{ id: 'hourly', interval: 3600 },
-	{ id: 'daily', interval: 86400 },
-	{ id: 'weekly', interval: 604800 },
-	{ id: 'monthly', interval: 2592000 },
-])
-
-/**
- * Derive a kebab-case slug from a human label.
- *
- * @param {string} label - the human label.
- * @return {string}
- */
-function slugify(label) {
-	return String(label || '')
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-}
+import {
+	fetchScheduleTargets,
+	SCHEDULE_ACTION_ARGUMENTS,
+	SCHEDULE_ACTION_FLOW,
+	SCHEDULE_ACTION_SYNCHRONIZATION,
+	scheduleTargetId,
+} from '../services/scheduleTargets.js'
+import { slugify } from '../utils/slugify.js'
+import {
+	cadenceById,
+	cadenceOptions,
+	presetById,
+	presetForInterval,
+} from './scheduleCadence.js'
 
 /**
  * Suffix `-2`, `-3`, … until the slug is unique against `taken`.
@@ -198,7 +186,7 @@ function uniqueSlug(base, taken) {
 
 export default {
 	name: 'ScheduleEditDialog',
-	components: { NcModal, NcButton, NcSelect, NcTextField, NcCheckboxRadioSwitch },
+	components: { CnDialog, NcButton, NcSelect, NcTextField, NcCheckboxRadioSwitch },
 	props: {
 		// Whether the dialog is open.
 		open: {
@@ -228,76 +216,70 @@ export default {
 			cron: '',
 			intervalSeconds: '',
 			actionOption: null,
-			syncOptions: [],
-			syncOption: null,
-			syncId: '',
-			syncLoading: false,
-			syncFetchFailed: false,
+			targetOptions: [],
+			targetOption: null,
+			targetId: '',
+			targetLoading: false,
+			targetFetchFailed: false,
 			enabled: true,
 			showValidation: false,
 		}
 	},
 
 	computed: {
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-005 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-005 */
 		editing() {
 			return !!this.entry
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
 		cadenceOptions() {
-			return [
-				{ id: 'hourly', label: t('buildiq', 'Hourly') },
-				{ id: 'daily', label: t('buildiq', 'Daily') },
-				{ id: 'weekly', label: t('buildiq', 'Weekly') },
-				{ id: 'monthly', label: t('buildiq', 'Monthly') },
-				{ id: 'custom-cron', label: t('buildiq', 'Custom (cron)') },
-				{
-					id: 'custom-interval',
-					label: t('buildiq', 'Custom interval (seconds)'),
-				},
-			]
+			return cadenceOptions()
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
 		actionOptions() {
-			return [
-				{
-					value: 'openconnector:synchronization',
-					label: t('buildiq', 'Run a synchronization'),
-				},
+			const options = [
+				{ value: SCHEDULE_ACTION_FLOW, label: t('buildiq', 'Run a flow') },
 			]
+			if (this.entry && this.entry.action === SCHEDULE_ACTION_SYNCHRONIZATION) {
+				options.push({
+					value: SCHEDULE_ACTION_SYNCHRONIZATION,
+					label: t('buildiq', 'Run a synchronization'),
+				})
+			}
+			return options
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
 		isCustomCron() {
 			return this.cadenceOption && this.cadenceOption.id === 'custom-cron'
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
 		isCustomInterval() {
 			return this.cadenceOption && this.cadenceOption.id === 'custom-interval'
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
 		cronValid() {
 			return isValidCron(this.cron)
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
 		isSyncAction() {
 			return (
-				this.actionOption
-				&& this.actionOption.value === 'openconnector:synchronization'
+				!!this.actionOption
+				&& this.actionOption.value === SCHEDULE_ACTION_SYNCHRONIZATION
 			)
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
-		syncPickerAvailable() {
-			return !this.syncFetchFailed && this.syncOptions.length > 0
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
+		targetPickerAvailable() {
+			return !this.targetFetchFailed && this.targetOptions.length > 0
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-004 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-004 */
 		derivedId() {
 			if (this.editing) {
 				return this.entry.id
@@ -311,7 +293,7 @@ export default {
 		 * one-of `interval`|`cron` invariant.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-002
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002
 		 */
 		candidateEntry() {
 			const entry = {
@@ -319,7 +301,7 @@ export default {
 				enabled: this.enabled,
 			}
 			const cadenceId = this.cadenceOption ? this.cadenceOption.id : null
-			const preset = INTERVAL_PRESETS.find((p) => p.id === cadenceId)
+			const preset = presetById(cadenceId)
 			if (preset) {
 				entry.interval = preset.interval
 			} else if (cadenceId === 'custom-cron') {
@@ -329,14 +311,14 @@ export default {
 			}
 			if (this.actionOption) {
 				entry.action = this.actionOption.value
-				if (this.isSyncAction) {
-					entry.arguments = { synchronizationId: this.syncId.trim() }
+				entry.arguments = {
+					[SCHEDULE_ACTION_ARGUMENTS[entry.action]]: this.targetId.trim(),
 				}
 			}
 			return entry
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-006 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-006 */
 		valid() {
 			if (validateScheduleEntry(this.candidateEntry).length > 0) {
 				return false
@@ -350,14 +332,14 @@ export default {
 		/**
 		 * @param {boolean} isOpen - The dialog's new `open` state. Opening re-seeds the
 		 *   form from the schedule entry being edited and refetches the selectable
-		 *   synchronizations. Closing is not acted on, so the form is only ever reset
+		 *   targets. Closing is not acted on, so the form is only ever reset
 		 *   on the way in.
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-001
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-001
 		 */
 		open(isOpen) {
 			if (isOpen) {
 				this.hydrate()
-				this.fetchSynchronizations()
+				this.fetchTargets()
 			}
 		},
 	},
@@ -367,13 +349,13 @@ export default {
 		 * Seed the form from an existing entry when editing, reverse-mapping
 		 * its cadence to a preset / custom-cron / custom-interval.
 		 *
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-002
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002
 		 */
 		hydrate() {
 			this.showValidation = false
-			this.syncFetchFailed = false
-			this.syncOptions = []
-			this.syncOption = null
+			this.targetFetchFailed = false
+			this.targetOptions = []
+			this.targetOption = null
 			const e = this.entry
 			if (!e) {
 				this.label = ''
@@ -382,7 +364,7 @@ export default {
 				this.cron = ''
 				this.intervalSeconds = ''
 				this.actionOption = this.actionOptions[0]
-				this.syncId = ''
+				this.targetId = ''
 				this.enabled = true
 				return
 			}
@@ -391,20 +373,15 @@ export default {
 			this.cron = typeof e.cron === 'string' ? e.cron : ''
 			this.intervalSeconds = ''
 			if (typeof e.cron === 'string') {
-				this.cadenceOption = this.cadenceOptions.find(
-					(o) => o.id === 'custom-cron',
-				)
+				this.cadenceOption = cadenceById(this.cadenceOptions, 'custom-cron')
 			} else {
-				const preset = INTERVAL_PRESETS.find(
-					(p) => p.interval === e.interval,
-				)
+				const preset = presetForInterval(e.interval)
 				if (preset) {
-					this.cadenceOption = this.cadenceOptions.find(
-						(o) => o.id === preset.id,
-					)
+					this.cadenceOption = cadenceById(this.cadenceOptions, preset.id)
 				} else {
-					this.cadenceOption = this.cadenceOptions.find(
-						(o) => o.id === 'custom-interval',
+					this.cadenceOption = cadenceById(
+						this.cadenceOptions,
+						'custom-interval',
 					)
 					this.intervalSeconds =
 						e.interval !== undefined ? String(e.interval) : ''
@@ -413,7 +390,7 @@ export default {
 			this.actionOption =
 				this.actionOptions.find((o) => o.value === e.action)
 				|| this.actionOptions[0]
-			this.syncId = (e.arguments && e.arguments.synchronizationId) || ''
+			this.targetId = scheduleTargetId(e)
 			this.enabled = e.enabled !== false
 		},
 
@@ -421,67 +398,71 @@ export default {
 		 * Keep the label field and the auto-slug in sync.
 		 *
 		 * @param {string} value - the typed label.
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-004
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-004
 		 */
 		onLabelInput(value) {
 			this.label = value
 		},
 
 		/**
-		 * Load synchronizations from OpenRegister objects, mapping to
-		 * `{ id, label }`. On any failure the picker degrades to a free-text
-		 * id field (mirrors ConnectorSourcePicker), preserving any stored id.
+		 * Load the chosen action's targets (flows, or the classic
+		 * synchronizations) as `{ id, label }`. On any failure the picker
+		 * degrades to a free-text id field (mirrors ConnectorSourcePicker),
+		 * preserving any stored id.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
-		async fetchSynchronizations() {
-			this.syncLoading = true
-			this.syncFetchFailed = false
+		async fetchTargets() {
+			const action = this.actionOption ? this.actionOption.value : SCHEDULE_ACTION_FLOW
+			this.targetLoading = true
+			this.targetFetchFailed = false
+			this.targetOption = null
 			try {
-				const url = generateUrl(
-					'/apps/openregister/api/objects/openconnector/synchronization',
-				)
-				const { data } = await axios.get(url, { params: { limit: 500 } })
-				const list = Array.isArray(data && data.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
-				this.syncOptions = list
-					.map((sync) => ({
-						id: String(sync.id || sync.uuid),
-						label: sync.name || sync.title || sync.id,
-					}))
-					.filter((o) => o.id && o.id !== 'undefined')
-				if (this.syncOptions.length === 0) {
-					this.syncFetchFailed = true
+				this.targetOptions = await fetchScheduleTargets(action)
+				if (this.targetOptions.length === 0) {
+					this.targetFetchFailed = true
 				} else {
-					this.syncOption =
-						this.syncOptions.find((o) => o.id === this.syncId) || null
+					this.targetOption =
+						this.targetOptions.find((o) => o.id === this.targetId) || null
 				}
 			} catch {
-				this.syncFetchFailed = true
-				this.syncOptions = []
+				this.targetFetchFailed = true
+				this.targetOptions = []
 			} finally {
-				this.syncLoading = false
+				this.targetLoading = false
 			}
 		},
 
 		/**
-		 * Handle a synchronization selection from the live picker.
+		 * Choose an action: its targets differ, so drop the id and reload them.
+		 *
+		 * @param {?object} option - the selected action option.
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
+		 */
+		onActionSelect(option) {
+			const changed = !this.actionOption || !option || option.value !== this.actionOption.value
+			this.actionOption = option
+			if (changed) {
+				this.targetId = ''
+				this.fetchTargets()
+			}
+		},
+
+		/**
+		 * Handle a target selection from the live picker.
 		 *
 		 * @param {?object} option - the selected NcSelect option.
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
-		onSyncSelect(option) {
-			this.syncId = option && option.id ? option.id : ''
+		onTargetSelect(option) {
+			this.targetId = option && option.id ? option.id : ''
 		},
 
 		/**
 		 * Assemble + emit the schedule entry (only when valid).
 		 *
-		 * @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-005
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-005
 		 */
 		onSave() {
 			this.showValidation = true
@@ -492,7 +473,7 @@ export default {
 			this.$emit('update:open', false)
 		},
 
-		/** @spec openspec/changes/schedules-editor/specs/openbuild-schedules-authoring/spec.md#req-obsa-001 */
+		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-001 */
 		onClose() {
 			this.$emit('update:open', false)
 		},
@@ -507,10 +488,6 @@ export default {
 	gap: 12px;
 	padding: 20px;
 	min-width: 320px;
-}
-
-.ob-schedule-edit__title {
-	margin: 0;
 }
 
 .ob-schedule-edit__hint {
@@ -532,12 +509,5 @@ export default {
 .ob-schedule-edit__error {
 	color: var(--color-error);
 	margin: 0;
-}
-
-.ob-schedule-edit__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>
