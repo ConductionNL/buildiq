@@ -11,10 +11,12 @@
  * format's message, while a correct IBAN is not refused for its format. A
  * licence plate typed with dashes is stored without them, in capitals.
  *
- * The form writes to buildiq's own `registrationForm` schema, the same
- * buildiq-owned destination `form-destination.spec.ts` uses. Override it with
- * BUILDIQ_E2E_FORMAT_TARGET=<register>/<schema> when an instance keeps that
- * schema closed to the colleague. The colleague defaults to the globalSetup
+ * The form writes to a plain schema in the fixture app's own register,
+ * carrying only the two fields: OpenRegister validates a save against its
+ * schema before the format check runs, so a destination with required
+ * properties of its own (buildiq's `registrationForm`) answers 400 before the
+ * IBAN is ever read. Override it with BUILDIQ_E2E_FORMAT_TARGET=
+ * <register>/<schema> to aim at another destination. The colleague defaults to the globalSetup
  * fixture user `rbac-editor` (NC_RBAC_EDITOR_USER / NC_RBAC_EDITOR_PASS).
  *
  * @spec openspec/changes/archive/2026-11-24-form-dutch-field-formats/specs/form-dutch-field-formats/spec.md
@@ -36,8 +38,10 @@ import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 const APP_SLUG = 'pw-dutch-formats'
 const FORM_PAGE_ID = 'e2e-dutch-formats'
+const TARGET_SCHEMA_SLUG = `${APP_SLUG}-target`
 const [TARGET_REGISTER, TARGET_SCHEMA] = (
-	process.env.BUILDIQ_E2E_FORMAT_TARGET ?? 'buildiq/registrationForm'
+	process.env.BUILDIQ_E2E_FORMAT_TARGET
+	?? `openbuild-${APP_SLUG}-production/${TARGET_SCHEMA_SLUG}`
 ).split('/')
 const SUBMIT_ENDPOINT = `/index.php/apps/openregister/api/objects/${TARGET_REGISTER}/${TARGET_SCHEMA}`
 const COLLEAGUE_USER = process.env.NC_RBAC_EDITOR_USER ?? 'rbac-editor'
@@ -116,6 +120,50 @@ async function colleagueContext(playwright: any): Promise<APIRequestContext> {
 	})
 }
 
+/**
+ * Make sure the form's destination exists: a schema with the two fields in the
+ * fixture app's register. Skipped when BUILDIQ_E2E_FORMAT_TARGET names one.
+ *
+ * @param {Page} page The Playwright page (admin session).
+ * @return {Promise<void>}
+ */
+async function ensureTargetSchema(page: Page): Promise<void> {
+	if (process.env.BUILDIQ_E2E_FORMAT_TARGET !== undefined) {
+		return
+	}
+	const api = `${BASE_URL}/index.php/apps/openregister/api`
+	const headers = { 'OCS-APIRequest': 'true' }
+	const register = await page.request.get(`${api}/registers/${TARGET_REGISTER}`, { headers })
+	expect(register.ok(), `the fixture app's register ${TARGET_REGISTER} must exist`).toBeTruthy()
+	const reg = await register.json()
+	const schemaIds = (reg.schemas || []).map((s: any) => (typeof s === 'object' ? s.id : s))
+
+	let schema = await page.request.get(`${api}/schemas/${TARGET_SCHEMA}`, { headers })
+	if (schema.status() === 404) {
+		schema = await page.request.post(`${api}/schemas`, {
+			headers,
+			data: {
+				slug: TARGET_SCHEMA,
+				title: 'Dutch formats target',
+				properties: {
+					rekeningnummer: { type: 'string' },
+					kenteken: { type: 'string' },
+				},
+			},
+		})
+		expect(schema.ok(), 'creating the destination schema must succeed').toBeTruthy()
+	}
+	const schemaId = (await schema.json()).id
+	if (schemaIds.map(String).includes(String(schemaId)) === false) {
+		// OpenRegister writes registers by id, not by slug.
+		const linked = await page.request.put(`${api}/registers/${reg.id}`, {
+			headers,
+			data: { slug: reg.slug, title: reg.title, schemas: [...schemaIds, schemaId] },
+		})
+		expect(linked.ok(), 'adding the destination schema to the register must succeed').toBeTruthy()
+	}
+}
+
 test.describe('buildiq form Dutch field formats', () => {
 	// The page designer is a three-pane desktop surface; see form-editor-logic.spec.ts.
 	test.use({ viewport: { width: 1600, height: 1200 } })
@@ -124,6 +172,7 @@ test.describe('buildiq form Dutch field formats', () => {
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
 		await ensureApp(page, APP_SLUG, 'PW Dutch formats')
+		await ensureTargetSchema(page)
 	})
 
 	test('a maker sets IBAN on a field and the saved form carries it', async ({ page }) => {

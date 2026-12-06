@@ -223,12 +223,14 @@ class ObjectSchemaSlugResolver implements ObjectSchemaSlugResolverInterface {
 		$slug = '';
 
 		try {
-			// Signature is find($id, $_extend, $_rbac, $_multitenancy). RBAC and
-			// multitenancy are off: this runs inside an event handler that may
-			// have no active organisation, and a register/schema slug is
-			// metadata rather than tenant data. An organisation-scoped read
-			// would return nothing and silently reopen the same hole.
-			$entity = $this->container->get($mapper)->find($id, [], false, false);
+			// RBAC and multitenancy are off: this runs inside an event handler
+			// that may have no active organisation, and a register/schema slug
+			// is metadata rather than tenant data. An organisation-scoped read
+			// would return nothing and silently reopen the same hole. Named
+			// arguments: SchemaMapper::find() still takes $_extend second,
+			// RegisterMapper::find() no longer does, so a positional call
+			// threw for every register and left its slug empty.
+			$entity = $this->container->get($mapper)->find($id, _rbac: false, _multitenancy: false);
 			// `getSlug()` is an `@method` docblock on Schema and Register, served
 			// by Entity::__call — see readAccessor(). Probing it with
 			// method_exists() returned '' for every real entity, which is what
