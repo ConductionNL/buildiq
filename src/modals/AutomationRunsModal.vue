@@ -10,12 +10,12 @@
   - or a failure.
   -->
 <template>
-	<NcModal size="large" @close="$emit('close')">
+	<CnDialog
+		:name="t('buildiq', 'Runs')"
+		:subtitle="automation.name || automation.slug"
+		size="large"
+		@closing="$emit('close')">
 		<div class="automation-runs">
-			<h2>
-				{{ t('buildiq', 'Runs') }} · {{ automation.name || automation.slug }}
-			</h2>
-
 			<NcNoteCard
 				v-if="entirelyInOpenRegister"
 				type="info"
@@ -110,20 +110,21 @@
 				</table>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcLoadingIcon, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { durationText, OPENREGISTER_SOURCE, openRegisterSteps, outcomeLabel, runsEntirelyInOpenRegister, runTime, stepDetail } from '../utils/automationRuns.js'
 
 export default {
 	name: 'AutomationRunsModal',
 
-	components: { NcLoadingIcon, NcModal, NcNoteCard, NcSelect },
+	components: { NcLoadingIcon, CnDialog, NcNoteCard, NcSelect },
 
 	props: {
 		/** The automation whose runs to show. */

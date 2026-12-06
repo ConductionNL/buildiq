@@ -124,7 +124,7 @@ describe('AutomationTestPanelModal', () => {
 			axios.post.mockResolvedValue({ data: { conditionMatched: true, actions: ['approval'] } })
 			const wrapper = shallowMount(AutomationTestPanelModal, {
 				props: { automation },
-				global: { stubs: { NcModal: { template: '<div><slot /></div>' } } },
+				global: { stubs: { CnDialog: { template: '<div><slot /></div>' } } },
 			})
 			await wrapper.vm.run()
 			await flushPromises()
