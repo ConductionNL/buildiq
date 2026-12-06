@@ -345,7 +345,13 @@ test.describe('automation-designer — Automations page', () => {
 		await expect(row).toHaveCount(0, { timeout: 10_000 })
 	})
 
-	test('REQ-AUTD-002: compose a scheduled synchronization run', async ({
+	// A new automation is no longer offered the classic synchronization run:
+	// schedules-editor-flow-migration (archived 5 Dec, tasks 3.x/4.x, ADR-092
+	// decision 3) keeps `run-synchronization` valid only for an automation that
+	// already uses one and gives new ones `run-flow`, compiled to an
+	// `openregister:flow` schedule. With no flow on the instance the picker
+	// falls back to the "Flow id" field.
+	test('REQ-AUTD-002: compose a scheduled flow run', async ({
 		page,
 		request,
 	}) => {
@@ -375,11 +381,19 @@ test.describe('automation-designer — Automations page', () => {
 		await page.getByRole('button', { name: /add action/i }).click()
 		await page.getByRole('combobox', { name: /action type/i }).click()
 		await page
-			.getByRole('option', { name: looseOptionName('Run a synchronization') })
+			.getByRole('option', { name: looseOptionName('Run a flow') })
 			.click()
-		await page
-			.getByRole('textbox', { name: /synchronization id/i })
-			.fill('00000000-0000-0000-0000-000000000000')
+		// The flow picker when the instance has flows (earlier tests compile
+		// some), the typed flow id when the list is empty.
+		const flowId = page.getByRole('textbox', { name: /^flow id$/i })
+		const flowPicker = page.getByRole('combobox', { name: /^flow$/i })
+		await expect(flowId.or(flowPicker)).toBeVisible({ timeout: 15_000 })
+		if (await flowId.isVisible()) {
+			await flowId.fill('00000000-0000-0000-0000-000000000000')
+		} else {
+			await flowPicker.click()
+			await page.getByRole('option').first().click()
+		}
 
 		await page.getByRole('button', { name: /^save$/i }).click()
 		// Save closes the dialog only after the compile POST returns. Compiling a
@@ -438,6 +452,12 @@ test.describe('automation-designer — Automations page', () => {
 		await page
 			.getByRole('textbox', { name: /target schema/i })
 			.fill('hello-message')
+		// A record step that writes no field is refused on save
+		// (AutomationFlowBuilder::recordConfig: OpenRegister's object-write node
+		// cannot publish without one), so map a value onto `body`.
+		await page
+			.getByRole('textbox', { name: /field mapping/i })
+			.fill('{"body": "Flagged: {{amount}}"}')
 
 		await page.getByRole('button', { name: /^save$/i }).click()
 		// Save closes the dialog only after the compile POST returns. Compiling a
@@ -620,17 +640,9 @@ test.describe('automation-approval-steps — approval action end to end', () => 
 		await selectTriggerSchema(page, 'Hello Message', 'hello-message')
 
 		await page.getByRole('button', { name: /add action/i }).click()
-		await page
-			.locator(
-				'[data-testid="action-row"] .ncselect-stub, [data-testid="action-row"]',
-			)
-			.first()
-			.getByRole('combobox')
-			.click()
-			.catch(() => {
-				// Fallback: NcSelect may render without an accessible combobox role
-				// in the built app-store bundle — click the visible trigger instead.
-			})
+		// The action row's type select, by its input label like the other
+		// composer tests (the row's first combobox is not always that select).
+		await page.getByRole('combobox', { name: /action type/i }).click()
 		await page
 			.getByRole('option', { name: looseOptionName('Require approval') })
 			.click()
