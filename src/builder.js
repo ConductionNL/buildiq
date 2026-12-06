@@ -18,6 +18,7 @@ import {
 	CnAppNav,
 	CnAppRoot,
 	CnPageRenderer,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerIcons,
@@ -533,7 +534,8 @@ async function boot() {
 	const router = createRouter({
 		// The base the page was served at, so a deep link with or without
 		// /index.php opens the page it names (builderRouterBase.js).
-		history: createWebHistory(builderRouterBase(window.location.pathname, slug)),
+		// The lean history saves the scroll position without a forced layout when the page is left.
+		history: createLeanWebHistory(createWebHistory, builderRouterBase(window.location.pathname, slug)),
 		routes: routesFromManifest(manifest),
 	})
 	// A development preview stays on its version while you click through it.
