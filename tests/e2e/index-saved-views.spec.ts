@@ -259,7 +259,14 @@ test.describe('data-index-grid-and-saved-views: views for everyone on an index p
 			.filter({ hasText: VIEW_NAME })
 			.first()
 		const viewsTab = page.getByRole('tab', { name: /views/i }).first()
+		// The views list lives in the index sidebar, which starts closed.
+		const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
 		await expect(async () => {
+			if (!(await view.isVisible().catch(() => false))
+				&& !(await viewsTab.isVisible().catch(() => false))
+				&& (await openSidebar.isVisible().catch(() => false))) {
+				await openSidebar.click({ timeout: 5_000 })
+			}
 			if (!(await view.isVisible().catch(() => false)) && (await viewsTab.isVisible().catch(() => false))) {
 				await viewsTab.click({ timeout: 5_000 })
 			}
