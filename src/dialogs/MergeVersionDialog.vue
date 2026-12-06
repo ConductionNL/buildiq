@@ -14,7 +14,7 @@
   - @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-merges-a-branch-and-picks-a-side-per-conflict-req-bqgb-003
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'Merge “{name}” into another version', { name: sourceName })"
 		size="large"
@@ -98,15 +98,15 @@
 				{{ t('buildiq', 'Merge') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import ManifestDiff from '../components/ManifestDiff.vue'
 
@@ -123,7 +123,7 @@ function refusalMessage(e) {
 
 export default {
 	name: 'MergeVersionDialog',
-	components: { ManifestDiff, NcButton, NcCheckboxRadioSwitch, NcDialog, NcSelect },
+	components: { ManifestDiff, NcButton, NcCheckboxRadioSwitch, CnDialog, NcSelect },
 	props: {
 		/** Whether the dialog is shown. */
 		open: { type: Boolean, default: false },

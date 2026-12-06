@@ -13,7 +13,7 @@
 	(REQ-SAT-006).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Save as template')"
 		size="normal"
@@ -165,16 +165,15 @@
 				{{ saveLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { validateManifest } from '@conduction/nextcloud-vue'
+import { CnDialog, validateManifest } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
@@ -195,7 +194,7 @@ import {
 
 export default {
 	name: 'SaveAsTemplateDialog',
-	components: { NcButton, NcDialog, NcSelect, NcTextField, NcTextArea },
+	components: { NcButton, CnDialog, NcSelect, NcTextField, NcTextArea },
 	props: {
 		open: { type: Boolean, default: false },
 		// The source Application record (carries slug, version, manifest).

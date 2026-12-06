@@ -10,7 +10,7 @@
   - inlined in ApplicationEditor.vue.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Permission history')"
 		:open="open"
 		size="large"
@@ -89,13 +89,13 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import {
+	CnDialog,
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 } from '@conduction/nextcloud-vue'
@@ -178,7 +178,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		HistoryIcon,

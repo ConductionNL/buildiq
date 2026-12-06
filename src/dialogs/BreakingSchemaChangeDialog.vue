@@ -8,7 +8,7 @@
   - confirmation. Kept in its own file per gate-modal-isolation.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'Save a change that affects existing records?')"
 		:noClose="busy"
@@ -51,17 +51,17 @@
 				{{ t('buildiq', 'Save anyway') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 
 export default {
 	name: 'BreakingSchemaChangeDialog',
-	components: { NcDialog, NcButton, NcLoadingIcon },
+	components: { CnDialog, NcButton, NcLoadingIcon },
 	props: {
 		/** Whether the dialog is shown. */
 		open: { type: Boolean, default: false },

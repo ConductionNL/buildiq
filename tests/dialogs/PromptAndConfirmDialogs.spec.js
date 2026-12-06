@@ -11,7 +11,7 @@ import ConfirmActionDialog from '../../src/dialogs/ConfirmActionDialog.vue'
 import PromptTextDialog from '../../src/dialogs/PromptTextDialog.vue'
 
 const stubs = {
-	NcDialog: { props: ['noClose'], emits: ['closing'], template: '<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>' },
+	CnDialog: { props: ['noClose'], emits: ['closing'], template: '<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>' },
 	NcButton: { props: ['disabled', 'variant'], emits: ['click'], template: '<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
 	NcTextField: { props: ['modelValue'], emits: ['update:modelValue', 'keydown'], template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keydown="$emit(\'keydown\', $event)" />' },
 	NcLoadingIcon: { template: '<span class="loading" />' },

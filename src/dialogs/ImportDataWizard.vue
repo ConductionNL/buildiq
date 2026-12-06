@@ -18,7 +18,7 @@
 	@spec openspec/changes/archive/2026-07-07-openbuild-data-import-wizard/tasks.md#2.1
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Import data')"
 		:noClose="importing"
 		size="large"
@@ -337,13 +337,13 @@
 				</NcButton>
 			</template>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -424,7 +424,7 @@ function toSchemaOption(schema) {
 export default {
 	name: 'ImportDataWizard',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcNoteCard,

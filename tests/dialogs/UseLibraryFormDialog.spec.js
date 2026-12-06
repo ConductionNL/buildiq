@@ -26,8 +26,8 @@ vi.mock('../../src/services/registrationForms.js', () => ({ saveRegistrationForm
 import UseLibraryFormDialog from '../../src/dialogs/UseLibraryFormDialog.vue'
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name', 'size'],
 		template: '<div><slot /><slot name="actions" /></div>',
 	},

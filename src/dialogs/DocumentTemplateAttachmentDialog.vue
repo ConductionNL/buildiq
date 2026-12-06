@@ -14,7 +14,7 @@
   - Emits the assembled `runtime.documents[]` entry on save.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="
 			editing
@@ -155,13 +155,14 @@
 				{{ t('buildiq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
 import DOMPurify from 'dompurify'
 import {
 	fetchDocudeskTemplates,
@@ -172,7 +173,7 @@ import { DOCUMENT_FORMATS } from '../services/manifestValidation/documentAttachm
 
 export default {
 	name: 'DocumentTemplateAttachmentDialog',
-	components: { NcDialog, NcButton, NcSelect, NcTextField },
+	components: { CnDialog, NcButton, NcSelect, NcTextField },
 	mixins: [attachmentDialogMixin],
 
 	props: {

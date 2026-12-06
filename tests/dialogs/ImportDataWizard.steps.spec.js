@@ -12,8 +12,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['name', 'canClose', 'size'],
 		template: '<div class="nc-dialog-stub"><slot /><div class="nc-dialog-actions"><slot name="actions" /></div></div>',
 	},

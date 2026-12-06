@@ -8,7 +8,7 @@
   - its own file per ADR-004 gate-modal-isolation.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'Delete app')"
 		:noClose="busy"
@@ -59,18 +59,18 @@
 				{{ busy ? t('buildiq', 'Deleting…') : t('buildiq', 'Delete') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 
 export default {
 	name: 'DeleteAppDialog',
-	components: { NcDialog, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon },
+	components: { CnDialog, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon },
 	props: {
 		/** Whether the dialog is shown (bind with `.sync`). */
 		open: { type: Boolean, default: false },

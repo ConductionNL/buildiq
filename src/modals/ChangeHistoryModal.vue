@@ -9,7 +9,7 @@
   - ADR-004 (gate-modal-isolation).
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Change history')"
 		:open="open"
 		size="large"
@@ -68,13 +68,13 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import {
+	CnDialog,
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -113,7 +113,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import BlockRemapDialog from '../../src/dialogs/BlockRemapDialog.vue'
 
 const stubs = {
-	NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: { template: '<div><slot /><slot name="actions" /></div>' },
 	NcButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
 	NcSelect: { props: ['options', 'modelValue'], template: '<div class="select" />' },
 }

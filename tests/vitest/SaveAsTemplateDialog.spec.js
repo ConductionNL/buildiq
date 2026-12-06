@@ -29,13 +29,16 @@ vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 const { validateMock } = vi.hoisted(() => ({
 	validateMock: vi.fn(() => ({ valid: true, errors: [] })),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ validateManifest: validateMock }))
+vi.mock('@conduction/nextcloud-vue', () => ({
+	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	validateManifest: validateMock,
+}))
 
 import SaveAsTemplateDialog from '../../src/dialogs/SaveAsTemplateDialog.vue'
 
 const STUBS = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name'],
 		template:
 			'<div class="nc-dialog-stub"><slot /><slot name="actions" /></div>',

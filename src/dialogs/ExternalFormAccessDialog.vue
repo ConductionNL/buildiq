@@ -14,7 +14,7 @@
   - only persists it into the manifest.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'External access')"
 		size="normal"
@@ -151,12 +151,13 @@
 				{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import {
 	draftPortalPage,
 	enablePublicCreate,
@@ -207,7 +208,7 @@ function portalPageOf(portalResult) {
 
 export default {
 	name: 'ExternalFormAccessDialog',
-	components: { NcDialog, NcButton, NcTextField, NcNoteCard },
+	components: { CnDialog, NcButton, NcTextField, NcNoteCard },
 	props: {
 		open: {
 			type: Boolean,
@@ -672,7 +673,7 @@ export default {
 		},
 
 		/**
-		 * NcDialog's `update:open` fires on backdrop/esc close too — route it
+		 * CnDialog's `update:open` fires on backdrop/esc close too — route it
 		 * through the same close handler as the explicit Close button.
 		 *
 		 * @param {boolean} value - the new open state.

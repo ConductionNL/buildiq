@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Promote version')"
 		:noClose="false"
 		size="normal"
@@ -105,7 +105,7 @@
 			</div>
 		</form>
 
-		<!-- Actions slot — always at NcDialog level -->
+		<!-- Actions slot — always at CnDialog level -->
 		<template #actions>
 			<NcButton variant="tertiary" @click="onCancel">
 				{{ t('buildiq', 'Cancel') }}
@@ -118,13 +118,13 @@
 				{{ t('buildiq', 'Promote') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { defaultStrategyFor } from './promoteVersionDefaults.js'
 
@@ -157,7 +157,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 	},
 

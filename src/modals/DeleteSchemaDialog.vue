@@ -7,7 +7,7 @@
   - hard rule + hydra-gate-13 (modal isolation).
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Delete schema')"
 		:open="open"
 		size="small"
@@ -34,15 +34,16 @@
 				{{ t('buildiq', 'Delete schema') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
 
 export default {
 	name: 'DeleteSchemaDialog',
-	components: { NcButton, NcDialog, NcTextField },
+	components: { NcButton, CnDialog, NcTextField },
 	props: {
 		open: { type: Boolean, default: false },
 		schemaSlug: { type: String, default: '' },

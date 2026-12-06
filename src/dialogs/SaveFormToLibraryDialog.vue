@@ -10,7 +10,7 @@
 	lacks, naming the property. Only configuration is saved, never records.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Save to form library')"
 		size="normal"
@@ -105,14 +105,14 @@
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import {
 	NcButton,
-	NcDialog,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
@@ -159,7 +159,7 @@ function saveFailureMessage(error) {
 export default {
 	name: 'SaveFormToLibraryDialog',
 
-	components: { NcButton, NcDialog, NcSelect, NcTextArea, NcTextField },
+	components: { NcButton, CnDialog, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		open: { type: Boolean, default: false },
