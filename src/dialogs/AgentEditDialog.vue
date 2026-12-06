@@ -103,7 +103,7 @@
 						<span class="agent-edit__knowledge-name">{{ file.fileName }}</span>
 						<span class="agent-edit__hint">
 							{{
-								t('buildiq', '{count} characters', {
+								n('buildiq', '{count} character', '{count} characters', file.characters || 0, {
 									count: formatCount(file.characters || 0),
 								})
 							}}

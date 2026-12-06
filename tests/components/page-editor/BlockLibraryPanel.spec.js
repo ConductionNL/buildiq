@@ -101,7 +101,7 @@ describe('BlockLibraryPanel', () => {
 
 	it('labels a section by its widget count and a widget by its key', () => {
 		const wrapper = mountPanel()
-		expect(wrapper.vm.previewLabel(SECTION_BLOCK)).toBe('{count} widget(s) in this section')
+		expect(wrapper.vm.previewLabel(SECTION_BLOCK)).toBe('{count} widgets in this section')
 		expect(wrapper.vm.previewLabel(WIDGET_BLOCK)).toBe('table')
 		expect(wrapper.vm.previewLabel({ fragment: { id: 'x' } })).toBe('Single widget')
 		expect(wrapper.vm.previewLabel(null)).toBe('Single widget')
