@@ -51,6 +51,32 @@ export function deepClone(value) {
 }
 
 /**
+ * Fields of a stored schema that belong to the instance it lives on, not to
+ * its definition. A template is portable, so the capture drops them: the
+ * integer `id` fails the template record's validation, and a reused `uuid`
+ * would collide when the template is cloned on the same instance.
+ *
+ * @type {Array<string>}
+ */
+export const INSTANCE_SCHEMA_FIELDS = ['id', 'uuid', 'uri', 'owner', 'organisation', 'application', 'created', 'updated']
+
+/**
+ * Copy a stored schema as a portable definition: a deep copy without the
+ * instance-bound fields of INSTANCE_SCHEMA_FIELDS.
+ *
+ * @param {object} schema - a schema as OpenRegister serves it.
+ * @return {object} the schema definition.
+ * @spec openspec/specs/save-as-template/spec.md
+ */
+export function schemaDefinition(schema) {
+	const copy = deepClone(schema)
+	INSTANCE_SCHEMA_FIELDS.forEach((field) => {
+		delete copy[field]
+	})
+	return copy
+}
+
+/**
  * Derive a kebab-case slug from a free-text title. Mirrors the clone
  * dialog's slug pattern (`^[a-z0-9]+(-[a-z0-9]+)*$`, max 32 chars).
  *
@@ -296,7 +322,7 @@ export function captureTemplate(application, schemas, manifest, metadata) {
 	const companionSchemas = sourceSchemas
 		.filter((schema) => schema && schema.slug)
 		.map((schema) => {
-			const copy = deepClone(schema)
+			const copy = schemaDefinition(schema)
 			copy.slug = rewriteMap[String(schema.slug)]
 			return copy
 		})

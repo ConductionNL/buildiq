@@ -208,6 +208,38 @@ describe('templateCapture — capture + de-namespace (REQ-SAT-002)', () => {
 		expect(serialised).not.toContain('"rows"')
 	})
 
+	it('drops the instance-bound fields of a stored schema (id, uuid, owner, ...)', () => {
+		const stored = [
+			{
+				id: 71,
+				uuid: 'e68ac8a0-4d99-419b-b54f-00055b7107f4',
+				uri: null,
+				owner: 'admin',
+				organisation: '6ff2c3bc-d07a-49b7-bfba-000000000000',
+				application: null,
+				created: '2026-12-06T03:03:07+00:00',
+				updated: '2026-12-06T03:03:07+00:00',
+				slug: 'my-permits-permit-application',
+				title: 'Permit',
+				required: ['body'],
+				properties: { body: { type: 'string' } },
+			},
+		]
+		const { record } = captureTemplate(sourceApp, stored, sourceManifest, baseMeta)
+		const companion = record.companionSchemas[0]
+		;['id', 'uuid', 'uri', 'owner', 'organisation', 'application', 'created', 'updated'].forEach((field) => {
+			expect(companion).not.toHaveProperty(field)
+		})
+		expect(companion).toEqual({
+			slug: 'permit-application',
+			title: 'Permit',
+			required: ['body'],
+			properties: { body: { type: 'string' } },
+		})
+		// The source schema keeps its identity.
+		expect(stored[0].id).toBe(71)
+	})
+
 	it('does not mutate the source manifest or schemas', () => {
 		const manifestCopy = JSON.parse(JSON.stringify(sourceManifest))
 		captureTemplate(sourceApp, sourceSchemas, sourceManifest, baseMeta)

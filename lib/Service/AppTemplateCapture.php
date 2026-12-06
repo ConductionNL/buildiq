@@ -43,6 +43,13 @@ use OCA\Buildiq\Kernel\Contracts\AppTemplateCaptureInterface;
 class AppTemplateCapture implements AppTemplateCaptureInterface {
 
 	/**
+	 * Fields of a stored schema that belong to the instance, not to its
+	 * definition; a template is portable, so the capture drops them.
+	 * Mirrors INSTANCE_SCHEMA_FIELDS in src/services/templateCapture.js.
+	 */
+	public const INSTANCE_SCHEMA_FIELDS = ['id', 'uuid', 'uri', 'owner', 'organisation', 'application', 'created', 'updated'];
+
+	/**
 	 * Capture an app into a template array: companion schemas and manifest,
 	 * de-namespaced. Definitions only; no record is ever read or copied.
 	 *
@@ -76,6 +83,7 @@ class AppTemplateCapture implements AppTemplateCaptureInterface {
 
 			$sources[$canonical] = $sourceSlug;
 			$map[$sourceSlug] = $canonical;
+			$schema = array_diff_key($schema, array_flip(self::INSTANCE_SCHEMA_FIELDS));
 			$schema['slug'] = $canonical;
 			$companions[] = $schema;
 		}
