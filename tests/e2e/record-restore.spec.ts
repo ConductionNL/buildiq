@@ -195,14 +195,16 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  *
  * @param page A signed-in page.
  * @param id   The record.
- * @return The history entries.
+ * @return The history entries that wrote the record (reads left out).
  */
 async function openHistory(page: Page, id: string): Promise<Locator> {
 	await page.goto(`${E2E_BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}${detailBase}/${id}`, { waitUntil: 'domcontentloaded' })
 	await dismissOverlays(page)
 	const tab = page.getByRole('tab', { name: /^History$/ }).first()
 	const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
-	const entries = page.locator('.cn-audit-entry')
+	// OpenRegister also audits reads, and every page load adds one; the history
+	// a restore works from is the record's writes.
+	const entries = page.locator('.cn-audit-entry').filter({ has: page.getByText(/^(create|update|revert)$/) })
 	await expect(async () => {
 		if (!(await tab.isVisible().catch(() => false))) {
 			await openSidebar.click({ timeout: 10_000 })
