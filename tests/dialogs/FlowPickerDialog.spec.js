@@ -18,7 +18,7 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 const FlowPickerDialog = (await import('../../src/dialogs/FlowPickerDialog.vue')).default
 
 const stubs = {
-	NcDialog: { emits: ['closing'], template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: { emits: ['closing'], template: '<div><slot /><slot name="actions" /></div>' },
 	NcButton: { emits: ['click'], template: '<button class="nc-button" @click="$emit(\'click\')"><slot /></button>' },
 	NcLoadingIcon: { template: '<span class="loading" />' },
 	NcNoteCard: { template: '<div class="note"><slot /></div>' },

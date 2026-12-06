@@ -24,8 +24,8 @@ import axios from '@nextcloud/axios'
 import SaveFormToLibraryDialog from '../../src/dialogs/SaveFormToLibraryDialog.vue'
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name', 'size'],
 		template: '<div><slot /><slot name="actions" /></div>',
 	},

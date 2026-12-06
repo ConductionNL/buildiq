@@ -40,8 +40,8 @@ function field(name, tag) {
 }
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name', 'size'],
 		emits: ['update:open', 'closing'],
 		template: '<div><slot /><slot name="actions" /></div>',
@@ -163,7 +163,7 @@ describe('SaveFormToLibraryDialog inputs', () => {
 
 	it('closing closes the dialog, but not while saving', async () => {
 		const wrapper = await mountWith()
-		const dialog = wrapper.findComponent({ name: 'NcDialog' })
+		const dialog = wrapper.findComponent({ name: 'CnDialog' })
 
 		dialog.vm.$emit('closing')
 		dialog.vm.$emit('update:open', true)

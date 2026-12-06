@@ -21,8 +21,8 @@ import DeleteSchemaDialog from '../../src/modals/DeleteSchemaDialog.vue'
 import RollbackConfirmModal from '../../src/modals/RollbackConfirmModal.vue'
 
 const STUBS = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['name', 'open'],
 		emits: ['update:open'],
 		template: '<div class="dialog"><h2>{{ name }}</h2><slot /><footer><slot name="actions" /></footer><button class="close" @click="$emit(\'update:open\', false)" /></div>',

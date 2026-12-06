@@ -20,8 +20,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 const baseStubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['name', 'noClose'],
 		template:
 			'<div class="nc-dialog-stub"><slot /><div class="nc-dialog-actions"><slot name="actions" /></div></div>',

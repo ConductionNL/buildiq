@@ -17,7 +17,10 @@ vi.mock('../../src/services/copilot.js', () => ({
 	executePlan: vi.fn(),
 	discardRun: vi.fn(),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ validateManifest: () => ({ valid: true, errors: [] }) }))
+vi.mock('@conduction/nextcloud-vue', () => ({
+	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	validateManifest: () => ({ valid: true, errors: [] }),
+}))
 
 const { clearCopilotHealthCache } = await import('../../src/composables/useCopilot.js')
 const { default: CopilotAssistButton } = await import('../../src/components/copilot/CopilotAssistButton.vue')
