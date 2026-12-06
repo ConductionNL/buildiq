@@ -14,7 +14,9 @@
  *      answer, fails by rule set and case name; a rule set of another app is
  *      not run (REQ-BQRT-002).
  *   3. A record test that expects a refusal is reported, and no record is
- *      saved by the run (REQ-BQRT-003). GUARDED, see below.
+ *      saved by the run (REQ-BQRT-003). It names the schema as the designer
+ *      shows it (`hello-message`) and runs against the development version's
+ *      own copy, which requires `body`. GUARDED, see below.
  *   4. The "Tests" tab shows the latest run of the development version with
  *      its counts and the reason for a skip (REQ-BQRT-005).
  *   5. "Release" on the broken development version stops, the dialog lists
@@ -71,7 +73,7 @@ const BROKEN_CHECK = `Page ${PAGE_ID}, column ${MISSING_COLUMN}`
 const RULE_SET = `pw-gate-fees-${RUN_ID}`
 const OTHER_RULE_SET = `pw-gate-other-${RUN_ID}`
 const RULE_CASE = 'Large build pays 1200'
-const RECORD_TEST = 'Message needs a title'
+const RECORD_TEST = 'Message needs a body'
 const RECORD_MARKER = `pw-release-gate record ${RUN_ID}`
 const OVERRIDE_REASON = 'Column removed on purpose, page fixed in next release'
 
@@ -79,7 +81,7 @@ const OVERRIDE_REASON = 'Column removed on purpose, page fixed in next release'
 const RECORD_SKIP_REASON = 'OpenRegister cannot check a record without saving it yet, so this record test did not run.'
 
 /** Shared between the serial tests. */
-const state = { appUuid: '', devUuid: '', recordTestId: '' }
+const state = { appUuid: '', devUuid: '', devRegister: '', recordTestId: '' }
 /** OpenRegister objects this run created, as `schema/uuid`, removed in afterAll. */
 const createdObjects: string[] = []
 
@@ -242,6 +244,7 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 
 			const development = (await versions(page)).find((v) => v?.slug === 'development')
 			state.devUuid = uuidOf(development)
+			state.devRegister = String(development?.register ?? '')
 			expect(state.devUuid, 'the development version has a uuid').not.toBe('')
 			expect(development?.status, 'development is a draft, so it can be released').toBe('draft')
 		} finally {
@@ -353,14 +356,27 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 
 	// @e2e app-release-test-gate::a-permit-without-an-applicant-is-refused
 	test('a record test that expects a refusal is reported, and the run saves no record', async ({ page }) => {
+		// A record test runs against the version's own copy of the schema, which the
+		// wizard namespaces as `<app>-<version>-hello-message` and which requires `body`.
+		expect(state.devRegister, 'the development version names its register').toMatch(/^openbuild-/)
+		const stem = state.devRegister.slice('openbuild-'.length)
+		const versionObjects = `${BASE_URL}/index.php/apps/openregister/api/objects/${state.devRegister}/${stem}-hello-message`
+		const countMessages = async (): Promise<number> => {
+			const listed = await page.request.get(versionObjects, { headers: HEADERS, params: { _limit: '200' } })
+			expect(listed.ok(), `list the version's messages: ${listed.status()}`).toBeTruthy()
+			const body = await listed.json()
+			return (Array.isArray(body) ? body : (body?.results ?? [])).length
+		}
+		const before = await countMessages()
+
 		const created = await page.request.post(`${API}/applications/${APP_SLUG}/record-tests`, {
 			headers: HEADERS,
 			data: {
 				name: RECORD_TEST,
 				schema: 'hello-message',
-				record: { body: RECORD_MARKER },
+				record: { title: RECORD_MARKER },
 				expect: 'refuse',
-				expectedFields: ['title'],
+				expectedFields: ['body'],
 			},
 		})
 		expect(created.status(), `add the record test: ${(await created.text()).slice(0, 300)}`).toBe(201)
@@ -370,23 +386,14 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 		const run = await runDevelopmentTests(page)
 		const check = checksOf(run, 'record').find((entry) => entry.name === `hello-message: ${RECORD_TEST}`)
 		expect(check, 'the record test is in the report').toBeTruthy()
-
-		const saved = await page.request.get(`${OR_OBJECTS}/hello-message`, {
-			headers: HEADERS,
-			params: { body: RECORD_MARKER, _limit: '5' },
-		})
-		expect(saved.ok()).toBeTruthy()
-		const savedBody = await saved.json()
-		const savedRows = (Array.isArray(savedBody) ? savedBody : (savedBody?.results ?? []))
-			.filter((row: Record<string, any>) => row?.body === RECORD_MARKER)
-		expect(savedRows, 'running the record test saved no message').toHaveLength(0)
+		expect(await countMessages(), 'running the record test saved no message').toBe(before)
 
 		if (check?.outcome === 'skipped') {
 			// Never reported as passed while it cannot run.
 			expect(check.message, 'the skip says why').toBe(RECORD_SKIP_REASON)
 			test.skip(true, 'OpenRegister has no validate-only call on its contract yet (task T07), so a record test is reported as skipped, never run.')
 		}
-		expect(check?.outcome, 'the refusal on title is what the test expects').toBe('passed')
+		expect(check?.outcome, `the refusal on body is what the test expects: ${check?.message}`).toBe('passed')
 	})
 
 	// @e2e app-release-test-gate::a-maker-checks-the-last-run-before-release
@@ -438,7 +445,8 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 		const dialog = page.getByRole('dialog', { name: 'The release was stopped' })
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
 		await expect(dialog.locator('.release-test-report__checks'), 'the dialog lists the failed check').toContainText(BROKEN_CHECK)
-		await dialog.getByRole('button', { name: 'Close' }).click()
+		// The footer button, not the header's close icon, which has the same name.
+		await dialog.locator('button').filter({ hasText: /^\s*Close\s*$/ }).click()
 		await expect(dialog).toBeHidden()
 
 		expect(await productionPointer(page), 'production still points at the same version').toBe(productionBefore)

@@ -36,6 +36,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use JsonSerializable;
+use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use Throwable;
 
@@ -95,7 +96,7 @@ class RecordTestRunner {
 		}
 
 		try {
-			$verdict = $records->validateObject(object: $record, register: $register, schema: (string)($test['schema'] ?? ''));
+			$verdict = self::validate(records: $records, record: $record, register: $register, schema: (string)($test['schema'] ?? ''));
 		} catch (Throwable $e) {
 			return self::result(outcome: AppTestSuiteService::FAILED, message: 'The record could not be checked: ' . $e->getMessage());
 		}
@@ -107,6 +108,59 @@ class RecordTestRunner {
 
 		return self::judgeRefusal(refused: $refused, expected: self::expectedFields(test: $test));
 	}//end run()
+
+	/**
+	 * Validate the record against the first schema name the register carries.
+	 *
+	 * @param ObjectServiceInterface $records  OpenRegister's object service.
+	 * @param array<mixed>           $record   The record to check.
+	 * @param string                 $register The version's register.
+	 * @param string                 $schema   The schema the record test names.
+	 *
+	 * @return mixed The verdict.
+	 *
+	 * @throws Throwable The last name's error when no name is carried.
+	 */
+	private static function validate(ObjectServiceInterface $records, array $record, string $register, string $schema): mixed {
+		$candidates = self::schemaCandidates(register: $register, schema: $schema);
+		$last       = array_pop($candidates);
+		foreach ($candidates as $candidate) {
+			try {
+				return $records->validateObject(object: $record, register: $register, schema: $candidate);
+			} catch (Throwable) {
+				continue;
+			}
+		}
+
+		return $records->validateObject(object: $record, register: $register, schema: $last);
+	}//end validate()
+
+	/**
+	 * The schema slugs to try for a record test, in order.
+	 *
+	 * A maker names the schema as the designer shows it (`permit`), but a
+	 * version register `openbuild-<app>-<version>` carries it as
+	 * `<app>-<version>-permit`. Try that first, then the name as given, which is
+	 * what a register without namespaced schemas (hello-world) carries.
+	 *
+	 * @param string $register The version's register.
+	 * @param string $schema   The schema the record test names.
+	 *
+	 * @return list<string>
+	 */
+	private static function schemaCandidates(string $register, string $schema): array {
+		$prefix = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX;
+		if ($schema === '' || str_starts_with($register, $prefix) === false) {
+			return [$schema];
+		}
+
+		$stem = substr($register, strlen($prefix));
+		if ($stem === '' || str_starts_with($schema, $stem . '-') === true) {
+			return [$schema];
+		}
+
+		return [$stem . '-' . $schema, $schema];
+	}//end schemaCandidates()
 
 	/**
 	 * The verdict on a test that expects the record to be accepted.
