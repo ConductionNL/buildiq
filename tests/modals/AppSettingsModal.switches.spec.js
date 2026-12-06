@@ -12,11 +12,11 @@ import { describe, expect, it } from 'vitest'
 import AppSettingsModal from '../../src/modals/AppSettingsModal.vue'
 
 const stubs = {
-	NcModal: {
-		name: 'NcModal',
-		props: ['name'],
-		emits: ['close'],
-		template: '<div class="nc-modal-stub" :data-name="name"><slot /></div>',
+	CnDialog: {
+		name: 'CnDialog',
+		props: ['name', 'subtitle'],
+		emits: ['closing'],
+		template: '<div class="cn-dialog-stub" :data-name="name"><slot /></div>',
 	},
 	NcButton: {
 		name: 'NcButton',
@@ -77,13 +77,13 @@ function switchLabelled(wrapper, text) {
 
 describe('AppSettingsModal switches and flows', () => {
 	it('renders nothing while closed', () => {
-		expect(mountModal({ open: false }).find('.nc-modal-stub').exists()).toBe(false)
+		expect(mountModal({ open: false }).find('.cn-dialog-stub').exists()).toBe(false)
 	})
 
 	it('names the app and closes through the modal', async () => {
 		const wrapper = mountModal()
-		expect(wrapper.find('.app-settings__title').text()).toBe('Permits')
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		expect(wrapper.findComponent({ name: 'CnDialog' }).props('subtitle')).toBe('Permits')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
 

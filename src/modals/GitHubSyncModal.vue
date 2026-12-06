@@ -13,16 +13,12 @@
   - ADR-004 gate-modal-isolation.
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'GitHub')"
 		size="normal"
-		@close="$emit('update:open', false)">
+		@closing="$emit('update:open', false)">
 		<div class="github-sync">
-			<h2 class="github-sync__title">
-				{{ t('buildiq', 'GitHub') }}
-			</h2>
-
 			<div v-if="loading" class="github-sync__loading">
 				<NcLoadingIcon :size="28" />
 				<span>{{ t('buildiq', 'Loading GitHub status…') }}</span>
@@ -176,17 +172,17 @@
 			:repo="repoContext"
 			@close="publishOpen = false"
 			@published="onPublished" />
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -242,7 +238,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		LinkRepoDialog,
@@ -638,12 +634,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-}
-
-.github-sync__title {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 600;
 }
 
 .github-sync__loading {

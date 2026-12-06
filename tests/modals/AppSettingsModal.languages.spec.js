@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import AppSettingsModal from '../../src/modals/AppSettingsModal.vue'
 
 const stubs = {
-	NcModal: { name: 'NcModal', props: ['name'], template: '<div><slot /></div>' },
+	CnDialog: { name: 'CnDialog', props: ['name'], template: '<div><slot /></div>' },
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled', 'ariaLabel'],
