@@ -59,6 +59,20 @@ describe('SchedulesSection', () => {
 		expect(wrapper.text()).toContain('Daily')
 	})
 
+	it('summarizes a flow schedule by its flow id', () => {
+		const flowEntry = {
+			...entry,
+			id: 'nightly-flow',
+			action: 'openregister:flow',
+			arguments: { flowId: 'flow-1' },
+		}
+		const wrapper = factory({ schedules: [flowEntry, entry] })
+		expect(wrapper.text()).toContain('Run a flow')
+		expect(wrapper.text()).toContain('flow-1')
+		expect(wrapper.text()).toContain('Run a synchronization')
+		expect(wrapper.text()).toContain('00000000-0000-0000-0000-000000000000')
+	})
+
 	it('summarizes a cron cadence', () => {
 		const cronEntry = {
 			...entry,

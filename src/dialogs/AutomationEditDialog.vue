@@ -281,6 +281,24 @@
 							" />
 					</template>
 
+					<template v-else-if="action.type === 'run-flow'">
+						<NcSelect
+							v-if="flowPickerAvailable"
+							:modelValue="flowOption(action.flowId)"
+							:inputLabel="t('buildiq', 'Flow')"
+							:options="flowOptions"
+							:loading="flowLoading"
+							label="label"
+							@update:modelValue="onFlowSelect(index, $event)" />
+						<NcTextField
+							v-else
+							:modelValue="action.flowId"
+							:label="t('buildiq', 'Flow id')"
+							@update:modelValue="
+								updateAction(index, 'flowId', $event)
+							" />
+					</template>
+
 					<template v-else-if="action.type === 'run-synchronization'">
 						<NcSelect
 							v-if="syncPickerAvailable"
@@ -613,6 +631,7 @@ import {
 } from '../services/automationStepSources.js'
 import { fetchConnectorSynchronizations } from '../services/connectorSynchronizations.js'
 import { resolveFleetAppId } from '../services/fleetAppId.js'
+import { fetchScheduleFlows } from '../services/scheduleTargets.js'
 import {
 	fetchCodeNodeAvailable,
 	SCRIPT_STEP,
@@ -732,6 +751,9 @@ export default {
 			syncOptions: [],
 			syncLoading: false,
 			syncFetchFailed: false,
+			flowOptions: [],
+			flowLoading: false,
+			flowFetchFailed: false,
 			groupOptions: [],
 			formFieldOptions: [],
 			holdFieldOptions: [],
@@ -976,10 +998,11 @@ export default {
 					value: 'send-notification',
 					label: t('buildiq', 'Send notification'),
 				},
-				{
-					value: 'run-synchronization',
-					label: t('buildiq', 'Run a synchronization'),
-				},
+				{ value: 'run-flow', label: t('buildiq', 'Run a flow') },
+				// The classic synchronization (ADR-092) only for an automation that already runs one.
+				...(this.actions.some((action) => action && action.type === 'run-synchronization')
+					? [{ value: 'run-synchronization', label: t('buildiq', 'Run a synchronization') }]
+					: []),
 				{
 					value: 'object-op',
 					label: t('buildiq', 'Create/update an object'),
@@ -1201,6 +1224,11 @@ export default {
 			return !this.syncFetchFailed && this.syncOptions.length > 0
 		},
 
+		/** @spec openspec/specs/automation-designer/spec.md#requirement-automation-editor-composes-trigger-condition-and-actions-req-autd-002 */
+		flowPickerAvailable() {
+			return !this.flowFetchFailed && this.flowOptions.length > 0
+		},
+
 		/**
 		 * Whether the live NC-group picker is usable (loaded successfully with
 		 * at least one option), or the field should degrade to free-text.
@@ -1318,6 +1346,7 @@ export default {
 				this.hydrate()
 				this.fetchSchemas()
 				this.fetchSynchronizations()
+				this.fetchFlows()
 				this.fetchGroups()
 				this.docudeskStatus.check()
 				this.fetchDocudeskTemplateOptions()
@@ -1406,6 +1435,7 @@ export default {
 				],
 
 				synchronizationId: action.synchronizationId || '',
+				flowId: action.flowId || '',
 				operation: action.operation || 'create',
 				schema: action.schema || '',
 				fieldMappingText: JSON.stringify(action.fieldMapping || {}, null, 2),
@@ -1746,6 +1776,45 @@ export default {
 
 		onSyncSelect(index, option) {
 			this.updateAction(index, 'synchronizationId', option ? option.id : '')
+		},
+
+		/**
+		 * Load OpenRegister's flows for the run-flow action picker; degrades to
+		 * free text on failure.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-automation-editor-composes-trigger-condition-and-actions-req-autd-002
+		 */
+		async fetchFlows() {
+			this.flowLoading = true
+			this.flowFetchFailed = false
+			try {
+				this.flowOptions = await fetchScheduleFlows()
+				this.flowFetchFailed = this.flowOptions.length === 0
+			} catch {
+				this.flowFetchFailed = true
+				this.flowOptions = []
+			} finally {
+				this.flowLoading = false
+			}
+		},
+
+		/**
+		 * The selected flow option for an action row.
+		 *
+		 * @param {string} flowId - the stored flow uuid.
+		 * @return {?object}
+		 */
+		flowOption(flowId) {
+			return this.flowOptions.find((o) => o.id === flowId) || null
+		},
+
+		/**
+		 * @param {number} index - the action row.
+		 * @param {?object} option - the picked flow.
+		 */
+		onFlowSelect(index, option) {
+			this.updateAction(index, 'flowId', option ? option.id : '')
 		},
 
 		/**

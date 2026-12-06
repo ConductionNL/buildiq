@@ -3496,7 +3496,10 @@
         "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.": "x-openregister-notifications entries keyed `aut-<slug>-<n>` on the named schema.",
         "Hold the change until it is approved": "Hold the change until it is approved",
         "Only a new or a changed record can be held for approval.": "Only a new or a changed record can be held for approval.",
-        "Fields the hold guards": "Fields the hold guards"
+        "Fields the hold guards": "Fields the hold guards",
+        "Run a flow": "Run a flow",
+        "No flow": "No flow",
+        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

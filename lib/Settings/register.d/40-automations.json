@@ -207,6 +207,7 @@
 									"type": "string",
 									"enum": [
 										"send-notification",
+										"run-flow",
 										"run-synchronization",
 										"object-op",
 										"webhook",
@@ -267,6 +268,11 @@
 									"title": "Synchronization ID",
 									"type": "string",
 									"description": "run-synchronization: target OpenConnector synchronization id."
+								},
+								"flowId": {
+									"title": "Flow ID",
+									"type": "string",
+									"description": "run-flow: uuid of the OpenRegister flow the schedule runs."
 								},
 								"operation": {
 									"title": "Object Operation",

@@ -9,10 +9,12 @@
   - EITHER `interval` OR `cron`, never both — the one-of invariant is enforced
   - at write time, not only at validate time.
   -
-  - Action: an NcSelect (`:input-label`) whose only v1 option "Run a
-  - synchronization" maps to `action: "openconnector:synchronization"`, plus a
-  - synchronization picker fed by OpenRegister objects that degrades to a
-  - free-text id field when the list can't load (mirrors ConnectorSourcePicker).
+  - Action: an NcSelect (`:input-label`). "Run a flow" maps to
+  - `action: "openregister:flow"` + `arguments.flowId`, with a picker fed by
+  - OpenRegister's flows. "Run a synchronization" (the classic dialect ADR-092
+  - retires) is offered only when the entry being edited already uses it. The
+  - picker degrades to a free-text id field when the list can't load (mirrors
+  - ConnectorSourcePicker).
   -
   - Enabled: an NcCheckboxRadioSwitch (default true). Id: a stable kebab-case
   - slug derived from a human label (or typed), unique within the manifest.
@@ -75,38 +77,42 @@
 				@update:modelValue="intervalSeconds = $event" />
 
 			<NcSelect
-				v-model="actionOption"
+				:modelValue="actionOption"
 				:inputLabel="t('buildiq', 'Action')"
 				:options="actionOptions"
 				:clearable="false"
-				label="label" />
+				label="label"
+				@update:modelValue="onActionSelect" />
 
-			<div v-if="isSyncAction" class="ob-schedule-edit__sync">
+			<div v-if="actionOption" class="ob-schedule-edit__sync">
 				<NcSelect
-					v-if="syncPickerAvailable"
-					v-model="syncOption"
-					:inputLabel="t('buildiq', 'Synchronization')"
-					:options="syncOptions"
-					:loading="syncLoading"
+					v-if="targetPickerAvailable"
+					v-model="targetOption"
+					:inputLabel="isSyncAction ? t('buildiq', 'Synchronization') : t('buildiq', 'Flow')"
+					:options="targetOptions"
+					:loading="targetLoading"
 					label="label"
-					@update:modelValue="onSyncSelect" />
+					@update:modelValue="onTargetSelect" />
 				<div v-else class="ob-schedule-edit__sync-manual">
 					<p
 						class="ob-schedule-edit__hint ob-schedule-edit__hint--warning">
 						{{
-							t(
-								'buildiq',
-								'The synchronization list could not be loaded. Enter a synchronization id manually.',
-							)
+							isSyncAction
+								? t(
+									'buildiq',
+									'The synchronization list could not be loaded. Enter a synchronization id manually.',
+								)
+								: t(
+									'buildiq',
+									'The flow list could not be loaded. Enter a flow id manually.',
+								)
 						}}
 					</p>
 					<NcTextField
-						:modelValue="syncId"
-						:label="t('buildiq', 'Synchronization id')"
-						:placeholder="
-							t('buildiq', 'e.g. 00000000-0000-0000-0000-000000000000')
-						"
-						@update:modelValue="syncId = $event" />
+						:modelValue="targetId"
+						:label="isSyncAction ? t('buildiq', 'Synchronization id') : t('buildiq', 'Flow id')"
+						placeholder="00000000-0000-0000-0000-000000000000"
+						@update:modelValue="targetId = $event" />
 				</div>
 			</div>
 
@@ -146,11 +152,17 @@ import {
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
-import { fetchConnectorSynchronizations } from '../services/connectorSynchronizations.js'
 import {
 	isValidCron,
 	validateScheduleEntry,
 } from '../services/manifestValidation/schedules.js'
+import {
+	fetchScheduleTargets,
+	SCHEDULE_ACTION_ARGUMENTS,
+	SCHEDULE_ACTION_FLOW,
+	SCHEDULE_ACTION_SYNCHRONIZATION,
+	scheduleTargetId,
+} from '../services/scheduleTargets.js'
 import { slugify } from '../utils/slugify.js'
 import {
 	cadenceById,
@@ -212,11 +224,11 @@ export default {
 			cron: '',
 			intervalSeconds: '',
 			actionOption: null,
-			syncOptions: [],
-			syncOption: null,
-			syncId: '',
-			syncLoading: false,
-			syncFetchFailed: false,
+			targetOptions: [],
+			targetOption: null,
+			targetId: '',
+			targetLoading: false,
+			targetFetchFailed: false,
 			enabled: true,
 			showValidation: false,
 		}
@@ -235,12 +247,16 @@ export default {
 
 		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
 		actionOptions() {
-			return [
-				{
-					value: 'openconnector:synchronization',
-					label: t('buildiq', 'Run a synchronization'),
-				},
+			const options = [
+				{ value: SCHEDULE_ACTION_FLOW, label: t('buildiq', 'Run a flow') },
 			]
+			if (this.entry && this.entry.action === SCHEDULE_ACTION_SYNCHRONIZATION) {
+				options.push({
+					value: SCHEDULE_ACTION_SYNCHRONIZATION,
+					label: t('buildiq', 'Run a synchronization'),
+				})
+			}
+			return options
 		},
 
 		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-002 */
@@ -261,14 +277,14 @@ export default {
 		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
 		isSyncAction() {
 			return (
-				this.actionOption
-				&& this.actionOption.value === 'openconnector:synchronization'
+				!!this.actionOption
+				&& this.actionOption.value === SCHEDULE_ACTION_SYNCHRONIZATION
 			)
 		},
 
 		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003 */
-		syncPickerAvailable() {
-			return !this.syncFetchFailed && this.syncOptions.length > 0
+		targetPickerAvailable() {
+			return !this.targetFetchFailed && this.targetOptions.length > 0
 		},
 
 		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-004 */
@@ -303,8 +319,8 @@ export default {
 			}
 			if (this.actionOption) {
 				entry.action = this.actionOption.value
-				if (this.isSyncAction) {
-					entry.arguments = { synchronizationId: this.syncId.trim() }
+				entry.arguments = {
+					[SCHEDULE_ACTION_ARGUMENTS[entry.action]]: this.targetId.trim(),
 				}
 			}
 			return entry
@@ -324,14 +340,14 @@ export default {
 		/**
 		 * @param {boolean} isOpen - The dialog's new `open` state. Opening re-seeds the
 		 *   form from the schedule entry being edited and refetches the selectable
-		 *   synchronizations. Closing is not acted on, so the form is only ever reset
+		 *   targets. Closing is not acted on, so the form is only ever reset
 		 *   on the way in.
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-001
 		 */
 		open(isOpen) {
 			if (isOpen) {
 				this.hydrate()
-				this.fetchSynchronizations()
+				this.fetchTargets()
 			}
 		},
 	},
@@ -345,9 +361,9 @@ export default {
 		 */
 		hydrate() {
 			this.showValidation = false
-			this.syncFetchFailed = false
-			this.syncOptions = []
-			this.syncOption = null
+			this.targetFetchFailed = false
+			this.targetOptions = []
+			this.targetOption = null
 			const e = this.entry
 			if (!e) {
 				this.label = ''
@@ -356,7 +372,7 @@ export default {
 				this.cron = ''
 				this.intervalSeconds = ''
 				this.actionOption = this.actionOptions[0]
-				this.syncId = ''
+				this.targetId = ''
 				this.enabled = true
 				return
 			}
@@ -382,7 +398,7 @@ export default {
 			this.actionOption =
 				this.actionOptions.find((o) => o.value === e.action)
 				|| this.actionOptions[0]
-			this.syncId = (e.arguments && e.arguments.synchronizationId) || ''
+			this.targetId = scheduleTargetId(e)
 			this.enabled = e.enabled !== false
 		},
 
@@ -397,40 +413,58 @@ export default {
 		},
 
 		/**
-		 * Load synchronizations from OpenRegister objects, mapping to
-		 * `{ id, label }`. On any failure the picker degrades to a free-text
-		 * id field (mirrors ConnectorSourcePicker), preserving any stored id.
+		 * Load the chosen action's targets (flows, or the classic
+		 * synchronizations) as `{ id, label }`. On any failure the picker
+		 * degrades to a free-text id field (mirrors ConnectorSourcePicker),
+		 * preserving any stored id.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
-		async fetchSynchronizations() {
-			this.syncLoading = true
-			this.syncFetchFailed = false
+		async fetchTargets() {
+			const action = this.actionOption ? this.actionOption.value : SCHEDULE_ACTION_FLOW
+			this.targetLoading = true
+			this.targetFetchFailed = false
+			this.targetOption = null
 			try {
-				this.syncOptions = await fetchConnectorSynchronizations()
-				if (this.syncOptions.length === 0) {
-					this.syncFetchFailed = true
+				this.targetOptions = await fetchScheduleTargets(action)
+				if (this.targetOptions.length === 0) {
+					this.targetFetchFailed = true
 				} else {
-					this.syncOption =
-						this.syncOptions.find((o) => o.id === this.syncId) || null
+					this.targetOption =
+						this.targetOptions.find((o) => o.id === this.targetId) || null
 				}
 			} catch {
-				this.syncFetchFailed = true
-				this.syncOptions = []
+				this.targetFetchFailed = true
+				this.targetOptions = []
 			} finally {
-				this.syncLoading = false
+				this.targetLoading = false
 			}
 		},
 
 		/**
-		 * Handle a synchronization selection from the live picker.
+		 * Choose an action: its targets differ, so drop the id and reload them.
+		 *
+		 * @param {?object} option - the selected action option.
+		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
+		 */
+		onActionSelect(option) {
+			const changed = !this.actionOption || !option || option.value !== this.actionOption.value
+			this.actionOption = option
+			if (changed) {
+				this.targetId = ''
+				this.fetchTargets()
+			}
+		},
+
+		/**
+		 * Handle a target selection from the live picker.
 		 *
 		 * @param {?object} option - the selected NcSelect option.
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
-		onSyncSelect(option) {
-			this.syncId = option && option.id ? option.id : ''
+		onTargetSelect(option) {
+			this.targetId = option && option.id ? option.id : ''
 		},
 
 		/**

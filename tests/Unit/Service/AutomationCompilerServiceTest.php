@@ -252,6 +252,42 @@ final class AutomationCompilerServiceTest extends TestCase {
 	}//end testSchedulePlusRunSynchronizationCompilesToScheduleEntry()
 
 	/**
+	 * Schedules-editor-flow-migration: a schedule + run-flow compiles to a
+	 * schedule entry that runs the OpenRegister flow.
+	 *
+	 * @return void
+	 */
+	public function testSchedulePlusRunFlowCompilesToFlowScheduleEntry(): void {
+		$automation = [
+			'id' => 'auto-3',
+			'slug' => 'nightly-import',
+			'name' => 'Nightly import',
+			'applicationSlug' => 'permit-tracker',
+			'versionUuid' => 'version-1',
+			'enabled' => true,
+			'trigger' => ['type' => 'schedule', 'cron' => '0 3 * * *'],
+			'condition' => null,
+			'actions' => [['type' => 'run-flow', 'flowId' => 'flow-1']],
+		];
+
+		$plan = $this->compiler->compile($automation);
+
+		$this->assertSame(
+			[
+				[
+					'id' => 'aut-nightly-import-1',
+					'enabled' => true,
+					'action' => 'openregister:flow',
+					'arguments' => ['flowId' => 'flow-1'],
+					'cron' => '0 3 * * *',
+				],
+			],
+			$plan['schedules']
+		);
+
+	}//end testSchedulePlusRunFlowCompilesToFlowScheduleEntry()
+
+	/**
 	 * REQ-BQAR-001 scenario 3: a manual automation with a FEEL condition and a
 	 * record step compiles to one flow: manual trigger, filter, object write.
 	 *

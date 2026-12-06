@@ -14,7 +14,10 @@ OC.L10N.register(
         "_The schema does not have this property yet:_::_The schema does not have these properties yet:_": ["The schema does not have this property yet:","The schema does not have these properties yet:"],
         "_{count} check failed, so production is unchanged._::_{count} checks failed, so production is unchanged._": ["{count} check failed, so production is unchanged.","{count} checks failed, so production is unchanged."],
         "_last run %n minute ago_::_last run %n minutes ago_": ["last run %n minute ago","last run %n minutes ago"],
-        "_last run %n hour ago_::_last run %n hours ago_": ["last run %n hour ago","last run %n hours ago"]
+        "_last run %n hour ago_::_last run %n hours ago_": ["last run %n hour ago","last run %n hours ago"],
+        "Run a flow": "Run a flow",
+        "No flow": "No flow",
+        "The flow list could not be loaded. Enter a flow id manually.": "The flow list could not be loaded. Enter a flow id manually."
     },
     "nplurals=2; plural=(n != 1);"
 )

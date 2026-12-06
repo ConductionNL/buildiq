@@ -49,8 +49,8 @@ describe('automationMatrix — MATRIX cell-for-cell', () => {
 		])
 	})
 
-	it('schedule allows only run-synchronization', () => {
-		expect(MATRIX.schedule).toEqual(['run-synchronization'])
+	it('schedule allows run-flow and the classic run-synchronization', () => {
+		expect(MATRIX.schedule).toEqual(['run-flow', 'run-synchronization'])
 	})
 
 	it('manual allows send-notification, object-op, webhook, rule-decision, ai-step — NOT run-synchronization (documented deviation)', () => {
