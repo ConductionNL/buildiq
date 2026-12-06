@@ -274,6 +274,12 @@ test.describe('data-restore-record-version: an app user restores a record', () =
 			detailPageId = String(detail.id)
 			// `/incidents/:id` → `/incidents`
 			detailBase = String(detail.route).replace(/\/:[^/]+$/, '')
+			// The scenario starts from a detail page with no sidebar set. The
+			// template ships its own audit tab, which would stand beside the
+			// `history` tab the maker adds as a second "History" tab.
+			delete detail.config.sidebar
+			const saved = await api(page, 'PUT', MANIFEST_URL, { manifest })
+			expect(saved.status, JSON.stringify(saved.data).slice(0, 300)).toBeLessThan(300)
 
 			await grantAppRoles(page, APP_SLUG, { owners: [`user:${ADMIN_USER}`], viewers: [`user:${VIEWER_USER}`] })
 		} finally {
