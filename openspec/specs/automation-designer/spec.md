@@ -76,14 +76,17 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
   `trigger: {type: "object-created", schema: "permit"}` and the typed
   notification action
 
-#### Scenario: Compose a scheduled synchronization run
+#### Scenario: Compose a scheduled flow run
 
 - **WHEN** the editor creates an automation with trigger "schedule", cadence
-  preset Daily, and a `run-synchronization` action with a picked
-  synchronization, and saves
+  preset Daily, and a `run-flow` action with a picked flow (or a typed flow
+  id when no flow list loads), and saves
 - **THEN** the persisted automation carries
-  `trigger: {type: "schedule", interval: 86400}` and the
-  `run-synchronization` action with the chosen `synchronizationId`
+  `trigger: {type: "schedule", interval: 86400}` and the `run-flow` action
+  with the chosen `flowId`
+- **AND** the classic `run-synchronization` action is offered only to an
+  automation that already uses one (schedules-editor-flow-migration,
+  ADR-092 decision 3)
 
 #### Scenario: Compose a manual automation with a condition
 

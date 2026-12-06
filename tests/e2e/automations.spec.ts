@@ -345,7 +345,13 @@ test.describe('automation-designer — Automations page', () => {
 		await expect(row).toHaveCount(0, { timeout: 10_000 })
 	})
 
-	test('REQ-AUTD-002: compose a scheduled synchronization run', async ({
+	// A new automation is no longer offered the classic synchronization run:
+	// schedules-editor-flow-migration (archived 5 Dec, tasks 3.x/4.x, ADR-092
+	// decision 3) keeps `run-synchronization` valid only for an automation that
+	// already uses one and gives new ones `run-flow`, compiled to an
+	// `openregister:flow` schedule. With no flow on the instance the picker
+	// falls back to the "Flow id" field.
+	test('REQ-AUTD-002: compose a scheduled flow run', async ({
 		page,
 		request,
 	}) => {
@@ -375,10 +381,10 @@ test.describe('automation-designer — Automations page', () => {
 		await page.getByRole('button', { name: /add action/i }).click()
 		await page.getByRole('combobox', { name: /action type/i }).click()
 		await page
-			.getByRole('option', { name: looseOptionName('Run a synchronization') })
+			.getByRole('option', { name: looseOptionName('Run a flow') })
 			.click()
 		await page
-			.getByRole('textbox', { name: /synchronization id/i })
+			.getByRole('textbox', { name: /^flow id$/i })
 			.fill('00000000-0000-0000-0000-000000000000')
 
 		await page.getByRole('button', { name: /^save$/i }).click()
@@ -438,6 +444,12 @@ test.describe('automation-designer — Automations page', () => {
 		await page
 			.getByRole('textbox', { name: /target schema/i })
 			.fill('hello-message')
+		// A record step that writes no field is refused on save
+		// (AutomationFlowBuilder::recordConfig: OpenRegister's object-write node
+		// cannot publish without one), so map a value onto `body`.
+		await page
+			.getByRole('textbox', { name: /field mapping/i })
+			.fill('{"body": "Flagged: {{amount}}"}')
 
 		await page.getByRole('button', { name: /^save$/i }).click()
 		// Save closes the dialog only after the compile POST returns. Compiling a
