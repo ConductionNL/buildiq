@@ -5,6 +5,7 @@
 - [x] 1.1 `AutomationFlowBuilder::notificationConfig` writes `recipients`, `title`, `message` (subject as title, and as message when none), drops `channels`
 - [x] 1.2 Recipients: strings pass, `{kind: user|group, id}` records become ids, nothing reachable refuses at compile time
 - [x] 1.3 Unit tests: the node dialect, a Dutch-only subject and an explicit message, the access-list refusal; compile golden re-recorded (only the 20 manual-trigger notification cases change)
+- [x] 1.4 A record step with no field to write refuses at compile time (OpenRegister's object-write refuses it at publish); the inbound-trigger test fixture wrote `mapping` instead of the editor's `fieldMapping` and is corrected
 
 ## 2. Test
 

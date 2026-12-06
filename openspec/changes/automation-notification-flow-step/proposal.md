@@ -9,6 +9,7 @@ OpenRegister now refuses to publish a flow whose step config a node cannot read.
 - The flow builder writes `recipients`, `title`, `message` only. The subject becomes the title (English first, then Dutch) and also the message when the action names none. `channels` is dropped: the step type is the channel.
 - Recipients pass through as ids; a `{kind: user|group, id}` record becomes its id.
 - A recipient record that derives people from the object's access list (`object-acl`, the editor's default) has no flow equivalent. It is refused at compile time with a plain reason, instead of publishing a flow that fails later.
+- A record step (`object-op`) with an empty field mapping is refused at compile time for the same reason: OpenRegister's object-write node refuses a write with nothing to write.
 
 ## Impact
 

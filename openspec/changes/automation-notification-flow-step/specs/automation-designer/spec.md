@@ -17,3 +17,13 @@ When an automation compiles to an OpenRegister flow, each `send-notification` ac
 - **WHEN** it compiles
 - **THEN** compiling is refused with a reason that names users or groups
 - **AND** no flow is published
+
+### Requirement: A record step in a flow writes at least one field (REQ-BQNF-002)
+
+A `object-op` action compiled into an OpenRegister flow MUST map at least one value onto a field (`fieldMapping`). A step with an empty mapping MUST be refused at compile time with a plain reason, because OpenRegister's object-write node refuses a write with nothing to write and the flow could never publish.
+
+#### Scenario: A create step without a mapping
+
+- **GIVEN** a manual automation with a create step on schema `inspectie` and an empty `fieldMapping`
+- **WHEN** it compiles
+- **THEN** compiling is refused with a reason that asks for a field to write
