@@ -578,6 +578,8 @@ OC.L10N.register(
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "græju-auðkenni",
         "{count} buckets, {sum} total events": "{count} fötur, {sum} viðburðir samtals",
+        "_{count} object_::_{count} objects_": ["{count} hlutur","{count} hlutir"],
+        "{count} object": "{count} hlutur",
         "{count} objects": "{count} hlutir",
         "{n} lifecycle state": "{n} lífsferilsstaða",
         "{n} lifecycle states": "{n} lífsferilsstöður",

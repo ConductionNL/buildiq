@@ -95,6 +95,11 @@
         "(unnamed)": "(unnamed)",
         "(untitled)": "(untitled)",
         "{count} buckets, {sum} total events": "{count} buckets, {sum} total events",
+        "_{count} object_::_{count} objects_": [
+            "{count} object",
+            "{count} objects"
+        ],
+        "{count} object": "{count} object",
         "{count} objects": "{count} objects",
         "{message} (in {file})": "{message} (in {file})",
         "{n} B": "{n} B",

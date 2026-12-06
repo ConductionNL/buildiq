@@ -578,6 +578,8 @@ OC.L10N.register(
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "widget-id",
         "{count} buckets, {sum} total events": "{count} spande, {sum} samlede hændelser",
+        "_{count} object_::_{count} objects_": ["{count} objekt","{count} objekter"],
+        "{count} object": "{count} objekt",
         "{count} objects": "{count} objekter",
         "{n} lifecycle state": "{n} livscyklustilstand",
         "{n} lifecycle states": "{n} livscyklustilstande",
