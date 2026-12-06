@@ -27,7 +27,7 @@ const STUBS = {
 		name: 'CnDialog',
 		props: ['name', 'subtitle', 'size'],
 		emits: ['closing'],
-		template: '<div class=\"nc-modal-stub\"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name=\"actions\" /></div>',
+		template: '<div class="nc-modal-stub"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		name: 'NcButton',

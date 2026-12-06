@@ -37,7 +37,7 @@ const stubs = {
 		name: 'CnDialog',
 		props: ['name', 'subtitle', 'size'],
 		emits: ['closing'],
-		template: '<div class=\"modal\"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name=\"actions\" /></div>',
+		template: '<div class="modal"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		props: ['disabled'],
