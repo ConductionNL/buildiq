@@ -94,7 +94,7 @@
         "(shared schema — captured unchanged, clones receive an independent copy)": "(shared schema — captured unchanged, clones receive an independent copy)",
         "(unnamed)": "(unnamed)",
         "(untitled)": "(untitled)",
-        "{count} buckets, {sum} total events": "{count} buckets, {sum} total events",
+        "Events: {sum}, intervals: {count}": "Events: {sum}, intervals: {count}",
         "_{count} object_::_{count} objects_": [
             "{count} object",
             "{count} objects"
