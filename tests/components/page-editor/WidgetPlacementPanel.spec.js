@@ -683,21 +683,21 @@ describe('WidgetPlacementPanel', () => {
 
 	// hydra shared-page-editor-kit 3.1: Add widget opens the kit's one add-widget window first.
 	describe('the kit\'s add-widget window', () => {
-		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPickerModal' })
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
 		const modal = (wrapper) => wrapper.findComponent({ name: 'CnAddWidgetModal' })
 
 		it('opens the window for the page\'s surface, not the form', async () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			expect(picker(wrapper).props('open')).toBe(true)
-			expect(picker(wrapper).props('surface')).toBe('app-dashboard')
+			expect(picker(wrapper).props('catalogue').some((card) => card.type === ANY_SURFACE_TYPE)).toBe(true)
 			expect(modal(wrapper).props('show')).toBe(false)
 		})
 
 		it('opens the chosen type\'s form, preselected, and places it', async () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
-			picker(wrapper).vm.$emit('select', { type: ANY_SURFACE_TYPE, defaultSize: { w: 4, h: 2 } })
+			picker(wrapper).vm.$emit('add', { card: { type: ANY_SURFACE_TYPE, size: { w: 4, h: 2 } }, spot: { x: 0, y: 0, w: 4, h: 2, makeRoom: false } })
 			await wrapper.vm.$nextTick()
 			expect(picker(wrapper).props('open')).toBe(false)
 			expect(modal(wrapper).props('show')).toBe(true)
@@ -721,8 +721,9 @@ describe('WidgetPlacementPanel', () => {
 
 	// hydra shared-page-editor-kit 3.1: saved blocks are the window's kind Blocks.
 	describe('blocks in the add-widget window', () => {
-		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPickerModal' })
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
 		const remap = (wrapper) => wrapper.findComponent({ name: 'BlockRemapDialog' })
+		const blockCards = (wrapper) => picker(wrapper).props('catalogue').filter((card) => card.kind === 'blocks')
 		const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 		const block = (slug, schemaDependencies = []) => ({
 			slug,
@@ -738,9 +739,9 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			await flush()
-			const items = picker(wrapper).props('items')
+			const items = blockCards(wrapper)
 			expect(items).toHaveLength(1)
-			expect(items[0]).toMatchObject({ type: 'block:open-requests', name: 'Open requests', category: 'blocks', keywords: ['lists'] })
+			expect(items[0]).toMatchObject({ type: 'block:open-requests', title: 'Open requests', kind: 'blocks', synonyms: ['lists'] })
 		})
 
 		it('inserts a chosen block as widgets, not through the form', async () => {
@@ -748,7 +749,7 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			await flush()
-			picker(wrapper).vm.$emit('select', picker(wrapper).props('items')[0])
+			picker(wrapper).vm.$emit('add', { card: blockCards(wrapper)[0], spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false } })
 			await wrapper.vm.$nextTick()
 			const inserted = wrapper.emitted('insertWidgets')
 			expect(inserted).toHaveLength(1)
@@ -761,7 +762,7 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			await flush()
-			picker(wrapper).vm.$emit('select', picker(wrapper).props('items')[0])
+			picker(wrapper).vm.$emit('add', { card: blockCards(wrapper)[0], spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false } })
 			await wrapper.vm.$nextTick()
 			expect(remap(wrapper).props('open')).toBe(true)
 			expect(wrapper.emitted('insertWidgets')).toBeFalsy()
@@ -775,7 +776,7 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			await flush()
-			expect(picker(wrapper).props('items')).toEqual([])
+			expect(blockCards(wrapper)).toEqual([])
 		})
 	})
 })

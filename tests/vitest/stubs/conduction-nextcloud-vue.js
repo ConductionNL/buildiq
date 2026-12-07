@@ -496,19 +496,21 @@ export const CnAddWidgetModal = {
 }
 
 /**
- * Stub for `CnWidgetPickerModal`, the kit's add-widget window (hydra
- * shared-page-editor-kit). A spec picks a type by emitting `select` on it.
+ * Stub for `CnWidgetPicker`, the shared add-widget gallery (nextcloud-vue
+ * shared-widget-gallery). A spec adds a card by emitting `add` with `{card, spot}`.
  */
-export const CnWidgetPickerModal = {
-	name: 'CnWidgetPickerModal',
+export const CnWidgetPicker = {
+	name: 'CnWidgetPicker',
 	props: {
 		open: { type: Boolean, default: false },
-		pageName: { type: String, default: '' },
-		surface: { type: String, default: 'app-dashboard' },
-		items: { type: Array, default: () => [] },
+		kicker: { type: String, default: '' },
+		catalogue: { type: Array, default: () => [] },
 		kinds: { type: Array, default: null },
+		sections: { type: Array, default: null },
+		placements: { type: Array, default: () => [] },
+		columns: { type: Number, default: 12 },
 	},
-	emits: ['select', 'close'],
+	emits: ['add', 'close', 'drag-start', 'drag-end', 'card-form', 'search'],
 	render() {
 		return this.open ? h('div', { class: 'cn-widget-picker-stub' }) : null
 	},
@@ -540,6 +542,20 @@ export function registerDashboardWidget(type, entry) {
  * @param {string} [surface] - the surface key to filter by.
  * @return {string[]} the offerable type keys.
  */
+/**
+ * `widgetCatalogue` over the REAL registry: one picker card per type with a
+ * form that the surface allows (nextcloud-vue shared-widget-gallery REQ-SWG-012).
+ *
+ * @param {{surface?: string}} [options] the surface.
+ * @return {Array<object>} the cards.
+ */
+export function widgetCatalogue({ surface = 'app-dashboard' } = {}) {
+	return _listWidgetTypes(surface).map((type) => {
+		const entry = _dashboardWidgetRegistry[type]
+		return { type, title: String(entry.displayName || type), line: String(entry.description || ''), kind: String(entry.kind || 'content'), icon: String(entry.icon || ''), synonyms: [], size: { w: 4, h: 3 }, miniature: type }
+	})
+}
+
 export function listWidgetTypes(surface) {
 	return _listWidgetTypes(surface)
 }
@@ -611,7 +627,8 @@ export default {
 	CnWidgetGrid,
 	CnWidgetWrapper,
 	CnAddWidgetModal,
-	CnWidgetPickerModal,
+	CnWidgetPicker,
+	widgetCatalogue,
 	registerBuiltinDashboardWidgets,
 	dashboardWidgetRegistry,
 	registerDashboardWidget,

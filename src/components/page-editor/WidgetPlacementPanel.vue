@@ -351,13 +351,13 @@
 		     one add-widget window (board BqAddWidget / LpChooseWidget) over the
 		     registry types this page's surface allows; the chosen type then
 		     opens its form below, preselected. -->
-		<CnWidgetPickerModal
+		<CnWidgetPicker
 			:open="pickerOpen"
-			:pageName="pageName"
-			:surface="widgetSurface"
-			:items="blockItems"
+			:kicker="pageName"
+			:catalogue="pickerCards"
+			:kinds="pickerKinds"
 			data-testid="placement-picker"
-			@select="onPicked"
+			@add="onPicked"
 			@close="pickerOpen = false" />
 
 		<!-- A chosen block whose schemas this app does not have asks how to
@@ -391,10 +391,11 @@
 import {
 	CnAddWidgetModal,
 	CnWidgetGrid,
-	CnWidgetPickerModal,
+	CnWidgetPicker,
 	DASHBOARD_ICONS,
 	getWidgetTypeEntry,
 	listWidgetTypes,
+	widgetCatalogue,
 } from '@conduction/nextcloud-vue'
 import BlockRemapDialog from '../../dialogs/BlockRemapDialog.vue'
 import { isSectionFragment } from '../../services/blockCapture.js'
@@ -547,7 +548,7 @@ function setOrDropProps(entry, props) {
 
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPickerModal, BlockRemapDialog },
+	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPicker, BlockRemapDialog },
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -690,10 +691,37 @@ export default {
 		},
 
 		/**
-		 * The saved blocks as catalog items of kind Blocks in the add-widget
-		 * window (shared-page-editor-kit 3.1).
+		 * The add-widget window's cards: the registry types this page's surface
+		 * allows (`widgetCatalogue`), then the saved blocks.
 		 *
-		 * @return {Array<object>} one catalog item per block.
+		 * @return {Array<object>} the picker cards.
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		pickerCards() {
+			return [...widgetCatalogue({ surface: this.widgetSurface }), ...this.blockItems]
+		},
+
+		/**
+		 * The kinds of the add-widget window, labelled, in the order the cards bring them.
+		 *
+		 * @return {Array<{id: string, label: string}>} the kinds.
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		pickerKinds() {
+			const labels = { content: t('buildiq', 'Widgets'), blocks: t('buildiq', 'Blocks') }
+			const kinds = []
+			for (const card of this.pickerCards) {
+				if (!kinds.some((kind) => kind.id === card.kind)) {
+					kinds.push({ id: card.kind, label: labels[card.kind] || card.kind })
+				}
+			}
+			return kinds
+		},
+
+		/**
+		 * The saved blocks as picker cards of kind Blocks (shared-page-editor-kit 3.1).
+		 *
+		 * @return {Array<object>} one card per block.
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		blockItems() {
@@ -706,12 +734,12 @@ export default {
 						: 1
 					return {
 						type: `block:${block.slug}`,
-						name: String(block.name || block.slug),
-						description: String(block.description || ''),
+						title: String(block.name || block.slug),
+						line: String(block.description || ''),
 						icon: 'ViewGridPlusOutline',
-						category: 'blocks',
+						kind: 'blocks',
 						badge: n('buildiq', '{count} widget', '{count} widgets', count, { count }),
-						keywords: block.category ? [String(block.category)] : [],
+						synonyms: block.category ? [String(block.category)] : [],
 						testid: `placement-picker-block-${block.slug}`,
 						block,
 					}
@@ -1203,18 +1231,21 @@ export default {
 		},
 
 		/**
-		 * A type was chosen in the add-widget window: open its form, preselected.
+		 * A card was added in the add-widget window: open its type's form,
+		 * preselected, or insert the block. This panel lays widgets out by its
+		 * slot rules, so the picker's spot is not used here.
 		 *
-		 * @param {{type: string}} item - the kit's catalog item.
+		 * @param {{card: object}} added - the picker's `add` payload.
 		 * @return {void}
 		 * @spec openspec/specs/openbuild-page-designer/spec.md
 		 */
-		onPicked(item) {
+		onPicked(added) {
 			this.pickerOpen = false
+			const item = added && added.card
 			if (!item || !item.type) {
 				return
 			}
-			if (item.category === 'blocks' && item.block) {
+			if (item.kind === 'blocks' && item.block) {
 				this.insertChosenBlock(item.block)
 				return
 			}
