@@ -619,6 +619,7 @@ export default {
 	CnWidgetGrid,
 	CnWidgetWrapper,
 	CnAddWidgetModal,
+	CnSaveBlockDialog,
 	registerBuiltinDashboardWidgets,
 	dashboardWidgetRegistry,
 	registerDashboardWidget,
