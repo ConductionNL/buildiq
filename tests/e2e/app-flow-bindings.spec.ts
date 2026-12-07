@@ -18,7 +18,6 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { dismissOverlays } from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE } from './support/baseUrl.ts'
-import { ensureVersionChain } from './support/versionChain.ts'
 
 const TEST_SLUG = 'hello-world'
 const OR_API = `${BASE}/index.php/apps/openregister/api`
@@ -108,7 +107,6 @@ test.describe('app-flow-bindings', () => {
 		test.setTimeout(240_000)
 		await page.goto(`${BASE}/apps/buildiq/`)
 		await dismissOverlays(page)
-		await ensureVersionChain(page, TEST_SLUG, 'Hello World')
 
 		const created = await page.request.post(`${OR_API}/flows`, {
 			headers: OCS,

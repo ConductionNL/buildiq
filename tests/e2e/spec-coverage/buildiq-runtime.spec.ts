@@ -305,11 +305,14 @@ test('REQ-OBR-004 — re-running the seed creates no duplicate app or messages',
 	)
 	expect(objects.ok()).toBeTruthy()
 	const results: Array<Record<string, any>> = (await objects.json()).results ?? []
+	// Only the seed's own messages: first-time-setup.spec.ts imports the demo
+	// dataset into the same schema on purpose, and those are not seed duplicates.
+	const seeded = results.filter((o) => SEEDED_TITLES.includes(o.title))
 	expect(
-		results.length,
+		seeded.length,
 		're-running the seed must not duplicate the three sample hello-message objects',
 	).toBe(3)
-	expect(results.map((o) => o.title).sort()).toEqual([...SEEDED_TITLES].sort())
+	expect(seeded.map((o) => o.title).sort()).toEqual([...SEEDED_TITLES].sort())
 })
 
 // ---------------------------------------------------------------------------
