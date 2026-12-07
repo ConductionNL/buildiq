@@ -79,7 +79,7 @@
 					:modelValue="organisationScope || ''"
 					:label="t('buildiq', 'Organisation scope (optional)')"
 					:placeholder="
-						t('buildiq', 'Organisation id — leave empty for none')
+						t('buildiq', 'Organisation id (leave empty for none)')
 					"
 					@update:modelValue="organisationScope = $event || null" />
 
@@ -101,7 +101,7 @@
 				{{
 					t(
 						'buildiq',
-						'Portaliq rendering not available on this instance yet — the raw public-create URL below still works.',
+						'Portaliq rendering is not available on this instance yet. The raw public-create URL below still works.',
 					)
 				}}
 			</NcNoteCard>

@@ -35,7 +35,7 @@
 				<p
 					v-if="result.conditionMatched"
 					class="automation-test-panel__matched">
-					{{ t('buildiq', 'Condition matched — would-be actions:') }}
+					{{ t('buildiq', 'Condition matched. Would-be actions:') }}
 				</p>
 				<p
 					v-else
@@ -44,7 +44,7 @@
 					{{
 						t(
 							'buildiq',
-							'Condition did not match — no actions would run.',
+							'Condition did not match. No actions would run.',
 						)
 					}}
 				</p>

@@ -31,7 +31,7 @@
 					:label="t('buildiq', 'Field that points at this record')"
 					:value="linkFieldOf(entry)"
 					:fields="fieldsOf(entry.register, entry.schema)"
-					:emptyText="t('buildiq', '— select field —')"
+					:emptyText="t('buildiq', 'Select a field')"
 					:disabled="!entry.schema"
 					@change="updateLinkField(index, $event)" />
 				<label>

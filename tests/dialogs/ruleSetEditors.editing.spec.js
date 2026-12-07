@@ -80,7 +80,7 @@ describe('DecisionTableEditor — editing', () => {
 			rules: [{ values: {} }, { conditions: { age: '> 1' }, values: {} }],
 		})
 		expect(wrapper.vm.warnings).toEqual([
-			'A catch-all rule appears before other rules — later rules are unreachable.',
+			'A catch-all rule appears before other rules. Later rules are unreachable.',
 		])
 		expect(wrapper.find('.note[data-type="warning"]').exists()).toBe(true)
 	})

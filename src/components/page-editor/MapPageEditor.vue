@@ -166,7 +166,7 @@
 					{{
 						t(
 							'buildiq',
-							'Renderer support for register-bound markers is pending in the library — the built page will show an empty marker layer until it ships.',
+							'Renderer support for register-bound markers is pending in the library. The built page will show an empty marker layer until it ships.',
 						)
 					}}
 				</p>
@@ -183,7 +183,7 @@
 							updateMarkerDataSourceRegister($event.target.value)
 						">
 						<option value="">
-							{{ t('buildiq', '— select register —') }}
+							{{ t('buildiq', 'Select a register') }}
 						</option>
 						<option
 							v-for="r in registers"
@@ -216,7 +216,7 @@
 							)
 						">
 						<option value="">
-							{{ t('buildiq', '— select schema —') }}
+							{{ t('buildiq', 'Select a schema') }}
 						</option>
 						<option
 							v-for="s in schemas"
@@ -235,7 +235,7 @@
 						:value="(config.markers && config.markers.latField) || ''"
 						:keys="schemaPropertyKeys"
 						:bound="hasBoundSchema"
-						:emptyLabel="t('buildiq', '— select property —')"
+						:emptyLabel="t('buildiq', 'Select a property')"
 						@update="updateMarkerField('latField', $event)" />
 				</label>
 				<label class="map-page-editor__group-row">
@@ -244,7 +244,7 @@
 						:value="(config.markers && config.markers.lngField) || ''"
 						:keys="schemaPropertyKeys"
 						:bound="hasBoundSchema"
-						:emptyLabel="t('buildiq', '— select property —')"
+						:emptyLabel="t('buildiq', 'Select a property')"
 						@update="updateMarkerField('lngField', $event)" />
 				</label>
 				<label class="map-page-editor__group-row">
@@ -253,7 +253,7 @@
 						:value="(config.markers && config.markers.popupField) || ''"
 						:keys="schemaPropertyKeys"
 						:bound="hasBoundSchema"
-						:emptyLabel="t('buildiq', '— select property —')"
+						:emptyLabel="t('buildiq', 'Select a property')"
 						@update="updateMarkerField('popupField', $event)" />
 				</label>
 				<label class="map-page-editor__inline">

@@ -2147,7 +2147,7 @@ export default {
 			if (type === 'generateDocument' && !this.docudeskAvailable) {
 				return t(
 					'buildiq',
-					'Docudesk is not installed — document-generation actions are unavailable.',
+					'Docudesk is not installed, so document-generation actions are unavailable.',
 				)
 			}
 			if (type === 'ai-step' && !this.agentNodeAvailable) {

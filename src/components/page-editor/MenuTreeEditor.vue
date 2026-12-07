@@ -93,7 +93,7 @@
 							class="menu-tree-editor__field menu-tree-editor__field--narrow"
 							@change="updateActionField(index, $event.target.value)">
 							<option value="">
-								{{ t('buildiq', '— action —') }}
+								{{ t('buildiq', 'Select an action') }}
 							</option>
 							<option value="user-settings">user-settings</option>
 						</select>

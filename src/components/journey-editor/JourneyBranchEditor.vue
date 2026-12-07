@@ -28,7 +28,7 @@
 				data-testid="journey-branch-field"
 				@change="updateWhen(index, { field: $event.target.value })">
 				<option value="">
-					{{ t('buildiq', '— field —') }}
+					{{ t('buildiq', 'Select a field') }}
 				</option>
 				<option v-for="field in fields" :key="field" :value="field">
 					{{ field }}
@@ -57,7 +57,7 @@
 				data-testid="journey-branch-goto"
 				@change="updateRule(index, { goto: $event.target.value })">
 				<option value="">
-					{{ t('buildiq', '— step —') }}
+					{{ t('buildiq', 'Select a step') }}
 				</option>
 				<option v-for="step in targets" :key="step.id" :value="step.id">
 					{{ step.title || step.id }}

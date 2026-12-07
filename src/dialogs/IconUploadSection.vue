@@ -153,7 +153,7 @@ function iconSlot(variant) {
  * @return {string}
  */
 function uploadFailedText() {
-	return t('buildiq', 'Upload failed — please try again')
+	return t('buildiq', 'Upload failed. Please try again')
 }
 
 /**
@@ -162,7 +162,7 @@ function uploadFailedText() {
  * @return {string}
  */
 function removeFailedText() {
-	return t('buildiq', 'Remove failed — please try again')
+	return t('buildiq', 'Remove failed. Please try again')
 }
 
 /**

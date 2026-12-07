@@ -416,12 +416,19 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 	 */
 	private function store(array $layout): array {
 		try {
-			$this->objectService->saveObject(
+			$saved = $this->objectService->saveObject(
 				object: $layout,
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->registerSlug(), schema: self::SCHEMA))
 			);
 		} catch (ValidationException $e) {
 			throw new InvalidArgumentException($e->getMessage(), 0, $e);
+		}
+
+		// A new layout gets its id from OpenRegister: hand it back, or the caller
+		// cannot address (rename, re-cut) the layout it just created.
+		$uuid = $saved->getUuid();
+		if ((string)($layout['id'] ?? '') === '' && is_string($uuid) === true && $uuid !== '') {
+			$layout['id'] = $uuid;
 		}
 
 		return $layout;

@@ -28,7 +28,7 @@
 		<div v-else>
 			<div v-if="isStale" class="connector-data-view__stale-bar">
 				<p class="connector-data-view__stale">
-					{{ t('buildiq', 'Showing cached data — a refresh failed.') }}
+					{{ t('buildiq', 'Showing cached data. A refresh failed.') }}
 				</p>
 				<NcButton variant="tertiary" @click="retry">
 					{{ t('buildiq', 'Retry') }}

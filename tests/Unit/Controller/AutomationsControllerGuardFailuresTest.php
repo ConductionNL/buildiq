@@ -40,6 +40,7 @@ use OCA\Buildiq\Service\AutomationWriteService;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\PermissionResolver;
+use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
 use OCP\AppFramework\Http;
 use OCP\IGroupManager;
 use OCP\IRequest;
@@ -168,6 +169,42 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 		self::assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
 		self::assertSame('internal_error', $response->getData()['error']);
 	}//end testALoadFailureIsAnInternalErrorNotARefusal()
+
+	/**
+	 * Deleting an automation while its flow still has a run that has not
+	 * finished: OpenRegister refuses the flow delete, and the caller gets a 409
+	 * with OpenRegister's reason, not a 500 (cov-newman-2, 7 Dec 2026).
+	 *
+	 * @return void
+	 */
+	public function testAFlowLifecycleRefusalIsAConflictNotAServerError(): void {
+		$this->grantOwner();
+		$refusal = new class('This flow cannot be deleted while one of its runs has not finished.') extends RuntimeException implements FlowLifecycleRefusedInterface {
+		};
+		$this->writeService->method('destroy')->willThrowException($refusal);
+
+		$response = $this->controller->destroy(uuid: 'auto-1');
+		$body = $response->getData();
+
+		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		self::assertSame('flow_busy', $body['error']);
+		self::assertStringContainsString('has not finished', $body['detail']);
+	}//end testAFlowLifecycleRefusalIsAConflictNotAServerError()
+
+	/**
+	 * Any other failure inside the action stays an internal error.
+	 *
+	 * @return void
+	 */
+	public function testAnOtherActionFailureStaysAnInternalError(): void {
+		$this->grantOwner();
+		$this->writeService->method('destroy')->willThrowException(new RuntimeException('object store down'));
+
+		$response = $this->controller->destroy(uuid: 'auto-1');
+
+		self::assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		self::assertSame('internal_error', $response->getData()['error']);
+	}//end testAnOtherActionFailureStaysAnInternalError()
 
 	/**
 	 * dryRun: a payload that is not an object is refused before the rule is

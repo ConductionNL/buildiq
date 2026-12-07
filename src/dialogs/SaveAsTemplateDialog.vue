@@ -78,7 +78,7 @@
 							{{
 								t(
 									'buildiq',
-									'(shared schema — captured unchanged, clones receive an independent copy)',
+									'(shared schema, captured unchanged; clones receive an independent copy)',
 								)
 							}}
 						</span>
@@ -88,7 +88,7 @@
 					{{
 						t(
 							'buildiq',
-							'No object data (rows) is captured — a template is a definition, not a dataset.',
+							'No object data (rows) is captured. A template is a definition, not a dataset.',
 						)
 					}}
 				</p>

@@ -52,7 +52,7 @@
 				{{
 					t(
 						'buildiq',
-						'At least one owner group is required — saving with no owners would orphan this application.',
+						'At least one owner group is required. Saving with no owners would orphan this application.',
 					)
 				}}
 			</div>
