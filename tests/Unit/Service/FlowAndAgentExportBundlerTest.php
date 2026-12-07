@@ -42,6 +42,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\Buildiq\Service\FlowAndAgentExportBundler
+ * @uses   \OCA\Buildiq\Service\FlowBindingWrapperService
  */
 final class FlowAndAgentExportBundlerTest extends TestCase {
 

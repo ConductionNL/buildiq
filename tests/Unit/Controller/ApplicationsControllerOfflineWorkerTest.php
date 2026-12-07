@@ -52,6 +52,8 @@ use ReflectionMethod;
  * @uses \OCA\Buildiq\Service\PermissionResolver
  * @uses \OCA\Buildiq\Service\Icon\SvgRasteriser
  * @uses \OCA\Buildiq\Service\Offline\OfflineWorkerScript
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 class ApplicationsControllerOfflineWorkerTest extends TestCase {
 

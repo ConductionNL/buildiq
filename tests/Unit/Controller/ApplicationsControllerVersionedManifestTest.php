@@ -47,6 +47,7 @@ use RuntimeException;
  * @uses   \OCA\Buildiq\Service\RegisterStore
  * @uses   \OCA\Buildiq\Service\CallerContext
  * @uses   \OCA\Buildiq\Service\PermissionResolver
+ * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
  *
  * @category Test
  * @package  Buildiq

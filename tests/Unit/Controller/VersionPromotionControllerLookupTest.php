@@ -44,6 +44,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Buildiq\Exception\InsufficientPermissionException
  * @uses   \OCA\Buildiq\Exception\VersionPromotionException
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Service\ProductionVersion
+ * @uses   \OCA\Buildiq\Support\ReleaseOverride
  */
 class VersionPromotionControllerLookupTest extends TestCase {
 	/**
