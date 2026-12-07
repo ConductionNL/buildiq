@@ -310,10 +310,10 @@ test.describe('Buildiq component blocks', () => {
 		)
 		await panel.locator('.widget-selection-panel__save-btn').click()
 
-		const dialog = page.locator('.ob-save-block')
+		const dialog = page.getByTestId('cn-save-block-dialog')
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
-		await dialog.getByLabel(/Block name/i).fill('PW invoice list')
-		await dialog.getByLabel(/Slug/i).fill(`${BLOCK_PREFIX}invoice-list`)
+		// The kit dialog derives the slug from the name (pw-cb-invoice-list).
+		await dialog.getByLabel(/Block name/i).fill('PW CB invoice list')
 		await dialog.getByLabel(/Category/i).fill('display')
 
 		// The capture summary names the schema the widget binds to, DE-NAMESPACED
@@ -361,10 +361,9 @@ test.describe('Buildiq component blocks', () => {
 		)
 		await panel.locator('.widget-selection-panel__save-btn').click()
 
-		const dialog = page.locator('.ob-save-block')
+		const dialog = page.getByTestId('cn-save-block-dialog')
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
-		await dialog.getByLabel(/Block name/i).fill('PW invoice section')
-		await dialog.getByLabel(/Slug/i).fill(`${BLOCK_PREFIX}invoice-section`)
+		await dialog.getByLabel(/Block name/i).fill('PW CB invoice section')
 		await dialog.getByLabel(/Category/i).fill('layout')
 		await page.getByRole('button', { name: /^Save block$/i }).click()
 

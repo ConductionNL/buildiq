@@ -1,61 +1,28 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. -->
 <!--
-	SaveBlockDialog — standalone dialog (gate-modal-isolation) opened from
-	the page designer's widget/section selection affordance.
+	SaveBlockDialog — buildiq's configuration over the shared
+	CnSaveBlockDialog (hydra shared-page-editor-kit 3.2, board BqSaveBlock),
+	opened from the page designer's widget/section selection affordance.
 
 	Captures a selected widget (or a selected multi-widget page section)
 	into a `ComponentBlock` record, de-namespaced via the same
 	`deNamespaceSlug`/`rewriteSchemaRefs` machinery `save-as-template` uses
-	for companion schemas (blockCapture.js), and shows the dependency
-	summary before writing through OR's standard object REST API — zero
-	new PHP.
+	for companion schemas (blockCapture.js), shows the dependency summary in
+	the kit dialog's summary slot and writes through OR's standard object
+	REST API — zero new PHP.
 -->
 <template>
-	<CnDialog
+	<CnSaveBlockDialog
 		:open="open"
-		:name="dialogTitle"
-		size="normal"
-		@update:open="$emit('update:open', $event)"
-		@closing="onClose">
-		<div class="ob-save-block">
-			<p class="ob-save-block__intro">
-				{{
-					isSection
-						? t(
-								'buildiq',
-								'Save the selected widgets as a reusable block your organisation can insert into any page.',
-							)
-						: t(
-								'buildiq',
-								'Save this widget as a reusable block your organisation can insert into any page.',
-							)
-				}}
-			</p>
-
-			<NcTextField
-				:modelValue="form.name"
-				:label="t('buildiq', 'Block name')"
-				@update:modelValue="onNameInput" />
-			<NcTextField
-				:modelValue="form.slug"
-				:label="t('buildiq', 'Slug (kebab-case, max 48 chars)')"
-				@update:modelValue="form.slug = $event" />
-			<NcTextArea
-				:modelValue="form.description"
-				:label="t('buildiq', 'Description')"
-				@update:modelValue="form.description = $event" />
-			<NcTextField
-				:modelValue="form.category"
-				:label="
-					t('buildiq', 'Category (e.g. {examples})', {
-						examples: categoryHint,
-					})
-				"
-				@update:modelValue="form.category = $event" />
-
-			<!-- Capture summary -->
-			<section class="ob-save-block__summary">
+		:widgetCount="widgetCount"
+		:initialName="seedName"
+		:errors="errors"
+		:saving="saving"
+		@save="save"
+		@close="onClose">
+		<template #summary>
+			<section class="ob-save-block__summary" data-testid="save-block-summary">
 				<h3>{{ t('buildiq', 'What will be captured') }}</h3>
 				<p v-if="dependencySummary.length">
 					{{
@@ -68,77 +35,36 @@
 					<li v-for="entry in dependencySummary" :key="entry.sourceSlug">
 						<code>{{ entry.slug }}</code>
 						<span v-if="entry.shared" class="ob-save-block__shared-flag">
-							{{
-								t('buildiq', '(shared schema — captured unchanged)')
-							}}
+							{{ t('buildiq', '(shared schema, captured unchanged)') }}
 						</span>
 					</li>
 				</ul>
 				<p class="ob-save-block__no-rows">
-					{{
-						t(
-							'buildiq',
-							'No object data (rows) is captured — only structure.',
-						)
-					}}
+					{{ t('buildiq', 'No object data (rows) is captured, only structure.') }}
 				</p>
 			</section>
-
-			<p v-if="collisionError" class="ob-save-block__error" role="alert">
-				{{
-					t(
-						'buildiq',
-						'Two schemas would collide under the same name: {schemas}. Rename one before saving.',
-						{ schemas: collisionError },
-					)
-				}}
-			</p>
-			<p v-if="slugTakenError" class="ob-save-block__error" role="alert">
-				{{
-					t(
-						'buildiq',
-						'That slug is already used by a block in your organisation. Pick another slug.',
-					)
-				}}
-			</p>
-			<p v-if="saveError" class="ob-save-block__error" role="alert">
-				{{ saveError }}
-			</p>
-		</div>
-
-		<template #actions>
-			<NcButton @click="onClose">
-				{{ t('buildiq', 'Cancel') }}
-			</NcButton>
-			<NcButton variant="primary" :disabled="!canSave || saving" @click="save">
-				{{ saveLabel }}
-			</NcButton>
 		</template>
-	</CnDialog>
+	</CnSaveBlockDialog>
 </template>
 
 <script>
-import { CnDialog } from '@conduction/nextcloud-vue'
+import { CnSaveBlockDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcTextArea, NcTextField } from '@nextcloud/vue'
 import {
 	BLOCK_CATEGORIES,
 	captureBlock,
 	isSectionFragment,
 } from '../services/blockCapture.js'
-import {
-	slugCollisionMessage,
-	suggestSlug,
-} from '../services/templateCapture.js'
+import { slugCollisionMessage } from '../services/templateCapture.js'
 import { requestErrorMessage } from '../utils/requestErrorMessage.js'
 
 const OR_BLOCKS = '/apps/openregister/api/objects/buildiq/component-block'
 
 export default {
 	name: 'SaveBlockDialog',
-	components: { NcButton, CnDialog, NcTextField, NcTextArea },
+	components: { CnSaveBlockDialog },
 	props: {
 		open: { type: Boolean, default: false },
 		// The source Application record (carries slug — used to de-namespace).
@@ -153,75 +79,37 @@ export default {
 	emits: ['update:open', 'saved'],
 	data() {
 		return {
-			form: {
-				name: '',
-				slug: '',
-				description: '',
-				category: '',
-			},
-
-			slugEditedManually: false,
 			saving: false,
 			saveError: '',
-			collisionError: '',
+			slugTaken: false,
+			categoryMissing: false,
 		}
 	},
 
 	computed: {
 		/**
-		 * Whether the current selection is a multi-widget section capture.
+		 * How many widgets the selection holds; a section is more than one.
 		 *
-		 * @return {boolean}
+		 * @return {number}
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
-		isSection() {
-			return isSectionFragment(this.fragment)
+		widgetCount() {
+			return isSectionFragment(this.fragment) && Array.isArray(this.fragment.widgets)
+				? Math.max(1, this.fragment.widgets.length)
+				: 1
 		},
 
 		/**
-		 * Dialog title — varies for a single-widget vs a section capture.
+		 * The name the dialog starts from: the first widget's key or id.
 		 *
 		 * @return {string}
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
-		dialogTitle() {
-			return this.isSection
-				? t('buildiq', 'Save section as block')
-				: t('buildiq', 'Save widget as block')
-		},
-
-		/**
-		 * Suggested category examples shown in the field label.
-		 *
-		 * @return {string}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		categoryHint() {
-			return BLOCK_CATEGORIES.join(', ')
-		},
-
-		/**
-		 * The capture result, or null when capture throws a de-namespace
-		 * collision (surfaced via `collisionError`).
-		 *
-		 * @return {?{record: object, summary: object}}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		capture() {
-			if (!this.fragment) {
-				return null
-			}
-			try {
-				return captureBlock(this.fragment, this.appSlug, {
-					slug: this.form.slug,
-					name: this.form.name,
-					description: this.form.description,
-					category: this.form.category,
-					createdBy: this.currentUserId,
-				})
-			} catch (e) {
-				return null
-			}
+		seedName() {
+			const first = isSectionFragment(this.fragment)
+				? (this.fragment && this.fragment.widgets && this.fragment.widgets[0]) || {}
+				: this.fragment || {}
+			return String(first.widgetKey || first.id || '')
 		},
 
 		/**
@@ -235,82 +123,72 @@ export default {
 		},
 
 		/**
-		 * The current Nextcloud user id, recorded as `createdBy`.
+		 * The capture of the selection, for the dependency summary; null when it collides.
 		 *
-		 * @return {string}
+		 * @return {?{record: object, summary: object}}
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
-		currentUserId() {
-			const user = getCurrentUser()
-			return (user && user.uid) || ''
+		preview() {
+			if (!this.fragment) {
+				return null
+			}
+			try {
+				return captureBlock(this.fragment, this.appSlug, { slug: 'preview', name: this.seedName, category: '' })
+			} catch {
+				return null
+			}
 		},
 
 		/**
-		 * Schema-dependency summary rendered in the capture-summary section.
+		 * Schema-dependency summary rendered in the summary slot.
 		 *
 		 * @return {Array<object>}
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		dependencySummary() {
-			return this.capture ? this.capture.summary.schemaDependencies : []
+			return this.preview ? this.preview.summary.schemaDependencies : []
 		},
 
 		/**
-		 * Slug well-formedness (mirrors the schema's `^[a-z0-9][a-z0-9-]*[a-z0-9]$`).
-		 *
-		 * @return {boolean}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		slugValid() {
-			return (
-				/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(this.form.slug)
-				&& this.form.slug.length <= 48
-			)
-		},
-
-		/**
-		 * Whether the chosen slug already belongs to a visible block (v1:
-		 * create-only, no update-in-place — see design.md's "no version
-		 * chain" non-goal).
-		 *
-		 * @return {boolean}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		slugTakenError() {
-			return this.existingBlocks.some((b) => b && b.slug === this.form.slug)
-		},
-
-		/**
-		 * Whether Save is allowed.
-		 *
-		 * @return {boolean}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		canSave() {
-			return (
-				this.form.name.trim().length > 0
-				&& this.slugValid
-				&& this.form.category.trim().length > 0
-				&& !!this.capture
-				&& !this.collisionError
-				&& !this.slugTakenError
-			)
-		},
-
-		/**
-		 * Save button label.
+		 * The de-namespace collision, named by both schemas; '' when none.
 		 *
 		 * @return {string}
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
-		saveLabel() {
-			return this.saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save block')
+		collisionError() {
+			if (!this.fragment) {
+				return ''
+			}
+			return slugCollisionMessage(() => captureBlock(this.fragment, this.appSlug, { slug: 'preview', name: this.seedName, category: '' }))
+		},
+
+		/**
+		 * The problems the kit dialog shows as alerts.
+		 *
+		 * @return {string[]}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		errors() {
+			const errors = []
+			if (this.collisionError) {
+				errors.push(t('buildiq', 'Two schemas would collide under the same name: {schemas}. Rename one before saving.', { schemas: this.collisionError }))
+			}
+			if (this.categoryMissing) {
+				errors.push(t('buildiq', 'Choose a category, for example {examples}.', { examples: BLOCK_CATEGORIES.join(', ') }))
+			}
+			if (this.slugTaken) {
+				errors.push(t('buildiq', 'A block in your organisation already has this name. Pick another name.'))
+			}
+			if (this.saveError) {
+				errors.push(this.saveError)
+			}
+			return errors
 		},
 	},
 
 	watch: {
 		/**
-		 * Reset the form each time the dialog opens.
+		 * Clear the last attempt's problems each time the dialog opens.
 		 *
 		 * @param {boolean} value - the new `open` prop value.
 		 * @return {void}
@@ -318,109 +196,17 @@ export default {
 		 */
 		open(value) {
 			if (value) {
-				this.resetForm()
+				this.saving = false
+				this.saveError = ''
+				this.slugTaken = false
+				this.categoryMissing = false
 			}
 		},
-
-		fragment: {
-			/**
-			 * Re-check the de-namespace collision whenever the selected
-			 * fragment changes.
-			 *
-			 * @return {void}
-			 * @spec openspec/specs/component-blocks/spec.md
-			 */
-			handler() {
-				this.recomputeCollision()
-			},
-
-			immediate: true,
-		},
-
-		'form.slug': function () {
-			this.slugEditedManually = true
-		},
-	},
-
-	/**
-	 * Prefill on mount when already open (the parent renders the dialog
-	 * with `v-if="open"`, so `created` fires with `open: true`).
-	 *
-	 * @return {void}
-	 * @spec openspec/specs/component-blocks/spec.md
-	 */
-	created() {
-		if (this.open) {
-			this.resetForm()
-		}
 	},
 
 	methods: {
 		/**
-		 * Reset the form, prefilled from the selected fragment.
-		 *
-		 * @return {void}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		resetForm() {
-			const first = this.isSection
-				? (this.fragment
-						&& this.fragment.widgets
-						&& this.fragment.widgets[0])
-					|| {}
-				: this.fragment || {}
-			const seedName = first.widgetKey || first.id || ''
-			this.form = {
-				name: seedName,
-				slug: suggestSlug(seedName),
-				description: '',
-				category: '',
-			}
-			this.slugEditedManually = false
-			this.saving = false
-			this.saveError = ''
-			this.recomputeCollision()
-		},
-
-		/**
-		 * Update the name and auto-suggest the slug until the user edits
-		 * the slug field by hand.
-		 *
-		 * @param {string} value - the new name value.
-		 * @return {void}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		onNameInput(value) {
-			this.form.name = value
-			if (!this.slugEditedManually) {
-				this.form.slug = suggestSlug(value)
-				this.slugEditedManually = false
-			}
-		},
-
-		/**
-		 * Recompute the de-namespace collision message by attempting a
-		 * capture; `SlugCollisionError` names both colliding schemas.
-		 *
-		 * @return {void}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		recomputeCollision() {
-			if (!this.fragment) {
-				this.collisionError = ''
-				return
-			}
-			this.collisionError = slugCollisionMessage(() =>
-				captureBlock(this.fragment, this.appSlug, {
-					slug: this.form.slug,
-					name: this.form.name,
-					category: this.form.category,
-				}),
-			)
-		},
-
-		/**
-		 * Close the dialog.
+		 * Close unless a save is running.
 		 *
 		 * @return {void}
 		 * @spec openspec/specs/component-blocks/spec.md
@@ -433,26 +219,38 @@ export default {
 		},
 
 		/**
-		 * Persist the captured block via OR REST (create-only, v1).
+		 * Capture the selection with the dialog's name, slug, description and
+		 * category, and write it as a ComponentBlock.
 		 *
+		 * @param {{name: string, slug: string, description: string, category: string}} form - the kit dialog's `save` payload.
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
-		async save() {
-			if (!this.canSave || this.saving) {
+		async save(form) {
+			if (this.saving || !this.fragment || this.collisionError) {
+				return
+			}
+			this.saveError = ''
+			this.categoryMissing = form.category === ''
+			this.slugTaken = this.existingBlocks.some((block) => block && block.slug === form.slug)
+			if (this.categoryMissing || this.slugTaken) {
+				return
+			}
+			const user = getCurrentUser()
+			let capture
+			try {
+				capture = captureBlock(this.fragment, this.appSlug, { ...form, createdBy: (user && user.uid) || '' })
+			} catch {
+				this.saveError = t('buildiq', 'Saving the block failed.')
 				return
 			}
 			this.saving = true
-			this.saveError = ''
 			try {
-				await axios.post(generateUrl(OR_BLOCKS), this.capture.record)
-				this.$emit('saved', { slug: this.capture.record.slug })
+				await axios.post(generateUrl(OR_BLOCKS), capture.record)
+				this.$emit('saved', { slug: capture.record.slug })
 				this.$emit('update:open', false)
 			} catch (e) {
-				this.saveError = requestErrorMessage(
-					e,
-					t('buildiq', 'Saving the block failed.'),
-				)
+				this.saveError = requestErrorMessage(e, t('buildiq', 'Saving the block failed.'))
 			} finally {
 				this.saving = false
 			}
@@ -462,23 +260,9 @@ export default {
 </script>
 
 <style scoped>
-.ob-save-block {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	padding: 8px 4px;
-	min-width: 360px;
-}
-
-.ob-save-block__intro {
-	margin: 0;
-	color: var(--color-text-maxcontrast);
-}
-
 .ob-save-block__summary {
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large);
 	padding: 12px;
+	border: 1px solid var(--color-border);
 	background: var(--color-background-hover);
 }
 
@@ -493,19 +277,14 @@ export default {
 }
 
 .ob-save-block__shared-flag {
+	margin-left: 6px;
 	color: var(--color-text-maxcontrast);
 	font-style: italic;
-	margin-left: 6px;
 }
 
 .ob-save-block__no-rows {
 	margin: 4px 0 0 0;
 	color: var(--color-text-maxcontrast);
 	font-size: 0.85rem;
-}
-
-.ob-save-block__error {
-	color: var(--color-error);
-	margin: 0;
 }
 </style>
