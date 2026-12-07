@@ -380,12 +380,17 @@ class InboundTriggerDeclarations {
 	}//end consumer()
 
 	/**
-	 * The endpoint rule that starts the flow (D3).
+	 * The endpoint rule that starts the flow (D3), in integriq's own words: a
+	 * `flow` rule runs in the `before` phase and names its flow in
+	 * `configuration.flow` (integriq rule-pipeline REQ-RULE-009). Any other
+	 * timing or key is skipped by integriq, and the call then answers 400.
 	 *
 	 * @param string $reference The `aut-<slug>` reference.
 	 * @param string $flowUuid  The compiled flow.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/automation-inbound-triggers/spec.md#requirement-a-webhook-starts-the-automations-flow-req-bqtr-003
 	 */
 	private static function rule(string $reference, string $flowUuid): array {
 		return [
@@ -394,8 +399,8 @@ class InboundTriggerDeclarations {
 			'reference' => $reference,
 			'type' => 'flow',
 			'action' => 'flow',
-			'timing' => 'pre-request',
-			'configuration' => ['flowId' => $flowUuid],
+			'timing' => 'before',
+			'configuration' => ['flow' => $flowUuid],
 		];
 	}//end rule()
 

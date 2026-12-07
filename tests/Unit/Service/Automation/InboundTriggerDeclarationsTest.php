@@ -221,7 +221,8 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 		$this->assertSame(['aut-opdracht-gereed'], $bySchema['endpoint']['rules']);
 		$this->assertSame('flow', $bySchema['rule']['type']);
 		$this->assertSame('aut-opdracht-gereed', $bySchema['rule']['slug']);
-		$this->assertSame(['flowId' => 'flow-2'], $bySchema['rule']['configuration']);
+		$this->assertSame(expected: ['flow' => 'flow-2'], actual: $bySchema['rule']['configuration']);
+		$this->assertSame(expected: 'before', actual: $bySchema['rule']['timing']);
 		$this->assertSame('apikey', $bySchema['consumer']['authorizationType']);
 		$this->assertSame('maker', $bySchema['consumer']['userId']);
 		$this->assertSame(InboundTriggerDeclarations::RATE_LIMIT, $bySchema['consumer']['rateLimit']);
