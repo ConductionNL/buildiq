@@ -288,9 +288,10 @@ final class AutomationFlowBuilder {
 
 		// Logic-email-and-webhook-triggers D1: integriq starts the run, with the
 		// mail or the request body as input, so the flow itself is started manually.
+		// The manual trigger reads no config of its own; OpenRegister refuses keys it never reads.
 		if (in_array($type, InboundTriggerDeclarations::TRIGGERS, true) === true) {
 			InboundTriggerDeclarations::check(trigger: $input->trigger);
-			return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => ['startedBy' => 'integriq', 'trigger' => $type]];
+			return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
 		}
 
 		if ($type === 'schedule') {
