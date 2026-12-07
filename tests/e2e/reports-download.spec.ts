@@ -102,6 +102,9 @@ test.describe('the reports download as CSV', () => {
 			// The number the stat tile shows is the number the file must carry.
 			const tile = page.locator('.cn-widget-wrapper, [data-testid^="cn-widget"]').filter({ hasText: report.stat }).first()
 			await expect(tile).toBeVisible()
+			// Download is enabled once the widgets settled, but the tile may still
+			// draw its figure a moment later; read it once it shows a number.
+			await expect(tile, `the ${report.stat} tile shows its figure`).toContainText(/\d/, { timeout: 15_000 })
 			const shown = ((await tile.innerText()).match(/\d[\d.,]*/) ?? [''])[0].replace(/[.,]/g, '')
 
 			const [file] = await Promise.all([page.waitForEvent('download'), download.click()])
