@@ -229,6 +229,17 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 			fields: [{ key: 'positie', label: 'Positie', type: 'location', latField: 'lat', lngField: 'lng' }],
 		})
 
+		// The scenario is an app user opening the app, so the app is published:
+		// the page's feature policy is read from the published app's production
+		// version, and a draft keeps Nextcloud's default policy.
+		const listed = await call(page, 'GET', '/index.php/apps/buildiq/api/applications')
+		const rows = Array.isArray(listed.data) ? listed.data : (listed.data?.results ?? [])
+		const app = rows.find((row: { slug?: string, '@self'?: { slug?: string } }) => (row.slug ?? row['@self']?.slug) === APP_SLUG)
+		const appUuid = String(app?.id ?? app?.uuid ?? app?.['@self']?.id ?? '')
+		expect(appUuid, 'the fixture app is listed').not.toBe('')
+		const published = await call(page, 'POST', `/index.php/apps/buildiq/api/applications/${appUuid}/publish`)
+		expect(published.status, `publish: ${JSON.stringify(published.data).slice(0, 200)}`).toBeLessThan(300)
+
 		const served = await page.request.get(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/`)
 		expect(served.status(), 'the built app is served').toBeLessThan(400)
 		const headers = served.headers()
