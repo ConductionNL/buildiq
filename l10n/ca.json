@@ -571,7 +571,7 @@
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "id de widget",
-        "{count} buckets, {sum} total events": "{count} cubos, {sum} eventos totales",
+        "Events: {sum}, intervals: {count}": "Esdeveniments: {sum}, intervals: {count}",
         "_{count} object_::_{count} objects_": [
             "{count} objecte",
             "{count} objectes"

@@ -577,7 +577,7 @@ OC.L10N.register(
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "identyfikator widżetu",
-        "{count} buckets, {sum} total events": "{count} zasobników, {sum} łącznych zdarzeń",
+        "Events: {sum}, intervals: {count}": "Zdarzenia: {sum}, przedziały: {count}",
         "_{count} object_::_{count} objects_": ["{count} obiekt","{count} obiekty","{count} obiektów"],
         "{count} object": "{count} obiekt",
         "{count} objects": "{count} obiektów",

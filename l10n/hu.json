@@ -572,7 +572,7 @@
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "widget azonosítója",
-        "{count} buckets, {sum} total events": "{count} gyűjtő, {sum} esemény összesen",
+        "Events: {sum}, intervals: {count}": "Események: {sum}, időszakok: {count}",
         "_{count} object_::_{count} objects_": [
             "{count} objektum",
             "{count} objektum"
