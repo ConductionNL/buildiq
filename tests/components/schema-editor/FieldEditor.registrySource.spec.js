@@ -155,4 +155,28 @@ describe('FieldEditor value source', () => {
 		expect(wrapper.find('[data-testid="field-source-kvkNummer"] [role="alert"]').text()).toContain('must name a provider')
 		expect(wrapper.find('[data-testid="field-source-naam"] [role="alert"]').exists()).toBe(false)
 	})
+
+	it('renders each registry option whole, so its accessible name is the label', async () => {
+		const optionStubs = {
+			...stubs,
+			NcSelect: {
+				name: 'NcSelect',
+				props: ['inputLabel', 'modelValue', 'options', 'clearable'],
+				template: '<ul :data-label="inputLabel"><li v-for="o in options" :key="o.value" role="option"><slot name="option" v-bind="o">{{ o.label }}</slot></li></ul>',
+			},
+		}
+		const wrapper = mount(FieldEditor, {
+			props: {
+				fields: schemaToFields({ properties: { kvkNummer: { type: 'string', 'x-openregister-property-source': { provider: 'kvk', mode: 'live', config: {} } } } }),
+				propertySources: AVAILABLE,
+			},
+			global: { stubs: optionStubs, mocks },
+		})
+
+		const option = wrapper.find('[data-testid="provider-option-kvk"]')
+		expect(option.exists()).toBe(true)
+		expect(option.find('.buildiq-field-editor__provider-name').text()).toBe('KvK organisation')
+		expect(option.find('.buildiq-field-editor__provider-name').findAll('span')).toHaveLength(0)
+		expect(option.find('.buildiq-field-editor__provider-subname').text()).toBe('keyed on kvkNummer')
+	})
 })

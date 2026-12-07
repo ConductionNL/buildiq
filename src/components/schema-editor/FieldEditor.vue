@@ -500,7 +500,21 @@
 										'provider',
 										$event ? $event.value : '',
 									)
-								" />
+								">
+								<!-- The default option splits a long label into two
+									spans to ellipsise its middle, so assistive tech reads
+									"KvK orga nisation"; render the name whole. -->
+								<template #option="option">
+									<span
+										class="buildiq-field-editor__provider-option"
+										:data-testid="`provider-option-${option.value}`">
+										<span class="buildiq-field-editor__provider-name">{{ option.label }}</span>
+										<span
+											v-if="option.subname"
+											class="buildiq-field-editor__provider-subname">{{ option.subname }}</span>
+									</span>
+								</template>
+							</NcSelect>
 							<div class="buildiq-field-editor__source-choice">
 								<label>
 									<input
@@ -2212,6 +2226,20 @@ function relationFromField(raw, v, name) {
 	font-weight: 600;
 }
 
+.buildiq-field-editor__provider-option {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.buildiq-field-editor__provider-name,
+.buildiq-field-editor__provider-subname {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.buildiq-field-editor__provider-subname,
 .buildiq-field-editor__source-lead,
 .buildiq-field-editor__source-note,
 .buildiq-field-editor__source-summary {
