@@ -64,7 +64,9 @@ test.describe('the app loads only what the page draws, after the first paint', (
 			}).observe(document, { childList: true, subtree: true, attributes: true })
 		})
 		const scripts = buildiqScripts(page)
-		await page.goto('/index.php/apps/buildiq/applications')
+		// The list pages at 20 cards; searched for the fixture app, it is on the
+		// first page on an instance with any number of apps.
+		await page.goto(`/index.php/apps/buildiq/applications?_search=${encodeURIComponent(APP.name)}`)
 		await expect(page.getByText(APP.name).first()).toBeVisible({ timeout: 30_000 })
 		expect(scripts.filter((name) => LAZY_ONLY.test(name))).toEqual([])
 		const times = await page.evaluate(() => {
