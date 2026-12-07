@@ -30,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  * A run-automation step compiles to a waiting sub-flow, or is refused by name.
  *
  * @covers \OCA\Buildiq\Service\Automation\RunAutomationNodes
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
 final class RunAutomationNodesTest extends TestCase {
 
