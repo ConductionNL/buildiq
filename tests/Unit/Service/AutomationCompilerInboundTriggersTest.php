@@ -120,7 +120,7 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 
 			$this->assertSame('aut-meldingen-per-mail', $plan['flow']['name']);
 			$this->assertSame(
-				['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => ['startedBy' => 'integriq', 'trigger' => $type]],
+				['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
 				$plan['flow']['nodes'][0]
 			);
 			$this->assertSame('openregister.object-write', $plan['flow']['nodes'][1]['type']);
