@@ -189,7 +189,10 @@ final class ControllerRegistrar {
 					appName: AppIdentity::APP_ID,
 					request: $c->get('OCP\\IRequest'),
 					manifestLoader: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					engine: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine')
+					engine: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
+					// Without the guard the controller refuses every caller
+					// (403), the admin included: it fails closed by design.
+					accessGuard: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard')
 				);
 			}
 		);

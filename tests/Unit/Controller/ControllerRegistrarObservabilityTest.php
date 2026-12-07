@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Error;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
+use stdClass;
 
 /**
  * The probe controllers are OpenRegister's generic implementations, so each
@@ -86,7 +87,7 @@ final class ControllerRegistrarObservabilityTest extends TestCase {
 					return $appManager;
 				}
 
-				return $this->createMock(originalClassName: $id);
+				return $this->serviceFor(id: $id);
 			}
 		);
 
@@ -141,4 +142,47 @@ final class ControllerRegistrarObservabilityTest extends TestCase {
 			}
 		}
 	}//end testWithOpenRegisterEachProbeIsTheGenericController()
+
+	/**
+	 * A mock of a service, or a plain object where its class is not on this
+	 * run's include path (OpenRegister's AppHost classes).
+	 *
+	 * @param string $id The service id
+	 *
+	 * @return object
+	 */
+	private function serviceFor(string $id): object {
+		if (class_exists(class: $id) === true || interface_exists(interface: $id) === true) {
+			return $this->createMock(originalClassName: $id);
+		}
+
+		return new stdClass();
+	}//end serviceFor()
+
+	/**
+	 * The metrics factory hands OpenRegister's controller its access guard.
+	 * Without one the generic controller refuses every caller, an admin
+	 * session included, so /api/metrics answered 403 to everyone.
+	 *
+	 * @return void
+	 */
+	public function testTheMetricsControllerGetsItsAccessGuard(): void {
+		require_once __DIR__ . '/fixtures/GenericMetricsControllerStandIn.php';
+
+		$guard = 'OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard';
+		$asked = [];
+		$base = $this->container(installed: true);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($base, &$asked): object {
+				$asked[] = $id;
+				return $base->get($id);
+			}
+		);
+
+		$controller = ($this->factories()['OCA\\Buildiq\\Controller\\MetricsController'])($container);
+
+		self::assertContains(needle: $guard, haystack: $asked);
+		self::assertNotNull(actual: (new \ReflectionProperty($controller, 'accessGuard'))->getValue($controller));
+	}//end testTheMetricsControllerGetsItsAccessGuard()
 }//end class
