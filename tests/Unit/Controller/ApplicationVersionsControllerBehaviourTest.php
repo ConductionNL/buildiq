@@ -52,6 +52,9 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 /**
  * @covers \OCA\Buildiq\Controller\ApplicationVersionsController
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Service\PageCodeGuard
+ * @uses   \OCA\Buildiq\Service\ProductionVersion
+ * @uses   \OCA\Buildiq\Support\ReleaseOverride
  */
 class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	/**

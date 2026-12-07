@@ -50,6 +50,7 @@ use RuntimeException;
  * @uses   \OCA\Buildiq\Service\DecisionTableEvaluator
  * @uses   \OCA\Buildiq\Service\ExpressionEvaluator
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 final class MoveDecisionTablesToOpenRegisterFailuresTest extends TestCase {
 
