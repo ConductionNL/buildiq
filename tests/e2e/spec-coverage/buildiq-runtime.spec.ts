@@ -868,13 +868,13 @@ test('REQ-OBR-007b — the detail header carries the same status badge as the li
 test('REQ-OBR-008a — the version-history panel renders one row per stored version', async () => {
 	test.skip(
 		true,
-		'BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure snapshot rather than inferred: the Version history panel renders its EMPTY state — "No versions yet — create a draft to start a new version." — for an application that demonstrably has a version. GET /apps/buildiq/api/applications/hello-world/versions → [{ name: "1.0.0", slug: "production", semver: "1.0.0", status: "publish...',
+		'BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure snapshot rather than inferred: the Version history panel renders its EMPTY state — "No versions yet. Create a draft to start a new version." — for an application that demonstrably has a version. GET /apps/buildiq/api/applications/hello-world/versions → [{ name: "1.0.0", slug: "production", semver: "1.0.0", status: "publish...',
 	)
 	// @e2e buildiq-runtime::history-panel-renders-snapshots
 	//
 	// BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure
 	// snapshot rather than inferred: the Version history panel renders its EMPTY
-	// state — "No versions yet — create a draft to start a new version." — for an
+	// state — "No versions yet. Create a draft to start a new version." — for an
 	// application that demonstrably has a version.
 	//
 	//   GET /apps/buildiq/api/applications/hello-world/versions

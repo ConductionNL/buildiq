@@ -75,7 +75,7 @@
 							setSort(index, $event.target.value, sortOrder(view))
 						">
 						<option value="">
-							{{ t('buildiq', '— no sort —') }}
+							{{ t('buildiq', 'No sort') }}
 						</option>
 						<option v-for="key in sortableKeys" :key="key" :value="key">
 							{{ key }}

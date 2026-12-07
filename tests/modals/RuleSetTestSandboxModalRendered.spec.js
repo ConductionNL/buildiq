@@ -181,7 +181,7 @@ describe('RuleSetTestSandboxModal rendered', () => {
 		await flushPromises()
 		expect(axios.post).not.toHaveBeenCalled()
 		expect(wrapper.find('.note').text()).toBe(
-			'Could not save the test case — check the JSON is valid.',
+			'Could not save the test case. Check that the JSON is valid.',
 		)
 		expect(wrapper.find('.rule-set-test-sandbox__add').exists()).toBe(true)
 	})

@@ -216,7 +216,7 @@
 					{{
 						t(
 							'buildiq',
-							'Dark variant (optional — defaults to the icon above)',
+							'Dark variant (optional, defaults to the icon above)',
 						)
 					}}
 				</p>

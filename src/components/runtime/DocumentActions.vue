@@ -18,7 +18,7 @@
 			{{
 				t(
 					'buildiq',
-					'Docudesk is not available — document generation is disabled.',
+					'Docudesk is not available, so document generation is disabled.',
 				)
 			}}
 		</div>
@@ -237,7 +237,7 @@ export default {
 				? t('buildiq', 'You do not have access to generate this document.')
 				: t(
 						'buildiq',
-						'Generating the document failed. The object is unchanged — you can try again.',
+						'Generating the document failed. The object is unchanged, so you can try again.',
 					)
 		},
 

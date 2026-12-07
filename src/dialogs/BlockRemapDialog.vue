@@ -22,7 +22,7 @@
 				{{
 					t(
 						'buildiq',
-						'This block references schemas that do not exist under the same name in this app. Map each one to a schema here, or leave it unresolved — an unresolved binding inserts as a visible "needs remap" placeholder, it is never silently dropped.',
+						'This block references schemas that do not exist under the same name in this app. Map each one to a schema here, or leave it unresolved. An unresolved binding inserts as a visible "needs remap" placeholder; it is never silently dropped.',
 					)
 				}}
 			</p>

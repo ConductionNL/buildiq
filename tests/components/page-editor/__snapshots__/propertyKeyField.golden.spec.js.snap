@@ -80,19 +80,19 @@ exports[`MapPageEditor property-key fields > emits each unbound field change 1`]
 exports[`MapPageEditor property-key fields > renders the bound shape 1`] = `
 [
   "<label class="map-page-editor__group-row">Latitude field <select value="lat">
-    <option value="">— select property —</option>
+    <option value="">Select a property</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>
   </select></label>",
   "<label class="map-page-editor__group-row">Longitude field <select value="">
-    <option value="">— select property —</option>
+    <option value="">Select a property</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>
   </select></label>",
   "<label class="map-page-editor__group-row">Popup field <select value="">
-    <option value="">— select property —</option>
+    <option value="">Select a property</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>
@@ -179,7 +179,7 @@ exports[`WikiPageEditor property-key fields > emits each unbound field change 1`
 exports[`WikiPageEditor property-key fields > renders the bound shape 1`] = `
 [
   "<label class="wiki-page-editor__group-row">Content field <select value="">
-    <option value="">— default: body —</option>
+    <option value="">Default: body</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>
@@ -187,7 +187,7 @@ exports[`WikiPageEditor property-key fields > renders the bound shape 1`] = `
   <!--v-if-->
 </label>",
   "<label class="wiki-page-editor__group-row">Title field <select value="name">
-    <option value="">— default: title —</option>
+    <option value="">Default: title</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>
@@ -195,7 +195,7 @@ exports[`WikiPageEditor property-key fields > renders the bound shape 1`] = `
   <!--v-if-->
 </label>",
   "<label class="wiki-page-editor__group-row">Tree children field <select value="">
-    <option value="">— default: children —</option>
+    <option value="">Default: children</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>
@@ -203,7 +203,7 @@ exports[`WikiPageEditor property-key fields > renders the bound shape 1`] = `
   <!--v-if-->
 </label>",
   "<label class="wiki-page-editor__group-row">Sidebar title field <select value="">
-    <option value="">— default: title field —</option>
+    <option value="">Default: title field</option>
     <option value="lat">lat</option>
     <option value="lng">lng</option>
     <option value="name">name</option>

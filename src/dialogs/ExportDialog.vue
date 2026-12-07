@@ -67,7 +67,7 @@
 					{{
 						t(
 							'buildiq',
-							'The flows this app is made of. Included by default — an exported app without them installs and does nothing. They arrive switched off on the importing instance, so nothing runs until somebody enables it there.',
+							'The flows this app is made of. Included by default: an exported app without them installs and does nothing. They arrive switched off on the importing instance, so nothing runs until somebody enables it there.',
 						)
 					}}
 				</p>
@@ -221,7 +221,7 @@
 					{{
 						t(
 							'buildiq',
-							'You have no GitHub credential yet. Add one under Personal settings → Additional settings, then reopen this dialog. Buildiq never sees the token itself — it asks the credential broker to make each GitHub call on your behalf.',
+							'You have no GitHub credential yet. Add one under Personal settings → Additional settings, then reopen this dialog. Buildiq never sees the token itself: it asks the credential broker to make each GitHub call on your behalf.',
 						)
 					}}
 				</p>

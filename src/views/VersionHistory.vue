@@ -22,7 +22,7 @@
 			{{
 				t(
 					'buildiq',
-					'No versions yet — create a draft to start a new version.',
+					'No versions yet. Create a draft to start a new version.',
 				)
 			}}
 		</p>

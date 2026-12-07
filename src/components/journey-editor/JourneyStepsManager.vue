@@ -41,7 +41,7 @@
 					:aria-label="t('buildiq', 'Form')"
 					@change="update(index, { formId: $event.target.value })">
 					<option value="">
-						{{ t('buildiq', '— form —') }}
+						{{ t('buildiq', 'Select a form') }}
 					</option>
 					<option v-if="isBroken(step)" :value="step.formId">
 						{{ t('buildiq', 'Missing form {id}', { id: step.formId }) }}

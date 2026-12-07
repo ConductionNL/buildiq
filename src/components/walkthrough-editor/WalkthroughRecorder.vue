@@ -11,11 +11,11 @@
 					recording
 						? t(
 								'buildiq',
-								'Recording — click an element to capture its target',
+								'Recording. Click an element to capture its target',
 							)
 						: t(
 								'buildiq',
-								'Paused — navigate the app, then resume recording',
+								'Paused. Navigate the app, then resume recording',
 							)
 				}}
 			</NcCheckboxRadioSwitch>

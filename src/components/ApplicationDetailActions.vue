@@ -273,8 +273,8 @@ function toFlowOption(flow) {
  */
 function publishToast(shouldPublish) {
 	return shouldPublish
-		? t('buildiq', 'App published — it now appears in the app menu.')
-		: t('buildiq', 'App unpublished — removed from the app menu.')
+		? t('buildiq', 'App published. It now appears in the app menu.')
+		: t('buildiq', 'App unpublished and removed from the app menu.')
 }
 
 /**

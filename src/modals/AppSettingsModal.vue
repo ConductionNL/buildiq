@@ -105,7 +105,7 @@
 					{{
 						t(
 							'buildiq',
-							'Shared, non-versioned OpenRegister registers this app binds to alongside its own per-version register (e.g. a dataset fed by OpenConnector). Not owned by this app — promotion and export treat them as reference-only.',
+							'Shared, non-versioned OpenRegister registers this app binds to alongside its own per-version register (e.g. a dataset fed by OpenConnector). Not owned by this app: promotion and export treat them as reference-only.',
 						)
 					}}
 				</p>
