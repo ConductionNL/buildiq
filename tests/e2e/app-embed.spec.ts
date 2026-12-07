@@ -160,7 +160,8 @@ async function openEmbedSettings(page: Page): Promise<Locator> {
  */
 function applicationWrite(page: Page) {
 	return page.waitForResponse(
-		(r) => r.url().includes('/apps/openregister/api/objects/') && r.request().method() === 'PUT',
+		// OpenRegister serves its object API under /api/v1/ too; match either.
+		(r) => /\/apps\/openregister\/api\/(v1\/)?objects\//.test(r.url()) && ['PUT', 'PATCH'].includes(r.request().method()),
 		{ timeout: 30_000 },
 	)
 }

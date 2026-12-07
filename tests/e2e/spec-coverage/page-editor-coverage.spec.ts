@@ -154,7 +154,8 @@ test.beforeAll(async ({ browser }) => {
 async function saveAndAwaitPersist(page: Page): Promise<void> {
 	const saved = page.waitForResponse(
 		(r) =>
-			/\/api\/objects\/buildiq\/(applicationVersion|application)\/[^/]+$/.test(
+			// OpenRegister serves the object API under /api/v1/ now; match both.
+			/\/api\/(v1\/)?objects\/buildiq\/(applicationVersion|application|built-app)\/[^/]+$/.test(
 				r.url(),
 			) && ['PATCH', 'PUT'].includes(r.request().method()),
 		{ timeout: 20_000 },
@@ -167,6 +168,13 @@ async function saveAndAwaitPersist(page: Page): Promise<void> {
 		res.ok(),
 		`the manifest write must succeed, got HTTP ${res.status()}`,
 	).toBeTruthy()
+	// "Save & open preview" then moves the designer to the preview itself; a
+	// page.goto issued while that navigation runs is aborted (ERR_ABORTED), so
+	// let it land first.
+	await page
+		.waitForURL((url) => !url.pathname.endsWith('/pages'), { timeout: 15_000 })
+		.catch(() => {})
+	await page.waitForLoadState('domcontentloaded')
 }
 
 /**
