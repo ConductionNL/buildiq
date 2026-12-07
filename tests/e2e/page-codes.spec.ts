@@ -292,9 +292,9 @@ test('a typed code that matches no record is said plainly', async ({ page }) => 
 test('after a typed code that matches no record the list stays as it was', async ({ page }) => {
 	// nextcloud-vue 2.312.0-dev.14 leaves the unmatched code in the address,
 	// so the list under the message reads "No items found". Fixed in
-	// nextcloud-vue#3168 (the code is lifted out again); switch this on with the
+	// nextcloud-vue#3166 (merged into development; the code is lifted out again); switch this on with the
 	// bump that brings it.
-	test.fixme(true, 'needs nextcloud-vue#3168: CnIndexPage keeps the unmatched scan filter, so the list empties')
+	test.fixme(true, 'needs nextcloud-vue#3166 published and bumped: CnIndexPage keeps the unmatched scan filter, so the list empties')
 	await page.goto(`/index.php/apps/buildiq/builder/${SLUG}/incidents`)
 	await dismissOverlays(page)
 	await expect(page.getByText(MATCH).first()).toBeVisible({ timeout: 30_000 })
