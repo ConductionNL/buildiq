@@ -50,6 +50,7 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 #[CoversClass(AbstractToolHandler::class)]
 #[UsesClass(ObjectRecord::class)]
 #[UsesClass(AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class AbstractToolHandlerWriteGuardTest extends TestCase {
 
 	/**

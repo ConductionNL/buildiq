@@ -49,6 +49,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Exception\WizardCreationException
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\ApplicationVersionService
+ * @uses   \OCA\Buildiq\Support\ApplicationStories
+ * @uses   \OCA\Buildiq\Support\PageRegisterBinding
  */
 class ApplicationCreationOrganisationScopeTest extends TestCase {
 

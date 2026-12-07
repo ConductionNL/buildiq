@@ -53,6 +53,8 @@ use stdClass;
  * @uses   \OCA\Buildiq\Service\FeelParser
  * @uses   \OCA\Buildiq\Service\RegistrationFormTargetSchemaReader
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Service\FeelLexer
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 final class CopilotAssistServiceTest extends TestCase {
 
