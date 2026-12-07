@@ -20,7 +20,12 @@ OC.L10N.register(
         "_{share} of {count} request_::_{share} of {count} requests_": ["{share} of {count} request","{share} of {count} requests"],
         "_{count} check failed, so production is unchanged._::_{count} checks failed, so production is unchanged._": ["{count} check failed, so production is unchanged.","{count} checks failed, so production is unchanged."],
         "_last run %n minute ago_::_last run %n minutes ago_": ["last run %n minute ago","last run %n minutes ago"],
-        "_last run %n hour ago_::_last run %n hours ago_": ["last run %n hour ago","last run %n hours ago"]
+        "_last run %n hour ago_::_last run %n hours ago_": ["last run %n hour ago","last run %n hours ago"],
+        "_%n user override_::_%n user overrides_": ["%n user override","%n user overrides"],
+        "_+%n more schema_::_+%n more schemas_": ["+%n more schema","+%n more schemas"],
+        "_{n} property_::_{n} properties_": ["{n} property","{n} properties"],
+        "_{n} lifecycle state_::_{n} lifecycle states_": ["{n} lifecycle state","{n} lifecycle states"],
+        "_%n row could not be imported._::_%n rows could not be imported._": ["%n row could not be imported.","%n rows could not be imported."]
     },
     "nplurals=2; plural=(n != 1);"
 )
