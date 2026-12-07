@@ -116,6 +116,11 @@ function catalogRenderer(key) {
  */
 export function createNcDashboardWidget(descriptor, registry = runtimeRegistry) {
 	const component = resolveWidgetComponent(descriptor, registry)
+	const props = descriptor.props || {}
+	// A placement's `props` are the widget's props, so its `content` is
+	// `props.content` (the manifest's `{ props: { content: { text } } }`). A
+	// flat bag without one is the content itself, as older placements wrote it.
+	const content = props.content !== null && typeof props.content === 'object' ? props.content : props
 
 	return {
 		name: 'BuildiqNcDashboardWidget',
@@ -133,8 +138,8 @@ export function createNcDashboardWidget(descriptor, registry = runtimeRegistry) 
 					default: () =>
 						component
 							? h(component, {
-									...(descriptor.props || {}),
-									content: descriptor.props || {},
+									...props,
+									content,
 									dataSource: descriptor.dataSource || {},
 								})
 							: // Visible as UNKNOWN, never as a blank panel. A blank

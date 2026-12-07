@@ -43,17 +43,16 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Dashboard;
 
 use OCA\Buildiq\Kernel\Values\WidgetDescriptor;
-use OCP\Dashboard\IAPIWidgetV2;
+use OCP\Dashboard\IAPIWidget;
 use OCP\Dashboard\IConditionalWidget;
 use OCP\Dashboard\IIconWidget;
 use OCP\Dashboard\IWidget;
-use OCP\Dashboard\Model\WidgetItems;
 use OCP\Util;
 
 /**
  * A promoted virtual-app widget on the Nextcloud dashboard.
  */
-class VirtualAppWidget implements IWidget, IIconWidget, IConditionalWidget, IAPIWidgetV2 {
+class VirtualAppWidget implements IWidget, IIconWidget, IConditionalWidget, IAPIWidget {
 	/**
 	 * The app id this widget's scripts and icons are served from.
 	 */
@@ -206,21 +205,29 @@ class VirtualAppWidget implements IWidget, IIconWidget, IConditionalWidget, IAPI
 	/**
 	 * Items for clients that cannot run the browser widget.
 	 *
+	 * The v1 item API (IAPIWidget), not v2: Nextcloud's Dashboard draws every
+	 * widget that offers v2 items from that API and never calls the renderer
+	 * `buildiq-ncDashboard.js` registers, so the browser panel stayed on
+	 * Nextcloud's empty state (decision 7 Dec 2026, option a). v1 carries no
+	 * empty-content message: an unprojectable widget answers no items.
+	 *
 	 * @param string $userId The user the items are for.
 	 * @param string|null $since Only items newer than this marker.
 	 * @param int $limit Maximum number of items.
 	 *
-	 * @return WidgetItems The projected items, or an honest empty state.
+	 * @return list<\OCP\Dashboard\Model\WidgetItem> The projected items; none when the widget cannot be projected.
 	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) IAPIWidgetV2 mandates the signature.
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) IAPIWidget mandates the signature.
 	 *
-	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-clients-that-cannot-run-the-widget-receive-projected-items
+	 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-clients-that-cannot-run-the-widget-receive-projected-items
 	 */
 	#[\Override]
-	public function getItemsV2(string $userId, ?string $since = null, int $limit = 7): WidgetItems {
-		return $this->context->projector->project(
-			descriptor: $this->descriptor,
-			limit: $limit
+	public function getItems(string $userId, ?string $since = null, int $limit = 7): array {
+		return array_values(
+			$this->context->projector->project(
+				descriptor: $this->descriptor,
+				limit: $limit
+			)->getItems()
 		);
-	}//end getItemsV2()
+	}//end getItems()
 }//end class

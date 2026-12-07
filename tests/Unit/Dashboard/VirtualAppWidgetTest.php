@@ -35,6 +35,7 @@ use OCA\Buildiq\Kernel\Values\WidgetDescriptor;
 use OCA\Buildiq\Service\AppVisibilityResolver;
 use OCA\Buildiq\Service\Dashboard\WidgetItemProjector;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\Dashboard\Model\WidgetItem;
 use OCP\Dashboard\Model\WidgetItems;
 use OCP\IGroupManager;
 use OCP\IURLGenerator;
@@ -374,12 +375,13 @@ class VirtualAppWidgetTest extends TestCase {
 	}//end testAPlacementCarryingVisibleWhenIsShownOnRolesAlone()
 
 	/**
-	 * getItemsV2() delegates to the projector and forwards the limit.
+	 * getItems() (the v1 item API) hands on the projector's items and forwards the limit.
 	 *
 	 * @return void
 	 */
-	public function testGetItemsV2DelegatesToTheProjector(): void {
-		$expected = new WidgetItems(items: [], emptyContentMessage: 'Open Pet Store to see this widget.');
+	public function testGetItemsDelegatesToTheProjector(): void {
+		$item     = new WidgetItem(title: '3', link: 'https://cloud.test/builder/pet-store');
+		$expected = new WidgetItems(items: [$item], emptyContentMessage: 'Open Pet Store to see this widget.');
 
 		$projector = $this->createMock(WidgetItemProjector::class);
 		$projector->expects($this->once())
@@ -392,8 +394,21 @@ class VirtualAppWidgetTest extends TestCase {
 			context: $this->context(projector: $projector)
 		);
 
-		$this->assertSame($expected, $widget->getItemsV2('alice', null, 3));
-	}//end testGetItemsV2DelegatesToTheProjector()
+		$this->assertSame([$item], $widget->getItems('alice', null, 3));
+	}//end testGetItemsDelegatesToTheProjector()
+
+	/**
+	 * The widget offers the v1 item API, not v2: Nextcloud's Dashboard draws a
+	 * v2 widget from its items and never runs the browser renderer.
+	 *
+	 * @return void
+	 */
+	public function testTheWidgetOffersVersionOneItemsOnly(): void {
+		$widget = new VirtualAppWidget(descriptor: $this->descriptor(), context: $this->context());
+
+		$this->assertInstanceOf(\OCP\Dashboard\IAPIWidget::class, $widget);
+		$this->assertNotInstanceOf(\OCP\Dashboard\IAPIWidgetV2::class, $widget);
+	}//end testTheWidgetOffersVersionOneItemsOnly()
 
 	/**
 	 * Run isEnabled() for one permission-matrix case.
