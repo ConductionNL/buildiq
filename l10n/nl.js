@@ -3580,7 +3580,12 @@ OC.L10N.register(
         "Pick who this notification tells.": "Kies wie deze melding krijgt.",
         "Tell": "Melden aan",
         "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.": "Deze automatisering draait als flow en kan de mensen die het record mogen beheren niet bereiken. Kies gebruikers of groepen die de melding krijgen.",
-        "User: {name}": "Gebruiker: {name}"
+        "User: {name}": "Gebruiker: {name}",
+        "_%n user override_::_%n user overrides_": ["%n gebruikersaanpassing","%n gebruikersaanpassingen"],
+        "_+%n more schema_::_+%n more schemas_": ["+%n schema meer","+%n schema's meer"],
+        "_{n} property_::_{n} properties_": ["{n} eigenschap","{n} eigenschappen"],
+        "_{n} lifecycle state_::_{n} lifecycle states_": ["{n} levenscyclus-status","{n} levenscyclus-statussen"],
+        "_%n row could not be imported._::_%n rows could not be imported._": ["%n rij kon niet worden geïmporteerd.","%n rijen konden niet worden geïmporteerd."]
     },
     "nplurals=2; plural=(n != 1);"
 )

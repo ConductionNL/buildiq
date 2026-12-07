@@ -3535,7 +3535,12 @@
         "Pick who this notification tells.": "Pick who this notification tells.",
         "Tell": "Tell",
         "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.": "This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.",
-        "User: {name}": "User: {name}"
+        "User: {name}": "User: {name}",
+        "_%n user override_::_%n user overrides_": ["%n user override", "%n user overrides"],
+        "_+%n more schema_::_+%n more schemas_": ["+%n more schema", "+%n more schemas"],
+        "_{n} property_::_{n} properties_": ["{n} property", "{n} properties"],
+        "_{n} lifecycle state_::_{n} lifecycle states_": ["{n} lifecycle state", "{n} lifecycle states"],
+        "_%n row could not be imported._::_%n rows could not be imported._": ["%n row could not be imported.", "%n rows could not be imported."]
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
