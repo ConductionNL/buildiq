@@ -154,7 +154,7 @@ async function automationSchemaIsUsable(
  *
  * The `generateDocument` action is a Docudesk integration and CANNOT be
  * composed without it: `AutomationEditDialog.actionBlockedReason()` returns
- * "Docudesk is not installed — document-generation actions are unavailable."
+ * "Docudesk is not installed, so document-generation actions are unavailable."
  * whenever `useAppStatus('filinq')` reports absent, and the template renders
  * that blocked NoteCard via `v-if` with the whole `generateDocument` config
  * sub-form behind the `v-else-if`. So on an instance without Docudesk the

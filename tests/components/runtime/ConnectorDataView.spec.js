@@ -104,7 +104,7 @@ describe('ConnectorDataView', () => {
 		resolver.isStale.value = true
 		const wrapper = mountView()
 
-		expect(wrapper.find('.connector-data-view__stale').text()).toBe('Showing cached data — a refresh failed.')
+		expect(wrapper.find('.connector-data-view__stale').text()).toBe('Showing cached data. A refresh failed.')
 		expect(wrapper.find('table').exists()).toBe(true)
 	})
 

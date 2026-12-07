@@ -16,7 +16,7 @@
 			:aria-invalid="isInvalid('register')"
 			@change="$emit('register', $event.target.value)">
 			<option value="">
-				{{ t('buildiq', '— select register —') }}
+				{{ t('buildiq', 'Select a register') }}
 			</option>
 			<option
 				v-for="r in registers"
@@ -35,7 +35,7 @@
 			:aria-invalid="isInvalid('schema')"
 			@change="$emit('schema', $event.target.value)">
 			<option value="">
-				{{ t('buildiq', '— select schema —') }}
+				{{ t('buildiq', 'Select a schema') }}
 			</option>
 			<option
 				v-for="s in schemas"

@@ -87,7 +87,7 @@
 					{{
 						t(
 							'buildiq',
-							'This is a hybrid app — its name and id mirror the installed Nextcloud app and are read-only. You can still customize its pages, widgets, and menu.',
+							'This is a hybrid app. Its name and id mirror the installed Nextcloud app and are read-only. You can still customize its pages, widgets, and menu.',
 						)
 					}}
 				</p>

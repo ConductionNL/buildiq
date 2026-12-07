@@ -253,7 +253,7 @@ export default {
 			} catch (error) {
 				this.errorMessage = t(
 					'buildiq',
-					'Could not save the test case — check the JSON is valid.',
+					'Could not save the test case. Check that the JSON is valid.',
 				)
 			} finally {
 				this.saving = false

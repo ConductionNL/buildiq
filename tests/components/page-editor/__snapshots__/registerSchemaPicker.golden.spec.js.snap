@@ -26,12 +26,12 @@ exports[`DetailPageEditor register + schema picker > emits update:config on a re
 exports[`DetailPageEditor register + schema picker > renders both selects with errors and no register 1`] = `
 [
   "<label>Register <select aria-invalid="true" value="">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">register is wrong</span></span></label>",
   "<label>Schema <select disabled="" aria-invalid="true" value="">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">schema is wrong</span></span></label>",
 ]
 `;
@@ -39,14 +39,14 @@ exports[`DetailPageEditor register + schema picker > renders both selects with e
 exports[`DetailPageEditor register + schema picker > renders both selects without errors 1`] = `
 [
   "<label>Register <select aria-invalid="false" value="r1">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select>
   <!--v-if-->
 </label>",
   "<label>Schema <select aria-invalid="false" value="s1">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
     <option value="s1">S1</option>
     <option value="s2">s2</option>
   </select>
@@ -81,12 +81,12 @@ exports[`IndexPageEditor register + schema picker > emits update:config on a reg
 exports[`IndexPageEditor register + schema picker > renders both selects with errors and no register 1`] = `
 [
   "<label>Register <select aria-invalid="true" value="">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">register is wrong</span></span></label>",
   "<label>Schema <select disabled="" aria-invalid="true" value="">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">schema is wrong</span></span></label>",
 ]
 `;
@@ -94,14 +94,14 @@ exports[`IndexPageEditor register + schema picker > renders both selects with er
 exports[`IndexPageEditor register + schema picker > renders both selects without errors 1`] = `
 [
   "<label>Register <select aria-invalid="false" value="r1">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select>
   <!--v-if-->
 </label>",
   "<label>Schema <select aria-invalid="false" value="s1">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
     <option value="s1">S1</option>
     <option value="s2">s2</option>
   </select>
@@ -136,12 +136,12 @@ exports[`LogsPageEditor register + schema picker > emits update:config on a regi
 exports[`LogsPageEditor register + schema picker > renders both selects with errors and no register 1`] = `
 [
   "<label>Register <select aria-invalid="true" value="">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">register is wrong</span></span></label>",
   "<label>Schema <select disabled="" aria-invalid="true" value="">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">schema is wrong</span></span></label>",
 ]
 `;
@@ -149,14 +149,14 @@ exports[`LogsPageEditor register + schema picker > renders both selects with err
 exports[`LogsPageEditor register + schema picker > renders both selects without errors 1`] = `
 [
   "<label>Register <select aria-invalid="false" value="r1">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select>
   <!--v-if-->
 </label>",
   "<label>Schema <select aria-invalid="false" value="s1">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
     <option value="s1">S1</option>
     <option value="s2">s2</option>
   </select>
@@ -191,12 +191,12 @@ exports[`SearchPageEditor register + schema picker > emits update:config on a re
 exports[`SearchPageEditor register + schema picker > renders both selects with errors and no register 1`] = `
 [
   "<label class="search-page-editor__group-row">Register <select aria-invalid="true" value="">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">register is wrong</span></span></label>",
   "<label class="search-page-editor__group-row">Schema <select disabled="" aria-invalid="true" value="">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
   </select><span class="inline-field-mark" role="alert"><span class="inline-field-mark__dot" aria-hidden="true">⚠</span><span class="inline-field-mark__text">schema is wrong</span></span></label>",
 ]
 `;
@@ -204,14 +204,14 @@ exports[`SearchPageEditor register + schema picker > renders both selects with e
 exports[`SearchPageEditor register + schema picker > renders both selects without errors 1`] = `
 [
   "<label class="search-page-editor__group-row">Register <select aria-invalid="false" value="r1">
-    <option value="">— select register —</option>
+    <option value="">Select a register</option>
     <option value="r1">R1</option>
     <option value="r2">r2</option>
   </select>
   <!--v-if-->
 </label>",
   "<label class="search-page-editor__group-row">Schema <select aria-invalid="false" value="s1">
-    <option value="">— select schema —</option>
+    <option value="">Select a schema</option>
     <option value="s1">S1</option>
     <option value="s2">s2</option>
   </select>

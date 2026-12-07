@@ -226,7 +226,7 @@ export default {
 				issues.push(
 					t(
 						'buildiq',
-						'A catch-all rule appears before other rules — later rules are unreachable.',
+						'A catch-all rule appears before other rules. Later rules are unreachable.',
 					),
 				)
 			}

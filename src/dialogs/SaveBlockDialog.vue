@@ -69,7 +69,7 @@
 						<code>{{ entry.slug }}</code>
 						<span v-if="entry.shared" class="ob-save-block__shared-flag">
 							{{
-								t('buildiq', '(shared schema — captured unchanged)')
+								t('buildiq', '(shared schema, captured unchanged)')
 							}}
 						</span>
 					</li>
@@ -78,7 +78,7 @@
 					{{
 						t(
 							'buildiq',
-							'No object data (rows) is captured — only structure.',
+							'No object data (rows) is captured, only structure.',
 						)
 					}}
 				</p>

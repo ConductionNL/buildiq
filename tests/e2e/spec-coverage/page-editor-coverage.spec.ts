@@ -541,7 +541,7 @@ test('REQ-PEC-006 — Create, configure, save and render a wiki page', async ({
 	// dev box) sorted by title, so index 1 resolved to Nextcloud's `directory`
 	// register, whose `nc-user` schema declares no properties this picker
 	// offers. The Content/Title field rows then rendered a `<select>` holding
-	// nothing but their "— default: body —" placeholder, and `selectOrFill`'s
+	// nothing but their "Default: body" placeholder, and `selectOrFill`'s
 	// `{ index: 1 }` fallback failed with "did not find some options" — a real
 	// dead end, not a race. The seeded `hello-message` schema declares
 	// `title` + `body`, so the field mapping below has something to bind to.

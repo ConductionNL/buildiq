@@ -54,7 +54,7 @@
 					:aria-label="t('buildiq', 'What the button does')"
 					@change="setType(index, $event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— what the button does —') }}
+						{{ t('buildiq', 'Select what the button does') }}
 					</option>
 					<option v-for="option in typeOptions" :key="option.value" :value="option.value">
 						{{ option.label }}
@@ -118,7 +118,7 @@
 					:aria-label="t('buildiq', 'Flow')"
 					@change="updateField(index, 'flowId', $event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— flow —') }}
+						{{ t('buildiq', 'Select a flow') }}
 					</option>
 					<option v-for="flow in flowOptions" :key="flow.value" :value="flow.value">
 						{{ flow.label }}
@@ -168,7 +168,7 @@
 					:aria-label="t('buildiq', 'Page')"
 					@change="updateField(index, 'target', $event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— page —') }}
+						{{ t('buildiq', 'Select a page') }}
 					</option>
 					<option v-for="page in pageOptions" :key="page.value" :value="page.value">
 						{{ page.label }}

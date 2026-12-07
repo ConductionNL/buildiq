@@ -25,12 +25,12 @@ describe('RegisterSchemaFields', () => {
 		const { register, schema } = selects(mount(RegisterSchemaFields, { props: { registers, schemas } }))
 
 		expect(register.findAll('option').map((o) => [o.attributes('value'), o.text()])).toEqual([
-			['', '— select register —'],
+			['', 'Select a register'],
 			['cases', 'Cases'],
 			['people', 'people'],
 		])
 		expect(schema.findAll('option').map((o) => [o.attributes('value'), o.text()])).toEqual([
-			['', '— select schema —'],
+			['', 'Select a schema'],
 			['case', 'Case'],
 			['note', 'note'],
 		])

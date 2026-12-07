@@ -136,7 +136,7 @@ describe('ConnectorListPage', () => {
 		resolver.data.value = [{ name: 'Acme', city: 'Utrecht' }]
 		const wrapper = mountPage()
 
-		expect(wrapper.text()).toContain('Showing cached data — a refresh failed.')
+		expect(wrapper.text()).toContain('Showing cached data. A refresh failed.')
 		expect(wrapper.findAll('tbody tr')).toHaveLength(1)
 	})
 
