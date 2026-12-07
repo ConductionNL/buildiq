@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Buildiq\Controller\AppPageSettingsController
  * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @uses   \OCA\Buildiq\Service\AppPageSettingsAccess
+ * @covers \OCA\Buildiq\Service\AppPageSettingsAccess
  * @uses   \OCA\Buildiq\Service\AppPageSettingsStore
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
