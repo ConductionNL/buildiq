@@ -80,7 +80,24 @@ test.describe('registration-form leaf', () => {
 	}) => {
 		// forms-per-case-type 8.2: the channel filter (REQ-OBRF-009) and the
 		// ordered sections (REQ-OBRF-008) on the served answer.
-		const host = { register: 'e2e-host', schema: 'e2e-type', id: `e2e-${Date.now()}` }
+		// The host must be a real object: OpenRegister answers 404 for the
+		// integrations of an object it cannot find or the caller cannot read
+		// (ObjectIntegrationsController::guardObjectAccess, the IDOR guard).
+		const run = `e2erf${Date.now().toString(36)}`
+		const OR = '/index.php/apps/openregister/api'
+		const hostRows: string[] = []
+		const make = async (path: string, data: Record<string, unknown>): Promise<Record<string, any>> => {
+			const made = await request.post(`${OR}/${path}`, { headers: HEADERS, data })
+			test.skip(made.status() === 404, 'OpenRegister is not installed here')
+			expect(made.ok(), `could not write the host fixture ${path}: ${await made.text()}`).toBeTruthy()
+			const body = await made.json()
+			hostRows.unshift(`${OR}/${path}/${body.id ?? body.uuid}`)
+			return body
+		}
+		const hostSchema = await make('schemas', { slug: `${run}-type`, title: 'E2E host type', properties: { name: { type: 'string' } } })
+		await make('registers', { slug: `${run}-host`, title: 'E2E host', schemas: [String(hostSchema.id)] })
+		const hostObject = await make(`objects/${run}-host/${run}-type`, { name: 'E2E host' })
+		const host = { register: `${run}-host`, schema: `${run}-type`, id: String(hostObject.id ?? hostObject['@self']?.id) }
 		const base = {
 			targetApp: 'dossiq',
 			register: host.register,
@@ -135,6 +152,9 @@ test.describe('registration-form leaf', () => {
 		} finally {
 			for (const id of created.filter(Boolean)) {
 				await request.delete(`${FORMS}/${id}`, { headers: HEADERS })
+			}
+			for (const path of hostRows) {
+				await request.delete(path, { headers: HEADERS })
 			}
 		}
 	})
