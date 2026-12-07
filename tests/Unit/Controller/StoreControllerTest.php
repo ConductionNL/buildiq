@@ -275,6 +275,41 @@ class StoreControllerTest extends TestCase {
 	}//end testAuthenticatedSearchProxiesStoreService()
 
 	/**
+	 * The search hands OpenRegister a descriptor built from a listing: the
+	 * buildiq registry app, the application-template schema, the buildiq
+	 * register and the card fields the gallery shows. Built the old flat way
+	 * the constructor threw and every search answered "store unreachable".
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-remote-template-store/spec.md
+	 */
+	public function testSearchDescriptorIsBuiltFromAListing(): void {
+		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
+		$this->request->method('getParam')->willReturn(null);
+
+		$seen = null;
+		$this->storeService->expects(self::once())
+			->method('search')
+			->willReturnCallback(
+				static function (StoreDescriptor $descriptor) use (&$seen): array {
+					$seen = $descriptor;
+					return ['outcome' => GenericStoreService::OUTCOME_OK, 'cards' => []];
+				}
+			);
+
+		$response = $this->controller()->search();
+
+		self::assertSame(GenericStoreService::OUTCOME_OK, $response->getData()['outcome']);
+		self::assertInstanceOf(StoreDescriptor::class, $seen);
+		self::assertSame('buildiq', $seen->appId);
+		self::assertSame('application-template', $seen->schema);
+		self::assertSame('buildiq', $seen->defaultRegister);
+		self::assertSame('useCase', $seen->cardFields['useCase']);
+		self::assertSame('screenshotUrl', $seen->cardFields['screenshotUrl']);
+	}//end testSearchDescriptorIsBuiltFromAListing()
+
+	/**
 	 * An unresolvable slug (resolve → null) yields 404 and never
 	 * delegates to the install seam.
 	 *

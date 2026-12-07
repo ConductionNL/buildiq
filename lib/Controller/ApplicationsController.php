@@ -1602,7 +1602,24 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		if (empty($routeResults) === false) {
 			// FindAll renders entities; result entries may be ObjectEntity or arrays.
-			return ObjectRecord::toArray(object: $routeResults[0]);
+			$routes = array_map(static fn (mixed $route): array => ObjectRecord::toArray(object: $route), array_values($routeResults));
+			if (count($routes) === 1) {
+				return $routes[0];
+			}
+
+			// More than one route for the slug: an app with this slug was removed
+			// without its route (its Application deleted in OpenRegister directly)
+			// and a new one took the slug. The Application that carries the slug
+			// now decides; the first route alone pointed at the removed app and
+			// every manifest read answered 500.
+			$liveUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);
+			foreach ($routes as $route) {
+				if ($liveUuid !== null && ($route['applicationUuid'] ?? null) === $liveUuid) {
+					return $route;
+				}
+			}
+
+			return ($liveUuid !== null) ? ['applicationUuid' => $liveUuid] : $routes[0];
 		}
 
 		$applicationUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);

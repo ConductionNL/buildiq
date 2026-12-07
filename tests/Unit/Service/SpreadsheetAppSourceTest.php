@@ -272,6 +272,26 @@ class SpreadsheetAppSourceTest extends TestCase {
 	}//end importWithoutTheImporterFails()
 
 	/**
+	 * The importer is found through get() even when the container answers
+	 * has() with false, as buildiq's own app container does for an interface
+	 * OpenRegister binds.
+	 *
+	 * @test
+	 *
+	 * @return void
+	 */
+	public function importFindsTheImporterWhenHasSaysNo(): void {
+		$file = $this->source->read(block: self::block(name: 'permits.csv', bytes: self::permitsCsv()));
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('has')->willReturn(false);
+		$container->method('get')->willReturnCallback(fn (): object => $this->importer);
+		$this->importer->expects(self::once())->method('importFromCsv')->willReturn(['created' => [['id' => 1]], 'errors' => []]);
+
+		$source = new SpreadsheetAppSource(container: $container);
+		self::assertSame(expected: 1, actual: $source->import(file: $file, register: new Register(), schema: new Schema(), user: null)['created']);
+	}//end importFindsTheImporterWhenHasSaysNo()
+
+	/**
 	 * Sheet-keyed summaries add up, errors are kept and the job id is found.
 	 *
 	 * @test

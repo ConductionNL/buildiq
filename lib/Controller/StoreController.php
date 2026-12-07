@@ -68,6 +68,7 @@ use OCA\Buildiq\Kernel\Contracts\ConnectionReporterInterface;
 use OCA\Buildiq\Service\StoreClient;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
 use OCA\OpenRegister\AppHost\Service\StoreDescriptor;
+use OCA\OpenRegister\AppHost\Service\StoreListing;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -120,22 +121,31 @@ class StoreController extends Controller {
 	 * Buildiq's store parameters: `application-template` objects in the
 	 * `buildiq` register of the configured remote catalogue.
 	 *
+	 * OpenRegister builds a descriptor from its read side, a StoreListing
+	 * (openregister 793afd3d). The flat constructor it replaced made every
+	 * search fail with "Unknown named parameter $appId", so the App store
+	 * showed the unreachable state against any catalogue.
+	 *
 	 * @return StoreDescriptor
+	 *
+	 * @spec openspec/specs/openbuild-remote-template-store/spec.md
 	 */
 	private function descriptor(): StoreDescriptor {
 		return new StoreDescriptor(
-			appId: AppIdentity::APP_ID,
-			schema: 'application-template',
-			defaultRegister: 'buildiq',
-			cardFields: [
-				'slug' => 'slug',
-				'title' => 'title',
-				'description' => 'description',
-				'useCase' => 'useCase',
-				'category' => 'category',
-				'version' => 'version',
-				'screenshotUrl' => 'screenshotUrl',
-			]
+			listing: new StoreListing(
+				appId: AppIdentity::APP_ID,
+				schema: 'application-template',
+				defaultRegister: 'buildiq',
+				cardFields: [
+					'slug' => 'slug',
+					'title' => 'title',
+					'description' => 'description',
+					'useCase' => 'useCase',
+					'category' => 'category',
+					'version' => 'version',
+					'screenshotUrl' => 'screenshotUrl',
+				]
+			)
 		);
 	}//end descriptor()
 

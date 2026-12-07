@@ -415,7 +415,7 @@ class AppRecordsImporterTest extends TestCase {
 
 		$bare = $this->createMock(ContainerInterface::class);
 		$bare->method('has')->willReturn(false);
-		$bare->expects($this->never())->method('get');
+		$bare->method('get')->willThrowException(new \RuntimeException('not found'));
 		$service = new AppRecordsImporter($this->registers, $this->schemas, $this->users, $bare);
 		$this->assertSame(
 			[['schema' => 'permit', 'imported' => 0, 'failed' => 1, 'error' => 'import_unavailable']],
@@ -423,6 +423,27 @@ class AppRecordsImporterTest extends TestCase {
 		);
 
 	}//end testAMissingTargetFailsEverySchemaWithItsReason()
+
+	/**
+	 * OpenRegister's importer is found through get() even when the app's own
+	 * container answers has() with false, as Nextcloud's app container does for
+	 * an interface another app binds.
+	 *
+	 * @return void
+	 */
+	public function testTheImporterIsFoundWhenHasSaysNo(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('has')->willReturn(false);
+		$container->method('get')->willReturnCallback(fn (): object => $this->importer);
+		$service = new AppRecordsImporter($this->registers, $this->schemas, $this->users, $container);
+
+		$this->answer = static fn (): array => ['JSON' => ['found' => 1, 'created' => [[]], 'updated' => [], 'errors' => []]];
+
+		$report = $service->import(['data/permit.jsonl' => self::lines(1)], self::installed());
+		$this->assertSame(['imported' => 1, 'failed' => 0, 'schemas' => [['schema' => 'permit', 'imported' => 1, 'failed' => 0]]], $report);
+		$this->assertCount(expectedCount: 1, haystack: $this->calls);
+
+	}//end testTheImporterIsFoundWhenHasSaysNo()
 
 	/**
 	 * Only `data/<slug>.jsonl` files directly in `data/` are records, ordered by schema slug.

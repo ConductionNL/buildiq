@@ -273,8 +273,15 @@ class AppRecordsImporter {
 	 */
 	private function target(array $installed): array {
 		$target = ['importer' => null, 'register' => null, 'schemas' => [], 'user' => null];
-		if (interface_exists(ObjectImporterInterface::class) === true && $this->container->has(ObjectImporterInterface::class) === true) {
-			$target['importer'] = $this->container->get(ObjectImporterInterface::class);
+		// Asked with get(), not has(): buildiq's own container answers has()
+		// with false for an interface OpenRegister binds in its container,
+		// while get() hands the lookup on to the server and resolves it.
+		if (interface_exists(ObjectImporterInterface::class) === true) {
+			try {
+				$target['importer'] = $this->container->get(ObjectImporterInterface::class);
+			} catch (Throwable $unresolved) {
+				$target['importer'] = null;
+			}
 		}
 
 		$target['user'] = $this->users->get((string)($installed['owner'] ?? ''));
