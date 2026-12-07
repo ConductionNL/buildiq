@@ -236,7 +236,9 @@ test.describe('detail page related items', () => {
 		const row = related.locator('.related-collection-builder__row').last()
 		await row.getByLabel('Title').fill('Requests of this client')
 		await row.getByLabel('Register').selectOption({ label: 'PW CRM' })
-		await row.getByLabel('Schema').selectOption({ label: 'Request' })
+		// The select by role: the Columns field's label also mentions the
+		// schema, so a bare getByLabel('Schema') matched two controls.
+		await row.getByRole('combobox', { name: /^Schema/ }).selectOption({ label: 'Request' })
 		await row
 			.getByLabel('Field that points at this record')
 			.selectOption('client')
