@@ -511,6 +511,28 @@ async function seedRoleUsersAndSessions(
 					`[globalSetup] ${user.id} existed with a different password — reset ${reset.status}, now ${ok.status === 200 ? 'usable' : `STILL UNUSABLE (${ok.status})`}`,
 				)
 			}
+
+			// The same holds for groups: creation is what puts the account in
+			// its groups, so an account that already existed keeps whatever
+			// groups it had. Without rbac-editors, every grant to
+			// `group:rbac-editors` misses rbac-editor and the editor specs read
+			// as access bugs. Adding a member that is already in the group is
+			// a no-op (OCS answers 200).
+			for (const group of user.groups) {
+				const joined = await fetch(
+					`${baseURL}/ocs/v2.php/cloud/users/${encodeURIComponent(user.id)}/groups`,
+					{
+						method: 'POST',
+						headers,
+						body: new URLSearchParams({ groupid: group }).toString(),
+					},
+				)
+				if (joined.ok === false) {
+					console.warn(
+						`[globalSetup] could not put ${user.id} in ${group}: ${joined.status}`,
+					)
+				}
+			}
 		} catch (e) {
 			console.warn(
 				`[globalSetup] could not provision ${user.id}: ${(e as Error).message}`,
