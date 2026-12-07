@@ -577,7 +577,7 @@ OC.L10N.register(
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "logrīka id",
-        "{count} buckets, {sum} total events": "{count} kopas, {sum} kopā notikumu",
+        "Events: {sum}, intervals: {count}": "Notikumi: {sum}, intervāli: {count}",
         "_{count} object_::_{count} objects_": ["{count} objektu","{count} objekts","{count} objekti"],
         "{count} object": "{count} objektu",
         "{count} objects": "{count} objekti",

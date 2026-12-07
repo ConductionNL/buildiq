@@ -577,7 +577,7 @@ OC.L10N.register(
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "ИД на приспособление",
-        "{count} buckets, {sum} total events": "{count} кофи, {sum} общо събития",
+        "Events: {sum}, intervals: {count}": "Събития: {sum}, интервали: {count}",
         "_{count} object_::_{count} objects_": ["{count} обект","{count} обекта"],
         "{count} object": "{count} обект",
         "{count} objects": "{count} обекта",

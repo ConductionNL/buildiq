@@ -577,7 +577,7 @@ OC.L10N.register(
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "αναγνωριστικό widget",
-        "{count} buckets, {sum} total events": "{count} κάδοι, {sum} συνολικά συμβάντα",
+        "Events: {sum}, intervals: {count}": "Συμβάντα: {sum}, διαστήματα: {count}",
         "_{count} object_::_{count} objects_": ["{count} αντικείμενο","{count} αντικείμενα"],
         "{count} object": "{count} αντικείμενο",
         "{count} objects": "{count} αντικείμενα",

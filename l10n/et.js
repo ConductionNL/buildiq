@@ -577,7 +577,7 @@ OC.L10N.register(
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "vidina id",
-        "{count} buckets, {sum} total events": "{count} ämbrit, {sum} sündmust kokku",
+        "Events: {sum}, intervals: {count}": "Sündmused: {sum}, intervallid: {count}",
         "_{count} object_::_{count} objects_": ["{count} objekt","{count} objekti"],
         "{count} object": "{count} objekt",
         "{count} objects": "{count} objekti",
