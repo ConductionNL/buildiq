@@ -143,7 +143,9 @@ or partially compile an unsupported automation. `approval` and
 #### Scenario: Unsupported action for an event trigger is blocked in the editor
 
 - **WHEN** the editor selects trigger "object created" and then attempts to
-  add a `webhook` action
+  add a `run-flow` action (a `webhook` action on an object event runs as an
+  OpenRegister flow since `logic-automation-actions-that-run`, so it is no
+  longer blocked)
 - **THEN** the editor blocks the combination with a message stating it is not
   yet expressible declaratively and the automation cannot be saved in that
   shape
