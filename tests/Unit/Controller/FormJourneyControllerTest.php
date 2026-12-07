@@ -40,6 +40,8 @@ use RuntimeException;
  * Tests for {@see FormJourneyController}.
  *
  * @covers \OCA\Buildiq\Controller\FormJourneyController
+ * @uses   \OCA\Buildiq\Controller\AdminAuthoringGuard
+ * @uses   \OCA\Buildiq\Controller\UnexpectedFailureAnswer
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
  */

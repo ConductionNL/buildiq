@@ -46,6 +46,7 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 class GetAppManifestHandlerTest extends TestCase {
 
