@@ -1,0 +1,223 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Buildiq\Tests\Unit\Service;
+
+use OCA\Buildiq\Kernel\Values\ExportContents;
+use OCA\Buildiq\Kernel\Values\ExportTarget;
+use OCA\Buildiq\Service\DataRegisterExportBundler;
+use OCA\Buildiq\Service\ExportArchiveStore;
+use OCA\Buildiq\Service\ExportBundlers;
+use OCA\Buildiq\Service\ExportService;
+use OCA\Buildiq\Service\ExportTreeFiles;
+use OCA\Buildiq\Service\FlowAndAgentExportBundler;
+use OCA\Buildiq\Service\PlaceholderResolver;
+use OCA\Buildiq\Service\RegisterRowReader;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Db\FlowMapper;
+use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenRegister\Service\ObjectService;
+use OCP\App\IAppManager;
+use OCP\Files\IAppData;
+use OCP\Files\NotFoundException;
+use OCP\Files\SimpleFS\ISimpleFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use ZipArchive;
+
+/**
+ * ExportService: a re-run of the same job, and the IAppData folder hint.
+ */
+#[CoversClass(ExportService::class)]
+#[UsesClass(DataRegisterExportBundler::class)]
+#[UsesClass(ExportBundlers::class)]
+#[UsesClass(FlowAndAgentExportBundler::class)]
+#[UsesClass(RegisterRowReader::class)]
+#[UsesClass(ExportContents::class)]
+#[UsesClass(ExportTarget::class)]
+#[UsesClass(ExportArchiveStore::class)]
+#[UsesClass(ExportTreeFiles::class)]
+#[UsesClass(PlaceholderResolver::class)]
+final class ExportServiceRerunCoverageTest extends TestCase {
+
+	/**
+	 * Paths removed in tearDown().
+	 *
+	 * @var array<int,string>
+	 */
+	private array $litter = [];
+
+	protected function tearDown(): void {
+		foreach ($this->litter as $path) {
+			if (is_dir($path) === true) {
+				$this->rrmdir($path);
+			} elseif (file_exists($path) === true) {
+				unlink($path);
+			}
+		}
+
+		$this->litter = [];
+		parent::tearDown();
+	}
+
+	/**
+	 * Re-running a job wipes the stale scratch tree and replaces the old ZIP.
+	 *
+	 * @return void
+	 */
+	public function testRerunSameJobWipesScratchAndReplacesZip(): void {
+		$service = $this->service(appData: $this->createStub(IAppData::class));
+		$jobUuid = 'unit-rerun-' . bin2hex(random_bytes(6));
+		$this->litter[] = $service->scratchTreeDir($jobUuid);
+
+		$first = $this->generate($service, $jobUuid);
+		$this->litter[] = $first;
+
+		// Leave a stale file in the scratch tree and garbage in the zip slot.
+		$stale = $service->scratchTreeDir($jobUuid) . '/STALE.txt';
+		file_put_contents($stale, 'stale');
+		file_put_contents($first, 'not a zip');
+
+		$second = $this->generate($service, $jobUuid);
+
+		self::assertSame($first, $second);
+		self::assertFileDoesNotExist($stale);
+		$zip = new ZipArchive();
+		self::assertTrue($zip->open($second) === true, 'the old file was replaced by a real archive');
+		self::assertFalse($zip->locateName('STALE.txt'));
+		self::assertNotFalse($zip->locateName('appinfo/info.xml'));
+		$zip->close();
+	}
+
+	/**
+	 * A missing IAppData folder is created.
+	 *
+	 * @return void
+	 */
+	public function testMissingAppDataFolderIsCreated(): void {
+		$appData = $this->createMock(IAppData::class);
+		$appData->expects($this->once())->method('getFolder')->with('work')
+			->willThrowException(new NotFoundException('missing'));
+		$appData->expects($this->once())->method('newFolder')->with('work')
+			->willReturn($this->createStub(ISimpleFolder::class));
+
+		$path = $this->service(appData: $appData)->scratchTreeDir('job-1');
+
+		self::assertSame(sys_get_temp_dir() . '/buildiq-work/job-1', $path);
+		self::assertDirectoryExists(sys_get_temp_dir() . '/buildiq-work');
+	}
+
+	/**
+	 * Any other IAppData failure is logged at debug and the local path is still returned.
+	 *
+	 * @return void
+	 */
+	public function testAppDataFailureIsLoggedAndIgnored(): void {
+		$appData = $this->createMock(IAppData::class);
+		$appData->method('getFolder')->willThrowException(new \RuntimeException('storage down'));
+		$appData->expects($this->never())->method('newFolder');
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('debug')->with(
+			$this->stringContains('IAppData folder hint failed'),
+			['name' => 'exports', 'reason' => 'storage down']
+		);
+
+		$service = $this->service(appData: $appData, logger: $logger);
+		// The exports dir is only reached through generateAppZip's packaging step,
+		// which would log for 'work' first; call the private resolver for 'exports' alone.
+		$method = new \ReflectionMethod(ExportService::class, 'getOrCreateAppDataDir');
+		$path = $method->invoke($service, 'exports');
+
+		self::assertSame(sys_get_temp_dir() . '/buildiq-exports', $path);
+		self::assertDirectoryExists($path);
+	}
+
+	/**
+	 * Generate the job's ZIP.
+	 *
+	 * @param ExportService $service The service.
+	 * @param string        $jobUuid The job.
+	 *
+	 * @return string The ZIP path.
+	 */
+	private function generate(ExportService $service, string $jobUuid): string {
+		return $service->generateAppZip(
+			target: new ExportTarget(applicationUuid: 'app-uuid', versionSlug: '1.0.0', jobUuid: $jobUuid, applicationSlug: 'demo'),
+			contents: new ExportContents(
+				context: [
+					'appId' => 'demo-app',
+					'appNamespace' => 'DemoApp',
+					'appName' => 'Demo App',
+					'appDescription' => 'Exported',
+					'appVersion' => '1.0.0',
+					'authorName' => 'Dev',
+				],
+				dataRegisters: []
+			)
+		);
+	}
+
+	/**
+	 * Build the service.
+	 *
+	 * @param IAppData             $appData The app data.
+	 * @param LoggerInterface|null $logger  Optional logger.
+	 *
+	 * @return ExportService
+	 */
+	private function service(IAppData $appData, ?LoggerInterface $logger = null): ExportService {
+		return new ExportService(
+			appData: $appData,
+			placeholderResolver: new PlaceholderResolver(),
+			logger: $logger ?? new NullLogger(),
+			bundlers: new ExportBundlers(
+				dataRegisterBundler: new DataRegisterExportBundler(
+					$this->createMock(RegisterMapper::class),
+					$this->createMock(SchemaMapper::class),
+					new NullLogger(),
+					new RegisterRowReader($this->createMock(ObjectServiceInterface::class))
+				),
+				flowAndAgentBundler: new FlowAndAgentExportBundler(
+					$this->createMock(FlowMapper::class),
+					$this->createMock(ObjectService::class),
+					appManager: $this->createMock(IAppManager::class),
+					logger: new NullLogger()
+				)
+			)
+		);
+	}
+
+	/**
+	 * Remove a directory tree.
+	 *
+	 * @param string $dir The directory.
+	 *
+	 * @return void
+	 */
+	private function rrmdir(string $dir): void {
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+			\RecursiveIteratorIterator::CHILD_FIRST
+		);
+		foreach ($iterator as $entry) {
+			if ($entry->isDir() === true) {
+				rmdir((string)$entry->getPathname());
+			} else {
+				unlink((string)$entry->getPathname());
+			}
+		}
+
+		rmdir($dir);
+	}
+}
