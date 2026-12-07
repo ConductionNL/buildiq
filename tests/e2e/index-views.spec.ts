@@ -338,14 +338,28 @@ test.describe('index page views and drag order', () => {
 		await openBuiltIndex(page)
 		await viewToggle(page, /board/i).click()
 
-		// One column per state of the status enum.
+		// One column per state of the status enum. The library's board draws
+		// each column as a list item (data-column), not as a region.
 		for (const state of ['new', 'triaged', 'resolved']) {
-			await expect(page.getByRole('region', { name: new RegExp(state, 'i') }).or(page.getByText(state, { exact: true })).first()).toBeVisible()
+			await expect(page.locator(`[data-testid="cn-board-column"][data-column="${state}"]`)).toBeVisible()
 		}
 
-		const card = page.getByText(LOCATIONS[0]).first()
-		const target = page.getByRole('region', { name: /triaged/i }).first()
-		await card.dragTo(target)
+		// The schema names no title field, so a card reads its record id: find
+		// the card by the id of the record with this location.
+		const seeded = await api(page, 'GET', `/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`)
+		const record = ((seeded.json?.results ?? []) as Array<Record<string, any>>).find((r) => r?.location === LOCATIONS[0])
+		expect(record?.id, 'the seeded incident is listed').toBeTruthy()
+		const card = page.locator(`[data-testid="cn-board-card"][data-card-id="${record!.id}"]`)
+		const target = page.locator('[data-testid="cn-board-column"][data-column="triaged"]')
+		// The board listens to HTML5 drag events; dragTo's synthesized mouse
+		// drag does not reach them here, so the events go to the card and the
+		// column with one shared DataTransfer, as a browser drag sends them.
+		const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
+		await card.dispatchEvent('dragstart', { dataTransfer })
+		await target.dispatchEvent('dragenter', { dataTransfer })
+		await target.dispatchEvent('dragover', { dataTransfer })
+		await target.dispatchEvent('drop', { dataTransfer })
+		await card.dispatchEvent('dragend', { dataTransfer })
 		await expect
 			.poll(async () => {
 				const list = await api(page, 'GET', `/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`)
