@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(UpsertMenuItemHandler::class)]
 #[UsesClass(AbstractToolHandler::class)]
 #[UsesClass(ManifestRoute::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
 final class ManifestHandlerArgumentsTest extends TestCase {
 
 	/**

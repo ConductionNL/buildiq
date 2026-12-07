@@ -61,6 +61,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Buildiq\Service\RegisterStore
  * @uses   \OCA\Buildiq\Service\PageCodeGuard
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Service\ProductionVersion
  *
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-merge-only-writes-a-draft-that-has-not-moved-req-bqgb-004
  */

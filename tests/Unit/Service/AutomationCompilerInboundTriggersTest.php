@@ -49,6 +49,11 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Buildiq\Service\Automation\RuleDecisionNodes
  * @uses \OCA\Buildiq\Service\FeelToJsonLogic
  * @uses \OCA\Buildiq\Service\FeelParser
+ * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses \OCA\Buildiq\Service\Automation\AiStepNodes
+ * @uses \OCA\Buildiq\Service\Automation\FlowNodeAvailability
+ * @uses \OCA\Buildiq\Service\Automation\RunAutomationNodes
+ * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
  */
 final class AutomationCompilerInboundTriggersTest extends TestCase {
 

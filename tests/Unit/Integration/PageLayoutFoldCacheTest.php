@@ -48,6 +48,9 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Service\PageLayoutLayerStack
  * @uses   \OCA\Buildiq\Service\PageLayoutParts
  * @uses   \OCA\Buildiq\Service\PageLayoutPresenter
+ * @uses   \OCA\Buildiq\Service\KeyedListMerger
+ * @uses   \OCA\Buildiq\Support\CanonicalJson
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 final class PageLayoutFoldCacheTest extends TestCase {
 

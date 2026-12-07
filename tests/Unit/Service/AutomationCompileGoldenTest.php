@@ -44,6 +44,13 @@ use Throwable;
  * @uses   \OCA\Buildiq\Service\Automation\AutomationFlowBuilder
  * @uses   \OCA\Buildiq\Service\FeelToJsonLogic
  * @uses   \OCA\Buildiq\Service\FeelParser
+ * @uses   \OCA\Buildiq\Service\AutomationOutcomeKeys
+ * @uses   \OCA\Buildiq\Service\Automation\AiStepNodes
+ * @uses   \OCA\Buildiq\Service\Automation\ApprovalFormDeclaration
+ * @uses   \OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration
+ * @uses   \OCA\Buildiq\Service\Automation\RuleDecisionNodes
+ * @uses   \OCA\Buildiq\Service\Automation\RunAutomationNodes
+ * @uses   \OCA\Buildiq\Service\Automation\ScriptStepNodes
  */
 class AutomationCompileGoldenTest extends TestCase {
 
