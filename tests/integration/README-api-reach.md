@@ -33,10 +33,14 @@ refusals), release, history, connections; insights and health samples (posted
 counts read back as totals); a record test that passes, is changed, then fails
 and holds back a release; an automation through create, compile, enable,
 dry-run, disable, rename and delete; a manual automation run on a record seeded
-through OpenRegister; publish, unpublish and delete of the app. Every write is
+through OpenRegister; publish, unpublish and delete of the app; a
+decision-table rule set (OpenRegister-seeded) authored, evaluated both ways,
+tested with a passing and a failing case and exported; a per-user override on a
+hybrid app (refused until `allowUserOverrides`, owner-scoped, listed to the
+admin without its body, cleared). Every write is
 read back, and the non-admin and anonymous refusals are asserted on the real
 objects. Measured 7 Dec 2026: buildiq API routes with a 2xx call outside the
-reach collections 15 -> 43 of 92.
+reach collections 15 -> 52 of 92 (43 after part 1, buildiq#2288).
 
 Two things it found:
 - `DELETE /api/automations/{uuid}` answered 500 while the automation's flow
