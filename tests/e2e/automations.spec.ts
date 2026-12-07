@@ -758,15 +758,12 @@ test.describe('automation-document-action — generateDocument action', () => {
 			.fill('approve')
 
 		await page.getByRole('button', { name: /add action/i }).click()
+		// The row's own action-type select, by name: an unnamed first combobox can be another field of the row.
 		await page
 			.locator('[data-testid="action-row"]')
 			.first()
-			.getByRole('combobox')
+			.getByRole('combobox', { name: /action type/i })
 			.click()
-			.catch(() => {
-				// Fallback: NcSelect may render without an accessible combobox role
-				// in the built app-store bundle — click the visible trigger instead.
-			})
 		await page
 			.getByRole('option', { name: looseOptionName('Generate document') })
 			.click()
