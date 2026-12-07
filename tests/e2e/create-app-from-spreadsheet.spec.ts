@@ -88,6 +88,12 @@ async function appsWithSlug(page: Page, slugs: string[]): Promise<any[]> {
 /**
  * Remove the Applications this spec makes, so every run starts with free slugs.
  *
+ * Through buildiq's own delete with its data, which removes the app's versions,
+ * routes and registers with it, so the next run starts from an empty register.
+ * Deleting the Application object in OpenRegister directly left those behind,
+ * and the next app created with the same slug then failed to resolve its
+ * manifest (500, "Object ... not found in the object index").
+ *
  * @param page A signed-in page.
  * @return {Promise<void>}
  */
@@ -95,7 +101,7 @@ async function removeFixtureApps(page: Page): Promise<void> {
 	for (const app of await appsWithSlug(page, [APP_SLUG, BROKEN_SLUG])) {
 		const id = app?.id ?? app?.['@self']?.id
 		if (id) {
-			await api(page, 'DELETE', `${OR_APPLICATIONS}/${id}`)
+			await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${id}?deleteData=1`)
 		}
 	}
 }
@@ -123,9 +129,22 @@ test.describe('Create an app from a spreadsheet (REQ-BQCV-001)', () => {
 
 		const created = page.waitForResponse((resp) => resp.url().includes('/api/applications/wizard'))
 		for (let step = 0; step < 4; step++) {
+			// The Preset step has no default: Next there says "Choose a version
+			// preset." until one is picked. Single is the one-version app.
+			const single = wizard.locator('.wizard-step2__preset-card').filter({ hasText: /single/i }).first()
+			if (await single.isVisible()) {
+				await single.click()
+				await expect(single).toHaveAttribute('aria-pressed', 'true')
+			}
 			const next = wizard.getByRole('button', { name: /^(next|create)/i }).last()
 			if (await next.isVisible()) {
+				const label = (await next.textContent()) ?? ''
 				await next.click()
+				// Create submits: the wizard disables its button and closes, so
+				// there is no further step to click.
+				if (/create/i.test(label)) {
+					break
+				}
 			}
 		}
 		expect((await created).status()).toBe(201)
