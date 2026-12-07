@@ -946,7 +946,7 @@ test('REQ-OBR-009a — cancelling the confirmation sends no write', async () => 
 // ---------------------------------------------------------------------------
 
 // @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
-test('REQ-OBR-010 — the diff view preselects the version promoting into production against production and diffs client-side', async ({
+test('REQ-OBR-010: the diff view preselects the version promoting into production against production and diffs client-side', async ({
 	page,
 	request,
 }) => {
@@ -1016,7 +1016,7 @@ test('REQ-OBR-010 — the diff view preselects the version promoting into produc
 			timeout: 20_000,
 		})
 
-		// (c) exactly one server round-trip — the diff itself is computed in the
+		// (c) exactly one server round-trip: the diff itself is computed in the
 		// browser (design.md Decision 5), so no second call to a diff service.
 		await expect
 			.poll(() => diffRequests.length, { timeout: 20_000 })
