@@ -9,8 +9,9 @@
  * carries exactly that `authorization` block, and OpenRegister then leaves the
  * salary out for a user outside both groups while hr and payroll still get it.
  *
- * Needs three fictitious users on the instance (created by the run, see
- * NC_FIELD_ACCESS_* below): one in `hr`, one in `payroll`, one in neither.
+ * Needs three fictitious users (names and passwords in NC_FIELD_ACCESS_*
+ * below): one in `hr`, one in `payroll`, one in neither. beforeAll creates
+ * them and the two groups through Nextcloud's provisioning API when missing.
  */
 
 import type { APIRequestContext, Page } from '@playwright/test'
@@ -95,6 +96,34 @@ async function as(who: { user: string, pass: string }): Promise<APIRequestContex
 	})
 }
 
+/**
+ * Make sure a group and a user in it exist, through the provisioning API.
+ *
+ * Idempotent: an existing group or user is kept (OCS answers 102 / 400 then);
+ * the user's password is set again so a stale one cannot fail the run.
+ *
+ * @param page  A signed-in admin page on a Nextcloud route.
+ * @param who   The user and password.
+ * @param group The group to put them in, or '' for none.
+ * @return Nothing.
+ */
+async function provision(page: Page, who: { user: string, pass: string }, group: string): Promise<void> {
+	if (group !== '') {
+		await api(page, 'POST', '/ocs/v2.php/cloud/groups?format=json', { groupid: group })
+	}
+	const created = await api(page, 'POST', '/ocs/v2.php/cloud/users?format=json', {
+		userid: who.user,
+		password: who.pass,
+		groups: group === '' ? [] : [group],
+	})
+	if (created.status >= 300 || created.data?.ocs?.meta?.statuscode !== 200) {
+		await api(page, 'PUT', `/ocs/v2.php/cloud/users/${who.user}?format=json`, { key: 'password', value: who.pass })
+		if (group !== '') {
+			await api(page, 'POST', `/ocs/v2.php/cloud/users/${who.user}/groups?format=json`, { groupid: group })
+		}
+	}
+}
+
 test.describe('field-access-in-the-field-editor: the salary example, live', () => {
 	test.describe.configure({ mode: 'serial', timeout: 180_000 })
 	test.use({ viewport: { width: 1600, height: 1200 } })
@@ -103,6 +132,11 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 		const page = await browser.newPage(ADMIN)
 		try {
 			await suppressSupportDialog(page)
+			await page.goto('/apps/buildiq/', { waitUntil: 'domcontentloaded' })
+			// The three fictitious users and the two groups the editor offers.
+			await provision(page, HR, 'hr')
+			await provision(page, PAYROLL, 'payroll')
+			await provision(page, OUTSIDER, '')
 			await ensureApp(page, APP_SLUG, 'PW Field access')
 			const { data } = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`)
 			const rows = Array.isArray(data) ? data : (data?.results ?? [])

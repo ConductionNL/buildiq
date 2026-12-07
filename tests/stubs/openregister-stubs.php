@@ -4026,14 +4026,13 @@ namespace OCA\OpenRegister\AppHost\Listener {
 
 namespace OCA\OpenRegister\AppHost\Service {
 
-	if (class_exists(StoreDescriptor::class, autoload: false) === false) {
+	if (class_exists(StoreListing::class, autoload: false) === false) {
 		/**
-		 * Stub StoreDescriptor — the ADR-080 per-app store parameters.
-		 * A plain value object; the stub mirrors its shape so a leaf app's
-		 * descriptor() can be constructed without the sibling openregister app
-		 * on the autoload path.
+		 * Stub StoreListing — the read side of a store descriptor
+		 * (openregister 793afd3d): registry app, remote schema and register,
+		 * card field map.
 		 */
-		final class StoreDescriptor {
+		final class StoreListing {
 			/**
 			 * Constructor.
 			 *
@@ -4050,6 +4049,70 @@ namespace OCA\OpenRegister\AppHost\Service {
 				public readonly string $defaultRegister,
 				public readonly array $cardFields = [],
 			) {
+			}//end __construct()
+		}
+	}
+
+	if (class_exists(StoreSharing::class, autoload: false) === false) {
+		/**
+		 * Stub StoreSharing — the share side of a store descriptor.
+		 */
+		final class StoreSharing {
+			/**
+			 * Constructor.
+			 *
+			 * @param array<int, string> $types Shareable configuration type ids.
+			 * @param array<int, string> $publishFields Properties a publish may send.
+			 * @param array<int, string> $publishGroups Groups whose members may publish.
+			 *
+			 * @return void
+			 */
+			public function __construct(
+				public readonly array $types = [],
+				public readonly array $publishFields = [],
+				public readonly array $publishGroups = [],
+			) {
+			}//end __construct()
+		}
+	}
+
+	if (class_exists(StoreDescriptor::class, autoload: false) === false) {
+		/**
+		 * Stub StoreDescriptor — the ADR-080 per-app store parameters, built
+		 * from a listing and a sharing part as OpenRegister builds it
+		 * (openregister 793afd3d); readers keep the flat properties. A leaf
+		 * app's descriptor() must construct it the same way, so this stub
+		 * mirrors the real constructor rather than an older one.
+		 */
+		final class StoreDescriptor {
+			/** @var string */
+			public readonly string $appId;
+
+			/** @var string */
+			public readonly string $schema;
+
+			/** @var string */
+			public readonly string $defaultRegister;
+
+			/** @var array<string, string> */
+			public readonly array $cardFields;
+
+			/**
+			 * Constructor.
+			 *
+			 * @param StoreListing $listing Where the store reads from.
+			 * @param StoreSharing $sharing What it shares; nothing by default.
+			 *
+			 * @return void
+			 */
+			public function __construct(
+				public readonly StoreListing $listing,
+				public readonly StoreSharing $sharing = new StoreSharing(),
+			) {
+				$this->appId           = $listing->appId;
+				$this->schema          = $listing->schema;
+				$this->defaultRegister = $listing->defaultRegister;
+				$this->cardFields      = $listing->cardFields;
 			}//end __construct()
 		}
 	}

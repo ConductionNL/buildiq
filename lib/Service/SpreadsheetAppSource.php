@@ -215,11 +215,20 @@ class SpreadsheetAppSource {
 	 * @throws RuntimeException When OpenRegister does not offer it.
 	 */
 	private function importer(): ObjectImporterInterface {
-		if (interface_exists(ObjectImporterInterface::class) === true && $this->container->has(id: ObjectImporterInterface::class) === true) {
-			$importer = $this->container->get(id: ObjectImporterInterface::class);
-			if ($importer instanceof ObjectImporterInterface) {
-				return $importer;
+		// Asked with get(), not has(): buildiq's own container answers has()
+		// with false for an interface OpenRegister binds in its container,
+		// while get() hands the lookup on to the server and resolves it.
+		$importer = null;
+		if (interface_exists(ObjectImporterInterface::class) === true) {
+			try {
+				$importer = $this->container->get(id: ObjectImporterInterface::class);
+			} catch (Throwable $unresolved) {
+				$importer = null;
 			}
+		}
+
+		if ($importer instanceof ObjectImporterInterface) {
+			return $importer;
 		}
 
 		throw new RuntimeException('OpenRegister\'s import is not available on this instance.');

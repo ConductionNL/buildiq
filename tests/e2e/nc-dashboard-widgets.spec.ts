@@ -311,8 +311,12 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 			await openWidgetPicker(page)
 			const box = page.getByRole('dialog').getByRole('checkbox', { name: PANEL_A, exact: true })
 			if (!(await box.isChecked())) {
-				await box.check()
+				// The dashboard's widget tiles keep the checkbox input visually
+				// hidden behind the tile, so `check()` waits for it forever; a
+				// person clicks the tile, which is the input's label.
+				await page.getByRole('dialog').locator('label').filter({ hasText: PANEL_A }).first().click()
 			}
+			await expect(box, 'the picker ticks the promoted panel').toBeChecked({ timeout: 15_000 })
 			await page.keyboard.press('Escape')
 
 			const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: PANEL_A }) })
@@ -342,7 +346,9 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 
 			// Even with the id already stored on this user's dashboard, nothing renders.
 			const widgetId = `buildiq-${uuidA}-${entryId}`
-			const saved = await call(page, 'POST', '/index.php/apps/dashboard/layout', { layout: widgetId })
+			// Nextcloud 34 stores the layout through the dashboard's OCS API (an array
+			// of widget ids); the old `/apps/dashboard/layout` route is gone (404).
+			const saved = await call(page, 'POST', '/ocs/v2.php/apps/dashboard/api/v3/layout', { layout: [widgetId] })
 			expect(saved.status, `store the layout: ${JSON.stringify(saved.data).slice(0, 200)}`).toBeLessThan(300)
 			await page.reload({ waitUntil: 'domcontentloaded' })
 			await expect(page.getByRole('heading', { name: PANEL_A })).toHaveCount(0)
