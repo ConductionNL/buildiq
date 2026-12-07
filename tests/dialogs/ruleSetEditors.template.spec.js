@@ -19,7 +19,7 @@ import DecisionTableEditor from '../../src/dialogs/DecisionTableEditor.vue'
 // Stubs that behave like the Nextcloud inputs: they show their value and
 // emit `update:modelValue` when the user changes them.
 const stubs = {
-	NcDialog: {
+	CnDialog: {
 		emits: ['closing'],
 		template: '<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},

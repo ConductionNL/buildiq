@@ -71,7 +71,9 @@ describe('My approvals: a refused decision', () => {
 	it('says the step could not be approved, and keeps the task listed', async () => {
 		const wrapper = await widget()
 		const reads = axios.get.mock.calls.length
-		axios.post.mockRejectedValue(new Error('409'))
+		// The pooled row is claimed first (OpenRegister completes only an
+		// assigned task); the claim goes through and the decision is refused.
+		axios.post.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(new Error('409'))
 
 		await wrapper.vm.decide(TASK, 'approve')
 		await wrapper.vm.$nextTick()
@@ -86,7 +88,9 @@ describe('My approvals: a refused decision', () => {
 
 	it('says the step could not be rejected, after sending the provenance comment', async () => {
 		const wrapper = await widget()
-		axios.post.mockRejectedValue(new Error('403'))
+		// The pooled row is claimed first (OpenRegister completes only an
+		// assigned task); the claim goes through and the decision is refused.
+		axios.post.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(new Error('403'))
 
 		await wrapper.vm.decide(TASK, 'reject')
 		await wrapper.vm.$nextTick()

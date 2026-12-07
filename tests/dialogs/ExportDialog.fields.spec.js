@@ -24,7 +24,7 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 import ExportDialog from '../../src/dialogs/ExportDialog.vue'
 
 const stubs = {
-	NcDialog: {
+	CnDialog: {
 		emits: ['closing'],
 		template: '<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},

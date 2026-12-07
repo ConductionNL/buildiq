@@ -23,7 +23,7 @@ import ConditionActionRuleEditor from '../../src/dialogs/ConditionActionRuleEdit
 import DecisionTableEditor from '../../src/dialogs/DecisionTableEditor.vue'
 
 const stubs = {
-	NcDialog: { template: '<div class="dialog"><slot /><footer><slot name="actions" /></footer></div>' },
+	CnDialog: { template: '<div class="dialog"><slot /><footer><slot name="actions" /></footer></div>' },
 	NcButton: {
 		props: ['variant', 'disabled'],
 		emits: ['click'],

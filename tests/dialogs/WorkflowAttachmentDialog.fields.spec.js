@@ -25,7 +25,7 @@ const Dialog = (await import('../../src/dialogs/WorkflowAttachmentDialog.vue')).
 const SCHEMAS = [{ slug: 'pet', title: 'Pet', properties: { name: { type: 'string' }, age: { type: 'integer' } } }]
 
 const stubs = {
-	NcDialog: {
+	CnDialog: {
 		emits: ['closing', 'update:open'],
 		template: '<div><button class="dialog-close" @click="$emit(\'closing\')" /><button class="dialog-dismiss" @click="$emit(\'update:open\', false)" /><slot /><slot name="actions" /></div>',
 	},
