@@ -667,8 +667,11 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 		await page.waitForTimeout(300)
 
 		// Manually set slug to 'hello-world' if the input is accessible.
-		const toggleAdvanced = page
-			.locator('button:has-text("Advanced"), [data-cy="toggle-advanced"]')
+		// The wizard's own toggle: a page-wide `button:has-text("Advanced")`
+		// also matches the app navigation's "Advanced" entry behind the modal,
+		// which is visible but never clickable through it.
+		const toggleAdvanced = wizard(page)
+			.locator('.wizard-step1__advanced-toggle, [data-cy="toggle-advanced"]')
 			.first()
 		if (await toggleAdvanced.isVisible({ timeout: 1_000 }).catch(() => false)) {
 			await toggleAdvanced.click()
@@ -711,7 +714,8 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 			'error banner must appear for slug conflict',
 		).toBeVisible({ timeout: 10_000 })
 		await expect(errorBanner).toContainText(
-			/hello-world|already exists|conflict/i,
+			// "This slug is taken. Choose another." is the wizard's own wording.
+			/hello-world|already exists|conflict|slug is taken/i,
 		)
 
 		// Admin can press Back, change the slug, and the banner is gone.
