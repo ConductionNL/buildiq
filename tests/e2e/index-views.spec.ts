@@ -351,7 +351,15 @@ test.describe('index page views and drag order', () => {
 		expect(record?.id, 'the seeded incident is listed').toBeTruthy()
 		const card = page.locator(`[data-testid="cn-board-card"][data-card-id="${record!.id}"]`)
 		const target = page.locator('[data-testid="cn-board-column"][data-column="triaged"]')
-		await card.dragTo(target)
+		// The board listens to HTML5 drag events; dragTo's synthesized mouse
+		// drag does not reach them here, so the events go to the card and the
+		// column with one shared DataTransfer, as a browser drag sends them.
+		const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
+		await card.dispatchEvent('dragstart', { dataTransfer })
+		await target.dispatchEvent('dragenter', { dataTransfer })
+		await target.dispatchEvent('dragover', { dataTransfer })
+		await target.dispatchEvent('drop', { dataTransfer })
+		await card.dispatchEvent('dragend', { dataTransfer })
 		await expect
 			.poll(async () => {
 				const list = await api(page, 'GET', `/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`)
