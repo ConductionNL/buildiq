@@ -111,14 +111,30 @@ export function useSchemasStore(appSlug, versionSlug) {
 	// We keep the per-version OR register name on `slugs.registerSlug`
 	// so the consumer can filter the global schema collection client-side
 	// to only the schemas owned by the selected version's register.
-	if (
-		!store.objectTypeRegistry[type]
-		|| !store.objectTypeRegistry[type].slugs
-		|| store.objectTypeRegistry[type].slugs.registerSlug !== register
-	) {
+	//
+	// Only when the register changed: registering resets the type's errors,
+	// objects and collection, so re-registering on every call wiped a failed
+	// save's error (the breaking-change 409) before the designer read it.
+	if (registeredRegisterSlug(store.objectTypeRegistry[type]) !== register) {
 		store.registerObjectType(type, 'schemas', 'api', { registerSlug: register })
 	}
 	return store
+}
+
+/**
+ * The register slug a registered type was registered with.
+ *
+ * `registerObjectType` keeps it at the top of the entry (`registerSlug`);
+ * older library versions nested it under `slugs`.
+ *
+ * @param {object|undefined} entry The type's `objectTypeRegistry` entry.
+ * @return {string|null} The register slug, or null when not registered.
+ */
+function registeredRegisterSlug(entry) {
+	if (!entry) {
+		return null
+	}
+	return entry.registerSlug ?? entry.slugs?.registerSlug ?? null
 }
 
 export { STORE_ID }
