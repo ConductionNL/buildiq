@@ -186,7 +186,7 @@ describe('the release test report', () => {
 	it('lists the failed checks and lets an owner release anyway only with a reason', async () => {
 		const wrapper = shallowMount(ReleaseTestReportDialog, {
 			props: { open: true, run: RUN, canOverride: true },
-			global: { stubs: { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' } } },
+			global: { stubs: { CnDialog: { template: '<div><slot /><slot name="actions" /></div>' } } },
 		})
 		expect(wrapper.vm.failedChecks).toEqual([RUN.report[0]])
 		expect(wrapper.text()).toContain('permits: column kvkNumber')
@@ -201,7 +201,7 @@ describe('the release test report', () => {
 	it('offers no override to someone who may not give one', () => {
 		const wrapper = shallowMount(ReleaseTestReportDialog, {
 			props: { open: true, run: RUN, canOverride: false },
-			global: { stubs: { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' } } },
+			global: { stubs: { CnDialog: { template: '<div><slot /><slot name="actions" /></div>' } } },
 		})
 		expect(wrapper.findAllComponents({ name: 'NcButton' })).toHaveLength(1)
 	})

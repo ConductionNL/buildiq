@@ -39,8 +39,8 @@ function field(name, tag) {
 }
 
 const STUBS = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name', 'size'],
 		emits: ['update:open', 'closing'],
 		template: '<div><slot /><slot name="actions" /></div>',
@@ -120,8 +120,8 @@ describe('EditTemplateMetadataDialog inputs', () => {
 		const wrapper = await openDialog()
 
 		await wrapper.findAll('button').at(0).trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', true)
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', true)
 
 		expect(wrapper.emitted('update:open')).toEqual([[false], [false], [true]])
 	})
@@ -130,7 +130,7 @@ describe('EditTemplateMetadataDialog inputs', () => {
 		const wrapper = await openDialog()
 		wrapper.vm.saving = true
 
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('update:open')).toBeUndefined()
 	})

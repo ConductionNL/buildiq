@@ -287,6 +287,13 @@ export function useAppManifest(_appId) {
 
 import { useManifestEditHistory as _useManifestEditHistory } from '@conduction/nextcloud-vue/dist/esm/composables/useManifestEditHistory.js'
 import { diffManifest as _diffManifest } from '@conduction/nextcloud-vue/dist/esm/utils/diffManifest.js'
+import { createLeanWebHistory as _createLeanWebHistory } from '@conduction/nextcloud-vue/dist/esm/utils/leanWebHistory.js'
+/**
+ * `createLeanWebHistory` wraps vue-router's web history (main.js and
+ * builder.js boot through it). It is plain JS with no SFC import, so the
+ * real published function is re-exported, like manifestEditHistory below.
+ */
+export const createLeanWebHistory = _createLeanWebHistory
 /**
  * `manifestEditHistory` (builder-undo-redo, nc-vue change
  * `manifest-edit-history`) is a plain-JS undo/redo engine plus a thin
