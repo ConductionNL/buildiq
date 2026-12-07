@@ -45,6 +45,7 @@ use RuntimeException;
  * @covers \OCA\Buildiq\Controller\FlowBindingsController
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Service\CallerContext
  */
 class FlowBindingsControllerTest extends TestCase {
 
