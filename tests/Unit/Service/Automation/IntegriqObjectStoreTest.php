@@ -38,6 +38,7 @@ use RuntimeException;
  * Save, delete and the refusals.
  *
  * @covers \OCA\Buildiq\Service\Automation\IntegriqObjectStore
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
 final class IntegriqObjectStoreTest extends TestCase {
 
