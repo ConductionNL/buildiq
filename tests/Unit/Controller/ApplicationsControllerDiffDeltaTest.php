@@ -49,6 +49,12 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\Buildiq\Controller\ApplicationsController
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Service\CallerContext
+ * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
+ * @uses   \OCA\Buildiq\Service\PermissionResolver
+ * @uses   \OCA\Buildiq\Service\RegisterStore
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
  */
