@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
  * @covers \OCA\Buildiq\Service\AuthoredRowReader
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 class AuthoredRowReaderTest extends TestCase {
 

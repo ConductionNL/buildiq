@@ -49,6 +49,8 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
  * @uses   \OCA\Buildiq\Kernel\Values\WidgetDescriptor
  * @uses   \OCA\Buildiq\Service\AppVisibilityResolver
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Service\CallerContext
  */
 class VirtualAppWidgetContextTest extends TestCase {
 

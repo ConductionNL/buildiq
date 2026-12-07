@@ -40,6 +40,10 @@ use Psr\Log\NullLogger;
  * approved, correctly signed plan of the same user, matching an unused step.
  *
  * @covers \OCA\Buildiq\Service\AgentPlanService
+ * @uses   \OCA\Buildiq\Service\AgentPlanSteps
+ * @uses   \OCA\Buildiq\Service\AgentPlanStore
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 class AgentPlanServiceTest extends TestCase {
 

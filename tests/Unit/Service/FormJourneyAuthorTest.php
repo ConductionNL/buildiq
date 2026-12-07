@@ -40,6 +40,8 @@ use RuntimeException;
  * @covers \OCA\Buildiq\Service\FormJourneyAuthor
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+ * @uses   \OCA\Buildiq\Service\JourneyStore
+ * @uses   \OCA\Buildiq\Service\RegistrationFormTargetWarnings
  */
 final class FormJourneyAuthorTest extends TestCase {
 
