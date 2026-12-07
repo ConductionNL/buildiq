@@ -553,7 +553,10 @@ test.describe('Exporting the flows an app is made of', () => {
 		//
 		// An ExportJob is an OpenRegister OBJECT, not an buildiq route: there
 		// is no GET /api/exports. `ExportJobsList.vue` reads it the same way.
-		const jobsUrl = `${BASE}/index.php/apps/openregister/api/objects/buildiq/export-job?applicationUuid=${encodeURIComponent(objectId)}`
+		// Newest first, and only a job that carries this run's flow: hello-world
+		// keeps the export jobs of earlier runs, and the unsorted list starts
+		// with the OLDEST, whose ZIP was built without this flow.
+		const jobsUrl = `${BASE}/index.php/apps/openregister/api/objects/buildiq/export-job?applicationUuid=${encodeURIComponent(objectId)}&_order[created]=desc&_limit=20`
 
 		let status = ''
 		let jobUuid = ''
@@ -576,7 +579,8 @@ test.describe('Exporting the flows an app is made of', () => {
 
 			const rows =
 				(await (await page.request.get(jobsUrl)).json()).results || []
-			const job = rows[0] || {}
+			const job = rows.find((row: Record<string, any>) => (Array.isArray(row.flows) ? row.flows : [])
+				.some((binding: Record<string, any>) => binding?.flow === flowUuid)) || {}
 			jobUuid = job.uuid || job['@self']?.id || ''
 			status = job.status || ''
 			if (status === 'succeeded' || status === 'failed') {
