@@ -37,12 +37,17 @@ through OpenRegister; publish, unpublish and delete of the app; a
 decision-table rule set (OpenRegister-seeded) authored, evaluated both ways,
 tested with a passing and a failing case and exported; a per-user override on a
 hybrid app (refused until `allowUserOverrides`, owner-scoped, listed to the
-admin without its body, cleared). Every write is
+admin without its body, cleared); a page layout saved, listed, renamed in
+place, with the re-cut refusals. Every write is
 read back, and the non-admin and anonymous refusals are asserted on the real
 objects. Measured 7 Dec 2026: buildiq API routes with a 2xx call outside the
-reach collections 15 -> 52 of 92 (43 after part 1, buildiq#2288).
+reach collections 15 -> 54 of 92 (43 after part 1, buildiq#2288; 52 after part 2).
 
-Two things it found:
+Things it found:
+- `PUT /api/page-layouts` answered a new layout without the id OpenRegister
+  stored it under, so the caller could not rename or re-cut the layout it had
+  just created (a second save made a second layout). The answer now carries
+  the id.
 - `DELETE /api/automations/{uuid}` answered 500 while the automation's flow
   had a run that had not finished (OpenRegister's FlowLifecycleRefused). It
   now answers 409 `flow_busy` with OpenRegister's reason; the collection

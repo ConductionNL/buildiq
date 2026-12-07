@@ -156,7 +156,7 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 
 				$entity = $this->createMock(ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn($object);
-				$entity->method('getUuid')->willReturn((string)($object['id'] ?? ''));
+				$entity->method('getUuid')->willReturn((string)($object['id'] ?? 'pl-minted'));
 
 				return $entity;
 			}
@@ -596,6 +596,23 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 		$read = [['setRegister', $register], ['setSchema', 'pageLayout'], ['findAll', ['limit' => 500]]];
 		self::assertSame($read, $calls);
 	}//end testListForReadsTheTargetRows()
+
+	/**
+	 * A new layout comes back with the id OpenRegister stored it under, and an
+	 * existing one keeps its own (cov-newman-2, 7 Dec 2026).
+	 *
+	 * @return void
+	 */
+	public function testASavedLayoutComesBackWithItsId(): void {
+		$layout = $this->schemaWide();
+		unset($layout['id']);
+
+		$new = $this->service->save(layout: $layout, author: 'beheerder');
+		self::assertSame('pl-minted', $new['layout']['id']);
+
+		$existing = $this->service->save(layout: ['register' => 'other', 'schema' => 'Other'] + $this->schemaWide(), author: 'beheerder');
+		self::assertSame('pl-schema', $existing['layout']['id']);
+	}//end testASavedLayoutComesBackWithItsId()
 
 	/**
 	 * Saving a stored layout again is not its own collision; a second one on the same scope is.
