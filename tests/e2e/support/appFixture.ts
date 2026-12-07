@@ -199,6 +199,35 @@ export async function suppressSetupWizard(page: Page): Promise<void> {
 }
 
 /**
+ * Stop the first-visit product tour (`CnWalkthrough`) from opening.
+ *
+ * global-setup seeds `cn-walkthrough-seen:buildiq` into every STORED session,
+ * but a test that starts its own empty context and logs in there (a viewer, a
+ * second user) has no such marker, and the tour's full-page dim layer then
+ * intercepts every click. Answer "seen" for any app's marker before the app
+ * boots, the same way as the two helpers around this one.
+ *
+ * @param page The page whose context should never show the tour.
+ * @return Nothing.
+ */
+export async function suppressWalkthrough(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		const prefix = 'cn-walkthrough-seen:'
+		try {
+			const original = Storage.prototype.getItem
+			Storage.prototype.getItem = function getItem(key: string) {
+				if (typeof key === 'string' && key.startsWith(prefix)) {
+					return '999.0.0'
+				}
+				return original.call(this, key)
+			}
+		} catch {
+			// Non-fatal: the tour is then handled by dismissOverlays().
+		}
+	})
+}
+
+/**
  * Stop the first-open support dialog from ever mounting.
  *
  * `useSupportDialog` seeds its visibility from a `localStorage` flag keyed

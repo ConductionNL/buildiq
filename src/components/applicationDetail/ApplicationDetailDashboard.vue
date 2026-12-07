@@ -148,7 +148,7 @@
 				</svg>
 				<p class="ob-detail-dashboard__activity-summary">
 					{{
-						t('buildiq', '{count} buckets, {sum} total events', {
+						t('buildiq', 'Events: {sum}, intervals: {count}', {
 							count: activity.length,
 							sum: totalActivityEvents,
 						})

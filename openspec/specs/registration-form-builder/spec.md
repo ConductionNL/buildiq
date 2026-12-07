@@ -50,7 +50,10 @@ Buildiq SHALL register a leaf `buildiq-registration-form` of kind
 `list` SHALL return the published form for that type value and the calling
 user's drafts; its `create` SHALL append a `formDraft` for the calling user
 only. The provider SHALL NOT create the target object and SHALL NOT call any
-action in the consuming app.
+action in the consuming app. The drafts travel as the top-level `drafts` key
+of the list answer, which the provider SHALL declare to OpenRegister
+(`DeclaresListExtraKeys`) so its object-integration route passes it through
+beside the `{items, results, total, nextCursor}` envelope.
 
 **ID:** REQ-OBRF-003
 

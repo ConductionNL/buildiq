@@ -195,19 +195,26 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  *
  * @param page A signed-in page.
  * @param id   The record.
- * @return The history entries.
+ * @return The history entries that wrote the record (reads left out).
  */
 async function openHistory(page: Page, id: string): Promise<Locator> {
 	await page.goto(`${E2E_BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}${detailBase}/${id}`, { waitUntil: 'domcontentloaded' })
 	await dismissOverlays(page)
 	const tab = page.getByRole('tab', { name: /^History$/ }).first()
 	const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
-	const entries = page.locator('.cn-audit-entry')
+	// OpenRegister also audits reads, and every page load adds one; the history
+	// a restore works from is the record's writes.
+	const entries = page.locator('.cn-audit-entry').filter({ has: page.getByText(/^(create|update|revert)$/) })
 	await expect(async () => {
-		if (!(await tab.isVisible().catch(() => false))) {
-			await openSidebar.click({ timeout: 10_000 })
+		// A sidebar with one tab draws no tab strip: its history is already shown.
+		if (!(await entries.first().isVisible().catch(() => false))) {
+			if (!(await tab.isVisible().catch(() => false)) && await openSidebar.isVisible().catch(() => false)) {
+				await openSidebar.click({ timeout: 10_000 })
+			}
+			if (await tab.isVisible().catch(() => false)) {
+				await tab.click({ timeout: 10_000 })
+			}
 		}
-		await tab.click({ timeout: 10_000 })
 		await expect(entries.first()).toBeVisible({ timeout: 5_000 })
 	}, 'the History tab must open and list the record\'s entries').toPass({ timeout: 60_000, intervals: [500, 1_000, 2_000] })
 	return entries
@@ -272,6 +279,12 @@ test.describe('data-restore-record-version: an app user restores a record', () =
 			detailPageId = String(detail.id)
 			// `/incidents/:id` → `/incidents`
 			detailBase = String(detail.route).replace(/\/:[^/]+$/, '')
+			// The scenario starts from a detail page with no sidebar set. The
+			// template ships its own audit tab, which would stand beside the
+			// `history` tab the maker adds as a second "History" tab.
+			delete detail.config.sidebar
+			const saved = await api(page, 'PUT', MANIFEST_URL, { manifest })
+			expect(saved.status, JSON.stringify(saved.data).slice(0, 300)).toBeLessThan(300)
 
 			await grantAppRoles(page, APP_SLUG, { owners: [`user:${ADMIN_USER}`], viewers: [`user:${VIEWER_USER}`] })
 		} finally {

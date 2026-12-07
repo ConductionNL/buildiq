@@ -131,9 +131,12 @@ test.describe('page designer error log', () => {
 
 	test('REQ-BQDM-001: a failed list request is logged with its path, status and duration', async ({ page }) => {
 		await seedIndexPage(page, {})
-		const listPath = `/apps/openregister/api/objects/${app!.register}/${app!.schema}`
+		// OpenRegister serves objects under `/api/v1/objects/...` as well as the
+		// older `/api/objects/...`; the preview uses the first, so match both.
+		const tail = `objects/${app!.register}/${app!.schema}`
+		const listPath = new RegExp(`/apps/openregister/api/(v1/)?${tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
 		await page.route(
-			(url) => url.pathname.endsWith(listPath),
+			(url) => listPath.test(url.pathname) && url.pathname.endsWith(tail),
 			(route) => route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"Forbidden"}' }),
 		)
 

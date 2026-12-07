@@ -513,9 +513,12 @@ test.describe('builder-undo-redo — schema designer (REQ-BUR-005)', () => {
 		// adds persists into the next run; re-using a fixed name made the second
 		// run stage a duplicate, which the same gate (correctly) refuses — the
 		// suite passed in isolation and failed on re-run.
-		await page
-			.getByLabel('Name', { exact: false })
+		// Scoped to the restored row: a page-wide `getByLabel('Name')` also
+		// matches the calculated-fields section's "Name of the calculated
+		// field", which sits below the rows, so `.last()` filled that instead.
+		await fieldRows
 			.last()
+			.getByRole('textbox', { name: 'Name', exact: true })
 			.fill(`undo_redo_${Date.now().toString(36)}`)
 
 		// Save → both buttons disabled (new baseline).

@@ -6,7 +6,7 @@
   - route. Isolated in its own SFC per ADR-004 + hydra-gate-13.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Add schema')"
 		:open="open"
 		size="normal"
@@ -29,11 +29,12 @@
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 import SchemaHeaderForm from '../components/schema-editor/SchemaHeaderForm.vue'
 
 const SLUG_PATTERN = /^[a-z][a-z0-9-]*$/
@@ -41,7 +42,7 @@ const SEMVER_PATTERN = /^\d+\.\d+\.\d+$/
 
 export default {
 	name: 'AddSchemaDialog',
-	components: { NcButton, NcDialog, SchemaHeaderForm },
+	components: { NcButton, CnDialog, SchemaHeaderForm },
 	props: {
 		open: { type: Boolean, default: false },
 		submitting: { type: Boolean, default: false },

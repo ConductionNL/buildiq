@@ -285,6 +285,57 @@ describe('AutomationEditDialog live pickers', () => {
 		expect(wrapper.vm.actions[0].assigneeGroup).toBe('')
 	})
 
+	it('offers the access list, every group and found users as notification recipients, and stores the pick', async () => {
+		const groups = groupsFetch({ ok: true, groups: ['beheerders'] })
+		const fetchMock = vi.fn(async (url) => {
+			if (String(url).startsWith('/ocs/v2.php/core/autocomplete/get?')) {
+				return { ok: true, json: async () => ({ ocs: { data: [{ id: 'fenna', label: 'Fenna de Vries' }] } }) }
+			}
+			return groups(url)
+		})
+		vi.stubGlobal('fetch', fetchMock)
+		vi.stubGlobal('t', (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? ''))
+		const automation = baseAutomation()
+		automation.name = 'Tell the team'
+		automation.actions = [{ type: 'send-notification', subject: { en: 'Hi', nl: 'Hoi' } }]
+
+		const wrapper = factory(automation)
+		await openDialog(wrapper)
+
+		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual(['object-acl', 'group:beheerders'])
+		expect(wrapper.vm.recipientSelection(wrapper.vm.actions[0].recipients).map((o) => o.value)).toEqual(['object-acl'])
+		// A manual automation runs as a flow: the access list alone reaches nobody.
+		expect(wrapper.vm.valid).toBe(false)
+		expect(wrapper.vm.validationMessage).toContain('Pick users or groups')
+
+		await wrapper.vm.onRecipientSearch('fen')
+		const searched = String(fetchMock.mock.calls.at(-1)[0])
+		expect(searched).toContain('search=fen')
+		expect(searched).toContain('shareTypes%5B%5D=0')
+		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual(['object-acl', 'group:beheerders', 'user:fenna'])
+
+		wrapper.vm.onRecipientsSelect(0, [
+			{ value: 'group:beheerders' },
+			{ value: 'user:fenna' },
+			{ value: 'user:fenna' },
+		])
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.actions[0].recipients).toEqual([
+			{ kind: 'group', id: 'beheerders' },
+			{ kind: 'user', id: 'fenna' },
+		])
+		expect(wrapper.vm.recipientSelection(wrapper.vm.actions[0].recipients).map((o) => o.label))
+			.toEqual(['Group: beheerders', 'User: Fenna de Vries'])
+		expect(wrapper.vm.incompleteStepMessage).toBe('')
+
+		wrapper.vm.onRecipientsSelect(0, [])
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.incompleteStepMessage).toBe('Pick who this notification tells.')
+
+		await wrapper.vm.onRecipientSearch('  ')
+		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual(['object-acl', 'group:beheerders'])
+	})
+
 	it('falls back to a free-text group on a refused, empty or failed listing', async () => {
 		for (const answer of [{ ok: false, groups: ['x'] }, { ok: true, groups: [] }, { throws: true }]) {
 			vi.stubGlobal('fetch', groupsFetch(answer))
@@ -314,5 +365,23 @@ describe('AutomationEditDialog live pickers', () => {
 		wrapper.vm.onSyncSelect(0, null)
 		expect(wrapper.vm.actions[0].synchronizationId).toBe('')
 		delete globalThis.OC
+	})
+
+	it('lists OpenRegister flows for run-flow, applies a pick, and offers the classic synchronization only where one is used', async () => {
+		route({ '/api/flows': () => Promise.resolve({ data: { results: [{ uuid: 'f-1', name: 'Import' }] } }) })
+		const automation = baseAutomation()
+		automation.actions = [{ type: 'run-flow', flowId: '' }]
+
+		const wrapper = factory(automation)
+		await openDialog(wrapper)
+
+		expect(wrapper.vm.flowPickerAvailable).toBe(true)
+		expect(wrapper.vm.flowOptions).toEqual([{ id: 'f-1', label: 'Import' }])
+		wrapper.vm.onFlowSelect(0, { id: 'f-1', label: 'Import' })
+		expect(wrapper.vm.actions[0].flowId).toBe('f-1')
+		expect(wrapper.vm.flowOption('f-1')).toEqual({ id: 'f-1', label: 'Import' })
+		const types = wrapper.vm.actionTypeOptions.map((o) => o.value)
+		expect(types).toContain('run-flow')
+		expect(types).not.toContain('run-synchronization')
 	})
 })

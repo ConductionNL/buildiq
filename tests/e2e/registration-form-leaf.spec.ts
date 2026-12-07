@@ -35,6 +35,7 @@ const CATALOGUE = '/index.php/apps/openregister/api/integrations'
 const LEAF_ID = 'buildiq-registration-form'
 const HEADERS = { 'OCS-APIRequest': 'true' }
 const FORMS = '/index.php/apps/openregister/api/objects/buildiq/registrationForm'
+const HOST_OBJECTS = '/index.php/apps/openregister/api/objects/buildiq/hello-message'
 
 test.describe('registration-form leaf', () => {
 	test("the leaf is on OpenRegister's catalogue under its own id", async ({
@@ -80,7 +81,15 @@ test.describe('registration-form leaf', () => {
 	}) => {
 		// forms-per-case-type 8.2: the channel filter (REQ-OBRF-009) and the
 		// ordered sections (REQ-OBRF-008) on the served answer.
-		const host = { register: 'e2e-host', schema: 'e2e-type', id: `e2e-${Date.now()}` }
+		// A real host object: OpenRegister answers 404 for an integration leaf
+		// under an object that does not exist, before the leaf is asked. The
+		// seeded hello-world schema in buildiq's own register is the host; the
+		// forms below name it by register and by the object's id as type value.
+		const hostResponse = await request.post(HOST_OBJECTS, { headers: HEADERS, data: { title: `E2E form host ${Date.now()}` } })
+		test.skip(hostResponse.status() === 404, 'the hello-world fixture is not seeded here')
+		expect(hostResponse.ok(), 'could not create the host object').toBeTruthy()
+		const hostObject = await hostResponse.json()
+		const host = { register: 'buildiq', schema: 'hello-message', id: String(hostObject.id ?? hostObject['@self']?.id ?? '') }
 		const base = {
 			targetApp: 'dossiq',
 			register: host.register,
@@ -136,6 +145,7 @@ test.describe('registration-form leaf', () => {
 			for (const id of created.filter(Boolean)) {
 				await request.delete(`${FORMS}/${id}`, { headers: HEADERS })
 			}
+			await request.delete(`${HOST_OBJECTS}/${host.id}`, { headers: HEADERS })
 		}
 	})
 })

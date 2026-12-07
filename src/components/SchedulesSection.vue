@@ -84,6 +84,11 @@
 import { NcButton } from '@nextcloud/vue'
 import ConfirmActionDialog from '../dialogs/ConfirmActionDialog.vue'
 import ScheduleEditDialog from '../dialogs/ScheduleEditDialog.vue'
+import {
+	SCHEDULE_ACTION_FLOW,
+	SCHEDULE_ACTION_SYNCHRONIZATION,
+	scheduleTargetId,
+} from '../services/scheduleTargets.js'
 
 /** Known interval presets, seconds → i18n cadence label key. */
 const INTERVAL_LABELS = Object.freeze({
@@ -171,22 +176,30 @@ export default {
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
 		actionSummary(schedule) {
-			if (schedule.action === 'openconnector:synchronization') {
+			if (schedule.action === SCHEDULE_ACTION_FLOW) {
+				return t('buildiq', 'Run a flow')
+			}
+			if (schedule.action === SCHEDULE_ACTION_SYNCHRONIZATION) {
 				return t('buildiq', 'Run a synchronization')
 			}
 			return schedule.action || t('buildiq', 'No action')
 		},
 
 		/**
-		 * The target synchronization id for a schedule row.
+		 * The target (flow or synchronization) id for a schedule row.
 		 *
 		 * @param {object} schedule - the schedule entry.
 		 * @return {string}
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
 		syncSummary(schedule) {
-			const id = schedule.arguments && schedule.arguments.synchronizationId
-			return id || t('buildiq', 'No synchronization')
+			const id = scheduleTargetId(schedule)
+			if (id) {
+				return id
+			}
+			return schedule.action === SCHEDULE_ACTION_SYNCHRONIZATION
+				? t('buildiq', 'No synchronization')
+				: t('buildiq', 'No flow')
 		},
 
 		/** @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-001 */

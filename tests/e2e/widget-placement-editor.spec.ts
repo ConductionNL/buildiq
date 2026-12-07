@@ -70,7 +70,9 @@ async function seedPages(page, pages: Record<string, unknown>[]): Promise<void> 
 				method: 'PUT',
 				headers,
 				body: JSON.stringify({
-					manifest: { ...current, pages: [...keep, ...nextPages] },
+					// Seeded pages first: the fixture app ships its own pages
+					// (Dashboard, Messages), and the scenarios open row 0.
+					manifest: { ...current, pages: [...nextPages, ...keep] },
 				}),
 			})
 		},
@@ -124,6 +126,21 @@ async function openDesignerOnPage(page, pageIndex: number): Promise<void> {
 	await expect(page.locator('.widget-placement-panel')).toBeVisible({
 		timeout: 30_000,
 	})
+}
+
+/**
+ * Confirm the add-widget modal in create mode. The modal opens on the first
+ * type of the catalogue, a label, whose text is required: fill it so the
+ * scenario adds a placement rather than testing the label form.
+ *
+ * @param page The Playwright page.
+ */
+async function saveNewWidget(page): Promise<void> {
+	const labelText = page.getByPlaceholder('Label text')
+	if (await labelText.isVisible()) {
+		await labelText.fill('Placement fixture')
+	}
+	await page.locator('[data-testid="add-widget-save"]').click()
 }
 
 /**
@@ -188,7 +205,7 @@ test.describe('v2 widget placement editor', () => {
 		).toBeVisible()
 
 		await page.locator('[data-testid="placement-add"]').click()
-		await page.locator('[data-testid="add-widget-save"]').click()
+		await saveNewWidget(page)
 		await page.getByRole('button', { name: /save pages/i }).click()
 
 		await expect
@@ -231,6 +248,8 @@ test.describe('v2 widget placement editor', () => {
 		await expect(page.locator('[data-testid="widget-type-select"]')).toHaveCount(
 			0,
 		)
+		// Save stays disabled until the entry changes: edit its text.
+		await page.getByPlaceholder(/^HTML/).fill('Edited placement')
 		await page.locator('[data-testid="add-widget-save"]').click()
 		await page.getByRole('button', { name: /save pages/i }).click()
 
@@ -448,7 +467,7 @@ test.describe('v2 widget placement editor', () => {
 		await expect(page.locator('[data-testid="placement-add"]')).toBeEnabled()
 
 		await page.locator('[data-testid="placement-add"]').click()
-		await page.locator('[data-testid="add-widget-save"]').click()
+		await saveNewWidget(page)
 		await page.getByRole('button', { name: /save pages/i }).click()
 
 		await expect
@@ -473,7 +492,7 @@ test.describe('v2 widget placement editor', () => {
 
 		for (let i = 0; i < 2; i++) {
 			await page.locator('[data-testid="placement-add"]').click()
-			await page.locator('[data-testid="add-widget-save"]').click()
+			await saveNewWidget(page)
 			await expect(page.locator('[data-testid="placement-row"]')).toHaveCount(
 				i + 1,
 			)

@@ -43,6 +43,13 @@ function stub(name) {
 
 export const NcModal = stub('NcModal')
 export const NcDialog = stub('NcDialog')
+// The dialog shell: draws its body and the footer buttons in the actions slot.
+export const CnDialog = {
+	name: 'CnDialog',
+	render() {
+		return h('div', { class: 'cndialog-stub' }, [this.$slots?.default?.(), this.$slots?.actions?.()])
+	},
+}
 export const NcButton = stub('NcButton')
 export const NcTextField = stub('NcTextField')
 export const NcSelect = stub('NcSelect')

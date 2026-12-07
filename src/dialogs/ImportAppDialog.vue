@@ -13,7 +13,7 @@
   - spec: openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'Import app')"
 		:noClose="busy"
@@ -76,15 +76,15 @@
 				{{ busy ? t('buildiq', 'Importing…') : t('buildiq', 'Import') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
@@ -132,7 +132,7 @@ function archiveForm(file, fields = {}) {
 
 export default {
 	name: 'ImportAppDialog',
-	components: { NcDialog, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField },
+	components: { CnDialog, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField },
 	props: {
 		/** Whether the dialog is shown (bind with `v-model:open`). */
 		open: { type: Boolean, default: false },

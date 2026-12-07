@@ -15,7 +15,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
  * calling buildiq (design D4). On the `manual` trigger buildiq dispatches
  * every action itself, so none of them is outside it there.
  */
-const IN_OPENREGISTER = ['send-notification', 'webhook', 'object-op', 'run-synchronization']
+const IN_OPENREGISTER = ['send-notification', 'webhook', 'object-op', 'run-flow', 'run-synchronization']
 
 /**
  * Action types OpenRegister also records an outcome for, under the key the

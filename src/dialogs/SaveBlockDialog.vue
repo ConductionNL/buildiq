@@ -12,7 +12,7 @@
 	new PHP.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="dialogTitle"
 		size="normal"
@@ -59,7 +59,7 @@
 				<h3>{{ t('buildiq', 'What will be captured') }}</h3>
 				<p v-if="dependencySummary.length">
 					{{
-						t('buildiq', 'Bindings reference {count} schema(s).', {
+						n('buildiq', 'Bindings reference {count} schema.', 'Bindings reference {count} schemas.', dependencySummary.length, {
 							count: dependencySummary.length,
 						})
 					}}
@@ -114,14 +114,15 @@
 				{{ saveLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextArea, NcTextField } from '@nextcloud/vue'
 import {
 	BLOCK_CATEGORIES,
 	captureBlock,
@@ -137,7 +138,7 @@ const OR_BLOCKS = '/apps/openregister/api/objects/buildiq/component-block'
 
 export default {
 	name: 'SaveBlockDialog',
-	components: { NcButton, NcDialog, NcTextField, NcTextArea },
+	components: { NcButton, CnDialog, NcTextField, NcTextArea },
 	props: {
 		open: { type: Boolean, default: false },
 		// The source Application record (carries slug — used to de-namespace).

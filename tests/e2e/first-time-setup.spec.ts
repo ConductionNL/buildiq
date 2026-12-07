@@ -203,7 +203,13 @@ test.describe.serial('first-time setup', () => {
 		test.fail(templates.status() !== 200, 'The template schema slug differs on this instance.')
 		const rows = ((await templates.json())?.results ?? []) as Array<Record<string, unknown>>
 		expect(rows.length).toBeGreaterThan(0)
-		await page.locator('.app-navigation').getByRole('link', { name: /^\s*Marketplace\s*$/ }).first().click()
+		// Follow the navigation's Marketplace link. Its address is read rather
+		// than clicked: the tour, still on its create-app step, keeps the
+		// Create app dialog open over the navigation (it reopens when closed).
+		const marketplace = page.locator('.app-navigation').getByRole('link', { name: /^\s*Marketplace\s*$/ }).first()
+		const href = await marketplace.getAttribute('href')
+		expect(href, 'the navigation links the Marketplace').toBeTruthy()
+		await page.goto(`${BASE_URL}${href}`, { waitUntil: 'domcontentloaded' })
 		await expect(page.getByText(String(rows[0].name ?? rows[0].title ?? '')).first()).toBeVisible({ timeout: 30_000 })
 	})
 })

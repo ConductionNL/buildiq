@@ -209,6 +209,15 @@ if (class_exists(LeafRendering::class) === false) {
 	}
 }
 
+if (interface_exists(DeclaresListExtraKeys::class) === false) {
+	interface DeclaresListExtraKeys {
+		/**
+		 * @return array<int, string> The key names.
+		 */
+		public function listExtraKeys(): array;
+	}
+}
+
 namespace OCA\OpenRegister\Event;
 
 use OCA\OpenRegister\Service\Integration\IntegrationProvider;

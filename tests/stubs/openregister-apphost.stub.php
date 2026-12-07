@@ -191,7 +191,7 @@ namespace OCA\OpenRegister\AppHost\Service;
  * rejected outright ("extends unknown class", which phpstan will not let you
  * ignore).
  */
-final class StoreDescriptor {
+final class StoreListing {
 	/**
 	 * Constructor.
 	 *
@@ -208,6 +208,63 @@ final class StoreDescriptor {
 		public readonly string $defaultRegister,
 		public readonly array $cardFields = [],
 	) {
+	}//end __construct()
+}//end class
+
+/**
+ * Stub of the share side of a store descriptor (types and publish opt-in).
+ */
+final class StoreSharing {
+	/**
+	 * Constructor.
+	 *
+	 * @param array<int, string> $types Shareable configuration type ids.
+	 * @param array<int, string> $publishFields Properties a publish may send.
+	 * @param array<int, string> $publishGroups Groups whose members may publish.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		public readonly array $types = [],
+		public readonly array $publishFields = [],
+		public readonly array $publishGroups = [],
+	) {
+	}//end __construct()
+}//end class
+
+/**
+ * Stub of the store descriptor: built from a listing and a sharing part
+ * (openregister 793afd3d); readers keep the flat properties.
+ */
+final class StoreDescriptor {
+	/** @var string */
+	public readonly string $appId;
+
+	/** @var string */
+	public readonly string $schema;
+
+	/** @var string */
+	public readonly string $defaultRegister;
+
+	/** @var array<string, string> */
+	public readonly array $cardFields;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param StoreListing $listing Where the store reads from.
+	 * @param StoreSharing $sharing What it shares; nothing by default.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		public readonly StoreListing $listing,
+		public readonly StoreSharing $sharing = new StoreSharing(),
+	) {
+		$this->appId           = $listing->appId;
+		$this->schema          = $listing->schema;
+		$this->defaultRegister = $listing->defaultRegister;
+		$this->cardFields      = $listing->cardFields;
 	}//end __construct()
 }//end class
 

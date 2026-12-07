@@ -33,10 +33,11 @@ function field (name) {
 }
 
 const stubs = {
-	NcModal: {
-		name: 'NcModal',
-		emits: ['close'],
-		template: '<div class="modal"><slot /></div>',
+	CnDialog: {
+		name: 'CnDialog',
+		props: ['name', 'subtitle', 'size'],
+		emits: ['closing'],
+		template: '<div class="modal"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		props: ['disabled'],
@@ -80,7 +81,7 @@ beforeEach(() => {
 describe('RuleSetTestSandboxModal rendered', () => {
 	it("lists the rule set's cases as not run yet", async () => {
 		const wrapper = await mountModal()
-		expect(wrapper.find('h2').text()).toBe('Test sandbox — Eligibility')
+		expect(wrapper.find('h2').text()).toBe('Test sandbox: Eligibility')
 		const rows = wrapper.findAll('[data-testid="test-case-row"]')
 		expect(
 			rows.map((r) =>
@@ -201,7 +202,7 @@ describe('RuleSetTestSandboxModal rendered', () => {
 		finish({ data: [] })
 		await flushPromises()
 		expect(wrapper.find('.loading').exists()).toBe(false)
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 })

@@ -166,7 +166,32 @@ describe('validateScheduleEntry', () => {
 	it('validates a single entry without uniqueness', () => {
 		expect(validateScheduleEntry(validEntry)).toEqual([])
 	})
-	it('only allows the synchronization action in v1', () => {
-		expect(SCHEDULE_ACTIONS).toEqual(['openconnector:synchronization'])
+})
+
+describe('a schedule that runs a flow (schedules-editor-flow-migration)', () => {
+	const flowEntry = {
+		id: 'nightly-flow',
+		enabled: true,
+		cron: '0 3 * * *',
+		action: 'openregister:flow',
+		arguments: { flowId: '11111111-1111-1111-1111-111111111111' },
+	}
+
+	it('allows both the flow and the classic synchronization action', () => {
+		expect(SCHEDULE_ACTIONS).toEqual(['openregister:flow', 'openconnector:synchronization'])
+	})
+	it('accepts a flow with its id', () => {
+		expect(validateScheduleEntry(flowEntry)).toEqual([])
+	})
+	it('requires the flow id, not a synchronization id', () => {
+		expect(
+			validateScheduleEntry({ ...flowEntry, arguments: { synchronizationId: 'x' } }),
+		).toEqual(['/schedules/0: buildiq.schedule.error.flow-required'])
+		expect(
+			validateScheduleEntry({ ...flowEntry, arguments: { flowId: '  ' } }),
+		).toEqual(['/schedules/0: buildiq.schedule.error.flow-required'])
+	})
+	it('still accepts a stored classic synchronization', () => {
+		expect(validateScheduleEntry(validEntry)).toEqual([])
 	})
 })

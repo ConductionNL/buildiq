@@ -22,10 +22,10 @@ import { describe, expect, it } from 'vitest'
 import AppSettingsModal from '../../src/modals/AppSettingsModal.vue'
 
 const baseStubs = {
-	NcModal: {
-		name: 'NcModal',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['name'],
-		template: '<div class="nc-modal-stub"><slot /></div>',
+		template: '<div class="cn-dialog-stub"><slot /></div>',
 	},
 	// `emits: ['click']` is load-bearing under Vue 3: an undeclared emit leaves
 	// the parent's `@click` in `$attrs`, it falls through onto the root

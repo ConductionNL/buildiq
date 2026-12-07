@@ -23,11 +23,11 @@ beforeAll(() => {
 })
 
 const STUBS = {
-	NcModal: {
-		name: 'NcModal',
-		props: ['size'],
-		emits: ['close'],
-		template: '<div class="nc-modal-stub"><slot /></div>',
+	CnDialog: {
+		name: 'CnDialog',
+		props: ['name', 'subtitle', 'size'],
+		emits: ['closing'],
+		template: '<div class="nc-modal-stub"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		name: 'NcButton',
@@ -100,7 +100,7 @@ describe('AutomationTestPanelModal rendering', () => {
 
 	it('emits close when the modal is dismissed', async () => {
 		const wrapper = mountModal()
-		wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})

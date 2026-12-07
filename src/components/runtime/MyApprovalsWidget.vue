@@ -518,10 +518,28 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#4.2
 		 */
+		/**
+		 * Claim a pooled row for the viewer before deciding it.
+		 *
+		 * @param {object} step - the inbox row.
+		 * @return {Promise<void>}
+		 */
+		async claimIfPooled(step) {
+			// OpenRegister lets only the current assignee complete a task, so a
+			// pooled row (no assignee yet) is claimed by the viewer first.
+			if (step.assignee) {
+				return
+			}
+			await axios.post(
+				generateUrl(`/apps/openregister/api/flow-tasks/${step.uuid ?? step.id}/claim`),
+			)
+		},
+
 		async decide(step, action) {
 			this.decideError = ''
 			this.deciding = { ...this.deciding, [step.id]: true }
 			try {
+				await this.claimIfPooled(step)
 				// One endpoint with an outcome, not two verbs: #3302 replaced
 				// approve/reject with the task lifecycle's `complete`.
 				const url = generateUrl(

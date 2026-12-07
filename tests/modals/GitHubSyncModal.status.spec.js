@@ -54,7 +54,7 @@ const linkedStatus = {
 }
 
 const STUBS = {
-	NcModal: { name: 'NcModal', props: ['name', 'size'], emits: ['close'], template: '<div class="nc-modal-stub"><slot /></div>' },
+	CnDialog: { name: 'CnDialog', props: ['name', 'size'], emits: ['closing'], template: '<div class="cn-dialog-stub"><slot /></div>' },
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
@@ -201,7 +201,7 @@ describe('GitHubSyncModal status and follow-ups', () => {
 
 	it('asks to close when the modal closes', async () => {
 		const wrapper = await openModal()
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
 })

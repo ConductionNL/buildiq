@@ -43,7 +43,8 @@ import { expect } from '@playwright/test'
  */
 function isSchemaWrite(url: string, method: string): boolean {
 	return (
-		/\/apps\/openregister\/api\/schemas\/[^/?#]+(\?|#|$)/.test(url)
+		// OpenRegister serves schemas under /api/v1/ too; match either form.
+		/\/apps\/openregister\/api\/(v1\/)?schemas\/[^/?#]+(\?|#|$)/.test(url)
 		&& ['PUT', 'PATCH', 'POST'].includes(method)
 	)
 }

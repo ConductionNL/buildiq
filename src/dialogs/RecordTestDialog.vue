@@ -11,7 +11,7 @@
   - writes anything itself.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="test && test.id ? t('buildiq', 'Edit record test') : t('buildiq', 'Add record test')"
 		:noClose="busy"
@@ -55,12 +55,12 @@
 				{{ t('buildiq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
@@ -116,7 +116,7 @@ export function testOf(draft) {
 
 export default {
 	name: 'RecordTestDialog',
-	components: { NcButton, NcDialog, NcSelect, NcTextField },
+	components: { NcButton, CnDialog, NcSelect, NcTextField },
 	props: {
 		/** Whether the dialog is shown (bind with `.sync`). */
 		open: { type: Boolean, default: false },

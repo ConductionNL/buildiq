@@ -411,7 +411,7 @@ test.describe('Exporting the flows an app is made of', () => {
 		// nothing. That mistake cost a CI cycle.
 		const flowsLoaded = page.waitForResponse(
 			(response) =>
-				response.url().includes('/apps/openregister/api/flows')
+				/\/apps\/openregister\/api\/(v1\/)?flows/.test(response.url())
 				&& response.request().method() === 'GET',
 			{ timeout: 60_000 },
 		)
@@ -470,10 +470,8 @@ test.describe('Exporting the flows an app is made of', () => {
 		// a request that is never made.
 		await page.waitForResponse(
 			(response) =>
-				response
-					.url()
-					.includes('/apps/openregister/api/objects/buildiq/built-app')
-				&& response.request().method() === 'PUT',
+				/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/built-app/.test(response.url())
+				&& ['PUT', 'PATCH'].includes(response.request().method()),
 			{ timeout: 20_000 },
 		)
 

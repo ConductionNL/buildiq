@@ -114,6 +114,7 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
 use OCA\Buildiq\Service\Automation\AiStepNodes;
 use OCA\Buildiq\Service\Automation\ApprovalFormDeclaration;
+use OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
@@ -159,7 +160,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		'object-updated' => ['send-notification', 'approval', 'generateDocument', 'ai-step'],
 		'object-deleted' => ['send-notification', 'approval', 'generateDocument'],
 		'lifecycle-transition' => ['send-notification', 'object-op', 'webhook', 'approval', 'generateDocument'],
-		'schedule' => ['run-synchronization'],
+		'schedule' => ['run-flow', 'run-synchronization'],
 		// Logic-script-step D1: a script step runs on the flow triggers, and the
 		// flow builder refuses it until it compiles to OpenRegister's code step.
 		'manual' => ['send-notification', 'object-op', 'webhook', 'ai-step', 'script-step'],
@@ -193,6 +194,13 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @var string
 	 */
 	private const APPROVAL_POSITION_FORM_CLASS = 'OCA\\OpenRegister\\Service\\Task\\ApprovalPositionForm';
+
+	/**
+	 * The OpenRegister class that holds a change behind an approval chain (records-change-held-for-approval).
+	 *
+	 * @var string
+	 */
+	private const CHANGE_GATE_CLASS = 'OCA\\OpenRegister\\Listener\\ChangeGateListener';
 
 	/**
 	 * Canonical id of the document app (`docudesk` renamed to `filinq`).
@@ -378,6 +386,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			schemaSlug: $schemaSlug,
 			properties: fn (): ?array => $this->loadSchema(slug: $schemaSlug)?->getProperties(),
 			carried: static fn (): bool => class_exists(self::APPROVAL_POSITION_FORM_CLASS)
+		))->check(actions: $input->actions);
+		// Automation-approval-holds-the-change D3: a hold OpenRegister cannot apply is refused.
+		(new ApprovalHoldDeclaration(
+			triggerType: $input->triggerType,
+			properties: fn (): ?array => $this->loadSchema(slug: $schemaSlug)?->getProperties(),
+			gated: static fn (): bool => class_exists(self::CHANGE_GATE_CLASS)
 		))->check(actions: $input->actions);
 
 		$plan = [
@@ -1139,6 +1153,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 					$plan['approvalChain']['form'] = $form;
 				}
 
+				// Automation-approval-holds-the-change D2: a hold rides on the chain as its change gate.
+				$gate = ApprovalHoldDeclaration::gate(action: $action, triggerType: $input->triggerType);
+				if ($gate !== null) {
+					$plan['approvalChain']['hold'] = $gate;
+				}
+
 				continue;
 			}
 
@@ -1263,7 +1283,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	}//end dialectEventType()
 
 	/**
-	 * Schedules backend: `schedule` trigger + `run-synchronization`.
+	 * Schedules backend: `schedule` trigger + `run-flow` (an OpenRegister flow)
+	 * or the classic `run-synchronization` (ADR-092 retires it; kept for
+	 * automations that already use it).
 	 *
 	 * @param CompileInput $input The automation being compiled.
 	 * @param array<string,mixed> $plan The plan being built (by reference).
@@ -1273,7 +1295,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function compileSchedulesBackend(CompileInput $input, array &$plan): void {
 		$index = 0;
 		foreach ($input->actions as $action) {
-			if ((string)($action['type'] ?? '') !== 'run-synchronization') {
+			$call = $this->scheduleCall(action: $action);
+			if ($call === null) {
 				continue;
 			}
 
@@ -1281,8 +1304,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$entry = [
 				'id' => 'aut-' . $input->slug . '-' . $index,
 				'enabled' => $input->enabled,
-				'action' => 'openconnector:synchronization',
-				'arguments' => ['synchronizationId' => (string)($action['synchronizationId'] ?? '')],
+				'action' => $call['action'],
+				'arguments' => $call['arguments'],
 			];
 
 			$cron = (string)($input->trigger['cron'] ?? '');
@@ -1296,6 +1319,29 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}//end foreach
 
 	}//end compileSchedulesBackend()
+
+	/**
+	 * The manifest schedule action and arguments an automation action runs.
+	 *
+	 * @param array<string,mixed> $action The automation action.
+	 *
+	 * @return array{action: string, arguments: array<string,string>}|null Null for
+	 *         an action a schedule does not run.
+	 */
+	private function scheduleCall(array $action): ?array {
+		return match ((string)($action['type'] ?? '')) {
+			'run-flow' => [
+				'action' => 'openregister:flow',
+				'arguments' => ['flowId' => (string)($action['flowId'] ?? '')],
+			],
+			'run-synchronization' => [
+				'action' => 'openconnector:synchronization',
+				'arguments' => ['synchronizationId' => (string)($action['synchronizationId'] ?? '')],
+			],
+			default => null,
+		};
+
+	}//end scheduleCall()
 
 	/**
 	 * Rules backend: `manual` trigger.
@@ -2061,6 +2107,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			'steps' => [self::approvalStep(planned: $planned)],
 			'enabled' => (bool)($planned['enabled'] ?? true),
 		];
+		if (is_array($planned['hold'] ?? null) === true) {
+			$payload['gate'] = $planned['hold'];
+		}
 
 		$this->upsertApprovalChain(payload: $payload, schemaId: (int)$schemaId);
 		$this->cleanupStaleApprovalChain(priorName: $priorName, currentName: $payload['name'], schemaSlug: $schemaSlug);
@@ -2147,6 +2196,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			'approvers' => $approvers,
 			'enabled' => (bool)($payload['enabled'] ?? true),
 		];
+		// Automation-approval-holds-the-change D2: the write waits for the
+		// chain, and approval applies it.
+		if (is_array($payload['gate'] ?? null) === true) {
+			$chains[(string)$payload['name']]['gate'] = $payload['gate'];
+			$chains[(string)$payload['name']]['onApprove'] = 'applyChange';
+		}
 		$config[self::APPROVAL_CHAINS_KEY] = $chains;
 
 		$this->saveSchemaConfiguration(
@@ -2445,6 +2500,11 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$form = self::liveApprovalForm(spec: $spec);
 		if ($form !== null) {
 			$live['form'] = $form;
+		}
+
+		// A gate changed outside buildiq shows as drift.
+		if (is_array($spec['gate']['change'] ?? null) === true) {
+			$live['hold'] = ['change' => $spec['gate']['change']];
 		}
 
 		return $live;

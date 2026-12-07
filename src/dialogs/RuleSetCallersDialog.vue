@@ -9,7 +9,7 @@
 	an app id can always be typed.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Who may call {name}', { name: ruleSet?.name || ruleSet?.slug || '' })"
 		size="normal"
@@ -38,18 +38,19 @@
 				{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcSelect } from '@nextcloud/vue'
 import { saveRuleSetCallers } from './ruleSetRecords.js'
 
 export default {
 	name: 'RuleSetCallersDialog',
-	components: { NcButton, NcDialog, NcSelect },
+	components: { NcButton, CnDialog, NcSelect },
 	props: {
 		open: { type: Boolean, default: false },
 		ruleSet: { type: Object, default: null },

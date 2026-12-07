@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import PromoteVersionDialog from '../../src/dialogs/PromoteVersionDialog.vue'
 
 const stubs = {
-	NcDialog: {
+	CnDialog: {
 		emits: ['closing'],
 		template: '<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import BreakingSchemaChangeDialog from '../../src/dialogs/BreakingSchemaChangeDialog.vue'
 
 const stubs = {
-	NcDialog: { props: ['noClose'], emits: ['closing'], template: '<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>' },
+	CnDialog: { props: ['noClose'], emits: ['closing'], template: '<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>' },
 	NcButton: { props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
 	NcLoadingIcon: { template: '<span class="loading" />' },
 }

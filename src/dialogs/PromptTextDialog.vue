@@ -17,7 +17,7 @@
   - never receive an empty string.
   -->
 <template>
-	<NcDialog v-if="open" :name="name" @closing="$emit('update:open', false)">
+	<CnDialog v-if="open" :name="name" @closing="$emit('update:open', false)">
 		<div class="prompt-text">
 			<NcTextField
 				v-model="value"
@@ -33,17 +33,17 @@
 				{{ confirmLabel || t('buildiq', 'Confirm') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
 export default {
 	name: 'PromptTextDialog',
-	components: { NcDialog, NcButton, NcTextField },
+	components: { CnDialog, NcButton, NcTextField },
 	props: {
 		/** Whether the dialog is shown (bind with `.sync`). */
 		open: { type: Boolean, default: false },

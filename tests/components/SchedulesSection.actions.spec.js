@@ -74,13 +74,13 @@ function button(wrapper, text, nth = 0) {
 }
 
 describe('SchedulesSection actions', () => {
-	it('summarizes an unusual interval, another action, no synchronization and a disabled task', () => {
+	it('summarizes an unusual interval, another action, no target and a disabled task', () => {
 		const wrapper = factory({ schedules: [odd, { id: 'bare' }] })
 		const items = wrapper.findAll('.ob-schedules-section__item')
 
 		expect(items.at(0).text()).toContain('Every {seconds}s')
 		expect(items.at(0).text()).toContain('custom:job')
-		expect(items.at(0).text()).toContain('No synchronization')
+		expect(items.at(0).text()).toContain('No flow')
 		expect(items.at(0).find('.ob-schedules-section__enabled--off').text()).toBe('Disabled')
 		expect(wrapper.vm.cadenceSummary(odd)).toBe('Every {seconds}s')
 		expect(items.at(1).text()).toContain('No cadence')

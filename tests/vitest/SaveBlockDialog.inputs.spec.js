@@ -40,8 +40,8 @@ function field(name, tag) {
 }
 
 const STUBS = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name', 'size'],
 		emits: ['update:open', 'closing'],
 		template: '<div><slot /><slot name="actions" /></div>',
@@ -135,7 +135,7 @@ describe('SaveBlockDialog inputs', () => {
 
 	it('Cancel and the dialog closing both close it, but not while saving', async () => {
 		const wrapper = mountDialog()
-		const dialog = wrapper.findComponent({ name: 'NcDialog' })
+		const dialog = wrapper.findComponent({ name: 'CnDialog' })
 
 		await wrapper.findAll('button').at(0).trigger('click')
 		dialog.vm.$emit('closing')

@@ -9,7 +9,7 @@
 	(REQ-SAT-005).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Edit template details')"
 		size="normal"
@@ -49,14 +49,14 @@
 				{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save changes') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import {
 	NcButton,
-	NcDialog,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
@@ -66,7 +66,7 @@ import { templateCategoryOptions, templateRecordUrl } from './templateRecords.js
 
 export default {
 	name: 'EditTemplateMetadataDialog',
-	components: { NcButton, NcDialog, NcSelect, NcTextField, NcTextArea },
+	components: { NcButton, CnDialog, NcSelect, NcTextField, NcTextArea },
 	props: {
 		open: { type: Boolean, default: false },
 		template: { type: Object, default: null },

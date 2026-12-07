@@ -112,21 +112,34 @@ async function ensureDecisionTable(
 	const body = await listed.json()
 	const rows = Array.isArray(body) ? body : (body?.results ?? [])
 	const existing = rows.find((row: Record<string, unknown>) => row?.slug === slug)
-	const record = { slug, name, status: 'active', ruleType: 'decision-table' }
+	const record = { slug, name, ruleType: 'decision-table' }
 
-	if (existing === undefined) {
-		const created = await request.post(RULE_SETS, { headers: OCS, data: record })
+	// A rule set starts in draft and reaches active through test (its
+	// x-openregister-lifecycle); OpenRegister refuses any other start state.
+	let current = existing
+	if (current === undefined) {
+		const created = await request.post(RULE_SETS, {
+			headers: OCS,
+			data: { ...record, status: 'draft' },
+		})
 		expect(created.ok(), `creating rule set ${slug} must succeed`).toBeTruthy()
-	} else if (existing.status !== 'active' || existing.ruleType !== 'decision-table') {
+		current = await created.json()
+	}
+	const path = { draft: ['test', 'active'], test: ['active'] }[current.status] ?? []
+	if (current.ruleType !== 'decision-table' && path.length === 0) {
+		path.push(current.status)
+	}
+	for (const status of path) {
 		// OpenRegister saves are PUT-semantic: send the whole record back.
-		const uuid = existing['@self']?.id ?? existing.id
-		const next = { ...existing, ...record }
+		const uuid = current['@self']?.id ?? current.id
+		const next = { ...current, ...record, status }
 		delete next['@self']
 		const updated = await request.put(`${RULE_SETS}/${encodeURIComponent(String(uuid))}`, {
 			headers: OCS,
 			data: next,
 		})
-		expect(updated.ok(), `activating rule set ${slug} must succeed`).toBeTruthy()
+		expect(updated.ok(), `moving rule set ${slug} to ${status} must succeed`).toBeTruthy()
+		current = await updated.json()
 	}
 
 	const saved = await request.put(

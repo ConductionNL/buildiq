@@ -8,19 +8,16 @@
 	user — no-admin-idor). Used for both first authoring (an empty delta) and
 	subsequent edits.
 
-	Modal lives in src/modals/ per ADR-004 gate-13 (no inline NcModal markup in
+	Modal lives in src/modals/ per ADR-004 gate-13 (no inline CnDialog markup in
 	page/widget components).
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		size="large"
 		:name="t('buildiq', 'Edit your override')"
-		@close="onClose">
+		@closing="onClose">
 		<div class="ob-user-delta-modal">
-			<h2 class="ob-user-delta-modal__title">
-				{{ t('buildiq', 'Edit your override') }}
-			</h2>
 			<p class="ob-user-delta-modal__hint">
 				{{
 					t(
@@ -39,29 +36,28 @@
 			<p v-if="error" class="ob-user-delta-modal__error">
 				{{ error }}
 			</p>
-
-			<div class="ob-user-delta-modal__actions">
-				<NcButton variant="tertiary" @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="saving" @click="save">
-					{{
-						saving
-							? t('buildiq', 'Saving…')
-							: t('buildiq', 'Save override')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton variant="tertiary" @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="saving" @click="save">
+				{{
+					saving
+						? t('buildiq', 'Saving…')
+						: t('buildiq', 'Save override')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { CnJsonViewer } from '@conduction/nextcloud-vue'
+import { CnDialog, CnJsonViewer } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcModal from '@nextcloud/vue/components/NcModal'
 
 /**
  * Parse a raw delta draft; a blank draft is an empty delta.
@@ -113,7 +109,7 @@ function describeSaveFailure(e) {
 
 export default {
 	name: 'UserDeltaEditModal',
-	components: { NcModal, NcButton, CnJsonViewer },
+	components: { CnDialog, NcButton, CnJsonViewer },
 	props: {
 		/** Whether the modal is open (`.sync`). */
 		open: { type: Boolean, default: false },
@@ -229,12 +225,6 @@ export default {
 	padding: 20px;
 }
 
-.ob-user-delta-modal__title {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 600;
-}
-
 .ob-user-delta-modal__hint {
 	margin: 0;
 	font-size: 13px;
@@ -245,11 +235,5 @@ export default {
 	margin: 0;
 	font-size: 13px;
 	color: var(--color-error, #d63f3f);
-}
-
-.ob-user-delta-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

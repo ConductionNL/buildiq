@@ -14,14 +14,14 @@
  *   3. REQ-OBDSA-002 scenario 1 — a schema with an API-seeded
  *      `authorization` block survives an UNRELATED field/title edit +
  *      save (the strip-on-save bug regression, at the UI layer).
- *   4. REQ-OBDSA-002 scenario 2 — an API-seeded `@creator` entry (which
- *      the baseline, non-capability-advertising OR cannot represent as
- *      an editable "own records" row) renders read-only and survives an
+ *   4. REQ-OBDSA-002 scenario 2 — an API-seeded `@creator` entry shows as
+ *      "Own records (creator)" on an instance that advertises `creator`,
+ *      and read-only on one that does not; either way it survives an
  *      unrelated save byte-identical.
- *   5. REQ-OBDSA-003 scenario 1 — the baseline scope-kind picker offers
- *      exactly "Everyone with app access" and "Specific groups" (own
- *      records / condition are hidden because the deployed dev OR does
- *      not advertise `openregister.authorization.scopes`).
+ *   5. REQ-OBDSA-003 scenario 1 — the scope-kind picker offers "Everyone
+ *      with app access" and "Specific groups", plus own records and
+ *      condition exactly when `openregister.authorization.scopes`
+ *      advertises `creator` and `condition`.
  *   6. REQ-OBDSA-005 — the scoped schema shows a "Restricted" badge in
  *      the SchemaListPanel, with `read: vets` in its title; the
  *      unscoped schema shows no badge.
@@ -201,6 +201,24 @@ async function putSchema(page: Page, slug: string, body: Record<string, unknown>
 //     row via its <h4> heading (accessRow), never `hasText: /^read$/`;
 //   - `waitForLoadState('networkidle')` does NOT wait for the save XHR — read
 //     back through saveAndAwait(), which polls the API.
+/**
+ * The scope kinds the instance under test advertises in
+ * `openregister.authorization.scopes`, the list the Access editor reads
+ * (REQ-OBDSA-003). An instance that advertises none gets the baseline.
+ *
+ * @param page Playwright page (used for its `request` context).
+ * @return The advertised scope kinds.
+ */
+async function advertisedScopes(page: Page): Promise<string[]> {
+	const resp = await page.request.get(
+		`${BASE_URL}/ocs/v2.php/cloud/capabilities?format=json`,
+		{ headers: { 'OCS-APIRequest': 'true' } },
+	)
+	const body = resp.ok() ? await resp.json() : null
+	const scopes = body?.ocs?.data?.capabilities?.openregister?.authorization?.scopes
+	return Array.isArray(scopes) ? scopes : []
+}
+
 test.describe('data-scopes-authoring — Access sub-editor (REQ-OBDSA-001/002/003/005)', () => {
 	// The waits below are deliberately 45s: the schema designer hydrates over
 	// several sequential OpenRegister round-trips and is genuinely slow on a
@@ -407,7 +425,7 @@ test.describe('data-scopes-authoring — Access sub-editor (REQ-OBDSA-001/002/00
 		).toEqual(['vets'])
 	})
 
-	test('REQ-OBDSA-002 scenario 2: an API-seeded @creator entry renders read-only and survives byte-identical after save', async ({
+	test('REQ-OBDSA-002 scenario 2: an API-seeded @creator entry renders as the instance advertises and survives byte-identical after save', async ({
 		page,
 	}) => {
 		const current = await getSchema(page, SCOPED_SCHEMA_SLUG)
@@ -429,14 +447,21 @@ test.describe('data-scopes-authoring — Access sub-editor (REQ-OBDSA-001/002/00
 			page.getByRole('button', { name: /back to schemas/i }),
 		).toBeVisible({ timeout: 45_000 })
 
-		// The "update" row must render read-only — no editable scope-kind
-		// picker, just the "managed outside the designer" note (the
-		// deployed dev OR does not advertise the `creator` capability).
+		// An instance that advertises `creator` shows the entry as "Own
+		// records (creator)" in the picker; one that does not renders the row
+		// read-only, with the "managed outside the designer" note and no
+		// picker. Either way the entry must survive the save untouched.
 		const updateRow = accessRow(page, 'update')
-		await expect(
-			updateRow.getByText(/managed outside the designer/i),
-		).toBeVisible({ timeout: 45_000 })
-		await expect(updateRow.getByLabel(/scope/i)).toHaveCount(0)
+		if ((await advertisedScopes(page)).includes('creator')) {
+			await expect(
+				updateRow.getByText(/own records \(creator\)/i),
+			).toBeVisible({ timeout: 45_000 })
+		} else {
+			await expect(
+				updateRow.getByText(/managed outside the designer/i),
+			).toBeVisible({ timeout: 45_000 })
+			await expect(updateRow.getByLabel(/scope/i)).toHaveCount(0)
+		}
 
 		// Unrelated edit + save.
 		await page.getByLabel(/title/i).first().fill('Record renamed again')
@@ -448,7 +473,7 @@ test.describe('data-scopes-authoring — Access sub-editor (REQ-OBDSA-001/002/00
 		)
 	})
 
-	test('REQ-OBDSA-003 scenario 1: baseline scope-kind picker offers exactly everyone + groups', async ({
+	test('REQ-OBDSA-003 scenario 1: scope-kind picker offers everyone + groups, and own records / condition only when advertised', async ({
 		page,
 	}) => {
 		await page.goto(
@@ -464,17 +489,27 @@ test.describe('data-scopes-authoring — Access sub-editor (REQ-OBDSA-001/002/00
 			page.getByRole('button', { name: /back to schemas/i }),
 		).toBeVisible({ timeout: 45_000 })
 
+		// Everyone and groups always; own records and condition only when the
+		// instance advertises `creator` and `condition`.
+		const scopes = await advertisedScopes(page)
+		const ownRecords = scopes.includes('creator') ? 1 : 0
+		const condition = scopes.includes('condition') ? 1 : 0
+
 		const createRow = accessRow(page, 'create')
 		await createRow.getByLabel(/scope/i).click()
 
 		const options = page.getByRole('option')
-		await expect(options).toHaveCount(2)
+		await expect(options).toHaveCount(2 + ownRecords + condition)
 		await expect(
 			options.filter({ hasText: /everyone with app access/i }),
 		).toHaveCount(1)
 		await expect(options.filter({ hasText: /specific groups/i })).toHaveCount(1)
-		await expect(options.filter({ hasText: /own records/i })).toHaveCount(0)
-		await expect(options.filter({ hasText: /condition/i })).toHaveCount(0)
+		await expect(options.filter({ hasText: /own records/i })).toHaveCount(
+			ownRecords,
+		)
+		await expect(options.filter({ hasText: /^\s*condition\s*$/i })).toHaveCount(
+			condition,
+		)
 
 		// Close the picker without changing anything.
 		await page.keyboard.press('Escape')
@@ -483,6 +518,14 @@ test.describe('data-scopes-authoring — Access sub-editor (REQ-OBDSA-001/002/00
 	test('REQ-OBDSA-005: scoped schema shows a "Restricted" badge, unscoped schema shows none', async ({
 		page,
 	}) => {
+		// Seed the scope here rather than inherit it from the scenarios above:
+		// a failed test restarts the worker, whose beforeEach resets the block.
+		const current = await getSchema(page, SCOPED_SCHEMA_SLUG)
+		await putSchema(page, SCOPED_SCHEMA_SLUG, {
+			...current,
+			authorization: { read: ['vets'] },
+		})
+
 		await page.goto(
 			`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/schemas?_version=production`,
 			{ waitUntil: 'domcontentloaded' },

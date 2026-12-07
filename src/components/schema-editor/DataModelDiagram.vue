@@ -36,7 +36,7 @@
 				data-testid="data-model-canvas"
 				@keydown.enter="onCanvasEnter">
 				<CnGraphCanvas
-					:nodes="diagram.nodes"
+					:nodes="canvasNodes"
 					:edges="diagram.edges"
 					:readOnly="true"
 					:showMiniMap="false"
@@ -50,10 +50,14 @@
 								'buildiq-data-model__box--dangling': node.data && node.data.dangling,
 							}"
 							data-testid="data-model-box">
+							<!-- The words of a box keep a space between them in the DOM: the
+							     template compiler drops whitespace between elements on separate
+							     lines, and axe's label-in-name check reads the box's text nodes
+							     joined. The box and a row are flex and a field name starts its
+							     line, so none of these spaces renders. -->
 							<strong class="buildiq-data-model__box-title">
 								{{ boxTitle(node.data) }}
-							</strong>
-							<span v-if="node.data && node.data.dangling" class="buildiq-data-model__box-note">
+							</strong> <span v-if="node.data && node.data.dangling" class="buildiq-data-model__box-note">
 								{{ t('buildiq', 'Not found') }}
 							</span>
 							<span v-else-if="node.data && node.data.external && node.data.readable" class="buildiq-data-model__box-note">
@@ -61,8 +65,7 @@
 							</span>
 							<ul v-if="node.data && node.data.fields.length > 0" class="buildiq-data-model__fields">
 								<li v-for="field in node.data.fields" :key="field.name" data-testid="data-model-field">
-									<span>{{ field.name }}</span>
-									<span v-if="field.type" class="buildiq-data-model__field-type">{{ field.type }}</span>
+									<span>{{ ` ${field.name}` }}</span> <span v-if="field.type" class="buildiq-data-model__field-type">{{ field.type }}</span>
 								</li>
 							</ul>
 							<span v-if="node.data && node.data.more > 0" class="buildiq-data-model__more" data-testid="data-model-more">
@@ -195,6 +198,23 @@ export default {
 				untitled: this.t('buildiq', 'Schema you may not read'),
 			})
 		},
+
+		/**
+		 * The canvas nodes, each named by the text its box shows.
+		 *
+		 * A box is a button whose body the diagram draws itself, so its
+		 * accessible name has to hold that visible text (WCAG 2.5.3, label in
+		 * name); the title alone left the field rows out of the name.
+		 *
+		 * @spec openspec/changes/archive/2026-11-24-data-model-diagram/tasks.md#T06
+		 * @return {object[]} The Vue Flow nodes.
+		 */
+		canvasNodes() {
+			return this.diagram.nodes.map((node) => ({
+				...node,
+				data: { ...node.data, ariaLabel: this.boxLabel(node.data) },
+			}))
+		},
 	},
 
 	methods: {
@@ -211,6 +231,32 @@ export default {
 				return ''
 			}
 			return box.title === null ? this.t('buildiq', 'Schema you may not read') : box.title
+		},
+
+		/**
+		 * The name a box carries: its visible text, in reading order.
+		 *
+		 * @spec openspec/changes/archive/2026-11-24-data-model-diagram/tasks.md#T06
+		 * @param {object|null} box The node data.
+		 * @return {string} The title, the note, each field with its type and the overflow line.
+		 */
+		boxLabel(box) {
+			if (!box) {
+				return ''
+			}
+			const parts = [this.boxTitle(box)]
+			if (box.dangling) {
+				parts.push(this.t('buildiq', 'Not found'))
+			} else if (box.external && box.readable) {
+				parts.push(this.t('buildiq', 'Other register'))
+			}
+			for (const field of box.fields || []) {
+				parts.push(field.type ? `${field.name} ${field.type}` : field.name)
+			}
+			if (box.more > 0) {
+				parts.push(this.t('buildiq', 'and {count} more', { count: box.more }))
+			}
+			return parts.join(', ')
 		},
 
 		/**

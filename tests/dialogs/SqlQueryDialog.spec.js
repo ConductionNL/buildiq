@@ -33,8 +33,8 @@ import SchemaDesigner from '../../src/views/SchemaDesigner.vue'
 
 const QUERY = 'SELECT district, count(*) AS open FROM permits WHERE status = \'open\' GROUP BY district'
 
-const NcDialogStub = {
-	name: 'NcDialog',
+const CnDialogStub = {
+	name: 'CnDialog',
 	props: ['open', 'name', 'size'],
 	template: '<div class="nc-dialog-stub"><slot /><slot name="actions" /></div>',
 }
@@ -61,7 +61,7 @@ async function mountDialog() {
 	const wrapper = mount(SqlQueryDialog, {
 		props: { open: true },
 		global: {
-			stubs: { NcDialog: NcDialogStub, NcSelect: NcSelectStub, NcTextField: NcTextFieldStub, CnDataTable: true },
+			stubs: { CnDialog: CnDialogStub, NcSelect: NcSelectStub, NcTextField: NcTextFieldStub, CnDataTable: true },
 		},
 	})
 	await flushPromises()

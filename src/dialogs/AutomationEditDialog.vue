@@ -12,7 +12,7 @@
   - be saved in an unsupported shape.
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		size="large"
 		:name="
@@ -20,16 +20,8 @@
 				? t('buildiq', 'Edit automation')
 				: t('buildiq', 'New automation')
 		"
-		@close="onClose">
+		@closing="onClose">
 		<div class="automation-edit">
-			<h2 class="automation-edit__title">
-				{{
-					editing
-						? t('buildiq', 'Edit automation')
-						: t('buildiq', 'New automation')
-				}}
-			</h2>
-
 			<NcTextField
 				:modelValue="name"
 				:label="t('buildiq', 'Name')"
@@ -267,6 +259,16 @@
 					</NcNoteCard>
 
 					<template v-else-if="action.type === 'send-notification'">
+						<NcSelect
+							:modelValue="recipientSelection(action.recipients)"
+							:inputLabel="t('buildiq', 'Tell')"
+							:options="recipientOptions"
+							:loading="groupLoading || userSearchLoading"
+							:multiple="true"
+							label="label"
+							data-testid="notification-recipients"
+							@search="onRecipientSearch"
+							@update:modelValue="onRecipientsSelect(index, $event)" />
 						<NcTextField
 							:modelValue="action.subjectEn"
 							:label="t('buildiq', 'Subject (English)')"
@@ -278,6 +280,24 @@
 							:label="t('buildiq', 'Subject (Dutch)')"
 							@update:modelValue="
 								updateAction(index, 'subjectNl', $event)
+							" />
+					</template>
+
+					<template v-else-if="action.type === 'run-flow'">
+						<NcSelect
+							v-if="flowPickerAvailable"
+							:modelValue="flowOption(action.flowId)"
+							:inputLabel="t('buildiq', 'Flow')"
+							:options="flowOptions"
+							:loading="flowLoading"
+							label="label"
+							@update:modelValue="onFlowSelect(index, $event)" />
+						<NcTextField
+							v-else
+							:modelValue="action.flowId"
+							:label="t('buildiq', 'Flow id')"
+							@update:modelValue="
+								updateAction(index, 'flowId', $event)
 							" />
 					</template>
 
@@ -484,6 +504,13 @@
 							@update:modelValue="
 								updateAction(index, 'formFields', $event)
 							" />
+						<ApprovalHoldEditor
+							:modelValue="action.holdChange"
+							:options="holdFieldOptions"
+							:holdable="holdableTrigger"
+							@update:modelValue="
+								updateAction(index, 'holdChange', $event)
+							" />
 
 						<AutomationActionListEditor
 							:modelValue="action.onApprove"
@@ -550,25 +577,25 @@
 			<NcNoteCard v-if="errorMessage" type="error">
 				{{ errorMessage }}
 			</NcNoteCard>
-
-			<div class="automation-edit__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="saving" @click="onSave">
-					{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="saving" @click="onSave">
+				{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -577,6 +604,7 @@ import {
 import { reactive } from 'vue'
 import AiStepForm from '../components/AiStepForm.vue'
 import ApprovalFormFieldsEditor from '../components/ApprovalFormFieldsEditor.vue'
+import ApprovalHoldEditor from '../components/ApprovalHoldEditor.vue'
 import AutomationActionListEditor from '../components/AutomationActionListEditor.vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import ScriptStepForm from '../components/ScriptStepForm.vue'
@@ -605,6 +633,7 @@ import {
 } from '../services/automationStepSources.js'
 import { fetchConnectorSynchronizations } from '../services/connectorSynchronizations.js'
 import { resolveFleetAppId } from '../services/fleetAppId.js'
+import { fetchScheduleFlows } from '../services/scheduleTargets.js'
 import {
 	fetchCodeNodeAvailable,
 	SCRIPT_STEP,
@@ -616,6 +645,7 @@ import {
 import { fetchAutomations, RUN_AUTOMATION, runAutomationOptions } from '../services/sharedAutomations.js'
 import { slugify } from '../utils/slugify.js'
 import { askableFieldOptions, formFieldsOf } from './approvalFormFields.js'
+import { canHold, holdFieldOptions, holdOf } from './approvalHold.js'
 import {
 	inboundInputFields,
 	inboundTriggerReason,
@@ -626,6 +656,17 @@ import {
 } from './automationInboundTrigger.js'
 import { toPersistedAction } from './automationPersistedActions.js'
 import { missingStepField } from './automationStepRequirements.js'
+import {
+	ACCESS_LIST,
+	defaultRecipients,
+	groupRecipientOptions,
+	notificationRecipientsIncomplete,
+	recipientFromValue,
+	recipientOption,
+	recipientValue,
+	runsAsFlow,
+	userRecipientOptions,
+} from './notificationRecipients.js'
 import {
 	cadenceById,
 	cadenceOptions,
@@ -646,7 +687,7 @@ export default {
 	name: 'AutomationEditDialog',
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
@@ -656,6 +697,7 @@ export default {
 		ScriptStepForm,
 		CopilotAssistButton,
 		ApprovalFormFieldsEditor,
+		ApprovalHoldEditor,
 	},
 
 	props: {
@@ -722,10 +764,16 @@ export default {
 			syncOptions: [],
 			syncLoading: false,
 			syncFetchFailed: false,
+			flowOptions: [],
+			flowLoading: false,
+			flowFetchFailed: false,
 			groupOptions: [],
 			formFieldOptions: [],
+			holdFieldOptions: [],
 			groupLoading: false,
 			groupFetchFailed: false,
+			userRecipientOptions: [],
+			userSearchLoading: false,
 			docudeskTemplateOptions: [],
 			sourceOptions: [],
 			sourcesLoading: false,
@@ -908,6 +956,16 @@ export default {
 		},
 
 		/**
+		 * Whether this trigger's write can be held for approval.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-maker-can-hold-the-change-until-it-is-approved-req-bqhc-001
+		 */
+		holdableTrigger() {
+			return canHold(this.triggerType)
+		},
+
+		/**
 		 * @spec openspec/specs/automation-designer/spec.md
 		 */
 		cadenceOptions() {
@@ -955,10 +1013,11 @@ export default {
 					value: 'send-notification',
 					label: t('buildiq', 'Send notification'),
 				},
-				{
-					value: 'run-synchronization',
-					label: t('buildiq', 'Run a synchronization'),
-				},
+				{ value: 'run-flow', label: t('buildiq', 'Run a flow') },
+				// The classic synchronization (ADR-092) only for an automation that already runs one.
+				...(this.actions.some((action) => action && action.type === 'run-synchronization')
+					? [{ value: 'run-synchronization', label: t('buildiq', 'Run a synchronization') }]
+					: []),
 				{
 					value: 'object-op',
 					label: t('buildiq', 'Create/update an object'),
@@ -1110,8 +1169,34 @@ export default {
 				if (missing !== '') {
 					return missing
 				}
+				// A notification needs someone the automation's backend can reach
+				// (automation-notification-flow-step 3.1).
+				const unreachable = notificationRecipientsIncomplete(
+					action,
+					runsAsFlow(this.triggerType, this.actions),
+				)
+				if (unreachable !== '') {
+					return unreachable
+				}
 			}
 			return ''
+		},
+
+		/**
+		 * The options of a notification's recipient picker: the record's access
+		 * list, every group, and the users the last search found.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		recipientOptions() {
+			return [
+				recipientOption({ kind: ACCESS_LIST }),
+				...groupRecipientOptions(
+					this.groupOptions.map((option) => option.value),
+				),
+				...this.userRecipientOptions,
+			]
 		},
 
 		/**
@@ -1178,6 +1263,11 @@ export default {
 
 		syncPickerAvailable() {
 			return !this.syncFetchFailed && this.syncOptions.length > 0
+		},
+
+		/** @spec openspec/specs/automation-designer/spec.md#requirement-automation-editor-composes-trigger-condition-and-actions-req-autd-002 */
+		flowPickerAvailable() {
+			return !this.flowFetchFailed && this.flowOptions.length > 0
 		},
 
 		/**
@@ -1297,6 +1387,7 @@ export default {
 				this.hydrate()
 				this.fetchSchemas()
 				this.fetchSynchronizations()
+				this.fetchFlows()
 				this.fetchGroups()
 				this.docudeskStatus.check()
 				this.fetchDocudeskTemplateOptions()
@@ -1380,11 +1471,10 @@ export default {
 				subjectEn: subject.en || '',
 				subjectNl: subject.nl || '',
 				channels: action.channels || ['nc-notification'],
-				recipients: action.recipients || [
-					{ kind: 'object-acl', permission: 'manage' },
-				],
+				recipients: action.recipients || defaultRecipients(),
 
 				synchronizationId: action.synchronizationId || '',
+				flowId: action.flowId || '',
 				operation: action.operation || 'create',
 				schema: action.schema || '',
 				fieldMappingText: JSON.stringify(action.fieldMapping || {}, null, 2),
@@ -1405,6 +1495,7 @@ export default {
 				onApprove: Array.isArray(action.onApprove) ? action.onApprove : [],
 				onReject: Array.isArray(action.onReject) ? action.onReject : [],
 				formFields: formFieldsOf(action),
+				holdChange: holdOf(action),
 				templateId: action.templateId || '',
 				...aiStepToEditor(action),
 				...scriptStepToEditor(action),
@@ -1521,6 +1612,7 @@ export default {
 		async fetchFormFieldOptions(schema) {
 			if (!schema) {
 				this.formFieldOptions = []
+				this.holdFieldOptions = []
 				return
 			}
 			try {
@@ -1529,9 +1621,11 @@ export default {
 				)
 				if (schema === this.formFieldSchema) {
 					this.formFieldOptions = askableFieldOptions(data && data.properties)
+					this.holdFieldOptions = holdFieldOptions(data && data.properties)
 				}
 			} catch {
 				this.formFieldOptions = []
+				this.holdFieldOptions = []
 			}
 		},
 
@@ -1724,6 +1818,45 @@ export default {
 		},
 
 		/**
+		 * Load OpenRegister's flows for the run-flow action picker; degrades to
+		 * free text on failure.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-automation-editor-composes-trigger-condition-and-actions-req-autd-002
+		 */
+		async fetchFlows() {
+			this.flowLoading = true
+			this.flowFetchFailed = false
+			try {
+				this.flowOptions = await fetchScheduleFlows()
+				this.flowFetchFailed = this.flowOptions.length === 0
+			} catch {
+				this.flowFetchFailed = true
+				this.flowOptions = []
+			} finally {
+				this.flowLoading = false
+			}
+		},
+
+		/**
+		 * The selected flow option for an action row.
+		 *
+		 * @param {string} flowId - the stored flow uuid.
+		 * @return {?object}
+		 */
+		flowOption(flowId) {
+			return this.flowOptions.find((o) => o.id === flowId) || null
+		},
+
+		/**
+		 * @param {number} index - the action row.
+		 * @param {?object} option - the picked flow.
+		 */
+		onFlowSelect(index, option) {
+			this.updateAction(index, 'flowId', option ? option.id : '')
+		},
+
+		/**
 		 * Load Nextcloud groups for the `approval` action's assignee-group
 		 * picker; degrades to free-text on failure (task 3.1). Mirrors the
 		 * OCS group-listing call already used elsewhere in the fleet
@@ -1781,6 +1914,80 @@ export default {
 		 */
 		onGroupSelect(index, option) {
 			this.updateAction(index, 'assigneeGroup', option ? option.value : '')
+		},
+
+		/**
+		 * The picker options of a notification's stored recipients.
+		 *
+		 * @param {Array<object>} recipients - the stored recipients.
+		 * @return {Array<object>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		recipientSelection(recipients) {
+			return (Array.isArray(recipients) ? recipients : [])
+				.map((recipient) => recipientOption(recipient, this.recipientOptions))
+				.filter((option) => option !== null)
+		},
+
+		/**
+		 * Store a recipient-picker selection on a notification row.
+		 *
+		 * @param {number} index - the action's index in `actions`.
+		 * @param {Array<object>} options - the selected options.
+		 * @return {void}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		onRecipientsSelect(index, options) {
+			const records = (Array.isArray(options) ? options : [])
+				.map((option) => recipientFromValue(option && option.value))
+				.filter((record) => record !== null)
+			const seen = new Set()
+			this.updateAction(
+				index,
+				'recipients',
+				records.filter((record) => {
+					const value = recipientValue(record)
+					if (seen.has(value)) {
+						return false
+					}
+					seen.add(value)
+					return true
+				}),
+			)
+		},
+
+		/**
+		 * Find users to tell through Nextcloud's own autocomplete (users only),
+		 * so a maker can pick a person without the admin-only user list.
+		 *
+		 * @param {string} query - what the maker typed.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-composer-lets-a-maker-pick-users-and-groups-to-tell-req-bqnf-003
+		 */
+		async onRecipientSearch(query) {
+			const search = String(query || '').trim()
+			if (search === '') {
+				this.userRecipientOptions = []
+				return
+			}
+			this.userSearchLoading = true
+			try {
+				const params = new URLSearchParams({ search, itemType: '', itemId: '', limit: '10', format: 'json' })
+				params.append('shareTypes[]', '0')
+				const response = await fetch(
+					'/ocs/v2.php/core/autocomplete/get?' + params.toString(),
+					{ headers: { 'OCS-APIRequest': 'true' } },
+				)
+				if (!response.ok) {
+					throw new Error('OCS autocomplete request failed')
+				}
+				const data = await response.json()
+				this.userRecipientOptions = userRecipientOptions(data && data.ocs && data.ocs.data)
+			} catch {
+				this.userRecipientOptions = []
+			} finally {
+				this.userSearchLoading = false
+			}
 		},
 
 		/**
@@ -2130,10 +2337,6 @@ export default {
 	min-width: 420px;
 }
 
-.automation-edit__title {
-	margin: 0;
-}
-
 .automation-edit__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -2181,13 +2384,6 @@ export default {
 .automation-edit__error {
 	color: var(--color-error);
 	margin: 0;
-}
-
-.automation-edit__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 
 .automation-edit__assisted {

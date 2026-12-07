@@ -16,18 +16,12 @@
   (ai-agents-knowledge-and-run-trace REQ-BQAG-001).
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		size="normal"
 		:name="editing ? t('buildiq', 'Edit agent') : t('buildiq', 'New agent')"
-		@close="onClose">
+		@closing="onClose">
 		<div class="agent-edit">
-			<h2 class="agent-edit__title">
-				{{
-					editing ? t('buildiq', 'Edit agent') : t('buildiq', 'New agent')
-				}}
-			</h2>
-
 			<NcTextField
 				:modelValue="name"
 				:label="t('buildiq', 'Name')"
@@ -109,7 +103,7 @@
 						<span class="agent-edit__knowledge-name">{{ file.fileName }}</span>
 						<span class="agent-edit__hint">
 							{{
-								t('buildiq', '{count} characters', {
+								n('buildiq', '{count} character', '{count} characters', file.characters || 0, {
 									count: formatCount(file.characters || 0),
 								})
 							}}
@@ -149,30 +143,30 @@
 			<NcNoteCard v-if="errorMessage" type="error">
 				{{ errorMessage }}
 			</NcNoteCard>
-
-			<div class="agent-edit__actions">
-				<NcButton @click="onClose">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving"
-					data-testid="agent-save-button"
-					@click="onSave">
-					{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving"
+				data-testid="agent-save-button"
+				@click="onSave">
+				{{ saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -254,7 +248,7 @@ function actionLimitOf(agent) {
 export default {
 	name: 'AgentEditDialog',
 
-	components: { NcButton, NcModal, NcNoteCard, NcSelect, NcTextArea, NcTextField },
+	components: { NcButton, CnDialog, NcNoteCard, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		open: { type: Boolean, default: false },
@@ -707,10 +701,6 @@ export default {
 	min-width: 420px;
 }
 
-.agent-edit__title {
-	margin: 0;
-}
-
 .agent-edit__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -757,11 +747,5 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-}
-
-.agent-edit__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

@@ -239,6 +239,17 @@ test.describe('Icon upload on the Application detail page (spec A task 7.5)', ()
 			timeout: 15_000,
 		})
 
+		// Wait for the upload's own answer before judging the page: the
+		// preview may already show a stored icon and the error line only
+		// appears once the request is refused, so asserting "no error" right
+		// away passed on a refused upload and failed 30 s later on the
+		// read-back. OpenRegister refuses every upload with 503 while
+		// files_antivirus has no working scanner, which is an instance setup
+		// problem, not this page's; the message says so.
+		const uploaded = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && /\/objects\/[^/]+\/[^/]+\/[^/]+\/files$/.test(new URL(r.url()).pathname),
+			{ timeout: 30_000 },
+		)
 		await page
 			.locator('.ob-icon-section__file-input')
 			.first()
@@ -247,6 +258,11 @@ test.describe('Icon upload on the Application detail page (spec A task 7.5)', ()
 				mimeType: 'image/svg+xml',
 				buffer: Buffer.from(MINIMAL_SVG, 'utf8'),
 			})
+		const upload = await uploaded
+		expect(
+			upload.ok(),
+			`OpenRegister must store the file (answered ${upload.status()}: ${(await upload.text()).slice(0, 200)})`,
+		).toBeTruthy()
 
 		// The preview swaps from the em-dash placeholder to an <img> pointed at
 		// the icon-serving endpoint.

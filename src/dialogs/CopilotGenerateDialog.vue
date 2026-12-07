@@ -3,7 +3,7 @@
 
 <!--
   CopilotGenerateDialog — "Generate with AI" flow for the creation wizard
-  (spec `ai-copilot` REQ-OBAIC-006). Standalone NcModal per the
+  (spec `ai-copilot` REQ-OBAIC-006). Standalone CnDialog per the
   modal-isolation gate (ADR-004): describe the app -> generating state ->
   review the proposed plan (summary, step list grouped as schemas / pages /
   menu items, canonical-validator verdict) -> Confirm & create -> execute.
@@ -11,11 +11,11 @@
   read; only Confirm & create sends the execute request).
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
 		:name="t('buildiq', 'Generate an app with AI')"
 		:noClose="state === 'executing'"
-		@close="onCancel">
+		@closing="onCancel">
 		<div class="copilot-generate">
 			<template
 				v-if="state === 'idle' || state === 'planning' || state === 'error'">
@@ -182,50 +182,51 @@
 					</div>
 				</div>
 			</template>
-
-			<div class="copilot-generate__actions">
-				<!-- Cancel stays live while a plan is in flight: waiting for the
-				     provider is the longest state in this dialog, and a dialog
-				     you cannot leave is the worst thing to hit in a demo.
-				     Cancelling sends nothing and applies nothing. -->
-				<NcButton
-					data-testid="copilot-cancel"
-					:disabled="state === 'executing'"
-					@click="onCancel">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					v-if="
-						state === 'idle' || state === 'planning' || state === 'error'
-					"
-					variant="primary"
-					:disabled="!canGenerate || state === 'planning'"
-					@click="onGenerate">
-					{{
-						state === 'planning'
-							? t('buildiq', 'Generating…')
-							: t('buildiq', 'Generate')
-					}}
-				</NcButton>
-				<NcButton
-					v-else
-					data-testid="copilot-confirm"
-					variant="primary"
-					:disabled="!canApprove || state === 'executing'"
-					@click="onConfirm">
-					{{
-						state === 'executing'
-							? t('buildiq', 'Creating…')
-							: t('buildiq', 'Confirm & create')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<!-- Cancel stays live while a plan is in flight: waiting for the
+			     provider is the longest state in this dialog, and a dialog
+			     you cannot leave is the worst thing to hit in a demo.
+			     Cancelling sends nothing and applies nothing. -->
+			<NcButton
+				data-testid="copilot-cancel"
+				:disabled="state === 'executing'"
+				@click="onCancel">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				v-if="
+					state === 'idle' || state === 'planning' || state === 'error'
+				"
+				variant="primary"
+				:disabled="!canGenerate || state === 'planning'"
+				@click="onGenerate">
+				{{
+					state === 'planning'
+						? t('buildiq', 'Generating…')
+						: t('buildiq', 'Generate')
+				}}
+			</NcButton>
+			<NcButton
+				v-else
+				data-testid="copilot-confirm"
+				variant="primary"
+				:disabled="!canApprove || state === 'executing'"
+				@click="onConfirm">
+				{{
+					state === 'executing'
+						? t('buildiq', 'Creating…')
+						: t('buildiq', 'Confirm & create')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcTextArea } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcTextArea } from '@nextcloud/vue'
 import { uniqueValidatorMessages, useCopilot } from '../composables/useCopilot.js'
 import { pickRequirementsDocument } from '../services/documentPicker.js'
 
@@ -240,7 +241,7 @@ const VALIDATION_ERRORS_SHOWN = 6
 export default {
 	name: 'CopilotGenerateDialog',
 
-	components: { NcModal, NcButton, NcTextArea },
+	components: { CnDialog, NcButton, NcTextArea },
 
 	props: {
 		/** Whether the dialog is shown (bind with `.sync`). */
@@ -601,13 +602,6 @@ export default {
 	padding-inline-start: 1.5em;
 	font-size: 0.9em;
 	overflow-wrap: anywhere;
-}
-
-.copilot-generate__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 
 .copilot-generate__document {

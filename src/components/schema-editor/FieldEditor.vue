@@ -546,6 +546,15 @@
 					</p>
 				</fieldset>
 
+				<!-- field-access-in-the-field-editor: who may see and change this field. -->
+				<FieldAccessSection
+					:fieldName="field.name"
+					:authorization="field.authorization || null"
+					:groups="availableGroups"
+					:required="!!field.required"
+					:schemaAuthorization="schemaAuthorization"
+					@update:authorization="updateField(index, 'authorization', $event)" />
+
 				<div class="buildiq-field-editor__actions">
 					<NcButton variant="error" @click="requestRemove(index)">
 						<template #icon>
@@ -578,6 +587,7 @@ import ChevronUpIcon from 'vue-material-design-icons/ChevronUp.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteFieldDialog from '../../modals/DeleteFieldDialog.vue'
+import FieldAccessSection from './FieldAccessSection.vue'
 import GeneratedNumberSettings from './GeneratedNumberSettings.vue'
 import { relationPickerMixin } from '../../mixins/relationPicker.js'
 import { listConceptSchemes, listSchemeOptions } from '../../services/conceptSchemes.js'
@@ -654,6 +664,7 @@ export default {
 		ChevronUpIcon,
 		DeleteFieldDialog,
 		DeleteIcon,
+		FieldAccessSection,
 		GeneratedNumberSettings,
 		NcButton,
 		NcCheckboxRadioSwitch,
@@ -679,6 +690,12 @@ export default {
 
 		/** Refusals of the last save per field name, for a declaration OpenRegister refused. */
 		sourceRefusals: { type: Object, default: () => ({}) },
+
+		/** The group ids the designer knows, offered in each field's access table. */
+		availableGroups: { type: Array, default: () => [] },
+
+		/** The schema's staged `authorization` block, for the field access warning. */
+		schemaAuthorization: { type: Object, default: null },
 	},
 
 	emits: ['update:fields'],
@@ -1516,6 +1533,9 @@ function fieldFromProperty(name, prop, isRequired) {
 		// declaration that is not an object is left undefined, so a save
 		// carries it through for OpenRegister to judge instead of dropping it.
 		source: loadedSource(prop),
+		// field-access-in-the-field-editor: who may see and change the field,
+		// conditional rules included, only on a field that has a block.
+		...authorizationRow(prop),
 		// REQ-BQFT-004: the property as it was loaded, so a save writes back
 		// every key this editor does not own (enum, title, x- keys, ...).
 		_raw: JSON.parse(JSON.stringify(prop)),
@@ -1854,7 +1874,45 @@ function propertyFromField(field, schemaSlug = '') {
 	copyKeys(prop, v, keysFor(field.type))
 	writeSource(prop, field, raw)
 	writeNamedShape(prop, field.type, v, raw)
+	writeAuthorization(prop, field)
 	return prop
+}
+
+/**
+ * The access part of a row: `{ authorization }`, a copy of the loaded block,
+ * when the property has one, else nothing, so other rows keep their shape.
+ *
+ * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @param {object} prop The loaded property.
+ * @return {object} The part.
+ */
+function authorizationRow(prop) {
+	const block = prop.authorization
+	if (!block || typeof block !== 'object' || Array.isArray(block)) {
+		return {}
+	}
+	return { authorization: JSON.parse(JSON.stringify(block)) }
+}
+
+/**
+ * Write a row's `authorization` onto its property: the block when the row
+ * has one, no key when the author cleared it. A row without the slot (a new
+ * row, or one another editor made) leaves the loaded property's block as is.
+ *
+ * @spec openspec/specs/field-access/spec.md#requirement-the-field-editor-authors-who-may-see-and-change-a-field
+ * @param {object} prop The property being saved.
+ * @param {object} field Editor field row.
+ * @return {void}
+ */
+function writeAuthorization(prop, field) {
+	if (!Object.hasOwn(field, 'authorization')) {
+		return
+	}
+	if (field.authorization && typeof field.authorization === 'object') {
+		prop.authorization = JSON.parse(JSON.stringify(field.authorization))
+		return
+	}
+	delete prop.authorization
 }
 /**
  * Whether a field type takes a registry source: one saved as a JSON string or

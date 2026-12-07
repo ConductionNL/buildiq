@@ -3,7 +3,7 @@
   -
   - DecisionTableEditor — grid editor for a DMN decision table (spec
   - business-rules-engine REQ-BRE-002 / REQ-BRE-012). Per ADR-004 modal
-  - isolation it is a standalone NcDialog under src/dialogs/, imported by
+  - isolation it is a standalone CnDialog under src/dialogs/, imported by
   - RuleSetsPage, never inlined. Owns a staged copy of the table; emits `saved`
   - after persisting via OpenRegister REST, and `close` on cancel.
   -
@@ -12,7 +12,7 @@
   - A live-preview payload box shows which rule a sample payload would match.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Decision table editor')"
 		size="large"
 		@closing="$emit('close')">
@@ -127,15 +127,15 @@
 				@cancel="$emit('close')"
 				@save="save" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -150,7 +150,7 @@ export default {
 	components: {
 		CopilotAssistButton,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,

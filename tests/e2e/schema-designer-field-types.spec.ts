@@ -351,7 +351,12 @@ test.describe('data-field-types-and-choice-lists: named field types in the schem
 		const form = page.getByRole('dialog').last()
 		await expect(form).toBeVisible({ timeout: 30_000 })
 
-		await expect(form.locator('input[type="date"]'), 'the date field is a date picker').toHaveCount(1)
+		// Every date field is a date picker: decidedOn from the first test, and
+		// beginsOn when the second test's rename was saved.
+		const dateFields = Object.values((await storedSchema(page))?.properties ?? {})
+			.filter((property: any) => property?.type === 'string' && property?.format === 'date')
+		expect(dateFields.length, 'the schema holds decidedOn as a date').toBeGreaterThan(0)
+		await expect(form.locator('input[type="date"]'), 'each date field is a date picker').toHaveCount(dateFields.length)
 
 		const users = form.getByRole('combobox', { name: /assignee/i }).first()
 		await users.click()

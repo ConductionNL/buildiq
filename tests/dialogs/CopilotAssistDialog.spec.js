@@ -16,7 +16,7 @@ vi.mock('../../src/services/copilot.js', () => ({ assist: (...args) => assist(..
 const { default: CopilotAssistDialog } = await import('../../src/dialogs/CopilotAssistDialog.vue')
 
 const stubs = {
-	NcDialog: { emits: ['closing'], template: '<div class="dialog"><slot /><slot name="actions" /></div>' },
+	CnDialog: { emits: ['closing'], template: '<div class="dialog"><slot /><slot name="actions" /></div>' },
 	NcButton: { props: ['disabled', 'variant'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
 	NcTextArea: { props: ['modelValue', 'disabled'], emits: ['update:modelValue'], template: '<textarea :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />' },
 	NcLoadingIcon: { template: '<span class="loading" />' },

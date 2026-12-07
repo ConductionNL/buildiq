@@ -572,8 +572,14 @@
         "v{version}": "v{version}",
         "webhook-dispatch": "webhook-dispatch",
         "widget id": "id widget",
-        "{count} buckets, {sum} total events": "{count} intervale, {sum} evenimente total",
-        "{count} objects": "{count} obiecte",
+        "Events: {sum}, intervals: {count}": "Evenimente: {sum}, intervale: {count}",
+        "_{count} object_::_{count} objects_": [
+            "{count} obiect",
+            "{count} obiecte",
+            "{count} de obiecte"
+        ],
+        "{count} object": "{count} obiect",
+        "{count} objects": "{count} de obiecte",
         "{n} lifecycle state": "{n} stare a ciclului de viață",
         "{n} lifecycle states": "{n} stări ale ciclului de viață",
         "{n} properties": "{n} proprietăți",

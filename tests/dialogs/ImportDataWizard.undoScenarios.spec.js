@@ -17,8 +17,8 @@ import { useDataImport } from '../../src/composables/useDataImport.js'
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		template: '<div><slot /><div class="actions"><slot name="actions" /></div></div>',
 	},
 	NcButton: {

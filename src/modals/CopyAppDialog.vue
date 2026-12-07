@@ -8,15 +8,12 @@
   - @spec openspec/changes/archive/2026-11-24-apps-copy-app-and-page/specs/copy-app-page-and-form/spec.md#requirement-a-maker-copies-an-app-req-bqcp-001
   -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
+		:name="t('buildiq', 'Copy app')"
 		size="normal"
-		labelId="copy-app-dialog-title"
-		@close="close">
+		@closing="close">
 		<div class="copy-app-dialog">
-			<h2 id="copy-app-dialog-title">
-				{{ t('buildiq', 'Copy app') }}
-			</h2>
 			<p class="copy-app-dialog__summary">
 				{{
 					t(
@@ -37,29 +34,31 @@
 			<p v-if="error" class="copy-app-dialog__error" role="alert">
 				{{ error }}
 			</p>
-			<div class="copy-app-dialog__actions">
-				<NcButton @click="close">
-					{{ t('buildiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="!canSubmit || submitting"
-					@click="submit">
-					{{
-						submitting
-							? t('buildiq', 'Copying…')
-							: t('buildiq', 'Copy app')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+
+		<template #actions>
+			<NcButton @click="close">
+				{{ t('buildiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canSubmit || submitting"
+				@click="submit">
+				{{
+					submitting
+						? t('buildiq', 'Copying…')
+						: t('buildiq', 'Copy app')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
 
 /**
  * A kebab-case slug for a name, at most 32 characters.
@@ -89,7 +88,7 @@ function responseStatus(e) {
 
 export default {
 	name: 'CopyAppDialog',
-	components: { NcButton, NcModal, NcTextField },
+	components: { NcButton, CnDialog, NcTextField },
 	props: {
 		open: { type: Boolean, default: false },
 		// The source app: `{ slug, name }`.
@@ -252,11 +251,5 @@ export default {
 
 .copy-app-dialog__error {
 	color: var(--color-error-text, var(--color-error));
-}
-
-.copy-app-dialog__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

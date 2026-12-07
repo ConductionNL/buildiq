@@ -252,6 +252,42 @@ final class AutomationCompilerServiceTest extends TestCase {
 	}//end testSchedulePlusRunSynchronizationCompilesToScheduleEntry()
 
 	/**
+	 * Schedules-editor-flow-migration: a schedule + run-flow compiles to a
+	 * schedule entry that runs the OpenRegister flow.
+	 *
+	 * @return void
+	 */
+	public function testSchedulePlusRunFlowCompilesToFlowScheduleEntry(): void {
+		$automation = [
+			'id' => 'auto-3',
+			'slug' => 'nightly-import',
+			'name' => 'Nightly import',
+			'applicationSlug' => 'permit-tracker',
+			'versionUuid' => 'version-1',
+			'enabled' => true,
+			'trigger' => ['type' => 'schedule', 'cron' => '0 3 * * *'],
+			'condition' => null,
+			'actions' => [['type' => 'run-flow', 'flowId' => 'flow-1']],
+		];
+
+		$plan = $this->compiler->compile($automation);
+
+		$this->assertSame(
+			[
+				[
+					'id' => 'aut-nightly-import-1',
+					'enabled' => true,
+					'action' => 'openregister:flow',
+					'arguments' => ['flowId' => 'flow-1'],
+					'cron' => '0 3 * * *',
+				],
+			],
+			$plan['schedules']
+		);
+
+	}//end testSchedulePlusRunFlowCompilesToFlowScheduleEntry()
+
+	/**
 	 * REQ-BQAR-001 scenario 3: a manual automation with a FEEL condition and a
 	 * record step compiles to one flow: manual trigger, filter, object write.
 	 *
@@ -612,6 +648,44 @@ final class AutomationCompilerServiceTest extends TestCase {
 		$this->assertTrue($after['drift']);
 		$this->assertNotSame($before, $after['liveHash']);
 	}//end testTheAppliedChainCarriesTheFormAndAChangedFormShowsInTheLiveHash()
+
+	/**
+	 * A held approval writes OpenRegister's change gate, and a gate changed outside buildiq shows in the live hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-the-hold-compiles-to-an-openregister-change-gate-req-bqhc-002
+	 */
+	public function testAHeldApprovalWritesTheChangeGate(): void {
+		$captured = [];
+		$schema = $this->schemaWithConfig([], $captured);
+		$schema->method('getId')->willReturn(42);
+		$schema->method('getProperties')->willReturn(['iban' => ['type' => 'string'], 'bic' => ['type' => 'string']]);
+		$this->schemaMapper->method('find')->willReturn($schema);
+		$automation = self::approvalWithForm(fields: []);
+		$automation['actions'][0]['holdChange'] = ['enabled' => true, 'properties' => ['iban']];
+
+		$plan = $this->compiler->compile($automation);
+		$this->assertSame(['change' => ['properties' => ['iban'], 'on' => ['update']]], $plan['approvalChain']['hold']);
+		$this->assertNotSame($this->compiler->compile(self::approvalWithForm(fields: []))['hash'], $plan['hash'], 'the hold is in the compiled hash');
+
+		$provenance = $this->compiler->apply($automation, $plan, []);
+		$this->assertSame(
+			[
+				'approvers' => [['role' => 'teamleiders']],
+				'enabled' => true,
+				'gate' => ['change' => ['properties' => ['iban'], 'on' => ['update']]],
+				'onApprove' => 'applyChange',
+			],
+			$captured['x-openregister-approval-chains']['aut-klacht-ter-goedkeuring']
+		);
+
+		$before = $this->compiler->status($automation, $provenance)['liveHash'];
+		$edited = $captured;
+		$edited['x-openregister-approval-chains']['aut-klacht-ter-goedkeuring']['gate']['change']['properties'] = ['iban', 'bic'];
+		$schema->setConfiguration($edited);
+		$this->assertNotSame($before, $this->compiler->status($automation, $provenance)['liveHash']);
+	}//end testAHeldApprovalWritesTheChangeGate()
 
 	/**
 	 * An empty field list is no form: the approval compiles as before, without reading the schema.

@@ -58,6 +58,10 @@ Scope **Read** to a group you are not in, while you are not a Nextcloud admin, a
 
 Scopes are saved as part of the schema, exactly like fields. They are versioned per `?_version=`, and a scope change on a draft version leaves the production version alone until you publish. On a production version, only an owner can change them, an editor cannot.
 
+### Who may see and change one field
+
+Each field also has a **Who may see and change this field** table: one row per group, plus *Everyone* and *Signed-in users*, with a **Read** and a **Change** column. Tick Read for the groups that may see the field and Change for the groups that may change it; a field without ticks is open to whoever may read the record. A salary only HR and payroll see, and only payroll may change, is Read for `hr` and `payroll` and Change for `payroll`. Rules with a condition, set elsewhere, are shown read-only and saved unchanged. The table is OpenRegister's own field access editor, so the same rules show in OpenRegister's schema form; see OpenRegister's `docs/features/organisation-roles.md` for the salary example in full. If the field is required and a group that may create records may not change it, the table warns you.
+
 > **Access is not navigation.** A page or menu entry's group setting only hides the entry. The **Access** editor here is what decides which records a user may read, create, update or delete, and OpenRegister enforces it server-side.
 
 ## Verification

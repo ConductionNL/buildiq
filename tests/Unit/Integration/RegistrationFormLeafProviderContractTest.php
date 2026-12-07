@@ -209,6 +209,18 @@ final class RegistrationFormLeafProviderContractTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * OpenRegister's object-integration route passes `drafts` through only when the provider declares it.
+	 *
+	 * @return void
+	 */
+	public function testDraftsAreDeclaredAsAnExtraListKey(): void {
+		$provider = $this->makeProvider(rows: []);
+
+		self::assertInstanceOf(expected: \OCA\OpenRegister\Service\Integration\DeclaresListExtraKeys::class, actual: $provider);
+		self::assertSame(expected: ['drafts'], actual: $provider->listExtraKeys());
+	}//end testDraftsAreDeclaredAsAnExtraListKey()
+
 	public function testAVisitorGetsNoDrafts(): void {
 		$provider = $this->makeProvider(
 			['registrationForm' => [$this->form()], 'formDraft' => [['id' => 'd-1', 'userId' => '', 'registrationFormId' => 'rf-1']]],

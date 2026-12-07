@@ -39,6 +39,7 @@ vi.mock('@nextcloud/dialogs', () => ({
 let store
 vi.mock('@conduction/nextcloud-vue', () => ({
 	useObjectStore: () => store,
+	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
 }))
 
 const AppDeleteDialogSlot = (

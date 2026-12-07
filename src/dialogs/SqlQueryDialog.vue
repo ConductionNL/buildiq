@@ -16,7 +16,7 @@
 	spec: data-external-database-sources REQ-BQDB-005, REQ-BQDB-006
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Add a query table')"
 		size="large"
@@ -86,15 +86,14 @@
 				{{ t('buildiq', 'Save as table') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnDataTable } from '@conduction/nextcloud-vue'
+import { CnDataTable, CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
 import { fetchConnectedDatabases } from '../composables/useConnectedDatabases.js'
 import { toKebabCase } from '../utils/slugPattern.js'
 
@@ -165,7 +164,7 @@ export function columnProperties(columns) {
 export default {
 	name: 'SqlQueryDialog',
 
-	components: { CnDataTable, NcButton, NcDialog, NcNoteCard, NcSelect, NcTextField },
+	components: { CnDataTable, NcButton, CnDialog, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		/** Whether the dialog is shown. */

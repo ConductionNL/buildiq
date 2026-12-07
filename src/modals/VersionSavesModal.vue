@@ -10,7 +10,7 @@
   - so it comes back as the newest one. Lives in its own file per ADR-004.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Saves of {version}', { version: versionName })"
 		:open="open"
 		size="normal"
@@ -75,11 +75,11 @@
 				</li>
 			</ol>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@conduction/nextcloud-vue'
+import { CnDialog, NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import RestoreIcon from 'vue-material-design-icons/Restore.vue'
@@ -108,7 +108,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,
