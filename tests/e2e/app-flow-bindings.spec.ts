@@ -11,6 +11,11 @@
  * in (an owner of every app). The fixture flow is a manual trigger straight
  * to the end, so a run of it changes nothing; it and the binding are removed
  * at the end, and removing the binding removes buildiq's wrapper flow.
+ *
+ * The record update only queues a run: OpenRegister's flow worker (a
+ * background job) executes it, so the instance must run its background jobs
+ * (cron) while this spec runs. Without cron the run stays `queued` and the
+ * run poll below times out.
  */
 
 import type { Page } from '@playwright/test'
@@ -200,7 +205,7 @@ test.describe('app-flow-bindings', () => {
 			}
 			const body = await runs.json()
 			return (Array.isArray(body) ? body : body.results || []).length
-		}, { timeout: 120_000, message: 'updating the record runs the attached flow' }).toBeGreaterThan(0)
+		}, { timeout: 120_000, message: 'updating the record runs the attached flow (the run is queued: is cron running OpenRegister\'s flow worker?)' }).toBeGreaterThan(0)
 
 		await page.request.delete(`${objects}/${recordId}`, { headers: OCS, failOnStatusCode: false })
 

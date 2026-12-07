@@ -46,6 +46,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AppOverrideServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -428,6 +429,9 @@ class AppOverrideController extends Controller {
 				baseRef: $this->readBaseRef(),
 				updatedBy: $uid
 			);
+		} catch (NotAuthorizedException $e) {
+			// OpenRegister refused the write for this caller's role: a refusal, not a server error.
+			return $this->error(code: 'forbidden', status: Http::STATUS_FORBIDDEN, detail: $e->getMessage());
 		} catch (Throwable $e) {
 			return $this->internalError(message: 'Buildiq: AppOverride save failed for appId ' . $appId, failure: $e);
 		}
