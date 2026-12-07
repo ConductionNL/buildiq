@@ -110,6 +110,29 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
 }
 
 /**
+ * Make sure the approver exists, can sign in with the spec's password and is
+ * in the approver group, so the spec does not depend on a dev box's demo
+ * users (ci-seed.sh creates none of them). Idempotent: an existing group,
+ * user or membership is left as it is; the password is set either way.
+ *
+ * @param page A page on an ADMIN session, already on a Nextcloud page.
+ * @return {Promise<void>}
+ */
+async function ensureApprover(page: Page): Promise<void> {
+	const ocs = '/ocs/v2.php/cloud'
+	const user = encodeURIComponent(APPROVER.user)
+	await call(page, 'POST', `${ocs}/groups?format=json`, { groupid: APPROVER_GROUP })
+	const created = await call(page, 'POST', `${ocs}/users?format=json`, { userid: APPROVER.user, password: APPROVER.pass })
+	if (created.status !== 200) {
+		// Already there (OCS 102): give it the spec's password.
+		const reset = await call(page, 'PUT', `${ocs}/users/${user}?format=json`, { key: 'password', value: APPROVER.pass })
+		expect(reset.status, `set the approver's password: ${JSON.stringify(reset.data).slice(0, 200)}`).toBe(200)
+	}
+	const member = await call(page, 'POST', `${ocs}/users/${user}/groups?format=json`, { groupid: APPROVER_GROUP })
+	expect(member.status, `put the approver in ${APPROVER_GROUP}: ${JSON.stringify(member.data).slice(0, 200)}`).toBe(200)
+}
+
+/**
  * Give the fixture app one dashboard page holding the "My approvals" widget.
  *
  * @param page An admin page on the buildiq app.
@@ -144,6 +167,7 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 		try {
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Approval Hold')
+			await ensureApprover(page)
 			await seedApprovalsPage(page)
 			// The approver opens the fixture app, so its group needs a role on it.
 			await grantAppRoles(page, APP_SLUG, { viewers: [`group:${APPROVER_GROUP}`] })
@@ -223,11 +247,12 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 			await page.goto(`${BASE_URL}/index.php/login`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
 			await page.locator('input[name="user"]').fill(APPROVER.user)
 			await page.locator('input[name="password"]').fill(APPROVER.pass)
-			await Promise.all([
-				page.waitForURL((url) => !url.pathname.endsWith('/login'), { waitUntil: 'domcontentloaded', timeout: 30_000 }),
-				page.locator('button[type="submit"]').first().click({ noWaitAfter: true }),
-			])
+			// The login form posts and then moves the window itself; waiting on a
+			// URL change with a load state missed that landing on NC 34, so wait
+			// for the signed-in header and check where it landed (as the RBAC spec).
+			await page.locator('button[type="submit"]').first().click()
 			await page.waitForSelector('#header, header.header', { timeout: 30_000 })
+			expect(page.url(), 'the approver is signed in').not.toMatch(/\/login(\?|$|\/)/)
 			await suppressSupportDialog(page)
 			await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`, { waitUntil: 'domcontentloaded' })
 			await dismissOverlays(page)

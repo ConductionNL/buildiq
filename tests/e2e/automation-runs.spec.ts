@@ -365,7 +365,10 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await expect(dialog.getByTestId('runs-entirely-in-openregister')).toHaveCount(0)
 		const run = dialog.getByTestId('run-row').filter({ hasText: recordUuid })
 		await expect(run).toBeVisible({ timeout: 15_000 })
-		await run.click()
+		// The middle of the row is its object link, which opens the record and
+		// leaves this page; the first cell toggles the detail (as REQ-BQRL-003).
+		await run.locator('td').first().click()
+		await expect(run).toHaveAttribute('aria-expanded', 'true')
 		await expect(dialog.getByTestId('run-step').first()).toContainText('send-notification')
 	})
 })
