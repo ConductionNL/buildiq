@@ -56,6 +56,10 @@ import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 const APP_SLUG = 'pw-org-scoped'
 const APP_NAME = 'PW Organisation app'
+// The app list pages at 20 cards; on an instance with more apps this one can
+// sit on a later page. The list reads `_search` from its address, so open it
+// searched for this app: present or absent then holds on every instance.
+const APP_LIST = `${BASE_URL}/apps/buildiq/applications?_search=${encodeURIComponent(APP_NAME)}`
 const MEMBER_USER = process.env.NC_RBAC_VIEWER_USER ?? 'rbac-viewer'
 const OUTSIDER_USER = process.env.NC_RBAC_OUTSIDER_USER ?? 'rbac-outsider'
 const MEMBER_STATE = 'tests/e2e/.auth/rbac-viewer.json'
@@ -323,7 +327,7 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 
 			expect(await listedSlugs(member), 'the applications API lists the app for a member').toContain(APP_SLUG)
 
-			await member.goto(`${BASE_URL}/apps/buildiq/applications`, { waitUntil: 'domcontentloaded' })
+			await member.goto(APP_LIST, { waitUntil: 'domcontentloaded' })
 			await dismissOverlays(member)
 			await expect(
 				member.locator('.ob-app-card').filter({ hasText: APP_NAME }).first(),
@@ -364,7 +368,7 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 			// The list page reads the Application objects from OpenRegister; wait
 			// for that answer before saying the app is not among them.
 			const listed = outsider.waitForResponse((resp) => resp.url().includes('/objects/buildiq/built-app'), { timeout: 45_000 })
-			await outsider.goto(`${BASE_URL}/apps/buildiq/applications`, { waitUntil: 'domcontentloaded' })
+			await outsider.goto(APP_LIST, { waitUntil: 'domcontentloaded' })
 			expect((await listed).ok(), 'the app list loaded').toBeTruthy()
 			await dismissOverlays(outsider)
 			await expect(
