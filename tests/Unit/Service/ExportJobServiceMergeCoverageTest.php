@@ -132,6 +132,7 @@ final class ExportJobServiceMergeCoverageTest extends TestCase {
 	 */
 	public function testMergeSkipsAMissingJob(): void {
 		$objects = self::objectService(null);
+		$this->logger->expects(self::never())->method('warning');
 
 		$this->service($objects)->mergeJobFields('job-1', ['fileName' => 'x.csv']);
 
