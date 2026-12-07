@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
  * A script step becomes one code node named by the catalogue, or is refused.
  */
 #[CoversClass(ScriptStepNodes::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
 final class ScriptStepNodesTest extends TestCase {
 
 	/**

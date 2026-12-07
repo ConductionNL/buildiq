@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Service\AppChangeHistory
  * @uses   \OCA\Buildiq\Service\AppPageSettingsAccess
  * @uses   \OCA\Buildiq\Service\AppPageSettingsStore
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 final class AppPageSettingsControllerTest extends TestCase {
 	/**

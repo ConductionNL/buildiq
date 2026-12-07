@@ -48,6 +48,16 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Service\ManifestBaseResolver
+ * @uses   \OCA\Buildiq\Service\ManifestDeltaMerger
+ * @uses   \OCA\Buildiq\Service\ManifestDeltaShape
+ * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
+ * @uses   \OCA\Buildiq\Service\PermissionResolver
+ * @uses   \OCA\Buildiq\Service\RegisterRecordLookup
+ * @uses   \OCA\Buildiq\Service\ServedManifestShape
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 final class ManifestResolverDeltaTest extends TestCase {
 

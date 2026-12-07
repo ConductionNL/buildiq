@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
  * @uses   \OCA\Buildiq\Service\AppVisibilityResolver
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
 final class ManifestResolverVersionLookupTest extends TestCase {
 

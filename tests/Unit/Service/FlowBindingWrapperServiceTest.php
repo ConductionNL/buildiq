@@ -38,6 +38,7 @@ use RuntimeException;
  * Tests the wrapper flows of an application's `runOn` entries.
  *
  * @covers \OCA\Buildiq\Service\FlowBindingWrapperService
+ * @uses   \OCA\Buildiq\Service\FlowWrapperPublisher
  */
 class FlowBindingWrapperServiceTest extends TestCase {
 
