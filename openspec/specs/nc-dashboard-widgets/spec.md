@@ -173,8 +173,12 @@ rather than an empty panel, so the failure is visible instead of silent.
 
 ### Requirement: Clients that cannot run the widget receive projected items
 
-The system SHALL answer the Nextcloud dashboard API with items computed on the server, so
-the mobile and desktop clients show real content rather than an empty panel. For a
+The system SHALL answer the Nextcloud dashboard item API (version 1, `IAPIWidget`) with
+items computed on the server, so the mobile and desktop clients show real content rather
+than an empty panel. It SHALL NOT offer the version 2 item API: Nextcloud's Dashboard draws
+a widget that offers version 2 items from that API and never runs the browser widget, which
+would leave the requirement "The widget renders in the Nextcloud panel chrome" unmet
+(decision 7 Dec 2026, option a). For a
 placement with a declarative data source, each returned row SHALL become one item carrying
 the row's title and a link that deep-links into the page the widget lives on. For a
 placement whose data source aggregates to a single number, the response SHALL be one item
@@ -198,20 +202,20 @@ whose title is that number.
 ### Requirement: An unprojectable widget returns an honest empty state
 
 When a promoted widget's shape cannot be projected on the server, the system SHALL return
-an empty item list with a message pointing the user at the app page. It SHALL NOT return a
+an empty item list. The version 1 item API carries no empty-content message, so the
+client shows its own empty state. It SHALL NOT return a
 guessed, zero or placeholder value. Shapes in this class include a raw GraphQL data source
 and the chart and gauge widget types, whose value is a rendering rather than a list.
 
 Returning zero is indistinguishable from a real zero, which is why it is forbidden here
 rather than merely discouraged.
 
-#### Scenario: A chart widget returns empty with a pointer to the app
+#### Scenario: A chart widget returns no items
 
 @e2e exclude server-side API projection with no browser surface, asserted by PHPUnit per unprojectable shape
 
 - **WHEN** the dashboard API is asked for a chart or gauge widget
 - **THEN** no items are returned
-- **AND** the empty message names the app page where the widget can be seen
 - **AND** no numeric value appears in the response
 
 #### Scenario: A raw GraphQL data source returns empty rather than zero
@@ -219,7 +223,7 @@ rather than merely discouraged.
 @e2e exclude server-side API projection with no browser surface, asserted by PHPUnit
 
 - **WHEN** the dashboard API is asked for a widget whose data source is a raw GraphQL query
-- **THEN** no items are returned and the empty message points at the app page
+- **THEN** no items are returned
 - **AND** the response does not contain a count
 
 ### Requirement: Each OpenRegister endpoint is queried in its own filter grammar

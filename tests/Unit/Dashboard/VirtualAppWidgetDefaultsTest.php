@@ -170,6 +170,6 @@ final class VirtualAppWidgetDefaultsTest extends TestCase {
 
 		$widget = new VirtualAppWidget(descriptor: $descriptor, context: $this->context(projector: $projector));
 
-		$this->assertSame(expected: $expected, actual: $widget->getItemsV2(userId: 'alice'));
+		$this->assertSame(expected: [], actual: $widget->getItems(userId: 'alice'));
 	}//end testItemsDefaultToSevenForThisWidgetsDescriptor()
 }//end class

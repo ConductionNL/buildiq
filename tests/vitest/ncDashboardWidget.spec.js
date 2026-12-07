@@ -27,7 +27,7 @@ const KnownWidget = {
 	name: 'SpecKnownWidget',
 	props: { content: { type: Object, default: () => ({}) } },
 	render() {
-		return h('p', { class: 'spec-known-widget' }, 'rendered by the registry')
+		return h('p', { class: 'spec-known-widget', 'data-text': this.content.text || '' }, 'rendered by the registry')
 	},
 }
 
@@ -64,6 +64,18 @@ describe('ncDashboard entry', () => {
 			displayName: 'Spec open cases tile',
 			icon: 'Clipboard',
 		})
+	})
+
+	it('hands a placement\'s props.content to the widget as its content', () => {
+		const wrapper = mount(createNcDashboardWidget(descriptor({ props: { content: { text: 'Text the panel shows' } } }), {}))
+
+		expect(wrapper.find('.spec-known-widget').attributes('data-text')).toBe('Text the panel shows')
+	})
+
+	it('reads a flat props bag without content as the content itself', () => {
+		const wrapper = mount(createNcDashboardWidget(descriptor({ props: { text: 'Flat bag' } }), {}))
+
+		expect(wrapper.find('.spec-known-widget').attributes('data-text')).toBe('Flat bag')
 	})
 
 	it('renders a promoted widget in the Nextcloud panel chrome', () => {
