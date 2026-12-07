@@ -160,6 +160,22 @@ async function qrOf(page: Page, id: string): Promise<string> {
 	return `data:image/png;base64,${png.toString('base64')}`
 }
 
+/**
+ * Skip a camera test in a browser that cannot decode a code.
+ *
+ * nextcloud-vue's scan field offers "Scan" only where `BarcodeDetector` exists
+ * (Chrome on Android, macOS and ChromeOS; not Chromium on Linux), and leaves
+ * typing the code otherwise. The typed tests below cover the same outcomes in
+ * every browser; the camera tests run where the browser can decode.
+ *
+ * @param page The page, on the index.
+ * @return Resolves when the browser can decode.
+ */
+async function skipWithoutBarcodeDetector(page: Page): Promise<void> {
+	const canDecode = await page.evaluate(() => typeof (window as any).BarcodeDetector === 'function')
+	test.skip(!canDecode, 'this browser has no BarcodeDetector, so the page offers typing the code instead of the camera (covered by the typed tests)')
+}
+
 test.beforeAll(async ({ browser }) => {
 	const page = await browser.newPage(ADMIN)
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
@@ -182,10 +198,15 @@ test.beforeAll(async ({ browser }) => {
 	index!.config.scan = { enabled: true, field: 'location', onMatch: 'open' }
 	detail!.config.widgets = [
 		...(detail!.config.widgets ?? []),
-		{ field: 'location', format: 'qr', id: 'code-1', source: 'field', type: 'code' },
+		// Settings in `content`, where nextcloud-vue's CnCodeWidget reads them.
+		{ content: { field: 'location', format: 'qr', source: 'field' }, id: 'code-1', type: 'code' },
 	]
 	if (Array.isArray(detail!.config.layout)) {
-		detail!.config.layout.push({ gridHeight: 4, gridWidth: 4, gridX: 0, gridY: 20, id: 'code-1-cell', widgetId: 'code-1' })
+		// Directly under the template's data widget (rows 0-4). The detail grid
+		// mounts a cell only once it is near the viewport (CnDetailGridCell), so
+		// a code placed far down the page (row 20, ~1600px) stayed a pending
+		// placeholder and never drew.
+		detail!.config.layout.push({ gridHeight: 4, gridWidth: 4, gridX: 0, gridY: 5, id: 'code-1-cell', widgetId: 'code-1' })
 	}
 	const saved = await api(page, 'PUT', manifestUrl, { manifest })
 	expect(saved.status, JSON.stringify(saved.json).slice(0, 300)).toBeLessThan(300)
@@ -230,6 +251,7 @@ test('scanning a label opens the record with that code', async ({ page }) => {
 	await holdUpToCamera(page, codes.match)
 	await page.goto(`/index.php/apps/buildiq/builder/${SLUG}/incidents`)
 	await dismissOverlays(page)
+	await skipWithoutBarcodeDetector(page)
 	await page.getByRole('button', { name: /^scan$/i }).click()
 	await expect(page).toHaveURL(new RegExp(`/incidents/${records.match}`), { timeout: 30_000 })
 	await expect(page.getByText(MATCH).first()).toBeVisible()
@@ -241,8 +263,43 @@ test('a code that matches no record is said plainly and the list stays', async (
 	await page.goto(`/index.php/apps/buildiq/builder/${SLUG}/incidents`)
 	await dismissOverlays(page)
 	await expect(page.getByText(MATCH).first()).toBeVisible({ timeout: 30_000 })
+	await skipWithoutBarcodeDetector(page)
 	await page.getByRole('button', { name: /^scan$/i }).click()
 	await expect(page.getByText('No record has this code.')).toBeVisible({ timeout: 30_000 })
 	await expect(page).toHaveURL(/\/incidents\/?(\?.*)?$/)
+	await expect(page.getByText(MATCH).first()).toBeVisible()
+})
+
+test('typing a label\'s code opens the record with that code', async ({ page }) => {
+	await page.goto(`/index.php/apps/buildiq/builder/${SLUG}/incidents`)
+	await dismissOverlays(page)
+	await page.getByRole('textbox', { name: 'Scan or type a code' }).fill(MATCH)
+	await page.getByTestId('cn-index-page-scan-find').click()
+	await expect(page).toHaveURL(new RegExp(`/incidents/${records.match}`), { timeout: 30_000 })
+	await expect(page.getByText(MATCH).first()).toBeVisible()
+})
+
+test('a typed code that matches no record is said plainly', async ({ page }) => {
+	await page.goto(`/index.php/apps/buildiq/builder/${SLUG}/incidents`)
+	await dismissOverlays(page)
+	await expect(page.getByText(MATCH).first()).toBeVisible({ timeout: 30_000 })
+	await page.getByRole('textbox', { name: 'Scan or type a code' }).fill(NO_MATCH)
+	await page.getByTestId('cn-index-page-scan-find').click()
+	await expect(page.getByText('No record has this code.')).toBeVisible({ timeout: 30_000 })
+	await expect(page).toHaveURL(/\/incidents\/?(\?.*)?$/)
+})
+
+test('after a typed code that matches no record the list stays as it was', async ({ page }) => {
+	// nextcloud-vue 2.312.0-dev.14 leaves the unmatched code in the address,
+	// so the list under the message reads "No items found". Fixed in
+	// nextcloud-vue#3168 (the code is lifted out again); switch this on with the
+	// bump that brings it.
+	test.fixme(true, 'needs nextcloud-vue#3168: CnIndexPage keeps the unmatched scan filter, so the list empties')
+	await page.goto(`/index.php/apps/buildiq/builder/${SLUG}/incidents`)
+	await dismissOverlays(page)
+	await expect(page.getByText(MATCH).first()).toBeVisible({ timeout: 30_000 })
+	await page.getByRole('textbox', { name: 'Scan or type a code' }).fill(NO_MATCH)
+	await page.getByTestId('cn-index-page-scan-find').click()
+	await expect(page.getByText('No record has this code.')).toBeVisible({ timeout: 30_000 })
 	await expect(page.getByText(MATCH).first()).toBeVisible()
 })

@@ -89,6 +89,17 @@ describe('scan field on a form', () => {
 describe('code widget on a detail page', () => {
 	const detail = (widget) => ({ id: 'apparaat-detail', type: 'detail', config: { schema: 'apparaat', widgets: [{ id: 'notes', type: 'custom' }, widget] } })
 
+	it('reads the settings from content, where the renderer reads them, and points there', () => {
+		expect(validatePageCodes(manifest(detail({ id: 'qr', type: 'code', content: { format: 'qr', source: 'address' } })))).toEqual([])
+		expect(validatePageCodes(manifest(detail({ id: 'bc', type: 'code', content: { format: 'code128', source: 'field', field: 'serienummer' } })))).toEqual([])
+		expect(validatePageCodes(manifest(detail({ type: 'code', content: { format: 'code128', source: 'address' } })))).toEqual([
+			'/pages/0/config/widgets/1/content/source: buildiq.pageCodes.error.address-needs-qr',
+		])
+		expect(validatePageCodes(manifest(detail({ type: 'code', content: { format: 'qr', source: 'field' } })))).toEqual([
+			'/pages/0/config/widgets/1/content/field: buildiq.pageCodes.error.code-field-required',
+		])
+	})
+
 	it('accepts a QR code of the address and a code of a fitting field', () => {
 		expect(validatePageCodes(manifest(detail({ id: 'qr', type: 'code', format: 'qr', source: 'address' })))).toEqual([])
 		expect(validatePageCodes(manifest(detail({ id: 'bc', type: 'code', format: 'code128', source: 'field', field: 'serienummer' })))).toEqual([])

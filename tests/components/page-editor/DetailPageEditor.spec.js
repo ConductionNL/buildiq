@@ -178,7 +178,7 @@ describe('DetailPageEditor', () => {
 	it('the Codes section adds a QR code of the address and an emptied list deletes widgets', async () => {
 		const wrapper = mountEditor({ register: 'r', schema: 's' })
 		await wrapper.find('[data-testid="code-widget-add"]').trigger('click')
-		expect(wrapper.emitted('update:config')[0][0].widgets).toEqual([{ id: 'code-1', type: 'code', format: 'qr', source: 'address' }])
+		expect(wrapper.emitted('update:config')[0][0].widgets).toEqual([{ id: 'code-1', type: 'code', content: { format: 'qr', source: 'address' } }])
 
 		wrapper.vm.updateWidgets([])
 		expect(wrapper.emitted('update:config')[1][0]).not.toHaveProperty('widgets')
