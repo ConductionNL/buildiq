@@ -355,9 +355,19 @@
 			:open="pickerOpen"
 			:pageName="pageName"
 			:surface="widgetSurface"
+			:items="blockItems"
 			data-testid="placement-picker"
 			@select="onPicked"
 			@close="pickerOpen = false" />
+
+		<!-- A chosen block whose schemas this app does not have asks how to
+		     map them first, as the block library does. -->
+		<BlockRemapDialog
+			:open="remapOpen"
+			:dependencies="remapDependencies"
+			:targetSchemaSlugs="targetSchemaSlugs"
+			@update:open="remapOpen = $event"
+			@resolved="onRemapResolved" />
 
 		<!-- One modal for add and for edit, driven by `editingWidget`.
 		     `userAddableOnly` stays off on purpose: the narrower user list
@@ -386,7 +396,14 @@ import {
 	getWidgetTypeEntry,
 	listWidgetTypes,
 } from '@conduction/nextcloud-vue'
-import { mintWidgetId } from '../../services/blockInsert.js'
+import BlockRemapDialog from '../../dialogs/BlockRemapDialog.vue'
+import { isSectionFragment } from '../../services/blockCapture.js'
+import { fetchComponentBlocks } from '../../services/blockCatalogue.js'
+import {
+	computeSchemaMismatches,
+	insertBlock,
+	mintWidgetId,
+} from '../../services/blockInsert.js'
 import {
 	customPageInDisguiseKey,
 	pageRequiresPlacementNote,
@@ -530,7 +547,7 @@ function setOrDropProps(entry, props) {
 
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPickerModal },
+	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPickerModal, BlockRemapDialog },
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -541,15 +558,29 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * Schema slugs of the current app, to tell whether a chosen block
+		 * needs its schemas mapped before it goes on the page.
+		 */
+		targetSchemaSlugs: {
+			type: Array,
+			default: () => [],
+		},
 	},
 
-	emits: ['update:widgets'],
+	emits: ['update:widgets', 'insertWidgets'],
 	data() {
 		return {
 			modalOpen: false,
 			// The kit's add-widget window, and the type chosen in it.
 			pickerOpen: false,
 			preselectedType: '',
+			// The organisation's saved blocks, kind Blocks in the window.
+			blocks: [],
+			remapOpen: false,
+			remapDependencies: [],
+			pendingBlock: null,
 			// -1 means the modal is open for an ADD; any other value is the
 			// index in `widgets[]` of the placement being edited.
 			editingIndex: -1,
@@ -656,6 +687,35 @@ export default {
 				}
 			}
 			return options
+		},
+
+		/**
+		 * The saved blocks as catalog items of kind Blocks in the add-widget
+		 * window (shared-page-editor-kit 3.1).
+		 *
+		 * @return {Array<object>} one catalog item per block.
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		blockItems() {
+			return this.blocks
+				.filter((block) => block && block.slug)
+				.map((block) => {
+					const fragment = block.fragment
+					const count = isSectionFragment(fragment) && Array.isArray(fragment.widgets)
+						? fragment.widgets.length
+						: 1
+					return {
+						type: `block:${block.slug}`,
+						name: String(block.name || block.slug),
+						description: String(block.description || ''),
+						icon: 'ViewGridPlusOutline',
+						category: 'blocks',
+						badge: n('buildiq', '{count} widget', '{count} widgets', count, { count }),
+						keywords: block.category ? [String(block.category)] : [],
+						testid: `placement-picker-block-${block.slug}`,
+						block,
+					}
+				})
 		},
 
 		/**
@@ -1071,6 +1131,75 @@ export default {
 			this.editingIndex = -1
 			this.preselectedType = ''
 			this.pickerOpen = true
+			this.fetchBlocks()
+		},
+
+		/**
+		 * Load the organisation's saved blocks for the window's Blocks kind;
+		 * none when the list cannot be read.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		async fetchBlocks() {
+			try {
+				const blocks = await fetchComponentBlocks()
+				this.blocks = Array.isArray(blocks) ? blocks : []
+			} catch {
+				this.blocks = []
+			}
+		},
+
+		/**
+		 * A block was chosen: insert a deep copy, after mapping its schemas
+		 * when this app lacks some of them.
+		 *
+		 * @param {object} block - the chosen `ComponentBlock`.
+		 * @return {void}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		insertChosenBlock(block) {
+			const mismatches = computeSchemaMismatches(block.schemaDependencies, this.targetSchemaSlugs)
+			if (mismatches.length === 0) {
+				this.emitBlockWidgets(block, {})
+				return
+			}
+			this.pendingBlock = block
+			this.remapDependencies = mismatches
+			this.remapOpen = true
+		},
+
+		/**
+		 * The schema mapping for the pending block is settled: insert it.
+		 *
+		 * @param {{remapMap: object, unresolvedDependencies: string[]}} resolution - the mapping.
+		 * @return {void}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		onRemapResolved(resolution) {
+			const block = this.pendingBlock
+			this.pendingBlock = null
+			if (block) {
+				this.emitBlockWidgets(block, resolution || {})
+			}
+		},
+
+		/**
+		 * Hand the block's freshly minted widgets to the designer, which merges
+		 * them onto the page.
+		 *
+		 * @param {object} block - the block.
+		 * @param {{remapMap?: object, unresolvedDependencies?: string[]}} resolution - the mapping.
+		 * @return {void}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		emitBlockWidgets(block, resolution) {
+			const widgets = insertBlock(block, {
+				remapMap: resolution.remapMap || {},
+				unresolvedDependencies: resolution.unresolvedDependencies || [],
+				targetWidgets: this.placements,
+			})
+			this.$emit('insertWidgets', widgets)
 		},
 
 		/**
@@ -1083,6 +1212,10 @@ export default {
 		onPicked(item) {
 			this.pickerOpen = false
 			if (!item || !item.type) {
+				return
+			}
+			if (item.category === 'blocks' && item.block) {
+				this.insertChosenBlock(item.block)
 				return
 			}
 			this.editingIndex = -1

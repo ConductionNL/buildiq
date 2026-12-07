@@ -122,7 +122,9 @@
 					     block" and does not author. -->
 					<WidgetPlacementPanel
 						:page="selectedPage"
-						@update:widgets="onWidgetsUpdate" />
+						:targetSchemaSlugs="targetSchemaSlugs"
+						@update:widgets="onWidgetsUpdate"
+						@insertWidgets="onInsertWidgets" />
 					<!-- component-blocks task 2.2: widget/section selection
 					     affordance feeding SaveBlockDialog. Operates on the
 					     page's uniform v2 widgets[] array. -->
