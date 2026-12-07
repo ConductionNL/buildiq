@@ -32,6 +32,9 @@ import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 const APP_SLUG = 'pw-detail-related'
 const RUN = `pwdr${Date.now().toString(36)}`
 const REGISTER = `${RUN}-crm`
+// The client schema's slug: the page config names the schema by this slug, so
+// a bare 'client' resolved to no schema and the detail page read Not found.
+const CLIENT_SCHEMA = `${RUN}-client`
 const OR = '/index.php/apps/openregister/api'
 const MANIFEST = `/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 const DETAIL_ROUTE = '/clients/:id'
@@ -87,7 +90,7 @@ async function storedManifest(page: Page): Promise<Record<string, any>> {
  */
 async function resetPages(page: Page): Promise<void> {
 	await page.evaluate(
-		async ({ url, register, route }) => {
+		async ({ url, register, schema, route }) => {
 			const tok =
 				(window as unknown as { OC?: { requestToken?: string } }).OC
 					?.requestToken
@@ -112,7 +115,7 @@ async function resetPages(page: Page): Promise<void> {
 					title: 'Clients',
 					config: {
 						register,
-						schema: 'client',
+						schema,
 						rowRoute: 'client-detail',
 					},
 				},
@@ -121,7 +124,7 @@ async function resetPages(page: Page): Promise<void> {
 					route,
 					type: 'detail',
 					title: 'Client',
-					config: { register, schema: 'client', sidebar: true },
+					config: { register, schema, sidebar: true },
 				},
 			]
 			await fetch(url, {
@@ -130,7 +133,7 @@ async function resetPages(page: Page): Promise<void> {
 				body: JSON.stringify({ manifest: { ...current, pages } }),
 			})
 		},
-		{ url: MANIFEST, register: REGISTER, route: DETAIL_ROUTE },
+		{ url: MANIFEST, register: REGISTER, schema: CLIENT_SCHEMA, route: DETAIL_ROUTE },
 	)
 }
 
@@ -144,7 +147,7 @@ test.describe('detail page related items', () => {
 		test.skip(probe.status() === 404, 'OpenRegister is not installed here')
 
 		const client = await create(request, `${OR}/schemas`, {
-			slug: `${RUN}-client`,
+			slug: CLIENT_SCHEMA,
 			title: 'Client',
 			properties: { name: { type: 'string', title: 'Name' } },
 		})
@@ -157,7 +160,7 @@ test.describe('detail page related items', () => {
 					type: 'string',
 					format: 'uuid',
 					title: 'Client',
-					$ref: `${RUN}-client`,
+					$ref: CLIENT_SCHEMA,
 				},
 			},
 		})
@@ -169,10 +172,10 @@ test.describe('detail page related items', () => {
 
 		const objects = `${OR}/objects/${REGISTER}`
 		ids.acme = idOf(
-			await create(request, `${objects}/${RUN}-client`, { name: 'Acme Bouw' }),
+			await create(request, `${objects}/${CLIENT_SCHEMA}`, { name: 'Acme Bouw' }),
 		)
 		ids.other = idOf(
-			await create(request, `${objects}/${RUN}-client`, {
+			await create(request, `${objects}/${CLIENT_SCHEMA}`, {
 				name: 'Bakker Installatie',
 			}),
 		)
