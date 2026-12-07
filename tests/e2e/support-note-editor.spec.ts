@@ -78,8 +78,13 @@ async function freshSignIn(browser: Browser, user: { id: string; pass: string })
  */
 async function openActions(page: Page, slug: string): Promise<void> {
 	await page.goto(`${BASE_URL}/apps/buildiq/applications/${slug}`, { waitUntil: 'domcontentloaded' })
+	const actions = page.getByRole('button', { name: /^Actions$/i }).first()
+	await actions.waitFor({ state: 'visible', timeout: 30_000 })
+	// A user who never opened Buildiq gets its support dialog on mount, after the
+	// shell is up (ci-seed marks it seen for the admin only), so settle first.
+	await page.waitForLoadState('networkidle').catch(() => {})
 	await dismissOverlays(page)
-	await page.getByRole('button', { name: /^Actions$/i }).first().click({ timeout: 30_000 })
+	await actions.click({ timeout: 30_000 })
 }
 
 /**
