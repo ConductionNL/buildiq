@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Buildiq\Mcp\BuildiqToolProvider
  * @uses   \OCA\Buildiq\Service\AgentPlanService
+ * @uses   \OCA\Buildiq\Service\AgentPlanSteps
  */
 final class BuildiqToolProviderDispatchTest extends TestCase {
 

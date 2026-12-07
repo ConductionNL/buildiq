@@ -43,6 +43,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
  * @uses   \OCA\Buildiq\Mcp\Handler\UpsertPageHandler
  * @uses   \OCA\Buildiq\Mcp\Handler\ListAppsHandler
+ * @uses   \OCA\Buildiq\Service\AgentPlanSteps
+ * @uses   \OCA\Buildiq\Support\ManifestRoute
  */
 class BuildiqToolProviderPlanGateTest extends TestCase {
 
