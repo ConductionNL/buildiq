@@ -4602,3 +4602,13 @@ namespace OCA\OpenRegister\Listener {
 		}
 	}
 }
+
+namespace OCA\OpenRegister\Exception {
+	if (class_exists(NotAuthorizedException::class, autoload: false) === false) {
+		/**
+		 * OpenRegister's refusal of an action for the caller's role (stub).
+		 */
+		class NotAuthorizedException extends \Exception {
+		}
+	}
+}

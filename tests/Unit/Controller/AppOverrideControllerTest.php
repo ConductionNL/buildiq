@@ -327,6 +327,27 @@ class AppOverrideControllerTest extends TestCase {
 	}//end testInScopeClearSucceeds()
 
 	/**
+	 * A clear OpenRegister refuses for the caller's role answers 403 and does
+	 * not claim the override was cleared.
+	 *
+	 * @return void
+	 */
+	public function testClearOpenRegisterRefusesIsForbidden(): void {
+		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
+		$this->appManager->method('isEnabledForUser')->willReturn(true);
+		$this->service->method('delete')->willThrowException(
+			new \OCA\OpenRegister\Exception\NotAuthorizedException("User 'alice' does not have permission to 'delete' objects in schema 'Application'")
+		);
+
+		$response = $this->controller()->clear(appId: 'opencatalogi');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame('forbidden', $response->getData()['error']);
+		self::assertArrayNotHasKey('cleared', $response->getData());
+
+	}//end testClearOpenRegisterRefusesIsForbidden()
+
+	/**
 	 * An invalid (non-kebab) appId is rejected 400 before any service call.
 	 *
 	 * @return void

@@ -10279,14 +10279,15 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"DELETE /api/app-overrides/{appId} (user) answers 200\", function () {",
-									"    pm.response.to.have.status(200);",
+									"// The admin PUT above created this override; OpenRegister refuses a non-admin delete, so nothing is cleared.",
+									"pm.test(\"DELETE /api/app-overrides/{appId} (user) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test('body is a JSON object with the expected keys', function () {",
+									"pm.test('body is a JSON error object and does not claim the override was cleared', function () {",
 									"    const b = pm.response.json();",
 									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"appId\");",
-									"    pm.expect(b).to.have.property(\"cleared\");",
+									"    pm.expect(b.error).to.equal('forbidden');",
+									"    pm.expect(b).to.not.have.property('cleared');",
 									"});"
 								]
 							}
@@ -10362,6 +10363,342 @@
 									"    pm.expect(b).to.be.an('object');",
 									"    pm.expect(b).to.have.property(\"appId\");",
 									"    pm.expect(b).to.have.property(\"cleared\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "seed: PUT an override on newman-clear-probe (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/app-overrides/newman-clear-probe",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"app-overrides",
+								"newman-clear-probe"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"delta\":{\"pages\":{}}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Seeds the override the next calls clear; the last call removes it again.",
+									"pm.test('the override is saved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().appId).to.equal('newman-clear-probe');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/app-overrides/{appId} on a real override (user) is refused",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/app-overrides/newman-clear-probe",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"app-overrides",
+								"newman-clear-probe"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('a non-admin clear OpenRegister refuses answers 403, not 200 cleared', function () {",
+									"    pm.response.to.have.status(403);",
+									"    pm.expect(pm.response.json().error).to.equal('forbidden');",
+									"    pm.expect(pm.response.json()).to.not.have.property('cleared');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/app-overrides/{appId} after the refused clear (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/app-overrides/newman-clear-probe",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"app-overrides",
+								"newman-clear-probe"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the override is still there', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json()).to.have.property('delta');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/app-overrides/{appId} on a real override (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/app-overrides/newman-clear-probe",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"app-overrides",
+								"newman-clear-probe"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('admin clears the override', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().cleared).to.equal(true);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/app-overrides/{appId} after the clear (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/app-overrides/newman-clear-probe",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"app-overrides",
+								"newman-clear-probe"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the override is gone', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json()).to.not.have.property('delta');",
 									"});"
 								]
 							}

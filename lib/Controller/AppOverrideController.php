@@ -295,6 +295,9 @@ class AppOverrideController extends Controller {
 
 		try {
 			$this->appOverrideService->deleteUserDelta(appId: $appId, uid: $uid);
+		} catch (NotAuthorizedException $e) {
+			// OpenRegister refused the delete for this caller's role: nothing was cleared.
+			return $this->error(code: 'forbidden', status: Http::STATUS_FORBIDDEN, detail: $e->getMessage());
 		} catch (Throwable $e) {
 			return $this->internalError(message: 'Buildiq: user-delta clear failed for appId ' . $appId, failure: $e);
 		}
@@ -533,6 +536,9 @@ class AppOverrideController extends Controller {
 
 		try {
 			$this->appOverrideService->delete(appId: $appId);
+		} catch (NotAuthorizedException $e) {
+			// OpenRegister refused the delete for this caller's role: nothing was cleared.
+			return $this->error(code: 'forbidden', status: Http::STATUS_FORBIDDEN, detail: $e->getMessage());
 		} catch (Throwable $e) {
 			return $this->internalError(message: 'Buildiq: AppOverride clear failed for appId ' . $appId, failure: $e);
 		}
