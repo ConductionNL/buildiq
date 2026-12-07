@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenRegister\Exception\NotAuthorizedException;
 use Throwable;
 use OCA\Buildiq\Support\SlugSearch;
 
@@ -857,6 +858,9 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	private function deleteObjectSafely(string $uuid, string $context): void {
 		try {
 			$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid));
+		} catch (NotAuthorizedException $e) {
+			// OpenRegister refused the delete for this caller's role: nothing was removed, so the caller must hear it.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: failed to delete ' . $context . ': ' . $e->getMessage(),
