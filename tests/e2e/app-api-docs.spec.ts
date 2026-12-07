@@ -41,7 +41,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
+import { suppressSetupWizard, suppressSupportDialog, suppressWalkthrough } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 
@@ -240,6 +240,9 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 				await loginAs(page, VIEWER_USER, VIEWER_PASS)
 				await suppressSupportDialog(page)
 				await suppressSetupWizard(page)
+				// Its own context has none of global-setup's markers, so the
+				// product tour would cover the sidebar toggle.
+				await suppressWalkthrough(page)
 				await openApiTab(page)
 				await expect(
 					schemaOperation(page.locator('.ob-api-tab').first(), 'GET'),
