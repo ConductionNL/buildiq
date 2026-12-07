@@ -46,6 +46,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Buildiq\Controller\ApplicationHistoryController
  * @uses   \OCA\Buildiq\Service\AppChangeHistory
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 final class ApplicationHistoryControllerTest extends TestCase {
 	/**
