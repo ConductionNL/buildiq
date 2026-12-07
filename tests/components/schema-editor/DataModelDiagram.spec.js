@@ -86,6 +86,30 @@ describe('DataModelDiagram', () => {
 		wrapper.unmount()
 	})
 
+	it('names each box by the text it shows, so the name holds the visible label (WCAG 2.5.3)', () => {
+		const properties = Array.from({ length: 13 }, (_, i) => ({ name: `f${i}`, type: i === 0 ? '' : 'string' }))
+		const wrapper = mountDiagram({
+			model: {
+				nodes: [
+					...MODEL.nodes,
+					{ id: '5', slug: 'wide', title: 'Wide', readable: true, properties },
+					{ id: '6', slug: 'elsewhere', title: 'Elsewhere', external: true, readable: true, properties: [] },
+				],
+				edges: MODEL.edges,
+			},
+		})
+		const names = Object.fromEntries(
+			wrapper.findComponent({ name: 'CnGraphCanvas' }).props('nodes').map((n) => [n.id, n.data.ariaLabel]),
+		)
+
+		expect(names['1']).toBe('Permit, subject string')
+		expect(names['4']).toBe('Note')
+		expect(names['99']).toBe('Schema you may not read')
+		expect(names['6']).toBe('Elsewhere, Other register')
+		expect(names['5']).toBe('Wide, f0, ' + Array.from({ length: 11 }, (_, i) => `f${i + 1} string`).join(', ') + ', and {count} more')
+		wrapper.unmount()
+	})
+
 	it('labels a line with the relation name and its marker', () => {
 		const wrapper = mountDiagram()
 		const labels = wrapper.findAll('.vue-flow__edge').map((e) => e.text())
