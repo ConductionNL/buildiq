@@ -495,6 +495,25 @@ export const CnAddWidgetModal = {
 	},
 }
 
+/**
+ * Stub for `CnWidgetPickerModal`, the kit's add-widget window (hydra
+ * shared-page-editor-kit). A spec picks a type by emitting `select` on it.
+ */
+export const CnWidgetPickerModal = {
+	name: 'CnWidgetPickerModal',
+	props: {
+		open: { type: Boolean, default: false },
+		pageName: { type: String, default: '' },
+		surface: { type: String, default: 'app-dashboard' },
+		items: { type: Array, default: () => [] },
+		kinds: { type: Array, default: null },
+	},
+	emits: ['select', 'close'],
+	render() {
+		return this.open ? h('div', { class: 'cn-widget-picker-stub' }) : null
+	},
+}
+
 import {
 	dashboardWidgetRegistry as _dashboardWidgetRegistry,
 	getDefaultContent as _getDefaultContent,
@@ -592,6 +611,7 @@ export default {
 	CnWidgetGrid,
 	CnWidgetWrapper,
 	CnAddWidgetModal,
+	CnWidgetPickerModal,
 	registerBuiltinDashboardWidgets,
 	dashboardWidgetRegistry,
 	registerDashboardWidget,

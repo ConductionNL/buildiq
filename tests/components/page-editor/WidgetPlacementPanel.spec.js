@@ -675,4 +675,42 @@ describe('WidgetPlacementPanel', () => {
 			expect(emittedWidgets(wrapper)[0]).toMatchObject({ id: 'open-requests-ab12cd', ncDashboard: {} })
 		})
 	})
+
+	// hydra shared-page-editor-kit 3.1: Add widget opens the kit's one add-widget window first.
+	describe('the kit\'s add-widget window', () => {
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPickerModal' })
+		const modal = (wrapper) => wrapper.findComponent({ name: 'CnAddWidgetModal' })
+
+		it('opens the window for the page\'s surface, not the form', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			expect(picker(wrapper).props('open')).toBe(true)
+			expect(picker(wrapper).props('surface')).toBe('app-dashboard')
+			expect(modal(wrapper).props('show')).toBe(false)
+		})
+
+		it('opens the chosen type\'s form, preselected, and places it', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			picker(wrapper).vm.$emit('select', { type: ANY_SURFACE_TYPE, defaultSize: { w: 4, h: 2 } })
+			await wrapper.vm.$nextTick()
+			expect(picker(wrapper).props('open')).toBe(false)
+			expect(modal(wrapper).props('show')).toBe(true)
+			expect(modal(wrapper).props('preselectedType')).toBe(ANY_SURFACE_TYPE)
+			modal(wrapper).vm.$emit('submit', { type: ANY_SURFACE_TYPE, content: {} })
+			await wrapper.vm.$nextTick()
+			expect(emittedWidgets(wrapper)[0]).toMatchObject({ widgetKey: ANY_SURFACE_TYPE })
+			expect(modal(wrapper).props('preselectedType')).toBeNull()
+		})
+
+		it('places nothing when the window is closed', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			picker(wrapper).vm.$emit('close')
+			await wrapper.vm.$nextTick()
+			expect(picker(wrapper).props('open')).toBe(false)
+			expect(modal(wrapper).props('show')).toBe(false)
+			expect(wrapper.emitted('update:widgets')).toBeFalsy()
+		})
+	})
 })

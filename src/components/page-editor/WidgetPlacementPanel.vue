@@ -347,6 +347,18 @@
 			</button>
 		</div>
 
+		<!-- shared-page-editor-kit 3.1 (hydra): Add widget first opens the kit's
+		     one add-widget window (board BqAddWidget / LpChooseWidget) over the
+		     registry types this page's surface allows; the chosen type then
+		     opens its form below, preselected. -->
+		<CnWidgetPickerModal
+			:open="pickerOpen"
+			:pageName="pageName"
+			:surface="widgetSurface"
+			data-testid="placement-picker"
+			@select="onPicked"
+			@close="pickerOpen = false" />
+
 		<!-- One modal for add and for edit, driven by `editingWidget`.
 		     `userAddableOnly` stays off on purpose: the narrower user list
 		     exists because a user picking for their own dashboard has no
@@ -354,6 +366,7 @@
 		     opposite situation (design.md D3). -->
 		<CnAddWidgetModal
 			:show="modalOpen"
+			:preselectedType="editingIndex < 0 && preselectedType !== '' ? preselectedType : null"
 			:editingWidget="editingWidget"
 			:surface="widgetSurface"
 			:userAddableOnly="false"
@@ -368,6 +381,7 @@
 import {
 	CnAddWidgetModal,
 	CnWidgetGrid,
+	CnWidgetPickerModal,
 	DASHBOARD_ICONS,
 	getWidgetTypeEntry,
 	listWidgetTypes,
@@ -516,7 +530,7 @@ function setOrDropProps(entry, props) {
 
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnWidgetGrid, CnAddWidgetModal },
+	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPickerModal },
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -533,6 +547,9 @@ export default {
 	data() {
 		return {
 			modalOpen: false,
+			// The kit's add-widget window, and the type chosen in it.
+			pickerOpen: false,
+			preselectedType: '',
 			// -1 means the modal is open for an ADD; any other value is the
 			// index in `widgets[]` of the placement being edited.
 			editingIndex: -1,
@@ -639,6 +656,16 @@ export default {
 				}
 			}
 			return options
+		},
+
+		/**
+		 * The page's name, shown over the add-widget window's title.
+		 *
+		 * @return {string} the page title, else its id.
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		pageName() {
+			return this.page ? String(this.page.title || this.page.id || '') : ''
 		},
 
 		/**
@@ -1032,7 +1059,7 @@ export default {
 		},
 
 		/**
-		 * Open the type picker for a new placement in the pending slot.
+		 * Open the kit's add-widget window for a new placement in the pending slot.
 		 *
 		 * @return {void}
 		 * @spec openspec/specs/openbuild-page-designer/spec.md
@@ -1042,6 +1069,24 @@ export default {
 				return
 			}
 			this.editingIndex = -1
+			this.preselectedType = ''
+			this.pickerOpen = true
+		},
+
+		/**
+		 * A type was chosen in the add-widget window: open its form, preselected.
+		 *
+		 * @param {{type: string}} item - the kit's catalog item.
+		 * @return {void}
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		onPicked(item) {
+			this.pickerOpen = false
+			if (!item || !item.type) {
+				return
+			}
+			this.editingIndex = -1
+			this.preselectedType = item.type
 			this.modalOpen = true
 		},
 
@@ -1068,6 +1113,7 @@ export default {
 		 */
 		closeModal() {
 			this.modalOpen = false
+			this.preselectedType = ''
 			this.editingIndex = -1
 		},
 

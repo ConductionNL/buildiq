@@ -136,6 +136,12 @@ async function openDesignerOnPage(page, pageIndex: number): Promise<void> {
  * @param page The Playwright page.
  */
 async function saveNewWidget(page): Promise<void> {
+	// hydra shared-page-editor-kit 3.1: Add widget opens the kit's add-widget
+	// window first; a double click places a card and opens its form.
+	const picker = page.locator('[data-testid="cn-widget-picker"]')
+	await expect(picker).toBeVisible()
+	const label = picker.locator('[data-testid="cn-widget-picker-card-label"]')
+	await ((await label.count()) > 0 ? label : picker.locator('.cn-widget-picker__card').first()).dblclick()
 	const labelText = page.getByPlaceholder('Label text')
 	if (await labelText.isVisible()) {
 		await labelText.fill('Placement fixture')
