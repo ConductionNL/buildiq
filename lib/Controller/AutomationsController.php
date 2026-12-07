@@ -86,6 +86,7 @@ use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\Automation\ScriptSteps;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -690,6 +691,11 @@ class AutomationsController extends Controller {
 			}
 
 			return $action($automation);
+		} catch (FlowLifecycleRefusedInterface $e) {
+			// OpenRegister refused a change to the automation's flow, for example
+			// a delete while one of its runs has not finished: a conflict the
+			// caller can resolve by waiting, not a server failure.
+			return $this->error(code: 'flow_busy', detail: $e->getMessage(), status: Http::STATUS_CONFLICT);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationsController failed for ' . $uuid . ': ' . $e->getMessage(), ['exception' => $e]);
 			return $this->error(code: 'internal_error', detail: $e->getMessage(), status: Http::STATUS_INTERNAL_SERVER_ERROR);
