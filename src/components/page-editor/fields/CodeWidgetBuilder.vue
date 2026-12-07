@@ -20,7 +20,7 @@
 				:aria-label="t('buildiq', 'Title')"
 				@input="updateWidget(entry.index, { title: $event.target.value })" />
 			<select
-				:value="entry.widget.format || 'qr'"
+				:value="entry.settings.format || 'qr'"
 				class="code-widget-builder__field"
 				:aria-label="t('buildiq', 'Code format')"
 				data-testid="code-widget-format"
@@ -36,7 +36,7 @@
 				</option>
 			</select>
 			<select
-				:value="entry.widget.source || 'address'"
+				:value="entry.settings.source || 'address'"
 				class="code-widget-builder__field"
 				:aria-label="t('buildiq', 'What the code holds')"
 				data-testid="code-widget-source"
@@ -49,8 +49,8 @@
 				</option>
 			</select>
 			<input
-				v-if="entry.widget.source === 'field'"
-				:value="entry.widget.field || ''"
+				v-if="entry.settings.source === 'field'"
+				:value="entry.settings.field || ''"
 				type="text"
 				class="code-widget-builder__field"
 				:placeholder="t('buildiq', 'Field')"
@@ -77,6 +77,8 @@
 </template>
 
 <script>
+import { codeSettings, withCodeChange } from '../../../services/codeWidgetContent.js'
+
 /**
  * Edits the `code` widgets inside a detail page's `config.widgets`.
  *
@@ -102,7 +104,7 @@ export default {
 		 */
 		codeWidgets() {
 			return (Array.isArray(this.modelValue) ? this.modelValue : [])
-				.map((widget, index) => ({ index, widget }))
+				.map((widget, index) => ({ index, widget, settings: codeSettings(widget) }))
 				.filter((entry) => entry.widget && entry.widget.type === 'code')
 		},
 	},
@@ -120,12 +122,15 @@ export default {
 			while (taken.has(`code-${number}`)) {
 				number++
 			}
-			widgets.push({ id: `code-${number}`, type: 'code', format: 'qr', source: 'address' })
+			widgets.push({ id: `code-${number}`, type: 'code', content: { format: 'qr', source: 'address' } })
 			this.$emit('update:modelValue', widgets)
 		},
 
 		/**
-		 * Change one code widget. Leaving the field source drops its field.
+		 * Change one code widget. The code settings go into the widget's
+		 * `content`, where nextcloud-vue's CnCodeWidget reads them; an old
+		 * widget with top-level settings is moved into `content` on its first
+		 * edit. Leaving the field source drops its field.
 		 *
 		 * @param {number} index - the widget's place in the whole list.
 		 * @param {object} change - the keys to set.
@@ -133,11 +138,7 @@ export default {
 		 */
 		updateWidget(index, change) {
 			const widgets = this.modelValue.slice()
-			const next = { ...widgets[index], ...change }
-			if (next.source !== 'field') {
-				delete next.field
-			}
-			widgets[index] = next
+			widgets[index] = withCodeChange(widgets[index], change)
 			this.$emit('update:modelValue', widgets)
 		},
 

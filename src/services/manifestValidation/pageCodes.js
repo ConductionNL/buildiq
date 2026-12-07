@@ -20,6 +20,7 @@
  * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/specs/page-codes/spec.md#requirement-forms-can-fill-a-field-from-a-scan-req-bqqr-002
  * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/specs/page-codes/spec.md#requirement-detail-pages-can-show-a-code-req-bqqr-003
  */
+import { codeSettings, keepsSettingsInContent } from '../codeWidgetContent.js'
 import { schemaName } from './manifestSchemas.js'
 
 /** The code formats a scan accepts and a code widget draws. */
@@ -268,10 +269,18 @@ function formScanErrors(config, pointer) {
  * @return {string[]}
  */
 function detailCodeErrors(widgets, pointer, properties) {
-	return widgets.flatMap((widget, index) =>
-		isPlainObject(widget) && widget.type === 'code'
-			? codeWidgetErrors(widget, { pointer: `${pointer}/config/widgets/${index}`, properties })
-			: [])
+	return widgets.flatMap((widget, index) => {
+		if (!isPlainObject(widget) || widget.type !== 'code') {
+			return []
+		}
+		// The settings are read where the renderer reads them (`content`), with
+		// the old top-level keys as a fallback; errors point at where they sit.
+		const at = `${pointer}/config/widgets/${index}`
+		return codeWidgetErrors(codeSettings(widget), {
+			pointer: keepsSettingsInContent(widget) ? `${at}/content` : at,
+			properties,
+		})
+	})
 }
 
 /**
