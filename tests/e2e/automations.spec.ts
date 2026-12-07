@@ -475,7 +475,7 @@ test.describe('automation-designer — Automations page', () => {
 		).toBeVisible()
 	})
 
-	test('REQ-AUTD-003: event trigger + webhook action is blocked with a message; condition on a schedule trigger is blocked', async ({
+	test('REQ-AUTD-003: event trigger + run-flow action is blocked with a message; condition on a schedule trigger is blocked', async ({
 		page,
 	}) => {
 		await page.getByRole('button', { name: /new automation/i }).click()
@@ -495,9 +495,12 @@ test.describe('automation-designer — Automations page', () => {
 			.click()
 		await page.getByRole('button', { name: /add action/i }).click()
 		await page.getByRole('combobox', { name: /action type/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Webhook') }).click()
+		// A webhook step on an object event runs as a flow since
+		// logic-automation-actions-that-run; running a flow from one is still outside the matrix.
+		await page.getByRole('option', { name: looseOptionName('Run a flow') }).click()
 
 		await expect(page.locator('[data-testid="action-blocked"]')).toBeVisible()
+		await expect(page.locator('[data-testid="action-blocked"]')).toContainText(/not yet expressible declaratively/i)
 
 		// Save is clickable but a matrix-invalid shape never persists: the
 		// dialog stays open and shows the validation message instead of
@@ -755,15 +758,12 @@ test.describe('automation-document-action — generateDocument action', () => {
 			.fill('approve')
 
 		await page.getByRole('button', { name: /add action/i }).click()
+		// The row's own action-type select, by name: an unnamed first combobox can be another field of the row.
 		await page
 			.locator('[data-testid="action-row"]')
 			.first()
-			.getByRole('combobox')
+			.getByRole('combobox', { name: /action type/i })
 			.click()
-			.catch(() => {
-				// Fallback: NcSelect may render without an accessible combobox role
-				// in the built app-store bundle — click the visible trigger instead.
-			})
 		await page
 			.getByRole('option', { name: looseOptionName('Generate document') })
 			.click()
@@ -862,7 +862,7 @@ test.describe('automation-document-action — generateDocument action', () => {
 		})
 
 		// Save is clickable but a matrix-invalid shape never persists (mirrors
-		// the REQ-AUTD-003 webhook-on-event-trigger scenario above).
+		// the REQ-AUTD-003 run-flow-on-event-trigger scenario above).
 		await page.getByRole('button', { name: /^save$/i }).click()
 		await expect(page.locator('.automation-edit')).toBeVisible()
 		await expect(page.locator('.automation-edit__error')).toBeVisible()
