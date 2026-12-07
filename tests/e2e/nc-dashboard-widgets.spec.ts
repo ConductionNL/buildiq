@@ -311,8 +311,12 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 			await openWidgetPicker(page)
 			const box = page.getByRole('dialog').getByRole('checkbox', { name: PANEL_A, exact: true })
 			if (!(await box.isChecked())) {
-				await box.check()
+				// The dashboard's widget tiles keep the checkbox input visually
+				// hidden behind the tile, so `check()` waits for it forever; a
+				// person clicks the tile, which is the input's label.
+				await page.getByRole('dialog').locator('label').filter({ hasText: PANEL_A }).first().click()
 			}
+			await expect(box, 'the picker ticks the promoted panel').toBeChecked({ timeout: 15_000 })
 			await page.keyboard.press('Escape')
 
 			const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: PANEL_A }) })
