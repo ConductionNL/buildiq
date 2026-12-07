@@ -61,6 +61,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Service\PermissionResolver
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
 final class AutomationsControllerManualRunTest extends TestCase {
 

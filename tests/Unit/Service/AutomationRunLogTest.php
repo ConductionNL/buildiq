@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\AutomationRunLog;
 use OCA\Buildiq\Service\AutomationRunPage;
 use OCA\Buildiq\Service\AutomationRunRecorder;
+use OCA\Buildiq\Service\RuleSetRunSteps;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -47,6 +48,7 @@ use RuntimeException;
 #[UsesClass(AutomationRunRecorder::class)]
 #[UsesClass(AutomationRunPage::class)]
 #[UsesClass(ObjectRecord::class)]
+#[UsesClass(RuleSetRunSteps::class)]
 final class AutomationRunLogTest extends TestCase {
 
 	/**
