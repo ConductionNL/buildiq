@@ -2584,7 +2584,7 @@
         "Bindings reference {count} schemas.": "Koppelingen verwijzen naar {count} schema's.",
         "Block name": "Bloknaam",
         "Blocks": "Blokken",
-        "Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page. Editing the source later never changes an already-inserted copy.": "Blokken die iemand in je organisatie heeft opgeslagen. Invoegen maakt een volledige kopie van een blok op deze pagina. Latere wijzigingen aan de bron veranderen een al ingevoegde kopie nooit.",
+        "Blocks saved by anyone in your organisation. Put one on a page with Add widget, under Blocks; it lands as a full copy. Editing the source later never changes an already-inserted copy.": "Blokken die iemand in je organisatie heeft opgeslagen. Zet er een op een pagina met Widget toevoegen, onder Blokken; het komt erop als volledige kopie. Latere wijzigingen aan de bron veranderen een al ingevoegde kopie nooit.",
         "Category (e.g. {examples})": "Categorie (bijv. {examples})",
         "Chat": "Chat",
         "Confirm delete": "Verwijderen bevestigen",

@@ -1832,7 +1832,7 @@
         "Bindings reference {count} schemas.": "Bindings reference {count} schemas.",
         "Block name": "Block name",
         "Blocks": "Blocks",
-        "Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page. Editing the source later never changes an already-inserted copy.": "Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page. Editing the source later never changes an already-inserted copy.",
+        "Blocks saved by anyone in your organisation. Put one on a page with Add widget, under Blocks; it lands as a full copy. Editing the source later never changes an already-inserted copy.": "Blocks saved by anyone in your organisation. Put one on a page with Add widget, under Blocks; it lands as a full copy. Editing the source later never changes an already-inserted copy.",
         "Category (e.g. {examples})": "Category (e.g. {examples})",
         "Chat": "Chat",
         "Confirm delete": "Confirm delete",
