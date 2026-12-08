@@ -496,6 +496,30 @@ export const CnAddWidgetModal = {
 }
 
 /**
+ * Stub for `CnWidgetSettingsModal`, the kit's one settings window. A spec
+ * writes onto `widget` and emits `save` with it, as the real window does.
+ */
+export const CnWidgetSettingsModal = {
+	name: 'CnWidgetSettingsModal',
+	props: {
+		open: { type: Boolean, default: false },
+		widget: { type: Object, required: true },
+		pageName: { type: String, default: '' },
+		title: { type: String, default: '' },
+		deletable: { type: Boolean, default: true },
+		dataContext: { type: Object, default: null },
+		fileUploadFn: { type: Function, default: null },
+		calendarsFetcher: { type: Function, default: null },
+		languages: { type: Object, default: null },
+		uploadFn: { type: Function, default: null },
+	},
+	emits: ['save', 'close', 'delete'],
+	render() {
+		return this.open ? h('div', { class: 'cn-widget-settings-modal-stub' }) : null
+	},
+}
+
+/**
  * Stub for `CnWidgetPicker`, the shared add-widget gallery (nextcloud-vue
  * shared-widget-gallery). A spec adds a card by emitting `add` with `{card, spot}`.
  */
@@ -656,6 +680,7 @@ export default {
 	CnAddWidgetModal,
 	CnSaveBlockDialog,
 	CnWidgetPicker,
+	CnWidgetSettingsModal,
 	widgetCatalogue,
 	registerBuiltinDashboardWidgets,
 	dashboardWidgetRegistry,

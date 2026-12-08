@@ -369,7 +369,7 @@
 			@update:open="remapOpen = $event"
 			@resolved="onRemapResolved" />
 
-		<!-- One modal for add and for edit, driven by `editingWidget`.
+		<!-- The add modal: the form of the type chosen in the picker.
 		     `userAddableOnly` stays off on purpose: the narrower user list
 		     exists because a user picking for their own dashboard has no
 		     register or schema in front of them, and a page designer is the
@@ -377,13 +377,25 @@
 		<CnAddWidgetModal
 			:show="modalOpen"
 			:preselectedType="editingIndex < 0 && preselectedType !== '' ? preselectedType : null"
-			:editingWidget="editingWidget"
 			:surface="widgetSurface"
 			:userAddableOnly="false"
 			:pageConfig="page && page.config ? page.config : null"
 			:dataContext="dataContext"
 			@close="closeModal"
 			@submit="onModalSubmit" />
+
+		<!-- shared-page-editor-kit 3.2 (hydra): Edit widget opens the kit's one
+		     settings window (board LpConfigureWidget): the type's form on
+		     Content, the shared chrome on Appearance. -->
+		<CnWidgetSettingsModal
+			v-if="settingsWidget"
+			:open="settingsWidget !== null"
+			:widget="settingsWidget"
+			:pageName="pageName"
+			:dataContext="dataContext"
+			@save="onSettingsSave"
+			@delete="onSettingsDelete"
+			@close="closeSettings" />
 	</section>
 </template>
 
@@ -392,6 +404,7 @@ import {
 	CnAddWidgetModal,
 	CnWidgetGrid,
 	CnWidgetPicker,
+	CnWidgetSettingsModal,
 	DASHBOARD_ICONS,
 	getWidgetTypeEntry,
 	listWidgetTypes,
@@ -546,9 +559,62 @@ function setOrDropProps(entry, props) {
 	}
 }
 
+/**
+ * A placement in the shape the kit's settings window edits: its type, its
+ * props as content, and the chrome read back out of the props.
+ *
+ * @param {object} entry - the placement.
+ * @return {object} the window's widget.
+ */
+function settingsWidgetFor(entry) {
+	const props = entry.props && typeof entry.props === 'object' ? entry.props : {}
+	const widget = {
+		id: entry.id,
+		type: entry.widgetKey,
+		title: typeof props.title === 'string' ? props.title : '',
+		content: JSON.parse(JSON.stringify(props)),
+		styleConfig: props.styleConfig && typeof props.styleConfig === 'object' ? { ...props.styleConfig } : {},
+		customTitle: typeof props.title === 'string' ? props.title : '',
+		customIcon: typeof props.icon === 'string' ? props.icon : '',
+	}
+	if (typeof props.showTitle === 'boolean') {
+		widget.showTitle = props.showTitle
+	}
+	return widget
+}
+
+/**
+ * The placement's props after a Save in the settings window: the existing
+ * props, the form's content over them, then the chrome (title, title
+ * visibility, icon, style) where the author set it.
+ *
+ * @param {object} widget - the window's widget, written on Save.
+ * @param {object|null} existingProps - the placement's current props.
+ * @return {object} the new props.
+ */
+function propsFromSettings(widget, existingProps) {
+	const content = widget.content && typeof widget.content === 'object' ? widget.content : {}
+	const props = { ...(existingProps || {}), ...content }
+	applyChromeLabels(props, {
+		customTitle: widget.customTitle,
+		showTitle: widget.showTitle,
+		customIcon: widget.customIcon,
+	})
+	const style = {}
+	for (const [key, value] of Object.entries(widget.styleConfig || {})) {
+		if (value !== null && value !== undefined) {
+			style[key] = value
+		}
+	}
+	if (Object.keys(style).length > 0) {
+		props.styleConfig = style
+	}
+	return props
+}
+
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPicker, BlockRemapDialog },
+	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPicker, CnWidgetSettingsModal, BlockRemapDialog },
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -585,6 +651,9 @@ export default {
 			// -1 means the modal is open for an ADD; any other value is the
 			// index in `widgets[]` of the placement being edited.
 			editingIndex: -1,
+			// The placement open in the settings window, in the kit's widget
+			// shape; null while it is closed.
+			settingsWidget: null,
 			pendingSlot: 'body',
 			pendingNote: '',
 		}
@@ -824,30 +893,6 @@ export default {
 				return false
 			}
 			return !this.noteIsRequired || this.pendingNote.trim() !== ''
-		},
-
-		/**
-		 * The placement the modal is editing, in the `{type, content}` shape
-		 * `CnAddWidgetModal` reads. Null while the modal is open for an add.
-		 *
-		 * @return {?{type: string, content: object}} the modal's edit seed.
-		 * @spec openspec/specs/openbuild-page-designer/spec.md
-		 */
-		editingWidget() {
-			if (this.editingIndex < 0) {
-				return null
-			}
-			const entry = this.placements[this.editingIndex]
-			if (!entry) {
-				return null
-			}
-			return {
-				type: entry.widgetKey,
-				content:
-					entry.props && typeof entry.props === 'object'
-						? { ...entry.props }
-						: {},
-			}
 		},
 
 		/**
@@ -1255,18 +1300,63 @@ export default {
 		},
 
 		/**
-		 * Open the type picker pre-filled with an existing placement.
+		 * Open the kit's settings window on an existing placement.
 		 *
 		 * @param {number} index - the placement's position in `widgets[]`.
 		 * @return {void}
 		 * @spec openspec/specs/openbuild-page-designer/spec.md
 		 */
 		openEdit(index) {
-			if (!this.placements[index]) {
+			const entry = this.placements[index]
+			if (!entry) {
 				return
 			}
 			this.editingIndex = index
-			this.modalOpen = true
+			this.settingsWidget = settingsWidgetFor(entry)
+		},
+
+		/**
+		 * Close the settings window without writing anything.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		closeSettings() {
+			this.settingsWidget = null
+			this.editingIndex = -1
+		},
+
+		/**
+		 * Write the settings window's widget back onto the placement, keeping
+		 * its id (a stored delta override keys `widgets[]` by id). The content
+		 * and the chrome ride inside `props`, as for an add.
+		 *
+		 * @param {object} widget - the window's widget, written on Save.
+		 * @return {void}
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		onSettingsSave(widget) {
+			const current = this.placements[this.editingIndex]
+			if (current && widget) {
+				const entry = { ...current }
+				setOrDropProps(entry, propsFromSettings(widget, current.props))
+				const next = this.placements.slice()
+				next[this.editingIndex] = applySlotRules(entry, this.page)
+				this.emitWidgets(next)
+			}
+			this.closeSettings()
+		},
+
+		/**
+		 * Delete from the settings window: remove the placement.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		onSettingsDelete() {
+			const index = this.editingIndex
+			this.closeSettings()
+			this.remove(index)
 		},
 
 		/**
@@ -1329,35 +1419,8 @@ export default {
 				return
 			}
 
-			if (this.editingIndex >= 0) {
-				this.applyEdit(payload)
-				this.closeModal()
-				return
-			}
-
 			this.addPlacement(payload)
 			this.closeModal()
-		},
-
-		/**
-		 * Write the modal's payload onto the placement being edited, keeping its
-		 * id; nothing when that placement is gone.
-		 *
-		 * @param {{type: string, content: object, chrome: object}} payload - the
-		 *   modal's submit payload.
-		 * @return {void}
-		 */
-		applyEdit(payload) {
-			const current = this.placements[this.editingIndex]
-			if (!current) {
-				return
-			}
-			const props = this.buildProps(payload, current.props)
-			const entry = { ...current, widgetKey: payload.type }
-			setOrDropProps(entry, props)
-			const next = this.placements.slice()
-			next[this.editingIndex] = applySlotRules(entry, this.page)
-			this.emitWidgets(next)
 		},
 
 		/**

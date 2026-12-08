@@ -269,14 +269,16 @@ test.describe('v2 widget placement editor', () => {
 		await openDesignerOnPage(page, 0)
 
 		await page.locator('[data-testid="placement-edit"]').nth(1).click()
-		// The type select is hidden in edit mode: a placement's type is fixed,
-		// which is itself the proof the modal opened on the existing entry.
+		// Edit opens the kit's one settings window (shared-page-editor-kit
+		// 3.2), on Content with the type's own form; a placement's type is
+		// fixed, so there is no type select.
+		const settings = page.locator('[data-testid="cn-widget-settings"]')
+		await expect(settings).toBeVisible({ timeout: 15_000 })
 		await expect(page.locator('[data-testid="widget-type-select"]')).toHaveCount(
 			0,
 		)
-		// Save stays disabled until the entry changes: edit its text.
 		await page.getByPlaceholder(/^HTML/).fill('Edited placement')
-		await page.locator('[data-testid="add-widget-save"]').click()
+		await page.locator('[data-testid="cn-widget-style-save"]').click()
 		await page.getByRole('button', { name: /save pages/i }).click()
 
 		await expect
