@@ -54,6 +54,11 @@ describe('SaveBlockDialog.vue', () => {
 		expect(wrapper.find('[data-testid="save-block-summary"]').text()).toContain('only structure')
 	})
 
+	it('names the page above the title as the board does (BqSaveBlock: Pagina <name>)', () => {
+		expect(kit(mountDialog({ pageName: 'Ticket' })).props('pageName')).toMatch(/^Page /)
+		expect(kit(mountDialog()).props('pageName')).toBe('')
+	})
+
 	it('counts the widgets of a section', () => {
 		const wrapper = mountDialog({ fragment: { id: 's', widgets: [{ id: 'a', widgetKey: 'a' }, { id: 'b', widgetKey: 'b' }] } })
 		expect(kit(wrapper).props('widgetCount')).toBe(2)

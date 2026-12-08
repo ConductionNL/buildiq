@@ -127,6 +127,7 @@
 					     page's uniform v2 widgets[] array. -->
 					<WidgetSelectionPanel
 						:widgets="selectedPage.widgets || []"
+						:pageName="selectedPage.title || selectedPage.id || ''"
 						:application="{ slug }"
 						:existingBlocks="existingBlocks"
 						@saved="onBlockSaved" />

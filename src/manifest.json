@@ -592,6 +592,7 @@
 				"register": "buildiq",
 				"schema": "built-app",
 				"createForm": "never",
+				"look": "board",
 				"sidebar": {
 					"enabled": true,
 					"showMetadata": true
