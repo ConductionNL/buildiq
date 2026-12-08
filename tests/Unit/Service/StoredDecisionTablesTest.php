@@ -318,4 +318,37 @@ final class StoredDecisionTablesTest extends TestCase {
 		$this->tables->save(['slug' => 'loan-eligibility'], $this->loanTable());
 
 	}//end testARefusedWriteSaysSo()
+
+	/**
+	 * A search answer that is not an entity is skipped while looking for the row a key names.
+	 *
+	 * @return void
+	 */
+	public function testANonEntitySearchRowIsSkipped(): void {
+		$mine = $this->createMock(ObjectEntityInterface::class);
+		$mine->method('getObject')->willReturn(['key' => 'buildiq.loan-eligibility']);
+		$mine->method('getUuid')->willReturn('uuid-mine');
+		$this->objects->method('searchObjectsBySlug')->willReturnOnConsecutiveCalls(['not-an-entity', $mine], ['not-an-entity']);
+
+		$this->assertTrue($this->tables->exists('buildiq.loan-eligibility'));
+		$this->assertFalse($this->tables->exists('buildiq.loan-eligibility'));
+	}//end testANonEntitySearchRowIsSkipped()
+
+	/**
+	 * A repeated or empty column name keeps only the first named column.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedColumnNameKeepsTheFirst(): void {
+		$stored = $this->shape->toStored('k', 'n', [
+			'inputColumns' => [
+				['name' => 'age', 'type' => 'integer'],
+				['name' => ' age ', 'type' => 'string'],
+				['name' => ''],
+			],
+			'rules' => [],
+		]);
+
+		$this->assertSame([['name' => 'age', 'type' => 'integer', 'expressionPath' => 'age']], $stored['inputs']);
+	}//end testARepeatedColumnNameKeepsTheFirst()
 }//end class

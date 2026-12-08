@@ -253,4 +253,28 @@ final class RegisterRowReaderTest extends TestCase {
 
 		self::assertSame([[false, false]], $seen, 'a system read must not be re-filtered by RBAC');
 	}//end testTheRbacAndMultitenancyFlagsReachTheStore()
+
+	/**
+	 * An empty schema id is skipped without a query, and a count answer (not a list) adds no rows.
+	 *
+	 * @return void
+	 */
+	public function testEmptySchemaIdsAndCountAnswersAddNoRows(): void {
+		$asked = [];
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturnCallback(
+			static function (array $query) use (&$asked): array|int {
+				$schema = (string)$query['@self']['schema'];
+				$asked[] = $schema;
+				return ($schema === '12' ? 3 : ['row']);
+			}
+		);
+
+		$rows = (new RegisterRowReader($objectService))->rowsInRegister(
+			register: $this->buildRegister(id: 7, slug: 'shop', schemas: ['', '12', '99'])
+		);
+
+		self::assertSame(['row'], $rows);
+		self::assertSame(['12', '99'], $asked);
+	}//end testEmptySchemaIdsAndCountAnswersAddNoRows()
 }//end class

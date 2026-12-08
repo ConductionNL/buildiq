@@ -196,6 +196,23 @@ final class AppDemoRecordsServiceTest extends TestCase {
 	}//end testARefusedRecordIsCountedAndNothingIsListed()
 
 	/**
+	 * A save that answers no uuid cannot be listed, so it counts as failed.
+	 *
+	 * @return void
+	 */
+	public function testASaveWithoutAUuidCountsAsFailed(): void {
+		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity->method('getUuid')->willReturn(null);
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects->expects($this->exactly(count: 3))->method('saveObject')->willReturn($entity);
+		$this->objects = $objects;
+
+		$result = $this->service()->fill(applicationUuid: self::APP, application: ['productionVersion' => ['register' => 'meldingen']]);
+
+		$this->assertSame(expected: ['created' => 0, 'skipped' => ['case'], 'failed' => 3, 'total' => 0], actual: $result);
+	}//end testASaveWithoutAUuidCountsAsFailed()
+
+	/**
 	 * An unreadable register makes nothing.
 	 *
 	 * @return void

@@ -310,4 +310,18 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 		$this->assertSame(expected: '/apps/buildiq/builder/permits', actual: $handler->call('buildDeepLink', ['permits']));
 		$this->assertSame(expected: '/apps/buildiq', actual: $handler->call('buildDeepLink', ['']));
 	}//end testTheDeepLink()
+
+	/**
+	 * The first refusal names an empty or malformed app slug before any missing argument.
+	 *
+	 * @return void
+	 */
+	public function testTheFirstArgumentRefusalChecksTheSlugFirst(): void {
+		$handler = $this->handler(uid: 'admin');
+
+		$this->assertSame(expected: "Invalid appSlug ''.", actual: $handler->call('firstArgumentRefusal', ['', ['pageId' => '']]));
+		$this->assertSame(expected: "Invalid appSlug 'Bad Slug'.", actual: $handler->call('firstArgumentRefusal', ['Bad Slug', ['pageId' => '']]));
+		$this->assertSame(expected: 'title is required.', actual: $handler->call('firstArgumentRefusal', ['permits', ['pageId' => 'p', 'title' => '']]));
+		$this->assertNull(actual: $handler->call('firstArgumentRefusal', ['permits', ['pageId' => 'p']]));
+	}//end testTheFirstArgumentRefusalChecksTheSlugFirst()
 }//end class

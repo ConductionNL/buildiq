@@ -119,4 +119,19 @@ final class RuleSetColumnsTest extends TestCase {
 	public function testWithoutDeclaredInputsNothingIsDropped(): void {
 		$this->assertSame(['a' => 1, 'b' => 'two'], RuleSetColumns::checkInputs(columns: [], inputs: ['a' => 1, 'b' => 'two']));
 	}//end testWithoutDeclaredInputsNothingIsDropped()
+
+	/**
+	 * A column whose path starts with a dot has no root input, so nothing is kept for it.
+	 *
+	 * @return void
+	 */
+	public function testAColumnWithAnEmptyRootIsSkipped(): void {
+		$this->assertSame(
+			['b' => 2],
+			RuleSetColumns::checkInputs(
+				columns: [['name' => 'a', 'path' => '.a', 'type' => 'string'], ['name' => 'b', 'path' => 'b', 'type' => 'integer']],
+				inputs: ['a' => 'x', 'b' => 2]
+			)
+		);
+	}//end testAColumnWithAnEmptyRootIsSkipped()
 }//end class

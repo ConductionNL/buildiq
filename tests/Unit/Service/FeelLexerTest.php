@@ -190,4 +190,16 @@ class FeelLexerTest extends TestCase {
 
 		(new FeelLexer('#'))->tokenize();
 	}//end testUnexpectedCharacterThrows()
+
+	/**
+	 * A path identifier stops at a `..` range separator rather than swallowing it.
+	 *
+	 * @return void
+	 */
+	public function testAnIdentifierStopsAtARangeSeparator(): void {
+		$this->assertSame(
+			[['ident', 'ab'], ['range', '..'], ['ident', 'c'], ['eof', '']],
+			$this->pairs((new FeelLexer('ab..c'))->tokenize())
+		);
+	}//end testAnIdentifierStopsAtARangeSeparator()
 }//end class
