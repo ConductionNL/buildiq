@@ -88,4 +88,24 @@ final class FormPageConfigTest extends TestCase {
 	public function testNothingInventedWithoutAPair(): void {
 		self::assertSame(['register' => 'r'], FormPageConfig::normalise(config: ['register' => 'r']));
 	}//end testNothingInventedWithoutAPair()
+
+	/**
+	 * A field object without a usable key is dropped, and a key made only of
+	 * separators keeps itself as its label rather than an empty one.
+	 *
+	 * @return void
+	 */
+	public function testKeylessFieldsDropAndSeparatorKeysKeepTheirLabel(): void {
+		$config = FormPageConfig::normalise(config: [
+			'fields' => [['key' => '  ', 'label' => 'Blank'], ['label' => 'No key'], ['key' => 7], '__', ['key' => '-']],
+		]);
+
+		self::assertSame(
+			expected: [
+				['key' => '__', 'label' => '__', 'type' => 'string'],
+				['key' => '-', 'label' => '-', 'type' => 'string'],
+			],
+			actual: $config['fields']
+		);
+	}//end testKeylessFieldsDropAndSeparatorKeysKeepTheirLabel()
 }//end class
