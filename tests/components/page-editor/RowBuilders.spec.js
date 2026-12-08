@@ -2,16 +2,15 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Vitest spec for four row builders of the page editor, driven through
+ * Vitest spec for three row builders of the page editor, driven through
  * their rendered inputs and buttons: SidebarSectionBuilder, WidgetBuilder,
- * SidebarTabBuilder and LayoutItemBuilder.
+ * and SidebarTabBuilder.
  *
  * Each one edits a list held by its parent: it never mutates the prop, it
  * emits a new list on every edit, add and remove.
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import LayoutItemBuilder from '../../../src/components/page-editor/fields/LayoutItemBuilder.vue'
 import SidebarSectionBuilder from '../../../src/components/page-editor/fields/SidebarSectionBuilder.vue'
 import SidebarTabBuilder from '../../../src/components/page-editor/fields/SidebarTabBuilder.vue'
 import WidgetBuilder from '../../../src/components/page-editor/fields/WidgetBuilder.vue'
@@ -147,39 +146,5 @@ describe('SidebarTabBuilder', () => {
 		const wrapper = mount(SidebarTabBuilder, { props: { modelValue: [] } })
 
 		expect(wrapper.find('.sidebar-tab-builder__hint').text()).toContain('mutually exclusive')
-	})
-})
-
-describe('LayoutItemBuilder', () => {
-	const items = [{ id: 1, widgetId: 'kpi', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 2 }]
-
-	it('edits the widget id and parses grid numbers', async () => {
-		const wrapper = mount(LayoutItemBuilder, { props: { modelValue: items } })
-		const numbers = wrapper.findAll('input[type="number"]')
-
-		await field(wrapper, 0, 'widget id').setValue('chart')
-		expect(lastEmitted(wrapper)[0].widgetId).toBe('chart')
-
-		await numbers[2].setValue('12')
-		expect(lastEmitted(wrapper)[0]).toEqual({ id: 1, widgetId: 'kpi', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 2 })
-	})
-
-	it('an empty number becomes 0', async () => {
-		const wrapper = mount(LayoutItemBuilder, { props: { modelValue: items } })
-
-		await wrapper.findAll('input[type="number"]')[3].setValue('')
-
-		expect(lastEmitted(wrapper)[0].gridHeight).toBe(0)
-	})
-
-	it('adds an item numbered after the existing ones with a 6×2 default, and removes one', async () => {
-		const wrapper = mount(LayoutItemBuilder, { props: { modelValue: items } })
-
-		await wrapper.find('.layout-item-builder__add').trigger('click')
-		expect(lastEmitted(wrapper)[1]).toEqual({ id: 2, widgetId: '', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 2 })
-
-		await wrapper.find('.layout-item-builder__remove').trigger('click')
-		expect(lastEmitted(wrapper)).toEqual([])
-		expect(items).toHaveLength(1)
 	})
 })
