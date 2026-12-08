@@ -9,12 +9,12 @@
 	`config.widgets` shape and is untouched by this change.
 
 	TWO AUTHORING PATHS, ONE SHAPE (design.md D2). The `body` slot mounts the
-	library's `CnWidgetGrid` with `editable`, which renders a GridStack drag and
-	resize canvas and emits `layout-change`. Every other slot is authored
-	through numeric fields, because `CnWidgetGrid`'s own `editableBody()` is
-	`this.editable && this.slotName === 'body'`: setting `editable` on a sidebar
-	or footer grid changes nothing at all, and the failure is invisible. The
-	field rows are present for EVERY slot including `body`, so no slot family is
+	kit's one page editor, `CnPageEditor`, embedded (hydra change
+	shared-page-editor-kit 3.3): drag and resize, Add widget, and per widget
+	Configure, Duplicate and Remove, the same canvas launchpad and portaliq
+	use. The designer saves the page itself, so every canvas change is folded
+	straight back into `widgets[]` by `services/placementCanvas.js`. Every other
+	slot is authored through numeric fields only. The field rows are present for EVERY slot including `body`, so no slot family is
 	drag-only and nobody is locked out by not having a pointer.
 
 	Both paths run every geometric value through `services/slotGeometry.js`, and
@@ -92,16 +92,30 @@
 				{{ slotLabel(group.slot) }}
 			</h5>
 
-			<!-- Drag and resize, body slot only. See the note above on
-			     `editableBody()`: pointing this at any other slot renders a
-			     grid that silently never emits. -->
-			<CnWidgetGrid
+			<!-- The body slot on the kit's page editor (hydra
+			     shared-page-editor-kit 3.3); the other slots have one row of
+			     fields each. -->
+			<CnPageEditor
 				v-if="group.slot === 'body'"
 				class="widget-placement-panel__canvas"
-				:widgets="bodyPlacements"
-				slotName="body"
-				:editable="true"
-				@layoutChange="onLayoutChange" />
+				:page="canvasPage"
+				:editing="true"
+				:embedded="true"
+				:hostAdds="true"
+				:columnChoices="[]"
+				:pageName="pageName"
+				:includeRegistry="false"
+				:catalogue="pickerCards"
+				:kinds="pickerKinds"
+				:surface="widgetSurface"
+				:dataContext="dataContext"
+				data-testid="placement-canvas"
+				@change="onCanvasChange"
+				@add="onCanvasAdd">
+				<template #widget="{ item }">
+					<span class="widget-placement-panel__canvas-label">{{ canvasLabel(item) }}</span>
+				</template>
+			</CnPageEditor>
 
 			<ul class="widget-placement-panel__rows">
 				<li
@@ -402,7 +416,7 @@
 <script>
 import {
 	CnAddWidgetModal,
-	CnWidgetGrid,
+	CnPageEditor,
 	CnWidgetPicker,
 	CnWidgetSettingsModal,
 	DASHBOARD_ICONS,
@@ -423,6 +437,14 @@ import {
 	pageRequiresPlacementNote,
 	widgetSurfaceForPageType,
 } from '../../services/pagePlacementChecks.js'
+import {
+	applyChromeLabels,
+	fromCanvasPage,
+	propsFromSettings,
+	setOrDropProps,
+	settingsWidgetFor,
+	toCanvasPage,
+} from '../../services/placementCanvas.js'
 import {
 	applySlotRules,
 	columnsForSlot,
@@ -460,39 +482,7 @@ function declaredIdSlots(entries, prefix) {
 	return entries.map((entry) => (entry && entry.id ? `${prefix}:${entry.id}` : null))
 }
 
-/**
- * The grid entry that stands for a placement: the same object first, then the
- * one with its id (how the grid itself keys an item).
- *
- * @param {Array<object>} emitted - the entries the grid emitted.
- * @param {object} entry - the placement.
- * @return {?object} the matching entry, if any.
- */
-function matchEmittedEntry(emitted, entry) {
-	return (
-		emitted.find((candidate) => candidate === entry)
-		|| (entry.id
-			? emitted.find((candidate) => candidate && candidate.id === entry.id)
-			: null)
-	)
-}
 
-/**
- * A copy of a placement carrying the grid geometry of another entry.
- *
- * @param {object} entry - the placement.
- * @param {object} moved - the entry holding the new geometry.
- * @return {object} the placement with the new geometry.
- */
-function withGridGeometry(entry, moved) {
-	return {
-		...entry,
-		gridX: moved.gridX,
-		gridY: moved.gridY,
-		gridWidth: moved.gridWidth,
-		gridHeight: moved.gridHeight,
-	}
-}
 
 /**
  * One object part (`content` or `chrome`) of the modal's payload, or `{}`.
@@ -507,25 +497,6 @@ function payloadObject(payload, key) {
 		: {}
 }
 
-/**
- * Write the chrome's custom title, title visibility and custom icon onto the
- * props, each only when the author set it.
- *
- * @param {object} props - the props being built.
- * @param {object} chrome - the modal's chrome.
- * @return {void}
- */
-function applyChromeLabels(props, chrome) {
-	if (chrome.customTitle) {
-		props.title = chrome.customTitle
-	}
-	if (typeof chrome.showTitle === 'boolean') {
-		props.showTitle = chrome.showTitle
-	}
-	if (chrome.customIcon) {
-		props.icon = chrome.customIcon
-	}
-}
 
 /**
  * Write the chrome's background colour into the props' style config, keeping
@@ -544,77 +515,12 @@ function applyChromeBackground(props, chrome) {
 	}
 }
 
-/**
- * Store the props on an entry, or drop the key when there are none.
- *
- * @param {object} entry - the placement.
- * @param {object} props - the built props.
- * @return {void}
- */
-function setOrDropProps(entry, props) {
-	if (Object.keys(props).length > 0) {
-		entry.props = props
-	} else {
-		delete entry.props
-	}
-}
 
-/**
- * A placement in the shape the kit's settings window edits: its type, its
- * props as content, and the chrome read back out of the props.
- *
- * @param {object} entry - the placement.
- * @return {object} the window's widget.
- */
-function settingsWidgetFor(entry) {
-	const props = entry.props && typeof entry.props === 'object' ? entry.props : {}
-	const widget = {
-		id: entry.id,
-		type: entry.widgetKey,
-		title: typeof props.title === 'string' ? props.title : '',
-		content: JSON.parse(JSON.stringify(props)),
-		styleConfig: props.styleConfig && typeof props.styleConfig === 'object' ? { ...props.styleConfig } : {},
-		customTitle: typeof props.title === 'string' ? props.title : '',
-		customIcon: typeof props.icon === 'string' ? props.icon : '',
-	}
-	if (typeof props.showTitle === 'boolean') {
-		widget.showTitle = props.showTitle
-	}
-	return widget
-}
 
-/**
- * The placement's props after a Save in the settings window: the existing
- * props, the form's content over them, then the chrome (title, title
- * visibility, icon, style) where the author set it.
- *
- * @param {object} widget - the window's widget, written on Save.
- * @param {object|null} existingProps - the placement's current props.
- * @return {object} the new props.
- */
-function propsFromSettings(widget, existingProps) {
-	const content = widget.content && typeof widget.content === 'object' ? widget.content : {}
-	const props = { ...(existingProps || {}), ...content }
-	applyChromeLabels(props, {
-		customTitle: widget.customTitle,
-		showTitle: widget.showTitle,
-		customIcon: widget.customIcon,
-	})
-	const style = {}
-	for (const [key, value] of Object.entries(widget.styleConfig || {})) {
-		if (value !== null && value !== undefined) {
-			style[key] = value
-		}
-	}
-	if (Object.keys(style).length > 0) {
-		props.styleConfig = style
-	}
-	return props
-}
 
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPicker, CnWidgetSettingsModal, BlockRemapDialog },
+	components: { CnPageEditor, CnAddWidgetModal, CnWidgetPicker, CnWidgetSettingsModal, BlockRemapDialog },
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -683,15 +589,12 @@ export default {
 		},
 
 		/**
-		 * The body-slot placements, handed to the editable grid. Kept as a
-		 * computed so the array identity is stable between renders: the grid
-		 * initialises GridStack on mount, not on every prop write.
+		 * The body slot as the page `CnPageEditor` shows.
 		 *
-		 * @return {Array<object>} the body placements, in page order.
-		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 * @return {{version: number, columns: number, widgets: Array<object>}}
 		 */
-		bodyPlacements() {
-			return this.placements.filter((entry) => entry && entry.slot === 'body')
+		canvasPage() {
+			return toCanvasPage(this.placements, this.page)
 		},
 
 		/**
@@ -1158,37 +1061,41 @@ export default {
 		},
 
 		/**
-		 * Re-read the body placements after a drag or a resize and emit them.
+		 * A change on the body canvas (a move, a resize, a configure, a
+		 * duplicate, a remove, an undo): fold the editor's page back into
+		 * `widgets[]`, touching only what changed.
 		 *
-		 * UNCONDITIONALLY (design.md R3). `CnWidgetGrid.handleGridChange` writes
-		 * the new geometry onto the entries IN PLACE and then emits the very
-		 * array it was handed, so there is no previous value left to diff
-		 * against. A handler that compared the payload to what it held would
-		 * see no change and skip the write, leaving the designer looking clean
-		 * while the manifest had moved.
-		 *
-		 * @param {Array<object>} payload - the entries the grid emitted.
+		 * @param {object} canvas - the page `CnPageEditor` emitted.
 		 * @return {void}
 		 * @spec openspec/specs/openbuild-page-designer/spec.md
 		 */
-		onLayoutChange(payload) {
-			const emitted = Array.isArray(payload) ? payload : []
-			let bodyIndex = -1
-			const next = this.placements.map((entry) => {
-				if (!entry || entry.slot !== 'body') {
-					return entry
-				}
-				bodyIndex += 1
-				// Identity first: the grid hands back the same objects. Then the
-				// id, which is how the grid itself keys an item. Then body order,
-				// which is the grid's own index fallback.
-				const moved =
-					matchEmittedEntry(emitted, entry)
-					|| emitted[bodyIndex]
-					|| entry
-				return applySlotRules(withGridGeometry(entry, moved), this.page)
-			})
-			this.emitWidgets(next)
+		onCanvasChange(canvas) {
+			this.emitWidgets(fromCanvasPage(canvas, this.placements, this.page))
+		},
+
+		/**
+		 * Add widget on the canvas: the card goes through the same path as
+		 * the panel's own Add widget (a type opens its form, a block is
+		 * inserted), into the body slot.
+		 *
+		 * @param {{card: object, spot: object}} added - the picked card.
+		 * @return {void}
+		 */
+		onCanvasAdd(added) {
+			this.pendingSlot = 'body'
+			this.editingIndex = -1
+			this.onPicked(added)
+		},
+
+		/**
+		 * The name a canvas widget shows: its title, else its type's name.
+		 *
+		 * @param {object} item - the canvas widget.
+		 * @return {string} the label.
+		 */
+		canvasLabel(item) {
+			const title = item && item.customTitle ? String(item.customTitle) : ''
+			return title || this.displayName({ widgetKey: item ? item.type : '' })
 		},
 
 		/**
@@ -1521,6 +1428,12 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+}
+
+.widget-placement-panel__canvas-label {
+	display: block;
+	padding: 8px;
+	font-size: 13px;
 }
 
 .widget-placement-panel__canvas {

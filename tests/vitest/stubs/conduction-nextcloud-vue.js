@@ -395,6 +395,35 @@ export function useScopedTheme(opts) {
 // validator's post-schema check reads.
 
 /**
+ * Stub for `CnPageEditor`, the kit's one page editor (hydra
+ * shared-page-editor-kit). Declares the props the placement panel binds, so a
+ * spec can read the page it was handed and fire `change` / `add` itself; the
+ * real component drives GridStack, which jsdom cannot run. Renders the
+ * `#widget` slot per widget so the labels can be read.
+ */
+export const CnPageEditor = {
+	name: 'CnPageEditor',
+	props: {
+		page: { type: Object, required: true },
+		editing: { type: Boolean, default: false },
+		embedded: { type: Boolean, default: false },
+		hostAdds: { type: Boolean, default: false },
+		columnChoices: { type: Array, default: () => [6, 8, 12] },
+		pageName: { type: String, default: '' },
+		includeRegistry: { type: Boolean, default: true },
+		catalogue: { type: Array, default: () => [] },
+		kinds: { type: Array, default: null },
+		surface: { type: String, default: 'app-dashboard' },
+		dataContext: { type: Object, default: null },
+	},
+	emits: ['change', 'add'],
+	render() {
+		const widgets = Array.isArray(this.page && this.page.widgets) ? this.page.widgets : []
+		return h('div', { class: 'cn-page-editor-stub' }, widgets.map((item) => h('div', { key: item.id, 'data-canvas-id': item.id }, this.$slots.widget ? this.$slots.widget({ item, editing: this.editing }) : [])))
+	},
+}
+
+/**
  * Stub for `CnWidgetGrid`. Declares the props and the emit the placement panel
  * binds, so a spec can read what was bound and can fire `layout-change`
  * itself. The real component drives GridStack, which jsdom cannot run.
@@ -680,6 +709,7 @@ export default {
 	CnAddWidgetModal,
 	CnSaveBlockDialog,
 	CnWidgetPicker,
+	CnPageEditor,
 	CnWidgetSettingsModal,
 	widgetCatalogue,
 	registerBuiltinDashboardWidgets,

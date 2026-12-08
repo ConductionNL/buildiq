@@ -289,22 +289,24 @@ describe('WidgetPlacementPanel', () => {
 		})
 	})
 
-	describe('the body drag canvas', () => {
-		it('mounts an editable grid for the body slot only', () => {
+	describe('the body canvas (CnPageEditor, embedded)', () => {
+		it('mounts the kit page editor for the body slot only, embedded and in edit mode', () => {
 			const wrapper = mountPanel(
 				dashboardPage([
 					bodyWidget(),
 					bodyWidget({ id: 'aside', slot: 'sidebar', gridWidth: 1 }),
 				]),
 			)
-			const grids = wrapper.findAllComponents({ name: 'CnWidgetGrid' })
-			expect(grids).toHaveLength(1)
-			expect(grids[0].props('slotName')).toBe('body')
-			expect(grids[0].props('editable')).toBe(true)
-			expect(grids[0].props('widgets').map((w) => w.id)).toEqual(['first'])
+			const editors = wrapper.findAllComponents({ name: 'CnPageEditor' })
+			expect(editors).toHaveLength(1)
+			expect(editors[0].props('editing')).toBe(true)
+			expect(editors[0].props('embedded')).toBe(true)
+			expect(editors[0].props('hostAdds')).toBe(true)
+			expect(editors[0].props('page').widgets.map((w) => w.id)).toEqual(['first'])
+			expect(wrapper.findAllComponents({ name: 'CnWidgetGrid' })).toHaveLength(0)
 		})
 
-		it('stores the geometry a drag produced, read back from the save path', async () => {
+		it('stores the geometry a drag produced and leaves the sidebar alone', async () => {
 			const page = dashboardPage([
 				bodyWidget({ id: 'one' }),
 				bodyWidget({
@@ -315,16 +317,10 @@ describe('WidgetPlacementPanel', () => {
 				}),
 			])
 			const wrapper = mountPanel(page)
-			const grid = wrapper.findComponent({ name: 'CnWidgetGrid' })
-
-			// Exactly what the real component does: write the new geometry onto
-			// the entries IN PLACE, then emit the very array it was handed.
-			const handedBack = grid.props('widgets')
-			handedBack[0].gridX = 3
-			handedBack[0].gridY = 2
-			handedBack[0].gridWidth = 4
-			handedBack[0].gridHeight = 5
-			grid.vm.$emit('layout-change', handedBack)
+			const editor = wrapper.findComponent({ name: 'CnPageEditor' })
+			const changed = JSON.parse(JSON.stringify(editor.props('page')))
+			Object.assign(changed.widgets[0], { gridX: 3, gridY: 2, gridWidth: 4, gridHeight: 5 })
+			editor.vm.$emit('change', changed)
 			await wrapper.vm.$nextTick()
 
 			const widgets = emittedWidgets(wrapper)
@@ -335,19 +331,28 @@ describe('WidgetPlacementPanel', () => {
 				gridWidth: 4,
 				gridHeight: 5,
 			})
-			// The sidebar entry was not in the payload and must not move.
 			expect(widgets[1]).toMatchObject({ id: 'aside', gridHeight: 4 })
 		})
 
-		it('emits even when the payload is the array it already held', async () => {
-			// design.md R3: there is no previous value left to diff against, so
-			// a handler that skipped an unchanged-looking payload would drop the
-			// write entirely.
-			const wrapper = mountPanel(dashboardPage([bodyWidget({ id: 'one' })]))
-			const grid = wrapper.findComponent({ name: 'CnWidgetGrid' })
-			grid.vm.$emit('layout-change', grid.props('widgets'))
+		it('a widget removed on the canvas leaves widgets[]', async () => {
+			const wrapper = mountPanel(dashboardPage([bodyWidget({ id: 'one' }), bodyWidget({ id: 'two' })]))
+			const editor = wrapper.findComponent({ name: 'CnPageEditor' })
+			const changed = JSON.parse(JSON.stringify(editor.props('page')))
+			changed.widgets.shift()
+			editor.vm.$emit('change', changed)
 			await wrapper.vm.$nextTick()
-			expect(wrapper.emitted('update:widgets')).toBeTruthy()
+			expect(emittedWidgets(wrapper).map((w) => w.id)).toEqual(['two'])
+		})
+
+		it('Add widget on the canvas goes the panel path, into the body slot', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			wrapper.vm.pendingSlot = 'sidebar'
+			const editor = wrapper.findComponent({ name: 'CnPageEditor' })
+			editor.vm.$emit('add', { card: { type: 'text', kind: 'content' }, spot: { x: 0, y: 0, w: 4, h: 3 } })
+			await wrapper.vm.$nextTick()
+			expect(wrapper.vm.pendingSlot).toBe('body')
+			expect(wrapper.vm.preselectedType).toBe('text')
+			expect(wrapper.vm.modalOpen).toBe(true)
 		})
 	})
 
