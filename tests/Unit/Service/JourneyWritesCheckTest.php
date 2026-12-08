@@ -274,4 +274,20 @@ final class JourneyWritesCheckTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class),
 		);
 	}//end destinationCheck()
+
+	/**
+	 * Journey steps that are not a list give no findings; a write that is not an object is checked as an empty write.
+	 *
+	 * @return void
+	 */
+	public function testMalformedStepsAndWritesAreReadDefensively(): void {
+		self::assertSame([], $this->check()->findings(journey: ['id' => 'j1', 'steps' => 'not-a-list']));
+
+		$findings = $this->check()->findings(journey: ['id' => 'j1', 'steps' => [['id' => 'applicant', 'writes' => ['scalar']]]]);
+
+		self::assertSame(
+			[['step' => 'applicant', 'write' => 'write0', 'property' => '', 'code' => 'destination-missing']],
+			array_map(static fn (array $f): array => array_diff_key($f, ['message' => true]), $findings)
+		);
+	}//end testMalformedStepsAndWritesAreReadDefensively()
 }//end class

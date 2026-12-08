@@ -84,6 +84,20 @@ class BuildiqLeafRegistrationListenerTest extends TestCase {
 	 */
 	private function announced(): array {
 		$event = new RegisterLeafProvidersEvent();
+		$this->listener()->handle($event);
+
+		return array_map(
+			static fn (array $leaf): LeafDescriptor => $leaf['descriptor'],
+			$event->getLeaves()
+		);
+	}//end announced()
+
+	/**
+	 * The listener over real providers.
+	 *
+	 * @return BuildiqLeafRegistrationListener The listener.
+	 */
+	private function listener(): BuildiqLeafRegistrationListener {
 
 		// The providers and LayoutDeltaService are all FINAL, so they are
 		// constructed rather than mocked.
@@ -113,13 +127,8 @@ class BuildiqLeafRegistrationListenerTest extends TestCase {
 			)
 		);
 
-		$listener->handle($event);
-
-		return array_map(
-			static fn (array $leaf): LeafDescriptor => $leaf['descriptor'],
-			$event->getLeaves()
-		);
-	}//end announced()
+		return $listener;
+	}//end listener()
 
 	/**
 	 * 🔴 BUILDIQ ANNOUNCES NO RENDER SURFACE, BECAUSE IT HAS NONE.
@@ -209,4 +218,16 @@ class BuildiqLeafRegistrationListenerTest extends TestCase {
 			actual: $ids
 		);
 	}//end testTheLiteralLeafIdsMatchTheProviders()
+
+	/**
+	 * Any other event is ignored: a plain event has no registerLeaf() to call.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventIsIgnored(): void {
+		$this->expectNotToPerformAssertions();
+
+		// Without the guard this would call registerLeaf() on a plain event and raise an Error.
+		$this->listener()->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnotherEventIsIgnored()
 }//end class

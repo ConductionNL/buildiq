@@ -143,4 +143,22 @@ class ApprovalHoldDeclarationTest extends TestCase {
 
 		self::declaration(trigger: $trigger, gated: $gated)->check(actions: [$action]);
 	}//end testARefusedHold()
+
+	/**
+	 * When the trigger schema cannot be read the held fields cannot be checked, so the hold is refused.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableTriggerSchemaRefusesTheHold(): void {
+		$declaration = new ApprovalHoldDeclaration(
+			triggerType: 'object-updated',
+			properties: static fn (): ?array => null,
+			gated: static fn (): bool => true
+		);
+
+		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectExceptionMessage(message: 'the trigger schema could not be read');
+
+		$declaration->check(actions: [self::held(fields: ['iban'])]);
+	}//end testAnUnreadableTriggerSchemaRefusesTheHold()
 }//end class

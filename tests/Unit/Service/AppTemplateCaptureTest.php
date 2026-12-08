@@ -192,4 +192,19 @@ class AppTemplateCaptureTest extends TestCase {
 		self::assertSame(expected: ['slug' => 'permit-application', 'title' => 'Permit'], actual: $template['companionSchemas'][0]);
 
 	}//end testInstanceFieldsAreDropped()
+
+	/**
+	 * A schema without a slug cannot be referenced, so it is left out of the template.
+	 *
+	 * @return void
+	 */
+	public function testASchemaWithoutASlugIsLeftOut(): void {
+		$template = (new AppTemplateCapture())->capture(
+			application: ['slug' => 'my-permits'],
+			schemas: [['title' => 'nameless'], ['slug' => 'my-permits-permit', 'title' => 'Permit']],
+			manifest: []
+		);
+
+		$this->assertSame([['slug' => 'permit', 'title' => 'Permit']], $template['companionSchemas']);
+	}//end testASchemaWithoutASlugIsLeftOut()
 }//end class
