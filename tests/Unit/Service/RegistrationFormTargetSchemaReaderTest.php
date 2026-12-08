@@ -189,4 +189,21 @@ final class RegistrationFormTargetSchemaReaderTest extends TestCase {
 		$this->assertNull($target['properties']);
 		$this->assertNull($target['note']);
 	}//end testAnEmptyScopeReadsNothingAndSaysNothing()
+
+	/**
+	 * An enum holding no usable string declares no channels, so nothing is refused against it.
+	 *
+	 * @return void
+	 */
+	public function testAnEnumWithoutStringValuesDeclaresNoChannels(): void {
+		$reader = $this->readerOver(
+			'zaak',
+			['intakeChannel' => ['type' => 'string', 'enum' => ['', 3, null]]]
+		);
+
+		$target = $reader->read(registerSlug: 'dossiq', schemaSlug: 'Zaak', channelProperty: 'intakeChannel');
+
+		$this->assertSame(['intakeChannel'], $target['properties']);
+		$this->assertNull($target['channels']);
+	}//end testAnEnumWithoutStringValuesDeclaresNoChannels()
 }//end class

@@ -431,6 +431,51 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testAFailingAuditWriteIsCriticalButNotBlocking()
 
 	/**
+	 * When the audit trail cannot find the application entity, the bypass is still logged and the admin passes.
+	 *
+	 * @return void
+	 */
+	public function testAnAdminBypassWhoseEntityLookupFailsIsStillLogged(): void {
+		$this->signIn(uid: 'root', groups: ['admin']);
+		$calls = 0;
+		$this->objectService = $this->createMock(ObjectServiceInterface::class);
+		$this->objectService->method('searchObjects')->willReturnCallback(
+			static function (array $query = []) use (&$calls): array {
+				$calls++;
+				if ($calls === 2) {
+					throw new RuntimeException('search down');
+				}
+
+				return [self::APP];
+			}
+		);
+
+		$audit = $this->createMock(AuditTrailMapper::class);
+		$audit->expects($this->never())->method('recordObjectEvent');
+		$this->logger->expects($this->never())->method('critical');
+		$this->logger->expects($this->once())->method('info')->with('Buildiq: rbac.admin_bypass exercised');
+
+		$this->assertSame(Http::STATUS_OK, $this->controller(audit: $audit)->index('shop')->getStatus());
+		$this->assertGreaterThanOrEqual(2, $calls);
+
+	}//end testAnAdminBypassWhoseEntityLookupFailsIsStillLogged()
+
+	/**
+	 * A role bucket that is not a list is skipped; the other buckets still grant the role.
+	 *
+	 * @return void
+	 */
+	public function testANonListRoleBucketIsSkipped(): void {
+		$this->signIn(uid: 'olga');
+		$this->apps = [['id' => 'app-uuid', 'slug' => 'shop', 'permissions' => ['owners' => 'user:olga', 'viewers' => ['user:vic']]]];
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller()->index('shop')->getStatus());
+
+		$this->apps = [['id' => 'app-uuid', 'slug' => 'shop', 'permissions' => ['owners' => 'user:vic', 'viewers' => ['user:olga']]]];
+		$this->assertSame(Http::STATUS_OK, $this->controller()->index('shop')->getStatus());
+
+	}//end testANonListRoleBucketIsSkipped()
+
+	/**
 	 * Show answers 404 for an unknown version.
 	 *
 	 * @return void

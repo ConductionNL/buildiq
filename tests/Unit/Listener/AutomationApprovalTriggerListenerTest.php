@@ -671,4 +671,40 @@ final class AutomationApprovalTriggerListenerTest extends TestCase {
 		);
 
 	}//end testAnOpenedApprovalIsRecordedAsAWaitingRun()
+
+	/**
+	 * Without an injected run log, the listener builds one from the container and records the opened approval.
+	 *
+	 * @return void
+	 */
+	public function testTheRunLogIsBuiltFromTheContainerAndRecordsTheApproval(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[$this->automationWithProvenance(['approvalChainName' => 'aut-x'])]
+		);
+		$this->schemaMapper->method('find')->willReturn($this->schemaWithId(42));
+		$this->annotationInstaller->method('compile')->willReturn($this->templateFor('tpl-permit-7'));
+		$this->sequenceMapper->method('findForAnchor')->willReturnOnConsecutiveCalls([], [['id' => 'open']]);
+		$this->objectService->expects($this->atLeastOnce())->method('saveObject');
+
+		$time = $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class);
+		$time->method('getTime')->willReturn(1765000000);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			fn (string $id): object => match ($id) {
+				'OCA\\OpenRegister\\Service\\ApprovalChainAnnotationInstaller' => $this->annotationInstaller,
+				'OCA\\OpenRegister\\Db\\TaskSequenceMapper' => $this->sequenceMapper,
+				'OCA\\OpenRegister\\Service\\Task\\TaskSequenceService' => $this->sequenceService,
+				\OCP\AppFramework\Utility\ITimeFactory::class => $time,
+				default => $this->objectService,
+			}
+		);
+		$userSession = $this->createMock(\OCP\IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+		$listener = new AutomationApprovalTriggerListener($container, $this->schemaMapper, $userSession, $logger);
+
+		$listener->handle(new ObjectCreatedEvent($this->objectEntity('permit-application', 'object-uuid-1')));
+
+	}//end testTheRunLogIsBuiltFromTheContainerAndRecordsTheApproval()
 }//end class

@@ -325,4 +325,28 @@ final class CopilotDocumentReaderTest extends TestCase {
 		$e = $this->assertRefused($this->readerOver([$this->file('a.txt', 'text/plain', "  \n")]), 'invalid_arguments', 422);
 		$this->assertSame('This document is empty.', $e->getMessage());
 	}//end testNonUtf8AndEmptyDocumentsAreRefused()
+
+	/**
+	 * A container that cannot give the read, or gives something without readFileText(), leaves documents unsupported.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusablePublishedReadLeavesDocumentsUnsupported(): void {
+		foreach ([new RuntimeException('no such service'), new \stdClass()] as $answer) {
+			$docx = $this->file('Eisen.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'PK');
+			$folder = $this->createMock(Folder::class);
+			$folder->method('getById')->with(5)->willReturn([$docx]);
+			$root = $this->createMock(IRootFolder::class);
+			$root->method('getUserFolder')->with('alice')->willReturn($folder);
+			$container = $this->createMock(ContainerInterface::class);
+			if ($answer instanceof \Throwable) {
+				$container->expects($this->atLeastOnce())->method('get')->with(CopilotDocumentReader::FILE_TEXT_READER)->willThrowException($answer);
+			} else {
+				$container->expects($this->atLeastOnce())->method('get')->with(CopilotDocumentReader::FILE_TEXT_READER)->willReturn($answer);
+			}
+
+			$e = $this->assertRefused(new CopilotDocumentReader(rootFolder: $root, container: $container), 'unsupported_document', 422);
+			$this->assertSame(['acceptedTypes' => ['txt', 'md', 'markdown']], $e->getContext());
+		}
+	}//end testAnUnusablePublishedReadLeavesDocumentsUnsupported()
 }//end class
