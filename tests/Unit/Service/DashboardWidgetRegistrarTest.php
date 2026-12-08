@@ -442,4 +442,17 @@ class DashboardWidgetRegistrarTest extends TestCase {
 			initialState: $this->createMock(IInitialState::class)
 		);
 	}//end widgetContext()
+
+	/**
+	 * An Application with neither an embedded production manifest nor one of its own promotes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationWithoutAManifestPromotesNothing(): void {
+		$application = WidgetDescriptorTest::fixtureApplication(slug: 'pet-store', name: 'Pet Store');
+		$application['productionVersion'] = '99999999-8888-7777-6666-555555555555';
+		unset($application['manifest']);
+
+		$this->assertSame([], $this->registrar()->collectDescriptors(applications: [$application]));
+	}//end testAnApplicationWithoutAManifestPromotesNothing()
 }//end class

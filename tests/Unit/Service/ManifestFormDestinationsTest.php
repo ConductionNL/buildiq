@@ -255,4 +255,35 @@ final class ManifestFormDestinationsTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class),
 		);
 	}//end checkOver()
+
+	/**
+	 * A field that names no key maps to nothing; a location field writes only the
+	 * properties it names and, without a key of its own, reports on each property.
+	 *
+	 * @return void
+	 */
+	public function testMappingSkipsKeylessFieldsAndUnnamedLocationTargets(): void {
+		$destinations = new ManifestFormDestinations(check: $this->createMock(\OCA\Buildiq\Service\FormDestinationCheck::class));
+
+		$mapping = $destinations->mappingOf(
+			config: [
+				'fields' => [
+					' ',
+					['type' => 'string'],
+					['type' => 'location', 'latField' => 'lat', 'lngField' => ' ', 'accuracyField' => 'acc'],
+				],
+			]
+		);
+
+		self::assertSame(
+			expected: [
+				'fields' => [
+					['field' => 'lat', 'property' => 'lat', 'type' => 'number'],
+					['field' => 'acc', 'property' => 'acc', 'type' => 'number'],
+				],
+				'fixed' => [],
+			],
+			actual: $mapping
+		);
+	}//end testMappingSkipsKeylessFieldsAndUnnamedLocationTargets()
 }//end class

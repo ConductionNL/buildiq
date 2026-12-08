@@ -204,4 +204,22 @@ final class RuleImpactAnalysisServiceTest extends TestCase {
 		$this->assertSame(expected: 7, actual: $report['windowDays']);
 
 	}//end testCustomWindowLength()
+
+	/**
+	 * A row that reads as no record is skipped rather than counted as a call.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableRowsAreSkipped(): void {
+		$recent = gmdate('Y-m-d\TH:i:s\Z', strtotime('-1 day'));
+		$this->objectService
+			->method('findAll')
+			->willReturn([[], 'not a record', ['userId' => 'app-alpha', 'timestamp' => $recent, 'ruleSetId' => 'loan-eligibility']]);
+
+		$report = $this->service->analyzeImpactOnActivation(ruleSetId: 'loan-eligibility');
+
+		$this->assertCount(expectedCount: 1, haystack: $report['consumerApps']);
+		$this->assertSame(expected: 'app-alpha', actual: $report['consumerApps'][0]['appId']);
+		$this->assertSame(expected: 1, actual: $report['consumerApps'][0]['callCount']);
+	}//end testUnreadableRowsAreSkipped()
 }//end class

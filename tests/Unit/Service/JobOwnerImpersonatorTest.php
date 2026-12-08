@@ -385,4 +385,20 @@ final class JobOwnerImpersonatorTest extends TestCase {
 			. 'so an RBAC-checked read is evaluated as Anonymous and refused, leaving the job stuck at "queued"'
 		);
 	}//end testOwnerLookupBypassesRbacAndMultitenancy()
+
+	/**
+	 * A resolved ObjectService without find() cannot name an owner, so the work
+	 * runs without impersonation.
+	 *
+	 * @return void
+	 */
+	public function testRunAsOwnerDoesNotImpersonateWhenObjectServiceCannotFind(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+		$this->userSession->expects(self::never())->method('setUser');
+		$this->userManager->expects(self::never())->method('get');
+
+		$result = $this->buildImpersonator()->runAsOwner('object-uuid', static fn (): string => 'done');
+
+		self::assertSame('done', $result);
+	}//end testRunAsOwnerDoesNotImpersonateWhenObjectServiceCannotFind()
 }//end class

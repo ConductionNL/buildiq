@@ -377,4 +377,46 @@ final class DocumentGenerationListenerTest extends TestCase {
 		return $runs;
 
 	}//end recordingListener()
+
+	/**
+	 * An event that is not an object event fires no automation and scans nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventIsIgnored(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$this->documentGenerator->expects($this->never())->method('generate');
+
+		$this->listener->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnUnrelatedEventIsIgnored()
+
+	/**
+	 * Without an injected run log the listener builds one from the container and
+	 * records the generated document through it.
+	 *
+	 * @return void
+	 */
+	public function testTheRunLogIsBuiltFromTheContainer(): void {
+		$automation = [
+			'id' => 'aut-1',
+			'slug' => 'gen-on-create',
+			'enabled' => true,
+			'trigger' => ['type' => 'object-created', 'schema' => 'permit-application'],
+			'actions' => [['type' => 'generateDocument', 'templateId' => 'tpl-1']],
+		];
+		$this->objectService->method('findAll')->willReturn([$automation]);
+		$this->objectService->expects($this->atLeastOnce())->method('saveObject');
+		$this->documentGenerator->expects($this->once())->method('generate')->willReturn(true);
+
+		$time      = $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			fn (string $id): object => ($id === \OCP\AppFramework\Utility\ITimeFactory::class ? $time : $this->objectService)
+		);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+
+		$listener = new DocumentGenerationListener($container, $this->documentGenerator, $logger);
+		$listener->handle(new ObjectCreatedEvent($this->objectEntity('permit-application', 'object-uuid-1')));
+	}//end testTheRunLogIsBuiltFromTheContainer()
 }//end class
