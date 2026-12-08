@@ -129,6 +129,17 @@ async function openDesignerOnPage(page, pageIndex: number): Promise<void> {
 }
 
 /**
+ * The cards of the kit's add-widget window (CnWidgetPicker): one per type the
+ * page's surface allows, each with the test id `cn-widget-picker-card-<type>`.
+ *
+ * @param page The Playwright page.
+ * @return The card locator.
+ */
+function pickerCards(page) {
+	return page.locator('[data-testid^="cn-widget-picker-card-"]:not([data-testid$="-badge"]):not([data-testid$="-reason"])')
+}
+
+/**
  * Confirm the add-widget modal in create mode. The modal opens on the first
  * type of the catalogue, a label, whose text is required: fill it so the
  * scenario adds a placement rather than testing the label form.
@@ -138,15 +149,24 @@ async function openDesignerOnPage(page, pageIndex: number): Promise<void> {
 async function saveNewWidget(page): Promise<void> {
 	// hydra shared-page-editor-kit 3.1: Add widget opens the kit's add-widget
 	// window first; a double click places a card and opens its form.
-	const picker = page.locator('[data-testid="cn-widget-picker"]')
-	await expect(picker).toBeVisible()
-	const label = picker.locator('[data-testid="cn-widget-picker-card-label"]')
-	await ((await label.count()) > 0 ? label : picker.locator('.cn-widget-picker__card').first()).dblclick()
-	const labelText = page.getByPlaceholder('Label text')
-	if (await labelText.isVisible()) {
+	// The kit's dialog does not carry its test id onto the teleported window,
+	// so the window is found through its cards.
+	const cards = pickerCards(page)
+	await expect(cards.first()).toBeVisible()
+	const label = page.locator('[data-testid="cn-widget-picker-card-label"]')
+	const hasLabel = (await label.count()) > 0
+	await (hasLabel ? label : cards.first()).dblclick()
+	// Wait for the chosen type's form before looking at its fields.
+	const save = page.locator('[data-testid="add-widget-save"]')
+	await expect(save).toBeVisible()
+	if (hasLabel) {
+		// A label needs its text before Save enables.
+		const labelText = page.getByRole('textbox', { name: 'Label text' })
+		await expect(labelText).toBeVisible()
 		await labelText.fill('Placement fixture')
+		await expect(save).toBeEnabled()
 	}
-	await page.locator('[data-testid="add-widget-save"]').click()
+	await save.click()
 }
 
 /**
@@ -564,13 +584,12 @@ test.describe('v2 widget placement editor', () => {
 		await openDesignerOnPage(page, 0)
 
 		await page.locator('[data-testid="placement-add"]').click()
-		const select = page.locator('[data-testid="widget-type-select"]')
-		await expect(select).toBeVisible()
+		await expect(pickerCards(page).first()).toBeVisible()
 
 		// `data` declares surfaces: ['detail-page'] in the library catalogue, so
 		// the dashboard picker must not offer it.
 		await expect(
-			page.locator('[data-testid="widget-type-option-data"]'),
+			page.locator('[data-testid="cn-widget-picker-card-data"]'),
 			'a detail-only type must not be offered on a dashboard page',
 		).toHaveCount(0)
 	})
@@ -581,11 +600,13 @@ test.describe('v2 widget placement editor', () => {
 		await openDesignerOnPage(page, 0)
 
 		await page.locator('[data-testid="placement-add"]').click()
-		const options = page.locator('[data-testid="widget-type-select"] option')
-		await expect(options.first()).toBeAttached()
+		const cards = pickerCards(page)
+		await expect(cards.first()).toBeVisible()
 
-		const offered = await options.evaluateAll((nodes) =>
-			nodes.map((node) => (node as HTMLOptionElement).value),
+		const offered = await cards.evaluateAll((nodes) =>
+			nodes.map((node) =>
+				String(node.getAttribute('data-testid')).replace('cn-widget-picker-card-', ''),
+			),
 		)
 		// `object-table` needs a register and a schema, which is exactly the
 		// configuration a user picking for their own dashboard cannot supply and
