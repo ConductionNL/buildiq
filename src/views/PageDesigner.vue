@@ -61,19 +61,16 @@
 
 		<!-- component-blocks: block-library panel, an NcAppSidebar panel per
 		     design.md's Open Question (resolved: sidebar, not a designer tab).
-		     Insert deep-copies via BlockInsertService then merges the new
-		     widgetEntry objects onto the selected page through
-		     mergeManifestDelta — the app's existing keyed structural-merge
-		     engine — rather than splicing the manifest by hand. -->
+		     It lists, exports, imports and deletes blocks; inserting one goes
+		     through Add widget, kind Blocks (WidgetPlacementPanel), which
+		     hands the copies to onInsertWidgets. -->
 		<NcAppSidebar
 			v-if="blocksSidebarOpen"
 			:name="t('buildiq', 'Blocks')"
 			@close="blocksSidebarOpen = false">
 			<BlockLibraryPanel
 				:open="blocksSidebarOpen"
-				:targetSchemaSlugs="targetSchemaSlugs"
-				:targetWidgets="(selectedPage && selectedPage.widgets) || []"
-				@insertWidgets="onInsertWidgets" />
+				:targetSchemaSlugs="targetSchemaSlugs" />
 		</NcAppSidebar>
 
 		<!-- experience-multilingual-apps (REQ-BQML-002): every label of the
@@ -996,7 +993,8 @@ export default {
 
 		/**
 		 * Merge freshly-inserted widgetEntry objects (from
-		 * `BlockLibraryPanel`'s `insert-widgets` event, already deep-copied
+		 * `WidgetPlacementPanel`'s `insertWidgets` event, a block chosen in
+		 * the picker's kind Blocks, already deep-copied
 		 * and freshly id-minted by `blockInsert.js#insertBlock`) onto the
 		 * selected page via `mergeManifestDelta` — the app's existing keyed
 		 * structural-merge engine (`widgets[]` merges by `id`, so this ADDS

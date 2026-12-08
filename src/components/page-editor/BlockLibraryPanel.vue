@@ -1,13 +1,12 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!--
-	BlockLibraryPanel — org-scoped list/filter/preview/insert/export/import/
-	delete surface for `ComponentBlock`s, rendered inside an `NcAppSidebar`
-	panel in the page designer (design.md Open Question, resolved: sidebar
-	panel, not a designer tab). Insert always deep-copies via
-	`blockInsert.js#insertBlock`; a schema-dependency mismatch against the
-	current app opens `BlockRemapDialog` before the widgets are handed back
-	to the parent for merge (`mergeManifestDelta`, the app's existing
-	structural-merge engine).
+	BlockLibraryPanel — org-scoped list/filter/preview/export/import/delete
+	surface for `ComponentBlock`s, rendered inside an `NcAppSidebar` panel in
+	the page designer (design.md Open Question, resolved: sidebar panel, not a
+	designer tab). Inserting a block onto a page goes through the shared
+	widget picker, kind Blocks (`WidgetPlacementPanel`, shared-page-editor-kit
+	3.1); this panel no longer inserts. An import whose schema dependencies
+	the current app lacks opens `BlockRemapDialog` first.
 -->
 <template>
 	<div class="block-library-panel">
@@ -15,7 +14,7 @@
 			{{
 				t(
 					'buildiq',
-					'Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page. Editing the source later never changes an already-inserted copy.',
+					'Blocks saved by anyone in your organisation. Put one on a page with Add widget, under Blocks; it lands as a full copy. Editing the source later never changes an already-inserted copy.',
 				)
 			}}
 		</p>
@@ -67,9 +66,6 @@
 					</p>
 				</div>
 				<div class="block-card__actions">
-					<NcButton variant="primary" @click="onInsert(block)">
-						{{ t('buildiq', 'Insert') }}
-					</NcButton>
 					<NcButton @click="onExport(block)">
 						{{ t('buildiq', 'Export') }}
 					</NcButton>
@@ -116,7 +112,6 @@ import {
 } from '../../services/blockExport.js'
 import {
 	computeSchemaMismatches,
-	insertBlock,
 	remapBlockRecord,
 } from '../../services/blockInsert.js'
 
@@ -134,14 +129,10 @@ export default {
 		// Whether the panel is currently visible — controls the fetch.
 		open: { type: Boolean, default: false },
 		// Schema slugs declared by the current app (used to detect a
-		// schema-dependency mismatch on insert AND on import).
+		// schema-dependency mismatch on import).
 		targetSchemaSlugs: { type: Array, default: () => [] },
-		// The currently-selected page's widgets — used to avoid id
-		// collisions when insert mints fresh widget ids.
-		targetWidgets: { type: Array, default: () => [] },
 	},
 
-	emits: ['insert-widgets'],
 	data() {
 		return {
 			blocks: [],
@@ -151,8 +142,7 @@ export default {
 			confirmDeleteSlug: '',
 			remapOpen: false,
 			remapDependencies: [],
-			// The block currently pending remap resolution, and whether it is
-			// for an insert (produces widgets) or an import (finalises a record).
+			// The imported record pending remap resolution.
 			pendingRemap: null,
 		}
 	},
@@ -244,47 +234,6 @@ export default {
 		},
 
 		/**
-		 * Begin the insert flow for a block: compute schema-dependency
-		 * mismatches against the current app; open `BlockRemapDialog` when
-		 * any exist, otherwise insert directly.
-		 *
-		 * @param {object} block - the block to insert.
-		 * @return {void}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		onInsert(block) {
-			const mismatches = computeSchemaMismatches(
-				block.schemaDependencies,
-				this.targetSchemaSlugs,
-			)
-			if (mismatches.length === 0) {
-				this.emitInsert(block, {})
-				return
-			}
-			this.pendingRemap = { mode: 'insert', block }
-			this.remapDependencies = mismatches
-			this.remapOpen = true
-		},
-
-		/**
-		 * Finish the insert flow: build the widgetEntry objects and hand
-		 * them to the parent (which merges them via `mergeManifestDelta`).
-		 *
-		 * @param {object} block - the block being inserted.
-		 * @param {{remapMap?: object, unresolvedDependencies?: string[]}} resolution - the resolved remap.
-		 * @return {void}
-		 * @spec openspec/specs/component-blocks/spec.md
-		 */
-		emitInsert(block, resolution) {
-			const widgets = insertBlock(block, {
-				remapMap: resolution.remapMap || {},
-				unresolvedDependencies: resolution.unresolvedDependencies || [],
-				targetWidgets: this.targetWidgets,
-			})
-			this.$emit('insert-widgets', widgets)
-		},
-
-		/**
 		 * Trigger a browser download of a block's export JSON.
 		 *
 		 * @param {object} block - the block to export.
@@ -337,8 +286,8 @@ export default {
 		},
 
 		/**
-		 * `BlockRemapDialog` resolution handler — dispatches to the insert
-		 * or import completion path depending on which flow opened it.
+		 * `BlockRemapDialog` resolution handler: finishes the pending import
+		 * with the resolved schema mapping.
 		 *
 		 * @param {{remapMap: object, unresolvedDependencies: string[]}} resolution - the resolved remap.
 		 * @return {Promise<void>}
@@ -348,10 +297,6 @@ export default {
 			const pending = this.pendingRemap
 			this.pendingRemap = null
 			if (!pending) {
-				return
-			}
-			if (pending.mode === 'insert') {
-				this.emitInsert(pending.block, resolution)
 				return
 			}
 			const finalRecord = remapBlockRecord(

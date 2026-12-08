@@ -286,6 +286,24 @@ test.describe('Buildiq component blocks', () => {
 		return card
 	}
 
+	/**
+	 * Insert a saved block through the shared add-widget window: Add widget,
+	 * kind Blocks, the block's card, Add (shared-page-editor-kit 3.1; the
+	 * block library panel no longer inserts).
+	 *
+	 * @param {import('@playwright/test').Page} page - the Playwright page.
+	 * @param {string} slug - the block's slug.
+	 * @return {Promise<void>}
+	 */
+	async function insertThroughPicker(page, slug) {
+		await page.getByTestId('placement-add').click()
+		const picker = page.getByTestId('cn-widget-picker')
+		await expect(picker).toBeVisible({ timeout: 15_000 })
+		await picker.getByTestId('cn-widget-picker-kind-blocks').click()
+		await picker.getByTestId(`placement-picker-block-${slug}`).click()
+		await picker.getByTestId('cn-widget-picker-add').click()
+	}
+
 	test.beforeEach(async ({ page }) => {
 		// The first-open support dialog mounts a mask that swallows every click.
 		await suppressSupportDialog(page)
@@ -398,8 +416,9 @@ test.describe('Buildiq component blocks', () => {
 
 		// The library is org-wide: a block saved from the SOURCE app is listed
 		// while designing the TARGET app.
-		const card = await openBlockLibrary(page, block.name)
-		await card.getByRole('button', { name: /^Insert$/ }).click()
+		await openBlockLibrary(page, block.name)
+		await page.getByRole('button', { name: /^Close sidebar$/i }).click()
+		await insertThroughPicker(page, block.slug)
 
 		// The target app owns no schema called `invoice`, so the insert stops and
 		// asks — it never binds silently to something that is not there.
@@ -429,9 +448,8 @@ test.describe('Buildiq component blocks', () => {
 		const index = await seedPage(page, TARGET_APP, [])
 		await openDesigner(page, TARGET_APP, index)
 
-		const card = await openBlockLibrary(page, block.name)
 		for (let i = 0; i < 2; i++) {
-			await card.getByRole('button', { name: /^Insert$/ }).click()
+			await insertThroughPicker(page, block.slug)
 			await expect(page.locator('.ob-block-remap')).toBeVisible({
 				timeout: 15_000,
 			})
@@ -461,8 +479,7 @@ test.describe('Buildiq component blocks', () => {
 		const index = await seedPage(page, TARGET_APP, [])
 		await openDesigner(page, TARGET_APP, index)
 
-		const card = await openBlockLibrary(page, block.name)
-		await card.getByRole('button', { name: /^Insert$/ }).click()
+		await insertThroughPicker(page, block.slug)
 		await expect(page.locator('.ob-block-remap')).toBeVisible({
 			timeout: 15_000,
 		})

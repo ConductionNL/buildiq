@@ -8,8 +8,8 @@
  * Covers:
  *  - fetching on open (mount and watcher), and an empty list on a failed read.
  *  - the preview label of a widget block and of a section block.
- *  - insert: straight through when the target app has every schema, via the
- *    remap dialog when it does not; the resolution rewrites schema refs.
+ *  - no Insert of its own: inserting a block goes through the shared picker
+ *    (WidgetPlacementPanel, kind Blocks; covered in its own spec).
  *  - import: a valid file is posted and the list re-read; a dependency gap
  *    goes through the remap dialog first; invalid files and failed posts
  *    surface an error.
@@ -107,36 +107,12 @@ describe('BlockLibraryPanel', () => {
 		expect(wrapper.vm.previewLabel(null)).toBe('Single widget')
 	})
 
-	it('inserts straight away when the app has every schema the block needs', () => {
-		const wrapper = mountPanel({ targetSchemaSlugs: ['case'], targetWidgets: [{ id: 'existing' }] })
-		wrapper.vm.onInsert(WIDGET_BLOCK)
-
-		const [widgets] = wrapper.emitted('insert-widgets')[0]
-		expect(widgets).toHaveLength(1)
-		expect(widgets[0].widgetKey).toBe('table')
-		expect(widgets[0].schema).toBe('case')
-		expect(widgets[0].id).toMatch(/^w1-[a-z0-9]+$/)
-		expect(wrapper.vm.remapOpen).toBe(false)
-	})
-
-	it('asks for a remap before inserting a block whose schema is missing', () => {
-		const wrapper = mountPanel({ targetSchemaSlugs: ['dossier'] })
-		wrapper.vm.onInsert(WIDGET_BLOCK)
-
-		expect(wrapper.emitted('insert-widgets')).toBeFalsy()
-		expect(wrapper.vm.remapOpen).toBe(true)
-		expect(wrapper.vm.remapDependencies).toEqual(['case'])
-		expect(wrapper.vm.pendingRemap).toEqual({ mode: 'insert', block: WIDGET_BLOCK })
-	})
-
-	it('inserts with the chosen schema once the remap is resolved', async () => {
-		const wrapper = mountPanel({ targetSchemaSlugs: ['dossier'] })
-		wrapper.vm.onInsert(WIDGET_BLOCK)
-		await wrapper.vm.onRemapResolved({ remapMap: { case: 'dossier' }, unresolvedDependencies: [] })
-
-		const [widgets] = wrapper.emitted('insert-widgets')[0]
-		expect(widgets[0].schema).toBe('dossier')
-		expect(wrapper.vm.pendingRemap).toBeNull()
+	it('has no Insert of its own: blocks go onto a page through the picker, kind Blocks', async () => {
+		const wrapper = mountPanel({ open: true })
+		await flushPromises()
+		expect(wrapper.vm.onInsert).toBeUndefined()
+		expect(wrapper.html()).not.toContain('>Insert<')
+		expect(wrapper.emits || []).not.toContain('insert-widgets')
 	})
 
 	it('ignores a remap resolution with nothing pending', async () => {
