@@ -229,4 +229,20 @@ final class AppDemoRecordsControllerTest extends TestCase {
 			$this->assertSame(expected: ['error' => 'internal_error'], actual: $response->getData());
 		}
 	}//end testAFailureAnswersAnInternalError()
+
+	/**
+	 * Permissions that are not a role map grant nobody a role: even the owner named elsewhere is refused.
+	 *
+	 * @return void
+	 */
+	public function testMalformedPermissionsGrantNoRole(): void {
+		$this->service = $this->createMock(originalClassName: AppDemoRecordsService::class);
+		$this->service->method('application')->willReturn(array_merge(self::APPLICATION, ['permissions' => 'user:sanne']));
+		$this->service->expects($this->never())->method('fill');
+
+		$response = $this->controller(uid: 'sanne')->fill(appUuid: self::APP);
+
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'], actual: $response->getData());
+	}//end testMalformedPermissionsGrantNoRole()
 }//end class

@@ -163,6 +163,27 @@ class VersionSaveHistoryTest extends TestCase {
 	}//end versionsAreKeptApartAndBadIdsGiveNothing()
 
 	/**
+	 * A save file that no longer decodes to an object gives no manifest, and lists with no pages.
+	 *
+	 * @test
+	 *
+	 * @return void
+	 */
+	public function aCorruptSaveGivesNoManifest(): void {
+		$id = (string)$this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['permits']), user: 'sanne');
+		foreach (array_keys($this->files) as $path) {
+			if (isset($this->files[$path][$id . '.json']) === true) {
+				$this->files[$path][$id . '.json'] = 'not json';
+			}
+		}
+
+		self::assertNull(actual: $this->saves->manifest(versionUuid: 'version-1', saveId: $id));
+		$saves = $this->saves->saves(versionUuid: 'version-1');
+		self::assertSame(expected: '', actual: $saves[0]['savedAt']);
+		self::assertSame(expected: [], actual: $saves[0]['pages']);
+	}//end aCorruptSaveGivesNoManifest()
+
+	/**
 	 * Before anything is saved there is no folder, and listing creates none.
 	 *
 	 * @test

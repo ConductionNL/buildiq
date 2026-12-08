@@ -143,17 +143,20 @@ final class VersionMergeControllerTest extends TestCase {
 	 * @param string              $uid       The caller.
 	 * @param array<string,mixed> $params    The request parameters.
 	 * @param bool|null           $allowCode The instance setting "Allow code on pages"; null for no app config.
+	 * @param IUserSession|null   $session   The session; null for one signed in as $uid.
 	 *
 	 * @return ApplicationVersionsController
 	 */
-	private function controller(string $uid, array $params, ?bool $allowCode = null): ApplicationVersionsController {
+	private function controller(string $uid, array $params, ?bool $allowCode = null, ?IUserSession $session = null): ApplicationVersionsController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => ($params[$key] ?? $default));
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn($uid);
-		$session = $this->createMock(IUserSession::class);
-		$session->method('getUser')->willReturn($user);
+		if ($session === null) {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			$session = $this->createMock(IUserSession::class);
+			$session->method('getUser')->willReturn($user);
+		}
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
@@ -526,4 +529,35 @@ final class VersionMergeControllerTest extends TestCase {
 		$this->assertSame(200, $owner->getStatus());
 		$this->assertSame('return 2;', $this->saved[1]['manifest']['pages'][0]['config']['code']);
 	}//end testVersionSavesThatMayWriteAreStored()
+
+	/**
+	 * A session that is gone by the time the code rule asks who is saving is no owner: the code is refused.
+	 *
+	 * @return void
+	 */
+	public function testACodeSaveWhoseSessionEndedIsRefusedAsNotAnOwner(): void {
+		$manifest = $this->versions[0]['manifest'];
+		$manifest['pages'][0]['config']['code'] = 'return 1;';
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('olga');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturnCallback(
+			static function () use ($user): ?IUser {
+				foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+					if (($frame['function'] ?? '') === 'refuseCodeChange') {
+						return null;
+					}
+				}
+
+				return $user;
+			}
+		);
+
+		$response = $this->controller(uid: 'olga', params: ['manifest' => $manifest], allowCode: true, session: $session)
+			->update(appSlug: 'vergunningen', versionSlug: 'development');
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('buildiq.code.owners_only', $response->getData()['code']);
+		$this->assertSame([], $this->saved);
+	}//end testACodeSaveWhoseSessionEndedIsRefusedAsNotAnOwner()
 }//end class

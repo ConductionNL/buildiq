@@ -319,6 +319,22 @@ class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 	}//end testDeleteNowWithAMissingApplicationDropsTheRegister()
 
 	/**
+	 * An Application embedding its production version reads that version's register directly.
+	 *
+	 * Called through reflection: the public path (deleteVersion) first runs
+	 * assertNotProductionVersion, which casts the embedded array to string.
+	 *
+	 * @return void
+	 */
+	public function testAnEmbeddedProductionVersionSharesItsRegister(): void {
+		$this->rows(rows: ['uuid-app' => ['productionVersion' => ['uuid' => 'uuid-prod', 'register' => 'reg-shared']]]);
+		$shared = new \ReflectionMethod(ApplicationVersionService::class, 'registerSharedWithProduction');
+
+		self::assertTrue($shared->invoke($this->service, ['application' => 'uuid-app'], 'reg-shared'));
+		self::assertFalse($shared->invoke($this->service, ['application' => 'uuid-app'], 'reg-staging'));
+	}//end testAnEmbeddedProductionVersionSharesItsRegister()
+
+	/**
 	 * delete-now of a version without a register slug drops nothing and warns.
 	 *
 	 * @return void
