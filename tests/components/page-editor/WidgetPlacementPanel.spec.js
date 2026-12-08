@@ -10,7 +10,8 @@
  * therefore reads the EMITTED array, which is the thing that reaches the
  * manifest, rather than any in-memory state of the panel.
  *
- * `CnWidgetGrid` and `CnAddWidgetModal` come from the vitest alias stub, which
+ * `CnWidgetGrid`, `CnAddWidgetModal` and `CnWidgetSettingsModal` come from the
+ * vitest alias stub, which
  * declares the props and emits the real components declare. The widget type
  * catalogue is the REAL shared registry, seeded here with two types, so the
  * surface filtering under test is the library's own and not a fake of it.
@@ -25,6 +26,23 @@ import { fetchComponentBlocks } from '../../../src/services/blockCatalogue.js'
 vi.mock('../../../src/services/blockCatalogue.js', () => ({
 	fetchComponentBlocks: vi.fn(async () => []),
 }))
+
+/**
+ * Save the open settings window with this content, as the kit's window does:
+ * it writes onto its `widget` and emits `save` with it.
+ *
+ * @param {object} wrapper - the mounted panel.
+ * @param {object} content - the form's content.
+ * @param {object} chrome - chrome fields to write (customTitle, showTitle, ...).
+ * @return {void}
+ */
+function saveSettings(wrapper, content, chrome = {}) {
+	const settings = wrapper.findComponent({ name: 'CnWidgetSettingsModal' })
+	const widget = settings.props('widget')
+	widget.content = content
+	Object.assign(widget, chrome)
+	settings.vm.$emit('save', widget)
+}
 
 const ANY_SURFACE_TYPE = 'wpp-spec-stat'
 const DETAIL_ONLY_TYPE = 'wpp-spec-detail-only'
@@ -156,10 +174,7 @@ describe('WidgetPlacementPanel', () => {
 			await wrapper
 				.findAll('[data-testid="placement-edit"]')[1]
 				.trigger('click')
-			wrapper.findComponent({ name: 'CnAddWidgetModal' }).vm.$emit('submit', {
-				type: ANY_SURFACE_TYPE,
-				content: { label: 'edited' },
-			})
+			saveSettings(wrapper, { label: 'edited' })
 			await wrapper.vm.$nextTick()
 
 			const widgets = emittedWidgets(wrapper)
@@ -374,11 +389,56 @@ describe('WidgetPlacementPanel', () => {
 				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			const modal = wrapper.findComponent({ name: 'CnAddWidgetModal' })
-			expect(modal.props('editingWidget')).toEqual({
+			expect(wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('show')).toBe(false)
+			const settings = wrapper.findComponent({ name: 'CnWidgetSettingsModal' })
+			expect(settings.props('open')).toBe(true)
+			expect(settings.props('widget')).toMatchObject({
 				type: ANY_SURFACE_TYPE,
 				content: { label: 'current' },
 			})
+		})
+
+		it('writes the settings window chrome inside props', async () => {
+			const wrapper = mountPanel(
+				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
+			)
+			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
+			saveSettings(wrapper, { label: 'current' }, {
+				customTitle: 'Open cases',
+				showTitle: true,
+				customIcon: 'Briefcase',
+				styleConfig: { backgroundColor: '#fff', borderColor: null },
+			})
+			await wrapper.vm.$nextTick()
+			expect(emittedWidgets(wrapper)[0].props).toEqual({
+				label: 'current',
+				title: 'Open cases',
+				showTitle: true,
+				icon: 'Briefcase',
+				styleConfig: { backgroundColor: '#fff' },
+			})
+			expect(wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).exists()).toBe(false)
+		})
+
+		it('removes the placement on Delete in the settings window', async () => {
+			const wrapper = mountPanel(
+				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
+			)
+			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
+			wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).vm.$emit('delete')
+			await wrapper.vm.$nextTick()
+			expect(emittedWidgets(wrapper)).toEqual([])
+		})
+
+		it('writes nothing when the settings window is closed', async () => {
+			const wrapper = mountPanel(
+				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
+			)
+			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
+			wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).vm.$emit('close')
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('update:widgets')).toBeFalsy()
+			expect(wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).exists()).toBe(false)
 		})
 	})
 
@@ -516,9 +576,7 @@ describe('WidgetPlacementPanel', () => {
 				dashboardPage([bodyWidget({ id: 'keeps-its-name' })]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			wrapper
-				.findComponent({ name: 'CnAddWidgetModal' })
-				.vm.$emit('submit', { type: ANY_SURFACE_TYPE, content: { a: 1 } })
+			saveSettings(wrapper, { a: 1 })
 			await wrapper.vm.$nextTick()
 
 			expect(emittedWidgets(wrapper)[0].id).toBe('keeps-its-name')
@@ -559,10 +617,7 @@ describe('WidgetPlacementPanel', () => {
 				]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			wrapper.findComponent({ name: 'CnAddWidgetModal' }).vm.$emit('submit', {
-				type: ANY_SURFACE_TYPE,
-				content: { label: 'new' },
-			})
+			saveSettings(wrapper, { label: 'new' })
 			await wrapper.vm.$nextTick()
 
 			expect(emittedWidgets(wrapper)[0].props).toEqual({
