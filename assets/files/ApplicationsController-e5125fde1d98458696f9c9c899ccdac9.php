@@ -930,10 +930,17 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return JSONResponse The 200 response naming the write target.
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; saveManifest() answers it with a 500 and a correlation id.
+	 *
 	 * @spec openspec/specs/openbuild-rbac/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function writeManifest(array $applicationArray, array $manifest): JSONResponse {
+		// The saveManifest() method has already decided who may write (owner/editor roles,
+		// the owner-only production rule, the audited admin bypass). The
+		// register's own authorization reserves these schemas for Nextcloud
+		// admins, so the writes run without OpenRegister RBAC; otherwise an app
+		// owner who is not an admin could never save (500 from OR's 403).
 		// Versioned model: write onto the production ApplicationVersion when one
 		// is resolvable; fall back to the Application object for legacy apps.
 		// Mirror ManifestResolverService::resolveProductionManifest's read
@@ -960,7 +967,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			$applicationArray['productionVersion']['manifest'] = $manifest;
 			$this->objectService->saveObject(
 				object: $applicationArray,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app'))
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
+				_rbac: false
 			);
 			return new JSONResponse(data: ['status' => 'ok', 'target' => 'embedded'], statusCode: Http::STATUS_OK);
 		}
@@ -969,7 +977,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		$applicationArray['manifest'] = $manifest;
 		$this->objectService->saveObject(
 			object: $applicationArray,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app'))
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
+			_rbac: false
 		);
 		return new JSONResponse(data: ['status' => 'ok', 'target' => 'application'], statusCode: Http::STATUS_OK);
 	}//end writeManifest()
@@ -998,6 +1007,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return JSONResponse|null The 200 response, or null when the version is not found.
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; saveManifest() answers it with a 500 and a correlation id.
+	 *
 	 * @spec openspec/specs/openbuild-rbac/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
@@ -1007,7 +1018,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			options: new ObjectFindOptions(
 				register: 'buildiq',
 				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-			)
+			),
+			_rbac: false
 		);
 		if ($versionEntity !== null) {
 			$versionArray = ObjectRecord::toArray(object: $versionEntity);
@@ -1017,7 +1029,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(
 						register: 'buildiq',
 						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
+					)),
+				_rbac: false
 			);
 			return new JSONResponse(data: ['status' => 'ok', 'target' => 'version'], statusCode: Http::STATUS_OK);
 		}
@@ -1529,7 +1542,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return array<string, string> `['organisationScope' => ...]`, or [] without a guard.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-installs-land-in-the-installer-s-organisation-req-bqos-005
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-installs-land-in-the-installer-s-organisation-req-bqos-005
 	 */
 	private function newAppScope(): array {
 		if ($this->organisationGuard === null) {
@@ -1549,7 +1562,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return bool True when the app is visible to the caller.
 	 *
-	 * @spec openspec/changes/operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
 	 */
 	private function visibleToOrganisation(array $application): bool {
 		if (AppOrganisationGuard::isShared(application: $application) === true) {
@@ -1589,7 +1602,24 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		if (empty($routeResults) === false) {
 			// FindAll renders entities; result entries may be ObjectEntity or arrays.
-			return ObjectRecord::toArray(object: $routeResults[0]);
+			$routes = array_map(static fn (mixed $route): array => ObjectRecord::toArray(object: $route), array_values($routeResults));
+			if (count($routes) === 1) {
+				return $routes[0];
+			}
+
+			// More than one route for the slug: an app with this slug was removed
+			// without its route (its Application deleted in OpenRegister directly)
+			// and a new one took the slug. The Application that carries the slug
+			// now decides; the first route alone pointed at the removed app and
+			// every manifest read answered 500.
+			$liveUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);
+			foreach ($routes as $route) {
+				if ($liveUuid !== null && ($route['applicationUuid'] ?? null) === $liveUuid) {
+					return $route;
+				}
+			}
+
+			return ($liveUuid !== null) ? ['applicationUuid' => $liveUuid] : $routes[0];
 		}
 
 		$applicationUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);
