@@ -24,7 +24,8 @@
  * The save refuses from the first release (decision 181, no report mode). A
  * check that did not run looks exactly like one that passed, so a schema that
  * cannot be read, or an OpenRegister without the validator, gives a finding
- * (`destination-unchecked`) and the form is not saved.
+ * (`destination-unchecked`) and the form is not published (a draft still saves
+ * with its findings, decision 189).
  *
  * @category Service
  * @package  OCA\Buildiq\Service
@@ -75,7 +76,7 @@ class FormDestinationCheck {
 	public const DESTINATION_MISSING = 'destination-missing';
 
 	/**
-	 * Finding code: the check could not run, so the form is not saved.
+	 * Finding code: the check could not run, so the form cannot be published.
 	 *
 	 * @var string
 	 */
@@ -129,7 +130,7 @@ class FormDestinationCheck {
 			return [
 				self::finding(
 					code: self::DESTINATION_UNCHECKED,
-					message: 'OpenRegister on this server cannot check forms yet, so the form could not be checked and is not saved.'
+					message: 'OpenRegister on this server cannot check forms yet, so the form could not be checked and cannot be published.'
 				),
 			];
 		}
@@ -163,7 +164,7 @@ class FormDestinationCheck {
 				'findings' => [
 					self::finding(
 						code: self::DESTINATION_UNCHECKED,
-						message: sprintf('The schema "%s" could not be read, so the form could not be checked and is not saved.', $schema)
+						message: sprintf('The schema "%s" could not be read, so the form could not be checked and cannot be published.', $schema)
 					),
 				],
 			];
