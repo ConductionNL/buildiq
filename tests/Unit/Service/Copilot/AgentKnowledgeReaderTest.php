@@ -379,4 +379,55 @@ final class AgentKnowledgeReaderTest extends TestCase {
 		self::assertSame([], $queries);
 		self::assertFalse($reader->retrievalAvailable());
 	}//end testAnUnavailableFacadeKeepsTheBudget()
+
+	/**
+	 * T08: a knowledge file that cannot be looked up is logged and left out of the search; the others are searched.
+	 *
+	 * @return void
+	 */
+	public function testAFileThatCannotBeFoundIsLeftOutOfTheSearch(): void {
+		$this->fileService->method('getFile')->willReturnCallback(
+			function (mixed $object = null, string|int $file = ''): ?File {
+				if ($file === 'locked.md') {
+					throw new RuntimeException('not permitted');
+				}
+
+				$node = $this->createMock(originalClassName: File::class);
+				$node->method('getId')->willReturn(12);
+				return $node;
+			}
+		);
+		$facade = new class {
+			/**
+			 * @return bool
+			 */
+			public function isAvailable(): bool {
+				return true;
+			}
+
+			/**
+			 * @param string $query The query.
+			 * @param int    $limit The limit.
+			 *
+			 * @return array<int, array<string, mixed>>
+			 */
+			public function searchHybrid(string $query, int $limit = 10): array {
+				return [['entity_type' => 'file', 'entity_id' => 12, 'chunk_text' => 'Leges per aanvraag.']];
+			}
+		};
+		$facadeContainer = $this->createMock(originalClassName: ContainerInterface::class);
+		$facadeContainer->method('get')->with(KnowledgePassages::FACADE)->willReturn($facade);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')
+			->with('Buildiq agent knowledge: could not find "locked.md": not permitted');
+		$reader = new AgentKnowledgeReader(
+			container: $this->container,
+			logger: $logger,
+			passages: new KnowledgePassages(container: $facadeContainer, logger: $this->createMock(originalClassName: LoggerInterface::class))
+		);
+
+		$knowledge = $reader->read(agent: $this->agent(names: ['locked.md', 'beleid.md']), query: 'leges');
+
+		self::assertSame(expected: [['fileName' => 'beleid.md', 'text' => 'Leges per aanvraag.']], actual: $knowledge);
+	}//end testAFileThatCannotBeFoundIsLeftOutOfTheSearch()
 }//end class

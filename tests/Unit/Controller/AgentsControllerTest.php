@@ -218,6 +218,30 @@ class AgentsControllerTest extends TestCase {
 	}//end testRunsReturns401WhenUnauthenticated()
 
 	/**
+	 * An Application lookup that throws reads as an unknown app: 404, nothing leaked.
+	 *
+	 * @return void
+	 */
+	public function testRunsReturns404WhenTheApplicationLookupFails(): void {
+		$this->wireUser(uid: 'alice');
+		$agentEntity = $this->objectEntity(payload: ['id' => 'agent-1', 'applicationSlug' => 'permit-tracker']);
+		$this->objectService->method('find')->willReturnCallback(
+			static function (string|int $id, ?ObjectFindOptions $options = null) use ($agentEntity): ObjectEntity {
+				if ($options?->schema === 'built-app') {
+					throw new \RuntimeException('register unavailable');
+				}
+
+				return $agentEntity;
+			}
+		);
+
+		$response = $this->controller->runs(uuid: 'agent-1');
+
+		self::assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		self::assertSame(expected: 'Application permit-tracker not found', actual: $response->getData()['detail']);
+	}//end testRunsReturns404WhenTheApplicationLookupFails()
+
+	/**
 	 * Unknown agent uuid → 404.
 	 *
 	 * @return void

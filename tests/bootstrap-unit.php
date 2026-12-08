@@ -98,6 +98,10 @@ require_once __DIR__ . '/stubs/openregister-object-options.stub.php';
 // Object import contract (records of an imported app archive). Same guards.
 require_once __DIR__ . '/stubs/openregister-import.stub.php';
 
+// Automation outcome records (the outcome reader's OR surface), as `bootstrap.php`
+// loads them. Same guards: the real classes win when they are on the path.
+require_once __DIR__ . '/stubs/openregister-automation-outcome.stub.php';
+
 // OCP\Files\IRootFolder extends OC\Hooks\Emitter (NC server core, not part
 // of the nextcloud/ocp stub package) — see the stub's own docblock for why
 // this is needed to mock IRootFolder in this out-of-container run.

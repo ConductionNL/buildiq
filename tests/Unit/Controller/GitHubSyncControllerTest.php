@@ -27,6 +27,7 @@ use OCA\Buildiq\Controller\GitHubSyncController;
 use OCA\Buildiq\Kernel\Values\AppPushRequest;
 use OCA\Buildiq\Kernel\Values\BrokerAccess;
 use OCA\Buildiq\Kernel\Values\BrokeredRepo;
+use OCA\Buildiq\Kernel\Contracts\ConnectionReporterInterface;
 use OCA\Buildiq\Kernel\Values\PushTarget;
 use OCA\Buildiq\Service\GitHubAppSyncService;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -415,4 +416,77 @@ class GitHubSyncControllerTest extends TestCase {
 
 	}//end testPullRejectsMalformedRef()
 
+	/**
+	 * pull: an owner's valid ref is pulled as the session user, the outcome is
+	 * reported to the connection registry, and the draft comes back as 200.
+	 *
+	 * @return void
+	 */
+	public function testPullActsAsTheSessionUserAndReportsTheOutcome(): void {
+		$this->authenticate(uid: 'alice');
+		$application = ['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice']]];
+		$this->syncService->method('loadApplicationBySlug')->willReturn($application);
+		$this->request->method('getParam')->willReturnMap(
+			[
+				['ref', null, 'release/1.2'],
+				['credentialId', null, null],
+			]
+		);
+		$this->syncService->expects(self::once())->method('pull')
+			->with($application, 'release/1.2', null, 'alice')
+			->willReturn(['outcome' => 'ok', 'versionUuid' => 'v-9']);
+		$reporter = $this->createMock(originalClassName: ConnectionReporterInterface::class);
+		$reporter->expects(self::once())->method('reportGitHubSync')->with('ok')->willReturn(true);
+
+		$response = $this->controllerReportingTo(reporter: $reporter)->pull(slug: 'permit-tracker');
+
+		self::assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		self::assertSame(expected: 'v-9', actual: $response->getData()['versionUuid']);
+
+	}//end testPullActsAsTheSessionUserAndReportsTheOutcome()
+
+	/**
+	 * pull: a session that has ended by the time the pull runs pulls with no acting user,
+	 * and an outcome-less result reads as unreachable.
+	 *
+	 * @return void
+	 */
+	public function testPullWithoutASessionUserActsAsNobody(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$this->userSession->method('getUser')->willReturnOnConsecutiveCalls($user, null);
+		$this->syncService->method('loadApplicationBySlug')->willReturn(
+			['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice']]]
+		);
+		$this->request->method('getParam')->willReturnMap([['ref', null, 'main']]);
+		$this->syncService->expects(self::once())->method('pull')
+			->with(self::anything(), 'main', null, null)
+			->willReturn([]);
+
+		$response = $this->controller()->pull(slug: 'permit-tracker');
+
+		self::assertSame(expected: Http::STATUS_BAD_GATEWAY, actual: $response->getStatus());
+
+	}//end testPullWithoutASessionUserActsAsNobody()
+
+	/**
+	 * The controller under test, reporting to the given connection reporter.
+	 *
+	 * @param ConnectionReporterInterface $reporter The reporter.
+	 *
+	 * @return GitHubSyncController
+	 */
+	private function controllerReportingTo(ConnectionReporterInterface $reporter): GitHubSyncController {
+		return new GitHubSyncController(
+			request: $this->request,
+			userSession: $this->userSession,
+			syncService: $this->syncService,
+			permissionResolver: new PermissionResolver(
+				groupManager: $this->groupManager,
+				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			),
+			connectionReporter: $reporter
+		);
+
+	}//end controllerReportingTo()
 }//end class

@@ -255,4 +255,40 @@ final class ApplicationTestsServiceTest extends TestCase {
 		self::assertIsArray($this->service->saveRecordTest(application: self::APP, input: $input, id: 't-1'));
 		self::assertTrue($this->service->deleteRecordTest(application: self::APP, id: 't-1'));
 	}//end testTheAppsOwnRecordTestIsChangedAndRemoved()
+
+	/**
+	 * An app without an id owns nothing: no tests, no rule sets without a slug, and no test to change or remove.
+	 *
+	 * @return void
+	 */
+	public function testAnAppWithoutAnIdOwnsNothing(): void {
+		$this->rows['app-record-test'] = [['id' => 't-1', 'application' => '']];
+		$this->rows['rule-set'] = [['slug' => 'orphan', 'ownerApp' => '']];
+		$this->rows['app-test-run'] = [['id' => 'r-1', 'application' => '', 'version' => 'v-dev']];
+		$this->objectService->expects(self::never())->method('deleteObject');
+		$this->objectService->expects(self::never())->method('saveObject');
+
+		$overview = $this->service->overview(application: ['slug' => '']);
+
+		self::assertSame(expected: ['recordTests' => [], 'ruleSets' => [], 'latestRuns' => []], actual: $overview);
+		self::assertFalse(condition: $this->service->deleteRecordTest(application: ['slug' => ''], id: 't-1'));
+		self::assertNull(actual: $this->service->saveRecordTest(application: self::APP, input: ['name' => 'x'], id: ''));
+	}//end testAnAppWithoutAnIdOwnsNothing()
+
+	/**
+	 * A run that names no version is no version's latest run.
+	 *
+	 * @return void
+	 */
+	public function testARunWithoutAVersionIsSkipped(): void {
+		$this->rows['app-test-run'] = [
+			['id' => 'r-0', 'application' => 'uuid-app', 'version' => '', 'ranAt' => '2026-11-15T08:00:00+00:00'],
+			['id' => 'r-1', 'application' => 'uuid-app', 'version' => 'v-dev', 'ranAt' => '2026-11-13T09:00:00+00:00'],
+		];
+
+		$latest = $this->service->overview(application: self::APP)['latestRuns'];
+
+		self::assertSame(expected: ['v-dev'], actual: array_keys($latest));
+		self::assertSame(expected: 'r-1', actual: $latest['v-dev']['id']);
+	}//end testARunWithoutAVersionIsSkipped()
 }//end class

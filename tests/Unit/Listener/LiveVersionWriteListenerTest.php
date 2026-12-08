@@ -167,6 +167,51 @@ class LiveVersionWriteListenerTest extends TestCase {
 	}//end testEverythingElseIsLeftAlone()
 
 	/**
+	 * A write whose new state carries no manifest is no manifest change, and no app is read.
+	 *
+	 * @return void
+	 */
+	public function testAWriteWithoutAManifestPasses(): void {
+		$event = new ObjectUpdatingEvent(
+			$this->entity(uuid: 'v-1', data: ['application' => 'app-uuid', 'status' => 'archived']),
+			$this->entity(uuid: 'v-1', data: ['application' => 'app-uuid', 'manifest' => ['pages' => []]])
+		);
+
+		$this->listener(isOwner: false, findCalls: 0)->handle($event);
+
+		$this->assertFalse(condition: $event->isPropagationStopped());
+	}//end testAWriteWithoutAManifestPasses()
+
+	/**
+	 * A relation served as an object is followed by its id, so an editor's live change is still stopped.
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationRelationServedAsAnObjectIsFollowed(): void {
+		$event = new ObjectUpdatingEvent(
+			$this->entity(uuid: 'v-1', data: ['application' => ['id' => 'app-uuid'], 'manifest' => ['pages' => [['id' => 'x']]]]),
+			$this->entity(uuid: 'v-1', data: ['application' => ['id' => 'app-uuid'], 'manifest' => ['pages' => []]])
+		);
+
+		$this->listener(isOwner: false, findCalls: 1)->handle($event);
+
+		$this->assertTrue(condition: $event->isPropagationStopped());
+	}//end testAnApplicationRelationServedAsAnObjectIsFollowed()
+
+	/**
+	 * A version whose Application no longer exists is no production version, so the write passes.
+	 *
+	 * @return void
+	 */
+	public function testAVersionOfAMissingApplicationPasses(): void {
+		$event = $this->update(uuid: 'v-1', before: ['pages' => []], after: ['pages' => [['id' => 'changed']]]);
+
+		$this->listener(isOwner: false, findCalls: 1, applicationFound: false)->handle($event);
+
+		$this->assertFalse(condition: $event->isPropagationStopped());
+	}//end testAVersionOfAMissingApplicationPasses()
+
+	/**
 	 * An update event of version `$uuid` of the app, from `$before` to `$after`.
 	 *
 	 * @param string              $uuid   The version uuid.
@@ -190,6 +235,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 * @param bool   $signedIn  Whether anyone is signed in.
 	 * @param string $schema    The schema slug the resolver answers.
 	 * @param int    $findCalls How often the Application may be read (-1: any).
+	 * @param bool   $applicationFound Whether the Application can be read.
 	 *
 	 * @return LiveVersionWriteListener
 	 */
@@ -197,7 +243,8 @@ class LiveVersionWriteListenerTest extends TestCase {
 		bool $isOwner,
 		bool $signedIn = true,
 		string $schema = 'applicationVersion',
-		int $findCalls = -1
+		int $findCalls = -1,
+		bool $applicationFound = true
 	): LiveVersionWriteListener {
 		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('registerSlug')->willReturn('buildiq');
@@ -229,7 +276,12 @@ class LiveVersionWriteListenerTest extends TestCase {
 			$expectation = $this->exactly(count: $findCalls);
 		}
 
-		$objects->expects($expectation)->method('find')->willReturn($application);
+		$found = null;
+		if ($applicationFound === true) {
+			$found = $application;
+		}
+
+		$objects->expects($expectation)->method('find')->willReturn($found);
 
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);

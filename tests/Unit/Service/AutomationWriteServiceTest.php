@@ -636,6 +636,7 @@ final class AutomationWriteServiceTest extends TestCase {
 		);
 
 	}//end testTheStepWritingOwnRecords()
+
 	/**
 	 * A script step joining two names into one.
 	 *
@@ -793,4 +794,37 @@ final class AutomationWriteServiceTest extends TestCase {
 		$this->wireUser(uid: 'alice');
 		$this->assertNull(actual: $this->service->compileRefusal(automation: $stored));
 	}//end testCompilingAScriptStepTakesAnOwner()
+
+	/**
+	 * A script-step automation without an app, or without a signed-in caller, has no owner to compile it.
+	 *
+	 * @return void
+	 */
+	public function testAScriptStepWithoutAnAppOrACallerIsRefused(): void {
+		$this->objectService->expects($this->never())->method('find');
+		$this->wireUser(uid: 'alice');
+
+		$refusal = $this->service->compileRefusal(automation: ['applicationSlug' => '', 'actions' => self::scriptActions()]);
+
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $refusal?->getStatus());
+		$this->assertNull(actual: $this->service->loadApplication(slug: ''));
+
+		$this->setUp();
+		$this->objectService->method('find')->willReturn($this->buildEntity(payload: self::APPLICATION));
+		$this->userSession->method('getUser')->willReturn(null);
+
+		$refusal = $this->service->compileRefusal(automation: ['applicationSlug' => 'permit-tracker', 'actions' => self::scriptActions()]);
+		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $refusal?->getStatus());
+	}//end testAScriptStepWithoutAnAppOrACallerIsRefused()
+
+	/**
+	 * An automation lookup that throws reads as no automation.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAutomationLookupReadsAsNone(): void {
+		$this->objectService->expects($this->once())->method('find')->willThrowException(new \RuntimeException('db down'));
+
+		$this->assertNull(actual: $this->service->loadAutomation(uuid: 'aut-1'));
+	}//end testAFailingAutomationLookupReadsAsNone()
 }//end class
