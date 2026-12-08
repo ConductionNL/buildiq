@@ -41,7 +41,7 @@
 				{{
 					t(
 						'buildiq',
-						'Starting the case failed. The object is unchanged — you can try again.',
+						'Starting the case failed. The object is unchanged, so you can try again.',
 					)
 				}}
 			</p>

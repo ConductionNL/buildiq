@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 /**
  * @covers \OCA\Buildiq\Repair\MigrateToVersionedModel
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Repair\SchemaRowReader
  */
 class MigrateToVersionedModelEdgeCasesTest extends TestCase {
 	/**

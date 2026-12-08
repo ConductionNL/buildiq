@@ -151,7 +151,7 @@ describe('RuleSetTestSandboxModal', () => {
 		wrapper.vm.draft = { name: 'bad', inputPayloadText: '{age:', expectedText: '{}' }
 		await wrapper.vm.addTestCase()
 		expect(axios.post).not.toHaveBeenCalled()
-		expect(wrapper.vm.errorMessage).toBe('Could not save the test case — check the JSON is valid.')
+		expect(wrapper.vm.errorMessage).toBe('Could not save the test case. Check that the JSON is valid.')
 		expect(wrapper.vm.showAdd).toBe(true)
 		expect(wrapper.vm.saving).toBe(false)
 	})

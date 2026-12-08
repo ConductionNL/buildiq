@@ -36,7 +36,7 @@
 					:aria-invalid="registerMark.hasError"
 					@change="updateRegister($event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— select register —') }}
+						{{ t('buildiq', 'Select a register') }}
 					</option>
 					<option
 						v-for="r in registers"
@@ -55,7 +55,7 @@
 					:aria-invalid="schemaMark.hasError"
 					@change="update('schema', $event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— select schema —') }}
+						{{ t('buildiq', 'Select a schema') }}
 					</option>
 					<option
 						v-for="s in schemas"
@@ -76,7 +76,7 @@
 					:value="config.contentField || ''"
 					:keys="schemaPropertyKeys"
 					:bound="hasBoundSchema"
-					:emptyLabel="t('buildiq', '— default: body —')"
+					:emptyLabel="t('buildiq', 'Default: body')"
 					:placeholder="t('buildiq', 'body')"
 					@update="update('contentField', $event)" />
 				<InlineFieldMark :error="markFor('contentField')" />
@@ -87,7 +87,7 @@
 					:value="config.titleField || ''"
 					:keys="schemaPropertyKeys"
 					:bound="hasBoundSchema"
-					:emptyLabel="t('buildiq', '— default: title —')"
+					:emptyLabel="t('buildiq', 'Default: title')"
 					:placeholder="t('buildiq', 'title')"
 					@update="update('titleField', $event)" />
 				<InlineFieldMark :error="markFor('titleField')" />
@@ -111,7 +111,7 @@
 					:value="config.sidebarRegister || ''"
 					@change="updateSidebarRegister($event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— defaults to article register —') }}
+						{{ t('buildiq', 'Defaults to the article register') }}
 					</option>
 					<option
 						v-for="r in registers"
@@ -129,7 +129,7 @@
 					:disabled="!(config.sidebarRegister || config.register)"
 					@change="update('sidebarSchema', $event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— select schema —') }}
+						{{ t('buildiq', 'Select a schema') }}
 					</option>
 					<option
 						v-for="s in sidebarSchemas"
@@ -146,7 +146,7 @@
 					:value="config.treeField || ''"
 					:keys="sidebarSchemaPropertyKeys"
 					:bound="hasBoundSidebarSchema"
-					:emptyLabel="t('buildiq', '— default: children —')"
+					:emptyLabel="t('buildiq', 'Default: children')"
 					:placeholder="t('buildiq', 'children')"
 					@update="update('treeField', $event)" />
 				<InlineFieldMark :error="markFor('treeField')" />
@@ -157,7 +157,7 @@
 					:value="config.sidebarTitleField || ''"
 					:keys="sidebarSchemaPropertyKeys"
 					:bound="hasBoundSidebarSchema"
-					:emptyLabel="t('buildiq', '— default: title field —')"
+					:emptyLabel="t('buildiq', 'Default: title field')"
 					@update="update('sidebarTitleField', $event)" />
 				<InlineFieldMark :error="markFor('sidebarTitleField')" />
 			</label>

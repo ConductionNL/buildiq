@@ -42,6 +42,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @uses   \OCA\Buildiq\Kernel\Values\BrokeredRepo
  * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 class PublishTemplatesGoldenTest extends TestCase {
 

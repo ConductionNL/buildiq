@@ -135,7 +135,7 @@
 						{{
 							t(
 								'buildiq',
-								'Pulled a new draft version "{name}" from {ref}. Promote it via the version history when you are ready — your production version is unchanged.',
+								'Pulled a new draft version "{name}" from {ref}. Promote it via the version history when you are ready. Your production version is unchanged.',
 								{
 									name:
 										pullResult.versionSlug

@@ -4612,3 +4612,14 @@ namespace OCA\OpenRegister\Exception {
 		}
 	}
 }
+
+namespace OCA\OpenRegister\Service\Flow {
+	if (interface_exists(FlowLifecycleRefusedInterface::class, autoload: false) === false) {
+		/**
+		 * OpenRegister's refusal of a flow lifecycle change, such as deleting a flow
+		 * while one of its runs has not finished (stub).
+		 */
+		interface FlowLifecycleRefusedInterface extends \Throwable {
+		}
+	}
+}

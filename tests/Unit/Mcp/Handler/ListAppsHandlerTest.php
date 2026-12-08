@@ -44,6 +44,7 @@ use RuntimeException;
  * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 class ListAppsHandlerTest extends TestCase {
 

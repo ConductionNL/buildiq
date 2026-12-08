@@ -39,6 +39,10 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Buildiq\Service\ManifestBaseResolver
  * @covers \OCA\Buildiq\Service\BundledManifestReader
  * @covers \OCA\Buildiq\Service\RegisterRecordLookup
+ * @uses \OCA\Buildiq\Service\ManifestDeltaMerger
+ * @uses \OCA\Buildiq\Service\ManifestDeltaShape
+ * @uses \OCA\Buildiq\Support\ObjectRecord
+ * @uses \OCA\Buildiq\Support\SlugSearch
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-7.2
  */

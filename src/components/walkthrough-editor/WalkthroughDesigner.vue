@@ -100,7 +100,7 @@
 								}}</span>
 							</li>
 							<li v-if="tours.length === 0" class="wt-designer__empty">
-								{{ t('buildiq', 'No tours yet — add one.') }}
+								{{ t('buildiq', 'No tours yet. Add one.') }}
 							</li>
 						</ul>
 					</aside>
@@ -293,7 +293,7 @@
 							<li
 								v-if="(activeTour.steps || []).length === 0"
 								class="wt-designer__empty">
-								{{ t('buildiq', 'No steps yet — add one.') }}
+								{{ t('buildiq', 'No steps yet. Add one.') }}
 							</li>
 						</ol>
 					</section>
@@ -453,7 +453,7 @@
 						<li
 							v-if="setupSteps.length === 0"
 							class="wt-designer__empty">
-							{{ t('buildiq', 'No setup steps yet — add one.') }}
+							{{ t('buildiq', 'No setup steps yet. Add one.') }}
 						</li>
 					</ol>
 				</div>

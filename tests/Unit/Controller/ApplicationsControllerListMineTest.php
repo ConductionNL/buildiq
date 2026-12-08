@@ -52,6 +52,7 @@ use RuntimeException;
  * @uses   \OCA\Buildiq\Service\PermissionResolver
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
+ * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
  *
  * @category Test
  * @package  Buildiq

@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Service\PermissionResolver
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 class ManifestResolverOrganisationScopeTest extends TestCase {
 

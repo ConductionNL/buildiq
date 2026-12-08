@@ -32,7 +32,7 @@
 			{{
 				t(
 					'buildiq',
-					'The parent page route has no :param segment — detail pages typically need one (e.g. /messages/:id).',
+					'The parent page route has no :param segment. Detail pages typically need one (e.g. /messages/:id).',
 				)
 			}}
 		</p>

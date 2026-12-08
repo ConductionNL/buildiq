@@ -15,7 +15,7 @@
 			{{
 				t(
 					'buildiq',
-					'Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page — editing the source later never changes an already-inserted copy.',
+					'Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page. Editing the source later never changes an already-inserted copy.',
 				)
 			}}
 		</p>

@@ -23,7 +23,7 @@
 				{{ t('buildiq', 'Back to app') }}
 			</NcButton>
 			<h2 class="ob-manifest-detail__title">
-				{{ t('buildiq', 'Manifest layers — {name}', { name: appName }) }}
+				{{ t('buildiq', 'Manifest layers: {name}', { name: appName }) }}
 			</h2>
 		</header>
 

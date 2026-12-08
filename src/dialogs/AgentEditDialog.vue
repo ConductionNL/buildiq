@@ -34,7 +34,7 @@
 				:placeholder="
 					t(
 						'buildiq',
-						'Tell this agent how it should help — prefixed onto its system prompt for every message.',
+						'Tell this agent how it should help. This is prefixed onto its system prompt for every message.',
 					)
 				"
 				data-testid="agent-instructions-field"
@@ -61,7 +61,7 @@
 				{{
 					t(
 						'buildiq',
-						'This agent can never use a tool outside this list — enforced server-side on every request.',
+						'This agent can never use a tool outside this list. This is enforced server-side on every request.',
 					)
 				}}
 			</p>

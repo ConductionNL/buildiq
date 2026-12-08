@@ -90,7 +90,7 @@ describe('uploadIcon', () => {
 
 	it.each([
 		[{ response: { data: { message: 'Too big' } } }, 'Too big'],
-		[new Error('down'), 'Upload failed — please try again'],
+		[new Error('down'), 'Upload failed. Please try again'],
 	])('reports a failed upload %j', async (err, message) => {
 		axios.patch.mockRejectedValueOnce(err)
 		const wrapper = mountSection({
@@ -164,7 +164,7 @@ describe('removeIcon', () => {
 
 	it.each([
 		[{ response: { data: { message: 'Locked' } } }, 'Locked'],
-		[new Error('down'), 'Remove failed — please try again'],
+		[new Error('down'), 'Remove failed. Please try again'],
 	])('reports a failed removal %j', async (err, message) => {
 		axios.get.mockRejectedValueOnce(err)
 		const wrapper = mountSection({ '@self': { id: 'app-uuid' }, icon: { ref: 'app-icon.svg' } })

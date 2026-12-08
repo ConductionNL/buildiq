@@ -270,8 +270,8 @@ describe('setPublished', () => {
 	})
 
 	it.each([
-		[true, 'publish', 'App published — it now appears in the app menu.'],
-		[false, 'unpublish', 'App unpublished — removed from the app menu.'],
+		[true, 'publish', 'App published. It now appears in the app menu.'],
+		[false, 'unpublish', 'App unpublished and removed from the app menu.'],
 	])('lets an owner set published=%s', async (flag, action, toast) => {
 		const wrapper = mountActions()
 		await wrapper.vm.setPublished(flag)

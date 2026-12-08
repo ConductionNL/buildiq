@@ -47,7 +47,7 @@ describe('JourneyBranchEditor', () => {
 		expect(wrapper.find('[data-testid="journey-branch-op"]').element.value).toBe('gte')
 		expect(wrapper.find('[data-testid="journey-branch-value"]').element.value).toBe('18')
 		expect(wrapper.find('[data-testid="journey-branch-goto"]').element.value).toBe('c')
-		expect(wrapper.find('[data-testid="journey-branch-goto"]').findAll('option').map((o) => o.text())).toEqual(['— step —', 'Contact', 'Check'])
+		expect(wrapper.find('[data-testid="journey-branch-goto"]').findAll('option').map((o) => o.text())).toEqual(['Select a step', 'Contact', 'Check'])
 	})
 
 	it('adds an empty eq rule', async () => {

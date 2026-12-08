@@ -20,7 +20,7 @@
 			:description="
 				t(
 					'buildiq',
-					'Every plan this agent generates — applied, rolled back, or discarded — appears here with full tool-call detail.',
+					'Every plan this agent generates (applied, rolled back, or discarded) appears here with full tool-call detail.',
 				)
 			" />
 

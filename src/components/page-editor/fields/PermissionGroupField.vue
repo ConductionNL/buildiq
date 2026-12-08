@@ -33,7 +33,7 @@
 			{{
 				t(
 					'buildiq',
-					'Hides this entry from members outside the group. This is navigation only — set OpenRegister schema authorization to actually restrict the underlying data.',
+					'Hides this entry from members outside the group. This is navigation only: set OpenRegister schema authorization to actually restrict the underlying data.',
 				)
 			}}
 		</p>

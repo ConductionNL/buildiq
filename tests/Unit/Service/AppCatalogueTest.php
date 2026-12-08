@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Buildiq\Service\AppCatalogue
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Support\SlugSearch
  */
 class AppCatalogueTest extends TestCase {
 

@@ -26,7 +26,7 @@
 <template>
 	<div class="visible-when-builder">
 		<p v-if="isAdvanced" class="visible-when-builder__advanced">
-			{{ t('buildiq', 'Advanced condition — edit in Raw JSON') }}
+			{{ t('buildiq', 'Advanced condition: edit in Raw JSON') }}
 		</p>
 		<template v-else-if="isExpression">
 			<textarea
@@ -53,7 +53,7 @@
 				:value="currentField"
 				@change="onFieldChange($event.target.value)">
 				<option value="">
-					{{ t('buildiq', '— no condition —') }}
+					{{ t('buildiq', 'No condition') }}
 				</option>
 				<option v-for="key in fieldOptions" :key="key" :value="key">
 					{{ key }}

@@ -38,6 +38,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for AppChangeHistory.
  *
  * @covers \OCA\Buildiq\Service\AppChangeHistory
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 final class AppChangeHistoryTest extends TestCase {
 

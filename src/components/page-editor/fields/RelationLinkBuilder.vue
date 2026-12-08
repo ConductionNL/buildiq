@@ -32,14 +32,14 @@
 					:label="t('buildiq', 'Field on this record that stores the link')"
 					:value="entry.fkField || ''"
 					:fields="fieldsOf(hostRegister, hostSchema)"
-					:emptyText="t('buildiq', '— select field —')"
+					:emptyText="t('buildiq', 'Select a field')"
 					:invalid="!entry.fkField"
 					@change="updateField(index, 'fkField', $event)" />
 				<FieldSelect
 					:label="t('buildiq', 'Field shown in the picker')"
 					:value="entry.labelField || ''"
 					:fields="fieldsOf(entry.register, entry.schema)"
-					:emptyText="t('buildiq', '— default —')"
+					:emptyText="t('buildiq', 'Default')"
 					:disabled="!entry.schema"
 					@change="updateField(index, 'labelField', $event)" />
 				<label class="relation-link-builder__inline">

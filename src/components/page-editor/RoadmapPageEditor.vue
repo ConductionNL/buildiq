@@ -59,7 +59,7 @@
 					:aria-invalid="isInvalid('forge')"
 					@change="updateForgeType($event.target.value)">
 					<option value="">
-						{{ t('buildiq', '— not set —') }}
+						{{ t('buildiq', 'Not set') }}
 					</option>
 					<option value="codeberg">codeberg</option>
 					<option value="forgejo">forgejo</option>

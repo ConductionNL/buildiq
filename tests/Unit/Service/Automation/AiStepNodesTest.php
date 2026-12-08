@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(AiStepNodes::class)]
 #[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AiStepPrompt::class)]
 final class AiStepNodesTest extends TestCase {
 
 	/**

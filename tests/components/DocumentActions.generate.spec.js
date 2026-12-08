@@ -157,7 +157,7 @@ describe('DocumentActions generate flow', () => {
 		['no-access', 'You do not have access to generate this document.'],
 		[
 			'generate-failed',
-			'Generating the document failed. The object is unchanged — you can try again.',
+			'Generating the document failed. The object is unchanged, so you can try again.',
 		],
 	])('renders the %s error as an alert on its own row', (code, message) => {
 		fakes.docs.errorFor = vi.fn((att) => (att.id === 'b' ? code : null))

@@ -57,6 +57,8 @@ use Throwable;
  * @uses   \OCA\Buildiq\Exception\WizardCreationException
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\RegisterStore
+ * @uses   \OCA\Buildiq\Support\ApplicationStories
+ * @uses   \OCA\Buildiq\Support\PageRegisterBinding
  */
 class ApplicationCreationGoldenTest extends TestCase {
 	private const FIXTURE = __DIR__ . '/fixtures/application-creation.golden.json';

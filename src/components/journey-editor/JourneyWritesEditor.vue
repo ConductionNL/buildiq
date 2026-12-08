@@ -127,7 +127,7 @@
 					:aria-label="t('buildiq', 'Answered field')"
 					@change="updateField(index, r, { field: $event.target.value })">
 					<option value="">
-						{{ t('buildiq', '— field —') }}
+						{{ t('buildiq', 'Select a field') }}
 					</option>
 					<option v-for="field in fields" :key="field" :value="field">
 						{{ field }}

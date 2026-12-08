@@ -39,6 +39,7 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 /**
  * @covers \OCA\Buildiq\Repair\MigrateAppOverridesToHybrid
  * @uses   \OCA\Buildiq\Support\ObjectRecord
+ * @uses   \OCA\Buildiq\Repair\SchemaRowReader
  */
 class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 	/**

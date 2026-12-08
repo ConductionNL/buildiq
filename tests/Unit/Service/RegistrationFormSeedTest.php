@@ -38,6 +38,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Buildiq\Service\RegistrationFormValidator
  * @covers \OCA\Buildiq\Service\RegistrationFormPresenter
  * @uses   \OCA\Buildiq\Service\RegistrationFormSignInLevel
+ * @uses   \OCA\Buildiq\Service\RegistrationFormFee
  */
 final class RegistrationFormSeedTest extends TestCase {
 

@@ -40,6 +40,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Buildiq\Service\GitHub\SyncRequestParams
  * @uses   \OCA\Buildiq\Kernel\Values\AppPushRequest
  * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
+ * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
 class GitHubSyncControllerAdminTest extends TestCase {
 

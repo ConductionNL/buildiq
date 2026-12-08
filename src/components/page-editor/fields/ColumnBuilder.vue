@@ -31,7 +31,7 @@
 				class="column-builder__key"
 				@change="onKeyChange(index, $event.target.value)">
 				<option value="">
-					{{ t('buildiq', '— select column —') }}
+					{{ t('buildiq', 'Select a column') }}
 				</option>
 				<optgroup :label="t('buildiq', 'Schema properties')">
 					<option

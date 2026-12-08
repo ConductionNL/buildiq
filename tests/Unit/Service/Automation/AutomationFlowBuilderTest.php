@@ -45,6 +45,10 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Buildiq\Service\Automation\RuleDecisionNodes
  * @uses \OCA\Buildiq\Service\Automation\RuleSetConditionNodes
  * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses \OCA\Buildiq\Service\Automation\AiStepNodes
+ * @uses \OCA\Buildiq\Service\Automation\RunAutomationNodes
+ * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
+ * @uses \OCA\Buildiq\Service\FeelLexer
  */
 final class AutomationFlowBuilderTest extends TestCase {
 

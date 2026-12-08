@@ -148,7 +148,7 @@
 					class="form-steps-manager__select"
 					:aria-label="t('buildiq', 'Field to assign')">
 					<option value="">
-						{{ t('buildiq', '— select field —') }}
+						{{ t('buildiq', 'Select a field') }}
 					</option>
 					<option v-for="key in unassignedKeys" :key="key" :value="key">
 						{{ key }}

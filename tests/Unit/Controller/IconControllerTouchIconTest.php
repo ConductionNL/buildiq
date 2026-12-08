@@ -42,6 +42,7 @@ use Psr\Log\LoggerInterface;
  * Tests for {@see IconController::touchIcon()}.
  *
  * @covers \OCA\Buildiq\Controller\IconController
+ * @uses   \OCA\Buildiq\Service\CallerContext
  */
 class IconControllerTouchIconTest extends TestCase {
 

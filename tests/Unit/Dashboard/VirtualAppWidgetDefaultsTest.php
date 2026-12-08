@@ -45,6 +45,7 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Buildiq\Dashboard\VirtualAppWidgetContext
  * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
  * @uses   \OCA\Buildiq\Kernel\Values\WidgetDescriptor
+ * @uses   \OCA\Buildiq\Service\CallerContext
  */
 final class VirtualAppWidgetDefaultsTest extends TestCase {
 
