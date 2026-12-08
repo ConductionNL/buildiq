@@ -78,4 +78,44 @@ final class AppHealthSamplesTest extends TestCase {
 		self::assertNull($health['averageLoadMs']);
 		self::assertSame([], $health['slowestPages']);
 	}//end testNoSamplesGiveNoShares()
+
+	/**
+	 * A body that is not a list keeps nothing, and a count that is not a finite
+	 * number counts as zero, so a page carrying only such counts is dropped.
+	 *
+	 * @return void
+	 */
+	public function testNonListBodiesAndNonNumericCountsKeepNothing(): void {
+		$samples = new AppHealthSamples();
+
+		self::assertSame(expected: [], actual: $samples->sanitise(pages: 'permits'));
+		self::assertSame(expected: [], actual: $samples->sanitise(pages: null));
+
+		$kept = $samples->sanitise(pages: [
+			['pageId' => 'strings', 'requests' => '5', 'loads' => true, 'loadMsSum' => INF],
+			['pageId' => 'mixed', 'requests' => 2.9, 'loads' => '3'],
+		]);
+
+		self::assertSame(expected: ['mixed'], actual: array_column($kept, 'pageId'));
+		self::assertSame(expected: 2, actual: $kept[0]['requests']);
+		self::assertSame(expected: 0, actual: $kept[0]['loads']);
+	}//end testNonListBodiesAndNonNumericCountsKeepNothing()
+
+	/**
+	 * Samples without a page id, or for a page that never loaded, count towards
+	 * the totals but get no slowest-page row.
+	 *
+	 * @return void
+	 */
+	public function testPagesWithoutLoadsOrIdGetNoRow(): void {
+		$health = (new AppHealthSamples())->aggregate(samples: [
+			['requests' => 4, 'loads' => 2, 'loadMsSum' => 900],
+			['pageId' => 'api-only', 'requests' => 6, 'loads' => 0],
+			['pageId' => 'permits', 'loads' => 1, 'loadMsSum' => 300],
+		]);
+
+		self::assertSame(expected: 10, actual: $health['requests']);
+		self::assertSame(expected: 3, actual: $health['loads']);
+		self::assertSame(expected: ['permits'], actual: array_column($health['slowestPages'], 'pageId'));
+	}//end testPagesWithoutLoadsOrIdGetNoRow()
 }//end class

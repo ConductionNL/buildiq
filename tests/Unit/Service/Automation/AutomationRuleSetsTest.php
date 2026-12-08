@@ -30,6 +30,7 @@ use OCA\Buildiq\Service\StoredDecisionTables;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -112,4 +113,29 @@ final class AutomationRuleSetsTest extends TestCase {
 
 		$this->assertSame('', $this->lookup()->ruleSets(slugs: ['leges'])['leges']['tableRef']);
 	}//end testARuleSetWithoutAStoredTableHasNoTableRef()
+
+	/**
+	 * A rule set that cannot be read is left out with a warning; the others
+	 * still resolve.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRuleSetIsLeftOutWithAWarning(): void {
+		$this->objects->method('findAll')->willReturnCallback(
+			static function (array $config): array {
+				if ($config['filters']['slug'] === 'broken') {
+					throw new \RuntimeException('db down');
+				}
+
+				return [['slug' => 'checks', 'ruleType' => 'condition-action', 'version' => '1.0.0']];
+			}
+		);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Buildiq: AutomationRuleSets could not read rule set "broken": db down');
+
+		$lookup = new AutomationRuleSets(objectService: $this->objects, tables: $this->tables, logger: $logger);
+
+		$this->assertSame(expected: ['checks'], actual: array_keys($lookup->ruleSets(slugs: ['broken', 'checks'])));
+	}//end testAnUnreadableRuleSetIsLeftOutWithAWarning()
 }//end class

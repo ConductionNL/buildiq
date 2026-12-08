@@ -363,4 +363,52 @@ final class RegistrationFormValidatorTest extends TestCase {
 			}
 		}
 	}//end testAFeeBelowSubstantialSignInIsRefused()
+
+	/**
+	 * Re-saving the current default is not a clash with itself, a draft or
+	 * unflagged form of the same type does not hold the default, and a field
+	 * that is not an object is ignored by the section check.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAnotherPublishedDefaultClashes(): void {
+		$form = $this->form(overrides: ['fields' => ['loose', ['name' => 'applicantRole']]]);
+		$existing = [
+			$this->form(overrides: ['name' => 'renamed-self']),
+			$this->form(overrides: ['id' => 'rf-draft', 'name' => 'draft-intake', 'status' => 'draft']),
+			$this->form(overrides: ['id' => 'rf-plain', 'name' => 'plain-intake', 'isDefault' => false]),
+		];
+
+		$this->validator->validate($form, $existing);
+
+		$existing[] = $this->form(overrides: ['id' => 'rf-other', 'name' => 'other-intake']);
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: '"other-intake" is already the default client form for this type');
+		$this->validator->validate($form, $existing);
+	}//end testOnlyAnotherPublishedDefaultClashes()
+
+	/**
+	 * A clash on a channel names that channel in the refusal.
+	 *
+	 * @return void
+	 */
+	public function testADefaultClashOnAChannelNamesTheChannel(): void {
+		$existing = [$this->form(overrides: ['id' => 'rf-web', 'name' => 'web-intake', 'channel' => 'web'])];
+
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: '"web-intake" is already the default client form on channel web for this type');
+		$this->validator->validate($this->form(overrides: ['channel' => 'web']), $existing, ['web', 'balie']);
+	}//end testADefaultClashOnAChannelNamesTheChannel()
+
+	/**
+	 * A field that is not an object is skipped, not the end of the section
+	 * check: a later field in an undeclared section is still refused.
+	 *
+	 * @return void
+	 */
+	public function testANonObjectFieldDoesNotEndTheSectionCheck(): void {
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'This form puts a field in nowhere, which it does not declare.');
+		$this->validator->validate($this->form(overrides: ['fields' => ['loose', ['name' => 'role', 'section' => 'nowhere']]]));
+	}//end testANonObjectFieldDoesNotEndTheSectionCheck()
 }//end class
