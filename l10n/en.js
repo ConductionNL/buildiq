@@ -6,6 +6,7 @@ OC.L10N.register(
     "buildiq",
     {
         "_{count} object_::_{count} objects_": ["{count} object","{count} objects"],
+        "_{count} widget_::_{count} widgets_": ["{count} widget","{count} widgets"],
         "_The application manifest and {count} companion schema._::_The application manifest and {count} companion schemas._": ["The application manifest and {count} companion schema.","The application manifest and {count} companion schemas."],
         "_{count} character_::_{count} characters_": ["{count} character","{count} characters"],
         "_%n action that did nothing was removed._::_%n actions that did nothing were removed._": ["%n action that did nothing was removed.","%n actions that did nothing were removed."],

@@ -98,6 +98,12 @@
         ],
         "{count} object": "{count} object",
         "{count} objects": "{count} objects",
+        "_{count} widget_::_{count} widgets_": [
+            "{count} widget",
+            "{count} widgets"
+        ],
+        "{count} widget": "{count} widget",
+        "{count} widgets": "{count} widgets",
         "{message} (in {file})": "{message} (in {file})",
         "{n} B": "{n} B",
         "{n} lifecycle state": "{n} lifecycle state",
