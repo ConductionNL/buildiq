@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Exception\InvalidServedManifestException;
 use OCA\Buildiq\Service\ServedManifestShape;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -102,4 +103,19 @@ final class ServedManifestShapeTest extends TestCase {
 	public function testABrokenManifestIsNamedByItsFirstProblem(array $manifest, string $problem): void {
 		$this->assertSame(expected: $problem, actual: (new ServedManifestShape())->problem(manifest: $manifest));
 	}//end testABrokenManifestIsNamedByItsFirstProblem()
+
+	/**
+	 * A sound manifest is servable; a broken one is refused naming its first problem.
+	 *
+	 * @return void
+	 */
+	public function testOnlyASoundManifestIsServable(): void {
+		$shape = new ServedManifestShape();
+		$shape->assertServable(manifest: self::sound());
+
+		$this->expectException(exception: InvalidServedManifestException::class);
+		$this->expectExceptionMessage(message: 'The merged manifest cannot be served: the manifest has no `pages` array');
+
+		$shape->assertServable(manifest: ['version' => '1.0.0']);
+	}//end testOnlyASoundManifestIsServable()
 }//end class

@@ -27,6 +27,7 @@ use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Service\Automation\ScriptStepSweep;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
@@ -133,4 +134,27 @@ final class ScriptStepSweepTest extends TestCase {
 		self::assertSame(expected: ['disabled' => 1, 'failed' => 1], actual: $counts);
 		self::assertSame(expected: ['b'], actual: array_keys($saved));
 	}//end testAFailureDoesNotStopTheOthers()
+
+	/**
+	 * An automation list that cannot be read is logged, and nothing is disabled or saved.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableAutomationListDisablesNothing(): void {
+		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService->method('findAll')->willThrowException(new RuntimeException(message: 'register gone'));
+		$writer = $this->createMock(originalClassName: AutomationWriteServiceInterface::class);
+		$writer->expects(self::never())->method('saveCompiled');
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('ScriptStepSweep: automations could not be read: register gone');
+
+		$counts = (new ScriptStepSweep(
+			objectService: $objectService,
+			compiler: $this->createMock(originalClassName: AutomationCompilerServiceInterface::class),
+			writeService: $writer,
+			logger: $logger
+		))->disableAll();
+
+		self::assertSame(expected: ['disabled' => 0, 'failed' => 0], actual: $counts);
+	}//end testAnUnreadableAutomationListDisablesNothing()
 }//end class

@@ -336,6 +336,34 @@ class StoreControllerTest extends TestCase {
 	}//end testInstallUnresolvableSlugIsNotFound()
 
 	/**
+	 * A store that throws while resolving is logged and reads as an unresolvable slug.
+	 *
+	 * @return void
+	 */
+	public function testInstallWhenTheStoreThrowsIsLoggedAndNotFound(): void {
+		$this->userSession->method('getUser')->willReturn($this->mockUser(uid: 'alice'));
+		$this->request->method('getParam')
+			->willReturnCallback(static function (string $key): ?string {
+				return match ($key) {
+					'name' => 'My Permits',
+					'slug' => 'my-permits',
+					default => null,
+				};
+			});
+
+		$this->storeService->method('resolve')->willThrowException(new \RuntimeException('catalogue down'));
+		$this->logger->expects(self::once())->method('error')
+			->with('Buildiq store: resolve failed for permit-tracker: catalogue down');
+		$this->appsController->expects(self::never())->method('installFromTemplateArray');
+
+		$response = $this->controller()->install(templateSlug: 'permit-tracker');
+
+		self::assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		self::assertSame(expected: 'template_not_found', actual: $response->getData()['error']);
+
+	}//end testInstallWhenTheStoreThrowsIsLoggedAndNotFound()
+
+	/**
 	 * A resolvable slug delegates exactly once to the install seam with the
 	 * resolved payload + body name/slug + owner UID, and returns its response.
 	 *
