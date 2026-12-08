@@ -282,4 +282,41 @@ class AppVisibilityResolverTest extends TestCase {
 
 		$this->assertSame(['user:a', 'group:g'], $flat);
 	}//end testFlattenPermissions()
+
+	/**
+	 * flattenPermissions() treats non-array owners and viewers buckets as empty too.
+	 *
+	 * @return void
+	 */
+	public function testFlattenPermissionsDropsScalarOwnersAndViewers(): void {
+		$flat = $this->resolver->flattenPermissions(
+			['owners' => 'user:a', 'editors' => ['user:e'], 'viewers' => 7]
+		);
+
+		$this->assertSame(expected: ['user:e'], actual: $flat);
+	}//end testFlattenPermissionsDropsScalarOwnersAndViewers()
+
+	/**
+	 * Non-string principals and a bare `*` group never grant access by themselves;
+	 * a later real group match still does.
+	 *
+	 * @return void
+	 */
+	public function testGroupMatchSkipsNonStringAndBareWildcardPrincipals(): void {
+		$denied = $this->resolver->isVisibleToUser(
+			[],
+			[42, ['nested'], '*', 'group:*x'],
+			$this->user('alice'),
+			$this->groupManager(['*', 'staff'])
+		);
+		$this->assertFalse(condition: $denied);
+
+		$granted = $this->resolver->isVisibleToUser(
+			[],
+			[42, '*', 'group:staff'],
+			$this->user('alice'),
+			$this->groupManager(['*', 'staff'])
+		);
+		$this->assertTrue(condition: $granted);
+	}//end testGroupMatchSkipsNonStringAndBareWildcardPrincipals()
 }//end class

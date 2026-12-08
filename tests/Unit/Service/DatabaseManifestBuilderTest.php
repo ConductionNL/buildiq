@@ -155,4 +155,30 @@ class DatabaseManifestBuilderTest extends TestCase {
 		$this->expectExceptionMessage('A database register is required.');
 		(new DatabaseManifestBuilder())->build(register: ' ', schemas: [self::PERMITS], writable: true);
 	}//end testUnusableTablesAreLeftOutAndNoTableIsRefused()
+
+	/**
+	 * Only named, array-shaped scalar properties become columns: a scalar `properties`
+	 * block gives none, and numeric names, empty names, non-array properties and
+	 * properties without a string or array type are skipped.
+	 *
+	 * @return void
+	 */
+	public function testOnlyNamedScalarPropertiesBecomeColumns(): void {
+		$builder = new DatabaseManifestBuilder();
+
+		$none = $builder->build(register: 'db', schemas: [['slug' => 'flat', 'properties' => 'id,name']], writable: true);
+		$this->assertSame(expected: [], actual: $none['pages'][0]['config']['columns']);
+
+		$properties = [
+			0       => ['type' => 'string'],
+			''      => ['type' => 'string'],
+			'raw'   => 'string',
+			'odd'   => ['type' => 5],
+			'any'   => [],
+			'maybe' => ['type' => ['null', 'string']],
+			'name'  => ['type' => 'string'],
+		];
+		$some = $builder->build(register: 'db', schemas: [['slug' => 'mixed', 'properties' => $properties]], writable: true);
+		$this->assertSame(expected: ['maybe', 'name'], actual: $some['pages'][0]['config']['columns']);
+	}//end testOnlyNamedScalarPropertiesBecomeColumns()
 }//end class
