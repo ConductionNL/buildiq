@@ -51,6 +51,7 @@
 
 		<SaveBlockDialog
 			:open="saveDialogOpen"
+			:pageName="pageName"
 			:application="application"
 			:fragment="captureFragment"
 			:existingBlocks="existingBlocks"
@@ -69,6 +70,8 @@ export default {
 	props: {
 		// The selected page's widgets[] array (uniform v2 widgetEntry shape).
 		widgets: { type: Array, default: () => [] },
+		// The page the widgets sit on, shown above the save-block title.
+		pageName: { type: String, default: '' },
 		// The source Application record, forwarded to SaveBlockDialog.
 		application: { type: Object, default: null },
 		// Blocks already visible to the caller, for slug-collision checking.

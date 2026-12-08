@@ -15,6 +15,7 @@
 <template>
 	<CnSaveBlockDialog
 		:open="open"
+		:pageName="kicker"
 		:widgetCount="widgetCount"
 		:initialName="seedName"
 		:errors="errors"
@@ -67,6 +68,8 @@ export default {
 	components: { CnSaveBlockDialog },
 	props: {
 		open: { type: Boolean, default: false },
+		// The page the widgets sit on; the kit dialog shows "Page <name>" above its title (board BqSaveBlock).
+		pageName: { type: String, default: '' },
 		// The source Application record (carries slug — used to de-namespace).
 		application: { type: Object, default: null },
 		// The widgetEntry (single-widget capture) or `{ id, widgets: [...] }`
@@ -87,6 +90,10 @@ export default {
 	},
 
 	computed: {
+		kicker() {
+			return this.pageName ? t('buildiq', 'Page {name}', { name: this.pageName }) : ''
+		},
+
 		/**
 		 * How many widgets the selection holds; a section is more than one.
 		 *
