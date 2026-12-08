@@ -59,4 +59,22 @@ final class RegistrationFormPresenterFeeTest extends TestCase {
 		self::assertArrayHasKey('fee', $served);
 		self::assertNull($served['fee']);
 	}//end testAFormWithoutAFeeServesNull()
+
+	/**
+	 * A preset without a field and a field that is not an object are dropped from what is served.
+	 *
+	 * @return void
+	 */
+	public function testMalformedPresetsAndFieldsAreDropped(): void {
+		$served = (new RegistrationFormPresenter())->serve(
+			[
+				'name' => 'intake',
+				'presets' => ['not a preset', ['value' => 'x'], ['field' => 'city', 'value' => 'Utrecht']],
+				'fields' => ['not a field', ['name' => 'city']],
+			]
+		);
+
+		self::assertSame([['field' => 'city', 'value' => 'Utrecht', 'hidden' => false]], $served['presets']);
+		self::assertSame([['name' => 'city', 'default' => 'Utrecht']], $served['fields']);
+	}//end testMalformedPresetsAndFieldsAreDropped()
 }//end class

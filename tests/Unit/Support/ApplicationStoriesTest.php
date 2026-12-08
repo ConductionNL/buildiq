@@ -144,4 +144,18 @@ final class ApplicationStoriesTest extends TestCase {
 		$this->assertSame([], array_diff(array_keys($kept[0]['servedBy'][0]), array_keys($item['properties']['servedBy']['items']['properties'])));
 		$this->assertSame(ApplicationStories::MAX_STORIES, $fragment['components']['schemas']['Application']['properties']['stories']['maxItems']);
 	}//end testKeptKeysAreDeclaredInTheFragment()
+
+	/**
+	 * A plan story that is not an object is dropped, and a schema step without a slug serves nothing.
+	 *
+	 * @return void
+	 */
+	public function testFromPlanDropsNonStoriesAndStepsWithoutAnId(): void {
+		$steps = [['tool' => 'buildiq.upsertSchema', 'arguments' => ['title' => 'Nameless']]];
+
+		$this->assertSame(
+			[['id' => 's1', 'role' => 'r', 'goal' => 'g', 'servedBy' => []]],
+			ApplicationStories::fromPlan(stories: ['not a story', ['id' => 's1', 'role' => 'r', 'goal' => 'g', 'servedBy' => [0]]], steps: $steps)
+		);
+	}//end testFromPlanDropsNonStoriesAndStepsWithoutAnId()
 }//end class

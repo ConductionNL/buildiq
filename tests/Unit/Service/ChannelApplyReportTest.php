@@ -201,4 +201,35 @@ class ChannelApplyReportTest extends TestCase {
 		self::assertSame([], $out['warnings']);
 
 	}//end testNoWarningsRendersEmptyList()
+
+	/**
+	 * Skipping a channel that was never declared declares it with nothing in it.
+	 *
+	 * @return void
+	 */
+	public function testSkippingAnUndeclaredChannelDeclaresIt(): void {
+		$report = new ChannelApplyReport();
+		$report->skipChannel(channel: 'skills', reason: 'hermiq-unavailable');
+
+		$out = $report->toArray();
+
+		self::assertSame(0, $out['channels']['skills']['declared']);
+		self::assertSame('skipped', $out['channels']['skills']['status']);
+		self::assertSame('hermiq-unavailable', $out['channels']['skills']['reason']);
+	}//end testSkippingAnUndeclaredChannelDeclaresIt()
+
+	/**
+	 * Recording an item on an undeclared channel declares it with zero items and
+	 * counts the item, so the report refuses to balance rather than drop it.
+	 *
+	 * @return void
+	 */
+	public function testRecordingOnAnUndeclaredChannelCountsTheItem(): void {
+		$report = new ChannelApplyReport();
+		$report->recordFailed(channel: 'extra', item: 'x1', reason: 'boom');
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('declared 0 but accounted for 1 (created 0, skipped 0, failed 1)');
+		$report->toArray();
+	}//end testRecordingOnAnUndeclaredChannelCountsTheItem()
 }//end class

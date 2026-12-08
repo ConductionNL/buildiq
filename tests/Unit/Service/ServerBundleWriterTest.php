@@ -62,4 +62,19 @@ final class ServerBundleWriterTest extends TestCase {
 		self::assertNotSame('', $requirements['nextcloud']);
 		self::assertNotSame('', $requirements['php']);
 	}//end testRequirementsSurviveANullExternalEntityLoader()
+
+	/**
+	 * A resources folder without a deploy template refuses to write a bundle.
+	 *
+	 * @return void
+	 */
+	public function testAMissingDeployTemplateIsRefused(): void {
+		$missing = sys_get_temp_dir() . '/buildiq-no-resources-' . bin2hex(random_bytes(4));
+		$writer  = new ServerBundleWriter($this->createMock(IAppManager::class), $missing);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Deploy template is missing: ' . $missing . '/deploy');
+
+		$writer->write(sys_get_temp_dir());
+	}//end testAMissingDeployTemplateIsRefused()
 }//end class

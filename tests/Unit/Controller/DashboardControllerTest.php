@@ -430,4 +430,23 @@ class DashboardControllerTest extends TestCase {
 			$this->assertSame(expected: $expected, actual: $published['scriptStepsAllowed']);
 		}
 	}//end testTheScriptStepSettingIsPublished()
+
+	/**
+	 * The caller's group ids are published for the frontend's role derivation.
+	 *
+	 * @return void
+	 */
+	public function testTheCallersGroupIdsArePublished(): void {
+		$admins = $this->createMock(\OCP\IGroup::class);
+		$admins->method('getGID')->willReturn('admin');
+		$staff = $this->createMock(\OCP\IGroup::class);
+		$staff->method('getGID')->willReturn('staff');
+		$this->groupManager = $this->createMock(IGroupManager::class);
+		$this->groupManager->method('getUserGroups')->willReturn([$admins, $staff]);
+		$published = $this->captureInitialState();
+
+		$this->dashboard(rasterises: false)->builder('spectr');
+
+		$this->assertSame(['admin', 'staff'], $published['currentUserGroups']);
+	}//end testTheCallersGroupIdsArePublished()
 }//end class

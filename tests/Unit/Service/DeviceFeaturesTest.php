@@ -144,4 +144,16 @@ class DeviceFeaturesTest extends TestCase {
 
 		$this->assertSame([], (new DeviceFeatures())->fromManifest(manifest: $manifest));
 	}//end testShowingACodeUsesNoCamera()
+
+	/**
+	 * A form field that is not an object, or has no string type, uses no device.
+	 *
+	 * @return void
+	 */
+	public function testAFieldWithoutATypeUsesNoDevice(): void {
+		$features = new DeviceFeatures();
+		$manifest = ['pages' => [['type' => 'form', 'config' => ['fields' => ['signature', ['key' => 'x', 'type' => 7], ['key' => 'a', 'type' => 'audio']]]]]];
+
+		$this->assertSame(['microphone'], $features->fromManifest(manifest: $manifest));
+	}//end testAFieldWithoutATypeUsesNoDevice()
 }//end class

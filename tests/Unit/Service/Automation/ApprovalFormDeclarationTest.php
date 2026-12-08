@@ -162,4 +162,17 @@ final class ApprovalFormDeclarationTest extends TestCase {
 		$this->assertNull(ApprovalFormDeclaration::chainForm(action: ['type' => 'approval']));
 		$this->assertNull(ApprovalFormDeclaration::chainForm(action: ['form' => ['fields' => 'bedrag']]));
 	}//end testTheChainFormKeepsTheDeclaredOrder()
+
+	/**
+	 * A field entry that is not an object is still declared, as an unnamed optional field,
+	 * so the field check refuses it rather than the form silently shrinking.
+	 *
+	 * @return void
+	 */
+	public function testANonObjectFieldEntryIsAnUnnamedField(): void {
+		self::assertSame(
+			[['field' => '', 'required' => false], ['field' => 'bedrag', 'required' => true]],
+			ApprovalFormDeclaration::fieldsOf(action: ['form' => ['fields' => ['bedrag', ['field' => 'bedrag', 'required' => true]]]])
+		);
+	}//end testANonObjectFieldEntryIsAnUnnamedField()
 }//end class

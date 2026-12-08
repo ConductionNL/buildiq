@@ -243,4 +243,23 @@ final class VersionMergeServiceTest extends TestCase {
 		$this->expectExceptionMessage('no recorded common base');
 		$this->merger->baseFor(source: $branch, target: ['slug' => 'staging']);
 	}//end testThePairNeedsARecordedCommonBase()
+
+	/**
+	 * A side whose keyed list is not a list counts as having no items, so the
+	 * other sides' pages merge as if it were empty.
+	 *
+	 * @return void
+	 */
+	public function testAListThatIsNotAListHasNoItems(): void {
+		$page = ['id' => 'permits', 'title' => 'Permits'];
+
+		$result = $this->merger->merge(
+			base: ['manifest' => ['pages' => 'broken'], 'schemas' => []],
+			source: ['manifest' => ['pages' => [$page]], 'schemas' => []],
+			target: ['manifest' => ['pages' => []], 'schemas' => []]
+		);
+
+		$this->assertSame([$page], $result['manifest']['pages']);
+		$this->assertSame([], $result['conflicts']);
+	}//end testAListThatIsNotAListHasNoItems()
 }//end class

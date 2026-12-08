@@ -115,4 +115,22 @@ class PageBootReadsListenerTest extends TestCase {
 			$this->assertSame(expected: [], actual: $this->publishedFor(event: $event)->getArrayCopy());
 		}
 	}//end testOtherRendersCarryNothing()
+
+	/**
+	 * A logged-in render without a session user carries nothing.
+	 *
+	 * @return void
+	 */
+	public function testARenderWithoutASessionUserCarriesNothing(): void {
+		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState->expects($this->never())->method('provideInitialState');
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$boot = $this->createMock(originalClassName: PageBootReadsInterface::class);
+		$boot->expects($this->never())->method('walkthroughPreferences');
+
+		$listener = new PageBootReadsListener(initialState: $initialState, userSession: $session, bootReads: $boot);
+		$event    = new BeforeTemplateRenderedEvent(loggedIn: true, response: new TemplateResponse(appName: 'buildiq', templateName: 'index'));
+		$listener->handle(event: $event);
+	}//end testARenderWithoutASessionUserCarriesNothing()
 }//end class

@@ -384,4 +384,15 @@ class RepairValidationViolationsTest extends TestCase {
 
 		return $rows;
 	}//end find()
+
+	/**
+	 * The step names what it does in the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepIsNamed(): void {
+		$step = new RepairValidationViolations(logger: $this->createMock(LoggerInterface::class), objectService: $this->objectService);
+
+		$this->assertSame('Repair Buildiq rows that break the register validations', $step->getName());
+	}//end testTheStepIsNamed()
 }//end class
