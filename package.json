@@ -26,6 +26,7 @@
     "check:l10n-js": "node scripts/build-l10n-js.js --check",
     "check:backend-l10n": "node scripts/backend-l10n-keys.js --check",
     "check:manifest": "node scripts/check-manifest.js",
+    "check:cnpage": "node scripts/cnpage-dry-run.mjs",
     "check:gitignore": "node scripts/check-gitignore.js",
     "check:nc-floor": "node scripts/check-nc-floor.js",
     "test": "vitest run",
