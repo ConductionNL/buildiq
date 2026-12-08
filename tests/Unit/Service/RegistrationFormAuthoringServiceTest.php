@@ -272,7 +272,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 		unset($form['id']);
 		$saved = $service->save($form);
 
-		$this->assertSame('a1b2c3', $saved['form']['id']);
+		$this->assertSame(expected: 'a1b2c3', actual: $saved['form']['id']);
 	}//end testANewFormComesBackWithItsStoredId()
 
 	/**
@@ -301,7 +301,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 
 		$saved = $service->save($this->form());
 
-		$this->assertSame('rf-1', $saved['form']['id']);
+		$this->assertSame(expected: 'rf-1', actual: $saved['form']['id']);
 	}//end testAnExistingFormKeepsItsId()
 
 	/**
