@@ -108,7 +108,7 @@ describe('DashboardPageEditor placing a connector widget', () => {
 			},
 			stubs: {
 				DataSourceOriginToggle: ToggleStub,
-				LayoutItemBuilder: { template: '<div />' },
+				CnPageEditor: { template: '<div />' },
 				InlineFieldMark: { template: '<span />' },
 			},
 			mocks: {

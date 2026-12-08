@@ -33,7 +33,7 @@ function dashboard(config) {
 		global: {
 			stubs: {
 				WidgetBuilder: { name: 'WidgetBuilder', template: '<div />' },
-				LayoutItemBuilder: { name: 'LayoutItemBuilder', template: '<div />' },
+				CnPageEditor: { name: 'CnPageEditor', props: ['page'], template: '<div />' },
 				InlineFieldMark: { template: '<span />' },
 				DataSourceOriginToggle: { template: '<div />' },
 			},
@@ -95,11 +95,13 @@ describe('REQ-BQCV-007 dashboard page', () => {
 		await takeConfig(wrapper)
 
 		await wrapper.find('.dashboard-page-editor__add-chart').trigger('click')
-		config = await takeConfig(wrapper)
+		await takeConfig(wrapper)
 
-		// The maker moves the chart beside the tile.
-		const layout = config.layout.map((item) => (item.widgetId === 'chart-1' ? { ...item, gridX: 6, gridY: 0 } : item))
-		wrapper.findComponent({ name: 'LayoutItemBuilder' }).vm.$emit('update:modelValue', layout)
+		// The maker moves the chart beside the tile on the layout canvas.
+		const canvas = wrapper.findComponent({ name: 'CnPageEditor' })
+		const page = canvas.props('page')
+		const moved = { ...page, widgets: page.widgets.map((w) => (w.type === 'chart' ? { ...w, gridX: 6, gridY: 0 } : w)) }
+		canvas.vm.$emit('change', moved)
 		config = await takeConfig(wrapper)
 
 		expect(config.widgets.map((widget) => [widget.id, widget.type])).toEqual([['count-1', 'stats-block'], ['chart-1', 'chart']])

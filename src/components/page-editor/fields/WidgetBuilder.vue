@@ -11,6 +11,7 @@
 		<div
 			v-for="(widget, index) in localWidgets"
 			:key="index"
+			:data-widget-id="widget.id || ''"
 			class="widget-builder__item">
 			<div class="widget-builder__row">
 				<input

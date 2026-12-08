@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!--
-  - DashboardPageEditor — widgets list + layout grid editor. Reuses
-  - WidgetBuilder.vue + LayoutItemBuilder.vue.
+  - DashboardPageEditor — widgets list + layout canvas. Reuses
+  - WidgetBuilder.vue and the kit's CnPageEditor.
   -->
 <template>
 	<div class="dashboard-page-editor">
@@ -37,29 +37,48 @@
 
 		<fieldset class="dashboard-page-editor__fieldset">
 			<legend>{{ t('buildiq', 'Layout') }}</legend>
-			<LayoutItemBuilder
-				:modelValue="config.layout || []"
-				@update:modelValue="update('layout', $event)" />
+			<!-- The layout on the kit's page editor (hydra shared-page-editor-kit 3.3):
+			     move, resize, duplicate, remove and Add widget; settings stay in the
+			     widget list above, so Configure scrolls to the widget's row. -->
+			<CnPageEditor
+				class="dashboard-page-editor__canvas"
+				:page="canvasPage"
+				:editing="true"
+				:embedded="true"
+				:hostAdds="true"
+				:hostConfigures="true"
+				:columnChoices="[]"
+				:includeRegistry="false"
+				:catalogue="canvasCards"
+				data-testid="dashboard-page-canvas"
+				@change="onCanvasChange"
+				@add="onCanvasAdd"
+				@configure="onCanvasConfigure">
+				<template #widget="{ item }">
+					<span class="dashboard-page-editor__canvas-label">{{ item.title || item.type || item.id }}</span>
+				</template>
+			</CnPageEditor>
 			<InlineFieldMark :error="markFor('layout')" />
 		</fieldset>
 	</div>
 </template>
 
 <script>
+import { CnPageEditor, widgetCatalogue } from '@conduction/nextcloud-vue'
 import DataSourceOriginToggle from './DataSourceOriginToggle.vue'
 import InlineFieldMark from './fields/InlineFieldMark.vue'
-import LayoutItemBuilder from './fields/LayoutItemBuilder.vue'
 import WidgetBuilder from './fields/WidgetBuilder.vue'
 import { pageEditorBaseMixin } from '../../mixins/pageEditorBase.js'
 import { pageEditorValidationMixin } from '../../mixins/pageEditorValidation.js'
+import { dashboardCanvasPage, fromDashboardCanvas } from '../../services/dashboardCanvas.js'
 import { layoutWithItemFor, newChartWidget, nextChartId } from './fields/chartWidget.js'
-import { newCountWidget, nextCountId } from './fields/countWidget.js'
+import { COUNT_WIDGET_TYPE, newCountWidget, nextCountId } from './fields/countWidget.js'
 
 export default {
 	name: 'DashboardPageEditor',
 	components: {
+		CnPageEditor,
 		WidgetBuilder,
-		LayoutItemBuilder,
 		InlineFieldMark,
 		DataSourceOriginToggle,
 	},
@@ -81,6 +100,24 @@ export default {
 		validatedConfigKeys() {
 			return ['widgets', 'layout']
 		},
+
+		/**
+		 * The dashboard as the canvas's cnPage (format `manifest-dashboard`).
+		 *
+		 * @return {object} the cnPage v1 page.
+		 */
+		canvasPage() {
+			return dashboardCanvasPage(this.config)
+		},
+
+		/**
+		 * Add widget on the canvas offers what this editor can add: a chart and a count.
+		 *
+		 * @return {Array<object>} the picker cards.
+		 */
+		canvasCards() {
+			return widgetCatalogue({ include: ['chart', COUNT_WIDGET_TYPE] })
+		},
 	},
 
 	methods: {
@@ -90,7 +127,7 @@ export default {
 		 * losslessly.
 		 *
 		 * @param {string} key - the config key being written: `widgets` or `layout`.
-		 * @param {Array<object>} value - the rebuilt list from WidgetBuilder / LayoutItemBuilder. Any falsy value or an empty array deletes the key rather than storing `[]`.
+		 * @param {Array<object>} value - the rebuilt list from WidgetBuilder or the layout canvas. Any falsy value or an empty array deletes the key rather than storing `[]`.
 		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-page-designer-ui/tasks.md#task-3
 		 */
 		update(key, value) {
@@ -180,6 +217,54 @@ export default {
 		},
 
 		/**
+		 * A move, resize, duplicate or remove on the canvas, folded back into
+		 * `widgets` and `layout` (settings are never written from the canvas).
+		 *
+		 * @param {object} canvas - the page `CnPageEditor` emitted.
+		 * @return {void}
+		 */
+		onCanvasChange(canvas) {
+			this.$emit('update:config', fromDashboardCanvas(canvas, this.config))
+		},
+
+		/**
+		 * Add widget on the canvas: a chart or a count at the spot the picker chose.
+		 *
+		 * @param {{card: object, spot: object}} added - the picked card and its spot.
+		 * @return {void}
+		 */
+		onCanvasAdd({ card, spot }) {
+			const widgets = Array.isArray(this.config.widgets) ? this.config.widgets : []
+			const layout = Array.isArray(this.config.layout) ? this.config.layout : []
+			const isCount = card && card.type === COUNT_WIDGET_TYPE
+			const id = isCount ? nextCountId(widgets) : nextChartId(widgets)
+			const widget = isCount ? newCountWidget(id) : newChartWidget(id)
+			const nextId = layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1
+			const item = spot
+				? { id: nextId, widgetId: id, gridX: spot.x, gridY: spot.y, gridWidth: spot.w, gridHeight: spot.h }
+				: layoutWithItemFor(layout, id).slice(-1)[0]
+			this.$emit('update:config', { ...this.config, widgets: [...widgets, widget], layout: [...layout, item] })
+		},
+
+		/**
+		 * Configure on the canvas: bring the widget's row in the widget list into view.
+		 *
+		 * @param {object} widget - the canvas widget.
+		 * @return {void}
+		 */
+		onCanvasConfigure(widget) {
+			const defId = widget && widget._from ? widget._from.widgetId : widget && widget.id
+			const row = this.$el.querySelector(`[data-widget-id="${CSS.escape(String(defId))}"]`)
+			if (row) {
+				row.scrollIntoView({ block: 'nearest' })
+				const field = row.querySelector('input')
+				if (field) {
+					field.focus()
+				}
+			}
+		},
+
+		/**
 		 * Persist a `dataSource` change from the origin toggle onto the
 		 * dashboard config (REQ-OCAS-002).
 		 *
@@ -225,6 +310,18 @@ export default {
 	align-self: flex-start;
 	margin-top: 6px;
 	@include c.add-button;
+}
+
+.dashboard-page-editor__canvas {
+	border: 1px dashed var(--color-border);
+	border-radius: var(--border-radius);
+	min-height: 60px;
+}
+
+.dashboard-page-editor__canvas-label {
+	display: block;
+	padding: 8px;
+	font-size: 13px;
 }
 
 .dashboard-page-editor__fieldset legend {
