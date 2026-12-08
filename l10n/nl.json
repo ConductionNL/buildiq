@@ -1094,6 +1094,12 @@
         ],
         "{count} object": "{count} object",
         "{count} objects": "{count} objecten",
+        "_{count} widget_::_{count} widgets_": [
+            "{count} widget",
+            "{count} widgets"
+        ],
+        "{count} widget": "{count} widget",
+        "{count} widgets": "{count} widgets",
         "{n} lifecycle state": "{n} levenscyclus-status",
         "{n} lifecycle states": "{n} levenscyclus-statussen",
         "{n} properties": "{n} eigenschappen",

@@ -347,6 +347,28 @@
 			</button>
 		</div>
 
+		<!-- shared-page-editor-kit 3.1 (hydra): Add widget first opens the kit's
+		     one add-widget window (board BqAddWidget / LpChooseWidget) over the
+		     registry types this page's surface allows; the chosen type then
+		     opens its form below, preselected. -->
+		<CnWidgetPicker
+			:open="pickerOpen"
+			:kicker="pageName"
+			:catalogue="pickerCards"
+			:kinds="pickerKinds"
+			data-testid="placement-picker"
+			@add="onPicked"
+			@close="pickerOpen = false" />
+
+		<!-- A chosen block whose schemas this app does not have asks how to
+		     map them first, as the block library does. -->
+		<BlockRemapDialog
+			:open="remapOpen"
+			:dependencies="remapDependencies"
+			:targetSchemaSlugs="targetSchemaSlugs"
+			@update:open="remapOpen = $event"
+			@resolved="onRemapResolved" />
+
 		<!-- One modal for add and for edit, driven by `editingWidget`.
 		     `userAddableOnly` stays off on purpose: the narrower user list
 		     exists because a user picking for their own dashboard has no
@@ -354,6 +376,7 @@
 		     opposite situation (design.md D3). -->
 		<CnAddWidgetModal
 			:show="modalOpen"
+			:preselectedType="editingIndex < 0 && preselectedType !== '' ? preselectedType : null"
 			:editingWidget="editingWidget"
 			:surface="widgetSurface"
 			:userAddableOnly="false"
@@ -368,11 +391,20 @@
 import {
 	CnAddWidgetModal,
 	CnWidgetGrid,
+	CnWidgetPicker,
 	DASHBOARD_ICONS,
 	getWidgetTypeEntry,
 	listWidgetTypes,
+	widgetCatalogue,
 } from '@conduction/nextcloud-vue'
-import { mintWidgetId } from '../../services/blockInsert.js'
+import BlockRemapDialog from '../../dialogs/BlockRemapDialog.vue'
+import { isSectionFragment } from '../../services/blockCapture.js'
+import { fetchComponentBlocks } from '../../services/blockCatalogue.js'
+import {
+	computeSchemaMismatches,
+	insertBlock,
+	mintWidgetId,
+} from '../../services/blockInsert.js'
 import {
 	customPageInDisguiseKey,
 	pageRequiresPlacementNote,
@@ -516,7 +548,7 @@ function setOrDropProps(entry, props) {
 
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnWidgetGrid, CnAddWidgetModal },
+	components: { CnWidgetGrid, CnAddWidgetModal, CnWidgetPicker, BlockRemapDialog },
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -527,12 +559,29 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * Schema slugs of the current app, to tell whether a chosen block
+		 * needs its schemas mapped before it goes on the page.
+		 */
+		targetSchemaSlugs: {
+			type: Array,
+			default: () => [],
+		},
 	},
 
-	emits: ['update:widgets'],
+	emits: ['update:widgets', 'insertWidgets'],
 	data() {
 		return {
 			modalOpen: false,
+			// The kit's add-widget window, and the type chosen in it.
+			pickerOpen: false,
+			preselectedType: '',
+			// The organisation's saved blocks, kind Blocks in the window.
+			blocks: [],
+			remapOpen: false,
+			remapDependencies: [],
+			pendingBlock: null,
 			// -1 means the modal is open for an ADD; any other value is the
 			// index in `widgets[]` of the placement being edited.
 			editingIndex: -1,
@@ -639,6 +688,72 @@ export default {
 				}
 			}
 			return options
+		},
+
+		/**
+		 * The add-widget window's cards: the registry types this page's surface
+		 * allows (`widgetCatalogue`), then the saved blocks.
+		 *
+		 * @return {Array<object>} the picker cards.
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		pickerCards() {
+			return [...widgetCatalogue({ surface: this.widgetSurface }), ...this.blockItems]
+		},
+
+		/**
+		 * The kinds of the add-widget window, labelled, in the order the cards bring them.
+		 *
+		 * @return {Array<{id: string, label: string}>} the kinds.
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		pickerKinds() {
+			const labels = { content: t('buildiq', 'Widgets'), blocks: t('buildiq', 'Blocks') }
+			const kinds = []
+			for (const card of this.pickerCards) {
+				if (!kinds.some((kind) => kind.id === card.kind)) {
+					kinds.push({ id: card.kind, label: labels[card.kind] || card.kind })
+				}
+			}
+			return kinds
+		},
+
+		/**
+		 * The saved blocks as picker cards of kind Blocks (shared-page-editor-kit 3.1).
+		 *
+		 * @return {Array<object>} one card per block.
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		blockItems() {
+			return this.blocks
+				.filter((block) => block && block.slug)
+				.map((block) => {
+					const fragment = block.fragment
+					const count = isSectionFragment(fragment) && Array.isArray(fragment.widgets)
+						? fragment.widgets.length
+						: 1
+					return {
+						type: `block:${block.slug}`,
+						title: String(block.name || block.slug),
+						line: String(block.description || ''),
+						icon: 'ViewGridPlusOutline',
+						kind: 'blocks',
+						badge: n('buildiq', '{count} widget', '{count} widgets', count, { count }),
+						synonyms: block.category ? [String(block.category)] : [],
+						testid: `placement-picker-block-${block.slug}`,
+						block,
+					}
+				})
+		},
+
+		/**
+		 * The page's name, shown over the add-widget window's title.
+		 *
+		 * @return {string} the page title, else its id.
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		pageName() {
+			return this.page ? String(this.page.title || this.page.id || '') : ''
 		},
 
 		/**
@@ -1032,7 +1147,7 @@ export default {
 		},
 
 		/**
-		 * Open the type picker for a new placement in the pending slot.
+		 * Open the kit's add-widget window for a new placement in the pending slot.
 		 *
 		 * @return {void}
 		 * @spec openspec/specs/openbuild-page-designer/spec.md
@@ -1042,6 +1157,100 @@ export default {
 				return
 			}
 			this.editingIndex = -1
+			this.preselectedType = ''
+			this.pickerOpen = true
+			this.fetchBlocks()
+		},
+
+		/**
+		 * Load the organisation's saved blocks for the window's Blocks kind;
+		 * none when the list cannot be read.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		async fetchBlocks() {
+			try {
+				const blocks = await fetchComponentBlocks()
+				this.blocks = Array.isArray(blocks) ? blocks : []
+			} catch {
+				this.blocks = []
+			}
+		},
+
+		/**
+		 * A block was chosen: insert a deep copy, after mapping its schemas
+		 * when this app lacks some of them.
+		 *
+		 * @param {object} block - the chosen `ComponentBlock`.
+		 * @return {void}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		insertChosenBlock(block) {
+			const mismatches = computeSchemaMismatches(block.schemaDependencies, this.targetSchemaSlugs)
+			if (mismatches.length === 0) {
+				this.emitBlockWidgets(block, {})
+				return
+			}
+			this.pendingBlock = block
+			this.remapDependencies = mismatches
+			this.remapOpen = true
+		},
+
+		/**
+		 * The schema mapping for the pending block is settled: insert it.
+		 *
+		 * @param {{remapMap: object, unresolvedDependencies: string[]}} resolution - the mapping.
+		 * @return {void}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		onRemapResolved(resolution) {
+			const block = this.pendingBlock
+			this.pendingBlock = null
+			if (block) {
+				this.emitBlockWidgets(block, resolution || {})
+			}
+		},
+
+		/**
+		 * Hand the block's freshly minted widgets to the designer, which merges
+		 * them onto the page.
+		 *
+		 * @param {object} block - the block.
+		 * @param {{remapMap?: object, unresolvedDependencies?: string[]}} resolution - the mapping.
+		 * @return {void}
+		 * @spec openspec/specs/component-blocks/spec.md
+		 */
+		emitBlockWidgets(block, resolution) {
+			const widgets = insertBlock(block, {
+				remapMap: resolution.remapMap || {},
+				unresolvedDependencies: resolution.unresolvedDependencies || [],
+				targetWidgets: this.placements,
+			})
+			this.$emit('insertWidgets', widgets)
+		},
+
+		/**
+		 * A card was added in the add-widget window: open its type's form,
+		 * preselected, or insert the block. This panel lays widgets out by its
+		 * slot rules, so the picker's spot is not used here.
+		 *
+		 * @param {{card: object}} added - the picker's `add` payload.
+		 * @return {void}
+		 * @spec openspec/specs/openbuild-page-designer/spec.md
+		 */
+		onPicked(added) {
+			this.pickerOpen = false
+			const item = added && added.card
+			if (!item || !item.type) {
+				return
+			}
+			if (item.kind === 'blocks' && item.block) {
+				this.insertChosenBlock(item.block)
+				return
+			}
+			this.editingIndex = -1
+			this.preselectedType = item.type
 			this.modalOpen = true
 		},
 
@@ -1068,6 +1277,7 @@ export default {
 		 */
 		closeModal() {
 			this.modalOpen = false
+			this.preselectedType = ''
 			this.editingIndex = -1
 		},
 

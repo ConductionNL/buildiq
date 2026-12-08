@@ -18,8 +18,13 @@
 
 import { registerDashboardWidget } from '@conduction/nextcloud-vue'
 import { mount } from '@vue/test-utils'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import WidgetPlacementPanel from '../../../src/components/page-editor/WidgetPlacementPanel.vue'
+import { fetchComponentBlocks } from '../../../src/services/blockCatalogue.js'
+
+vi.mock('../../../src/services/blockCatalogue.js', () => ({
+	fetchComponentBlocks: vi.fn(async () => []),
+}))
 
 const ANY_SURFACE_TYPE = 'wpp-spec-stat'
 const DETAIL_ONLY_TYPE = 'wpp-spec-detail-only'
@@ -673,6 +678,105 @@ describe('WidgetPlacementPanel', () => {
 			await wrapper.setProps({ page: dashboardPage([demoted]) })
 			await wrapper.find('[data-testid="placement-promote"]').setValue(true)
 			expect(emittedWidgets(wrapper)[0]).toMatchObject({ id: 'open-requests-ab12cd', ncDashboard: {} })
+		})
+	})
+
+	// hydra shared-page-editor-kit 3.1: Add widget opens the kit's one add-widget window first.
+	describe('the kit\'s add-widget window', () => {
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
+		const modal = (wrapper) => wrapper.findComponent({ name: 'CnAddWidgetModal' })
+
+		it('opens the window for the page\'s surface, not the form', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			expect(picker(wrapper).props('open')).toBe(true)
+			expect(picker(wrapper).props('catalogue').some((card) => card.type === ANY_SURFACE_TYPE)).toBe(true)
+			expect(modal(wrapper).props('show')).toBe(false)
+		})
+
+		it('opens the chosen type\'s form, preselected, and places it', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			picker(wrapper).vm.$emit('add', { card: { type: ANY_SURFACE_TYPE, size: { w: 4, h: 2 } }, spot: { x: 0, y: 0, w: 4, h: 2, makeRoom: false } })
+			await wrapper.vm.$nextTick()
+			expect(picker(wrapper).props('open')).toBe(false)
+			expect(modal(wrapper).props('show')).toBe(true)
+			expect(modal(wrapper).props('preselectedType')).toBe(ANY_SURFACE_TYPE)
+			modal(wrapper).vm.$emit('submit', { type: ANY_SURFACE_TYPE, content: {} })
+			await wrapper.vm.$nextTick()
+			expect(emittedWidgets(wrapper)[0]).toMatchObject({ widgetKey: ANY_SURFACE_TYPE })
+			expect(modal(wrapper).props('preselectedType')).toBeNull()
+		})
+
+		it('places nothing when the window is closed', async () => {
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			picker(wrapper).vm.$emit('close')
+			await wrapper.vm.$nextTick()
+			expect(picker(wrapper).props('open')).toBe(false)
+			expect(modal(wrapper).props('show')).toBe(false)
+			expect(wrapper.emitted('update:widgets')).toBeFalsy()
+		})
+	})
+
+	// hydra shared-page-editor-kit 3.1: saved blocks are the window's kind Blocks.
+	describe('blocks in the add-widget window', () => {
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
+		const remap = (wrapper) => wrapper.findComponent({ name: 'BlockRemapDialog' })
+		const blockCards = (wrapper) => picker(wrapper).props('catalogue').filter((card) => card.kind === 'blocks')
+		const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+		const block = (slug, schemaDependencies = []) => ({
+			slug,
+			name: 'Open requests',
+			description: 'A list of open requests',
+			category: 'lists',
+			schemaDependencies,
+			fragment: { widgetKey: ANY_SURFACE_TYPE, widgetEntry: { id: 'open-requests', type: ANY_SURFACE_TYPE, widgetKey: ANY_SURFACE_TYPE } },
+		})
+
+		it('lists each saved block as an item of kind blocks', async () => {
+			fetchComponentBlocks.mockResolvedValueOnce([block('open-requests')])
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			await flush()
+			const items = blockCards(wrapper)
+			expect(items).toHaveLength(1)
+			expect(items[0]).toMatchObject({ type: 'block:open-requests', title: 'Open requests', kind: 'blocks', synonyms: ['lists'] })
+		})
+
+		it('inserts a chosen block as widgets, not through the form', async () => {
+			fetchComponentBlocks.mockResolvedValueOnce([block('open-requests')])
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			await flush()
+			picker(wrapper).vm.$emit('add', { card: blockCards(wrapper)[0], spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false } })
+			await wrapper.vm.$nextTick()
+			const inserted = wrapper.emitted('insertWidgets')
+			expect(inserted).toHaveLength(1)
+			expect(Array.isArray(inserted[0][0])).toBe(true)
+			expect(wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('show')).toBe(false)
+		})
+
+		it('asks to map missing schemas first, then inserts', async () => {
+			fetchComponentBlocks.mockResolvedValueOnce([block('cases', ['case'])])
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			await flush()
+			picker(wrapper).vm.$emit('add', { card: blockCards(wrapper)[0], spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false } })
+			await wrapper.vm.$nextTick()
+			expect(remap(wrapper).props('open')).toBe(true)
+			expect(wrapper.emitted('insertWidgets')).toBeFalsy()
+			remap(wrapper).vm.$emit('resolved', { remapMap: {}, unresolvedDependencies: ['case'] })
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('insertWidgets')).toHaveLength(1)
+		})
+
+		it('shows no blocks when they cannot be read', async () => {
+			fetchComponentBlocks.mockRejectedValueOnce(new Error('offline'))
+			const wrapper = mountPanel(dashboardPage([]))
+			await wrapper.find('[data-testid="placement-add"]').trigger('click')
+			await flush()
+			expect(blockCards(wrapper)).toEqual([])
 		})
 	})
 })
