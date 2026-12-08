@@ -189,6 +189,35 @@ class ApplicationImportControllerTest extends TestCase {
 
 	}//end testTheRecordsFlagIsReadFromTheForm()
 	/**
+	 * A JSON body carries the flag as a real boolean, which is taken as it stands.
+	 *
+	 * @return void
+	 */
+	public function testABooleanRecordsFlagIsTakenAsIs(): void {
+		$this->signedIn();
+		$this->request->method('getUploadedFile')->willReturn(['error' => UPLOAD_ERR_OK, 'tmp_name' => '/tmp/php123']);
+		$values = [true, false];
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key) use (&$values): mixed {
+				return ($key === 'records' ? array_shift($values) : null);
+			}
+		);
+		$seen = [];
+		$this->importer->expects($this->exactly(2))->method('importWithRecords')
+			->willReturnCallback(
+				static function (string $path, array $target) use (&$seen): array {
+					$seen[] = $target['records'];
+					return ['status' => 201, 'data' => ['slug' => 'vergunningen']];
+				}
+			);
+
+		$this->controller()->import();
+		$this->controller()->import();
+
+		$this->assertSame([true, false], $seen);
+
+	}//end testABooleanRecordsFlagIsTakenAsIs()
+	/**
 	 * The preview needs a session and an upload, and answers the service's summary without importing.
 	 *
 	 * @return void

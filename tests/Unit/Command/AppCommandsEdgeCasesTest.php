@@ -209,6 +209,38 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	}//end testANonInteractiveDeleteWithoutForceDeletesNothing()
 
 	/**
+	 * Without a question helper there is no way to ask, so nothing is deleted.
+	 *
+	 * @return void
+	 */
+	public function testADeleteWithoutAQuestionHelperDeletesNothing(): void {
+		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
+		$deletion->expects($this->never())->method('deleteApplication');
+		$command = new AppDelete($this->catalogue, $deletion);
+		$tester = self::tester($command);
+		$command->setHelperSet(
+			new \Symfony\Component\Console\Helper\HelperSet(
+				[
+					'question' => new class extends \Symfony\Component\Console\Helper\Helper {
+						/**
+						 * The helper name.
+						 *
+						 * @return string
+						 */
+						public function getName(): string {
+							return 'question';
+						}//end getName()
+					},
+				]
+			)
+		);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['slug' => 'vergunningen']));
+		$this->assertStringContainsString('Nothing was deleted.', $tester->getDisplay());
+
+	}//end testADeleteWithoutAQuestionHelperDeletesNothing()
+
+	/**
 	 * Confirming a delete with its data names the data in the question and says it went too.
 	 *
 	 * @return void

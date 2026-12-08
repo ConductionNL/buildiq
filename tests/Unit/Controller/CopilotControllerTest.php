@@ -691,4 +691,28 @@ class CopilotControllerTest extends TestCase {
 		self::assertSame('internal_error', $response->getData()['error']);
 		self::assertStringNotContainsString('db gone', (string)$response->getData()['message']);
 	}//end testAssistReturns500OnAnUnhandledException()
+
+	/**
+	 * A body field that is not a scalar (an array) reaches the service as an empty string.
+	 *
+	 * @return void
+	 */
+	public function testAssistTurnsANonScalarFieldIntoAnEmptyString(): void {
+		$this->wireUser(uid: 'alice');
+		$this->request->method('getParam')->willReturnMap(
+			[
+				['context', [], []],
+				['target', '', ['field-mapping']],
+				['mode', '', 'write'],
+				['request', '', 'copy the title'],
+				['current', '', 7],
+				['appSlug', '', 'permits'],
+			]
+		);
+		$this->assistService->expects($this->once())->method('assist')
+			->with('', 'write', 'copy the title', '7', 'permits', [], 'alice')
+			->willReturn(['mode' => 'explain', 'explanation' => 'ok']);
+
+		self::assertSame(Http::STATUS_OK, $this->controller->assist()->getStatus());
+	}//end testAssistTurnsANonScalarFieldIntoAnEmptyString()
 }//end class
