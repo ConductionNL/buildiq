@@ -147,12 +147,19 @@ class RegistrationFormAuthoringService implements RegistrationFormAuthoringServi
 		}
 
 		try {
-			$this->objectService->saveObject(
+			$saved = $this->objectService->saveObject(
 				object: $form,
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->registerSlug(), schema: self::SCHEMA))
 			);
 		} catch (ValidationException $e) {
 			throw new InvalidArgumentException($e->getMessage(), 0, $e);
+		}
+
+		// A new form gets its id from OpenRegister: hand it back, or the caller
+		// cannot address the form it just created and a second save makes a second form.
+		$uuid = $saved->getUuid();
+		if ((string)($form['id'] ?? '') === '' && is_string($uuid) === true && $uuid !== '') {
+			$form['id'] = $uuid;
 		}
 
 		return ['form' => $form, 'warnings' => [], 'findings' => $findings];

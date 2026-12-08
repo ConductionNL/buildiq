@@ -244,6 +244,67 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	}//end testAValidFormIsStored()
 
 	/**
+	 * A new form comes back with the id OpenRegister stored it under, so the
+	 * caller can address it and a second save does not make a second form.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
+	 */
+	public function testANewFormComesBackWithItsStoredId(): void {
+		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
+			->getMockForAbstractClass();
+		$objectService->method('setRegister')->willReturnSelf();
+		$objectService->method('setSchema')->willReturnSelf();
+		$objectService->method('findAll')->willReturn([]);
+		$objectService->method('saveObject')->willReturn($this->entityWithUuid(uuid: 'a1b2c3'));
+		$service = new RegistrationFormAuthoringService(
+			objectService: $objectService,
+			appConfig: $this->appConfigStub(),
+			validator: new RegistrationFormValidator(),
+			targetSchema: $this->readerOver(properties: ['caseType' => ['type' => 'string'], 'naam' => ['type' => 'string']]),
+			destination: $this->destinationAnswering(findings: []),
+		);
+
+		$form = $this->form();
+		unset($form['id']);
+		$saved = $service->save($form);
+
+		$this->assertSame(expected: 'a1b2c3', actual: $saved['form']['id']);
+	}//end testANewFormComesBackWithItsStoredId()
+
+	/**
+	 * A form that already has an id keeps it, whatever the entity reports.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
+	 */
+	public function testAnExistingFormKeepsItsId(): void {
+		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
+			->getMockForAbstractClass();
+		$objectService->method('setRegister')->willReturnSelf();
+		$objectService->method('setSchema')->willReturnSelf();
+		$objectService->method('findAll')->willReturn([]);
+		$objectService->method('saveObject')->willReturn($this->entityWithUuid(uuid: 'other'));
+		$service = new RegistrationFormAuthoringService(
+			objectService: $objectService,
+			appConfig: $this->appConfigStub(),
+			validator: new RegistrationFormValidator(),
+			targetSchema: $this->readerOver(properties: ['caseType' => ['type' => 'string'], 'naam' => ['type' => 'string']]),
+			destination: $this->destinationAnswering(findings: []),
+		);
+
+		$saved = $service->save($this->form());
+
+		$this->assertSame(expected: 'rf-1', actual: $saved['form']['id']);
+	}//end testAnExistingFormKeepsItsId()
+
+	/**
 	 * A form the schema refuses is a refusal, not a failure, so the controller
 	 * can answer it as one.
 	 *
@@ -579,4 +640,18 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 
 		return $entity;
 	}//end entity()
+
+	/**
+	 * A stored entity reporting the given uuid.
+	 *
+	 * @param string $uuid The uuid OpenRegister stored the object under.
+	 *
+	 * @return ObjectEntityInterface The entity.
+	 */
+	private function entityWithUuid(string $uuid): ObjectEntityInterface {
+		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity->method('getUuid')->willReturn($uuid);
+
+		return $entity;
+	}//end entityWithUuid()
 }//end class
