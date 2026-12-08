@@ -92,6 +92,17 @@ final class AppPageSettingsStoreTest extends TestCase {
 	}//end testUnreadableStoredValuesReadAsNone()
 
 	/**
+	 * A stored page entry that is not a list of values reads as nothing saved.
+	 *
+	 * @return void
+	 */
+	public function testAScalarStoredPageReadsAsNone(): void {
+		$this->config[AppPageSettingsStore::KEY_PREFIX . 'app-uuid'] = '{"settings":"oops"}';
+
+		self::assertSame(expected: [], actual: $this->store()->values(appUuid: 'app-uuid', pageId: 'settings'));
+	}//end testAScalarStoredPageReadsAsNone()
+
+	/**
 	 * A bad page id, option key or oversized save is refused and nothing is written.
 	 *
 	 * @param string              $pageId The page id.
@@ -124,6 +135,7 @@ final class AppPageSettingsStoreTest extends TestCase {
 			'empty page id'        => ['', ['replyPeriod' => 1], 'invalid_page_id'],
 			'option key with space' => ['settings', ['reply period' => 1], 'invalid_option_key'],
 			'numeric option key'   => ['settings', [0 => 1], 'invalid_option_key'],
+			'object option value'  => ['settings', ['replyPeriod' => new \stdClass()], 'invalid_option_value'],
 			'too large'            => ['settings', ['text' => str_repeat('x', AppPageSettingsStore::MAX_BYTES)], 'values_too_large'],
 		];
 	}//end refusedSaves()

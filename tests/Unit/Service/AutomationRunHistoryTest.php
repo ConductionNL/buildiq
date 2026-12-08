@@ -246,4 +246,33 @@ final class AutomationRunHistoryTest extends TestCase {
 			actual: $runs->summaryFor(automation: self::NOTIFYING, uuid: '7f3c')
 		);
 	}//end testTheSummaryCountsOpenRegistersRecord()
+
+	/**
+	 * An automation whose actions are not a list executes nothing in OpenRegister, so nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testActionsThatAreNotAListReadNothing(): void {
+		$asked = [];
+		$runs  = new AutomationRunHistory(recorder: $this->recorder(), reader: $this->reader(outcomes: [self::SENT], asked: $asked));
+
+		$automation = ['id' => '7f3c', 'trigger' => ['type' => 'object-created'], 'actions' => 'send-notification'];
+
+		$this->assertSame(expected: [], actual: $runs->runsFor(automation: $automation));
+		$this->assertSame(expected: [], actual: $asked);
+	}//end testActionsThatAreNotAListReadNothing()
+
+	/**
+	 * An outcome whose subject is not a map still becomes a run, without an object uuid.
+	 *
+	 * @return void
+	 */
+	public function testAnOutcomeWithoutASubjectMapHasNoObject(): void {
+		$runs = new AutomationRunHistory(recorder: $this->recorder(), reader: $this->reader(outcomes: [array_merge(self::SENT, ['subject' => 'obj-1'])]));
+
+		$result = $runs->runsFor(automation: self::NOTIFYING);
+
+		$this->assertCount(expectedCount: 1, haystack: $result);
+		$this->assertSame(expected: ['schema' => 'permit', 'uuid' => ''], actual: $result[0]['subject']);
+	}//end testAnOutcomeWithoutASubjectMapHasNoObject()
 }//end class

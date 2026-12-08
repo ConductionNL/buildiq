@@ -344,4 +344,22 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_ADDRESS_REFUSAL);
 		InboundTriggerDeclarations::endpointPath(appSlug: '', automationSlug: 'opdracht-gereed');
 	}//end testTheEndpointPathNeedsBothSlugs()
+
+	/**
+	 * With integriq enabled but its object store unreachable, the trigger is refused before anything is written.
+	 *
+	 * @return void
+	 */
+	public function testAnUnavailableStoreIsRefused(): void {
+		$store = $this->createMock(IntegriqObjectStore::class);
+		$store->method('available')->willReturn(false);
+		$store->expects($this->never())->method('save');
+		$this->appManager->method('isEnabledForUser')->willReturn(true);
+		$declarations = new InboundTriggerDeclarations(store: $store, appManager: $this->appManager, userSession: $this->userSession);
+
+		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectExceptionMessage(IntegriqObjectStore::UNAVAILABLE_REFUSAL);
+
+		$declarations->assertReady(trigger: self::webhookAutomation()['trigger']);
+	}//end testAnUnavailableStoreIsRefused()
 }//end class

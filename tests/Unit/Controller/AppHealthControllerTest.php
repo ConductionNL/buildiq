@@ -72,4 +72,16 @@ final class AppHealthControllerTest extends TestCase {
 			$health ?? $this->createMock(AppHealthService::class)
 		);
 	}//end controller()
+
+	public function testAnAuthorisedCallerGetsTheVersionsHealthOverTheWindow(): void {
+		$insights = $this->createMock(ApplicationInsightsService::class);
+		$insights->method('requireAuthorisedCaller')->willReturn(['uuid' => 'app-1']);
+		$health = $this->createMock(AppHealthService::class);
+		$health->expects($this->once())->method('computeHealth')->with('app-1', 'ver-1', '30d')->willReturn(['window' => '30d', 'errors' => 0]);
+
+		$response = $this->controller(params: ['window' => '30d'], insights: $insights, health: $health)->show('app-1', 'ver-1');
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame(['window' => '30d', 'errors' => 0], $response->getData());
+	}//end testAnAuthorisedCallerGetsTheVersionsHealthOverTheWindow()
 }//end class

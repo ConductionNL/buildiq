@@ -126,4 +126,13 @@ final class FlagRegistryTokenSensitiveTest extends TestCase {
 
 		$this->step->run(output: $this->output);
 	}//end testAFailureIsReportedNotThrown()
+
+	/**
+	 * The step names what it does in the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepIsNamed(): void {
+		$this->assertSame(expected: 'Flag the Buildiq registry token as sensitive', actual: $this->step->getName());
+	}//end testTheStepIsNamed()
 }//end class

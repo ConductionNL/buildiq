@@ -389,4 +389,27 @@ final class GitHubPushServiceTest extends TestCase {
 			$calls
 		);
 	}//end testTheBootstrapPullRequestIsPostedAsRecorded()
+
+	/**
+	 * Without OpenRegister's broker the push fails closed before any credential or tree is read.
+	 *
+	 * @return void
+	 */
+	public function testPushFailsClosedWithoutTheBroker(): void {
+		$service = $this->getMockBuilder(GitHubPushService::class)
+			->setConstructorArgs([new NullLogger(), $this->createMock(ContainerInterface::class)])
+			->onlyMethods(['isBrokerAvailable'])
+			->getMock();
+		$service->method('isBrokerAvailable')->willReturn(false);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('GitHub push requires the OpenRegister credential broker, which is not available.');
+
+		$service->push(
+			jobUuid: 'job-123',
+			treeDir: '/nonexistent',
+			access: new BrokerAccess(credentialId: 'cred-uuid'),
+			target: new PushTarget(org: 'acme', repo: 'app')
+		);
+	}//end testPushFailsClosedWithoutTheBroker()
 }//end class

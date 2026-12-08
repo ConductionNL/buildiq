@@ -101,4 +101,41 @@ class VersionSchemaWriterTest extends TestCase {
 
 		$writer->write(version: ['register' => 'decidiq'], schemas: ['meeting' => ['title' => 'Meeting']]);
 	}//end testARegisterThatIsNoVersionIsNotWritten()
+
+	/**
+	 * An existing schema is updated field by field: a field the schema does not
+	 * have is skipped, and when the mapper hands back no schema the updated one is
+	 * listed on the register.
+	 *
+	 * @return void
+	 */
+	public function testAnExistingSchemaIsUpdatedAndUnknownFieldsSkipped(): void {
+		$prefix   = \OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX;
+		$slug     = $prefix . 'decidiq-v2';
+		$existing = new \OCA\OpenRegister\Db\Schema();
+		$existing->setId(5);
+		$existing->setSlug('decidiq-v2-meeting');
+		$existing->setTitle('Meeting');
+		$register = new \OCA\OpenRegister\Db\Register();
+		$register->setSchemas([5]);
+
+		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers->method('find')->willReturn($register);
+		$registers->expects(self::once())->method('update')->with($register)->willReturnArgument(0);
+		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas->method('find')->willReturn($existing);
+		$schemas->expects(self::never())->method('createFromArray');
+		$schemas->expects(self::once())->method('update')->with($existing)->willReturn(new \OCA\OpenRegister\Db\Register());
+
+		$writer = new VersionSchemaWriter(
+			registerMapper: $registers,
+			schemaMapper: $schemas,
+			state: new VersionState(registerMapper: $registers, schemaMapper: $schemas),
+		);
+		$writer->write(version: ['register' => $slug], schemas: ['meeting' => ['title' => 'Vergadering', 'noSuchField' => true]]);
+
+		self::assertSame(expected: 'Vergadering', actual: $existing->getTitle());
+		self::assertSame(expected: 'decidiq-v2-meeting', actual: $existing->getSlug());
+		self::assertSame(expected: [5], actual: $register->getSchemas());
+	}//end testAnExistingSchemaIsUpdatedAndUnknownFieldsSkipped()
 }//end class
