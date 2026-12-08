@@ -1781,6 +1781,8 @@
         "Could not mint a track-link: {error}": "Could not mint a track-link: {error}",
         "Link copied.": "Link copied.",
         "(shared schema, captured unchanged)": "(shared schema, captured unchanged)",
+        "A block in your organisation already has this name. Pick another name.": "A block in your organisation already has this name. Pick another name.",
+        "Choose a category, for example {examples}.": "Choose a category, for example {examples}.",
         "{count} tool(s) enabled": "{count} tool(s) enabled",
         "_{count} widget in this section_::_{count} widgets in this section_": [
             "{count} widget in this section",

@@ -2497,6 +2497,8 @@ OC.L10N.register(
         "The token stays in your credential vault. Buildiq sends only the request it wants made, and the broker injects the token and refuses anything outside the allowed GitHub calls.": "Het token blijft in je referentiekluis. Buildiq stuurt alleen het verzoek dat het wil laten uitvoeren; de broker voegt het token toe en weigert alles buiten de toegestane GitHub-aanroepen.",
         "You have no GitHub credential yet. Add one under Personal settings → Additional settings, then reopen this dialog. Buildiq never sees the token itself: it asks the credential broker to make each GitHub call on your behalf.": "Je hebt nog geen GitHub-referentie. Voeg er een toe onder Persoonlijke instellingen → Aanvullende instellingen en open dit venster daarna opnieuw. Buildiq ziet het token zelf nooit. Het vraagt de referentiebroker om elke GitHub-aanroep namens jou te doen.",
         "(shared schema, captured unchanged)": "(gedeeld schema; ongewijzigd overgenomen)",
+        "A block in your organisation already has this name. Pick another name.": "Een blok in je organisatie heeft deze naam al. Kies een andere naam.",
+        "Choose a category, for example {examples}.": "Kies een categorie, bijvoorbeeld {examples}.",
         "{count} tool(s) enabled": "{count} hulpmiddel(en) ingeschakeld",
         "_{count} widget in this section_::_{count} widgets in this section_": ["{count} widget in deze sectie","{count} widgets in deze sectie"],
         "{count} widget in this section": "{count} widget in deze sectie",

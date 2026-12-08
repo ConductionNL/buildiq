@@ -543,6 +543,33 @@ export function registerDashboardWidget(type, entry) {
  * @return {string[]} the offerable type keys.
  */
 /**
+ * Stub for `CnSaveBlockDialog`, the kit's save-as-block dialog (hydra
+ * shared-page-editor-kit). Renders the summary slot and the host's errors;
+ * a spec saves by emitting `save` with `{ name, slug, description, category }`.
+ */
+export const CnSaveBlockDialog = {
+	name: 'CnSaveBlockDialog',
+	props: {
+		open: { type: Boolean, default: false },
+		pageName: { type: String, default: '' },
+		widgetCount: { type: Number, default: 1 },
+		initialName: { type: String, default: '' },
+		errors: { type: Array, default: () => [] },
+		saving: { type: Boolean, default: false },
+	},
+	emits: ['save', 'close'],
+	render() {
+		if (!this.open) {
+			return null
+		}
+		return h('div', { class: 'cn-save-block-stub' }, [
+			this.$slots.summary ? this.$slots.summary() : null,
+			...this.errors.map((error) => h('p', { role: 'alert' }, error)),
+		])
+	},
+}
+
+/**
  * `widgetCatalogue` over the REAL registry: one picker card per type with a
  * form that the surface allows (nextcloud-vue shared-widget-gallery REQ-SWG-012).
  *
@@ -627,6 +654,7 @@ export default {
 	CnWidgetGrid,
 	CnWidgetWrapper,
 	CnAddWidgetModal,
+	CnSaveBlockDialog,
 	CnWidgetPicker,
 	widgetCatalogue,
 	registerBuiltinDashboardWidgets,
