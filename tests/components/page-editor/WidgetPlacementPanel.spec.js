@@ -365,6 +365,12 @@ describe('WidgetPlacementPanel', () => {
 			expect(modal.props('editingWidget')).toBe(null)
 		})
 
+		it('names the page over the set-up window, as the picker does (board BqAddWidget kicker)', () => {
+			const page = { ...dashboardPage([]), title: 'Overzicht' }
+			const wrapper = mountPanel(page)
+			expect(wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('kicker')).toBe('Overzicht')
+		})
+
 		it('asks for the detail surface on a detail page, and passes its object context', () => {
 			const wrapper = mountPanel({
 				id: 'case',
