@@ -297,7 +297,9 @@ test.describe('Buildiq component blocks', () => {
 	 */
 	async function insertThroughPicker(page, slug) {
 		await page.getByTestId('placement-add').click()
-		const picker = page.getByTestId('cn-widget-picker')
+		// WidgetPlacementPanel names the kit picker placement-picker; that attribute
+		// replaces the picker's own cn-widget-picker test id (Vue 3 attribute fallthrough).
+		const picker = page.getByTestId('placement-picker')
 		await expect(picker).toBeVisible({ timeout: 15_000 })
 		await picker.getByTestId('cn-widget-picker-kind-blocks').click()
 		await picker.getByTestId(`placement-picker-block-${slug}`).click()
