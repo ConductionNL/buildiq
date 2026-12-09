@@ -47,7 +47,7 @@
     "extends @nextcloud/browserslist-config"
   ],
   "dependencies": {
-    "@conduction/nextcloud-vue": "2.312.0-dev.80",
+    "@conduction/nextcloud-vue": "^2.312.0-dev.89",
     "@mdi/js": "^7.4.47",
     "@nextcloud/auth": "^2.4.0",
     "@nextcloud/axios": "~2.6.0",
