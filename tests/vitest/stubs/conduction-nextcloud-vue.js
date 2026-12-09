@@ -517,6 +517,7 @@ export const CnAddWidgetModal = {
 		uploadFn: { type: Function, default: null },
 		fileUploadFn: { type: Function, default: null },
 		calendarsFetcher: { type: Function, default: null },
+		kicker: { type: String, default: '' },
 	},
 	emits: ['close', 'submit'],
 	render() {

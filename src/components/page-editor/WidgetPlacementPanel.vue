@@ -390,6 +390,7 @@
 		     opposite situation (design.md D3). -->
 		<CnAddWidgetModal
 			:show="modalOpen"
+			:kicker="pageName"
 			:preselectedType="editingIndex < 0 && preselectedType !== '' ? preselectedType : null"
 			:surface="widgetSurface"
 			:userAddableOnly="false"
