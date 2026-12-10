@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "buildiq-api-flows",
-    "description": "Seeded success paths over buildiq's own API (cov-newman-2, 7 Dec 2026). Creates its own three-version app (newman-flows-<run>), then walks: branch, diff, merge preview and refusals, release, history, connections; insights and health samples; record tests that pass, then fail and hold back a release; an automation through create, compile, enable, dry-run, disable, rename and delete; a manual automation run on a seeded record (delete while its run is pending is a 409); publish, unpublish and delete of the app; a decision-table rule set authored, evaluated, tested and exported; a per-user override on a hybrid app (allowed, owner-scoped, listed to the admin without its body, cleared); a page layout saved, listed, renamed in place and re-cut refusals. Every write is read back; non-admin and anonymous refusals on the real objects. Setup/teardown as buildiq-api-read. Leaves one disabled manual automation whose flow run waits for cron.",
+    "description": "Seeded success paths over buildiq's own API (cov-newman-2, 7 Dec 2026). Creates its own three-version app (newman-flows-<run>), then walks: branch, diff, merge preview and refusals, release, history, connections; insights and health samples; record tests that pass, then fail and hold back a release; an automation through create, compile, enable, dry-run, disable, rename and delete; a manual automation run on a seeded record (delete while its run is pending is a 409); publish, unpublish and delete of the app; a decision-table rule set authored, evaluated, tested and exported; a per-user override on a hybrid app (allowed, owner-scoped, listed to the admin without its body, cleared); a page layout saved, listed, renamed in place and re-cut refusals; a registration form on a seeded target (target read, every validation refusal, a draft saved with its findings, a refused publish that stores nothing, published as the one default), its one-step journey, the journey designer check/save/rename and the page designer destination check. Every write is read back; non-admin and anonymous refusals on the real objects. Setup/teardown as buildiq-api-read. Leaves one disabled manual automation whose flow run waits for cron.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -9105,6 +9105,4076 @@
       ]
     },
     {
+      "name": "100 registration form: target, draft with findings, publish, one default, journey",
+      "item": [
+        {
+          "name": "POST a target schema (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/schemas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "schemas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Newman form target {{run}}\", \"slug\": \"newman-ftarget-{{run}}\", \"required\": [\"title\"], \"properties\": {\"title\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\", \"enum\": [\"web\", \"counter\"]}, \"kind\": {\"type\": \"string\"}, \"amount\": {\"type\": \"integer\", \"maximum\": 10}}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('run')) { pm.collectionVariables.set('run', String(Date.now() % 100000000)); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "pm.test(\"stored with an id\", function () {",
+                  "    pm.collectionVariables.set('form_schema_id', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST a target register holding it (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/registers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "registers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Newman form register {{run}}\", \"slug\": \"newman-freg-{{run}}\", \"schemas\": [{{form_schema_id}}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "pm.test(\"stored with the schema\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.schemas.map(String)).to.include(String(pm.collectionVariables.get('form_schema_id')));",
+                  "    pm.collectionVariables.set('form_register_id', r.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms/target without a scope is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/target",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "target"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"the error code is missing_scope\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('missing_scope');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms/target (non-admin) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/target?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "target"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"an admin setting\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include('must be an admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms/target (anonymous) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/target?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "target"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 401, 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms/target names the properties and the channels",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/target?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}&channelProperty=channel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "target"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                },
+                {
+                  "key": "channelProperty",
+                  "value": "channel"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"read from the schema\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.properties).to.have.members(['title', 'channel', 'kind', 'amount']);",
+                  "    pm.expect(b.channels).to.eql(['web', 'counter']);",
+                  "    pm.expect(b.note).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms/target for a schema the register lacks",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/target?register=newman-freg-{{run}}&schema=newman-missing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "target"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-missing"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"nothing read, and the note says why\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.properties).to.eql(null);",
+                  "    pm.expect(b.channels).to.eql(null);",
+                  "    pm.expect(b.note).to.include('holds no schema called');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms without a scope is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"the error code is missing_scope\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('missing_scope');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms (non-admin) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"an admin setting\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include('must be an admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms: none for a new target",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"empty\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql({items: [], total: 0});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms with a list body is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[1, 2]"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is invalid_form\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('invalid_form');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms without register and schema is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Nope\", \"audience\": \"client\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"which register and schema\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms without a name is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"status\": \"draft\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"needs a name\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms for an unknown audience is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"martians\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"Unknown audience\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms with a field in an undeclared section is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\", \"fields\": [{\"name\": \"title\", \"section\": \"elsewhere\"}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"which it does not declare\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms on a channel the target does not accept is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"fax\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"It accepts: web, counter\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms with a fee but no sign-in level is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\", \"fee\": {\"amount\": 12.5, \"currency\": \"EUR\", \"description\": \"Leges\"}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"needs sign-in at level substantial\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms open to anyone that asks a sign-in level is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\", \"isPublic\": true, \"minTrust\": \"high\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"choose one of the two\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms (non-admin) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"an admin setting\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include('must be an admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms (anonymous) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Nope\", \"status\": \"draft\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 401, 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT registration-forms saves a draft with its findings and returns its id",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Newman permit\", \"status\": \"draft\", \"fields\": [{\"name\": \"title\", \"section\": \"main\", \"type\": \"string\"}, {\"name\": \"nosuch\", \"section\": \"main\"}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"stored with an id\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.form.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(b.form.status).to.eql('draft');",
+                  "    pm.collectionVariables.set('form_id', b.form.id);",
+                  "});",
+                  "pm.test(\"the unknown field is a finding on that field\", function () {",
+                  "    const f = pm.response.json().findings;",
+                  "    pm.expect(f.some(x => x.field === 'nosuch' && x.code === 'property-unknown')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms lists the draft under that id",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"one draft\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.total).to.eql(1);",
+                  "    pm.expect(b.items[0].id).to.eql(pm.collectionVariables.get('form_id'));",
+                  "    pm.expect(b.items[0].status).to.eql('draft');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT publishing it while the destination refuses it is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"id\": \"{{form_id}}\", \"name\": \"Newman permit\", \"status\": \"published\", \"fields\": [{\"name\": \"nosuch\", \"section\": \"main\"}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is destination_findings\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('destination_findings');",
+                  "});",
+                  "pm.test(\"the findings name property-unknown, required-unmapped\", function () {",
+                  "    const codes = pm.response.json().findings.map(f => f.code);",
+                  "    pm.expect(codes).to.include('property-unknown');",
+                  "    pm.expect(codes).to.include('required-unmapped');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms: the refused publish stored nothing",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"still the draft\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.total).to.eql(1);",
+                  "    pm.expect(b.items[0].status).to.eql('draft');",
+                  "    pm.expect(b.items[0].fields.map(f => f.name)).to.include('nosuch');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT publishing it as the default once it fits",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"id\": \"{{form_id}}\", \"name\": \"Newman permit\", \"status\": \"published\", \"isDefault\": true, \"fields\": [{\"name\": \"title\", \"section\": \"main\", \"type\": \"string\"}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"same id, no findings\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.form.id).to.eql(pm.collectionVariables.get('form_id'));",
+                  "    pm.expect(b.findings).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT a second form with the same name is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Newman permit\", \"status\": \"draft\", \"fields\": [{\"name\": \"title\", \"section\": \"main\", \"type\": \"string\"}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"already exists for this type\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT a second published default on the same channel is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetApp\": \"buildiq\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"typeProperty\": \"kind\", \"typeValue\": \"permit\", \"channelProperty\": \"channel\", \"audience\": \"client\", \"channel\": \"web\", \"sections\": [{\"name\": \"main\"}], \"name\": \"Newman permit two\", \"status\": \"published\", \"isDefault\": true, \"fields\": [{\"name\": \"title\", \"section\": \"main\", \"type\": \"string\"}]}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('refused');",
+                  "});",
+                  "pm.test(\"the refusal says why\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"is already the default client form on channel web\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms: one published default",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"published in place\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.total).to.eql(1);",
+                  "    pm.expect(b.items[0]).to.include({status: 'published', isDefault: true, name: 'Newman permit'});",
+                  "    pm.expect(b.items[0].fields.map(f => f.name)).to.eql(['title']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey with a destination that is not an object is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/{{form_id}}/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "{{form_id}}",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destination\": \"elsewhere\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"the error code is invalid_destination\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('invalid_destination');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey for an unknown form is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/00000000-0000-4000-8000-000000000000/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "00000000-0000-4000-8000-000000000000",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the error code is form_not_found\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('form_not_found');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey (non-admin) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/{{form_id}}/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "{{form_id}}",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"an admin setting\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include('must be an admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey (anonymous) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/{{form_id}}/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "{{form_id}}",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 401, 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey into a schema the register lacks is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/{{form_id}}/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "{{form_id}}",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destination\": {\"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-missing\"}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is journey_refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('journey_refused');",
+                  "});",
+                  "pm.test(\"the findings name destination-unchecked\", function () {",
+                  "    const codes = pm.response.json().findings.map(f => f.code);",
+                  "    pm.expect(codes).to.include('destination-unchecked');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey authors the one-step journey",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/{{form_id}}/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "{{form_id}}",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"one form step writing the form into its target\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.journeyRef).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(b.journey.id).to.eql(b.journeyRef);",
+                  "    pm.expect(b.journey).to.include({title: 'Newman permit', status: 'published', access: 'authenticated', sourceForm: pm.collectionVariables.get('form_id')});",
+                  "    const step = b.journey.steps[0];",
+                  "    pm.expect(b.journey.steps).to.have.length(1);",
+                  "    pm.expect(step.formId).to.eql(pm.collectionVariables.get('form_id'));",
+                  "    pm.expect(step.writes[0].schema).to.eql('newman-ftarget-' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(step.writes[0].mapping.fixed).to.eql({kind: 'permit'});",
+                  "    pm.collectionVariables.set('form_journey_id', b.journeyRef);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registration-forms/{id}/journey again answers the same journey",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms/{{form_id}}/journey",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms",
+                "{{form_id}}",
+                "journey"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"no second journey\", function () {",
+                  "    pm.expect(pm.response.json().journeyRef).to.eql(pm.collectionVariables.get('form_journey_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys/check without a journey is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"steps\": []}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"the error code is invalid_journey\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('invalid_journey');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys/check (non-admin) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"title\", \"property\": \"title\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"an admin setting\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include('must be an admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys/check accepts a write that fits",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"title\", \"property\": \"title\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"accepted\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql({accepted: true, findings: []});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys/check names what does not fit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"nope\", \"property\": \"nope\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"not accepted\", function () {",
+                  "    pm.expect(pm.response.json().accepted).to.eql(false);",
+                  "});",
+                  "pm.test(\"the findings name property-unknown, required-unmapped\", function () {",
+                  "    const codes = pm.response.json().findings.map(f => f.code);",
+                  "    pm.expect(codes).to.include('property-unknown');",
+                  "    pm.expect(codes).to.include('required-unmapped');",
+                  "});",
+                  "pm.test(\"each finding names its step and write\", function () {",
+                  "    pm.response.json().findings.forEach(f => pm.expect(f).to.include({step: 's1', write: 'submission'}));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys/check: writes that are not a list",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys",
+                "check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman\", \"steps\": [{\"id\": \"s1\", \"writes\": \"none\"}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the findings name writes-invalid\", function () {",
+                  "    const codes = pm.response.json().findings.map(f => f.code);",
+                  "    pm.expect(codes).to.include('writes-invalid');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys refuses a journey whose write does not fit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"nope\", \"property\": \"nope\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"the error code is journey_refused\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('journey_refused');",
+                  "});",
+                  "pm.test(\"the findings name property-unknown\", function () {",
+                  "    const codes = pm.response.json().findings.map(f => f.code);",
+                  "    pm.expect(codes).to.include('property-unknown');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys (non-admin) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"title\", \"property\": \"title\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"an admin setting\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include('must be an admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys (anonymous) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"title\", \"property\": \"title\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 401, 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys saves a journey and returns its id",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"title\": \"Newman journey\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"title\", \"property\": \"title\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"stored with an id\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(b.journey.title).to.eql('Newman journey');",
+                  "    pm.collectionVariables.set('journey_id', b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST journeys with its id renames it in place",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/journeys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "journeys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journey\": {\"id\": \"{{journey_id}}\", \"title\": \"Newman journey renamed\", \"status\": \"draft\", \"access\": \"authenticated\", \"steps\": [{\"id\": \"s1\", \"type\": \"form\", \"title\": \"Step\", \"writes\": [{\"as\": \"submission\", \"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\", \"mapping\": {\"fields\": [{\"field\": \"title\", \"property\": \"title\", \"type\": \"string\"}], \"fixed\": {}}}]}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"same id\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('journey_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET the journey (OpenRegister) carries the new title",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/journey/{{journey_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "journey",
+                "{{journey_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"renamed, one step\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.title).to.eql('Newman journey renamed');",
+                  "    pm.expect(j.steps).to.have.length(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST forms/destination-check without a manifest is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/forms/destination-check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "forms",
+                "destination-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appSlug\": \"newman-dc\", \"manifest\": \"none\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"the error code is invalid_manifest\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('invalid_manifest');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST forms/destination-check (non-admin, not an editor) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/forms/destination-check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "forms",
+                "destination-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appSlug\": \"newman-dc-{{run}}\", \"manifest\": {\"pages\": [{\"id\": \"apply\", \"type\": \"form\", \"route\": \"/apply\", \"title\": \"Apply\", \"config\": {\"destination\": {\"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\"}, \"fields\": [{\"key\": \"title\", \"name\": \"title\", \"type\": \"string\"}]}}, {\"id\": \"home\", \"type\": \"index\", \"config\": {}}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"the error code is forbidden\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql('forbidden');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST forms/destination-check (anonymous) is refused",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/forms/destination-check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "forms",
+                "destination-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appSlug\": \"newman-dc-{{run}}\", \"manifest\": {\"pages\": [{\"id\": \"apply\", \"type\": \"form\", \"route\": \"/apply\", \"title\": \"Apply\", \"config\": {\"destination\": {\"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\"}, \"fields\": [{\"key\": \"title\", \"name\": \"title\", \"type\": \"string\"}]}}, {\"id\": \"home\", \"type\": \"index\", \"config\": {}}]}}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 401, 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST forms/destination-check accepts a form page that fits",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/forms/destination-check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "forms",
+                "destination-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appSlug\": \"newman-dc-{{run}}\", \"manifest\": {\"pages\": [{\"id\": \"apply\", \"type\": \"form\", \"route\": \"/apply\", \"title\": \"Apply\", \"config\": {\"destination\": {\"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\"}, \"fields\": [{\"key\": \"title\", \"name\": \"title\", \"type\": \"string\"}]}}, {\"id\": \"home\", \"type\": \"index\", \"config\": {}}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"accepted\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql({accepted: true, findings: []});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST forms/destination-check marks each finding on its page",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/forms/destination-check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "forms",
+                "destination-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appSlug\": \"newman-dc-{{run}}\", \"manifest\": {\"pages\": [{\"id\": \"apply\", \"type\": \"form\", \"route\": \"/apply\", \"title\": \"Apply\", \"config\": {\"destination\": {\"register\": \"newman-freg-{{run}}\", \"schema\": \"newman-ftarget-{{run}}\"}, \"fields\": [{\"key\": \"nope\", \"name\": \"nope\", \"type\": \"string\"}]}}, {\"id\": \"home\", \"type\": \"index\", \"config\": {}}]}}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"not accepted, on page apply\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.accepted).to.eql(false);",
+                  "    b.findings.forEach(f => pm.expect(f).to.include({page: 'apply', pageIndex: 0}));",
+                  "});",
+                  "pm.test(\"the findings name property-unknown, required-unmapped\", function () {",
+                  "    const codes = pm.response.json().findings.map(f => f.code);",
+                  "    pm.expect(codes).to.include('property-unknown');",
+                  "    pm.expect(codes).to.include('required-unmapped');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE the saved journey (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/journey/{{journey_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "journey",
+                "{{journey_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE the form journey (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/journey/{{form_journey_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "journey",
+                "{{form_journey_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE the form (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/registrationForm/{{form_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "registrationForm",
+                "{{form_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET registration-forms: gone",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/registration-forms?register=newman-freg-{{run}}&schema=newman-ftarget-{{run}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "registration-forms"
+              ],
+              "query": [
+                {
+                  "key": "register",
+                  "value": "newman-freg-{{run}}"
+                },
+                {
+                  "key": "schema",
+                  "value": "newman-ftarget-{{run}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"empty again\", function () {",
+                  "    pm.expect(pm.response.json().total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE the target register (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/registers/{{form_register_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "registers",
+                "{{form_register_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE the target schema (OpenRegister)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/schemas/{{form_schema_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "schemas",
+                "{{form_schema_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 teardown",
       "item": [
         {
@@ -9327,6 +13397,26 @@
     },
     {
       "key": "layout_id",
+      "value": ""
+    },
+    {
+      "key": "form_schema_id",
+      "value": ""
+    },
+    {
+      "key": "form_register_id",
+      "value": ""
+    },
+    {
+      "key": "form_id",
+      "value": ""
+    },
+    {
+      "key": "form_journey_id",
+      "value": ""
+    },
+    {
+      "key": "journey_id",
       "value": ""
     }
   ]
