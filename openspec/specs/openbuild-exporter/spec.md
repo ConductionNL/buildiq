@@ -534,6 +534,17 @@ only path.
 - **WHEN** a different, non-admin user requests the same job's download
 - **THEN** the request is denied (404-masked), not silently allowed via a fallback
 
+#### Scenario: An admin is authorized only for a job that exists
+- **GIVEN** an NC admin
+- **WHEN** they run (`POST /api/exports/{uuid}/run`) or download a job UUID that has no export-job record, or whose record was deleted
+- **THEN** the answer is 404 `Unknown export job.`, as for any unknown UUID
+- **AND** no archive kept for that UUID is handed out
+
+#### Scenario: A job without its archive yet is not ready, not unknown
+- **GIVEN** an authorized caller and a job whose status is `queued` or `running`
+- **WHEN** they request the download before the archive exists
+- **THEN** the answer is 409 `{error: "Export is not ready yet.", status}`
+
 ### Requirement: Export submission enforces CSRF protection
 
 The export submission endpoint (`POST /apps/buildiq/api/applications/{slug}/exports`) SHALL enforce Nextcloud's CSRF protection: the controller method SHALL NOT carry `#[NoCSRFRequired]`, so a request without a valid `requesttoken` is rejected by the AppFramework middleware before the controller body runs. The download endpoint (`GET /api/exports/{uuid}/download`) SHALL remain CSRF-exempt (`#[NoCSRFRequired]`) because it must be reachable via plain browser navigation for the ZIP stream; it SHALL remain an idempotent GET guarded by per-job authorization with 404-masking.
