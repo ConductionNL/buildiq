@@ -199,6 +199,63 @@ final class ExportServiceRerunCoverageTest extends TestCase {
 	}
 
 	/**
+	 * A listed file that cannot be read is skipped while the readable ones are still resolved.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableTreeFileIsSkippedDuringPlaceholderResolution(): void {
+		$root = sys_get_temp_dir() . '/buildiq-placeholders-' . bin2hex(random_bytes(4));
+		mkdir($root, 0o700, true);
+		file_put_contents($root . '/info.txt', 'id={{appId}}');
+		$missing = $root . '/vanished.txt';
+
+		$service = $this->service($this->createMock(IAppData::class));
+		$listing = new class ($missing) extends ExportTreeFiles {
+			/**
+			 * Constructor.
+			 *
+			 * @param string $missing A path listed although it cannot be read.
+			 */
+			public function __construct(private readonly string $missing) {
+			}
+
+			/**
+			 * The real listing, led by the unreadable path.
+			 *
+			 * @param string $dir The directory.
+			 *
+			 * @return array<int, string>
+			 */
+			public function filePaths(string $dir): array {
+				return array_merge([$this->missing], parent::filePaths(dir: $dir));
+			}
+		};
+		(new \ReflectionProperty(ExportService::class, 'treeFiles'))->setValue($service, $listing);
+
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $errstr) use (&$warnings): bool {
+				$warnings[] = $errstr;
+				return true;
+			}
+		);
+		try {
+			(new \ReflectionMethod(ExportService::class, 'resolvePlaceholders'))->invoke($service, $root, ['appId' => 'demo-app']);
+		} finally {
+			restore_error_handler();
+		}
+
+		try {
+			$this->assertSame('id=demo-app', file_get_contents($root . '/info.txt'));
+			$this->assertFileDoesNotExist($missing);
+			$this->assertCount(1, $warnings);
+			$this->assertStringContainsString('vanished.txt', $warnings[0]);
+		} finally {
+			$this->rrmdir($root);
+		}
+	}
+
+	/**
 	 * Remove a directory tree.
 	 *
 	 * @param string $dir The directory.

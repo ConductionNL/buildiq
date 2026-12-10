@@ -255,6 +255,13 @@ class ApplicationVersionsController extends Controller {
 			$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
 			$payload = $this->collectPayload();
 
+			// A version slug addresses one version of the app (branch, diff, merge, delete):
+			// a second version under a slug the app already has would make those ambiguous.
+			$taken = $this->slugTaken(application: $application, slug: (string)($payload['slug'] ?? ''));
+			if ($taken !== null) {
+				return $taken;
+			}
+
 			// Strip any client-supplied UUID — OR mints its own on create.
 			unset($payload['id'], $payload['uuid'], $payload['@self']);
 			// Honour the back-reference even if the client forgot to send it.
@@ -298,6 +305,26 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end create()
+
+	/**
+	 * The 409 answer when the app already has a version with this slug, else null.
+	 *
+	 * @param array<string,mixed> $application The parent Application.
+	 * @param string              $slug        The slug the new version asks for.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function slugTaken(array $application, string $slug): ?JSONResponse {
+		if ($slug === '' || $this->findVersionRowBySlug(application: $application, versionSlug: $slug) === null) {
+			return null;
+		}
+
+		return $this->errorResponse(
+			code: 'slug_taken',
+			detail: 'This app already has a version called ' . $slug . '; pick another slug.',
+			status: Http::STATUS_CONFLICT
+		);
+	}//end slugTaken()
 
 	/**
 	 * The create payload with production's register when none is supplied, or

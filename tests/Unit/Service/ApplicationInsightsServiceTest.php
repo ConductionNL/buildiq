@@ -757,4 +757,23 @@ class ApplicationInsightsServiceTest extends TestCase {
 
 		return ['shape' => $shape, 'payload' => $payload, 'trace' => $trace];
 	}//end insightsCase()
+
+	/**
+	 * The private aggregation helpers degrade to zero (or leave the buckets
+	 * alone) on an empty schema set or a chart that is not an array.
+	 *
+	 * @return void
+	 */
+	public function testAggregationHelpersDegradeOnEmptyOrMalformedInput(): void {
+		$count = new ReflectionMethod(ApplicationInsightsService::class, 'countObjects');
+		self::assertSame(0, $count->invoke($this->service, [], 'reg'));
+
+		$sum = new ReflectionMethod(ApplicationInsightsService::class, 'sumChartSeries');
+		self::assertSame(0, $sum->invoke($this->service, 'not-a-chart'));
+
+		$merge   = new ReflectionMethod(ApplicationInsightsService::class, 'mergeChartIntoBuckets');
+		$buckets = ['2026-12-01' => 3];
+		$merge->invokeArgs($this->service, ['not-a-chart', &$buckets]);
+		self::assertSame(['2026-12-01' => 3], $buckets);
+	}//end testAggregationHelpersDegradeOnEmptyOrMalformedInput()
 }//end class

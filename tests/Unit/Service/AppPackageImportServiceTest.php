@@ -286,6 +286,57 @@ class AppPackageImportServiceTest extends TestCase {
 	}//end testANonArchiveIsUnreadable()
 
 	/**
+	 * A file over 50 MB is refused as too large before it is opened as a zip.
+	 *
+	 * @return void
+	 */
+	public function testAnArchiveOverTheSizeCapIsRefused(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'bqimport');
+		$this->archives[] = $path;
+		// Sparse: no disk is written, but filesize() reports one byte over the cap.
+		$handle = fopen($path, 'w');
+		ftruncate($handle, (AppPackageImportService::MAX_ARCHIVE_BYTES + 1));
+		fclose($handle);
+
+		$result = $this->service()->import($path, '', '', 'sanne');
+
+		$this->assertSame(413, $result['status']);
+		$this->assertSame('archive_too_large', $result['data']['error']);
+
+	}//end testAnArchiveOverTheSizeCapIsRefused()
+
+	/**
+	 * A small archive whose package entries unpack past 200 MB is refused as a zip bomb.
+	 *
+	 * @return void
+	 */
+	public function testAnArchiveThatUnpacksPastTheCapIsRefused(): void {
+		$zeros = (string)tempnam(sys_get_temp_dir(), 'bqzeros');
+		$handle = fopen($zeros, 'w');
+		ftruncate($handle, (AppPackageImportService::MAX_UNPACKED_BYTES + 1));
+		fclose($handle);
+
+		$path = (string)tempnam(sys_get_temp_dir(), 'bqimport');
+		$this->archives[] = $path;
+		$zip = new ZipArchive();
+		$zip->open($path, (ZipArchive::CREATE | ZipArchive::OVERWRITE));
+		$zip->addFile($zeros, 'data/bomb.jsonl');
+		$zip->close();
+		unlink($zeros);
+
+		$this->assertLessThan(AppPackageImportService::MAX_ARCHIVE_BYTES, filesize($path));
+
+		try {
+			$this->service()->readPackage($path);
+			$this->fail('A zip bomb must be refused.');
+		} catch (\OCA\Buildiq\Exception\AppRepoParseException $e) {
+			$this->assertSame('archive_too_large_unpacked', $e->getErrorCode());
+			$this->assertSame('data/bomb.jsonl', $e->getFilePath());
+		}
+
+	}//end testAnArchiveThatUnpacksPastTheCapIsRefused()
+
+	/**
 	 * Only the package paths are package files; folders and the app's own code are not.
 	 *
 	 * @return void

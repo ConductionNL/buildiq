@@ -204,6 +204,12 @@ class VirtualAppCredentialRegistrarFailuresTest extends TestCase {
 	 * @return void
 	 */
 	public function testAbsentOpenRegisterClassesAreNotResolved(): void {
+		if (class_exists(class: 'OCA\\OpenRegister\\Service\\Credential\\CredentialAppTokenService') === true
+			|| class_exists(class: 'OCA\\OpenRegister\\Service\\Credential\\DoriathApplicationRegistrar') === true
+		) {
+			$this->markTestSkipped(message: 'OpenRegister\'s credential services are on the autoload path, so their absence cannot be staged here.');
+		}
+
 		$this->manifestResolver->method('resolve')->willReturn(['credentials' => [['provider' => 'github']]]);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');

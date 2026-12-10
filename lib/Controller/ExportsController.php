@@ -374,7 +374,8 @@ class ExportsController extends Controller {
 	 * Looks up the ExportJob record and verifies the persisted `requestedBy`
 	 * field (fallback `@self.owner`) matches the calling user's UID, or the
 	 * caller is an NC admin. Existence alone is not sufficient authorisation
-	 * (IDOR, issue #158).
+	 * (IDOR, issue #158), and an admin is not authorised for a job that does
+	 * not exist (or was deleted): that stays a 404 like any unknown UUID.
 	 *
 	 * @param string $jobUuid ExportJob UUID.
 	 *
@@ -386,59 +387,72 @@ class ExportsController extends Controller {
 			return false;
 		}
 
+		$job = $this->findJob(jobUuid: $jobUuid);
+		if ($job === null) {
+			return false;
+		}
+
 		$uid = $user->getUID();
 
-		// NC admin bypass.
+		// NC admin bypass, for a job that exists.
 		if ($this->groupManager->isInGroup($uid, 'admin') === true) {
 			return true;
 		}
 
+		// Read the requester identity actually persisted on the record
+		// (`requestedBy`, set by ExportJobService::queue), falling back to the
+		// OR owner. A job queued without a resolvable requester stores '' (not
+		// null), so coalesce on emptiness and let the `@self.owner` fallback
+		// fire (harden-rules-authz-and-audit-parity, L8).
+		$requestedBy = (string)($job['requestedBy'] ?? '');
+		if ($requestedBy === '') {
+			$requestedBy = (string)($job['@self']['owner'] ?? '');
+		}
+
+		return $requestedBy !== '' && $requestedBy === $uid;
+	}//end isAuthorisedForJob()
+
+	/**
+	 * The ExportJob record as an array, or null when it does not exist or
+	 * OpenRegister cannot be asked.
+	 *
+	 * @param string $jobUuid ExportJob UUID.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function findJob(string $jobUuid): ?array {
 		try {
 			// See isAuthorisedForApplication() for why this is class_exists()
 			// and not container->has() — same question, stated in the idiom
 			// ADR-083 rule 1 recognises.
 			if (class_exists('\OCA\OpenRegister\Service\ObjectService') === false) {
-				return false;
+				return null;
 			}
 
 			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
 			if (method_exists($service, 'find') === false) {
-				return false;
+				return null;
 			}
 
 			$found = $service->find($jobUuid);
 			if ($found === null) {
-				return false;
+				return null;
 			}
 
-			// Verify the job was requested by this user.
 			if (is_array($found) === true) {
-				$job = $found;
-			} elseif (method_exists($found, 'jsonSerialize') === true) {
-				$job = (array)$found->jsonSerialize();
-			} else {
-				$job = (array)$found;
+				return $found;
 			}
 
-			// Read the requester identity actually persisted on the record
-			// (`requestedBy`, set by ExportJobService::queue), falling back to the
-			// OR owner. ExportJobService::queue persists `requestedBy` as a string,
-			// so a job queued without a resolvable requester stores '' (not null) —
-			// a plain `??` would treat that '' as present and never reach the owner
-			// fallback, denying the legitimate owner. Coalesce on emptiness, not just
-			// null, so the documented `@self.owner` fallback actually fires
-			// (harden-rules-authz-and-audit-parity, L8).
-			$requestedBy = (string)($job['requestedBy'] ?? '');
-			if ($requestedBy === '') {
-				$requestedBy = (string)($job['@self']['owner'] ?? '');
+			if (method_exists($found, 'jsonSerialize') === true) {
+				return (array)$found->jsonSerialize();
 			}
 
-			return $requestedBy !== '' && $requestedBy === $uid;
+			return (array)$found;
 		} catch (\Throwable $e) {
-			$this->logger->debug('Buildiq export: job authz lookup failed: ' . $e->getMessage());
-			return false;
+			$this->logger->debug('Buildiq export: job lookup failed: ' . $e->getMessage());
+			return null;
 		}//end try
-	}//end isAuthorisedForJob()
+	}//end findJob()
 
 	/**
 	 * Resolve an Application's UUID from its slug.
@@ -788,7 +802,8 @@ class ExportsController extends Controller {
 	 *
 	 * @param string $uuid ExportJob UUID.
 	 *
-	 * @return Response 200 with the ZIP body, 410 Gone after expiry, 404 unknown.
+	 * @return Response 200 with the ZIP body, 410 Gone after expiry, 409 while the job
+	 *                  is queued or running, 404 unknown.
 	 *
 	 * `#[NoCSRFRequired]` is INTENTIONAL here: this is a plain `<a href>`
 	 * navigation download (idempotent GET, no state change), gated by
@@ -822,6 +837,12 @@ class ExportsController extends Controller {
 		$body = $this->archiveBytes(resolved: $resolved, uuid: $uuid);
 		if ($body === false) {
 			if ($resolved === null) {
+				// A job that has not produced its archive yet is not an unknown job.
+				$status = (string)($this->findJob(jobUuid: $uuid)['status'] ?? '');
+				if ($status === 'queued' || $status === 'running') {
+					return new JSONResponse(['error' => 'Export is not ready yet.', 'status' => $status], Http::STATUS_CONFLICT);
+				}
+
 				return new JSONResponse(['error' => 'Unknown export job.'], Http::STATUS_NOT_FOUND);
 			}
 

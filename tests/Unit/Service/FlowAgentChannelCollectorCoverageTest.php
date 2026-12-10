@@ -89,6 +89,51 @@ final class FlowAgentChannelCollectorCoverageTest extends TestCase
     }
 
     /**
+     * A `<uuid>.json` entry that cannot be read is skipped; the readable one is kept and scratch is removed.
+     *
+     * @return void
+     */
+    public function testUnreadableChannelFileIsSkipped(): void
+    {
+        $scratch = null;
+        $bundler = $this->createMock(FlowAndAgentExportBundler::class);
+        $bundler->expects($this->once())->method('bundle')->willReturnCallback(
+            static function (string $rootDir) use (&$scratch): array {
+                $scratch = $rootDir;
+                mkdir($rootDir . '/lib/Settings/agents', 0o700, true);
+                file_put_contents($rootDir . '/lib/Settings/agents/' . self::UUID_A . '.json', '{"name":"kept"}');
+                // A dangling symlink: listed by scandir, unreadable by file_get_contents.
+                symlink($rootDir . '/nowhere', $rootDir . '/lib/Settings/agents/' . self::UUID_B . '.json');
+                return [];
+            }
+        );
+
+        $collector = new FlowAgentChannelCollector(bundler: $bundler, logger: $this->createMock(LoggerInterface::class));
+
+        $warnings = [];
+        set_error_handler(
+            static function (int $errno, string $errstr) use (&$warnings): bool {
+                $warnings[] = $errstr;
+                return true;
+            }
+        );
+        try {
+            $result = $collector->collect(application: ['flows' => []]);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(
+            ['flows' => [], 'agents' => [self::UUID_A => ['name' => 'kept']], 'declaredFlows' => 0, 'skipped' => []],
+            $result
+        );
+        self::assertCount(1, $warnings);
+        self::assertStringContainsString(self::UUID_B, $warnings[0]);
+        self::assertIsString($scratch);
+        self::assertDirectoryDoesNotExist($scratch);
+    }
+
+    /**
      * At most 256 bindings reach the bundler.
      *
      * @return void

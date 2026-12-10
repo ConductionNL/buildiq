@@ -127,6 +127,13 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	private array $apps = [self::APP];
 
 	/**
+	 * How many application searches still find the application; null for every one.
+	 *
+	 * @var integer|null
+	 */
+	private ?int $appLookupsLeft = null;
+
+	/**
 	 * Set up mocks: register 1, application schema 2, version schema 3.
 	 *
 	 * @return void
@@ -158,6 +165,15 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 		$this->objectService->method('searchObjects')->willReturnCallback(
 			function (array $query = []): array {
 				if (($query['@self']['schema'] ?? null) === 2) {
+					if ($this->appLookupsLeft === null) {
+						return $this->apps;
+					}
+
+					if ($this->appLookupsLeft === 0) {
+						return [];
+					}
+
+					$this->appLookupsLeft--;
 					return $this->apps;
 				}
 
@@ -298,6 +314,38 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 		$this->assertSame(['error' => 'not_found', 'detail' => 'Application ghost not found'], $response->getData());
 
 	}//end testAnUnknownApplicationIs404()
+
+	/**
+	 * An application deleted between the role check and the read answers 404.
+	 *
+	 * The role check finds the application, the endpoint's own lookup no longer
+	 * does: index, create and show each answer not_found and never touch the
+	 * version rows (show would otherwise find v1 under an empty application id).
+	 *
+	 * @return void
+	 */
+	public function testAnApplicationDeletedAfterTheRoleCheckIs404(): void {
+		$this->signIn(uid: 'olga');
+		$this->versions = [['slug' => 'v1', 'application' => 'app-uuid']];
+		$this->body(params: ['slug' => 'v2']);
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->appLookupsLeft = 1;
+		$index = $this->controller()->index('shop');
+		$this->appLookupsLeft = 1;
+		$create = $this->controller()->create('shop');
+		$this->appLookupsLeft = 1;
+		$show = $this->controller()->show('shop', 'v1');
+
+		foreach ([$index, $create] as $response) {
+			$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+			$this->assertSame(['error' => 'not_found', 'detail' => 'Application shop not found'], $response->getData());
+		}
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $show->getStatus());
+		$this->assertSame(['error' => 'not_found', 'detail' => 'v1'], $show->getData());
+
+	}//end testAnApplicationDeletedAfterTheRoleCheckIs404()
 
 	/**
 	 * A user in no role bucket is refused with 403.
@@ -560,6 +608,34 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 		$this->assertSame('v-new', $response->getData()['id']);
 
 	}//end testCreateBindsTheApplicationAndAnswers201()
+
+	/**
+	 * A slug the app already has is refused with 409 before anything is saved;
+	 * the same slug on another app is no collision.
+	 *
+	 * @return void
+	 */
+	public function testCreateRefusesASlugTheAppAlreadyHas(): void {
+		$this->signIn(uid: 'ed');
+		$this->versions = [
+			['id' => 'v-1', 'slug' => 'v1', 'application' => 'app-uuid'],
+			['id' => 'v-9', 'slug' => 'v2', 'application' => 'other-app'],
+		];
+		$this->body(params: ['slug' => 'v1', 'register' => 'reg-explicit']);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->willReturn($this->entity(payload: ['id' => 'v-new', 'slug' => 'v2']));
+
+		$response = $this->controller()->create('shop');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame('slug_taken', $response->getData()['error']);
+		$this->assertStringContainsString('already has a version called v1', $response->getData()['detail']);
+
+		$this->body(params: ['slug' => 'v2', 'register' => 'reg-explicit']);
+		$this->versionService->method('onSave')->willReturnArgument(1);
+		$this->assertSame(Http::STATUS_CREATED, $this->controller()->create('shop')->getStatus());
+
+	}//end testCreateRefusesASlugTheAppAlreadyHas()
 
 	/**
 	 * Without a register, create inherits the production version's register (inline row).

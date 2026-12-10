@@ -94,6 +94,25 @@ final class ExportAppTranslationWriterTest extends TestCase {
 	}//end testNoI18nWritesNothing()
 
 	/**
+	 * A template catalogue that is not a translations map is ignored, and a
+	 * tree without an l10n folder gets one.
+	 */
+	public function testABrokenTemplateCatalogueIsIgnoredAndAMissingFolderIsCreated(): void {
+		file_put_contents($this->root . '/l10n/nl.json', '{"translations": "not a map"}');
+		$writer = new ExportAppTranslationWriter();
+
+		self::assertSame(expected: ['de', 'nl'], actual: $writer->write(rootDir: $this->root, i18n: $this->i18n()));
+		self::assertSame(expected: ['Applicant' => 'Aanvrager', 'Permits' => 'Vergunningen'], actual: $this->catalogue('nl'), message: 'the broken template contributes nothing');
+
+		$fresh = $this->root . '/fresh';
+		self::assertSame(expected: ['de', 'nl'], actual: $writer->write(rootDir: $fresh, i18n: $this->i18n()));
+		self::assertSame(
+			expected: ['Permits' => 'Genehmigungen'],
+			actual: json_decode((string)file_get_contents($fresh . '/l10n/de.json'), true)['translations']
+		);
+	}//end testABrokenTemplateCatalogueIsIgnoredAndAMissingFolderIsCreated()
+
+	/**
 	 * An i18n block with English as the written language and Dutch and German labels.
 	 *
 	 * @return array<string,mixed>
