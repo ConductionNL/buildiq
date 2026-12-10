@@ -562,6 +562,34 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testCreateBindsTheApplicationAndAnswers201()
 
 	/**
+	 * A slug the app already has is refused with 409 before anything is saved;
+	 * the same slug on another app is no collision.
+	 *
+	 * @return void
+	 */
+	public function testCreateRefusesASlugTheAppAlreadyHas(): void {
+		$this->signIn(uid: 'ed');
+		$this->versions = [
+			['id' => 'v-1', 'slug' => 'v1', 'application' => 'app-uuid'],
+			['id' => 'v-9', 'slug' => 'v2', 'application' => 'other-app'],
+		];
+		$this->body(params: ['slug' => 'v1', 'register' => 'reg-explicit']);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->willReturn($this->entity(payload: ['id' => 'v-new', 'slug' => 'v2']));
+
+		$response = $this->controller()->create('shop');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame('slug_taken', $response->getData()['error']);
+		$this->assertStringContainsString('already has a version called v1', $response->getData()['detail']);
+
+		$this->body(params: ['slug' => 'v2', 'register' => 'reg-explicit']);
+		$this->versionService->method('onSave')->willReturnArgument(1);
+		$this->assertSame(Http::STATUS_CREATED, $this->controller()->create('shop')->getStatus());
+
+	}//end testCreateRefusesASlugTheAppAlreadyHas()
+
+	/**
 	 * Without a register, create inherits the production version's register (inline row).
 	 *
 	 * @return void
