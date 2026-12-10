@@ -213,7 +213,7 @@ final class ExportsControllerFailClosedTest extends TestCase {
 	}//end testACompleteGithubTargetIsQueued()
 
 	/**
-	 * An admin may run any job; a job stored as a plain object is read for its
+	 * An admin may run any job that exists, not a missing one; a job stored as a plain object is read for its
 	 * requester; a service without find() or a throwing find() refuses.
 	 *
 	 * @return void
@@ -221,7 +221,9 @@ final class ExportsControllerFailClosedTest extends TestCase {
 	public function testTheJobGuard(): void {
 		$this->jobs->method('runNow')->willReturn(true);
 
-		$this->assertSame(Http::STATUS_OK, $this->controller('root', $this->objectService(job: null))->run('job-1')->getStatus());
+		// An admin runs any job that exists, but a missing one stays a 404 (#2322).
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller('root', $this->objectService(job: null))->run('job-1')->getStatus());
+		$this->assertSame(Http::STATUS_OK, $this->controller('root', $this->objectService(job: ['requestedBy' => 'alice']))->run('job-1')->getStatus());
 
 		$plain = new \stdClass();
 		$plain->requestedBy = 'alice';

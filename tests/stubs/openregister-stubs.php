@@ -158,6 +158,8 @@ namespace OCA\OpenRegister\Kernel\Contracts {
 
 			public function addSchemaId(int $schemaId): bool;
 
+			public function listsSchema(int $schemaId): bool;
+
 			public function getJsonFields(): array;
 
 			public function hydrate(array $object): static;
@@ -255,6 +257,14 @@ namespace OCA\OpenRegister\Kernel\Contracts {
 			public function isContextChatIndexingEnabled(): bool;
 
 			public function setConfiguration($configuration): void;
+
+			public function uncheckedConfiguration(): ?array;
+
+			public function acceptCheckedConfiguration(?array $configuration, array $droppedKeys): void;
+
+			public function authorizationUnchecked(): bool;
+
+			public function acceptCheckedAuthorization(): void;
 
 			public function consumeDroppedAnnotationKeys(): array;
 
@@ -562,6 +572,18 @@ namespace OCA\OpenRegister\Db {
 				$this->schemas = array_values($schemas);
 				return true;
 			}//end addSchemaId()
+
+			/**
+			 * Whether the register's schema list holds the id (openregister's
+			 * RegisterInterface::listsSchema; matches ids, not positions).
+			 *
+			 * @param int $schemaId The schema id.
+			 *
+			 * @return bool True when the list holds the id.
+			 */
+			public function listsSchema(int $schemaId): bool {
+				return in_array($schemaId, array_map('intval', $this->getSchemas()), true);
+			}//end listsSchema()
 
 			/**
 			 * @return array<int, string> The JSON-typed columns.
@@ -1308,6 +1330,40 @@ namespace OCA\OpenRegister\Db {
 			public function regenerateFacetsFromProperties(): void {
 				$this->facets = array_fill_keys(array_keys($this->getProperties()), []);
 			}//end regenerateFacetsFromProperties()
+
+			/**
+			 * Stub of openregister's configuration-check hand-off: the stub never holds an unchecked configuration.
+			 *
+			 * @return array|null Always null.
+			 */
+			public function uncheckedConfiguration(): ?array {
+				return null;
+			}//end uncheckedConfiguration()
+
+			/**
+			 * Store the configuration the Core check accepted.
+			 *
+			 * @param array|null $configuration The checked configuration.
+			 * @param array      $droppedKeys   Keys the check dropped (unused by the stub).
+			 *
+			 * @return void
+			 */
+			public function acceptCheckedConfiguration(?array $configuration, array $droppedKeys): void {
+				$this->setConfiguration($configuration);
+			}//end acceptCheckedConfiguration()
+
+			/**
+			 * @return bool Always false: the stub's authorization block counts as checked.
+			 */
+			public function authorizationUnchecked(): bool {
+				return false;
+			}//end authorizationUnchecked()
+
+			/**
+			 * @return void
+			 */
+			public function acceptCheckedAuthorization(): void {
+			}//end acceptCheckedAuthorization()
 
 			/**
 			 * @return array<int, mixed>|null The allOf composition.
