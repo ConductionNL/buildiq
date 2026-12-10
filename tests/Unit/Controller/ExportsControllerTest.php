@@ -719,4 +719,97 @@ final class ExportsControllerTest extends TestCase {
 		self::assertNull($method->invoke($controller, ['target' => 'server', 'applicationVersion' => '1.0.0']));
 		self::assertNotNull($method->invoke($controller, ['target' => 'ftp', 'applicationVersion' => '1.0.0']));
 	}//end testSubmitAcceptsTheServerTarget()
+	/**
+	 * Make OpenRegister answer `find()` with this ExportJob record (null: no such job).
+	 *
+	 * @param array<string,mixed>|null $job   The record, or null.
+	 * @param bool                      $admin Whether the caller is an NC admin.
+	 *
+	 * @return void
+	 */
+	private function stubJobRecord(?array $job, bool $admin): void {
+		$objectService = new class($job) {
+
+			/**
+			 * @param array<string,mixed>|null $job The record.
+			 */
+			public function __construct(
+				private ?array $job,
+			) {
+			}//end __construct()
+
+			/**
+			 * @param string $id UUID to look up.
+			 *
+			 * @return array<string,mixed>|null
+			 */
+			public function find(string $id): ?array {
+				return $this->job;
+			}//end find()
+		};
+
+		$this->container->method('get')->willReturn($objectService);
+		$this->groupManager = $this->createMock(IGroupManager::class);
+		$this->groupManager->method('isInGroup')->willReturn($admin);
+	}//end stubJobRecord()
+
+	/**
+	 * run() by an admin for a job that does not exist is a 404, not a 409.
+	 *
+	 * @return void
+	 */
+	public function testRunByAnAdminForAnUnknownJobIsNotFound(): void {
+		$this->stubJobRecord(job: null, admin: true);
+		$this->exportJobService->expects(self::never())->method('runNow');
+
+		$response = $this->buildController()->run('unknown-uuid');
+
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		self::assertSame(['error' => 'Unknown export job.'], $response->getData());
+	}//end testRunByAnAdminForAnUnknownJobIsNotFound()
+
+	/**
+	 * An admin runs any user's existing job.
+	 *
+	 * @return void
+	 */
+	public function testRunByAnAdminStartsSomebodyElsesJob(): void {
+		$this->stubJobRecord(job: ['uuid' => 'bobs-uuid', 'requestedBy' => 'bob', 'status' => 'queued'], admin: true);
+		$this->exportJobService->expects(self::once())->method('runNow')->willReturn(true);
+
+		$response = $this->buildController()->run('bobs-uuid');
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+	}//end testRunByAnAdminStartsSomebodyElsesJob()
+
+	/**
+	 * After the job record is deleted, its archive is no longer handed out, not even to an admin.
+	 *
+	 * @return void
+	 */
+	public function testDownloadOfADeletedJobIsNotFoundForAnAdmin(): void {
+		$this->stubJobRecord(job: null, admin: true);
+		$this->exportJobService->expects(self::never())->method('resolveDownload');
+
+		$response = $this->buildController()->download('deleted-uuid');
+
+		self::assertInstanceOf(JSONResponse::class, $response);
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}//end testDownloadOfADeletedJobIsNotFoundForAnAdmin()
+
+	/**
+	 * A queued job that has no archive yet answers 409 'not ready', not 404 'unknown'.
+	 *
+	 * @return void
+	 */
+	public function testDownloadOfAQueuedJobSaysItIsNotReady(): void {
+		$this->stubJobRecord(job: ['uuid' => 'q-uuid', 'requestedBy' => 'alice', 'status' => 'queued'], admin: false);
+		$this->exportJobService->method('resolveDownload')->willReturn(null);
+
+		$response = $this->buildController()->download('q-uuid');
+
+		self::assertInstanceOf(JSONResponse::class, $response);
+		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'queued'], $response->getData());
+	}//end testDownloadOfAQueuedJobSaysItIsNotReady()
 }//end class
