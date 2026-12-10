@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkbuildiq_docs)?globalThis.webpackChunkbuildiq_docs:globalThis.webpackChunkbuildiq_docs=[]).push([[884],{884(i,a,s){s.d(a,{createTreemapServices:()=>e.d});var e=s(6527);s(4954)}}]);
