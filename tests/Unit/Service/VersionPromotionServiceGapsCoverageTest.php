@@ -47,6 +47,7 @@ use RuntimeException;
 #[UsesClass(PromotionFailedException::class)]
 #[UsesClass(VersionLockedException::class)]
 #[UsesClass(VersionPromotionException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\InvalidStrategyException::class)]
 final class VersionPromotionServiceGapsCoverageTest extends TestCase {
 
 	private LoggerInterface&MockObject $logger;
@@ -368,4 +369,30 @@ final class VersionPromotionServiceGapsCoverageTest extends TestCase {
 			self::assertNull($e->getLockedBy());
 		}
 	}//end testLockLookupFailure()
+
+	/**
+	 * A strategy runStrategy() has no branch for fails the promotion: the
+	 * target is archived and the caller gets a PromotionFailedException.
+	 *
+	 * @return void
+	 */
+	public function testAnUnhandledStrategyFailsThePromotion(): void {
+		$saved = [];
+		$this->objects->method('saveObject')->willReturnCallback(function (array $object) use (&$saved): ObjectEntity {
+			$saved[] = $object;
+			return self::entity($object);
+		});
+
+		$run = new \ReflectionMethod(VersionPromotionService::class, 'runStrategy');
+		try {
+			$run->invoke($this->service(), 'bogus', self::source(), ['id' => 'v-tgt']);
+			self::fail('No PromotionFailedException');
+		} catch (PromotionFailedException $e) {
+			self::assertInstanceOf(\OCA\Buildiq\Exception\InvalidStrategyException::class, $e->getPrevious());
+			self::assertStringContainsString('Unhandled strategy "bogus"', $e->getMessage());
+		}
+
+		self::assertCount(1, $saved);
+		self::assertSame('archived', $saved[0]['status']);
+	}//end testAnUnhandledStrategyFailsThePromotion()
 }//end class

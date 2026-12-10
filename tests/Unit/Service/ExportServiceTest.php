@@ -42,7 +42,8 @@ use ZipArchive;
  * resolvePlaceholders, packageZip, listFilesSorted, isBinary,
  * prepareScratchDir, getOrCreateAppDataDir, rrmdir,
  * bundleDataRegisterSchemas) are private implementation detail and are
- * asserted through their effect on what those entry points produce.
+ * asserted through their effect on what those entry points produce, except
+ * the two directory-creating branches a warm temp dir hides from them.
  */
 final class ExportServiceTest extends TestCase {
 	/**
@@ -845,4 +846,33 @@ final class ExportServiceTest extends TestCase {
 
 		self::assertSame([], array_values(array_filter(array_keys($entries), static fn (string $path): bool => str_starts_with($path, 'mobile/'))));
 	}//end testExportWithoutTheMobileProjectHasNoMobileFolder()
+
+	/**
+	 * A staging area or scratch destination that does not exist yet is
+	 * created, and the template is copied into the new destination.
+	 *
+	 * @return void
+	 */
+	public function testMissingStagingAndScratchDirectoriesAreCreated(): void {
+		$service = $this->buildService();
+
+		$name  = 'cov-' . bin2hex(random_bytes(4));
+		$local = (new \ReflectionMethod(ExportService::class, 'getOrCreateAppDataDir'))->invoke($service, $name);
+		self::assertSame(sys_get_temp_dir() . '/buildiq-' . $name, $local);
+		self::assertDirectoryExists($local);
+		rmdir($local);
+
+		$source = sys_get_temp_dir() . '/buildiq-cov-src-' . bin2hex(random_bytes(4));
+		mkdir($source);
+		file_put_contents($source . '/a.txt', 'hello');
+		file_put_contents($source . '/.snapshot-meta.json', '{}');
+		$dest = sys_get_temp_dir() . '/buildiq-cov-dest-' . bin2hex(random_bytes(4)) . '/nested';
+
+		(new \ReflectionMethod(ExportService::class, 'copyTemplate'))->invoke($service, $source, $dest);
+
+		self::assertSame('hello', file_get_contents($dest . '/a.txt'));
+		self::assertFileDoesNotExist($dest . '/.snapshot-meta.json');
+		$this->rrmdir($source);
+		$this->rrmdir(dirname($dest));
+	}//end testMissingStagingAndScratchDirectoriesAreCreated()
 }//end class
