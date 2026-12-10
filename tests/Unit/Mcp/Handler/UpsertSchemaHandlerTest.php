@@ -336,6 +336,90 @@ class UpsertSchemaHandlerTest extends TestCase {
 	}//end testCreateSurvivesAMissingRegisterOnAttach()
 
 	/**
+	 * A register that answers no schema list (an older OpenRegister's null) gets just the new schema.
+	 *
+	 * @return void
+	 */
+	public function testAttachTreatsANonListSchemaSetAsEmpty(): void {
+		$register = new class {
+			/**
+			 * What setSchemas was given.
+			 *
+			 * @var array<int, mixed>|null
+			 */
+			public ?array $set = null;
+
+			/**
+			 * The schema set, which this register has not got.
+			 *
+			 * @return mixed
+			 */
+			public function getSchemas(): mixed {
+				return null;
+			}
+
+			/**
+			 * Record the new schema set.
+			 *
+			 * @param array<int, mixed> $schemas The schema ids.
+			 *
+			 * @return void
+			 */
+			public function setSchemas(array $schemas): void {
+				$this->set = $schemas;
+			}
+		};
+		$registers = new class ($register) {
+			/**
+			 * Registers passed to `update`.
+			 *
+			 * @var array<int, object>
+			 */
+			public array $updated = [];
+
+			/**
+			 * Store the fixture.
+			 *
+			 * @param object $register The register to return.
+			 */
+			public function __construct(private object $register) {
+			}
+
+			/**
+			 * Return the register.
+			 *
+			 * @param string $slug The register slug.
+			 * @param bool $_multitenancy Multitenancy flag.
+			 *
+			 * @return object
+			 */
+			public function find(string $slug, bool $_multitenancy = true): object {
+				return $this->register;
+			}
+
+			/**
+			 * Record an update.
+			 *
+			 * @param object $register The updated register.
+			 *
+			 * @return object
+			 */
+			public function update(object $register): object {
+				$this->updated[] = $register;
+				return $register;
+			}
+		};
+		$this->wire(schemaMapper: self::schemaMapper(existing: []), registerMapper: $registers);
+		$this->logger->expects(self::never())->method('warning');
+
+		$result = $this->handler->handle(args: $this->args());
+
+		self::assertTrue(condition: $result['success']);
+		self::assertSame(expected: [77], actual: $register->set);
+		self::assertSame(expected: [$register], actual: $registers->updated);
+	}//end testAttachTreatsANonListSchemaSetAsEmpty()
+
+	/**
 	 * An existing schema owned by the version register is updated in place.
 	 *
 	 * @return void
