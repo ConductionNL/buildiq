@@ -108,8 +108,8 @@
       "type": "library",
       "name": "helper-string-parser",
       "group": "@babel",
-      "version": "7.29.15",
-      "bom-ref": "buildiq@0.2.0|@babel/helper-string-parser@7.29.15",
+      "version": "7.29.17",
+      "bom-ref": "buildiq@0.2.0|@babel/helper-string-parser@7.29.17",
       "licenses": [
         {
           "license": {
@@ -117,15 +117,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40babel/helper-string-parser@7.29.15",
+      "purl": "pkg:npm/%40babel/helper-string-parser@7.29.17",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.15.tgz",
+          "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "0b616e6a94362a1d4e9d51c0a0b8b9ac3dc6049f0239bf50eb4f53e871292ea681028e7ad0f0cfe4ec4113974223f87de753013bff9b094614e5267ef19955fb"
+              "content": "898e65bea1617e0317a78a38cd669db3836f4195e2cc1c730a80033ce80531c3309355de7c074125b73d8b5cbde1a7e5639ee5a248ce8d14dadc038e5bd47b05"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -142,8 +142,8 @@
       "type": "library",
       "name": "helper-validator-identifier",
       "group": "@babel",
-      "version": "7.29.7",
-      "bom-ref": "buildiq@0.2.0|@babel/helper-validator-identifier@7.29.7",
+      "version": "7.29.17",
+      "bom-ref": "buildiq@0.2.0|@babel/helper-validator-identifier@7.29.17",
       "licenses": [
         {
           "license": {
@@ -151,15 +151,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40babel/helper-validator-identifier@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-validator-identifier@7.29.17",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.7.tgz",
+          "url": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "a9e8711a4463e7987f7dff0431a27e71887268a947231a980e7ebcdb0403ed1369f54ba3390b07a20dae4b4af6bf3af8a56fac5dff7435e79aca370d697ddf16"
+              "content": "006fa894b07eb5e2a1910d9660979a66a27034b8ed593cf5c1a4083ffb446084f3573a5d1cb3fb217c7673f6c7d894ec34282f5a592a742bfdd7171bf25ba5f1"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -176,8 +176,8 @@
       "type": "library",
       "name": "parser",
       "group": "@babel",
-      "version": "7.29.15",
-      "bom-ref": "buildiq@0.2.0|@babel/parser@7.29.15",
+      "version": "7.29.18",
+      "bom-ref": "buildiq@0.2.0|@babel/parser@7.29.18",
       "licenses": [
         {
           "license": {
@@ -185,15 +185,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40babel/parser@7.29.15",
+      "purl": "pkg:npm/%40babel/parser@7.29.18",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.15.tgz",
+          "url": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.18.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "469296ca2b07a0ff35b70b520a0984d36894d119cf72ad433796c111ba5478fae303d437c1786e7e7089aeb6b23e9a1989ea85877cf2650ab0b522b480671c44"
+              "content": "e0545e16585880d58c3f44ed25a44a75a68044a6a423a1b2ea3e3b78e5f97c4a950cedd4c9fb5ac4cf6f1d6bc62e059c5fcf2c609f30fb7a1f1ee053aeba570c"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -244,8 +244,8 @@
       "type": "library",
       "name": "types",
       "group": "@babel",
-      "version": "7.29.15",
-      "bom-ref": "buildiq@0.2.0|@babel/types@7.29.15",
+      "version": "7.29.18",
+      "bom-ref": "buildiq@0.2.0|@babel/types@7.29.18",
       "licenses": [
         {
           "license": {
@@ -253,15 +253,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40babel/types@7.29.15",
+      "purl": "pkg:npm/%40babel/types@7.29.18",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@babel/types/-/types-7.29.15.tgz",
+          "url": "https://registry.npmjs.org/@babel/types/-/types-7.29.18.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "fd72a92836a42fffcb67ae9bab55ec64eb30baa788e4c66a3cb0eed7ca375dd914d5f349edb74fb7382773864d4be6c11875741491bc8e36fc4b0702de735541"
+              "content": "984ec29da0f0f1de9865e002bbd37a395008fd72741b842658605f4348c2fb550ebd985e0303deca02e10d9d6c09c7bd951e2afcdb827dae2be89aacf3a32072"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
