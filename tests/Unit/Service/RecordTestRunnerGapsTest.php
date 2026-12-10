@@ -52,4 +52,21 @@ final class RecordTestRunnerGapsTest extends TestCase {
 
 		self::assertSame(['outcome' => 'passed', 'message' => ''], $result);
 	}//end testARecordThatIsNotAMapIsCheckedAsEmpty()
+
+	/**
+	 * An answer that is neither a map nor serialisable reads as a refusal naming no field,
+	 * and an acceptance test on it fails without an " on ..." list.
+	 *
+	 * @return void
+	 */
+	public function testAShapelessVerdictIsARefusalOnNoField(): void {
+		$refused = (new \ReflectionMethod(RecordTestRunner::class, 'refusedFields'))->invoke(null, 'not a verdict');
+		self::assertSame([], $refused);
+
+		$judged = (new \ReflectionMethod(RecordTestRunner::class, 'judgeAcceptance'))->invoke(null, $refused);
+		self::assertSame(
+			['outcome' => 'failed', 'message' => 'Expected the record to be accepted, but it was refused.'],
+			$judged
+		);
+	}//end testAShapelessVerdictIsARefusalOnNoField()
 }//end class

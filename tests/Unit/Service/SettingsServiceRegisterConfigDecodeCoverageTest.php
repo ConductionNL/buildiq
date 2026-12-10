@@ -164,6 +164,35 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	}//end testMalformedFragmentIsSkippedWithAWarning()
 
 	/**
+	 * A fragment that cannot be read is skipped (null) without a log record.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableFragmentIsSkippedSilently(): void {
+		$missing = sys_get_temp_dir() . '/buildiq-missing-fragment-' . bin2hex(random_bytes(4)) . '.json';
+		$method = new ReflectionMethod(SettingsService::class, 'readRegisterFragment');
+		$sut = $this->sut();
+
+		// file_get_contents() warns on the missing file; the read must still answer null.
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $errstr) use (&$warnings): bool {
+				$warnings[] = $errstr;
+				return true;
+			}
+		);
+		try {
+			$result = $method->invoke($sut, $missing);
+		} finally {
+			restore_error_handler();
+		}
+
+		self::assertNull($result);
+		self::assertCount(1, $warnings);
+		self::assertSame([], $this->logs);
+	}//end testUnreadableFragmentIsSkippedSilently()
+
+	/**
 	 * A well-formed fragment is returned with its name, raw content and data.
 	 *
 	 * @return void

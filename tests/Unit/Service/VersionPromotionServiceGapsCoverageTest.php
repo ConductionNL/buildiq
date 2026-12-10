@@ -371,6 +371,39 @@ final class VersionPromotionServiceGapsCoverageTest extends TestCase {
 	}//end testLockLookupFailure()
 
 	/**
+	 * A strategy that fails inside promote() surfaces as the PromotionFailedException
+	 * runStrategy() raised, not wrapped a second time, and the target lock is still released.
+	 *
+	 * @return void
+	 */
+	public function testAFailedStrategyIsRethrownAndTheLockReleased(): void {
+		$this->stored['v-tgt'] = ['id' => 'v-tgt', 'semver' => '1.0.0'];
+		$this->carrier = $this->createMock(VersionSchemaCarrier::class);
+		$this->carrier->method('carrySchemas')->willThrowException(new RuntimeException('carry failed'));
+		$saved = [];
+		$this->objects->method('saveObject')->willReturnCallback(static function (array $object) use (&$saved): ObjectEntity {
+			$saved[] = $object;
+			return self::entity($object);
+		});
+		// One failure, handled once: a second wrap would log and archive again.
+		$this->logger->expects($this->once())->method('error');
+		$this->objects->expects($this->once())->method('lockObject');
+		$this->objects->expects($this->once())->method('unlockObject');
+
+		try {
+			$this->service()->promote(self::source(), VersionPromotionService::STRATEGY_EMPTY_START);
+			self::fail('No PromotionFailedException');
+		} catch (PromotionFailedException $e) {
+			self::assertSame('carry failed', $e->getMessage());
+			self::assertSame(RuntimeException::class, get_class($e->getPrevious()));
+			self::assertSame('carry failed', $e->getPrevious()->getMessage());
+		}
+
+		self::assertCount(1, $saved);
+		self::assertSame('archived', $saved[0]['status']);
+	}//end testAFailedStrategyIsRethrownAndTheLockReleased()
+
+	/**
 	 * A strategy runStrategy() has no branch for fails the promotion: the
 	 * target is archived and the caller gets a PromotionFailedException.
 	 *
