@@ -33,6 +33,8 @@ use RuntimeException;
  * The named automations are read with their app, sharing and compiled flow.
  *
  * @covers \OCA\Buildiq\Service\Automation\AutomationSubFlowTargets
+ * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
+ * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
 final class AutomationSubFlowTargetsTest extends TestCase {
 

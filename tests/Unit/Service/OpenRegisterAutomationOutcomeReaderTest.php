@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use DateTime;
 use OCA\Buildiq\Service\OpenRegisterAutomationOutcomeReader;
 use OCA\OpenRegister\Db\AutomationRecord;
 use OCA\OpenRegister\Db\AutomationRecordFilter;
@@ -28,6 +29,7 @@ use OCA\OpenRegister\Service\AutomationRecordService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
 use RuntimeException;
 
 /**
@@ -49,12 +51,50 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 	}//end container()
 
 	/**
+	 * One sent notification record and the outcome shape the reader passes on.
+	 *
+	 * Beside a real OpenRegister the record is OpenRegister's own entity and its own
+	 * AutomationOutcome maps it; against the stub the record carries its outcome.
+	 *
+	 * @return array{0: AutomationRecord, 1: array<string, mixed>}
+	 */
+	private function notificationRecord(): array {
+		if ((new ReflectionClass(objectOrClass: AutomationRecord::class))->getConstructor()?->getNumberOfParameters() > 0) {
+			$outcome = ['kind' => 'notification', 'key' => 'aut-7f3c-1', 'at' => '2026-11-24T09:30:00+00:00', 'outcome' => 'sent'];
+			return [new AutomationRecord(outcome: $outcome), $outcome];
+		}
+
+		$record = new AutomationRecord();
+		$record->setKind('notification');
+		$record->setAutomationKey('aut-7f3c-1');
+		$record->setRegisterId('4');
+		$record->setSchemaId('12');
+		$record->setObjectUuid('0b6f3a52-1c1e-4c39-9d8e-5f2a7c4e9b10');
+		$record->setOutcome('sent');
+		$record->setChannels('{"email":{"sent":2,"failed":1},"push":{"sent":1}}');
+		$record->setRecordedAt(new DateTime(datetime: '2026-11-24T09:30:00+00:00'));
+
+		return [
+			$record,
+			[
+				'kind'       => 'notification',
+				'key'        => 'aut-7f3c-1',
+				'at'         => '2026-11-24T09:30:00+00:00',
+				'subject'    => ['register' => '4', 'schema' => '12', 'id' => '0b6f3a52-1c1e-4c39-9d8e-5f2a7c4e9b10'],
+				'outcome'    => 'sent',
+				'reason'     => null,
+				'recipients' => 3,
+			],
+		];
+	}//end notificationRecord()
+
+	/**
 	 * The records come back in the outcome shape, asked for by key prefix and bounded.
 	 *
 	 * @return void
 	 */
 	public function testTheOutcomesAreReadByKeyPrefix(): void {
-		$outcome = ['kind' => 'notification', 'key' => 'aut-7f3c-1', 'at' => '2026-11-24T09:30:00+00:00', 'outcome' => 'sent'];
+		[$record, $outcome] = $this->notificationRecord();
 		$service = $this->createMock(originalClassName: AutomationRecordService::class);
 		$service->expects($this->once())->method('find')
 			->with(
@@ -63,7 +103,7 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 						&& $filter->limit === OpenRegisterAutomationOutcomeReader::READ_LIMIT
 				)
 			)
-			->willReturn([new AutomationRecord(outcome: $outcome)]);
+			->willReturn([$record]);
 
 		$reader = new OpenRegisterAutomationOutcomeReader(
 			container: $this->container(service: $service),
