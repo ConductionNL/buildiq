@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use PhpOffice\PhpSpreadsheet\Reader\Xls;
 use RuntimeException;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * SpreadsheetHeaderReader::xls() with a stand-in XLS reader, each test in its
@@ -76,4 +77,47 @@ final class SpreadsheetHeaderReaderXlsGapsTest extends TestCase {
 			self::assertSame('not a BIFF file', $exception->getPrevious()->getMessage());
 		}
 	}//end testAnUnreadableWorkbookIsRefused()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without a temporary file the upload is refused.
+	 *
+	 * @return void
+	 */
+	public function testNoTemporaryFileIsRefused(): void {
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('No temporary file for the spreadsheet.');
+
+		(new SpreadsheetHeaderReader())->tempFile(bytes: 'a,b', extension: 'csv');
+	}//end testNoTemporaryFileIsRefused()
+
+	/**
+	 * A temporary file that cannot be renamed is removed again and the upload is refused.
+	 *
+	 * @return void
+	 */
+	public function testATemporaryFileThatCannotBeRenamedIsRemovedAndRefused(): void {
+		$made = null;
+		FunctionShadow::override('tempnam', static function (array $args, callable $real) use (&$made): string|false {
+			$made = $real(...$args);
+			return $made;
+		});
+		FunctionShadow::override('rename', static fn (): bool => false);
+
+		try {
+			(new SpreadsheetHeaderReader())->tempFile(bytes: 'a,b', extension: 'csv');
+			self::fail('A temporary file that cannot be renamed must be refused.');
+		} catch (\RuntimeException $e) {
+			self::assertSame('No temporary file for the spreadsheet.', $e->getMessage());
+		}
+
+		self::assertIsString($made);
+		self::assertFileDoesNotExist($made);
+	}//end testATemporaryFileThatCannotBeRenamedIsRemovedAndRefused()
 }//end class

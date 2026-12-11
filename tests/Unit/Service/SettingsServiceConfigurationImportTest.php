@@ -34,6 +34,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use ReflectionMethod;
 use RuntimeException;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Pins what loadConfiguration() / reloadConfiguration() hand to
@@ -304,4 +305,68 @@ final class SettingsServiceConfigurationImportTest extends TestCase {
 			$merge->invoke(null, $base, $overlay)
 		);
 	}//end testDeepMergeRules()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without openbuild_register.json nothing is imported; the failure names the missing file and is logged.
+	 *
+	 * @return void
+	 */
+	public function testAMissingBaseRegisterIsALoggedFailure(): void {
+		FunctionShadow::override(
+			'file_exists',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/openbuild_register.json') ? false : $real(...$args)
+		);
+
+		$result = $this->sut(importResult: ['version' => '1'])->loadConfiguration();
+
+		$this->assertSame(['success' => false, 'message' => 'Configuration file openbuild_register.json not found.'], $result);
+		$this->assertSame([], $this->imports);
+		$this->assertSame('error', $this->logs[0][0]);
+		$this->assertStringStartsWith('Buildiq: openbuild_register.json not found at ', $this->logs[0][1]);
+	}//end testAMissingBaseRegisterIsALoggedFailure()
+
+	/**
+	 * An unreadable openbuild_register.json is a logged failure and nothing is imported.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableBaseRegisterIsALoggedFailure(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/openbuild_register.json') ? false : $real(...$args)
+		);
+
+		$result = $this->sut(importResult: ['version' => '1'])->loadConfiguration();
+
+		$this->assertSame(['success' => false, 'message' => 'Failed to read configuration file.'], $result);
+		$this->assertSame([], $this->imports);
+		$this->assertSame([['error', 'Buildiq: failed to read openbuild_register.json', []]], $this->logs);
+	}//end testAnUnreadableBaseRegisterIsALoggedFailure()
+
+	/**
+	 * Without a register.d folder the base register is imported on its own.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAFragmentFolderTheBaseRegisterIsImportedAlone(): void {
+		$this->sut(importResult: ['version' => '1'])->loadConfiguration();
+		$merged = $this->imports[0]['data'];
+		$this->imports = [];
+		FunctionShadow::override(
+			'is_dir',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/register.d') ? false : $real(...$args)
+		);
+
+		$this->sut(importResult: ['version' => '1'])->loadConfiguration();
+
+		$this->assertCount(1, $this->imports);
+		$this->assertNotSame($merged, $this->imports[0]['data'], 'the fragments are left out');
+		$base = json_decode((string)file_get_contents(self::SETTINGS_DIR . '/openbuild_register.json'), true);
+		$this->assertSame(array_keys($base['components']['schemas']), array_keys($this->imports[0]['data']['components']['schemas']));
+	}//end testWithoutAFragmentFolderTheBaseRegisterIsImportedAlone()
 }//end class

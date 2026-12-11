@@ -27,6 +27,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use InvalidArgumentException;
 use OCA\Buildiq\Service\DatabaseManifestBuilder;
 use PHPUnit\Framework\TestCase;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for DatabaseManifestBuilder.
@@ -181,4 +182,23 @@ class DatabaseManifestBuilderTest extends TestCase {
 		$some = $builder->build(register: 'db', schemas: [['slug' => 'mixed', 'properties' => $properties]], writable: true);
 		$this->assertSame(expected: ['maybe', 'name'], actual: $some['pages'][0]['config']['columns']);
 	}//end testOnlyNamedScalarPropertiesBecomeColumns()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A table slug preg_split() cannot split gives a menu entry whose page id is empty.
+	 *
+	 * @return void
+	 */
+	public function testASlugThatCannotBeSplitGivesAnEmptyPageId(): void {
+		FunctionShadow::override('preg_split', static fn (): bool => false);
+
+		$manifest = (new DatabaseManifestBuilder())->build(register: 'permits-db', schemas: [self::PERMITS], writable: true);
+
+		$this->assertSame('Index', $manifest['menu'][0]['route']);
+		$this->assertSame(['Index', 'Detail'], array_column($manifest['pages'], 'id'));
+	}//end testASlugThatCannotBeSplitGivesAnEmptyPageId()
 }//end class

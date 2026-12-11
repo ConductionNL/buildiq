@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\PlaceholderResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Empty inputs and the fallback names.
@@ -65,4 +66,23 @@ final class PlaceholderResolverEdgeCoverageTest extends TestCase {
 	public function testPascalCaseSkipsEmptyParts(): void {
 		self::assertSame('PermitTracker', (new PlaceholderResolver())->pascalCase('__permit--tracker__'));
 	}//end testPascalCaseSkipsEmptyParts()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A name preg_split() cannot split falls back to the default class name.
+	 *
+	 * @return void
+	 */
+	public function testPascalCaseFallsBackWhenTheNameCannotBeSplit(): void {
+		$resolver = new PlaceholderResolver();
+		self::assertSame('PermitTracker', $resolver->pascalCase('permit tracker'));
+
+		FunctionShadow::override('preg_split', static fn (): bool => false);
+
+		self::assertSame('MyApp', $resolver->pascalCase('permit tracker'));
+	}
 }//end class

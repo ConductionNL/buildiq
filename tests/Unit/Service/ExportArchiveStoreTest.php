@@ -30,6 +30,7 @@ use OCP\Files\SimpleFS\ISimpleFolder;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Each finished export ZIP is kept in app data as exports/{jobId}.zip, read
@@ -60,6 +61,7 @@ final class ExportArchiveStoreTest extends TestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		if (file_exists($this->zip) === true) {
 			unlink($this->zip);
 		}
@@ -187,4 +189,22 @@ final class ExportArchiveStoreTest extends TestCase {
 		$file->expects($deleted === true ? self::once() : self::never())->method('delete');
 		return $file;
 	}//end file()
+
+	/**
+	 * A local archive that is readable but cannot be read back is not stored, and app data is never touched.
+	 *
+	 * @return void
+	 */
+	public function testStoreRefusesAnArchiveThatCannotBeReadBack(): void {
+		$zip = $this->zip;
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === $zip ? false : $real(...$args)
+		);
+		$appData = $this->createMock(IAppData::class);
+		$appData->expects(self::never())->method('getFolder');
+		$appData->expects(self::never())->method('newFolder');
+
+		self::assertFalse((new ExportArchiveStore($appData, new NullLogger()))->store('job-1', $this->zip));
+	}//end testStoreRefusesAnArchiveThatCannotBeReadBack()
 }//end class

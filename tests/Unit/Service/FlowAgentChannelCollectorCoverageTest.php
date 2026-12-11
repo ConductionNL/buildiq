@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Pins the empty channel without a bundler, the bound on bindings, the
@@ -184,5 +185,64 @@ final class FlowAgentChannelCollectorCoverageTest extends TestCase
             ['flows' => [], 'agents' => [], 'declaredFlows' => 2, 'skipped' => []],
             $collector->collect(application: ['flows' => [['a'], ['b']]])
         );
+    }
+
+    protected function tearDown(): void
+    {
+        FunctionShadow::reset();
+        parent::tearDown();
+    }
+
+    /**
+     * Without a scratch directory nothing is bundled; the empty channel is returned and the reason logged.
+     *
+     * @return void
+     */
+    public function testNoScratchDirectoryBundlesNothing(): void
+    {
+        FunctionShadow::override(
+            'mkdir',
+            static fn (array $args, callable $real): bool => str_contains((string)$args[0], '/buildiq-repo-flows-') ? false : $real(...$args)
+        );
+        $bundler = $this->createMock(FlowAndAgentExportBundler::class);
+        $bundler->expects($this->never())->method('bundle');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')
+            ->with('Buildiq FlowAgentChannelCollector: could not create a scratch directory for the flows/agents channel.');
+
+        self::assertSame(
+            ['flows' => [], 'agents' => [], 'declaredFlows' => 2, 'skipped' => []],
+            (new FlowAgentChannelCollector(bundler: $bundler, logger: $logger))->collect(application: ['flows' => [['a'], ['b']]])
+        );
+    }
+
+    /**
+     * A channel folder scandir() cannot list reads as empty; the other channel is still read.
+     *
+     * @return void
+     */
+    public function testAnUnlistableChannelFolderReadsAsEmpty(): void
+    {
+        $bundler = $this->createMock(FlowAndAgentExportBundler::class);
+        $bundler->method('bundle')->willReturnCallback(
+            static function (string $rootDir): array {
+                foreach (['flows', 'agents'] as $channel) {
+                    mkdir($rootDir . '/lib/Settings/' . $channel, 0o700, true);
+                    file_put_contents($rootDir . '/lib/Settings/' . $channel . '/' . self::UUID_A . '.json', '{"name":"' . $channel . '"}');
+                }
+
+                return [];
+            }
+        );
+        FunctionShadow::override(
+            'scandir',
+            static fn (array $args, callable $real): array|false => str_ends_with((string)$args[0], '/lib/Settings/flows') ? false : $real(...$args)
+        );
+
+        $result = (new FlowAgentChannelCollector(bundler: $bundler, logger: $this->createMock(LoggerInterface::class)))
+            ->collect(application: ['flows' => []]);
+
+        self::assertSame([], $result['flows']);
+        self::assertSame([self::UUID_A => ['name' => 'agents']], $result['agents']);
     }
 }
