@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ExportsController;
 use OCA\Buildiq\Service\ExportJobService;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver;
 use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
 use OCP\AppFramework\Http;
@@ -812,4 +813,71 @@ final class ExportsControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
 		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'queued'], $response->getData());
 	}//end testDownloadOfAQueuedJobSaysItIsNotReady()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Make one OpenRegister class or interface read as absent, everything else as it is.
+	 *
+	 * @param string $function class_exists or interface_exists.
+	 * @param string $name     The class or interface that is absent.
+	 *
+	 * @return void
+	 */
+	private static function absent(string $function, string $name): void {
+		FunctionShadow::override(
+			$function,
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === $name ? false : $real(...$args)
+		);
+	}//end absent()
+
+	/**
+	 * Without OpenRegister's object service the job cannot be found, so even its owner gets a 404 and nothing runs.
+	 *
+	 * @return void
+	 */
+	public function testRunWithoutTheObjectServiceIsNotFound(): void {
+		$this->stubAuthorisedFallback();
+		self::absent('class_exists', 'OCA\\OpenRegister\\Service\\ObjectService');
+		$this->exportJobService->expects(self::never())->method('runNow');
+
+		$response = $this->buildController()->run('owned-uuid');
+
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}//end testRunWithoutTheObjectServiceIsNotFound()
+
+	/**
+	 * Without OpenRegister's object service the application cannot be read by slug, so the export is refused.
+	 *
+	 * @return void
+	 */
+	public function testSubmitWithoutTheObjectServiceIsForbidden(): void {
+		$this->stubAuthorisedFallback();
+		self::absent('class_exists', 'OCA\\OpenRegister\\Service\\ObjectService');
+		$this->request->method('getParams')->willReturn(['target' => 'zip', 'applicationVersion' => '1.0.0']);
+		$this->exportJobService->expects(self::never())->method('queue');
+
+		$response = $this->buildController()->submit('hello-world');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testSubmitWithoutTheObjectServiceIsForbidden()
+
+	/**
+	 * Without the register-slug resolver this app's register cannot be named, so the export fails closed.
+	 *
+	 * @return void
+	 */
+	public function testSubmitWithoutTheRegisterSlugResolverIsForbidden(): void {
+		$this->stubAuthorisedFallback();
+		self::absent('interface_exists', RegisterSlugResolverInterface::class);
+		$this->request->method('getParams')->willReturn(['target' => 'zip', 'applicationVersion' => '1.0.0']);
+		$this->exportJobService->expects(self::never())->method('queue');
+
+		$response = $this->buildController()->submit('hello-world');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testSubmitWithoutTheRegisterSlugResolverIsForbidden()
 }//end class

@@ -23,6 +23,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\FlowBindingWrapperService;
 use OCA\Buildiq\Service\FlowWrapperPublisher;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Service\Flow\FlowService;
 use OCA\OpenRegister\Service\Flow\FlowVersionServiceInterface;
@@ -181,4 +182,25 @@ final class FlowWrapperPublisherCoverageTest extends TestCase {
 			$this->publisher()->republishDraft(uuid: 'f-1', name: 'W', appSlug: 'permits', definition: [])
 		);
 	}//end testRepublishDraftNotPublished()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's flow versioning interface nothing is published and the container is not asked.
+	 *
+	 * @return void
+	 */
+	public function testPublishIsRefusedWithoutTheVersioningInterface(): void {
+		FunctionShadow::override(
+			'interface_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === FlowVersionServiceInterface::class ? false : $real(...$args)
+		);
+		$this->container->expects($this->never())->method('get');
+		$this->versions->expects($this->never())->method('publish');
+
+		self::assertFalse($this->publisher()->publish(flow: self::flow(), name: 'W'));
+	}//end testPublishIsRefusedWithoutTheVersioningInterface()
 }//end class

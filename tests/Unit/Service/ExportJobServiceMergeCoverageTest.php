@@ -26,6 +26,7 @@ use OCA\Buildiq\Service\ExportJobService;
 use OCA\Buildiq\Service\ExportRequestSanitiser;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Support\UuidV4;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCP\BackgroundJob\IJobList;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -182,4 +183,30 @@ final class ExportJobServiceMergeCoverageTest extends TestCase {
 
 		self::assertSame('owner-result', $this->service(self::objectService(null))->runAsJobOwner('job-9', $work));
 	}//end testRunAsJobOwnerDelegatesToTheImpersonator()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's object service a job is only logged, and a merge leaves it untouched.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterPersistLogsAndMergeDoesNothing(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === 'OCA\\OpenRegister\\Service\\ObjectService' ? false : $real(...$args)
+		);
+		$objects = self::objectService(['uuid' => 'job-1', 'status' => 'queued']);
+		$this->logger->expects(self::once())->method('info')->with('Buildiq export job persisted (logger fallback): job-1');
+		$this->logger->expects(self::never())->method('warning');
+		$service = $this->service($objects);
+
+		$service->persistJob(['uuid' => 'job-1', 'status' => 'queued']);
+		$service->mergeJobFields('job-1', ['fileName' => 'x.csv']);
+
+		self::assertSame([], $objects->saves);
+	}//end testWithoutOpenRegisterPersistLogsAndMergeDoesNothing()
 }//end class
