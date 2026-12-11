@@ -38,6 +38,12 @@ foreach ($rii as $file) {
 }
 $autoloader->addClassMap($classMap);
 
+// Namespaced pass-through shadows (tests/Support/function-shadows/) let a test
+// force the failure branch of a filesystem/class_exists call. They must be
+// declared before any lib class runs: PHP caches where an unqualified call
+// resolves the first time it runs.
+\OCA\Buildiq\Tests\Support\FunctionShadow::loadShadows();
+
 // OpenRegister types are referenced by hard-typed constructor params on
 // our controllers/services. The autoload psr-4 prefix is registered so
 // the typehint reflection resolves; the actual implementations are
