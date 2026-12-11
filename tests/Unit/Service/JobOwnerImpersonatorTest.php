@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\JobOwnerImpersonator;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUser;
@@ -401,4 +402,25 @@ final class JobOwnerImpersonatorTest extends TestCase {
 
 		self::assertSame('done', $result);
 	}//end testRunAsOwnerDoesNotImpersonateWhenObjectServiceCannotFind()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's object service the work runs as the current user, nothing is resolved or swapped.
+	 *
+	 * @return void
+	 */
+	public function testRunAsOwnerWithoutOpenRegisterRunsAsTheCurrentUser(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === 'OCA\\OpenRegister\\Service\\ObjectService' ? false : $real(...$args)
+		);
+		$this->container->expects($this->never())->method('get');
+		$this->userSession->expects($this->never())->method('setUser');
+
+		$this->assertSame('done', $this->buildImpersonator()->runAsOwner('obj-1', static fn (): string => 'done'));
+	}//end testRunAsOwnerWithoutOpenRegisterRunsAsTheCurrentUser()
 }//end class

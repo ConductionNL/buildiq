@@ -37,6 +37,7 @@ use OCA\Buildiq\Service\ManifestDataBinding;
 use OCA\Buildiq\Support\ManifestRoute;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\SlugSearch;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -498,4 +499,24 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		self::assertTrue($service->knowledgeRetrieval());
 		self::assertFalse($service->knowledgeRetrieval());
 	}//end testKnowledgeRetrievalFollowsTheReader()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * On a server without the TaskProcessing manager interface the copilot is unsupported, before any manager is asked for.
+	 *
+	 * @return void
+	 */
+	public function testHealthWithoutTheTaskProcessingInterfaceIsUnsupported(): void {
+		FunctionShadow::override(
+			'interface_exists',
+			static fn (array $args, callable $real): bool => $args[0] === 'OCP\\TaskProcessing\\IManager' ? false : $real(...$args)
+		);
+		$this->textTask->expects(self::never())->method('manager');
+
+		self::assertSame(['available' => false, 'reason' => 'unsupported_server'], $this->service()->health());
+	}//end testHealthWithoutTheTaskProcessingInterfaceIsUnsupported()
 }//end class

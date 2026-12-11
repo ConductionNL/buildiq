@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ZipArchive;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * ExportService: a re-run of the same job, and the IAppData folder hint.
@@ -58,6 +59,7 @@ final class ExportServiceRerunCoverageTest extends TestCase {
 	private array $litter = [];
 
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		foreach ($this->litter as $path) {
 			if (is_dir($path) === true) {
 				$this->rrmdir($path);
@@ -276,5 +278,64 @@ final class ExportServiceRerunCoverageTest extends TestCase {
 		}
 
 		rmdir($dir);
+	}
+
+	/**
+	 * A missing exports folder is created, recursively, before the archive is written.
+	 *
+	 * @return void
+	 */
+	public function testAMissingExportsFolderIsCreatedBeforePackaging(): void {
+		$service = $this->service(appData: $this->createStub(IAppData::class));
+		$jobUuid = 'unit-mkdir-' . bin2hex(random_bytes(6));
+		$this->litter[] = $service->scratchTreeDir($jobUuid);
+		$exports = sys_get_temp_dir() . '/buildiq-exports';
+		$made = [];
+		FunctionShadow::override(
+			'is_dir',
+			static fn (array $args, callable $real): bool => $args[0] === $exports ? false : $real(...$args)
+		);
+		FunctionShadow::override('mkdir', static function (array $args, callable $real) use (&$made, $exports): bool {
+			if ($args[0] === $exports) {
+				$made[] = $args;
+				return true;
+			}
+
+			return $real(...$args);
+		});
+
+		$zip = $this->generate($service, $jobUuid);
+		$this->litter[] = $zip;
+
+		// Once when the exports folder is resolved, once more when the archive is packaged.
+		self::assertSame([[$exports, 0o755, true], [$exports, 0o755, true]], $made);
+		self::assertSame($exports . '/' . $jobUuid . '.zip', $zip);
+		self::assertFileExists($zip);
+	}
+
+	/**
+	 * A data-registers folder scandir() cannot list is left as it is.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableDataRegistersFolderIsLeftAlone(): void {
+		$root = sys_get_temp_dir() . '/buildiq-pin-' . bin2hex(random_bytes(6));
+		mkdir($root . '/lib/Settings/data-registers', 0o755, true);
+		$this->litter[] = $root;
+		file_put_contents($root . '/lib/Settings/data-registers/r.json', '{}');
+		touch($root . '/lib/Settings/data-registers/r.json', 1000000000);
+		clearstatcache();
+		$listed = 0;
+		FunctionShadow::override('scandir', static function () use (&$listed): bool {
+			$listed++;
+			return false;
+		});
+
+		$method = new \ReflectionMethod(ExportService::class, 'pinDataRegisterFileTimestamps');
+		$method->invoke($this->service(appData: $this->createStub(IAppData::class)), $root);
+
+		clearstatcache();
+		self::assertSame(1, $listed);
+		self::assertSame(1000000000, filemtime($root . '/lib/Settings/data-registers/r.json'));
 	}
 }

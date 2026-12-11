@@ -37,6 +37,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for writing an imported archive's records, schema by schema.
@@ -463,4 +464,31 @@ class AppRecordsImporterTest extends TestCase {
 		$this->assertSame(['permit' => 'p', 'zaak' => 'z'], AppRecordsImporter::recordFiles($files));
 
 	}//end testOnlyRecordFilesAreRead()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without a temporary file the schema's records fail as one import failure and OpenRegister is never called.
+	 *
+	 * @return void
+	 */
+	public function testNoTemporaryFileFailsTheSchemaWithoutCallingTheImport(): void {
+		$this->useImporter(form: 'request');
+		$this->answer = static fn (): array => ['JSON' => ['created' => [[]], 'updated' => [], 'errors' => []]];
+		FunctionShadow::override(
+			'tempnam',
+			static fn (array $args, callable $real): string|false => ($args[1] ?? '') === 'buildiq-records-' ? false : $real(...$args)
+		);
+
+		$report = $this->service()->import(['data/permit.jsonl' => self::lines(3)], self::installed());
+
+		$this->assertSame(
+			['imported' => 0, 'failed' => 3, 'schemas' => [['schema' => 'permit', 'imported' => 0, 'failed' => 3, 'error' => 'import_failed']]],
+			$report
+		);
+		$this->assertSame([], $this->calls);
+	}//end testNoTemporaryFileFailsTheSchemaWithoutCallingTheImport()
 }//end class

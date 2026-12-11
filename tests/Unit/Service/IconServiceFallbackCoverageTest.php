@@ -39,6 +39,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Covers IconService's bundled-icon resolution and attached-file failure paths.
@@ -94,6 +95,7 @@ final class IconServiceFallbackCoverageTest extends TestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		foreach ([$this->root . '/img', $this->root . '/custom_apps/buildiq/img'] as $dir) {
 			foreach (glob($dir . '/*') ?: [] as $file) {
 				unlink($file);
@@ -260,4 +262,42 @@ final class IconServiceFallbackCoverageTest extends TestCase {
 
 		$this->assertSame('<svg id="light"/>', self::body($this->serviceWithAppPath()->getIconStream(slug: 'a', dark: false)));
 	}//end testAnEmptyAttachedFileServesTheBundledIcon()
+
+	/**
+	 * An attached icon that no memory stream can hold serves the bundled icon.
+	 *
+	 * @return void
+	 */
+	public function testAnAttachedIconWithoutAMemoryStreamServesTheBundledIcon(): void {
+		file_put_contents($this->root . '/img/app.svg', '<svg id="light"/>');
+		$this->objects->method('findAll')->willReturn([['uuid' => 'app-1', 'icon' => ['ref' => 'light.svg']]]);
+		$file = $this->createMock(File::class);
+		$file->method('getContent')->willReturn('<svg id="attached"/>');
+		$this->files->expects($this->once())->method('getFile')->with('app-1', 'light.svg')->willReturn($file);
+		FunctionShadow::override(
+			'fopen',
+			static fn (array $args, callable $real): mixed => ($args['filename'] ?? $args[0]) === 'php://memory' ? false : $real(...$args)
+		);
+
+		$this->assertSame('<svg id="light"/>', self::body($this->serviceWithAppPath()->getIconStream(slug: 'a', dark: false)));
+	}//end testAnAttachedIconWithoutAMemoryStreamServesTheBundledIcon()
+
+	/**
+	 * A bundled icon that exists but cannot be opened yields a null stream.
+	 *
+	 * @return void
+	 */
+	public function testABundledIconThatCannotBeOpenedYieldsANullStream(): void {
+		file_put_contents($this->root . '/img/app.svg', '<svg id="light"/>');
+		$this->objects->method('findAll')->willReturn([]);
+		FunctionShadow::override(
+			'fopen',
+			static fn (array $args, callable $real): mixed => str_ends_with((string)($args['filename'] ?? $args[0]), '/app.svg') ? false : $real(...$args)
+		);
+
+		$this->assertSame(
+			['stream' => null, 'mimeType' => 'image/svg+xml'],
+			$this->serviceWithAppPath()->getIconStream(slug: 'none', dark: false)
+		);
+	}//end testABundledIconThatCannotBeOpenedYieldsANullStream()
 }//end class

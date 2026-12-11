@@ -27,6 +27,7 @@ use OCP\IL10N;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Covers every message() arm and the shape rejections of iban() and plate().
@@ -76,4 +77,21 @@ class DutchFormatValidatorMessageCoverageTest extends TestCase {
 		$this->assertNull($validator->normalise('nl-licence-plate', 'AB-12-CD-3'));
 		$this->assertNull($validator->normalise('nl-licence-plate', 'AB!12C'));
 	}//end testPlateWithWrongLengthIsRejected()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	public function testUnreadableRulesFileIsRefusedWithItsPath(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === DutchFormatValidator::RULES_FILE ? false : $real(...$args)
+		);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('The Dutch format rules could not be read from ' . DutchFormatValidator::RULES_FILE . '.');
+
+		$this->validator()->normalise('iban', 'NL91ABNA0417164300');
+	}//end testUnreadableRulesFileIsRefusedWithItsPath()
 }//end class

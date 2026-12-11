@@ -26,6 +26,7 @@ use OCA\Buildiq\Service\InsightsRequest;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Service\VersionDataSourceResolver;
 use OCA\Buildiq\Support\ObjectRecord;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -405,4 +406,38 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Against an OpenRegister whose audit mapper lacks the aggregation methods, active users and files read as zero.
+	 *
+	 * @return void
+	 */
+	public function testHybridOnAnOlderAuditMapperReportsZeroUsersAndFiles(): void {
+		$this->wireHybrid(slug: 'pipelinq');
+		$own = $this->register(app: 'pipelinq', id: 5, schemas: [10, 11]);
+		$this->registerMapper->method('findAll')->with(false, false)->willReturn([$own]);
+		$this->objectService->method('count')->willReturn(2);
+		$this->audit->method('getActionChartData')->willReturn(['labels' => [], 'series' => []]);
+		$audit = $this->audit;
+		FunctionShadow::override(
+			'method_exists',
+			static fn (array $args, callable $real): bool => $args[0] === $audit
+				&& in_array($args[1], ['getDistinctActorCount', 'getStatisticsGroupedBySchema'], true) === true ? false : $real(...$args)
+		);
+		$this->audit->expects($this->never())->method('getDistinctActorCount');
+		$this->audit->expects($this->never())->method('getStatisticsGroupedBySchema');
+		$this->logger->expects($this->once())->method('debug')
+			->with($this->stringContains('getDistinctActorCount not available on AuditTrailMapper'));
+
+		$result = $this->service->computeInsights('app', 'ver', '7d', $this->user('admin'));
+
+		$this->assertSame(0, $result['kpis']['activeUsers']);
+		$this->assertSame(0, $result['kpis']['filesCount']);
+		$this->assertSame(4, $result['kpis']['objectCount'], 'two objects in each of the two schemas');
+	}//end testHybridOnAnOlderAuditMapperReportsZeroUsersAndFiles()
 }//end class

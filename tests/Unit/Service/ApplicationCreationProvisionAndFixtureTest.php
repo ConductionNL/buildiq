@@ -36,6 +36,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Pins provisionRegister()'s no-schema path and loadWizardFixture()'s errors.
@@ -97,6 +98,7 @@ class ApplicationCreationProvisionAndFixtureTest extends TestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		foreach ($this->tempFixtures as $path) {
 			if (file_exists($path) === true) {
 				unlink($path);
@@ -180,4 +182,26 @@ class ApplicationCreationProvisionAndFixtureTest extends TestCase {
 	private function invoke(string $method, array $args): mixed {
 		return (new ReflectionMethod($this->service, $method))->invokeArgs($this->service, $args);
 	}//end invoke()
+
+	/**
+	 * A fixture that exists but cannot be read is refused with the load step named.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableFixtureIsRefused(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/default-manifest.json') ? false : $real(...$args)
+		);
+
+		try {
+			$this->invoke(method: 'loadWizardFixture', args: [['name' => 'manifest', 'shape' => 'object']]);
+			self::fail('An unreadable fixture must be refused.');
+		} catch (WizardCreationException $e) {
+			self::assertSame('load-default-manifest', $e->getFailedAtStep());
+			self::assertSame('wizard_rollback', $e->getErrorCode());
+			self::assertSame('none', $e->getRollbackStatus());
+			self::assertSame('Could not read default manifest fixture.', $e->getMessage());
+		}
+	}//end testUnreadableFixtureIsRefused()
 }//end class

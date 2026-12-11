@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Tests\Unit\Service\Copilot;
 
 use OCA\Buildiq\Exception\CopilotException;
 use OCA\Buildiq\Service\Copilot\CopilotTextTask;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCP\TaskProcessing\IManager;
 use OCP\TaskProcessing\ISynchronousProvider;
 use OCP\TaskProcessing\Task;
@@ -203,4 +204,29 @@ final class CopilotTextTaskTest extends TestCase {
 
 		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'did not assign a task id');
 	}//end testATaskWithoutAnIdIsAProviderError()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * On a server without the synchronous-provider interface the task is scheduled, even when the preferred provider looks synchronous.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheSynchronousInterfaceTheTaskIsScheduled(): void {
+		FunctionShadow::override(
+			'interface_exists',
+			static fn (array $args, callable $real): bool => $args[0] === 'OCP\\TaskProcessing\\ISynchronousProvider' ? false : $real(...$args)
+		);
+		$this->manager->method('getPreferredProvider')->willReturn($this->createMock(ISynchronousProvider::class));
+		$this->manager->expects($this->never())->method('runTask');
+		$this->manager->expects($this->once())->method('scheduleTask')->willReturnCallback(static function (Task $task): void {
+			$task->setId(42);
+		});
+		$this->manager->method('getTask')->with(42)->willReturn(self::task(status: Task::STATUS_SUCCESSFUL, output: 'scheduled answer'));
+
+		$this->assertSame('scheduled answer', $this->textTask->run(manager: $this->manager, prompt: 'a prompt', userId: 'alice'));
+	}//end testWithoutTheSynchronousInterfaceTheTaskIsScheduled()
 }//end class
