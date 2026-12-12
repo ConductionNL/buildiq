@@ -8,9 +8,9 @@ name: Exporter E2E
 
 on:
   push:
-    branches: [main, development, feature/**, bugfix/**, hotfix/**]
+    branches: [main, 'stable*', feature/**, bugfix/**, hotfix/**]
   pull_request:
-    branches: [main, master, development, beta]
+    branches: [main, 'stable*']
   workflow_dispatch:
 
 permissions:
