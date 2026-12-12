@@ -40,6 +40,19 @@
 									"pm.test('Setup: a unique app slug was generated', () => {",
 									"  const s = pm.collectionVariables.get('appSlug');",
 									"  pm.expect(s).to.be.a('string').and.to.match(/^nm-/);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"edition\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"extendedSupport\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"installed\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"maintenance\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"needsDbUpgrade\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"productname\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"version\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"versionstring\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}
@@ -152,7 +165,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unauthenticated wizard -> 401', () => pm.response.to.have.status(401));"
+									"pm.test('unauthenticated wizard -> 401', () => pm.response.to.have.status(401));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -232,7 +252,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unauthenticated manifest -> 401', () => pm.response.to.have.status(401));"
+									"pm.test('unauthenticated manifest -> 401', () => pm.response.to.have.status(401));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -283,7 +310,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unauthenticated listMine -> 401', () => pm.response.to.have.status(401));"
+									"pm.test('unauthenticated listMine -> 401', () => pm.response.to.have.status(401));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -386,7 +420,19 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unknown object -> 404 (not 500)', () => pm.response.to.have.status(404));"
+									"pm.test('unknown object -> 404 (not 500)', () => pm.response.to.have.status(404));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+									"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -406,7 +452,11 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('OR delete -> 2xx', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+									"pm.test('OR delete -> 2xx', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 204) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+									"});"
 								]
 							}
 						}
@@ -456,7 +506,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unauthenticated settings -> 401', () => pm.response.to.have.status(401));"
+									"pm.test('unauthenticated settings -> 401', () => pm.response.to.have.status(401));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -564,6 +621,13 @@
 									"// clean 4xx (403 auth OR 422 validation) and never a 500.",
 									"pm.test('bad target -> 4xx not 500', () => {",
 									"  pm.expect(pm.response.code).to.be.oneOf([422]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 422) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}
@@ -589,7 +653,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unknown export job -> 404 (IDOR-masked, not 500)', () => pm.response.to.have.status(404));"
+									"pm.test('unknown export job -> 404 (IDOR-masked, not 500)', () => pm.response.to.have.status(404));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -609,7 +680,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('unauthenticated export download -> 401', () => pm.response.to.have.status(401));"
+									"pm.test('unauthenticated export download -> 401', () => pm.response.to.have.status(401));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -633,7 +711,11 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('teardown delete -> 2xx (idempotent cleanup)', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404]));"
+									"pm.test('teardown delete -> 2xx (idempotent cleanup)', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404]));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 204) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+									"});"
 								]
 							}
 						}
