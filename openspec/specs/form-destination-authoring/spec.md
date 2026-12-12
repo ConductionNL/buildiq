@@ -66,7 +66,6 @@ Publishing a form for an anonymous audience SHALL require the destination schema
 - **GIVEN** a form with zero findings and External access switched on
 - **WHEN** it is provisioned
 - **THEN** the schema grants public create, the form carries a honeypot, and the portaliq page exists
-- @e2e exclude needs portaliq and a schema grant change on the CI stack; the dialog flow is a browser run owed in the live pass (decision 139)
 
 ### Requirement: A registration form's presets are checked against its destination
 
