@@ -47,12 +47,6 @@
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
  *
  * @spec openspec/specs/automation-designer/spec.md
- * @e2e automation-designer/requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002/an-editor-reads-the-runs
- * @e2e automation-designer/requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002/filtering-on-failures
- * @e2e automation-designer/requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002/a-user-who-may-not-edit-the-application-reads-nothing
- * @e2e automation-designer/requirement-the-automations-page-shows-the-last-run-and-opens-the-run-log-req-bqrl-003/the-run-detail-reads-like-a-test-result
- * @e2e automation-designer/requirement-the-automations-page-shows-the-last-run-and-opens-the-run-log-req-bqrl-003/an-automation-that-never-ran-says-so
- * @e2e automation-designer/requirement-a-step-that-openregister-executes-is-labelled-never-invented-req-bqrl-004/a-notifications-runs-come-from-openregisters-record
  */
 
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
@@ -300,6 +294,9 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		}
 	})
 
+	// @e2e automation-designer::an-editor-reads-the-runs
+	// @e2e automation-designer::the-run-detail-reads-like-a-test-result
+	// @e2e automation-designer::filtering-on-failures
 	test('REQ-BQRL-003: "Runs" lists the run, and its detail reads like a test result', async ({ page }) => {
 		test.skip(state.runSkipReason !== '', state.runSkipReason)
 		await openAutomationsPage(page)
@@ -326,8 +323,19 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await expect(detail.getByRole('columnheader', { name: 'Outcome', exact: true })).toBeVisible()
 		await expect(detail.getByTestId('run-step')).toHaveCount(1)
 		await expect(detail.locator('.automation-runs__duration')).toContainText(/Duration \d+ ms/)
+
+		// Filtering on failures: choosing "failed" in the dialog's outcome filter
+		// leaves only failed runs, so the succeeded run disappears.
+		await dialog.getByTestId('runs-outcome-filter').click()
+		await page.getByRole('option', { name: /^failed$/i }).click()
+		await expect(dialog.getByTestId('run-row').filter({ hasText: state.record })).toHaveCount(0, { timeout: 15_000 })
+		const shown = dialog.getByTestId('run-row')
+		for (let i = 0; i < await shown.count(); i++) {
+			await expect(shown.nth(i)).toContainText(/failed/i)
+		}
 	})
 
+	// @e2e automation-designer::an-automation-that-never-ran-says-so
 	test('REQ-BQRL-003: an automation that never ran says so, with no empty table', async ({ page }) => {
 		await openAutomationsPage(page)
 
@@ -341,6 +349,7 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await expect(dialog.getByTestId('runs-table')).toHaveCount(0)
 	})
 
+	// @e2e automation-designer::a-notifications-runs-come-from-openregisters-record
 	test('REQ-BQRL-004: a notification\'s runs come from OpenRegister\'s record', async ({ page, request }) => {
 		// Enabling compiles the notification with its outcome key; the record
 		// created after it fires the notification, which OpenRegister records.
