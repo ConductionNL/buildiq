@@ -11,7 +11,7 @@
  * field labelled token.
  *
  * @spec openspec/changes/archive/2026-11-24-export-github-broker/specs/openbuild-exporter/spec.md
- * @e2e export-github-broker/requirement-the-github-export-holds-no-token/the-export-dialog-offers-credentials-never-a-token-field
+ * @e2e openbuild-exporter::the-export-dialog-offers-credentials-never-a-token-field
  */
 
 import { expect, test } from '@playwright/test'
@@ -20,7 +20,7 @@ import { E2E_BASE_URL as NEXTCLOUD_URL } from './support/baseUrl.ts'
 const APPLICATION_SLUG = 'hello-world'
 
 test.describe('Buildiq GitHub export credential picker', () => {
-	// @e2e export-github-broker/requirement-the-github-export-holds-no-token/the-export-dialog-offers-credentials-never-a-token-field
+	// @e2e openbuild-exporter::the-export-dialog-offers-credentials-never-a-token-field
 	test('the GitHub target shows a credential picker and no token field', async ({
 		page,
 	}) => {
