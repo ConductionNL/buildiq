@@ -131,11 +131,11 @@ test('REQ-OBPDUI-002 — PageDesignerHost route renders for a known slug', async
 	).toHaveCount(0)
 })
 
-// @e2e page-designer-ui::unknown-version-renders-not-found-state
+// @e2e page-designer-ui::unknown-version
 test('REQ-OBPDUI-002 — unknown ?_version shows version-not-found state', async ({
 	page,
 }) => {
-	// @e2e page-designer-ui::unknown-version-renders-not-found-state
+	// @e2e page-designer-ui::unknown-version
 	test.skip(
 		!LIVE,
 		'Requires live dev env with page designer JS built — set BUILDIQ_E2E_LIVE=1',
