@@ -204,6 +204,7 @@ const FIXED_AUTOMATION_NAMES = [
 	'E2E route hello-message for approval',
 	'E2E generate decision letter on approve',
 	'E2E bad generateDocument automation',
+	'E2E bad approval automation',
 ]
 
 /**
@@ -260,6 +261,25 @@ async function persistedAutomation(request: APIRequestContext, name: string): Pr
 	const body = await resp.json()
 	const items = Array.isArray(body) ? body : (body.results ?? [])
 	return items.find((automation: any) => automation?.name === name)
+}
+
+/**
+ * Read one compiled `manifest.schedules[]` entry from an ApplicationVersion.
+ *
+ * @param request     Playwright APIRequestContext (fixture-provided).
+ * @param versionUuid The ApplicationVersion the automation belongs to.
+ * @param id          The schedules entry id recorded in the automation's provenance.
+ * @return {Promise<any>} The entry, or undefined when the manifest has none with that id.
+ */
+async function scheduleEntry(request: APIRequestContext, versionUuid: string, id: string): Promise<any> {
+	const resp = await request.get(
+		`/index.php/apps/openregister/api/objects/buildiq/applicationVersion/${versionUuid}`,
+		{ headers: { 'OCS-APIRequest': 'true' } },
+	)
+	expect(resp.ok(), 'the application version is readable').toBe(true)
+	const version = await resp.json()
+	const schedules = Array.isArray(version?.manifest?.schedules) ? version.manifest.schedules : []
+	return schedules.find((entry: any) => entry?.id === id)
 }
 
 test.describe('automation-designer — Automations page', () => {
@@ -608,23 +628,74 @@ test.describe('automation-designer — Automations page', () => {
 		}
 	})
 
-	test('REQ-AUTD-006: disable flips the enabled switch and re-enable restores it', async ({
+	// @e2e automation-designer::existing-automations-render-for-the-selected-version
+	test('REQ-AUTD-001: an existing automation renders as a row with name, trigger summary, action summary and enabled state', async ({
 		page,
 		request,
 	}) => {
 		test.skip(
 			(await automationSchemaIsUsable(request)) === false,
-			'requires an existing automation row from an earlier scenario in this file, which cannot be created — buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance, see automationSchemaIsUsable()',
+			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
 		)
-		const row = page.locator('[data-testid="automation-row"]').first()
-		await expect(row).toBeVisible({ timeout: 10_000 })
+		const saved = await persistedAutomation(request, 'E2E nightly sync')
+		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
 
-		const toggle = row
-			.locator('.ncswitch-stub, [class*="checkbox-radio-switch"]')
-			.first()
-		await toggle.click()
-		await page.waitForTimeout(500)
-		await toggle.click()
+		const row = page.locator('[data-testid="automation-row"]', { hasText: 'E2E nightly sync' })
+		await expect(row).toHaveCount(1, { timeout: 10_000 })
+		await expect(row.locator('strong').first()).toHaveText('E2E nightly sync')
+		// Trigger summary and action summary, as the row renders them.
+		await expect(row).toContainText('On a schedule')
+		await expect(row).toContainText('run-flow')
+		// Enabled state: the switch is on for an enabled automation.
+		await expect(row.getByRole('switch').or(row.locator('input[type="checkbox"]')).first()).toBeChecked()
+		// No error on the page.
+		await expect(page.locator('.automations-page__error, [data-testid="automations-error"]')).toHaveCount(0)
+	})
+
+	// @e2e automation-designer::disable-makes-every-compiled-artifact-inert
+	// @e2e automation-designer::re-enable-restores-the-compiled-state
+	test('REQ-AUTD-006: disabling a scheduled automation makes its schedules entry inert; re-enabling restores it unchanged', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
+		)
+		const saved = await persistedAutomation(request, 'E2E nightly sync')
+		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+		const scheduleIds: string[] = saved.provenance?.scheduleIds ?? []
+		expect(scheduleIds.length, 'the compile recorded its schedules entry in provenance').toBeGreaterThan(0)
+
+		const before = await scheduleEntry(request, saved.versionUuid, scheduleIds[0])
+		expect(before, 'the compiled schedules entry is on the version manifest').toBeTruthy()
+		expect(before.enabled).not.toBe(false)
+
+		const row = page.locator('[data-testid="automation-row"]', { hasText: 'E2E nightly sync' })
+		await expect(row).toHaveCount(1, { timeout: 10_000 })
+		const toggle = row.getByRole('switch').or(row.locator('input[type="checkbox"]')).first()
+		await expect(toggle).toBeChecked()
+
+		// WHEN the editor disables it.
+		await row.locator('.checkbox-radio-switch, [class*="checkbox-radio-switch"]').first().click()
+		// THEN the row shows the disabled state ...
+		await expect(toggle).not.toBeChecked({ timeout: 30_000 })
+		// ... the automation is stored disabled, and its schedules entry is inert but still there.
+		await expect.poll(async () => (await persistedAutomation(request, 'E2E nightly sync'))?.enabled, { timeout: 30_000 }).toBe(false)
+		const disabled = await scheduleEntry(request, saved.versionUuid, scheduleIds[0])
+		expect(disabled, 'a disabled automation keeps its schedules entry').toBeTruthy()
+		expect(disabled.enabled).toBe(false)
+
+		// WHEN the editor re-enables it.
+		await row.locator('.checkbox-radio-switch, [class*="checkbox-radio-switch"]').first().click()
+		await expect(toggle).toBeChecked({ timeout: 30_000 })
+		await expect.poll(async () => (await persistedAutomation(request, 'E2E nightly sync'))?.enabled, { timeout: 30_000 }).not.toBe(false)
+		// THEN the schedules entry is enabled again with its other fields unchanged.
+		const after = await scheduleEntry(request, saved.versionUuid, scheduleIds[0])
+		expect(after.enabled).toBe(true)
+		const { enabled: _a, ...restAfter } = after
+		const { enabled: _b, ...restBefore } = before
+		expect(restAfter).toEqual(restBefore)
 	})
 
 	// @e2e automation-designer::dry-run-shows-would-be-actions-without-executing-them
@@ -941,5 +1012,34 @@ test.describe('automation-document-action — generateDocument action', () => {
 		await page.getByRole('button', { name: /^save$/i }).click()
 		await expect(page.locator('.automation-edit')).toBeVisible()
 		await expect(page.locator('.automation-edit__error')).toBeVisible()
+	})
+
+	// @e2e automation-designer::approval-action-on-a-schedule-trigger-is-blocked
+	test('REQ-AUTD-003: an approval action is blocked on a schedule trigger', async ({
+		page,
+		request,
+	}) => {
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+
+		await page.getByRole('textbox', { name: /^name$/i }).fill('E2E bad approval automation')
+		await page.getByRole('combobox', { name: /^when$/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Cron schedule') }).click()
+
+		await page.getByRole('button', { name: /add action/i }).click()
+		await page.getByRole('combobox', { name: /action type/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Require approval') }).click()
+
+		// THEN the editor blocks the combination with the matrix message.
+		const blocked = page.locator('[data-testid="action-blocked"]')
+		await expect(blocked).toBeVisible({ timeout: 10_000 })
+		await expect(blocked).toContainText(/approval actions are only supported on object-event and lifecycle-transition triggers/i)
+
+		// ... and it cannot be saved in that shape.
+		await page.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.locator('.automation-edit')).toBeVisible()
+		await expect(page.locator('.automation-edit__error')).toBeVisible()
+		expect(await persistedAutomation(request, 'E2E bad approval automation'), 'nothing is stored').toBeUndefined()
 	})
 })
