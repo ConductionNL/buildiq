@@ -111,7 +111,7 @@ final class PageBootReads implements PageBootReadsInterface {
 	 * @return string|null The stored value, or null when unset.
 	 */
 	private function preference(IUser $user, string $key): ?string {
-		$safeKey = substr((string)preg_replace('/[^a-z0-9-]/', '', strtolower($key)), 0, 64);
+		$safeKey = substr((string)preg_replace('/[^a-z0-9-]/', '', strtolower($key)), 0, 59);
 		$value   = $this->config->getUserValue($user->getUID(), AppIdentity::APP_ID, 'pref_' . $safeKey, '');
 		if ($value === '') {
 			return null;
