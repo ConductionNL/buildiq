@@ -944,6 +944,26 @@ namespace OCA\OpenRegister\Db {
 			}//end getRequired()
 
 			/**
+			 * Return the schema's personal property names (real interface since OR's export work).
+			 *
+			 * @return array<int, string>
+			 */
+			public function getPersonalProperties(): array {
+				return [];
+			}//end getPersonalProperties()
+
+			/**
+			 * Return the schema as an associative array (real interface method).
+			 *
+			 * @param \OCP\IURLGenerator $urlGenerator The URL generator
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function getSchemaArray(\OCP\IURLGenerator $urlGenerator): array {
+				return $this->jsonSerialize();
+			}//end getSchemaArray()
+
+			/**
 			 * Return the schema's JSON Schema `properties` map.
 			 *
 			 * @return array<string, mixed>
