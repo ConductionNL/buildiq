@@ -240,6 +240,28 @@ async function deleteStaleAutomations(request: APIRequestContext): Promise<void>
 	}
 }
 
+/**
+ * Read back the automation object the editor just saved, by its name.
+ *
+ * The compose scenarios' THEN is about what is persisted (the trigger and the
+ * typed action), not about a row appearing, so each compose test reads the
+ * stored object after driving the dialog and asserts its shape.
+ *
+ * @param request Playwright APIRequestContext (fixture-provided).
+ * @param name    The automation name the test typed into the dialog.
+ * @return {Promise<any>} The stored automation object, or undefined.
+ */
+async function persistedAutomation(request: APIRequestContext, name: string): Promise<any> {
+	const resp = await request.get(
+		'/index.php/apps/openregister/api/objects/buildiq/automation?_limit=500',
+		{ headers: { 'OCS-APIRequest': 'true' } },
+	)
+	expect(resp.ok(), 'the automation list is readable').toBe(true)
+	const body = await resp.json()
+	const items = Array.isArray(body) ? body : (body.results ?? [])
+	return items.find((automation: any) => automation?.name === name)
+}
+
 test.describe('automation-designer — Automations page', () => {
 	// Several saves below wait 30s for the compile POST to close the dialog —
 	// exactly the config's per-test budget, so the wait could never complete and
@@ -286,6 +308,7 @@ test.describe('automation-designer — Automations page', () => {
 		})
 	})
 
+	// @e2e automation-designer::compose-an-event-triggered-notification
 	test('REQ-AUTD-002 + REQ-AUTD-005: compose an event-triggered notification, then delete removes exactly its compiled artifact', async ({
 		page,
 		request,
@@ -334,6 +357,15 @@ test.describe('automation-designer — Automations page', () => {
 		})
 		await expect(row).toBeVisible()
 
+		// THEN: the stored automation carries the object-created trigger on the
+		// picked schema and the typed notification action with its subject.
+		const saved = await persistedAutomation(request, 'E2E notify on hello-message created')
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
+		expect(saved.actions).toHaveLength(1)
+		expect(saved.actions[0].type).toBe('send-notification')
+		expect(saved.actions[0].subject?.en).toBe('New hello-message')
+
 		// Delete — compiled artifact removal is server-side (AutomationCleanupListener);
 		// this asserts the row disappears from the list, the user-visible half of REQ-AUTD-005.
 		//
@@ -351,6 +383,7 @@ test.describe('automation-designer — Automations page', () => {
 	// already uses one and gives new ones `run-flow`, compiled to an
 	// `openregister:flow` schedule. With no flow on the instance the picker
 	// falls back to the "Flow id" field.
+	// @e2e automation-designer::compose-a-scheduled-flow-run
 	test('REQ-AUTD-002: compose a scheduled flow run', async ({
 		page,
 		request,
@@ -409,8 +442,18 @@ test.describe('automation-designer — Automations page', () => {
 				hasText: 'E2E nightly sync',
 			}),
 		).toBeVisible()
+
+		// THEN: the Daily preset is stored as a 86400 s interval and the
+		// run-flow action carries the chosen flow id.
+		const saved = await persistedAutomation(request, 'E2E nightly sync')
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger).toMatchObject({ type: 'schedule', interval: 86400 })
+		expect(saved.actions).toHaveLength(1)
+		expect(saved.actions[0].type).toBe('run-flow')
+		expect(String(saved.actions[0].flowId ?? '')).not.toBe('')
 	})
 
+	// @e2e automation-designer::compose-a-manual-automation-with-a-condition
 	test('REQ-AUTD-002: compose a manual automation with a condition + object-op', async ({
 		page,
 		request,
@@ -473,8 +516,23 @@ test.describe('automation-designer — Automations page', () => {
 				hasText: 'E2E flag large claims',
 			}),
 		).toBeVisible()
+
+		// THEN: the FEEL condition and the typed object-op action are stored.
+		const saved = await persistedAutomation(request, 'E2E flag large claims')
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger?.type).toBe('manual')
+		expect(saved.condition).toMatchObject({ type: 'feel', expression: 'payload.amount > 1000' })
+		expect(saved.actions).toHaveLength(1)
+		expect(saved.actions[0]).toMatchObject({
+			type: 'object-op',
+			operation: 'create',
+			schema: 'hello-message',
+			fieldMapping: { body: 'Flagged: {{amount}}' },
+		})
 	})
 
+	// @e2e automation-designer::unsupported-action-for-an-event-trigger-is-blocked-in-the-editor
+	// @e2e automation-designer::condition-on-a-schedule-trigger-is-blocked
 	test('REQ-AUTD-003: event trigger + run-flow action is blocked with a message; condition on a schedule trigger is blocked', async ({
 		page,
 	}) => {
@@ -515,6 +573,13 @@ test.describe('automation-designer — Automations page', () => {
 			.getByRole('option', { name: looseOptionName('Cron schedule') })
 			.click()
 		await expect(page.locator('[data-testid="condition-blocked"]')).toBeVisible()
+		await expect(page.locator('[data-testid="condition-blocked"]')).toContainText(/manual/i)
+
+		// ...and the automation cannot be saved in that shape: the dialog stays
+		// open with its error.
+		await page.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.locator('.automation-edit')).toBeVisible()
+		await expect(page.locator('.automation-edit__error')).toBeVisible()
 	})
 
 	test('REQ-AUTD-005: hand-edit a compiled schedules entry surfaces a drift badge; Recompile (overwrite) restores it', async ({
@@ -562,6 +627,8 @@ test.describe('automation-designer — Automations page', () => {
 		await toggle.click()
 	})
 
+	// @e2e automation-designer::dry-run-shows-would-be-actions-without-executing-them
+	// @e2e automation-designer::non-matching-condition-reports-no-actions
 	test('REQ-AUTD-007: test panel dry-run shows would-be actions for a matching payload and "condition did not match" otherwise', async ({
 		page,
 		request,
@@ -614,6 +681,7 @@ test.describe('automation-approval-steps — approval action end to end', () => 
 		await page.getByRole('option').first().click()
 	})
 
+	// @e2e automation-designer::approval-action-on-an-event-trigger-is-accepted
 	test('composes an approval automation end to end, approves via My Approvals, confirms the on-approve follow-up fires', async ({
 		page,
 		request,
@@ -675,6 +743,13 @@ test.describe('automation-approval-steps — approval action end to end', () => 
 		await expect(
 			row.locator('[data-testid="approval-state-badge"]').or(row),
 		).toBeVisible({ timeout: 10_000 })
+
+		// THEN: the editor accepted the combination and the typed approval
+		// action is stored with its assignee group.
+		const saved = await persistedAutomation(request, 'E2E route hello-message for approval')
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
+		expect(saved.actions[0]).toMatchObject({ type: 'approval', assigneeGroup: 'admin' })
 	})
 
 	test('My Approvals widget lists a pending step and approve/reject call OpenRegister directly (no Buildiq pass-through route)', async ({
