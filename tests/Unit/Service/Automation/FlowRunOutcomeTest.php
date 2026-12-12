@@ -114,4 +114,39 @@ final class FlowRunOutcomeTest extends TestCase {
 		$none = FlowRunOutcome::fromFlowRun(status: 'stopped', error: null, log: [], actions: []);
 		$this->assertSame(expected: ['outcome' => 'failed', 'reason' => FlowRunOutcome::NO_REASON, 'durationMs' => 0, 'steps' => []], actual: $none);
 	}//end testAFailedRunAlwaysHasAReason()
+
+	/**
+	 * A condition that let no record through is a skipped run whose reason names
+	 * the condition; one that let the record through stays a succeeded run.
+	 *
+	 * @return void
+	 */
+	public function testAFalseConditionIsASkippedRunWithItsReason(): void {
+		$falseLog = [
+			['transition' => 'trigger', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 1],
+			['transition' => 'condition', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 0],
+		];
+		$skipped  = FlowRunOutcome::fromFlowRun(
+			status: 'completed',
+			error: null,
+			log: $falseLog,
+			actions: [['type' => 'object-op']],
+			condition: "payload.title == 'hoog'"
+		);
+		$this->assertSame(expected: 'skipped', actual: $skipped['outcome']);
+		$this->assertSame(expected: "The condition was false: payload.title == 'hoog'.", actual: $skipped['reason']);
+		$this->assertSame(expected: 'skipped', actual: $skipped['steps'][0]['outcome']);
+
+		$unnamed = FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $falseLog, actions: []);
+		$this->assertSame(expected: 'The condition was false.', actual: $unnamed['reason']);
+
+		$trueLog = [
+			['transition' => 'condition-table', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 1],
+			['transition' => 'condition', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 1],
+			['transition' => 'step-1', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 1],
+		];
+		$ran     = FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $trueLog, actions: [['type' => 'object-op']], condition: 'x');
+		$this->assertSame(expected: 'succeeded', actual: $ran['outcome']);
+		$this->assertNull(actual: $ran['reason']);
+	}//end testAFalseConditionIsASkippedRunWithItsReason()
 }//end class

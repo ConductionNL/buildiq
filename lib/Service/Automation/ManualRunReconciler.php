@@ -112,12 +112,12 @@ class ManualRunReconciler {
 			return 0;
 		}
 
-		$actions   = null;
+		$plan      = null;
 		$completed = 0;
 		foreach ($waiting as $run) {
 			$result = $this->resultOf(
 				flowRunUuid: (string)$run['flowRun'],
-				actions: $actions,
+				plan: $plan,
 				automationUuid: $automationUuid
 			);
 			if ($result === null) {
@@ -137,14 +137,14 @@ class ManualRunReconciler {
 	 * The outcome of one flow run, or null while it is still running.
 	 *
 	 * @param string                                $flowRunUuid    The flow run.
-	 * @param array<int, array<string, mixed>>|null $actions        The automation's actions, read once on first need.
+	 * @param array{actions: array<int, array<string, mixed>>, condition: string}|null $plan The actions and condition, read once.
 	 * @param string                                $automationUuid The automation.
 	 *
 	 * @return array{outcome: string, reason: string|null, durationMs: int|null, steps: list<array<string, string>>}|null
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) FlowRunOutcome is a pure mapping with no collaborators.
 	 */
-	private function resultOf(string $flowRunUuid, ?array &$actions, string $automationUuid): ?array {
+	private function resultOf(string $flowRunUuid, ?array &$plan, string $automationUuid): ?array {
 		try {
 			$flowRun = $this->container->get(self::FLOW_RUN_MAPPER)->findByUuid($flowRunUuid);
 		} catch (DoesNotExistException) {
@@ -163,43 +163,73 @@ class ManualRunReconciler {
 			$status = (string)$flowRun->getOutcome();
 		}
 
-		if ($actions === null) {
-			$actions = $this->actionsOf(automationUuid: $automationUuid);
+		if ($plan === null) {
+			$plan = $this->planOf(automationUuid: $automationUuid);
 		}
 
 		return FlowRunOutcome::fromFlowRun(
 			status: $status,
 			error: $flowRun->getError(),
 			log: (array)($flowRun->getLog() ?? []),
-			actions: $actions
+			actions: $plan['actions'],
+			condition: $plan['condition']
 		);
 	}//end resultOf()
 
 	/**
-	 * The actions of the automation, in order.
+	 * The actions of the automation, in order, and its condition as written.
 	 *
 	 * @param string $automationUuid The automation.
 	 *
-	 * @return array<int, array<string, mixed>>
+	 * @return array{actions: array<int, array<string, mixed>>, condition: string}
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords is a pure coercion with no collaborators.
 	 */
-	private function actionsOf(string $automationUuid): array {
+	private function planOf(string $automationUuid): array {
+		$none = ['actions' => [], 'condition' => ''];
 		try {
 			$automation = $this->objectService->find(id: $automationUuid, _rbac: false, _multitenancy: false);
 		} catch (Throwable) {
-			return [];
+			return $none;
 		}
 
 		if ($automation === null) {
-			return [];
+			return $none;
 		}
 
-		$actions = AutomationRecords::toArray(object: $automation)['actions'] ?? [];
+		$record  = AutomationRecords::toArray(object: $automation);
+		$actions = ($record['actions'] ?? []);
 		if (is_array($actions) === false) {
-			return [];
+			$actions = [];
 		}
 
-		return array_values(array_filter($actions, 'is_array'));
-	}//end actionsOf()
+		return [
+			'actions' => array_values(array_filter($actions, 'is_array')),
+			'condition' => self::conditionText(condition: ($record['condition'] ?? null)),
+		];
+	}//end planOf()
+
+	/**
+	 * A stored condition as a person wrote it: the FEEL expression, or the rule set it names.
+	 *
+	 * @param mixed $condition The stored condition.
+	 *
+	 * @return string The text, '' for none.
+	 */
+	private static function conditionText(mixed $condition): string {
+		if (is_array($condition) === false) {
+			return '';
+		}
+
+		if (($condition['type'] ?? 'feel') === 'rule-set') {
+			$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
+			if ($slug === '') {
+				return '';
+			}
+
+			return 'rule set ' . $slug;
+		}
+
+		return trim((string)($condition['expression'] ?? ''));
+	}//end conditionText()
 }//end class
