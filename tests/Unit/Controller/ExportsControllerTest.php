@@ -29,6 +29,9 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ExportsController;
 use OCA\Buildiq\Service\ExportJobService;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
+use OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver;
+use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
@@ -189,7 +192,20 @@ final class ExportsControllerTest extends TestCase {
 				return $class === 'OCA\\OpenRegister\\Service\\ObjectService';
 			}
 		);
-		$this->container->method('get')->willReturn($objectService);
+		// The controller now asks the container for TWO things: the object
+		// service, and the register-slug resolver it uses to name this app's own
+		// register. Returning the object service for every `get()` made the
+		// resolver call throw, the authorization try/catch swallow it, and every
+		// authorised case 403. An instance carrying `buildiq` is the migrated one.
+		$this->container->method('get')->willReturnCallback(
+			static function (string $class) use ($objectService): object {
+				if ($class === RegisterSlugResolverInterface::class) {
+					return new FakeSlugResolver(present: ['buildiq']);
+				}
+
+				return $objectService;
+			}
+		);
 	}//end stubAuthorisedFallback()
 
 	/**
@@ -428,6 +444,44 @@ final class ExportsControllerTest extends TestCase {
 	}//end testDownloadReturnsZipForOwner()
 
 	/**
+	 * REQ-PLAT-010: when this server's staging copy is gone, the download reads
+	 * the archive kept in app data, so a request on another web server still
+	 * gets the file; with neither copy it stays a 404.
+	 *
+	 * @return void
+	 */
+	public function testDownloadReadsFromAppDataWhenTheLocalStagingIsGone(): void {
+		$this->stubAuthorisedFallback();
+		$this->exportJobService->method('resolveDownload')->willReturn(null);
+
+		$archives = $this->createMock(\OCA\Buildiq\Service\ExportArchiveStore::class);
+		$archives->method('read')->willReturnMap([['owned-uuid', 'PK from app data']]);
+
+		$controller = new ExportsController(
+			$this->request,
+			$this->exportJobService,
+			$this->userSession,
+			$this->container,
+			new NullLogger(),
+			$this->groupManager,
+			$archives,
+		);
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$this->userSession->method('getUser')->willReturn($user);
+
+		$response = $controller->download('owned-uuid');
+		self::assertInstanceOf(DataDownloadResponse::class, $response);
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame('PK from app data', $response->render());
+
+		$archivesEmpty = $this->createMock(\OCA\Buildiq\Service\ExportArchiveStore::class);
+		$archivesEmpty->method('read')->willReturn(null);
+		$none = new ExportsController($this->request, $this->exportJobService, $this->userSession, $this->container, new NullLogger(), $this->groupManager, $archivesEmpty);
+		self::assertSame(Http::STATUS_NOT_FOUND, $none->download('owned-uuid')->getStatus());
+	}//end testDownloadReadsFromAppDataWhenTheLocalStagingIsGone()
+
+	/**
 	 * L8 / #11-#4: when a job persisted `requestedBy` as an empty string (queued
 	 * without a resolvable requester), authorization MUST fall back to the OR
 	 * `@self.owner`. A plain `??` treats '' as present and never reaches the
@@ -482,7 +536,20 @@ final class ExportsControllerTest extends TestCase {
 				return $class === 'OCA\\OpenRegister\\Service\\ObjectService';
 			}
 		);
-		$this->container->method('get')->willReturn($objectService);
+		// The controller now asks the container for TWO things: the object
+		// service, and the register-slug resolver it uses to name this app's own
+		// register. Returning the object service for every `get()` made the
+		// resolver call throw, the authorization try/catch swallow it, and every
+		// authorised case 403. An instance carrying `buildiq` is the migrated one.
+		$this->container->method('get')->willReturnCallback(
+			static function (string $class) use ($objectService): object {
+				if ($class === RegisterSlugResolverInterface::class) {
+					return new FakeSlugResolver(present: ['buildiq']);
+				}
+
+				return $objectService;
+			}
+		);
 
 		$tmpZip = sys_get_temp_dir() . '/buildiq-controller-test-' . uniqid() . '.zip';
 		file_put_contents($tmpZip, 'PK fake zip bytes');
@@ -579,4 +646,238 @@ final class ExportsControllerTest extends TestCase {
 			message: 'download() must remain reachable by non-admin users (guarded by isAuthorisedForJob).'
 		);
 	}//end testSubmitDoesNotCarryNoCsrfRequiredWhileDownloadDoes()
+
+	/**
+	 * run() starts the owner's queued export right away.
+	 *
+	 * @return void
+	 */
+	public function testRunStartsTheQueuedExportForItsOwner(): void {
+		$this->stubAuthorisedFallback();
+		$this->exportJobService->expects(self::once())->method('runNow')->with('owned-uuid')->willReturn(true);
+
+		$response = $this->buildController()->run('owned-uuid');
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame(['started' => true], $response->getData());
+	}//end testRunStartsTheQueuedExportForItsOwner()
+
+	/**
+	 * run() answers 409 when cron already took the job.
+	 *
+	 * @return void
+	 */
+	public function testRunReportsAJobThatWasAlreadyPickedUp(): void {
+		$this->stubAuthorisedFallback();
+		$this->exportJobService->method('runNow')->willReturn(false);
+
+		$response = $this->buildController()->run('owned-uuid');
+
+		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+	}//end testRunReportsAJobThatWasAlreadyPickedUp()
+
+	/**
+	 * run() never starts somebody else's job, and hides that it exists.
+	 *
+	 * @return void
+	 */
+	public function testRunRefusesAForeignJob(): void {
+		$this->container->method('has')->willReturn(false);
+		$this->exportJobService->expects(self::never())->method('runNow');
+
+		$response = $this->buildController()->run('foreign-uuid');
+
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}//end testRunRefusesAForeignJob()
+
+	/**
+	 * REQ-BQSD-001: the export dialog reads the server's needs from the writer
+	 * that fills in the bundle.
+	 *
+	 * @return void
+	 */
+	public function testServerRequirementsAnswerFromTheBundleWriter(): void {
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
+		$appManager->method('getAppVersion')->willReturn('1.14.2');
+		$this->container->method('get')->willReturn(new \OCA\Buildiq\Service\ServerBundleWriter($appManager));
+
+		$response = $this->buildController()->serverRequirements();
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame('1.14.2', $response->getData()['openregister']);
+		self::assertArrayHasKey('nextcloud', $response->getData());
+	}//end testServerRequirementsAnswerFromTheBundleWriter()
+
+	/**
+	 * REQ-BQSD-001: the own-server target is accepted.
+	 *
+	 * @return void
+	 */
+	public function testSubmitAcceptsTheServerTarget(): void {
+		$controller = $this->buildController();
+		$method = new \ReflectionMethod($controller, 'validateSubmitBody');
+
+		self::assertNull($method->invoke($controller, ['target' => 'server', 'applicationVersion' => '1.0.0']));
+		self::assertNotNull($method->invoke($controller, ['target' => 'ftp', 'applicationVersion' => '1.0.0']));
+	}//end testSubmitAcceptsTheServerTarget()
+	/**
+	 * Make OpenRegister answer `find()` with this ExportJob record (null: no such job).
+	 *
+	 * @param array<string,mixed>|null $job   The record, or null.
+	 * @param bool                      $admin Whether the caller is an NC admin.
+	 *
+	 * @return void
+	 */
+	private function stubJobRecord(?array $job, bool $admin): void {
+		$objectService = new class($job) {
+
+			/**
+			 * @param array<string,mixed>|null $job The record.
+			 */
+			public function __construct(
+				private ?array $job,
+			) {
+			}//end __construct()
+
+			/**
+			 * @param string $id UUID to look up.
+			 *
+			 * @return array<string,mixed>|null
+			 */
+			public function find(string $id): ?array {
+				return $this->job;
+			}//end find()
+		};
+
+		$this->container->method('get')->willReturn($objectService);
+		$this->groupManager = $this->createMock(IGroupManager::class);
+		$this->groupManager->method('isInGroup')->willReturn($admin);
+	}//end stubJobRecord()
+
+	/**
+	 * run() by an admin for a job that does not exist is a 404, not a 409.
+	 *
+	 * @return void
+	 */
+	public function testRunByAnAdminForAnUnknownJobIsNotFound(): void {
+		$this->stubJobRecord(job: null, admin: true);
+		$this->exportJobService->expects(self::never())->method('runNow');
+
+		$response = $this->buildController()->run('unknown-uuid');
+
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		self::assertSame(['error' => 'Unknown export job.'], $response->getData());
+	}//end testRunByAnAdminForAnUnknownJobIsNotFound()
+
+	/**
+	 * An admin runs any user's existing job.
+	 *
+	 * @return void
+	 */
+	public function testRunByAnAdminStartsSomebodyElsesJob(): void {
+		$this->stubJobRecord(job: ['uuid' => 'bobs-uuid', 'requestedBy' => 'bob', 'status' => 'queued'], admin: true);
+		$this->exportJobService->expects(self::once())->method('runNow')->willReturn(true);
+
+		$response = $this->buildController()->run('bobs-uuid');
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+	}//end testRunByAnAdminStartsSomebodyElsesJob()
+
+	/**
+	 * After the job record is deleted, its archive is no longer handed out, not even to an admin.
+	 *
+	 * @return void
+	 */
+	public function testDownloadOfADeletedJobIsNotFoundForAnAdmin(): void {
+		$this->stubJobRecord(job: null, admin: true);
+		$this->exportJobService->expects(self::never())->method('resolveDownload');
+
+		$response = $this->buildController()->download('deleted-uuid');
+
+		self::assertInstanceOf(JSONResponse::class, $response);
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}//end testDownloadOfADeletedJobIsNotFoundForAnAdmin()
+
+	/**
+	 * A queued job that has no archive yet answers 409 'not ready', not 404 'unknown'.
+	 *
+	 * @return void
+	 */
+	public function testDownloadOfAQueuedJobSaysItIsNotReady(): void {
+		$this->stubJobRecord(job: ['uuid' => 'q-uuid', 'requestedBy' => 'alice', 'status' => 'queued'], admin: false);
+		$this->exportJobService->method('resolveDownload')->willReturn(null);
+
+		$response = $this->buildController()->download('q-uuid');
+
+		self::assertInstanceOf(JSONResponse::class, $response);
+		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'queued'], $response->getData());
+	}//end testDownloadOfAQueuedJobSaysItIsNotReady()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Make one OpenRegister class or interface read as absent, everything else as it is.
+	 *
+	 * @param string $function class_exists or interface_exists.
+	 * @param string $name     The class or interface that is absent.
+	 *
+	 * @return void
+	 */
+	private static function absent(string $function, string $name): void {
+		FunctionShadow::override(
+			$function,
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === $name ? false : $real(...$args)
+		);
+	}//end absent()
+
+	/**
+	 * Without OpenRegister's object service the job cannot be found, so even its owner gets a 404 and nothing runs.
+	 *
+	 * @return void
+	 */
+	public function testRunWithoutTheObjectServiceIsNotFound(): void {
+		$this->stubAuthorisedFallback();
+		self::absent('class_exists', 'OCA\\OpenRegister\\Service\\ObjectService');
+		$this->exportJobService->expects(self::never())->method('runNow');
+
+		$response = $this->buildController()->run('owned-uuid');
+
+		self::assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}//end testRunWithoutTheObjectServiceIsNotFound()
+
+	/**
+	 * Without OpenRegister's object service the application cannot be read by slug, so the export is refused.
+	 *
+	 * @return void
+	 */
+	public function testSubmitWithoutTheObjectServiceIsForbidden(): void {
+		$this->stubAuthorisedFallback();
+		self::absent('class_exists', 'OCA\\OpenRegister\\Service\\ObjectService');
+		$this->request->method('getParams')->willReturn(['target' => 'zip', 'applicationVersion' => '1.0.0']);
+		$this->exportJobService->expects(self::never())->method('queue');
+
+		$response = $this->buildController()->submit('hello-world');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testSubmitWithoutTheObjectServiceIsForbidden()
+
+	/**
+	 * Without the register-slug resolver this app's register cannot be named, so the export fails closed.
+	 *
+	 * @return void
+	 */
+	public function testSubmitWithoutTheRegisterSlugResolverIsForbidden(): void {
+		$this->stubAuthorisedFallback();
+		self::absent('interface_exists', RegisterSlugResolverInterface::class);
+		$this->request->method('getParams')->willReturn(['target' => 'zip', 'applicationVersion' => '1.0.0']);
+		$this->exportJobService->expects(self::never())->method('queue');
+
+		$response = $this->buildController()->submit('hello-world');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testSubmitWithoutTheRegisterSlugResolverIsForbidden()
 }//end class

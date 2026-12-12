@@ -3,6 +3,9 @@
 /**
  * Resolve an OpenRegister ObjectEntity's register and schema SLUGS.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * OpenRegister object events carry the register and schema as **numeric ids**,
  * never as slugs. `ObjectEntity::$schema` is declared `?string` and typed as a
  * string, but `SaveObject` writes it as `(string) $schemaId` — so it holds
@@ -33,9 +36,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- *
  * @version GIT: <git-id>
  *
  * @link https://buildiq.nl
@@ -45,20 +45,14 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Turns the register/schema ids an OpenRegister event carries into slugs.
  */
-class ObjectSchemaSlugResolver {
-
-	/**
-	 * The register slug buildiq's own objects live in.
-	 *
-	 * @var string
-	 */
-	public const REGISTER_SLUG = 'buildiq';
+class ObjectSchemaSlugResolver implements ObjectSchemaSlugResolverInterface {
 
 	/**
 	 * Resolved slugs keyed by "<mapperFqn>:<id>", for the request lifetime.
@@ -100,6 +94,7 @@ class ObjectSchemaSlugResolver {
 	 * @spec openspec/specs/openbuild-application-register/spec.md#requirement-application-carries-a-productionversion-relation
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-an-automation-is-managed-as-one-unit-with-provenance-req-autd-005
 	 */
+	#[\Override]
 	public function schemaSlug(object $entity): string {
 		$schemaId = $this->readAccessor(entity: $entity, accessor: 'getSchema');
 		if ($schemaId === null) {
@@ -122,6 +117,7 @@ class ObjectSchemaSlugResolver {
 	 * @spec openspec/specs/openbuild-application-register/spec.md#requirement-application-carries-a-productionversion-relation
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-an-automation-is-managed-as-one-unit-with-provenance-req-autd-005
 	 */
+	#[\Override]
 	public function registerSlug(object $entity): string {
 		$registerId = $this->readAccessor(entity: $entity, accessor: 'getRegister');
 		if ($registerId === null) {
@@ -189,6 +185,7 @@ class ObjectSchemaSlugResolver {
 	 *
 	 * @spec openspec/specs/data-scopes-authoring/spec.md
 	 */
+	#[\Override]
 	public function isBuildiqSchema(object $entity, string $schemaSlug): bool {
 		if ($this->schemaSlug(entity: $entity) !== $schemaSlug) {
 			return false;
@@ -226,12 +223,14 @@ class ObjectSchemaSlugResolver {
 		$slug = '';
 
 		try {
-			// Signature is find($id, $_extend, $_rbac, $_multitenancy). RBAC and
-			// multitenancy are off: this runs inside an event handler that may
-			// have no active organisation, and a register/schema slug is
-			// metadata rather than tenant data. An organisation-scoped read
-			// would return nothing and silently reopen the same hole.
-			$entity = $this->container->get($mapper)->find($id, [], false, false);
+			// RBAC and multitenancy are off: this runs inside an event handler
+			// that may have no active organisation, and a register/schema slug
+			// is metadata rather than tenant data. An organisation-scoped read
+			// would return nothing and silently reopen the same hole. Named
+			// arguments: SchemaMapper::find() still takes $_extend second,
+			// RegisterMapper::find() no longer does, so a positional call
+			// threw for every register and left its slug empty.
+			$entity = $this->container->get($mapper)->find($id, _rbac: false, _multitenancy: false);
 			// `getSlug()` is an `@method` docblock on Schema and Register, served
 			// by Entity::__call — see readAccessor(). Probing it with
 			// method_exists() returned '' for every real entity, which is what

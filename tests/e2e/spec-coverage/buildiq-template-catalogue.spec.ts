@@ -22,8 +22,13 @@
  */
 
 import { expect, test } from '@playwright/test'
+// The one place a target enters this suite, and the place the shared-instance
+// guard sits. This was a private `process.env.PLAYWRIGHT_BASE_URL ??
+// 'http://localhost:8080'` constant, so a run with nothing set wrote to the
+// shared dev instance. See tests/e2e/shared-instance.ts.
+import { E2E_BASE_URL as BASE } from '../support/baseUrl.ts'
+import { api, deleteApp, idOf } from '../support/templateApp.ts'
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8080'
 const LIVE = process.env.BUILDIQ_E2E_LIVE === '1'
 
 // The view this spec drives, named after the component file it renders
@@ -93,7 +98,7 @@ test('REQ-OBTC-003 — applications page renders a gallery CTA for admin', async
 })
 
 // @e2e buildiq-template-catalogue::clone-redirects-into-the-page-editor
-test('REQ-OBTC-006 — an installable gallery card exposes the clone action and it opens the clone dialog', async ({
+test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app and leaves the gallery', async ({
 	page,
 }) => {
 	// @e2e buildiq-template-catalogue::clone-redirects-into-the-page-editor
@@ -102,93 +107,69 @@ test('REQ-OBTC-006 — an installable gallery card exposes the clone action and 
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',
 	)
 
-	// This assertion used to look for a literal "Use this template" button on
-	// locally-seeded template cards. That surface no longer exists: the
-	// Templates page shipped as the GitHub-backed **App store**
-	// (github-shop-catalogue), where each installable card's card-level clone
-	// action reads "Install" and opens the very same `CloneTemplateDialog`
-	// (src/views/TemplateGallery.vue -> openGithubInstall). Verified against
-	// origin/development too — the old wording has not been rendered by this
-	// view on either branch, so the old locator asserted on a removed fixture.
+	// The scenario clones `permit-tracker` from the gallery. The App store lists
+	// the built-in templates again (seeded `application-template` records, above
+	// the shared catalogue and GitHub), each with "Use this template", so the
+	// clone runs on the seeded template itself. Waiting for a GitHub search
+	// state instead hung: GitHub is only searched once the user types a query,
+	// so none of the three GitHub states ever appeared.
 	await page.goto(TemplateGallery)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	// The GitHub store search is server-backed and can legitimately be
-	// unavailable (offline runner, or GitHub rate-limiting anonymous browsing).
-	// The spec documents that degradation as a warning note, so assert whichever
-	// of the two documented states the instance is actually in — never neither.
-	const unavailableHint = page.locator('.template-gallery__github-hint')
-	const installAction = page
-		.locator('.template-card__actions button', { hasText: /^install$/i })
+	const card = page
+		.locator('[data-testid="builtin-templates"] li')
+		.filter({ hasText: 'Permit Tracker' })
 		.first()
-	// THE VIEW HAS THREE END STATES, NOT TWO. TemplateGallery.vue renders the
-	// `__github-hint` note only when `githubUnavailable`, the grid when there
-	// are cards, and — in between — `.template-gallery__empty` when the search
-	// COMPLETED and matched nothing (`githubSearched && githubCards.length === 0`).
-	//
-	// This assertion accepted only the first two and called the situation
-	// "never neither", so a run where GitHub answers normally and returns no
-	// matching public repositories failed on a state the view documents with an
-	// NcEmptyContent of its own. That is what CI hits: it is the same single
-	// failure on origin/development, so it was never about any change here.
-	const emptyResult = page.locator('.template-gallery__empty')
-
-	await expect
-		.poll(
-			async () =>
-				(await installAction.count()) > 0
-				|| (await unavailableHint.count()) > 0
-				|| (await emptyResult.count()) > 0,
-			{
-				message:
-					'the App store must render installable cards, the GitHub-unavailable hint, or the no-matches empty state',
-				timeout: 20_000,
-			},
-		)
-		.toBe(true)
-
-	if ((await unavailableHint.count()) > 0) {
-		// Documented degradation path (REQ "GitHub tab degrades clearly when
-		// browsing is unavailable") — assert the hint is actually shown to the
-		// user rather than silently passing.
-		await expect(
-			unavailableHint,
-			'GitHub-unavailable hint must be visible',
-		).toBeVisible()
-		return
-	}
-
-	if ((await installAction.count()) === 0 && (await emptyResult.count()) > 0) {
-		// Search worked and matched nothing, so there is no card whose clone
-		// action could be exercised. Asserted as VISIBLE rather than merely
-		// present, and then skipped rather than returned: a silent `return`
-		// would report this as a pass and hide that the requirement went
-		// unverified, which is the failure mode the branch above was written to
-		// avoid. A skip says so on the report.
-		await expect(
-			emptyResult,
-			'the no-matches empty state must be visible',
-		).toBeVisible()
-		test.skip(
-			true,
-			'GitHub store returned no matching apps — no installable card exists to clone',
-		)
-	}
-
-	// Happy path: the card-level clone action must open the clone dialog.
+	const useTemplate = card.getByRole('button', { name: 'Use this template' })
 	await expect(
-		installAction,
-		'an installable card must expose the clone action',
-	).toBeVisible()
-	await installAction.click()
+		useTemplate,
+		'the seeded permit-tracker card must expose the clone action',
+	).toBeVisible({ timeout: 20_000 })
+	await useTemplate.click()
+
 	const dialog = page.locator('.clone-dialog')
 	await expect(
 		dialog,
 		'the clone action must open CloneTemplateDialog',
 	).toBeVisible({ timeout: 10_000 })
-	await expect(dialog.locator('#clone-template-dialog-title')).toHaveText(
-		/install app from github|use this template|install template/i,
-	)
+
+	const stamp = Date.now().toString(36)
+	const name = `E2E permit clone ${stamp}`
+	const slug = `e2e-permit-${stamp}`
+	await dialog.getByLabel('Application name').fill(name)
+	const slugField = dialog.getByLabel('Slug (kebab-case, max 32 chars)')
+	await slugField.fill(slug)
+
+	let createdUuid = ''
+	try {
+		const cloned = page.waitForResponse(
+			(r) => r.url().includes('/api/applications/from-template/permit-tracker')
+				&& r.request().method() === 'POST',
+			{ timeout: 30_000 },
+		)
+		await page.getByRole('button', { name: 'Create', exact: true }).click()
+		const response = await cloned
+		const body = await response.json().catch(() => ({}))
+		createdUuid = idOf(body)
+		expect(response.ok(), 'cloning permit-tracker must succeed').toBeTruthy()
+		expect(body.slug, 'the clone is created under the slug the user chose').toBe(slug)
+
+		// THEN the browser leaves the gallery for the new app. No page editor
+		// route is registered in this build, so the app falls back to the Apps
+		// manager (TemplateGallery.redirectAfterClone), as the requirement's
+		// fallback clause allows.
+		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), { timeout: 20_000 })
+
+		// AND the clone carries the template's pages.
+		const manifest = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${slug}/manifest`)
+		expect(manifest.status, 'the cloned app has a manifest').toBe(200)
+		expect(
+			(manifest.json?.pages ?? []).length,
+			'the cloned manifest carries the template\'s pages',
+		).toBeGreaterThan(0)
+	} finally {
+		await deleteApp(page, createdUuid)
+	}
 })
 
 // @e2e buildiq-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template

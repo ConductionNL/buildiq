@@ -54,8 +54,8 @@ Vrij en open source onder de EUPL-1.2-licentie.
     <screenshot>https://github.com/ConductionNL/nextcloud-app-template/raw/main/img/app-store.svg</screenshot>
 
     <dependencies>
-        <nextcloud min-version="28" max-version="34"/>
-        <php min-version="8.1"/>
+        <nextcloud min-version="32" max-version="35"/>
+        <php min-version="8.3"/>
     </dependencies>
 
     <navigations>
@@ -72,7 +72,17 @@ Vrij en open source onder de EUPL-1.2-licentie.
         <admin-section>OCA\AppTemplate\Sections\SettingsSection</admin-section>
     </settings>
 
+    <!--
+        The register import runs on a fresh install AND on every upgrade.
+        Nextcloud runs only <install> steps when an app is first enabled
+        (post-migration steps run on upgrades only), so an app exported to its
+        own server registered only under <post-migration> came up with no
+        registers or schemas.
+    -->
     <repair-steps>
+        <install>
+            <step>OCA\AppTemplate\Repair\InitializeSettings</step>
+        </install>
         <post-migration>
             <step>OCA\AppTemplate\Repair\InitializeSettings</step>
         </post-migration>

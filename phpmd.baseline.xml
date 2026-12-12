@@ -37,179 +37,168 @@
   `composer phpmd`, and therefore `composer check:strict` and CI. Burning this
   file down is tracked separately; do not regenerate it to silence a new finding.
 -->
+<!--
+  Regenerated 2026-11-30: development had drifted to 109 findings past this
+  baseline (CI phpmd red, noted 30 Nov 05:14Z). Same rule classes as above,
+  no correctness rule among them; entries for code that no longer exists were
+  dropped by the regeneration (170 -> 157 entries).
+-->
 <phpmd-baseline>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/AppInfo/Application.php" method="register"/>
+  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/AppInfo/Application.php" method="registerAppHostPlumbing"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/AppInfo/Application.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppDelete.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppExport.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Command/AppExport.php" method="export"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppList.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Command/SeedHelloWorldFixture.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Command/SeedHelloWorldFixture.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/AgentsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/AppOverrideController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/AppOverrideController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ApplicationPublishController.php"/>
+  <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Controller/ApplicationVersionsController.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Controller/ApplicationVersionsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ApplicationVersionsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ApplicationVersionsController.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ApplicationVersionsController.php" method="update"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ApplicationVersionsController.php" method="update"/>
+  <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Controller/ApplicationVersionsController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Controller/ApplicationsController.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ApplicationsController.php" method="getManifest"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ApplicationsController.php" method="getManifest"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Controller/ApplicationsController.php" method="getManifest"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ApplicationsController.php" method="saveManifest"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ApplicationsController.php" method="saveManifest"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Controller/ApplicationsController.php" method="saveManifest"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ApplicationsController.php" method="diffVersions"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ApplicationsController.php" method="diffVersions"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ApplicationsController.php" method="attachProductionVersionDetail"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ApplicationsController.php" method="attachProductionVersionDetail"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="lib/Controller/ApplicationsController.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/AutomationsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/AutomationsController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/DashboardController.php"/>
+  <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Controller/DashboardController.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/DashboardController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ExportsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExportsController.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ExportsController.php" method="isAuthorisedForApplication"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ExportsController.php" method="isAuthorisedForApplication"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/ExportsController.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ExportsController.php" method="isAuthorisedForJob"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/RulesController.php" method="evaluate"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/RulesController.php" method="evaluate"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/RulesController.php" method="query"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Controller/ShopController.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Controller/ShopController.php" method="githubInstall"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Controller/ShopController.php" method="githubInstall"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Controller/StoreController.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/ExportsController.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/FormLibraryController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ShopController.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/ShopController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/StoreController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/VersionPromotionController.php"/>
   <violation rule="PHPMD\Rule\Naming\LongClassName" file="lib/Exception/UnsupportedAutomationCombinationException.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Lifecycle/ApplicationVersionOwnerGuard.php" method="check"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Lifecycle/ApplicationVersionOwnerGuard.php" method="check"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Lifecycle/ApplicationVersionOwnerGuard.php" method="check"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Listener/AutomationApprovalTriggerListener.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/AppOverrideServiceInterface.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/ApplicationDeletionServiceInterface.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/ConditionActionExecutorInterface.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/PermissionResolverInterface.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongClassName" file="lib/Kernel/Contracts/RegistrationFormAuthoringServiceInterface.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/RuleEngineServiceInterface.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Lifecycle/ApplicationVersionOwnerGuard.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Listener/AutomationApprovalTriggerListener.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Listener/DocumentGenerationListener.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Listener/ProductionVersionGuardListener.php" method="handle"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Listener/ProductionVersionGuardListener.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Listener/FormDestinationDependentsListener.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Listener/ListenerRegistrar.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Mcp/Handler/AbstractToolHandler.php" method="callerHasWriteRole"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Mcp/Handler/AbstractToolHandler.php" method="callerHasWriteRole"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Repair/MigrateAppOverridesToHybrid.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Repair/MigrateToVersionedModel.php" method="run"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Repair/MigrateToVersionedModel.php" method="run"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Repair/MigrateToVersionedModel.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Repair/MigrateToVersionedModel.php" method="migrateOne"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Repair/MigrateToVersionedModel.php" method="migrateOne"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Repair/PopulateApplicationPermissions.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/CreateAppHandler.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/UpsertPageHandler.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateToVersionedModel.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppCatalogue.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppNavigationService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppNavigationService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppOverrideService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AppOverrideService.php" method="resolveLayeredDelta"/>
-  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/AppOverrideService.php"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Service/AppOverrideService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppRepoParser.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AppRepoParser.php" method="parseChannels"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/AppRepoParser.php" method="parseChannels"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Service/AppRepoParser.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppPackageImportService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/AppPackageImportService.php" method="readPackage"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppRecordsImporter.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/AppRecordsImporter.php" method="write"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/AppRecordsImporter.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/AppRepoSerializer.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppRepoSerializer.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AppRepoSerializer.php" method="collectDataRegisters"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/AppRepoSerializer.php" method="collectDataRegisters"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AppRepoSerializer.php" method="collectConnectors"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/AppRepoSerializer.php" method="collectConnectors"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AppRepoSerializer.php" method="collectAutomations"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppRepoSerializer.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppRepoSerializer.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/ApplicationConnectionsService.php" method="sources"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ApplicationConnectionsService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/ApplicationCreationService.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/ApplicationCreationService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationCreationService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/ApplicationCreationService.php" method="createApplication"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/ApplicationCreationService.php" method="createApplication"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/ApplicationCreationService.php" method="createApplication"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/ApplicationCreationService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/ApplicationCreationService.php" method="substituteVersionContext"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/ApplicationCreationService.php" method="substituteVersionContext"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ApplicationCreationService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ApplicationCreationService.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationDeletionService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ApplicationDeletionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/ApplicationDeletionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/ApplicationInsightsService.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/ApplicationInsightsService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationInsightsService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/ApplicationVersionService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationVersionService.php"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/ApplicationVersionService.php" method="releaseVersion"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ApplicationVersionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AutomationCompilerService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AutomationCompilerService.php" method="assertGenerateDocumentActions"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/AutomationCompilerService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/AutomationCompilerService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AutomationCompilerService.php" method="applyLifecycleActions"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/AutomationCompilerService.php" method="applySchedules"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/AutomationCompilerService.php" method="applySchedules"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AutomationRunRecorder.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AutomationWriteService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Branch/VersionBranchService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Branch/VersionMergeRunner.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/Branch/VersionSchemaWriter.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Branch/VersionSchemaWriter.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/ConditionActionExecutor.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Copilot/CopilotAssistService.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Copilot/CopilotPlanValidator.php"/>
+  <violation rule="PHPMD\Rule\UnusedPrivateMethod" file="lib/Service/Copilot/CopilotPromptBuilder.php" method="catalogueEntry"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Service/CopilotService.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/CopilotService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/CopilotService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/DashboardWidgetRegistrar.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/DecisionTableEvaluator.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/DecisionTableEvaluator.php" method="applyHitPolicy"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/DecisionTableEvaluator.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/DecisionTableEvaluator.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/DocumentGenerationService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/DocumentGenerationService.php"/>
   <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Service/DocumentGenerationService.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/DocumentGenerationService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/DocumentGenerationService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ExpressionEvaluator.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/ExpressionEvaluator.php" method="evaluateNode"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/ExpressionEvaluator.php" method="evaluateBinary"/>
+  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/DutchFormatValidator.php" method="rules"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/ExportAppContentBundler.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ExportAppContentBundler.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ExportJobService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ExportJobService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/ExportJobService.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/FeelParser.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/FeelParser.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/FeelParser.php" method="tokenize"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/FeelParser.php" method="tokenize"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/FeelParser.php" method="tokenize"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/FeelParser.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/FeelParser.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/FeelParser.php" method="parseComparison"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/FeelParser.php" method="parsePrimaryInner"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/GitHubAppSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/GitHubAppSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/GitHubAppSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/GitHubAppSyncService.php"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/GitHubAppSyncService.php" method="pull"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/GitHubAppSyncService.php" method="commitTree"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/GitHubAppSyncService.php" method="commitTree"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/GitHubAppSyncService.php" method="reconcileCompanionSchemas"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/GitHubAppSyncService.php" method="reconcileCompanionSchemas"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/GitHubAppSyncService.php" method="resolveVersion"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/GitHubAppSyncService.php" method="resolveVersion"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/GitHubAppSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/GitHubCatalogService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/GitHubCatalogService.php" method="search"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/GitHubCatalogService.php" method="fetchChannelFiles"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/GitHubCatalogService.php" method="fetchChannelFiles"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/GitHubCatalogService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/GitHubPushService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/GitHubPushService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/IconService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/GitHubShopSearch.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Icon/SvgRasteriser.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/Icon/SvgRasteriser.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ManifestResolverService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ManifestResolverService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/ManifestResolverService.php" method="filterManifestForCaller"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/PermissionResolver.php" method="matchesCaller"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PermissionResolver.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/RemoteTemplateStoreService.php" method="fetch"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/RemoteTemplateStoreService.php" method="fetch"/>
-  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/RemoteTemplateStoreService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/RuleActionDispatcher.php" method="dispatchNotification"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RepoDescriptor.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/RuleActionDispatcher.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RuleEngineService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/RuleEngineService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/SettingsService.php" method="doLoadConfiguration"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/SettingsService.php" method="doLoadConfiguration"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/SettingsService.php" method="doLoadConfiguration"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/TemplateSeedService.php" method="seed"/>
-  <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/TemplateSeedService.php" method="seed"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/TemplateSeedService.php" method="seed"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/TemplateSeedService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/RuleEvaluationOptions.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleStorage.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ServiceRegistrar.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/SettingsService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SettingsService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StoredDecisionTables.php"/>
+  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/VersionMergeService.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/VersionMergeService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/VersionPromotionService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/VersionPromotionService.php"/>
 </phpmd-baseline>

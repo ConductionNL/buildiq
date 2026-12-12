@@ -27,8 +27,10 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\BackgroundJob;
 
 use OCA\Buildiq\BackgroundJob\CleanupExpiredExports;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -104,4 +106,58 @@ final class CleanupExpiredExportsTest extends TestCase {
 		// No exception thrown == idempotent.
 		self::assertTrue(true);
 	}//end testRunIsIdempotent()
+
+	/**
+	 * REQ-PLAT-010: the run also purges the archives kept in app data, with the
+	 * same 24 hour window.
+	 *
+	 * @return void
+	 */
+	public function testRunPurgesTheAppDataArchivesToo(): void {
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getTime')->willReturn(time());
+		$archives = $this->createMock(\OCA\Buildiq\Service\ExportArchiveStore::class);
+		$archives->expects(self::once())
+			->method('purgeOlderThan')
+			->with(self::greaterThanOrEqual(time()), 86400)
+			->willReturn(2);
+
+		$this->invokeRun(new CleanupExpiredExports($time, new NullLogger(), $archives));
+	}//end testRunPurgesTheAppDataArchivesToo()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When the archive directory cannot be listed, nothing is deleted and no purge is reported.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableExportsDirectoryPurgesNothing(): void {
+		$exportsRoot = sys_get_temp_dir() . '/buildiq-exports';
+		if (is_dir($exportsRoot) === false) {
+			mkdir($exportsRoot, 0o755, true);
+		}
+
+		$expired = $exportsRoot . '/unlisted-' . uniqid() . '.zip';
+		file_put_contents($expired, 'old');
+		touch($expired, (time() - (48 * 3600)));
+		FunctionShadow::override(
+			'glob',
+			static fn (array $args, callable $real): array|false => $args[0] === $exportsRoot . '/*.zip' ? false : $real(...$args)
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::never())->method('info');
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getTime')->willReturn(time());
+
+		try {
+			$this->invokeRun(new CleanupExpiredExports($time, $logger));
+			self::assertFileExists($expired, 'An archive the listing did not return is left alone');
+		} finally {
+			unlink($expired);
+		}
+	}//end testAnUnlistableExportsDirectoryPurgesNothing()
 }//end class

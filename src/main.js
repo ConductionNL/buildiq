@@ -1,6 +1,7 @@
 import {
 	buildManifest,
 	CnPageRenderer,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerIcons,
@@ -24,7 +25,14 @@ import { registerDirectives } from './registerDirectives.js'
 import registry from './registry.js'
 
 // Library CSS — must be an explicit import (webpack tree-shakes side-effect imports from aliased packages).
-import '@conduction/nextcloud-vue/css/index.css'
+// Library CSS: templates/index.php links css/nextcloud-vue.css (LibraryStylesheetCopy in
+// webpack.config.js), so the sheet stays parsed between page loads instead of being
+// inserted from this bundle as text.
+// Toast styles. Without them every showSuccess/showError renders as bare text
+// in the top-left corner, which reads as no message at all.
+// @nextcloud/dialogs 8 has no style.css export: its toast entry imports
+// the toast stylesheet itself, so loading that entry brings the styles.
+import '@nextcloud/dialogs/toast'
 // nc-vue's CnDashboardGrid/CnWidgetGrid no longer bundle gridstack's JS or
 // CSS (nc-vue#557) — it is a peerDependency now, so this app must supply
 // both. Without this import every grid item renders 0px wide (height comes
@@ -172,7 +180,8 @@ const router = createRouter({
 	//
 	// vue-router 4 replaces `mode: 'history'` + `base` with a history object
 	// that takes the base as its argument.
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(mergedManifest),
 })
 

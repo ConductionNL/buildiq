@@ -84,7 +84,7 @@ describe('ScheduleEditDialog', () => {
 		await openDialog(wrapper)
 		wrapper.vm.label = 'Nightly BRP sync'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'daily')
-		wrapper.vm.syncId = '00000000-0000-0000-0000-000000000000'
+		wrapper.vm.targetId = '00000000-0000-0000-0000-000000000000'
 		const entry = wrapper.vm.candidateEntry
 		expect(entry.interval).toBe(86400)
 		expect(entry.cron).toBeUndefined()
@@ -97,7 +97,7 @@ describe('ScheduleEditDialog', () => {
 		wrapper.vm.label = 'Weekly report'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'custom-cron')
 		wrapper.vm.cron = '0 3 * * 1'
-		wrapper.vm.syncId = 'abc'
+		wrapper.vm.targetId = 'abc'
 		const entry = wrapper.vm.candidateEntry
 		expect(entry.cron).toBe('0 3 * * 1')
 		expect(entry.interval).toBeUndefined()
@@ -110,19 +110,44 @@ describe('ScheduleEditDialog', () => {
 		wrapper.vm.label = 'Bad'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'custom-cron')
 		wrapper.vm.cron = '0 2 * *'
-		wrapper.vm.syncId = 'abc'
+		wrapper.vm.targetId = 'abc'
 		expect(wrapper.vm.valid).toBe(false)
 	})
 
-	it('the sync action writes action + arguments.synchronizationId', async () => {
+	it('a new schedule runs a flow: action + arguments.flowId', async () => {
 		const wrapper = factory()
 		await openDialog(wrapper)
-		wrapper.vm.label = 'Sync it'
+		wrapper.vm.label = 'Flow it'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'hourly')
-		wrapper.vm.syncId = 'sync-123'
+		wrapper.vm.targetId = 'flow-123'
 		const entry = wrapper.vm.candidateEntry
-		expect(entry.action).toBe('openconnector:synchronization')
-		expect(entry.arguments.synchronizationId).toBe('sync-123')
+		expect(entry.action).toBe('openregister:flow')
+		expect(entry.arguments).toEqual({ flowId: 'flow-123' })
+		expect(wrapper.vm.actionOptions.map((o) => o.value)).toEqual(['openregister:flow'])
+	})
+
+	it('an entry on the classic synchronization keeps it and may move to a flow', async () => {
+		const entry = {
+			id: 'legacy',
+			enabled: true,
+			interval: 3600,
+			action: 'openconnector:synchronization',
+			arguments: { synchronizationId: 'sync-123' },
+		}
+		const wrapper = factory({ entry })
+		await openDialog(wrapper)
+		expect(wrapper.vm.candidateEntry.action).toBe('openconnector:synchronization')
+		expect(wrapper.vm.candidateEntry.arguments).toEqual({ synchronizationId: 'sync-123' })
+		expect(axios.get.mock.calls[0][0]).toContain('/synchronization')
+
+		axios.get.mockResolvedValueOnce({ data: { results: [{ uuid: 'f1', name: 'Import' }] } })
+		wrapper.vm.onActionSelect(wrapper.vm.actionOptions[0])
+		await flush()
+		expect(wrapper.vm.targetId).toBe('')
+		expect(wrapper.vm.targetOptions).toEqual([{ id: 'f1', label: 'Import' }])
+		wrapper.vm.onTargetSelect({ id: 'f1' })
+		expect(wrapper.vm.candidateEntry.action).toBe('openregister:flow')
+		expect(wrapper.vm.candidateEntry.arguments).toEqual({ flowId: 'f1' })
 	})
 
 	it('enabled defaults on and toggles off', async () => {
@@ -132,7 +157,7 @@ describe('ScheduleEditDialog', () => {
 		wrapper.vm.enabled = false
 		wrapper.vm.label = 'Off one'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'daily')
-		wrapper.vm.syncId = 'abc'
+		wrapper.vm.targetId = 'abc'
 		expect(wrapper.vm.candidateEntry.enabled).toBe(false)
 	})
 
@@ -151,7 +176,7 @@ describe('ScheduleEditDialog', () => {
 		await openDialog(wrapper)
 		wrapper.vm.label = 'Nightly'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'daily')
-		wrapper.vm.syncId = 'abc'
+		wrapper.vm.targetId = 'abc'
 		wrapper.vm.onSave()
 		const emitted = wrapper.emitted().save[0][0]
 		expect(emitted.id).toBe('nightly')
@@ -159,25 +184,24 @@ describe('ScheduleEditDialog', () => {
 		expect(wrapper.emitted()['update:open'].pop()).toEqual([false])
 	})
 
-	it('degrades to a free-text sync id field when the list cannot load', async () => {
+	it('degrades to a free-text flow id field when the list cannot load', async () => {
 		axios.get.mockRejectedValueOnce(new Error('network'))
 		const wrapper = factory()
 		await openDialog(wrapper)
-		wrapper.vm.actionOption = wrapper.vm.actionOptions[0]
-		await wrapper.vm.$nextTick()
-		expect(wrapper.vm.syncFetchFailed).toBe(true)
-		expect(wrapper.vm.syncPickerAvailable).toBe(false)
+		expect(wrapper.vm.targetFetchFailed).toBe(true)
+		expect(wrapper.vm.targetPickerAvailable).toBe(false)
 		expect(wrapper.find('.ob-schedule-edit__sync-manual').exists()).toBe(true)
 	})
 
-	it('populates the sync picker when the list loads', async () => {
+	it('lists OpenRegister flows for the picker', async () => {
 		axios.get.mockResolvedValueOnce({
-			data: { results: [{ id: 's1', name: 'BRP sync' }] },
+			data: { results: [{ id: 7, uuid: 'f1', name: 'BRP import' }] },
 		})
 		const wrapper = factory()
 		await openDialog(wrapper)
-		expect(wrapper.vm.syncPickerAvailable).toBe(true)
-		expect(wrapper.vm.syncOptions).toEqual([{ id: 's1', label: 'BRP sync' }])
+		expect(axios.get.mock.calls[0][0]).toBe('/apps/openregister/api/flows')
+		expect(wrapper.vm.targetPickerAvailable).toBe(true)
+		expect(wrapper.vm.targetOptions).toEqual([{ id: 'f1', label: 'BRP import' }])
 	})
 
 	it('enforces id uniqueness against other entries', async () => {
@@ -185,7 +209,7 @@ describe('ScheduleEditDialog', () => {
 		await openDialog(wrapper)
 		wrapper.vm.label = 'Nightly'
 		wrapper.vm.cadenceOption = cadence(wrapper, 'daily')
-		wrapper.vm.syncId = 'abc'
+		wrapper.vm.targetId = 'abc'
 		// slug auto-suffixes to nightly-2, which is unique → valid
 		expect(wrapper.vm.derivedId).toBe('nightly-2')
 		expect(wrapper.vm.valid).toBe(true)

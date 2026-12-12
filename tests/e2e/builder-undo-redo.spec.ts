@@ -112,6 +112,8 @@ test.describe('builder-undo-redo — page designer (REQ-BUR-001..004)', () => {
 			if (
 				['PUT', 'PATCH', 'POST'].includes(req.method())
 				&& req.url().includes('/apps/openregister/')
+				// POST /objects/reads is OpenRegister's batched READ, not a write.
+				&& !/\/objects\/reads(\?|$)/.test(req.url())
 			) {
 				writes.push(`${req.method()} ${req.url()}`)
 			}
@@ -511,9 +513,12 @@ test.describe('builder-undo-redo — schema designer (REQ-BUR-005)', () => {
 		// adds persists into the next run; re-using a fixed name made the second
 		// run stage a duplicate, which the same gate (correctly) refuses — the
 		// suite passed in isolation and failed on re-run.
-		await page
-			.getByLabel('Name', { exact: false })
+		// Scoped to the restored row: a page-wide `getByLabel('Name')` also
+		// matches the calculated-fields section's "Name of the calculated
+		// field", which sits below the rows, so `.last()` filled that instead.
+		await fieldRows
 			.last()
+			.getByRole('textbox', { name: 'Name', exact: true })
 			.fill(`undo_redo_${Date.now().toString(36)}`)
 
 		// Save → both buttons disabled (new baseline).

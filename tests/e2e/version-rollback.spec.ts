@@ -313,6 +313,7 @@ test.describe('buildiq-versioning — rollback (REQ-OBV-003)', () => {
 		await ensureVersionChain(page, TEST_SLUG, 'PW Rollback Fixture')
 	})
 
+	// @e2e version-routing-ui::list-versions-from-the-working-endpoint
 	test('the version history tab lists the chain', async ({ page }) => {
 		await openVersionHistory(page, await appUuid(page))
 
@@ -326,6 +327,8 @@ test.describe('buildiq-versioning — rollback (REQ-OBV-003)', () => {
 		await expect(page.locator('.version-history__empty')).toHaveCount(0)
 	})
 
+	// @e2e version-routing-ui::rollback-through-confirm
+	// @e2e version-routing-ui::confirm-a-rollback
 	test('rolling back RESTORES the snapshot manifest onto the active version', async ({
 		page,
 	}) => {

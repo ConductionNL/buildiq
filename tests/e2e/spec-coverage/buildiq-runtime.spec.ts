@@ -49,6 +49,7 @@ import { expect, test } from '@playwright/test'
 import { E2E_BASE_URL as BASE } from '../support/baseUrl.ts'
 import { findMounted, mountedComponentNames } from '../support/componentTree.ts'
 import { dismissFirstVisitOverlays } from '../support/overlays.ts'
+import { api, idOf } from '../support/templateApp.ts'
 
 const SLUG = 'hello-world'
 
@@ -256,8 +257,11 @@ test('REQ-OBR-004 — the seeded index lists the three sample messages and opens
 	}
 
 	// "opening one of them renders the seeded detail page" — click through and
-	// assert the URL moved onto the manifest's `/messages/:id` route.
-	await page.getByText(SEEDED_TITLES[0], { exact: false }).first().click()
+	// assert the URL moved onto the manifest's `/messages/:id` route. The table
+	// draws each row as one link (nextcloud-vue `cn-row-link`, named by the
+	// row's title) laid over the cells, so the row is opened through that link;
+	// a click on the title's text would land on the overlay and never resolve.
+	await page.getByRole('link', { name: SEEDED_TITLES[0], exact: true }).first().click()
 	await page.waitForURL(new RegExp(`/builder/${SLUG}/messages/[^/]+`), {
 		timeout: 20_000,
 	})
@@ -301,11 +305,14 @@ test('REQ-OBR-004 — re-running the seed creates no duplicate app or messages',
 	)
 	expect(objects.ok()).toBeTruthy()
 	const results: Array<Record<string, any>> = (await objects.json()).results ?? []
+	// Only the seed's own messages: first-time-setup.spec.ts imports the demo
+	// dataset into the same schema on purpose, and those are not seed duplicates.
+	const seeded = results.filter((o) => SEEDED_TITLES.includes(o.title))
 	expect(
-		results.length,
+		seeded.length,
 		're-running the seed must not duplicate the three sample hello-message objects',
 	).toBe(3)
-	expect(results.map((o) => o.title).sort()).toEqual([...SEEDED_TITLES].sort())
+	expect(seeded.map((o) => o.title).sort()).toEqual([...SEEDED_TITLES].sort())
 })
 
 // ---------------------------------------------------------------------------
@@ -638,11 +645,11 @@ test('REQ-OBR-006b — the owner-only publish control is reachable and reflects 
 		timeout: 20_000,
 	})
 
-	await page
-		.getByRole('button', { name: /^actions$/i })
-		.first()
-		.click()
-	const settings = page.getByRole('menuitem', { name: /^settings$/i })
+	// Settings is one of the two collapsible actions CnActionButtons PROMOTES
+	// to an inline button (`inline: 2` in ApplicationDetailActions.vue,
+	// Settings + Edit) rather than folding into the "···" overflow menu, so it
+	// renders directly in the header — no menu to open first.
+	const settings = page.locator('[data-testid="cn-action-app-settings-action"]')
 	await expect(
 		settings.first(),
 		'an owner must see the Settings entry that holds the publish switch',
@@ -861,13 +868,13 @@ test('REQ-OBR-007b — the detail header carries the same status badge as the li
 test('REQ-OBR-008a — the version-history panel renders one row per stored version', async () => {
 	test.skip(
 		true,
-		'BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure snapshot rather than inferred: the Version history panel renders its EMPTY state — "No versions yet — create a draft to start a new version." — for an application that demonstrably has a version. GET /apps/buildiq/api/applications/hello-world/versions → [{ name: "1.0.0", slug: "production", semver: "1.0.0", status: "publish...',
+		'BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure snapshot rather than inferred: the Version history panel renders its EMPTY state — "No versions yet. Create a draft to start a new version." — for an application that demonstrably has a version. GET /apps/buildiq/api/applications/hello-world/versions → [{ name: "1.0.0", slug: "production", semver: "1.0.0", status: "publish...',
 	)
 	// @e2e buildiq-runtime::history-panel-renders-snapshots
 	//
 	// BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure
 	// snapshot rather than inferred: the Version history panel renders its EMPTY
-	// state — "No versions yet — create a draft to start a new version." — for an
+	// state — "No versions yet. Create a draft to start a new version." — for an
 	// application that demonstrably has a version.
 	//
 	//   GET /apps/buildiq/api/applications/hello-world/versions
@@ -942,51 +949,89 @@ test('REQ-OBR-009a — cancelling the confirmation sends no write', async () => 
 // ---------------------------------------------------------------------------
 
 // @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
-test('REQ-OBR-010 — the diff view preselects draft → current version and diffs client-side', async ({
+test('REQ-OBR-010: the diff view preselects the version promoting into production against production and diffs client-side', async ({
 	page,
 	request,
 }) => {
 	// @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
+	//
+	// Apps keep no `draft` or `currentVersion` any more: the Diff tab compares
+	// two real versions, by default the one that promotes into production
+	// against production (ApplicationDiffTab.pickDefaults, #813). The seeded
+	// app has only its production version, so the tab would say "nothing to
+	// compare". The scenario's precondition (a published app with work on top
+	// of it) is therefore set up here: a second version whose manifest differs
+	// in its title and promotes into production, deleted again at the end.
 	const app = await fetchApplication(request)
 
-	const diffRequests: string[] = []
-	page.on('request', (r) => {
-		if (/\/diff/.test(r.url())) {
-			diffRequests.push(r.url())
-		}
+	await open(page, `/applications/${objectIdOf(app)}`)
+	const versionsRead = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${SLUG}/versions`)
+	const versionRows: Array<Record<string, any>> = Array.isArray(versionsRead.json)
+		? versionsRead.json
+		: (versionsRead.json?.results ?? [])
+	const production = versionRows.find((v) => v.slug === 'production') ?? versionRows[0]
+	const productionId = idOf(production)
+	expect(productionId, 'the seeded app has a production version').not.toBe('')
+
+	const manifestRead = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${SLUG}/manifest`)
+	expect(manifestRead.status, 'the seeded manifest can be read').toBe(200)
+	const changed = { ...manifestRead.json, title: `Hello World (diff ${Date.now().toString(36)})` }
+	const draftSlug = `e2e-diff-${Date.now().toString(36)}`
+	const created = await api(page, 'POST', `/index.php/apps/buildiq/api/applications/${SLUG}/versions`, {
+		manifest: changed,
+		name: draftSlug,
+		promotesTo: productionId,
+		slug: draftSlug,
+		status: 'draft',
 	})
+	expect(created.status, 'a second version can be created').toBe(201)
+	const draftId = idOf(created.json)
 
-	await openDetailSidebar(page, objectIdOf(app))
-	await activateSidebarTab(page, 'diff', 'Diff')
+	try {
+		const diffRequests: string[] = []
+		page.on('request', (r) => {
+			if (/\/diff/.test(r.url())) {
+				diffRequests.push(r.url())
+			}
+		})
 
-	// (a) the component mounted with the preselected pair.
-	const mounted = await findMounted(page, 'ManifestDiff')
-	expect(mounted.length, 'the Diff tab must mount ManifestDiff').toBeGreaterThan(0)
-	expect(
-		mounted[0].props.from,
-		'the default comparison starts from the draft',
-	).toBe('draft')
-	expect(mounted[0].props.slug, 'the diff is scoped to this application').toBe(
-		SLUG,
-	)
+		await openDetailSidebar(page, objectIdOf(app))
+		await activateSidebarTab(page, 'diff', 'Diff')
 
-	// (b) the pair is surfaced to the user.
-	await expect(page.locator('.manifest-diff__pair')).toContainText(/draft/i, {
-		timeout: 20_000,
-	})
+		// (a) the component mounted with the preselected pair: the version
+		// promoting into production, against production.
+		await expect
+			.poll(async () => (await findMounted(page, 'ManifestDiff')).length, {
+				message: 'the Diff tab must mount ManifestDiff',
+				timeout: 20_000,
+			})
+			.toBeGreaterThan(0)
+		const mounted = await findMounted(page, 'ManifestDiff')
+		expect(
+			mounted[0].props.from,
+			'the default comparison starts from the version that promotes into production',
+		).toBe(draftId)
+		expect(mounted[0].props.to, 'and compares it with production').toBe(productionId)
+		expect(mounted[0].props.slug, 'the diff is scoped to this application').toBe(SLUG)
 
-	// (c) exactly one server round-trip — the diff itself is computed in the
-	// browser (design.md Decision 5), so no second call to a diff service.
-	await expect
-		.poll(() => diffRequests.length, { timeout: 20_000 })
-		.toBeLessThanOrEqual(1)
+		// (b) the pair is surfaced to the user.
+		await expect(page.locator('.manifest-diff__pair')).toContainText(draftSlug, {
+			timeout: 20_000,
+		})
 
-	// (d) the component reached a rendered state — either a diff pane, or the
-	// documented "nothing to diff" state when the app was never published.
-	const pane = page.locator('.manifest-diff__pane')
-	const empty = page.locator('.manifest-diff__empty')
-	await expect(pane.or(empty).first()).toBeVisible({ timeout: 20_000 })
-	await expect(page.locator('.manifest-diff__error')).toHaveCount(0)
+		// (c) exactly one server round-trip: the diff itself is computed in the
+		// browser (design.md Decision 5), so no second call to a diff service.
+		await expect
+			.poll(() => diffRequests.length, { timeout: 20_000 })
+			.toBeLessThanOrEqual(1)
+
+		// (d) the manifests differ in their title, so a diff pane is drawn.
+		await expect(page.locator('.manifest-diff__pane')).toBeVisible({ timeout: 20_000 })
+		await expect(page.locator('.manifest-diff__pane')).toContainText('diff ')
+		await expect(page.locator('.manifest-diff__error')).toHaveCount(0)
+	} finally {
+		await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${SLUG}/versions/${draftSlug}?strategy=keep-register`)
+	}
 })
 
 // @e2e buildiq-runtime::arbitrary-snapshot-pair-can-be-diffed
@@ -1182,12 +1227,19 @@ test('REQ-OBR-008b — an owner sees the editable manifest, Save, and every owne
 	await expect(page.locator('.ob-detail-header__name')).toBeVisible({
 		timeout: 20_000,
 	})
+	// Settings is promoted to an inline header button (`inline: 2` in
+	// ApplicationDetailActions.vue, Settings + Edit), so it is checked
+	// directly rather than inside the "···" overflow menu the rest fold into.
+	await expect(
+		page.locator('[data-testid="cn-action-app-settings-action"]').first(),
+		'owner-only action /^settings$/i must be visible',
+	).toBeVisible({ timeout: 10_000 })
+
 	await page
 		.getByRole('button', { name: /^actions$/i })
 		.first()
 		.click()
 	for (const label of [
-		/^settings$/i,
 		/manage permissions/i,
 		/permission history/i,
 		/^delete$/i,

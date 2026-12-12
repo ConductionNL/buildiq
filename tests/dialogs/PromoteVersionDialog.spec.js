@@ -21,8 +21,8 @@ import PromoteVersionDialog from '../../src/dialogs/PromoteVersionDialog.vue'
 
 // Minimal stubs for @nextcloud/vue components used by the dialog.
 const baseStubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['name', 'canClose'],
 		template:
 			'<div class="nc-dialog-stub"><slot /><div class="nc-dialog-actions"><slot name="actions" /></div></div>',

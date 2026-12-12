@@ -7,7 +7,7 @@
   - the confirm/cancel UX only.
   -->
 <template>
-	<NcDialog :open="open" :name="title" size="normal" @update:open="onUpdateOpen">
+	<CnDialog :open="open" :name="title" size="normal" @update:open="onUpdateOpen">
 		<template #default>
 			<p class="rollback-confirm__body">
 				{{
@@ -32,16 +32,17 @@
 				{{ t('buildiq', 'Roll back') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'RollbackConfirmModal',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 	},
 
@@ -62,7 +63,7 @@ export default {
 		/**
 		 * Observed behaviour of `title` (retrofit annotation).
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
 		 */
 		title() {
 			const v = this.version?.version || ''
@@ -72,7 +73,7 @@ export default {
 		/**
 		 * Observed behaviour of `formattedPublishedAt` (retrofit annotation).
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
 		 */
 		formattedPublishedAt() {
 			if (!this.version?.publishedAt) {
@@ -90,7 +91,7 @@ export default {
 		/**
 		 * Observed behaviour of `confirm` (retrofit annotation).
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
 		 */
 		confirm() {
 			this.$emit('confirm', this.version)
@@ -100,7 +101,7 @@ export default {
 		/**
 		 * Observed behaviour of `cancel` (retrofit annotation).
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
 		 */
 		cancel() {
 			this.$emit('cancel')
@@ -111,12 +112,12 @@ export default {
 		 * Observed behaviour of `onUpdateOpen` (retrofit annotation).
 		 *
 		 * @param {boolean} value - The `update:open` payload from the underlying
-		 *   NcDialog, i.e. the state the dialog itself wants to move to. Any close it
+		 *   CnDialog, i.e. the state the dialog itself wants to move to. Any close it
 		 *   originates (close button, Escape, backdrop) is reported to the parent as a
 		 *   `cancel`; the state change is forwarded upwards either way, since `open` is
 		 *   the parent's to own.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-version-routing-ui/tasks.md#task-3
 		 */
 		onUpdateOpen(value) {
 			if (!value) {

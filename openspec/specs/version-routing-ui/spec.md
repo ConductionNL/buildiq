@@ -39,8 +39,6 @@ confirm flow (`askRollback`, `onRollbackConfirmed`, `onRollbackCancelled`) and S
 the click-to-open and per-row Edit affordances defined in the `version-lifecycle-ui`
 capability.
 
-@e2e exclude covered by the version-lifecycle-and-switcher Playwright validation task (list renders, click-to-open, new-draft + release, Open-app split button) on the test23 app; the per-row display accessors and confirm-flow contracts remain Vitest-tested
-
 #### Scenario: List versions from the working endpoint
 
 - **GIVEN** an Application `<slug>` with one or more `ApplicationVersion` rows
@@ -69,8 +67,6 @@ capability.
 destructive-confirm gate (`isDestructiveGateMet`), and emit confirm/cancel
 (`onConfirm`, `onCancel`).
 
-@e2e exclude retrofit component-contract spec — `computeDefaultStrategy`, `summaryText`, `confirmHelperText`, `confirmInputLabel`, `isDestructiveGateMet`, `onConfirm`/`onCancel` are dialog-component contracts verified by Vitest unit tests; destructive-gate flow requires a running dev→staging chain which is covered by the buildiq-version-snapshots Newman tests
-
 #### Scenario: Gate a destructive promotion
 
 - **WHEN** the promotion would overwrite downstream data
@@ -81,8 +77,6 @@ destructive-confirm gate (`isDestructiveGateMet`), and emit confirm/cancel
 `RollbackConfirmModal` SHALL render the target title and formatted publish time
 (`title`, `formattedPublishedAt`), track open state (`onUpdateOpen`), and emit
 confirm/cancel (`confirm`, `cancel`).
-
-@e2e exclude retrofit component-contract spec — `title`, `formattedPublishedAt`, `onUpdateOpen`, `confirm`/`cancel` emit contracts are modal-component contracts verified by Vitest unit tests; rollback confirmation flow is covered by the buildiq-runtime Playwright tests
 
 #### Scenario: Confirm a rollback
 

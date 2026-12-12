@@ -135,9 +135,13 @@ describe('useSchemasStore — re-registers when register changes', () => {
 			{ registerSlug: 'openbuild-hello-world-staging' },
 		)
 
-		// Simulate version change — objectTypeRegistry now has the old register recorded
+		// Simulate version change — objectTypeRegistry now has the old register
+		// recorded, in the shape the library's registerObjectType writes.
 		fakeStore.objectTypeRegistry.schema = {
-			slugs: { registerSlug: 'openbuild-hello-world-staging' },
+			schema: 'schemas',
+			register: 'api',
+			registerSlug: 'openbuild-hello-world-staging',
+			schemaSlug: null,
 		}
 
 		// Second call with different version — should re-register
@@ -149,5 +153,56 @@ describe('useSchemasStore — re-registers when register changes', () => {
 			'api',
 			{ registerSlug: 'openbuild-hello-world-production' },
 		)
+	})
+
+	it('does not re-register for the same register, so a failed save keeps its error', async () => {
+		vi.resetModules()
+
+		// The library's registerObjectType: top-level registerSlug, and the
+		// type's errors reset to null.
+		const fakeStore = {
+			objectTypeRegistry: {},
+			errors: {},
+			registerObjectType: vi.fn(function(slug, schemaId, registerId, slugs = {}) {
+				this.objectTypeRegistry = {
+					...this.objectTypeRegistry,
+					[slug]: { schema: schemaId, register: registerId, registerSlug: slugs.registerSlug ?? null, schemaSlug: null },
+				}
+				this.errors = { ...this.errors, [slug]: null }
+			}),
+		}
+
+		vi.doMock('@conduction/nextcloud-vue', () => ({
+			createObjectStore: vi.fn(() => vi.fn(() => fakeStore)),
+		}))
+
+		const { useSchemasStore } = await import('../../src/store/schemas.js')
+
+		useSchemasStore('hello-world', 'staging')
+		const refusal = { status: 409, details: 'Schema change classified breaking; acknowledgeBreaking required.' }
+		fakeStore.errors = { ...fakeStore.errors, schema: refusal }
+
+		const store = useSchemasStore('hello-world', 'staging')
+		expect(fakeStore.registerObjectType).toHaveBeenCalledTimes(1)
+		expect(store.errors.schema).toBe(refusal)
+	})
+
+	it('reads a register slug nested under slugs (older library shape)', async () => {
+		vi.resetModules()
+
+		const registerObjectType = vi.fn()
+		const fakeStore = {
+			objectTypeRegistry: { schema: { slugs: { registerSlug: 'openbuild-hello-world' } } },
+			registerObjectType,
+		}
+
+		vi.doMock('@conduction/nextcloud-vue', () => ({
+			createObjectStore: vi.fn(() => vi.fn(() => fakeStore)),
+		}))
+
+		const { useSchemasStore } = await import('../../src/store/schemas.js')
+
+		useSchemasStore('hello-world')
+		expect(registerObjectType).not.toHaveBeenCalled()
 	})
 })

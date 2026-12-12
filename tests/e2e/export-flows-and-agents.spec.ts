@@ -389,22 +389,14 @@ test.describe('Exporting the flows an app is made of', () => {
 
 		// 1. BIND, through App settings.
 		//
-		// ⚠️ Settings lives in the detail page's OVERFLOW menu — the NcActions
-		// is `forceMenu`, so the button does not exist in the DOM until the
-		// menu is opened, and it is rendered only for an app OWNER. Reaching
-		// straight for a button named /settings/i found nothing and failed on
-		// the picker instead of on the menu. Same pattern as
-		// save-as-template.spec.ts.
-		await page
-			.getByRole('button', { name: /^Actions$/i })
-			.first()
-			.click()
-
-		// ⚠️ SCOPED TO THE OPENED MENU. An unscoped /^Settings$/i matches
-		// NEXTCLOUD'S OWN Settings button in the header user menu — the trace
-		// from the previous run shows it sitting there `[expanded]`, because
-		// that is what the click hit. The app's settings modal never opened and
-		// the failure surfaced 20 s later on the picker.
+		// ⚠️ Settings is one of the two collapsible actions CnActionButtons
+		// PROMOTES to an inline button (`inline: 2` in
+		// ApplicationDetailActions.vue, Settings + Edit) rather than folding
+		// into the "···" overflow menu — it renders directly in the header, only
+		// for an app OWNER. Targeted by its `data-testid` rather than an
+		// unscoped `/^Settings$/i` role query: that pattern previously matched
+		// NEXTCLOUD'S OWN Settings entry in the header user menu once an earlier
+		// version of this test opened the wrong menu first.
 		// Arm the wait BEFORE the click that triggers the fetch, or the
 		// response can land first and this waits forever.
 		//
@@ -419,15 +411,13 @@ test.describe('Exporting the flows an app is made of', () => {
 		// nothing. That mistake cost a CI cycle.
 		const flowsLoaded = page.waitForResponse(
 			(response) =>
-				response.url().includes('/apps/openregister/api/flows')
+				/\/apps\/openregister\/api\/(v1\/)?flows/.test(response.url())
 				&& response.request().method() === 'GET',
 			{ timeout: 60_000 },
 		)
 
-		const actionsMenu = page.getByRole('menu').first()
-		await actionsMenu
-			.getByRole('menuitem', { name: /^Settings$/i })
-			.or(actionsMenu.getByRole('button', { name: /^Settings$/i }))
+		await page
+			.locator('[data-testid="cn-action-app-settings-action"]')
 			.first()
 			.click()
 
@@ -480,10 +470,8 @@ test.describe('Exporting the flows an app is made of', () => {
 		// a request that is never made.
 		await page.waitForResponse(
 			(response) =>
-				response
-					.url()
-					.includes('/apps/openregister/api/objects/buildiq/built-app')
-				&& response.request().method() === 'PUT',
+				/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/built-app/.test(response.url())
+				&& ['PUT', 'PATCH'].includes(response.request().method()),
 			{ timeout: 20_000 },
 		)
 
@@ -507,10 +495,18 @@ test.describe('Exporting the flows an app is made of', () => {
 			'the App settings modal must be closed before Export is clickable — an open one silently intercepts every click',
 		).toHaveCount(0, { timeout: 20_000 })
 
-		await page
-			.getByRole('button', { name: /^export$/i })
-			.first()
-			.click()
+		// Export sits in the actions bar's overflow: only Open app and two
+		// inline actions (Settings, Edit) stay buttons, the rest collapse into
+		// "Actions". Open the overflow of the bar that holds Settings, then
+		// pick Export by its test id (cn-action-<entry id>).
+		const exportItem = page.locator('[data-testid="cn-action-app-export"]').first()
+		if (await exportItem.isVisible() === false) {
+			const bar = page.locator('.cn-action-buttons')
+				.filter({ has: page.locator('[data-testid="cn-action-app-settings-action"]') })
+				.first()
+			await bar.getByRole('button', { name: /^actions$/i }).last().click()
+		}
+		await exportItem.click()
 
 		const dialog = page.locator('.export-dialog')
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
@@ -557,7 +553,10 @@ test.describe('Exporting the flows an app is made of', () => {
 		//
 		// An ExportJob is an OpenRegister OBJECT, not an buildiq route: there
 		// is no GET /api/exports. `ExportJobsList.vue` reads it the same way.
-		const jobsUrl = `${BASE}/index.php/apps/openregister/api/objects/buildiq/export-job?applicationUuid=${encodeURIComponent(objectId)}`
+		// Newest first, and only a job that carries this run's flow: hello-world
+		// keeps the export jobs of earlier runs, and the unsorted list starts
+		// with the OLDEST, whose ZIP was built without this flow.
+		const jobsUrl = `${BASE}/index.php/apps/openregister/api/objects/buildiq/export-job?applicationUuid=${encodeURIComponent(objectId)}&_order[created]=desc&_limit=20`
 
 		let status = ''
 		let jobUuid = ''
@@ -580,7 +579,8 @@ test.describe('Exporting the flows an app is made of', () => {
 
 			const rows =
 				(await (await page.request.get(jobsUrl)).json()).results || []
-			const job = rows[0] || {}
+			const job = rows.find((row: Record<string, any>) => (Array.isArray(row.flows) ? row.flows : [])
+				.some((binding: Record<string, any>) => binding?.flow === flowUuid)) || {}
 			jobUuid = job.uuid || job['@self']?.id || ''
 			status = job.status || ''
 			if (status === 'succeeded' || status === 'failed') {

@@ -26,15 +26,15 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-54
- * @spec openspec/changes/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-57
+ * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-54
+ * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-57
  */
 
 declare(strict_types=1);
 
 namespace OCA\Buildiq\Repair;
 
-use OCA\Buildiq\Service\TemplateSeedService;
+use OCA\Buildiq\Kernel\Contracts\TemplateSeedServiceInterface;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use RuntimeException;
@@ -48,18 +48,18 @@ use RuntimeException;
  * loud-fail contract (REQ-OBTC-009) by re-raising when the service collects
  * any error.
  *
- * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-12
+ * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-12
  */
 class SeedApplicationTemplates implements IRepairStep {
 	/**
 	 * Constructor for SeedApplicationTemplates.
 	 *
-	 * @param TemplateSeedService $seedService The shared idempotent seeding service.
+	 * @param TemplateSeedServiceInterface $seedService The shared idempotent seeding service.
 	 *
 	 * @return void
 	 */
 	public function __construct(
-		private TemplateSeedService $seedService,
+		private TemplateSeedServiceInterface $seedService,
 	) {
 	}//end __construct()
 
@@ -68,8 +68,9 @@ class SeedApplicationTemplates implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-12
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-12
 	 */
+	#[\Override]
 	public function getName(): string {
 		return 'Seed Conduction-curated Buildiq ApplicationTemplate records';
 	}//end getName()
@@ -83,9 +84,10 @@ class SeedApplicationTemplates implements IRepairStep {
 	 *
 	 * @throws RuntimeException When the service collects any seeding error (loud-fail, REQ-OBTC-009).
 	 *
-	 * @spec openspec/changes/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-54
-	 * @spec openspec/changes/openbuild-first-time-setup/tasks.md#task-12
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-54
+	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-12
 	 */
+	#[\Override]
 	public function run(IOutput $output): void {
 		$output->info('Seeding ApplicationTemplate records...');
 

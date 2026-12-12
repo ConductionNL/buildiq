@@ -94,3 +94,47 @@ interface LifecycleGuardInterface {
 	 */
 	public function check(array $object, string $action, string $userId): GuardResult;
 }//end interface
+
+/**
+ * What a transition guard sees: the incoming payload and the stored object.
+ */
+final class LifecycleGuardContext {
+	/**
+	 * Construct the guard context.
+	 *
+	 * @param array<string, mixed>               $object The incoming payload.
+	 * @param \OCA\OpenRegister\Db\ObjectEntity $stored The object as stored before this write.
+	 * @param string                             $action The transition action.
+	 * @param string                             $userId The acting user UID.
+	 */
+	public function __construct(
+		public readonly array $object,
+		public readonly \OCA\OpenRegister\Db\ObjectEntity $stored,
+		public readonly string $action,
+		public readonly string $userId,
+	) {
+	}//end __construct()
+
+	/**
+	 * The stored object's data.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function storedData(): array {
+		return ($this->stored->getObject() ?? []);
+	}//end storedData()
+}//end class
+
+/**
+ * A guard that decides on the stored object, not only the payload.
+ */
+interface LifecycleTransitionGuardInterface extends LifecycleGuardInterface {
+	/**
+	 * Authorise a lifecycle transition with the stored object in hand.
+	 *
+	 * @param LifecycleGuardContext $context Payload, stored object, action and user.
+	 *
+	 * @return GuardResult
+	 */
+	public function checkTransition(LifecycleGuardContext $context): GuardResult;
+}//end interface

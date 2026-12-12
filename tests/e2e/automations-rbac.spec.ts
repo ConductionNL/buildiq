@@ -249,7 +249,16 @@ async function seedDisabledProductionAutomation(page: Page): Promise<void> {
 					// is 'x'"), so read the allowed values from
 					// GET /api/schemas/automation, never from the error.
 					actions: [
-						{ type: 'send-notification', channels: ['nc-notification'] },
+						{
+							type: 'send-notification',
+							channels: ['nc-notification'],
+							// A flow notification names whom to tell (#2122); without
+							// it enabling compiles to a 422, not the 200 this asserts.
+							recipients: [{ kind: 'group', id: 'admin' }],
+							// The flow's notification node refuses a step with no
+							// message; the subject stands in for it.
+							subject: { en: 'RBAC production enable probe' },
+						},
 					],
 				}),
 			})
@@ -431,6 +440,20 @@ test.describe('automation-designer — RBAC (REQ-AUTD-008)', () => {
 			.getByRole('textbox', { name: /^name$/i })
 			.fill(DRAFT_AUTOMATION_NAME)
 		await page.getByRole('button', { name: /add action/i }).click()
+		// A manual automation runs as a flow, which cannot reach "the people who
+		// can manage the record"; a notification step names whom to tell
+		// (#2122, REQ-BQNF-001..003), else it cannot be saved.
+		// The editor is no admin, so the group list is empty: find a colleague
+		// through Nextcloud's user autocomplete (which leaves out the searcher).
+		const tell = page.getByRole('combobox', { name: /^tell$/i })
+		await tell.click()
+		await tell.fill(OWNER_USER)
+		await page
+			.getByRole('option')
+			.filter({ hasText: /^\s*User:/ })
+			.first()
+			.click({ timeout: 15_000 })
+		await page.keyboard.press('Escape')
 		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('x')
 		await page.getByRole('button', { name: /^save$/i }).click()
 		await expect(page.locator('.automation-edit')).toHaveCount(0, {

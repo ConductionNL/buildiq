@@ -85,6 +85,12 @@
 								"exec": [
 									"pm.test('Viewer group created or already exists', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -119,6 +125,12 @@
 								"exec": [
 									"pm.test('Editor group created or already exists', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -154,6 +166,12 @@
 								"exec": [
 									"pm.test('Viewer user created or already exists', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -189,6 +207,12 @@
 								"exec": [
 									"pm.test('Editor user created or already exists', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -224,6 +248,12 @@
 								"exec": [
 									"pm.test('Outsider user created or already exists', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -258,6 +288,12 @@
 								"exec": [
 									"pm.test('Viewer user assigned to viewer group', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -292,6 +328,12 @@
 								"exec": [
 									"pm.test('Editor user assigned to editor group', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -351,7 +393,8 @@
 					"request": {
 						"method": "PUT",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "OCS-APIRequest", "value": "true" }
 						],
 						"body": {
 							"mode": "raw",
@@ -700,6 +743,17 @@
 								"exec": [
 									"pm.test('Admin gets 200 (bypass path)', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"dependencies\"]).to.be.an('array');",
+									"    pm.expect(b[\"menu\"]).to.be.an('array');",
+									"    pm.expect(b[\"name\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"pages\"]).to.be.an('array');",
+									"    pm.expect(b[\"runtime\"]).to.be.an('object');",
+									"    pm.expect(b[\"version\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}
@@ -754,7 +808,8 @@
 					"request": {
 						"method": "PUT",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "OCS-APIRequest", "value": "true" }
 						],
 						"body": {
 							"mode": "raw",
@@ -793,6 +848,21 @@
 								"exec": [
 									"pm.test('Ownership transfer succeeded', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"@self\"]).to.be.an('object');",
+									"    pm.expect(b[\"allowUserOverrides\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"appType\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"baseRef\");",
+									"    pm.expect(b[\"connectors\"]).to.be.an('array');",
+									"    pm.expect(b[\"dataRegisters\"]).to.be.an('array');",
+									"    pm.expect(b[\"demoRecords\"]).to.be.an('array');",
+									"    pm.expect(b[\"description\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"embed\");",
+									"    pm.expect(b[\"flows\"]).to.be.an('array');",
 									"});"
 								]
 							}
@@ -828,6 +898,17 @@
 								"exec": [
 									"pm.test('New owner (editor group) gets 200 on manifest', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"dependencies\"]).to.be.an('array');",
+									"    pm.expect(b[\"menu\"]).to.be.an('array');",
+									"    pm.expect(b[\"name\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"pages\"]).to.be.an('array');",
+									"    pm.expect(b[\"runtime\"]).to.be.an('object');",
+									"    pm.expect(b[\"version\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}
@@ -839,7 +920,8 @@
 					"request": {
 						"method": "PUT",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "OCS-APIRequest", "value": "true" }
 						],
 						"body": {
 							"mode": "raw",
@@ -875,6 +957,21 @@
 								"exec": [
 									"pm.test('Restore permissions PUT accepted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"@self\"]).to.be.an('object');",
+									"    pm.expect(b[\"allowUserOverrides\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"appType\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"baseRef\");",
+									"    pm.expect(b[\"connectors\"]).to.be.an('array');",
+									"    pm.expect(b[\"dataRegisters\"]).to.be.an('array');",
+									"    pm.expect(b[\"demoRecords\"]).to.be.an('array');",
+									"    pm.expect(b[\"description\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"embed\");",
+									"    pm.expect(b[\"flows\"]).to.be.an('array');",
 									"});"
 								]
 							}
@@ -909,6 +1006,12 @@
 								"exec": [
 									"pm.test('Viewer user delete accepted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200, 404]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -937,6 +1040,12 @@
 								"exec": [
 									"pm.test('Editor user delete accepted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200, 404]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -965,6 +1074,12 @@
 								"exec": [
 									"pm.test('Outsider user delete accepted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200, 404]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -993,6 +1108,12 @@
 								"exec": [
 									"pm.test('Viewer group delete accepted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200, 404]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -1021,6 +1142,12 @@
 								"exec": [
 									"pm.test('Editor group delete accepted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([100, 102, 200, 404]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}

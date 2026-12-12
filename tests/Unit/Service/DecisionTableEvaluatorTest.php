@@ -466,4 +466,49 @@ final class DecisionTableEvaluatorTest extends TestCase {
 		$this->assertEmpty($issues['overlaps']);
 
 	}//end testNoIssuesOnDisjointLiterals()
+
+	/**
+	 * A shared refusal that is neither "no rule matched" nor a hit policy
+	 * violation is rethrown unchanged.
+	 *
+	 * @return void
+	 */
+	public function testOtherSharedRefusalIsRethrown(): void {
+		$evaluator = $this->evaluatorRefusing(errorCode: 'type_mismatch', details: ['column' => 'age']);
+
+		try {
+			$evaluator->evaluate($this->loanTable(), $this->eligiblePayload());
+			$this->fail(message: 'A type_mismatch refusal was swallowed.');
+		} catch (DecisionEvaluationException $e) {
+			$this->assertSame(expected: 'type_mismatch', actual: $e->getErrorCode());
+			$this->assertSame(expected: ['column' => 'age'], actual: $e->getDetails());
+		}
+
+	}//end testOtherSharedRefusalIsRethrown()
+
+	/**
+	 * Range and operator conditions are not literals, so they overlap; an earlier
+	 * rule with a different (stricter) condition does not shadow the later one.
+	 *
+	 * @return void
+	 */
+	public function testRangeAndOperatorConditionsOverlapWithoutShadowing(): void {
+		$table = [
+			'hitPolicy' => 'first',
+			'rules' => [
+				['conditions' => ['age' => '[1..5]'], 'values' => ['x' => 1]],
+				['conditions' => ['age' => '3'], 'values' => ['x' => 2]],
+				['conditions' => ['age' => '>= 18'], 'values' => ['x' => 3]],
+			],
+		];
+
+		$issues = $this->evaluator->detectIssues($table);
+
+		$this->assertSame(
+			expected: ['Rules 0 and 1 overlap.', 'Rules 0 and 2 overlap.', 'Rules 1 and 2 overlap.'],
+			actual: $issues['overlaps']
+		);
+		$this->assertSame(expected: [], actual: $issues['unreachable']);
+
+	}//end testRangeAndOperatorConditionsOverlapWithoutShadowing()
 }//end class

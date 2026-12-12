@@ -191,7 +191,7 @@ namespace OCA\OpenRegister\AppHost\Service;
  * rejected outright ("extends unknown class", which phpstan will not let you
  * ignore).
  */
-final class StoreDescriptor {
+final class StoreListing {
 	/**
 	 * Constructor.
 	 *
@@ -212,6 +212,63 @@ final class StoreDescriptor {
 }//end class
 
 /**
+ * Stub of the share side of a store descriptor (types and publish opt-in).
+ */
+final class StoreSharing {
+	/**
+	 * Constructor.
+	 *
+	 * @param array<int, string> $types Shareable configuration type ids.
+	 * @param array<int, string> $publishFields Properties a publish may send.
+	 * @param array<int, string> $publishGroups Groups whose members may publish.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		public readonly array $types = [],
+		public readonly array $publishFields = [],
+		public readonly array $publishGroups = [],
+	) {
+	}//end __construct()
+}//end class
+
+/**
+ * Stub of the store descriptor: built from a listing and a sharing part
+ * (openregister 793afd3d); readers keep the flat properties.
+ */
+final class StoreDescriptor {
+	/** @var string */
+	public readonly string $appId;
+
+	/** @var string */
+	public readonly string $schema;
+
+	/** @var string */
+	public readonly string $defaultRegister;
+
+	/** @var array<string, string> */
+	public readonly array $cardFields;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param StoreListing $listing Where the store reads from.
+	 * @param StoreSharing $sharing What it shares; nothing by default.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		public readonly StoreListing $listing,
+		public readonly StoreSharing $sharing = new StoreSharing(),
+	) {
+		$this->appId           = $listing->appId;
+		$this->schema          = $listing->schema;
+		$this->defaultRegister = $listing->defaultRegister;
+		$this->cardFields      = $listing->cardFields;
+	}//end __construct()
+}//end class
+
+/**
  * Stub of the engine-owned store discovery client (ADR-080).
  */
 class GenericStoreService {
@@ -222,6 +279,9 @@ class GenericStoreService {
 	public const OUTCOME_UNREACHABLE = 'store_unreachable';
 
 	public const OUTCOME_INVALID = 'store_invalid_response';
+
+	/** Outcome: the descriptor or payload cannot be published. */
+	public const OUTCOME_NOT_PUBLISHABLE = 'not_publishable';
 
 	/**
 	 * Whether a registry is configured.
@@ -258,4 +318,70 @@ class GenericStoreService {
 	public function resolve(StoreDescriptor $descriptor, string $slug): ?array {
 		return null;
 	}//end resolve()
+
+	/**
+	 * Publish one object of the descriptor's schema.
+	 *
+	 * @param StoreDescriptor      $descriptor The app's store descriptor.
+	 * @param array<string, mixed> $payload    The object to publish; carries `slug`.
+	 *
+	 * @return array{outcome: string, slug: string}
+	 */
+	public function publish(StoreDescriptor $descriptor, array $payload): array {
+		return ['outcome' => self::OUTCOME_NOT_PUBLISHABLE, 'slug' => ''];
+	}//end publish()
+}//end class
+
+namespace OCA\OpenRegister\AppHost\Store;
+
+/**
+ * Stub StoreActionAuthorizer: whether a user may publish to an app's store.
+ */
+class StoreActionAuthorizer {
+	/**
+	 * Whether the user may publish.
+	 *
+	 * @param \OCA\OpenRegister\AppHost\Service\StoreDescriptor $descriptor The app's store descriptor.
+	 * @param \OCP\IUser                                          $user       The signed-in user.
+	 *
+	 * @return bool
+	 */
+	public function canPublish(\OCA\OpenRegister\AppHost\Service\StoreDescriptor $descriptor, \OCP\IUser $user): bool {
+		return false;
+	}//end canPublish()
+}//end class
+
+namespace OCA\OpenRegister\AppHost;
+
+/**
+ * Static-analysis stub for OpenRegister's one-call AppHost bootstrap.
+ *
+ * The real class lives in the openregister sibling app (ADR-040).
+ */
+class Bootstrap {
+	/**
+	 * Wire the generic AppHost plumbing for one app.
+	 *
+	 * @param \OCP\AppFramework\Bootstrap\IRegistrationContext $context  The registration context.
+	 * @param LeafAdoption                                     $adoption The app id and its overrides.
+	 *
+	 * @return void
+	 */
+	public static function register(\OCP\AppFramework\Bootstrap\IRegistrationContext $context, LeafAdoption $adoption): void {
+	}//end register()
+}//end class
+
+/**
+ * Static-analysis stub for one leaf app's adoption request.
+ */
+final class LeafAdoption {
+	/**
+	 * @param string              $appId   The app id.
+	 * @param array<string,mixed> $options Namespaces and feature switches.
+	 */
+	public function __construct(
+		public readonly string $appId,
+		private readonly array $options = [],
+	) {
+	}//end __construct()
 }//end class

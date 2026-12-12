@@ -43,6 +43,19 @@
 								"exec": [
 									"pm.test('Nextcloud reachable', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"edition\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"extendedSupport\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"installed\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"maintenance\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"needsDbUpgrade\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"productname\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"version\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"versionstring\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}
@@ -175,7 +188,7 @@
 					"name": "1.1 PUT Application to v1.1.0 (triggers draft→published)",
 					"request": {
 						"method": "PUT",
-						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "OCS-APIRequest", "value": "true" }],
 						"body": {
 							"mode": "raw",
 							"raw": "{{merged_body}}"
@@ -314,7 +327,7 @@
 					"name": "3.1 POST rollback action (PUT old manifest, re-publish)",
 					"request": {
 						"method": "PUT",
-						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "OCS-APIRequest", "value": "true" }],
 						"body": {
 							"mode": "raw",
 							"raw": "{{merged_body}}"
@@ -355,6 +368,21 @@
 									"    pm.expect(pm.response.code, pm.response.code === 400",
 									"        ? 'got 400 — OR PUT is PUT-semantic, so a partial body nulls the required slug/name; send the merged full record'",
 									"        : 'the rollback write must be accepted').to.be.oneOf([200, 201, 204]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"@self\"]).to.be.an('object');",
+									"    pm.expect(b[\"allowUserOverrides\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"appType\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"baseRef\");",
+									"    pm.expect(b[\"connectors\"]).to.be.an('array');",
+									"    pm.expect(b[\"dataRegisters\"]).to.be.an('array');",
+									"    pm.expect(b[\"demoRecords\"]).to.be.an('array');",
+									"    pm.expect(b[\"description\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"embed\");",
+									"    pm.expect(b[\"flows\"]).to.be.an('array');",
 									"});"
 								]
 							}
@@ -417,7 +445,7 @@
 					"name": "4.1 PUT original manifest back",
 					"request": {
 						"method": "PUT",
-						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "OCS-APIRequest", "value": "true" }],
 						"body": {
 							"mode": "raw",
 							"raw": "{{merged_body}}"
@@ -451,6 +479,21 @@
 									"    pm.expect(pm.response.code, pm.response.code === 400",
 									"        ? 'got 400 — OR PUT is PUT-semantic, so a partial body nulls the required slug/name; send the merged full record'",
 									"        : 'the teardown write must be accepted').to.be.oneOf([200, 201, 204]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"@self\"]).to.be.an('object');",
+									"    pm.expect(b[\"allowUserOverrides\"]).to.be.a(\"boolean\");",
+									"    pm.expect(b[\"appType\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"baseRef\");",
+									"    pm.expect(b[\"connectors\"]).to.be.an('array');",
+									"    pm.expect(b[\"dataRegisters\"]).to.be.an('array');",
+									"    pm.expect(b[\"demoRecords\"]).to.be.an('array');",
+									"    pm.expect(b[\"description\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"embed\");",
+									"    pm.expect(b[\"flows\"]).to.be.an('array');",
 									"});"
 								]
 							}

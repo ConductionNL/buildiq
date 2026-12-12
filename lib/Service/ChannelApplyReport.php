@@ -33,7 +33,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md
+ * @spec openspec/specs/app-channel-application/spec.md
  */
 
 declare(strict_types=1);
@@ -84,6 +84,13 @@ class ChannelApplyReport {
 	public const REASON_TRUNCATED = 'channel-bound-exceeded';
 
 	/**
+	 * A created item that runs only once an administrator names its `runAs`.
+	 *
+	 * @var string
+	 */
+	public const NEEDS_RUN_AS = 'runAs';
+
+	/**
 	 * Per-channel state, keyed by channel name.
 	 *
 	 * @var array<string,array<string,mixed>>
@@ -96,6 +103,13 @@ class ChannelApplyReport {
 	 * @var array<string,array<int,string>>
 	 */
 	private array $needsCredentials = [];
+
+	/**
+	 * Flows imported switched off because a schedule trigger names no `runAs`.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $needsRunAs = [];
 
 	/**
 	 * Structured, actionable warnings a caller should surface prominently —
@@ -119,7 +133,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
 	 */
 	public function declareChannel(string $channel, int $declared): void {
 		$this->channels[$channel] = [
@@ -138,15 +152,25 @@ class ChannelApplyReport {
 	/**
 	 * Record an item that was written.
 	 *
+	 * A flow written switched off because a schedule trigger names no `runAs`
+	 * is created all the same, but will not run until an administrator names
+	 * the account and switches it on. Like an unresolved credential, that gap
+	 * is listed under `needsRunAs`, once per item, rather than found later.
+	 *
 	 * @param string $channel The channel name.
 	 * @param string $item The item identity (e.g. `source/<uuid>`).
+	 * @param string|null $needs What the item still needs before it can run: {@see self::NEEDS_RUN_AS}, or null.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-without-a-runas-is-imported-switched-off
 	 */
-	public function recordCreated(string $channel, string $item): void {
+	public function recordCreated(string $channel, string $item, ?string $needs=null): void {
 		$this->record(channel: $channel, item: $item, outcome: self::OUTCOME_CREATED, reason: null);
+		if ($needs === self::NEEDS_RUN_AS && in_array($item, $this->needsRunAs, true) === false) {
+			$this->needsRunAs[] = $item;
+		}
 
 	}//end recordCreated()
 
@@ -159,7 +183,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
 	 */
 	public function recordSkipped(string $channel, string $item, string $reason): void {
 		$this->record(channel: $channel, item: $item, outcome: self::OUTCOME_SKIPPED, reason: $reason);
@@ -176,7 +200,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
 	 */
 	public function recordFailed(string $channel, string $item, string $reason): void {
 		$this->record(channel: $channel, item: $item, outcome: self::OUTCOME_FAILED, reason: $reason);
@@ -194,7 +218,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-every-channel-is-bounded-and-truncation-is-reported
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-every-channel-is-bounded-and-truncation-is-reported
 	 */
 	public function recordTruncated(string $channel, string $item): void {
 		$this->record(channel: $channel, item: $item, outcome: self::OUTCOME_SKIPPED, reason: self::REASON_TRUNCATED);
@@ -212,7 +236,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-an-absent-optional-dependency-degrades-with-a-stated-reason
 	 */
 	public function skipChannel(string $channel, string $reason): void {
 		if (isset($this->channels[$channel]) === false) {
@@ -241,29 +265,25 @@ class ChannelApplyReport {
 	 * real event with a real explanation — usually its own truncation — and the
 	 * report should say which, not throw or quietly disagree with itself.
 	 *
+	 * The outcome carries `created`, `skipped` and `failed` (items the source
+	 * installed, skipped and failed), `truncated` (whether the SOURCE truncated
+	 * its own fetch: a flag, not a count, because it knows truncation happened
+	 * but not how many items it never read) and `sourceCounts` (the source's own
+	 * breakdown, carried verbatim so "installed 0, updated 0, unchanged 94" is
+	 * not flattened into an indistinguishable total; [] for none).
+	 *
 	 * @param string $channel The channel name.
-	 * @param int $created Items the source installed.
-	 * @param int $skipped Items the source skipped.
-	 * @param int $failed Items the source failed.
-	 * @param bool $truncated Whether the SOURCE truncated its own fetch. A flag,
-	 *                        not a count: it knows truncation happened but not
-	 *                        how many items it never read.
-	 * @param array $sourceCounts The source's own breakdown, carried verbatim so
-	 *                            "installed 0, updated 0, unchanged 94" is not
-	 *                            flattened into an indistinguishable total.
+	 * @param array{created: int, skipped: int, failed: int, truncated: bool, sourceCounts: array<string,int>} $outcome The source's counts.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
 	 */
-	public function adoptCounts(
-		string $channel,
-		int $created,
-		int $skipped,
-		int $failed,
-		bool $truncated,
-		array $sourceCounts = [],
-	): void {
+	public function adoptCounts(string $channel, array $outcome): void {
+		$created = $outcome['created'];
+		$skipped = $outcome['skipped'];
+		$failed = $outcome['failed'];
+		$sourceCounts = $outcome['sourceCounts'];
 		if (isset($this->channels[$channel]) === false) {
 			$this->declareChannel(channel: $channel, declared: ($created + $skipped + $failed));
 		}
@@ -280,7 +300,7 @@ class ChannelApplyReport {
 			$this->channels[$channel]['sourceCounts'] = $sourceCounts;
 		}
 
-		if ($truncated === true) {
+		if ($outcome['truncated'] === true) {
 			$this->channels[$channel]['reason'] = 'source-bundle-truncated';
 		}
 
@@ -307,7 +327,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-unresolvable-credential-references-are-reported
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-unresolvable-credential-references-are-reported
 	 */
 	public function needsCredential(string $credential, string $connector): void {
 		if (isset($this->needsCredentials[$credential]) === false) {
@@ -334,7 +354,7 @@ class ChannelApplyReport {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/surface-hermiq-credential-scope-requirement/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
 	 */
 	public function addWarning(string $code, string $channel, string $message): void {
 		$this->warnings[] = ['code' => $code, 'channel' => $channel, 'message' => $message];
@@ -350,7 +370,7 @@ class ChannelApplyReport {
 	 *                          item was dropped somewhere, which is exactly the
 	 *                          class of defect this report exists to expose.
 	 *
-	 * @spec openspec/changes/apply-v2-channels/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-application-is-best-effort-with-a-complete-per-item-outcome-report
 	 */
 	public function toArray(): array {
 		$out = [];
@@ -369,10 +389,13 @@ class ChannelApplyReport {
 		}
 
 		ksort($this->needsCredentials);
+		$needsRunAs = $this->needsRunAs;
+		sort($needsRunAs);
 
 		return [
 			'channels' => $out,
 			'needsCredentials' => $this->needsCredentials,
+			'needsRunAs' => $needsRunAs,
 			'warnings' => $this->warnings,
 		];
 

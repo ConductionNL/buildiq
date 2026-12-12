@@ -53,9 +53,11 @@ test.describe('BuilderHost — hello-world journey', () => {
 		await dismissFirstVisitOverlays(page)
 
 		// Click the first seeded message — the manifest defines the detail
-		// page at /messages/:id so the inner router forwards us there.
+		// page at /messages/:id so the inner router forwards us there. A row is
+		// one link laid over its cells (nextcloud-vue's `cn-row-link`), which
+		// takes the click the cell text would get, so the link is what we click.
 		const firstMessage = page
-			.getByText('Welcome to Buildiq', { exact: false })
+			.getByRole('link', { name: 'Welcome to Buildiq' })
 			.first()
 		await expect(firstMessage).toBeVisible({ timeout: 15_000 })
 		await firstMessage.click()
