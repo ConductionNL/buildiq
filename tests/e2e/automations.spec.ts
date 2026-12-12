@@ -289,6 +289,87 @@ async function persistedAutomation(request: APIRequestContext, name: string): Pr
 	return items.find((automation: any) => automation?.name === name)
 }
 
+/** A hand-authored notification entry on the seed schema (no `aut-` prefix). */
+const HAND_KEY = 'hand-e2e-delete-probe'
+const HAND_ENTRY = {
+	trigger: { type: 'created' },
+	enabled: false,
+	channels: ['nc-notification'],
+	recipients: ['admin'],
+	subject: 'Written by hand',
+}
+
+/**
+ * The schema with this slug, read from OpenRegister.
+ *
+ * @param request Playwright APIRequestContext (fixture-provided).
+ * @param slug    The schema slug.
+ * @return {Promise<any>} The schema.
+ */
+async function schemaBySlug(request: APIRequestContext, slug: string): Promise<any> {
+	const resp = await request.get('/index.php/apps/openregister/api/schemas?_limit=1000', { headers: { 'OCS-APIRequest': 'true' } })
+	expect(resp.ok(), 'the schema list is readable').toBe(true)
+	const body = await resp.json()
+	const schema = (body.results ?? body).find((s: any) => s?.slug === slug)
+	expect(schema, `schema ${slug} exists`).toBeTruthy()
+	return schema
+}
+
+/**
+ * The `x-openregister-notifications` map of a schema.
+ *
+ * @param request Playwright APIRequestContext (fixture-provided).
+ * @param slug    The schema slug.
+ * @return {Promise<Record<string, any>>} The map, keyed by notification key.
+ */
+async function schemaNotifications(request: APIRequestContext, slug: string): Promise<Record<string, any>> {
+	const schema = await schemaBySlug(request, slug)
+	return schema?.configuration?.['x-openregister-notifications'] ?? {}
+}
+
+/**
+ * Add or remove the hand-authored notification entry on a schema.
+ *
+ * @param request Playwright APIRequestContext (fixture-provided).
+ * @param slug    The schema slug.
+ * @param present Whether the entry should be there.
+ * @return {Promise<void>}
+ */
+async function setHandNotification(request: APIRequestContext, slug: string, present: boolean): Promise<void> {
+	const schema = await schemaBySlug(request, slug)
+	const configuration = { ...(schema.configuration ?? {}) }
+	const map = { ...(configuration['x-openregister-notifications'] ?? {}) }
+	if (present) {
+		map[HAND_KEY] = HAND_ENTRY
+	} else {
+		delete map[HAND_KEY]
+	}
+	configuration['x-openregister-notifications'] = map
+	const resp = await request.patch(`/index.php/apps/openregister/api/schemas/${schema.id}`, {
+		headers: { 'OCS-APIRequest': 'true' },
+		data: { configuration },
+	})
+	expect(resp.ok(), `PATCH schema ${slug}: ${resp.status()}`).toBe(true)
+}
+
+/**
+ * The ids of the version's schedules entries other than the given ones.
+ *
+ * @param request     Playwright APIRequestContext (fixture-provided).
+ * @param versionUuid The ApplicationVersion.
+ * @param exclude     Entry ids to leave out.
+ * @return {Promise<string[]>} The other ids, sorted.
+ */
+async function otherScheduleIds(request: APIRequestContext, versionUuid: string, exclude: string[]): Promise<string[]> {
+	const resp = await request.get(
+		`/index.php/apps/openregister/api/objects/buildiq/applicationVersion/${versionUuid}`,
+		{ headers: { 'OCS-APIRequest': 'true' } },
+	)
+	expect(resp.ok(), 'the version is readable').toBe(true)
+	const schedules = (await resp.json())?.manifest?.schedules ?? []
+	return (Array.isArray(schedules) ? schedules : []).map((e: any) => String(e?.id)).filter((id: string) => !exclude.includes(id)).sort()
+}
+
 /**
  * Read one compiled `manifest.schedules[]` entry from an ApplicationVersion.
  *
@@ -355,6 +436,7 @@ test.describe('automation-designer — Automations page', () => {
 	})
 
 	// @e2e automation-designer::compose-an-event-triggered-notification
+	// @e2e automation-designer::delete-removes-exactly-the-compiled-artifacts
 	test('REQ-AUTD-002 + REQ-AUTD-005: compose an event-triggered notification, then delete removes exactly its compiled artifact', async ({
 		page,
 		request,
@@ -412,15 +494,29 @@ test.describe('automation-designer — Automations page', () => {
 		expect(saved.actions[0].type).toBe('send-notification')
 		expect(saved.actions[0].subject?.en).toBe('New hello-message')
 
-		// Delete — compiled artifact removal is server-side (AutomationCleanupListener);
-		// this asserts the row disappears from the list, the user-visible half of REQ-AUTD-005.
-		//
-		// The ask is an in-page ConfirmActionDialog, not `window.confirm` (#163).
-		// A `page.once('dialog', …)` handler here never fires, so the delete was
-		// never issued and the row never went away — see tests/e2e/support/confirmDialog.ts.
-		await row.getByRole('button', { name: /delete/i }).click()
-		await confirmAction(page, 'Delete automation', /^delete$/i)
-		await expect(row).toHaveCount(0, { timeout: 10_000 })
+		// The compile wrote the provenance-listed notification key on the schema.
+		const keys: Array<{ schema: string, key: string }> = saved.provenance?.notificationKeys ?? []
+		expect(keys.length, 'the compile recorded its notification key in provenance').toBeGreaterThan(0)
+		const compiledKey = keys[0].key
+		expect(compiledKey.startsWith('aut-'), `the compiled key ${compiledKey} carries the aut- prefix`).toBe(true)
+		expect(Object.keys(await schemaNotifications(request, 'hello-message'))).toContain(compiledKey)
+
+		// A hand-authored notification on the same schema, key without the aut- prefix.
+		await setHandNotification(request, 'hello-message', true)
+		try {
+			// Delete — the ask is an in-page ConfirmActionDialog, not `window.confirm` (#163).
+			await row.getByRole('button', { name: /delete/i }).click()
+			await confirmAction(page, 'Delete automation', /^delete$/i)
+			await expect(row).toHaveCount(0, { timeout: 10_000 })
+
+			// THEN exactly the compiled entry is gone and the hand-authored one is untouched.
+			await expect.poll(async () => Object.keys(await schemaNotifications(request, 'hello-message')), { timeout: 30_000 })
+				.not.toContain(compiledKey)
+			const after = await schemaNotifications(request, 'hello-message')
+			expect(after[HAND_KEY], 'the hand-authored entry is untouched').toEqual(HAND_ENTRY)
+		} finally {
+			await setHandNotification(request, 'hello-message', false)
+		}
 	})
 
 	// A new automation is no longer offered the classic synchronization run:
@@ -811,6 +907,16 @@ test.describe('automation-designer — Automations page', () => {
 		const { enabled: _a, ...restAfter } = after
 		const { enabled: _b, ...restBefore } = before
 		expect(restAfter).toEqual(restBefore)
+
+		// REQ-AUTD-005, the schedules half: deleting it removes exactly its
+		// schedules entry from the version manifest, and no other entry.
+		const others = await otherScheduleIds(request, saved.versionUuid, scheduleIds)
+		await row.getByRole('button', { name: /delete/i }).click()
+		await confirmAction(page, 'Delete automation', /^delete$/i)
+		await expect(row).toHaveCount(0, { timeout: 10_000 })
+		await expect.poll(async () => await scheduleEntry(request, saved.versionUuid, scheduleIds[0]), { timeout: 30_000 })
+			.toBeUndefined()
+		expect(await otherScheduleIds(request, saved.versionUuid, scheduleIds), 'other schedules entries stay').toEqual(others)
 	})
 
 	// @e2e automation-designer::dry-run-shows-would-be-actions-without-executing-them
