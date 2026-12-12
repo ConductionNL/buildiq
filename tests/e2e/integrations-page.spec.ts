@@ -27,10 +27,10 @@
  * Locale: nothing forces the E2E language, so statuses are read from the API
  * and rows are found by their declared titles, which are not translated.
  *
- * @e2e openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#the-page-lists-only-the-rows-of-buildiq
- * @e2e openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#add-integration-goes-to-integriq
- * @e2e openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#a-saved-registry-url-reads-configured
- * @e2e openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#a-store-that-cannot-be-reached-reads-error
+ * @e2e app-connections::the-page-lists-only-the-rows-of-buildiq
+ * @e2e app-connections::add-integration-goes-to-integriq
+ * @e2e app-connections::a-saved-registry-url-reads-configured
+ * @e2e app-connections::a-store-that-cannot-be-reached-reads-error
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 
