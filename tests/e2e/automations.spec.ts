@@ -208,11 +208,14 @@ const FIXED_AUTOMATION_NAMES = [
 	'E2E tell beheerders and fenna',
 	'E2E tell the record managers',
 	'E2E create without a mapping',
+	'E2E tell beheerders only',
 ]
 
 /** REQ-BQNF-003: the automations the recipient-picker scenarios save. */
 const PICKS_NAME = 'E2E tell beheerders and fenna'
 const ACL_NAME = 'E2E tell the record managers'
+/** REQ-BQNF-001: the manual automation that tells one group. */
+const GROUP_ONLY_NAME = 'E2E tell beheerders only'
 /** REQ-BQNF-002: the automation whose create step maps nothing. */
 const NO_MAPPING_NAME = 'E2E create without a mapping'
 /** The group and user the maker picks (created when missing). */
@@ -956,6 +959,7 @@ test.describe('automation-designer — Automations page', () => {
 	})
 
 	// @e2e automation-designer::a-maker-picks-a-group-and-a-user-for-a-manual-automation
+	// @e2e automation-designer::the-access-list-cannot-be-reached-from-a-flow
 	test('REQ-BQNF-003: a manual automation refuses the access list alone, and saves the group and user the maker picks', async ({
 		page,
 		request,
@@ -982,6 +986,7 @@ test.describe('automation-designer — Automations page', () => {
 			'This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.',
 		)
 		await expect(page.locator('.automation-edit')).toHaveCount(1)
+		// AND no flow is published: nothing is stored, so nothing was compiled.
 		expect(await persistedAutomation(request, PICKS_NAME), 'nothing is stored').toBeUndefined()
 
 		// WHEN the maker drops the access list and picks group and user.
@@ -1007,6 +1012,61 @@ test.describe('automation-designer — Automations page', () => {
 			{ kind: 'group', id: RECIPIENT_GROUP },
 			{ kind: 'user', id: RECIPIENT_USER },
 		])
+	})
+
+	// @e2e automation-designer::a-manual-automation-tells-a-group
+	test('REQ-BQNF-001: a manual automation telling group beheerders compiles to a published flow whose notification step holds only recipients, title and message', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
+		)
+		await ensureGroupAndUser(request, RECIPIENT_GROUP, RECIPIENT_USER)
+
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+		await page.getByRole('textbox', { name: /^name$/i }).fill(GROUP_ONLY_NAME)
+		// Manual is the default trigger; a notification with a bilingual subject.
+		await page.getByRole('button', { name: /add action/i }).click()
+		await page.getByRole('textbox', { name: /subject \(dutch\)/i }).fill('Vergunning binnen')
+		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('Permit received')
+		const picker = page.locator('[data-testid="notification-recipients"]')
+		await picker.getByRole('button', { name: /deselect people who can manage the record/i }).click()
+		const search = page.getByRole('combobox', { name: /^tell$/i })
+		await search.fill(RECIPIENT_GROUP.slice(0, 5))
+		await page.getByRole('option', { name: looseOptionName(`Group: ${RECIPIENT_GROUP}`) }).first().click()
+		await page.keyboard.press('Escape')
+
+		// WHEN it compiles (saving a manual automation compiles it to a flow).
+		const compile = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/compile$/.test(r.url()) && r.request().method() === 'POST')
+		await page.getByRole('button', { name: /^save$/i }).click()
+		expect((await compile).status(), 'OpenRegister accepts the flow').toBeLessThan(300)
+		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+
+		const saved = await persistedAutomation(request, GROUP_ONLY_NAME)
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.actions[0].recipients).toEqual([{ kind: 'group', id: RECIPIENT_GROUP }])
+		const flowUuid = String(saved.provenance?.flowUuid ?? '')
+		expect(flowUuid, 'the compile published a flow').not.toBe('')
+
+		// THEN the flow step config is exactly {recipients, title, message}, English first.
+		const flowResp = await request.get(`/index.php/apps/openregister/api/flows/${flowUuid}`, {
+			headers: { 'OCS-APIRequest': 'true' },
+		})
+		expect(flowResp.ok(), 'the flow is readable').toBe(true)
+		const flow = await flowResp.json()
+		const steps = (flow.nodes ?? []).filter((node: any) => node.type === 'openregister.send-notification')
+		expect(steps).toHaveLength(1)
+		expect(steps[0].config).toEqual({
+			recipients: [RECIPIENT_GROUP],
+			title: 'Permit received',
+			message: 'Permit received',
+		})
+		// AND OpenRegister's publish gate accepted it: the flow is published.
+		expect(flow.lifecycleStatus ?? flow.status).toBe('published')
 	})
 
 	// @e2e automation-designer::a-create-step-without-a-mapping
