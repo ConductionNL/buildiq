@@ -401,7 +401,6 @@ i18n keys (preferred) or as English strings with Dutch translations
 shipped in `l10n/nl.json` so the gallery is bilingual on install
 (per the project-wide nl/en minimum).
 
-@e2e exclude locale-dependent spec — verifying Dutch gallery copy requires the test runner's locale to be `nl` and the `l10n/nl.json` translations to be shipped; locale simulation via Playwright requires browser context config not set up for this test suite; covered by i18n-spec Vitest tests
 
 **ID:** REQ-OBTC-010
 
