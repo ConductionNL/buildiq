@@ -1741,7 +1741,7 @@ export default {
 	margin: 0;
 	padding: 4px 6px;
 	background: var(--color-background-hover);
-	border-left: 3px solid var(--color-error);
+	border-left: 3px solid var(--color-element-error, var(--color-error));
 	border-radius: var(--border-radius);
 	font-size: 12px;
 	color: var(--color-main-text);

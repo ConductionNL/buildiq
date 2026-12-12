@@ -2259,7 +2259,7 @@ function relationFromField(raw, v, name) {
 }
 
 .buildiq-field-editor__row--refused {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .buildiq-field-editor__choice {

@@ -291,7 +291,7 @@ export default {
 }
 
 .rule-set-test-sandbox__result--fail {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .rule-set-test-sandbox__add {

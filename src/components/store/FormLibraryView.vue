@@ -608,7 +608,7 @@ export default {
 }
 
 .bq-form-library__error {
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 }
 
 .bq-form-library__loading {

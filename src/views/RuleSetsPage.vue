@@ -413,7 +413,7 @@ export default {
 }
 
 .rule-sets-page__test--fail {
-	background-color: var(--color-error);
+	background-color: var(--color-element-error, var(--color-error));
 	color: var(--color-primary-element-text);
 }
 </style>

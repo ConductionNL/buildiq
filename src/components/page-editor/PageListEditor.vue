@@ -690,7 +690,7 @@ export default {
 }
 
 .page-list-editor__row--error {
-	outline: 1px solid var(--color-error);
+	outline: 1px solid var(--color-element-error, var(--color-error));
 }
 
 .page-list-editor__drag-handle {
@@ -775,7 +775,7 @@ export default {
 
 .page-list-editor__error {
 	margin: 0;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 13px;
 }
 </style>

@@ -229,7 +229,7 @@ export default {
 }
 
 .automation-test-panel__errors {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .automation-test-panel__duration {

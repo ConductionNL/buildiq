@@ -406,7 +406,7 @@ export default {
 }
 
 .decision-table-editor__cell--invalid {
-	outline: 2px solid var(--color-error);
+	outline: 2px solid var(--color-element-error, var(--color-error));
 }
 
 .decision-table-editor__add-rule {

@@ -462,6 +462,6 @@ export default {
 
 .bq-save-form__error {
 	margin: 0;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 }
 </style>

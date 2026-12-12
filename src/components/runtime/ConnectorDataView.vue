@@ -174,7 +174,7 @@ export default {
 }
 
 .connector-data-view__state--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .connector-data-view__stale-bar {

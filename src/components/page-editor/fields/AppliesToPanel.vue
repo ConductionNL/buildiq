@@ -469,6 +469,6 @@ export default {
 }
 
 .applies-to__warn {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

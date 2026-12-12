@@ -588,7 +588,7 @@ export default {
 }
 
 .copilot-generate__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .copilot-generate__error-detail {

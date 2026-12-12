@@ -544,7 +544,7 @@ export default {
 }
 
 .clone-dialog__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 4px 0 0 0;
 }
 </style>

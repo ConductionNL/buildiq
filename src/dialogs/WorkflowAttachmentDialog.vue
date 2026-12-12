@@ -334,7 +334,7 @@ export default {
 }
 
 .ob-workflow-attach__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .ob-workflow-attach__toggle {
