@@ -6,8 +6,6 @@ status: in-progress
 
 ## Purpose
 
-@e2e exclude mixed spec — backend promotion endpoint + strategy logic verified by Newman/PHPUnit; UI dialog scenarios (PromoteVersionDialog) covered by version-routing-ui spec Playwright tests
-
 Lands the promotion flow that moves a manifest + schema set + (optionally) data
 from a source `ApplicationVersion` to its single downstream `promotesTo`
 neighbour, completing the chain mechanics that `buildiq-versioning-model`
@@ -43,6 +41,8 @@ carry `#[NoAdminRequired]`.
 
 #### Scenario: Successful promotion returns 200 with the updated target
 
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **GIVEN** an Application `app-1` with two ApplicationVersions: source `00000000-0000-0000-0000-000000000000`
   with `promotesTo` pointing at target `00000000-0000-0000-0000-000000000001`
 - **WHEN** an authorised owner POSTs `{"strategy": "start-with-source-data"}` to
@@ -54,6 +54,8 @@ carry `#[NoAdminRequired]`.
 
 #### Scenario: Source with no promotesTo is rejected
 
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **GIVEN** an ApplicationVersion with `promotesTo: null`
 - **WHEN** a client POSTs `{"strategy": "start-with-source-data"}` to the source's
   promote endpoint
@@ -61,6 +63,8 @@ carry `#[NoAdminRequired]`.
 - **AND** no ApplicationVersion row is modified
 
 #### Scenario: Missing or unknown strategy is rejected
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
 
 - **WHEN** a client POSTs a body with no `strategy` field, or with `strategy:
   "unknown-mode"`, to a valid source's promote endpoint
@@ -119,6 +123,8 @@ ApplicationVersion.
 
 #### Scenario: migrate-existing-data preserves target rows and applies source schemas
 
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - **GIVEN** a target register with 10 existing rows
 - **WHEN** an owner promotes with `strategy: "migrate-existing-data"`
 - **THEN** the target register still contains the 10 rows (modulo OR's schema-migration
@@ -146,6 +152,8 @@ that the client has obtained admin intent. On success the endpoint SHALL return
 **ID:** REQ-OBVP-004
 
 #### Scenario: empty-start wipes target rows and leaves the register schema-only
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **GIVEN** a target register with 7 existing rows
 - **WHEN** an owner promotes with `strategy: "empty-start"`
@@ -264,6 +272,8 @@ Application SHALL be rejected with `403`.
 
 #### Scenario: Viewer is rejected
 
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **GIVEN** an authenticated user listed in `permissions.viewers` but not in
   `permissions.owners` or `permissions.editors`
 - **WHEN** the user POSTs a valid promote request
@@ -272,12 +282,16 @@ Application SHALL be rejected with `403`.
 
 #### Scenario: Non-member is rejected
 
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - **GIVEN** an authenticated user not listed in any of the Application's permission
   blocks
 - **WHEN** the user POSTs a valid promote request
 - **THEN** the response is `403 Forbidden`
 
 #### Scenario: Nextcloud admin without per-app role is rejected
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
 
 - **GIVEN** a Nextcloud admin user who is NOT listed in the Application's
   `permissions.owners` or `permissions.editors`
@@ -350,6 +364,8 @@ target via the spec-C deletion endpoint with `?strategy=delete-now`.
 - **AND** the source register is unmodified
 
 #### Scenario: Re-promotion after failure is idempotent at the user-visible level
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **GIVEN** a target ApplicationVersion left in `archived` after a prior failed
   promotion

@@ -4,8 +4,6 @@
 
 ## Purpose
 
-@e2e exclude after-the-fact spec of declarative manifest pages (src/manifest.json Reports, ApplicationsReport, DeliveryReport) rendered by the shared nextcloud-vue CnReportsPage and CnDashboardPage; buildiq ships no page code to drive, and the first buildiq e2e for reports is a task of operate-report-download
-
 Give an administrator of buildiq one place to read how the builder is used
 across every app on the instance: how many apps exist and how far along they
 are, and what has been versioned and exported where. Written after the fact
