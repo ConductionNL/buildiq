@@ -241,7 +241,7 @@ export default {
 }
 
 .procest-case-status-panel__state--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .procest-case-status-panel__warn {

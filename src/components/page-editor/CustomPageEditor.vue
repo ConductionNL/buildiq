@@ -386,7 +386,7 @@ export default {
 
 .custom-page-editor__error {
 	margin: 0;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 12px;
 }
 

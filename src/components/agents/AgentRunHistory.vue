@@ -305,7 +305,7 @@ export default {
 
 .agent-run-history__outcome-badge--rolled-back,
 .agent-run-history__outcome-badge--plan-rejected {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 	color: var(--color-primary-element-text);
 }
 

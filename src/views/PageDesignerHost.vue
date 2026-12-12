@@ -882,7 +882,7 @@ export default {
 }
 
 .page-designer-host__error {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 	color: var(--color-primary-text);
 	border-radius: var(--border-radius);
 	padding: 6px 12px;

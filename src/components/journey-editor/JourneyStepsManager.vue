@@ -264,7 +264,7 @@ export default {
 }
 
 .journey-steps__row--broken {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .journey-steps__broken {

@@ -456,7 +456,7 @@ export default {
 }
 
 .copilot-panel__bubble--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .copilot-panel__input-row {

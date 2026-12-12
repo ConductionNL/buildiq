@@ -362,7 +362,7 @@ export default {
 }
 
 .buildiq-data-model__box--dangling .buildiq-data-model__box-note {
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 }
 
 .buildiq-data-model__box-note,

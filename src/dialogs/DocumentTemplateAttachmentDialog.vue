@@ -461,7 +461,7 @@ export default {
 }
 
 .ob-document-attach__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .ob-document-attach__toggle {

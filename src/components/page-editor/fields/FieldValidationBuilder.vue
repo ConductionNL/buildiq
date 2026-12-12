@@ -449,6 +449,6 @@ export default {
 .field-validation-builder__pattern-error {
 	flex-basis: 100%;
 	font-size: 11px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

@@ -282,7 +282,7 @@ export default {
 }
 
 .ob-document-actions__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .ob-document-actions__unavailable {

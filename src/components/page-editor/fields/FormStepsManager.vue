@@ -608,7 +608,7 @@ export default {
 }
 
 .form-steps-manager__field-chip--dangling {
-	outline: 1px solid var(--color-error);
+	outline: 1px solid var(--color-element-error, var(--color-error));
 }
 
 .form-steps-manager__chip-remove {

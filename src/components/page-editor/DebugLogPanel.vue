@@ -379,8 +379,8 @@ export default {
 	margin-inline-start: var(--default-grid-baseline, 4px);
 	padding: 0 calc(var(--default-grid-baseline, 4px) * 2);
 	border-radius: var(--border-radius-pill);
-	background: var(--color-error);
-	color: var(--color-error-text, #fff);
+	background: var(--color-element-error, var(--color-error));
+	color: var(--color-primary-element-text, #fff);
 	font-size: 0.85em;
 }
 

@@ -595,7 +595,7 @@ export default {
 }
 
 .my-approvals-widget__state--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .my-approvals-widget__list {
@@ -642,7 +642,7 @@ export default {
 
 .my-approvals-widget__flag--overdue {
 	color: var(--color-error-text, var(--color-error));
-	border: 1px solid var(--color-error);
+	border: 1px solid var(--color-element-error, var(--color-error));
 }
 
 .my-approvals-widget__flag--soon {

@@ -1504,7 +1504,7 @@ export default {
 }
 
 .widget-placement-panel__button--danger {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .widget-placement-panel__button[disabled] {
