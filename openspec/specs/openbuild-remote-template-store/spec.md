@@ -23,8 +23,6 @@ the registry connection is an admin app-config value.
 
 **Status**: done
 
-@e2e exclude consume-only remote marketplace — the proxy/search/install backend is covered by the RemoteTemplateStoreService + StoreController PHPUnit suites and the UI by the TemplateGallery/CloneTemplateDialog Vitest specs; there is no live remote catalogue to drive a Playwright flow in CI.
-
 ## Requirements
 
 ### Requirement: Registry connection is an admin app-config value
@@ -50,12 +48,14 @@ unchanged. No new OpenRegister schema is introduced by this requirement.
 - **AND** a subsequent `getSettings()` returns that `registry_url`
 
 #### Scenario: The registry token is never returned to the client
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** an admin saves a `registry_token` and the settings are re-loaded
 - **THEN** `getSettings()` returns `registry_token_set: true`
 - **AND** the response body does NOT contain the token value
 
 #### Scenario: Saving an empty token leaves the existing token unchanged
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **GIVEN** a registry token is already stored
 - **WHEN** an admin saves the form with an empty token field
@@ -77,6 +77,7 @@ of card-shaped entries (`slug`, `title`, `description`, `useCase`, `category`,
 the registry URL or token; it SHALL only call the local store endpoints.
 
 #### Scenario: Search returns normalised remote template cards
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** the marketplace search runs against a reachable configured registry that
   returns three `application-template` objects
@@ -85,6 +86,7 @@ the registry URL or token; it SHALL only call the local store endpoints.
 - **AND** no entry contains a `manifest` or `companionSchemas` field
 
 #### Scenario: A search term is forwarded as the remote search filter
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** the marketplace search runs with the query `permit`
 - **THEN** the outbound request carries the URL-encoded `permit` term as the
@@ -103,18 +105,21 @@ configured (`registry_url` empty), the service SHALL report "not configured"
 without attempting any network call.
 
 #### Scenario: Unreachable registry yields a generic error
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** the configured registry cannot be reached
 - **THEN** the service reports `store_unreachable`
 - **AND** the underlying exception message is not included in the result
 
 #### Scenario: Invalid registry body yields a generic error
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** the configured registry returns a body that is not a valid
   OpenRegister object list
 - **THEN** the service reports `store_invalid_response`
 
 #### Scenario: No registry configured performs no network call
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** `registry_url` is empty and the marketplace search is invoked
 - **THEN** the service reports "not configured"
@@ -132,6 +137,7 @@ SHALL be rejected and no request SHALL be made. The guard SHALL run on every
 fetch (search and install-resolve), not only at settings-save time.
 
 #### Scenario: A private-address registry URL is rejected
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** `registry_url` resolves to a loopback or private/reserved address
   (e.g. `http://169.254.169.254/` or `http://localhost/`)
@@ -139,6 +145,7 @@ fetch (search and install-resolve), not only at settings-save time.
 - **AND** no outbound HTTP request is made
 
 #### Scenario: A non-http(s) scheme is rejected
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** `registry_url` uses a scheme other than `http` or `https`
 - **THEN** the fetch is rejected and no request is made
@@ -157,18 +164,21 @@ path parameter SHALL be validated against the kebab-case slug pattern and the
 `q` search term SHALL be URL-encoded before use in the outbound request.
 
 #### Scenario: Unauthenticated search is rejected
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** an unauthenticated request hits `GET /api/store/templates`
 - **THEN** the response is 401
 - **AND** no outbound registry request is made
 
 #### Scenario: Authenticated search proxies to the registry
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** an authenticated user calls `GET /api/store/templates?q=permit`
   against a reachable configured registry
 - **THEN** the response is 200 with the normalised remote template cards
 
 #### Scenario: Unauthenticated install is rejected
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** an unauthenticated request hits `POST
   /api/store/templates/{slug}/install`
@@ -190,6 +200,7 @@ manifest validation the local clone applies. A remote template that cannot be
 resolved SHALL yield a generic not-found error and SHALL create nothing locally.
 
 #### Scenario: Install creates a local Application from a remote template
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** an authenticated user installs a resolvable remote template with a
   valid new name + slug
@@ -200,6 +211,7 @@ resolved SHALL yield a generic not-found error and SHALL create nothing locally.
 - **AND** its companion schemas are namespaced under the new Application slug
 
 #### Scenario: Installing an unresolvable remote template creates nothing
+<!-- @e2e exclude server-side proxy to the remote template registry (external system), its SSRF guard and its HTTP contract -->
 
 - **WHEN** an authenticated user installs a slug the registry does not serve
 - **THEN** the response is a generic not-found error
