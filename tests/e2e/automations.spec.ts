@@ -210,6 +210,7 @@ const FIXED_AUTOMATION_NAMES = [
 	'E2E create without a mapping',
 	'E2E tell beheerders only',
 	'E2E create in another app',
+	'E2E approve with follow-ups',
 ]
 
 /** REQ-BQNF-003: the automations the recipient-picker scenarios save. */
@@ -222,6 +223,9 @@ const NO_MAPPING_NAME = 'E2E create without a mapping'
 /** REQ-BQAR-002: a record step aimed at OpenRegister's own `survey` schema, which no buildiq app holds. */
 const FOREIGN_TARGET_NAME = 'E2E create in another app'
 const FOREIGN_SCHEMA = 'survey'
+/** automation-approval-steps: an approval with both follow-up lists, composed in the dialog. */
+const FOLLOW_UPS_NAME = 'E2E approve with follow-ups'
+const REVIEWER_GROUP = 'permit-reviewers'
 /** The group and user the maker picks (created when missing). */
 const RECIPIENT_GROUP = 'beheerders'
 const RECIPIENT_USER = 'fenna'
@@ -1142,6 +1146,71 @@ test.describe('automation-designer — Automations page', () => {
 		const saved = await persistedAutomation(request, FOREIGN_TARGET_NAME)
 		expect(saved, 'the automation itself is stored').toBeTruthy()
 		expect(saved.provenance?.flowUuid ?? null, 'no flow is published').toBeFalsy()
+	})
+
+	// @e2e automation-designer::compose-an-approval-action-with-on-approve-and-on-reject-follow-ups
+	test('composes an approval for a group with an on-approve status update and an on-reject notification, and stores them typed', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
+		)
+		await ensureGroupAndUser(request, REVIEWER_GROUP, RECIPIENT_USER)
+		// The composer lists groups when it opens, so the page reloads after the group exists.
+		await page.reload()
+		await page.waitForSelector('.automations-page', { timeout: 20_000 })
+		await page.getByRole('combobox', { name: /application/i }).click()
+		await page.getByRole('option', { name: APP_TITLE_PATTERN }).first().click()
+		await page.getByRole('combobox', { name: /version/i }).click()
+		await page.getByRole('option').first().click()
+
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+		await page.getByRole('textbox', { name: /^name$/i }).fill(FOLLOW_UPS_NAME)
+		await page.getByRole('combobox', { name: /^when$/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Object created') }).click()
+		await selectTriggerSchema(page, 'Hello Message', 'hello-message')
+		await page.getByRole('button', { name: /add action/i }).first().click()
+		await page.getByRole('combobox', { name: /action type/i }).first().click()
+		await page.getByRole('option', { name: looseOptionName('Require approval') }).click()
+		await selectAssigneeGroup(page, REVIEWER_GROUP)
+
+		// On approve: update the record's status.
+		const onApprove = page.getByTestId('on-approve-editor')
+		await onApprove.getByRole('button', { name: /add action/i }).click()
+		const approveRow = onApprove.getByTestId('follow-up-action-row')
+		await approveRow.getByRole('combobox', { name: /action type/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Create/update an object') }).click()
+		await approveRow.getByRole('textbox', { name: /target schema/i }).fill('hello-message')
+		await approveRow.getByRole('textbox', { name: /field mapping/i }).fill('{"status": "approved"}')
+
+		// On reject: tell the requester.
+		const onReject = page.getByTestId('on-reject-editor')
+		await onReject.getByRole('button', { name: /add action/i }).click()
+		const rejectRow = onReject.getByTestId('follow-up-action-row')
+		await rejectRow.getByRole('combobox', { name: /action type/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Send notification') }).click()
+		await rejectRow.getByRole('textbox', { name: /subject \(english\)/i }).fill('Your request was rejected')
+
+		await page.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+
+		// THEN the stored automation carries the typed approval and both follow-up lists.
+		const saved = await persistedAutomation(request, FOLLOW_UPS_NAME)
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
+		expect(saved.actions).toHaveLength(1)
+		const approval = saved.actions[0]
+		expect(approval.type).toBe('approval')
+		expect(approval.assigneeGroup).toBe(REVIEWER_GROUP)
+		expect(approval.onApprove).toHaveLength(1)
+		expect(approval.onApprove[0]).toMatchObject({ type: 'object-op', operation: 'update', schema: 'hello-message', fieldMapping: { status: 'approved' } })
+		expect(approval.onReject).toHaveLength(1)
+		expect(approval.onReject[0].type).toBe('send-notification')
+		expect(JSON.stringify(approval.onReject[0])).toContain('Your request was rejected')
 	})
 
 	// @e2e automation-designer::a-record-trigger-keeps-the-access-list
