@@ -207,11 +207,14 @@ const FIXED_AUTOMATION_NAMES = [
 	'E2E bad approval automation',
 	'E2E tell beheerders and fenna',
 	'E2E tell the record managers',
+	'E2E create without a mapping',
 ]
 
 /** REQ-BQNF-003: the automations the recipient-picker scenarios save. */
 const PICKS_NAME = 'E2E tell beheerders and fenna'
 const ACL_NAME = 'E2E tell the record managers'
+/** REQ-BQNF-002: the automation whose create step maps nothing. */
+const NO_MAPPING_NAME = 'E2E create without a mapping'
 /** The group and user the maker picks (created when missing). */
 const RECIPIENT_GROUP = 'beheerders'
 const RECIPIENT_USER = 'fenna'
@@ -1004,6 +1007,40 @@ test.describe('automation-designer — Automations page', () => {
 			{ kind: 'group', id: RECIPIENT_GROUP },
 			{ kind: 'user', id: RECIPIENT_USER },
 		])
+	})
+
+	// @e2e automation-designer::a-create-step-without-a-mapping
+	test('REQ-BQNF-002: a manual create step without a field mapping is refused at compile with a reason that asks for a field', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
+		)
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+		await page.getByRole('textbox', { name: /^name$/i }).fill(NO_MAPPING_NAME)
+		// Manual is the default trigger; a create step on hello-message, nothing mapped.
+		await page.getByRole('button', { name: /add action/i }).click()
+		await page.getByRole('combobox', { name: /action type/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Create/update an object') }).click()
+		await page.getByRole('textbox', { name: /target schema/i }).fill('hello-message')
+
+		const compile = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/compile$/.test(r.url()) && r.request().method() === 'POST')
+		await page.getByRole('button', { name: /^save$/i }).click()
+
+		// THEN compiling is refused, with the reason that asks for a field to write.
+		expect((await compile).status()).toBe(422)
+		await expect(page.locator('.automation-edit')).toHaveCount(1)
+		await expect(page.locator('.automation-edit')).toContainText(
+			'A record step needs at least one field to write; map a value onto a field of "hello-message".',
+		)
+		// Nothing was compiled: the stored automation carries no flow.
+		const saved = await persistedAutomation(request, NO_MAPPING_NAME)
+		expect(saved, 'the automation itself is stored').toBeTruthy()
+		expect(saved.provenance?.flowUuid ?? null, 'no flow is published').toBeFalsy()
 	})
 
 	// @e2e automation-designer::a-record-trigger-keeps-the-access-list
