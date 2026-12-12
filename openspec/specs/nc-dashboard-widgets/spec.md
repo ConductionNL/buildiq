@@ -165,8 +165,6 @@ rather than an empty panel, so the failure is visible instead of silent.
 
 #### Scenario: An unresolvable widget key is visible as unknown
 
-@e2e exclude render-path branch, asserted by a vitest mount test with an unregistered widget key
-
 - **WHEN** a descriptor names a widget key the runtime registry does not hold
 - **THEN** the panel shows the unknown-widget state naming the key
 - **AND** the panel is not blank

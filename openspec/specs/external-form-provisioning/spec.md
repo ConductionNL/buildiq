@@ -75,8 +75,6 @@ with nl translations.
 
 #### Scenario: Builder enables external access from the Form page editor
 
-<!-- @e2e exclude live E2E against a running instance deferred (no shared-dev deploy per workflow); the dialog-open/save flow is covered by ExternalFormAccessDialog.spec.js + FormPageEditor.externalAccess.spec.js (Vitest); verify live before general availability. -->
-
 - **GIVEN** a Form page whose `submitEndpoint` is `/api/objects/intake/report`
 - **WHEN** the builder opens the "External access" section and clicks "Configure"
 - **THEN** `ExternalFormAccessDialog` opens showing the resolved `register: "intake"`, `schema: "report"`
@@ -84,8 +82,6 @@ with nl translations.
 - **THEN** the in-flight manifest gains a `runtime.externalForms` entry with `status: "enabled"`
 
 #### Scenario: Section is disabled for handler-shaped forms
-
-<!-- @e2e exclude pure conditional-rendering state, covered by vitest. -->
 
 - **GIVEN** a Form page with `submitShape === 'handler'`
 - **WHEN** the builder views the page editor
@@ -192,16 +188,12 @@ schema's `runtime.externalForms` entry has `trackLinkAction.enabled: true`.
 
 #### Scenario: Staff member mints a track-link for a submitted object
 
-<!-- @e2e exclude live E2E against a running instance deferred (no shared-dev deploy per workflow); the mint request/response shape is covered by useTrackLinkAction.spec.js and TrackLinkAction.spec.js (Vitest). -->
-
 - **GIVEN** an authenticated Buildiq session viewing an object of a schema whose external-form entry has `trackLinkAction.enabled: true`
 - **WHEN** the staff member clicks "Mint track-link"
 - **THEN** `POST /api/objects/{register}/{schema}/{id}/integrations/shares` is called with `{type: "public-token"}`
 - **AND** the returned public `GET /api/public/case-tokens/{token}` URL is shown for the staff member to copy/relay
 
 #### Scenario: Track-link action absent when not enabled
-
-<!-- @e2e exclude pure conditional-rendering state, covered by vitest. -->
 
 - **GIVEN** an external-form entry with `trackLinkAction.enabled: false`
 - **WHEN** the staff member views a submitted object of that schema

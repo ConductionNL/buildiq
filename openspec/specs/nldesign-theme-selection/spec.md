@@ -228,8 +228,6 @@ duplicate, already removed by the PR #20 revert) SHALL NOT be reintroduced in an
 
 #### Scenario: Contrast facts display without blocking save
 
-<!-- @e2e exclude covered by vitest tests/components/ThemePickerDialog.spec.js "shows warn-only contrast facts without disabling Save", exercising the real published useScopedTheme.evaluateContrast() via the vitest stub's subpath re-export; not a browser flow. -->
-
 - **GIVEN** `evaluateContrast()` resolves a result with `pass: false` for the candidate theme
 - **WHEN** the dialog renders that result
 - **THEN** the ratio/level/pass facts are shown

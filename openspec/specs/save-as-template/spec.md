@@ -64,8 +64,6 @@ Before allowing Save, the dialog SHALL validate the **captured, de-namespaced** 
 
 #### Scenario: Invalid manifest blocks publication
 
-@e2e exclude validation-gate logic contract — the validateManifest-driven Save-disable is covered by the SaveAsTemplateDialog Vitest tests (mocked validator returning errors); the full UI flow is quarantined under Conduction/buildiq#41.
-
 - **GIVEN** an app whose manifest currently fails canonical validation
 - **WHEN** the builder opens "Save as template"
 - **THEN** Save is disabled and the validation errors are displayed
@@ -120,8 +118,6 @@ The template gallery SHALL render `isSeeded: false` templates with an "Organisat
 - **AND** "Use this template" clones it through `POST /api/applications/from-template/permit-pack` exactly like a seeded template
 
 #### Scenario: Management actions are rights-gated
-
-@e2e exclude rights-gating logic contract — the `canManage` writability gate is covered by the TemplateGalleryManagement Vitest tests (writable vs non-writable org-local cards); the live UI is quarantined under Conduction/buildiq#41.
 
 - **GIVEN** an org-local template owned by user A
 - **WHEN** user B (no write rights on the record) views its gallery card
