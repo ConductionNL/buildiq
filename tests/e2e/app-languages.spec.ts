@@ -200,7 +200,7 @@ test.describe('experience-multilingual-apps: users see the app in their own lang
 	})
 
 	test('REQ-BQML-003: a Dutch user sees the Dutch menu and column labels, and English where one is missing', async ({ page }) => {
-		// @e2e openspec/changes/archive/2026-11-24-experience-multilingual-apps/specs/app-interface-languages/spec.md#requirement-an-app-user-sees-the-app-in-their-language-req-bqml-003
+		// @e2e app-interface-languages::a-case-handler-with-english-set-sees-english-labels
 		await loginAs(page, VIEWER_USER, VIEWER_PASS)
 		await suppressSupportDialog(page)
 		expect(app, 'the fixture app was cloned').not.toBeNull()

@@ -146,7 +146,7 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 	})
 
 	test('REQ-BQSP-001: a maker allows three fields', async ({ page }) => {
-		// @e2e openspec/specs/form-smart-paste/spec.md#requirement-a-maker-turns-on-smart-paste-for-chosen-fields-req-bqsp-001
+		// @e2e form-smart-paste::a-maker-allows-three-fields
 		await openFormPage(page, { mode: 'create' })
 
 		const fieldset = page.getByTestId('form-smart-paste')
@@ -181,7 +181,7 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 	})
 
 	test('REQ-BQSP-003: the preview shows the control with a sample answer', async ({ page }) => {
-		// @e2e openspec/specs/form-smart-paste/spec.md#requirement-the-authored-behaviour-is-fixed-for-the-renderer-req-bqsp-003
+		// @e2e form-smart-paste::an-app-user-fills-a-form-from-an-email
 		await openFormPage(page, { mode: 'create', smartPaste: { enabled: true, handler: 'buildiq-smart-paste', fields: ['naam', 'adres', 'telefoon'] } })
 
 		// The preview runs its own router: open the form page through its menu.
@@ -196,7 +196,7 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 	})
 
 	test('REQ-BQSP-003: an app user fills a form from an email', async ({ page }) => {
-		// @e2e openspec/specs/form-smart-paste/spec.md#requirement-the-authored-behaviour-is-fixed-for-the-renderer-req-bqsp-003
+		// @e2e form-smart-paste::an-app-user-fills-a-form-from-an-email
 		test.skip(FILL_ROUTE === '', 'needs the CnFormPage control and the Hermiq fill endpoint (T04, T05); set SMART_PASTE_FILL_ROUTE to the endpoint URL glob')
 
 		await seedFormPage(page, { mode: 'create', smartPaste: { enabled: true, handler: 'buildiq-smart-paste', fields: ['naam', 'adres', 'telefoon'] } })

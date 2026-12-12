@@ -151,7 +151,7 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 	})
 
 	test('REQ-BQFK-001, REQ-BQFK-002, REQ-BQFK-005: a multi-file field with the back camera, added from the palette', async ({ page }) => {
-		// @e2e openspec/changes/archive/2026-11-24-forms-designer-file-camera-children-and-assign/specs/form-field-kinds/spec.md#requirement-a-maker-adds-a-file-field-with-its-limits-req-bqfk-001
+		// @e2e form-field-kinds::receipts-as-pdf-or-image
 		await openFormPage(page, { mode: 'create', fields: [{ key: 'naam', label: 'Naam', type: 'string' }] })
 
 		await page.getByTestId('palette-file').focus()

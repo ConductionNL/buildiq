@@ -179,8 +179,8 @@ test.describe('pages-custom-code: code on pages', () => {
 	})
 
 	test('REQ-BQCC-001, REQ-BQCC-002: an owner adds a code widget and a computed column', async ({ page }) => {
-		// @e2e openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-an-owner-writes-a-code-component-req-bqcc-001
-		// @e2e openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-an-owner-writes-expressions-for-columns-and-form-fields-req-bqcc-002
+		// @e2e page-custom-code::an-owner-builds-a-floor-plan-widget
+		// @e2e page-custom-code::a-column-shows-a-computed-total
 		await loginAs(page, OWNER_USER, OWNER_PASS)
 
 		const saved = await saveCode(page, CODE)
@@ -193,7 +193,7 @@ test.describe('pages-custom-code: code on pages', () => {
 	})
 
 	test('REQ-BQCC-003: the code runs in its sandbox document, and a request to the API is blocked', async ({ page }) => {
-		// @e2e openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-maker-code-runs-only-in-the-sandbox-req-bqcc-003
+		// @e2e page-custom-code::code-cannot-call-the-api-as-the-user
 		await loginAs(page, OWNER_USER, OWNER_PASS)
 		const saved = await saveCode(page, CODE)
 		expect(saved.status).toBeLessThan(300)
