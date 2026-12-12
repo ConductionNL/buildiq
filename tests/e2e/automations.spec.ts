@@ -205,7 +205,33 @@ const FIXED_AUTOMATION_NAMES = [
 	'E2E generate decision letter on approve',
 	'E2E bad generateDocument automation',
 	'E2E bad approval automation',
+	'E2E tell beheerders and fenna',
+	'E2E tell the record managers',
 ]
+
+/** REQ-BQNF-003: the automations the recipient-picker scenarios save. */
+const PICKS_NAME = 'E2E tell beheerders and fenna'
+const ACL_NAME = 'E2E tell the record managers'
+/** The group and user the maker picks (created when missing). */
+const RECIPIENT_GROUP = 'beheerders'
+const RECIPIENT_USER = 'fenna'
+
+/**
+ * Make sure a Nextcloud group and a user exist, through the provisioning API.
+ * An existing group or user answers a non-ok OCS status, which is fine.
+ *
+ * @param request Playwright APIRequestContext (admin).
+ * @param group   The group id.
+ * @param user    The user id.
+ * @return {Promise<void>}
+ */
+async function ensureGroupAndUser(request: APIRequestContext, group: string, user: string): Promise<void> {
+	const headers = { 'OCS-APIRequest': 'true' }
+	await request.post('/ocs/v2.php/cloud/groups', { headers, form: { groupid: group } })
+	await request.post('/ocs/v2.php/cloud/users', { headers, form: { userid: user, password: 'Fenna-e2e-2026!', displayName: user } })
+	const check = await request.get(`/ocs/v2.php/cloud/users/${user}?format=json`, { headers })
+	expect(check.ok(), `user ${user} exists`).toBe(true)
+}
 
 /**
  * Delete any pre-existing automation object whose name is one of
@@ -818,6 +844,88 @@ test.describe('automation-designer — Automations page', () => {
 		await expect(page.locator('[data-testid="dry-run-no-match"]')).toBeVisible({
 			timeout: 10_000,
 		})
+	})
+
+	// @e2e automation-designer::a-maker-picks-a-group-and-a-user-for-a-manual-automation
+	test('REQ-BQNF-003: a manual automation refuses the access list alone, and saves the group and user the maker picks', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
+		)
+		await ensureGroupAndUser(request, RECIPIENT_GROUP, RECIPIENT_USER)
+
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+		await page.getByRole('textbox', { name: /^name$/i }).fill(PICKS_NAME)
+		// Manual is the default trigger; a new notification step tells the access list.
+		await page.getByRole('button', { name: /add action/i }).click()
+		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('Permit received')
+		const picker = page.locator('[data-testid="notification-recipients"]')
+		await expect(picker).toContainText('People who can manage the record')
+
+		// THEN saving is refused with a reason that asks for users or groups.
+		await page.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.locator('.automation-edit__error')).toHaveText(
+			'This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.',
+		)
+		await expect(page.locator('.automation-edit')).toHaveCount(1)
+		expect(await persistedAutomation(request, PICKS_NAME), 'nothing is stored').toBeUndefined()
+
+		// WHEN the maker drops the access list and picks group and user.
+		await picker.getByRole('button', { name: /deselect people who can manage the record/i }).click()
+		// The picker's search box is its "Tell" combobox.
+		const search = page.getByRole('combobox', { name: /^tell$/i })
+		await search.fill(RECIPIENT_GROUP.slice(0, 5))
+		await page.getByRole('option', { name: looseOptionName(`Group: ${RECIPIENT_GROUP}`) }).first().click()
+		await search.fill('fen')
+		await page.getByRole('option', { name: looseOptionName(`User: ${RECIPIENT_USER}`) }).first().click()
+		await page.keyboard.press('Escape')
+		await expect(page.locator('.automation-edit__error')).toHaveCount(0)
+
+		// THEN the composer allows saving and the step stores exactly the picks.
+		await page.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+		const saved = await persistedAutomation(request, PICKS_NAME)
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger?.type).toBe('manual')
+		expect(saved.actions).toHaveLength(1)
+		expect(saved.actions[0].type).toBe('send-notification')
+		expect(saved.actions[0].recipients).toEqual([
+			{ kind: 'group', id: RECIPIENT_GROUP },
+			{ kind: 'user', id: RECIPIENT_USER },
+		])
+	})
+
+	// @e2e automation-designer::a-record-trigger-keeps-the-access-list
+	test('REQ-BQNF-003: an object-created automation saves with the access list as its only recipient', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
+		)
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+		await page.getByRole('textbox', { name: /^name$/i }).fill(ACL_NAME)
+		await page.getByRole('combobox', { name: /^when$/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Object created') }).click()
+		await selectTriggerSchema(page, 'Hello Message', 'hello-message')
+		await page.getByRole('button', { name: /add action/i }).click()
+		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('New hello-message for its managers')
+		await expect(page.locator('[data-testid="notification-recipients"]')).toContainText('People who can manage the record')
+
+		await page.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+		const saved = await persistedAutomation(request, ACL_NAME)
+		expect(saved, 'the automation is persisted').toBeTruthy()
+		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
+		expect(saved.actions[0].recipients).toEqual([{ kind: 'object-acl', permission: 'manage' }])
 	})
 })
 

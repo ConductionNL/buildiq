@@ -42,8 +42,11 @@
  * (scenario 6: the run is failed per step and the list shows the failure), and
  * a webhook-only automation on object creation shows no log at all (scenario 7).
  *
- * Not covered here: a skipped run (on this stack a false condition on a manual
- * automation still runs its action and records `succeeded`), the approval run that
+ * A manual automation whose condition is false for the record is recorded
+ * `skipped` with a reason that names the condition, and its action does not
+ * write the record (scenario 8).
+ *
+ * Not covered here: the approval run that
  * waits for a decision (automation-approval-form.spec.ts drives the approval),
  * and pruning (REQ-BQRL-005, `@e2e exclude`, PHPUnit with a fixed clock).
  *
@@ -78,6 +81,10 @@ const FAILS = { slug: `pw-runs-fails-${RUN_ID}`, name: `PW runs failing ${RUN_ID
 const NO_MATCH = 'An update matched no object; an update never silently inserts one.'
 /** A uuid no record has, so the second action of FAILS fails on every run. */
 const NO_RECORD = '00000000-0000-4000-8000-000000000000'
+/** A manual automation whose condition is false for the test record. */
+const SKIPS = { slug: `pw-runs-skips-${RUN_ID}`, name: `PW runs skipped ${RUN_ID}` }
+/** The condition SKIPS carries: the test record's title is never 'hoog'. */
+const FALSE_CONDITION = "payload.title == 'hoog'"
 const NOWHERE = { slug: `pw-runs-nowhere-${RUN_ID}`, name: `PW runs webhook only ${RUN_ID}` }
 
 /** Uuids this run created, removed in afterAll. */
@@ -85,7 +92,7 @@ const createdAutomations: string[] = []
 const createdRecords: string[] = []
 
 /** Shared between the serial tests. */
-const state = { ran: '', never: '', notify: '', nowhere: '', fails: '', record: '', records: '', runSkipReason: '' }
+const state = { ran: '', never: '', notify: '', nowhere: '', fails: '', skips: '', record: '', records: '', runSkipReason: '' }
 
 /**
  * The uuid of an OpenRegister object or buildiq record response.
@@ -240,7 +247,16 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 				{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: NO_RECORD }, fieldMapping: { body: 'Never written' } },
 			],
 		})
-		for (const uuid of [state.fails]) {
+		// A condition that does not hold for the record: the run does none of
+		// the automation's work and is recorded skipped, naming the condition.
+		state.skips = await createAutomation(request, {
+			slug: SKIPS.slug,
+			name: SKIPS.name,
+			trigger: { type: 'manual' },
+			condition: { type: 'feel', expression: FALSE_CONDITION },
+			actions: [{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: '{{uuid}}' }, fieldMapping: { body: 'Written only when the condition holds' } }],
+		})
+		for (const uuid of [state.fails, state.skips]) {
 			await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/compile`, { headers: HEADERS }), `compile ${uuid}`)
 			await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/enable`, { headers: HEADERS }), `enable ${uuid}`)
 		}
@@ -477,5 +493,33 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await expect(steps).toHaveCount(2)
 		await expect(steps.nth(0)).toContainText('succeeded')
 		await expect(steps.nth(1)).toContainText(`failed: ${NO_MATCH}`)
+	})
+
+	// @e2e automation-designer::a-false-condition-is-a-skipped-run-with-its-reason
+	test('REQ-BQRL-001: a run whose condition is false for the record is skipped, with the condition as its reason', async ({ page, request }) => {
+		const body = await runToTheEnd(request, state.skips)
+		const runs = (body.results as any[]).filter((r) => r?.subject?.uuid === state.record)
+		expect(runs, 'one automation-run record for this automation and subject').toHaveLength(1)
+		expect(runs[0].outcome).toBe('skipped')
+		expect(runs[0].reason).toBe(`The condition was false: ${FALSE_CONDITION}.`)
+
+		// The action did not run: the record does not carry its value.
+		const record = await request.get(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS })
+		await expectOk(record, 'read the test record back')
+		expect((await record.json()).body, 'the skipped action wrote nothing').not.toBe('Written only when the condition holds')
+
+		await openAutomationsPage(page)
+		const row = automationRow(page, SKIPS.name)
+		await expect(row).toBeVisible({ timeout: 30_000 })
+		await expect(row.getByTestId('last-run')).toContainText(/skipped/i)
+
+		await row.getByTestId('runs-button').click()
+		const dialog = page.locator('.automation-runs')
+		const run = dialog.getByTestId('run-row').filter({ hasText: state.record })
+		await expect(run).toHaveCount(1, { timeout: 15_000 })
+		await expect(run).toContainText('skipped')
+		await run.locator('td').first().click()
+		await expect(run).toHaveAttribute('aria-expanded', 'true')
+		await expect(dialog.getByTestId('run-detail').locator('.automation-runs__reason')).toHaveText(`The condition was false: ${FALSE_CONDITION}.`)
 	})
 })
