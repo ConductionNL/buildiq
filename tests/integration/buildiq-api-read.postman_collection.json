@@ -739,6 +739,10 @@
 									"});",
 									"pm.test('a non-admin is refused (403) on this admin-only route', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/plain\");",
 									"});"
 								]
 							}
@@ -1842,6 +1846,10 @@
 									"});",
 									"pm.test('a made-up id or empty body takes the error path, not a server error', function () {",
 									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -1905,6 +1913,10 @@
 								"exec": [
 									"pm.test(\"GET /api/applications/{slug}/versions/diff (user) answers 400\", function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -8868,6 +8880,12 @@
 								"exec": [
 									"pm.test('the app password is revoked', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -8933,6 +8951,12 @@
 								"exec": [
 									"pm.test('the app password is revoked', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}

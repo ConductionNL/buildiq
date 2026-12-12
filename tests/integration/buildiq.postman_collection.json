@@ -787,7 +787,11 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('cleanup accepted (2xx/4xx tolerated)', function () { pm.expect(pm.response.code).to.be.below(500); });"
+									"pm.test('cleanup accepted (2xx/4xx tolerated)', function () { pm.expect(pm.response.code).to.be.below(500); });",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 405) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});"
 								]
 							}
 						}
@@ -820,7 +824,11 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('template delete accepted', function () { pm.expect(pm.response.code).to.be.below(500); });"
+									"pm.test('template delete accepted', function () { pm.expect(pm.response.code).to.be.below(500); });",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 204) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+									"});"
 								]
 							}
 						}
