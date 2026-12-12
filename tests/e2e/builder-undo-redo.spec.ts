@@ -198,6 +198,7 @@ test.describe('builder-undo-redo — page designer (REQ-BUR-001..004)', () => {
 	test('REQ-BUR-003: Ctrl+Z / Ctrl+Shift+Z drive undo and redo outside editable fields', async ({
 		page,
 	}) => {
+		// @e2e builder-undo-redo::ctrlz-ctrlshiftz-drive-undo-and-redo-outside-fields
 		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages`, {
 			waitUntil: 'domcontentloaded',
 		})
@@ -236,9 +237,45 @@ test.describe('builder-undo-redo — page designer (REQ-BUR-001..004)', () => {
 		)
 	})
 
+	test('REQ-BUR-003: Cmd+Z / Cmd+Shift+Z (metaKey) drive undo and redo like Ctrl', async ({
+		page,
+	}) => {
+		// @e2e builder-undo-redo::cmd-equivalents-work-on-macos
+		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(page.locator('.page-designer__left')).toBeVisible({
+			timeout: 15_000,
+		})
+
+		const initialCount = await page.locator('.page-list-editor__row').count()
+
+		await page.locator('.page-list-editor__add').click()
+		await page.locator('.page-list-editor__select').selectOption('index')
+		await page.getByRole('button', { name: /^confirm$/i }).click()
+		await expect(page.locator('.page-list-editor__row')).toHaveCount(
+			initialCount + 1,
+		)
+
+		await page
+			.locator('.page-designer__left')
+			.click({ position: { x: 2, y: 2 } })
+		// Meta sets metaKey with ctrlKey unset, the macOS chord.
+		await page.keyboard.press('Meta+z')
+		await expect(page.locator('.page-list-editor__row')).toHaveCount(
+			initialCount,
+		)
+
+		await page.keyboard.press('Meta+Shift+z')
+		await expect(page.locator('.page-list-editor__row')).toHaveCount(
+			initialCount + 1,
+		)
+	})
+
 	test('REQ-BUR-003: Ctrl+Z inside a text field leaves draft-level history untouched', async ({
 		page,
 	}) => {
+		// @e2e builder-undo-redo::ctrlz-inside-a-text-field-leaves-draft-history-untouched
 		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages`, {
 			waitUntil: 'domcontentloaded',
 		})

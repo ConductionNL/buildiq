@@ -307,10 +307,19 @@ test.describe('Wizard — preset happy paths (task 8.5)', () => {
 		await deleteWizardFixtureApps(request)
 	})
 
+	// @e2e creation-wizard-ui::submit-the-chain
 	test('single preset: name → slug auto-derives, Create lands on detail page', async ({
 		page,
 	}) => {
 		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
+
+		// The wizard must send the merged payload as ONE provisioning call.
+		const provisioning: Array<Record<string, unknown>> = []
+		page.on('request', (r) => {
+			if (r.method() === 'POST' && /\/api\/applications\/wizard$/.test(new URL(r.url()).pathname)) {
+				provisioning.push(r.postDataJSON() ?? {})
+			}
+		})
 
 		await goToApps(page)
 		await openWizard(page)
@@ -351,8 +360,15 @@ test.describe('Wizard — preset happy paths (task 8.5)', () => {
 		expect(uuid, 'URL must contain a UUID after creation').toMatch(
 			/^[0-9a-f-]{36}$/i,
 		)
+
+		expect(provisioning, 'one provisioning call for the whole chain').toHaveLength(1)
+		const body = JSON.stringify(provisioning[0])
+		expect(body, 'the merged payload carries the basics').toContain('Playwright Single App')
+		expect(body, 'the merged payload carries the preset chain').toContain('production')
 	})
 
+	// @e2e creation-wizard-ui::choose-a-preset
+	// @e2e creation-wizard-ui::preview-the-chain
 	test('dev-prod preset: chain shows development → production', async ({
 		page,
 	}) => {
@@ -515,6 +531,64 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 		await deleteWizardFixtureApps(request)
 	})
 
+	// @e2e creation-wizard-ui::reject-a-bad-slug
+	// @e2e creation-wizard-ui::block-invalid-step
+	test('a non-kebab app slug shows the slug error and keeps Next disabled until fixed', async ({
+		page,
+	}) => {
+		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
+
+		await goToApps(page)
+		await openWizard(page)
+		await fillStep1(page, 'Playwright Bad Slug App')
+
+		const nextBtn = wizard(page).getByRole('button', { name: /^next$/i })
+		await expect(nextBtn, 'a valid derived slug lets the basics step advance').toBeEnabled({ timeout: 5_000 })
+
+		await wizard(page).locator('.wizard-step1__advanced-toggle').filter({ hasText: /^advanced$/i }).first().click()
+		const slugInput = page.locator('#wizard-app-slug')
+		await expect(slugInput).toBeVisible({ timeout: 5_000 })
+		await slugInput.fill('Bad Slug!')
+
+		await expect(
+			page.locator('.wizard-step1__field--slug .wizard-step1__error-msg'),
+			'the basics step must surface a slug error',
+		).toBeVisible({ timeout: 5_000 })
+		await expect(page.locator('.wizard-step1__slug-chip--error')).toBeVisible()
+		await expect(nextBtn, 'an invalid step must keep Next disabled').toBeDisabled()
+
+		await slugInput.fill('good-slug-pw')
+		await expect(page.locator('.wizard-step1__field--slug .wizard-step1__error-msg')).toHaveCount(0)
+		await expect(nextBtn, 'fixing the slug re-enables Next').toBeEnabled()
+	})
+
+	// @e2e creation-wizard-ui::reject-a-non-svg-upload
+	test('a non-SVG icon pick in the basics step is rejected inline and uploads nothing', async ({
+		page,
+	}) => {
+		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
+
+		await goToApps(page)
+		await openWizard(page)
+		await fillStep1(page, 'Playwright Icon Reject App')
+
+		const posts: string[] = []
+		page.on('request', (r) => {
+			if (r.method() === 'POST') posts.push(r.url())
+		})
+		await page.locator('.wizard-step1__file-input').setInputFiles({
+			name: 'not-an-icon.png',
+			mimeType: 'image/png',
+			buffer: Buffer.from('89504e470d0a1a0a', 'hex'),
+		})
+		await expect(
+			page.locator('.wizard-step1__error-msg[role="alert"]').filter({ hasText: /only \.svg files are accepted/i }),
+			'a non-SVG pick must be rejected inline',
+		).toBeVisible({ timeout: 5_000 })
+		await page.waitForTimeout(500)
+		expect(posts.filter((u) => !/\/ocs\/|heartbeat|\/csrftoken/.test(u)), 'a rejected file must not be uploaded').toEqual([])
+	})
+
 	test('leading-underscore version slug shows inline error and blocks advancing', async ({
 		page,
 	}) => {
@@ -559,6 +633,7 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 		await expectStep3BlocksAdvance(page, /cannot start with/i)
 	})
 
+	// @e2e creation-wizard-ui::reject-duplicate-slugs
 	test('duplicate version slug shows inline error and blocks advancing', async ({
 		page,
 	}) => {
