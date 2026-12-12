@@ -38,8 +38,12 @@
  * that reason; scenarios 2, 4 and 5 need no run and stay live. A run-log
  * service that is not wired answers 503 on `/runs` and skips likewise.
  *
- * Not covered here: a failing step and a skipped run (no fixture action can be
- * made to fail on demand without an integriq source), the approval run that
+ * A failing step is made on demand by a second update that matches no record
+ * (scenario 6: the run is failed per step and the list shows the failure), and
+ * a webhook-only automation on object creation shows no log at all (scenario 7).
+ *
+ * Not covered here: a skipped run (on this stack a false condition on a manual
+ * automation still runs its action and records `succeeded`), the approval run that
  * waits for a decision (automation-approval-form.spec.ts drives the approval),
  * and pruning (REQ-BQRL-005, `@e2e exclude`, PHPUnit with a fixed clock).
  *
@@ -69,13 +73,19 @@ const RUN_ID = Date.now().toString(36)
 const RAN = { slug: `pw-runs-manual-${RUN_ID}`, name: `PW runs manual ${RUN_ID}` }
 const NEVER = { slug: `pw-runs-never-${RUN_ID}`, name: `PW runs never ${RUN_ID}` }
 const NOTIFY = { slug: `pw-runs-notify-${RUN_ID}`, name: `PW runs notification ${RUN_ID}` }
+const FAILS = { slug: `pw-runs-fails-${RUN_ID}`, name: `PW runs failing ${RUN_ID}` }
+/** What OpenRegister's flow worker says when an update matches no object. */
+const NO_MATCH = 'An update matched no object; an update never silently inserts one.'
+/** A uuid no record has, so the second action of FAILS fails on every run. */
+const NO_RECORD = '00000000-0000-4000-8000-000000000000'
+const NOWHERE = { slug: `pw-runs-nowhere-${RUN_ID}`, name: `PW runs webhook only ${RUN_ID}` }
 
 /** Uuids this run created, removed in afterAll. */
 const createdAutomations: string[] = []
 const createdRecords: string[] = []
 
 /** Shared between the serial tests. */
-const state = { ran: '', never: '', notify: '', record: '', records: '', runSkipReason: '' }
+const state = { ran: '', never: '', notify: '', nowhere: '', fails: '', record: '', records: '', runSkipReason: '' }
 
 /**
  * The uuid of an OpenRegister object or buildiq record response.
@@ -209,6 +219,31 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 				subject: { en: 'New message', nl: 'Nieuw bericht' },
 			}],
 		})
+
+		// On object creation with a webhook as its only action: OpenRegister
+		// calls the webhook and keeps no per-run record, so there is no log.
+		state.nowhere = await createAutomation(request, {
+			slug: NOWHERE.slug,
+			name: NOWHERE.name,
+			trigger: { type: 'object-created', schema: SCHEMA },
+			actions: [{ type: 'webhook', url: 'https://hook.example.invalid/new-message' }],
+		})
+
+		// Two actions, the second of which updates a record that does not exist:
+		// the first step succeeds and the second fails, on every run.
+		state.fails = await createAutomation(request, {
+			slug: FAILS.slug,
+			name: FAILS.name,
+			trigger: { type: 'manual' },
+			actions: [
+				{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: '{{uuid}}' }, fieldMapping: { body: 'First action ran' } },
+				{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: NO_RECORD }, fieldMapping: { body: 'Never written' } },
+			],
+		})
+		for (const uuid of [state.fails]) {
+			await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/compile`, { headers: HEADERS }), `compile ${uuid}`)
+			await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/enable`, { headers: HEADERS }), `enable ${uuid}`)
+		}
 
 		state.records = `/index.php/apps/openregister/api/objects/${(await productionVersion(request)).register}/${SCHEMA}`
 		const record = await request.post(`${BASE_URL}${state.records}`, { headers: HEADERS, data: { title: `pw-runs-${RUN_ID}` } })
@@ -379,5 +414,68 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await run.locator('td').first().click()
 		await expect(run).toHaveAttribute('aria-expanded', 'true')
 		await expect(dialog.getByTestId('run-step').first()).toContainText('send-notification')
+	})
+
+	// @e2e automation-designer::an-automation-with-no-record-anywhere-does-not-fake-a-log
+	test('REQ-BQRL-004: a webhook-only automation on object creation says it runs entirely in OpenRegister, with no run row', async ({ page }) => {
+		await openAutomationsPage(page)
+		const row = automationRow(page, NOWHERE.name)
+		await expect(row).toBeVisible({ timeout: 30_000 })
+		await row.getByTestId('runs-button').click()
+
+		const dialog = page.locator('.automation-runs')
+		await expect(dialog.getByTestId('runs-entirely-in-openregister')).toHaveText('This automation runs entirely in OpenRegister', { timeout: 15_000 })
+		await expect(dialog.getByTestId('run-row')).toHaveCount(0)
+		await expect(dialog.getByTestId('runs-table')).toHaveCount(0)
+		await expect(dialog.getByTestId('runs-empty')).toHaveCount(0)
+	})
+
+	/**
+	 * Run an automation by hand on the test record and wait for its finished run.
+	 *
+	 * @param request    The admin request context.
+	 * @param automation The automation uuid.
+	 * @return The runs answer, holding exactly one finished run on the record.
+	 */
+	async function runToTheEnd(request: APIRequestContext, automation: string): Promise<Record<string, any>> {
+		const run = await request.post(`${BASE_URL}${AUTOMATIONS}/${automation}/run`, { headers: HEADERS, data: { object: state.record } })
+		test.skip(run.status() === 503, 'OpenRegister cannot start a manual flow for an app user yet (503)')
+		expect(run.status(), `start the run: ${(await run.text()).slice(0, 300)}`).toBe(202)
+
+		let body: Record<string, any> = {}
+		await expect.poll(async () => {
+			const resp = await request.get(`${BASE_URL}${AUTOMATIONS}/${automation}/runs`, { headers: HEADERS })
+			body = resp.ok() ? await resp.json() : {}
+			return (body.results ?? []).filter((r: any) => r?.subject?.uuid === state.record && r?.outcome !== 'waiting').length
+		}, { timeout: 120_000, message: 'one finished run record for this automation and record' }).toBe(1)
+		return body
+	}
+
+	// @e2e automation-designer::a-manual-run-with-a-failing-action-is-recorded-with-the-failure
+	// @e2e automation-designer::a-failed-last-run-is-visible-on-the-list
+	test('REQ-BQRL-001, REQ-BQRL-003: a run whose second action fails is recorded per step, and the list shows the failure', async ({ page, request }) => {
+		const body = await runToTheEnd(request, state.fails)
+		const runs = (body.results as any[]).filter((r) => r?.subject?.uuid === state.record)
+		expect(runs, 'one automation-run record for this automation and subject').toHaveLength(1)
+		expect(runs[0].outcome).toBe('failed')
+		expect(runs[0].steps).toHaveLength(2)
+		expect(runs[0].steps[0]).toMatchObject({ outcome: 'succeeded' })
+		expect(runs[0].steps[1]).toMatchObject({ outcome: 'failed', message: NO_MATCH })
+
+		await openAutomationsPage(page)
+		const row = automationRow(page, FAILS.name)
+		await expect(row).toBeVisible({ timeout: 30_000 })
+		await expect(row.getByTestId('last-run')).toHaveText(`Last run failed: ${NO_MATCH}`)
+
+		await row.getByTestId('runs-button').click()
+		const dialog = page.locator('.automation-runs')
+		const run = dialog.getByTestId('run-row').filter({ hasText: state.record })
+		await expect(run).toHaveCount(1, { timeout: 15_000 })
+		await expect(run).toContainText('failed')
+		await run.locator('td').first().click()
+		const steps = dialog.getByTestId('run-step')
+		await expect(steps).toHaveCount(2)
+		await expect(steps.nth(0)).toContainText('succeeded')
+		await expect(steps.nth(1)).toContainText(`failed: ${NO_MATCH}`)
 	})
 })
