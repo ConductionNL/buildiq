@@ -49,10 +49,18 @@ final class PageLayoutLeafProviderTest extends TestCase {
 	 * @param array<int, array<string, mixed>> $layouts The stored layouts.
 	 * @param string|null $uid The signed-in user, or null for a visitor with no account.
 	 * @param array<int, string> $groups The groups that user is in.
+	 * @param \Throwable|null $storeFailure What reading the layout store throws, or null when it answers.
+	 * @param LoggerInterface|null $logger The logger, or null for a silent one.
 	 *
 	 * @return PageLayoutLeafProvider The provider.
 	 */
-	private function makeProvider(array $layouts, ?string $uid = 'handler', array $groups = []): PageLayoutLeafProvider {
+	private function makeProvider(
+		array $layouts,
+		?string $uid = 'handler',
+		array $groups = [],
+		?\Throwable $storeFailure = null,
+		?LoggerInterface $logger = null,
+	): PageLayoutLeafProvider {
 		// onlyMethods: the double may not invent a method the real contract lacks.
 		$saved = &$this->saved;
 
@@ -63,7 +71,11 @@ final class PageLayoutLeafProviderTest extends TestCase {
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
-		$objectService->method('findAll')->willReturn($layouts);
+		if ($storeFailure === null) {
+			$objectService->method('findAll')->willReturn($layouts);
+		} else {
+			$objectService->method('findAll')->willThrowException($storeFailure);
+		}
 		$objectService->method('saveObject')->willReturnCallback(
 			function (array $object) use (&$saved) {
 				$saved[] = $object;
@@ -104,7 +116,7 @@ final class PageLayoutLeafProviderTest extends TestCase {
 				frozenBase: new PageLayoutFrozenBase(layers: $layers),
 				presenter: new PageLayoutPresenter()
 			),
-			logger: $this->createMock(LoggerInterface::class),
+			logger: ($logger ?? $this->createMock(LoggerInterface::class)),
 		);
 	}//end makeProvider()
 
@@ -203,6 +215,33 @@ final class PageLayoutLeafProviderTest extends TestCase {
 		self::assertSame(0, $listed['total']);
 		self::assertSame([], $listed['items']);
 	}//end testWithNoLayoutTheLeafAnswersNothing()
+
+	/**
+	 * An instance where buildiq is enabled but its register or `pageLayout`
+	 * schema was never imported answers NOTHING, not an error: the leaf is
+	 * asked on every detail page, and the consuming app renders its own
+	 * manifest. The failure is logged with the exception (REQ-OBPL-003).
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableLayoutStoreAnswersNothingAndLogsWhy(): void {
+		$failure = new RuntimeException('Register not found: buildiq');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())
+			->method('warning')
+			->with(
+				self::stringContains('page-layout store'),
+				self::callback(static fn (array $context): bool => ($context['exception'] ?? null) === $failure)
+			);
+
+		$provider = $this->makeProvider(layouts: [], storeFailure: $failure, logger: $logger);
+
+		$listed = $provider->list('dossiq', 'case', 'zaak-7', $this->host());
+
+		self::assertSame(0, $listed['total']);
+		self::assertSame([], $listed['items']);
+		self::assertSame([], $listed['withheld']);
+	}//end testAnUnreadableLayoutStoreAnswersNothingAndLogsWhy()
 
 	/**
 	 * A DRAFT layout never resolves, whatever else exists. That is what lets the
