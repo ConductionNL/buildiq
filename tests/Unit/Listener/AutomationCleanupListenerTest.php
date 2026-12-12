@@ -222,4 +222,24 @@ final class AutomationCleanupListenerTest extends TestCase {
 		$this->addToAssertionCount(1);
 
 	}//end testCompilerFailureIsSwallowed()
+
+	/**
+	 * A provenance block that is not a map is removed with an empty provenance.
+	 *
+	 * @return void
+	 */
+	public function testMalformedProvenanceIsReadAsNone(): void {
+		$automation = ['@self' => ['schema' => '116'], 'slug' => 'notify-caseworkers', 'provenance' => 'compiled'];
+
+		$entity = $this->createMock(ObjectEntity::class);
+		$entity->method('jsonSerialize')->willReturn($automation);
+		$entity->method('getObject')->willReturn($automation);
+		$this->slugs->method('isBuildiqSchema')->willReturn(true);
+
+		$this->compiler->expects($this->once())
+			->method('remove')
+			->with($this->callback(static fn (array $a): bool => ($a['slug'] ?? null) === 'notify-caseworkers'), []);
+
+		$this->listener->handle(new ObjectDeletedEvent($entity));
+	}//end testMalformedProvenanceIsReadAsNone()
 }//end class

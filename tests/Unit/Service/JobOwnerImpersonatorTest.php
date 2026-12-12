@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\JobOwnerImpersonator;
+use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUser;
@@ -41,6 +42,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Tests for {@see JobOwnerImpersonator}.
@@ -355,13 +357,14 @@ final class JobOwnerImpersonatorTest extends TestCase {
 			 */
 			public function find(
 				int|string $id,
-				?array $_extend = [],
-				bool $files = false,
-				string|int|null $register = null,
-				string|int|null $schema = null,
+				?ObjectFindOptions $options = null,
 				bool $_rbac = true,
-				bool $_multitenancy = true,
+				bool $_multitenancy = true
 			): object {
+				$_extend = $options?->extend ?? [];
+				$files = $options?->files ?? false;
+				$register = $options?->register;
+				$schema = $options?->schema;
 				$this->captured = ['_rbac' => $_rbac, '_multitenancy' => $_multitenancy];
 
 				return $this->object;
@@ -383,4 +386,41 @@ final class JobOwnerImpersonatorTest extends TestCase {
 			. 'so an RBAC-checked read is evaluated as Anonymous and refused, leaving the job stuck at "queued"'
 		);
 	}//end testOwnerLookupBypassesRbacAndMultitenancy()
+
+	/**
+	 * A resolved ObjectService without find() cannot name an owner, so the work
+	 * runs without impersonation.
+	 *
+	 * @return void
+	 */
+	public function testRunAsOwnerDoesNotImpersonateWhenObjectServiceCannotFind(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+		$this->userSession->expects(self::never())->method('setUser');
+		$this->userManager->expects(self::never())->method('get');
+
+		$result = $this->buildImpersonator()->runAsOwner('object-uuid', static fn (): string => 'done');
+
+		self::assertSame('done', $result);
+	}//end testRunAsOwnerDoesNotImpersonateWhenObjectServiceCannotFind()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's object service the work runs as the current user, nothing is resolved or swapped.
+	 *
+	 * @return void
+	 */
+	public function testRunAsOwnerWithoutOpenRegisterRunsAsTheCurrentUser(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === 'OCA\\OpenRegister\\Service\\ObjectService' ? false : $real(...$args)
+		);
+		$this->container->expects($this->never())->method('get');
+		$this->userSession->expects($this->never())->method('setUser');
+
+		$this->assertSame('done', $this->buildImpersonator()->runAsOwner('obj-1', static fn (): string => 'done'));
+	}//end testRunAsOwnerWithoutOpenRegisterRunsAsTheCurrentUser()
 }//end class

@@ -1,13 +1,12 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <!--
-	BlockLibraryPanel — org-scoped list/filter/preview/insert/export/import/
-	delete surface for `ComponentBlock`s, rendered inside an `NcAppSidebar`
-	panel in the page designer (design.md Open Question, resolved: sidebar
-	panel, not a designer tab). Insert always deep-copies via
-	`blockInsert.js#insertBlock`; a schema-dependency mismatch against the
-	current app opens `BlockRemapDialog` before the widgets are handed back
-	to the parent for merge (`mergeManifestDelta`, the app's existing
-	structural-merge engine).
+	BlockLibraryPanel — org-scoped list/filter/preview/export/import/delete
+	surface for `ComponentBlock`s, rendered inside an `NcAppSidebar` panel in
+	the page designer (design.md Open Question, resolved: sidebar panel, not a
+	designer tab). Inserting a block onto a page goes through the shared
+	widget picker, kind Blocks (`WidgetPlacementPanel`, shared-page-editor-kit
+	3.1); this panel no longer inserts. An import whose schema dependencies
+	the current app lacks opens `BlockRemapDialog` first.
 -->
 <template>
 	<div class="block-library-panel">
@@ -15,7 +14,7 @@
 			{{
 				t(
 					'buildiq',
-					'Blocks saved by anyone in your organisation. Insert deep-copies a block onto this page — editing the source later never changes an already-inserted copy.',
+					'Blocks saved by anyone in your organisation. Put one on a page with Add widget, under Blocks; it lands as a full copy. Editing the source later never changes an already-inserted copy.',
 				)
 			}}
 		</p>
@@ -67,9 +66,6 @@
 					</p>
 				</div>
 				<div class="block-card__actions">
-					<NcButton variant="primary" @click="onInsert(block)">
-						{{ t('buildiq', 'Insert') }}
-					</NcButton>
 					<NcButton @click="onExport(block)">
 						{{ t('buildiq', 'Export') }}
 					</NcButton>
@@ -104,17 +100,20 @@ import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vu
 import BlockRemapDialog from '../../dialogs/BlockRemapDialog.vue'
 import { isSectionFragment } from '../../services/blockCapture.js'
 import {
+	blocksInCategory,
+	categoryOptionsOf,
+	fetchComponentBlocks,
+	OR_BLOCKS,
+} from '../../services/blockCatalogue.js'
+import {
 	BlockImportError,
 	downloadBlockExport,
 	parseBlockImport,
 } from '../../services/blockExport.js'
 import {
 	computeSchemaMismatches,
-	insertBlock,
 	remapBlockRecord,
 } from '../../services/blockInsert.js'
-
-const OR_BLOCKS = '/apps/openregister/api/objects/buildiq/component-block'
 
 export default {
 	name: 'BlockLibraryPanel',
@@ -130,14 +129,10 @@ export default {
 		// Whether the panel is currently visible — controls the fetch.
 		open: { type: Boolean, default: false },
 		// Schema slugs declared by the current app (used to detect a
-		// schema-dependency mismatch on insert AND on import).
+		// schema-dependency mismatch on import).
 		targetSchemaSlugs: { type: Array, default: () => [] },
-		// The currently-selected page's widgets — used to avoid id
-		// collisions when insert mints fresh widget ids.
-		targetWidgets: { type: Array, default: () => [] },
 	},
 
-	emits: ['insert-widgets'],
 	data() {
 		return {
 			blocks: [],
@@ -147,8 +142,7 @@ export default {
 			confirmDeleteSlug: '',
 			remapOpen: false,
 			remapDependencies: [],
-			// The block currently pending remap resolution, and whether it is
-			// for an insert (produces widgets) or an import (finalises a record).
+			// The imported record pending remap resolution.
 			pendingRemap: null,
 		}
 	},
@@ -158,30 +152,20 @@ export default {
 		 * Distinct categories present across the loaded blocks, for the filter.
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		categoryOptions() {
-			const seen = new Set()
-			return this.blocks
-				.map((b) => b && b.category)
-				.filter((c) => c && !seen.has(c) && seen.add(c))
-				.map((c) => ({ id: c, label: c }))
+			return categoryOptionsOf(this.blocks)
 		},
 
 		/**
 		 * The visible blocks after the category filter is applied.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		filteredBlocks() {
-			const selected =
-				this.categoryFilter
-				&& (this.categoryFilter.id ?? this.categoryFilter)
-			if (!selected) {
-				return this.blocks
-			}
-			return this.blocks.filter((b) => b && b.category === selected)
+			return blocksInCategory(this.blocks, this.categoryFilter)
 		},
 	},
 
@@ -191,7 +175,7 @@ export default {
 		 *
 		 * @param {boolean} value - the new `open` prop value.
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		open(value) {
 			if (value) {
@@ -204,7 +188,7 @@ export default {
 	 * Fetch the block list when already open on mount.
 	 *
 	 * @return {void}
-	 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+	 * @spec openspec/specs/component-blocks/spec.md
 	 */
 	mounted() {
 		if (this.open) {
@@ -218,17 +202,12 @@ export default {
 		 * OR's standard object listing — REQ "Library lists org-wide blocks").
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		async fetchBlocks() {
 			this.loading = true
 			try {
-				const { data } = await axios.get(generateUrl(OR_BLOCKS))
-				this.blocks = Array.isArray(data && data.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
+				this.blocks = await fetchComponentBlocks()
 			} catch (e) {
 				this.blocks = []
 			} finally {
@@ -241,7 +220,7 @@ export default {
 		 *
 		 * @param {object} block - a `ComponentBlock` record.
 		 * @return {string}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		previewLabel(block) {
 			const fragment = block && block.fragment
@@ -249,50 +228,9 @@ export default {
 				const count = Array.isArray(fragment.widgets)
 					? fragment.widgets.length
 					: 0
-				return t('buildiq', '{count} widget(s) in this section', { count })
+				return n('buildiq', '{count} widget in this section', '{count} widgets in this section', count, { count })
 			}
 			return (fragment && fragment.widgetKey) || t('buildiq', 'Single widget')
-		},
-
-		/**
-		 * Begin the insert flow for a block: compute schema-dependency
-		 * mismatches against the current app; open `BlockRemapDialog` when
-		 * any exist, otherwise insert directly.
-		 *
-		 * @param {object} block - the block to insert.
-		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
-		 */
-		onInsert(block) {
-			const mismatches = computeSchemaMismatches(
-				block.schemaDependencies,
-				this.targetSchemaSlugs,
-			)
-			if (mismatches.length === 0) {
-				this.emitInsert(block, {})
-				return
-			}
-			this.pendingRemap = { mode: 'insert', block }
-			this.remapDependencies = mismatches
-			this.remapOpen = true
-		},
-
-		/**
-		 * Finish the insert flow: build the widgetEntry objects and hand
-		 * them to the parent (which merges them via `mergeManifestDelta`).
-		 *
-		 * @param {object} block - the block being inserted.
-		 * @param {{remapMap?: object, unresolvedDependencies?: string[]}} resolution - the resolved remap.
-		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
-		 */
-		emitInsert(block, resolution) {
-			const widgets = insertBlock(block, {
-				remapMap: resolution.remapMap || {},
-				unresolvedDependencies: resolution.unresolvedDependencies || [],
-				targetWidgets: this.targetWidgets,
-			})
-			this.$emit('insert-widgets', widgets)
 		},
 
 		/**
@@ -300,7 +238,7 @@ export default {
 		 *
 		 * @param {object} block - the block to export.
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		onExport(block) {
 			downloadBlockExport(block)
@@ -313,7 +251,7 @@ export default {
 		 *
 		 * @param {Event} event - the file input's change event.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		async onImportFile(event) {
 			this.importError = ''
@@ -348,21 +286,17 @@ export default {
 		},
 
 		/**
-		 * `BlockRemapDialog` resolution handler — dispatches to the insert
-		 * or import completion path depending on which flow opened it.
+		 * `BlockRemapDialog` resolution handler: finishes the pending import
+		 * with the resolved schema mapping.
 		 *
 		 * @param {{remapMap: object, unresolvedDependencies: string[]}} resolution - the resolved remap.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		async onRemapResolved(resolution) {
 			const pending = this.pendingRemap
 			this.pendingRemap = null
 			if (!pending) {
-				return
-			}
-			if (pending.mode === 'insert') {
-				this.emitInsert(pending.block, resolution)
 				return
 			}
 			const finalRecord = remapBlockRecord(
@@ -378,7 +312,7 @@ export default {
 		 *
 		 * @param {object} record - the block record to create.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		async createBlock(record) {
 			try {
@@ -399,7 +333,7 @@ export default {
 		 *
 		 * @param {object} block - the block to delete.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		async onDelete(block) {
 			this.confirmDeleteSlug = ''
@@ -418,7 +352,9 @@ export default {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '../../assets/editor-controls.scss' as c;
+
 .block-library-panel {
 	display: flex;
 	flex-direction: column;
@@ -440,7 +376,7 @@ export default {
 }
 
 .block-library-panel__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 0;
 	font-size: 0.85rem;
 }
@@ -452,12 +388,7 @@ export default {
 }
 
 .block-library-panel__list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
+	@include c.plain-list(10px);
 }
 
 .block-card {

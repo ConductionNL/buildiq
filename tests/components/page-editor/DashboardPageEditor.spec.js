@@ -28,7 +28,7 @@ function mountEditor(config = {}) {
 		},
 		stubs: {
 			WidgetBuilder: { template: '<div class="widget-builder-stub" />' },
-			LayoutItemBuilder: { template: '<div class="layout-builder-stub" />' },
+			CnPageEditor: { template: '<div class="layout-builder-stub" />' },
 			InlineFieldMark: { template: '<span class="inline-field-stub" />' },
 		},
 		mocks: {
@@ -78,5 +78,69 @@ describe('DashboardPageEditor', () => {
 		const out = wrapper.emitted('update:config')[0][0]
 		expect(out.widgets).toEqual([{ id: 'w1' }])
 		expect(out.layout).toEqual([{ id: 'l1', gridX: 0, gridY: 0 }])
+	})
+})
+
+describe('DashboardPageEditor add chart (pages-chart-widget-authoring T02)', () => {
+	it('adds a chart widget and its layout item in one config change', async () => {
+		const wrapper = mountEditor({
+			widgets: [{ id: 'a', type: 'custom' }, { id: 'b', type: 'custom' }],
+			layout: [
+				{ id: 1, widgetId: 'a', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 2 },
+				{ id: 2, widgetId: 'b', gridX: 6, gridY: 0, gridWidth: 6, gridHeight: 2 },
+			],
+			title: 'Overview',
+		})
+
+		await wrapper.find('.dashboard-page-editor__add-chart').trigger('click')
+
+		const emitted = wrapper.emitted('update:config')
+		expect(emitted).toHaveLength(1)
+		const next = emitted[0][0]
+		expect(next.title).toBe('Overview')
+		expect(next.widgets).toHaveLength(3)
+		expect(next.widgets[2]).toEqual({
+			id: 'chart-1',
+			title: '',
+			type: 'chart',
+			props: { chartKind: 'bar' },
+			dataSource: { register: '', schema: '' },
+		})
+		expect(next.layout).toHaveLength(3)
+		expect(next.layout[2]).toEqual({ id: 3, widgetId: 'chart-1', gridX: 0, gridY: 2, gridWidth: 6, gridHeight: 4 })
+	})
+
+	it('adds no second layout item when one already references the new id', async () => {
+		const placed = { id: 7, widgetId: 'chart-1', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4 }
+		const wrapper = mountEditor({ layout: [placed] })
+
+		await wrapper.find('.dashboard-page-editor__add-chart').trigger('click')
+
+		const next = wrapper.emitted('update:config')[0][0]
+		expect(next.widgets.map((w) => w.id)).toEqual(['chart-1'])
+		expect(next.layout).toEqual([placed])
+	})
+})
+
+describe('DashboardPageEditor layout canvas (shared-page-editor-kit 3.3)', () => {
+	it('Add widget on the canvas places a count at the picked spot', async () => {
+		const wrapper = mountEditor({ widgets: [], layout: [] })
+		wrapper.vm.onCanvasAdd({ card: { type: 'stats-block' }, spot: { x: 3, y: 1, w: 4, h: 2 } })
+		const next = wrapper.emitted('update:config')[0][0]
+		expect(next.widgets.map((w) => [w.id, w.type])).toEqual([['count-1', 'stats-block']])
+		expect(next.layout).toEqual([{ id: 1, widgetId: 'count-1', gridX: 3, gridY: 1, gridWidth: 4, gridHeight: 2 }])
+	})
+
+	it('a canvas move writes the layout item geometry only', () => {
+		const config = {
+			widgets: [{ id: 'chart-1', type: 'chart', title: 'Per status' }],
+			layout: [{ id: 1, widgetId: 'chart-1', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4 }],
+		}
+		const wrapper = mountEditor(config)
+		const page = wrapper.vm.canvasPage
+		wrapper.vm.onCanvasChange({ ...page, widgets: [{ ...page.widgets[0], gridX: 6 }] })
+		const next = wrapper.emitted('update:config')[0][0]
+		expect(next.widgets).toEqual(config.widgets)
+		expect(next.layout).toEqual([{ ...config.layout[0], gridX: 6 }])
 	})
 })

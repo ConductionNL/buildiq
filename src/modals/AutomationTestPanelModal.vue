@@ -9,13 +9,12 @@
   - artifact is mutated (design.md Decision 9).
   -->
 <template>
-	<NcModal size="normal" @close="$emit('close')">
+	<CnDialog
+		:name="t('buildiq', 'Test automation')"
+		:subtitle="automation.name || automation.slug"
+		size="normal"
+		@closing="$emit('close')">
 		<div class="automation-test-panel">
-			<h2>
-				{{ t('buildiq', 'Test automation') }} —
-				{{ automation.name || automation.slug }}
-			</h2>
-
 			<NcTextArea
 				v-model="payloadText"
 				:label="t('buildiq', 'Sample payload (JSON)')"
@@ -36,7 +35,7 @@
 				<p
 					v-if="result.conditionMatched"
 					class="automation-test-panel__matched">
-					{{ t('buildiq', 'Condition matched — would-be actions:') }}
+					{{ t('buildiq', 'Condition matched. Would-be actions:') }}
 				</p>
 				<p
 					v-else
@@ -45,7 +44,7 @@
 					{{
 						t(
 							'buildiq',
-							'Condition did not match — no actions would run.',
+							'Condition did not match. No actions would run.',
 						)
 					}}
 				</p>
@@ -60,6 +59,15 @@
 						{{ action }}
 					</li>
 				</ul>
+
+				<p
+					v-for="(line, index) in approvalFormLines"
+					v-show="result.conditionMatched"
+					:key="'form-' + index"
+					class="automation-test-panel__approval-form"
+					data-testid="dry-run-approval-form">
+					{{ line }}
+				</p>
 
 				<p
 					v-if="result.errors && result.errors.length > 0"
@@ -83,17 +91,19 @@
 				{{ errorMessage }}
 			</NcNoteCard>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcTextArea } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextArea } from '@nextcloud/vue'
+import { formFieldsOf } from '../dialogs/approvalFormFields.js'
 
 export default {
 	name: 'AutomationTestPanelModal',
-	components: { NcButton, NcModal, NcNoteCard, NcTextArea },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextArea },
 	props: {
 		automation: {
 			type: Object,
@@ -113,12 +123,34 @@ export default {
 
 	computed: {
 		/**
+		 * One line per approval step that asks the approver for fields:
+		 * "asks for 2 fields: bedrag, motivering" (logic-approval-task-form).
+		 *
+		 * @return {Array<string>}
+		 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/design.md
+		 */
+		approvalFormLines() {
+			const actions = Array.isArray(this.automation.actions) ? this.automation.actions : []
+			return actions
+				.filter((action) => action && action.type === 'approval')
+				.map((action) => formFieldsOf(action).map((entry) => entry.field))
+				.filter((fields) => fields.length > 0)
+				.map((fields) => n(
+					'buildiq',
+					'asks for {count} field: {fields}',
+					'asks for {count} fields: {fields}',
+					fields.length,
+					{ count: fields.length, fields: fields.join(', ') },
+				))
+		},
+
+		/**
 		 * Human label for the automation's live approval state
 		 * (spec REQ-AUTD-007 — dry-run reports the aggregate state alongside
 		 * the would-be actions).
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/automation-approval-steps/tasks.md#5.2
+		 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#5.2
 		 */
 		approvalStateLabel() {
 			const labels = {
@@ -197,12 +229,17 @@ export default {
 }
 
 .automation-test-panel__errors {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .automation-test-panel__duration {
 	color: var(--color-text-maxcontrast);
 	font-size: 0.85em;
+}
+
+.automation-test-panel__approval-form {
+	margin: 0 0 8px;
+	color: var(--color-text-maxcontrast);
 }
 
 .automation-test-panel__approval-state {

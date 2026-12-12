@@ -16,6 +16,8 @@
 
 ---
 
+Mirror: https://codeberg.org/Conduction/buildiq (read-only; work and issues on GitHub)
+
 Buildiq is a citizen-developer app builder for Nextcloud. It lets non-technical users compose apps from the Conduction ecosystem (OpenRegister schemas, OpenConnector APIs, Procest workflows, Docudesk documents, NL Design themes, LaunchPad dashboards) through a visual interface, without scaffolding PHP for each new app.
 
 Per [ADR-024](../hydra/openspec/architecture/adr-024-app-manifest.md) each built app is rendered at runtime by mounting `CnAppRoot` with the app's manifest, which lives as a JSON blob in Buildiq's own OpenRegister namespace. Per [ADR-031](../hydra/openspec/architecture/adr-031-schema-declarative-business-logic.md) behaviour (state machines, aggregations, calculations, notifications) is declared as schema metadata in the register file instead of service code. Built apps are virtual at first (records in Buildiq's register, rendered inside the Buildiq shell at `/apps/buildiq/builder/{slug}`); a Phase-2 export generates a real Nextcloud app from a virtual app.
@@ -126,6 +128,29 @@ npm install && npm run build
 php occ app:enable buildiq
 ```
 
+### Try it with Docker
+
+The repository builds an evaluation image: the official Nextcloud image with buildiq and OpenRegister installed and enabled. It is meant for trying the app out and for test environments. For production, install the app from the Nextcloud App Store.
+
+```bash
+docker compose -f docker-compose.yml up -d --build
+```
+
+Open http://localhost:8080/apps/buildiq/ and sign in as `admin` with password `admin`. The first start takes a minute or two. Set `NEXTCLOUD_ADMIN_PASSWORD` and `APP_PORT` to change the password and the port; `docker-compose.yml` lists every setting. `docker compose -f docker-compose.yml down -v` removes the stack and its data.
+
+Released versions are published as `ghcr.io/conductionnl/buildiq`, so leaving out `--build` uses the published image.
+
+### Run it on Kubernetes
+
+`charts/buildiq` wraps the official [Nextcloud Helm chart](https://github.com/nextcloud/helm) and runs the same image with PostgreSQL:
+
+```bash
+helm dependency build charts/buildiq
+helm install buildiq charts/buildiq --set nextcloud.nextcloud.host=buildiq.example.org
+```
+
+Change the passwords in `charts/buildiq/values.yaml` before you install it anywhere that matters.
+
 ## Development
 
 ### Frontend development
@@ -150,6 +175,12 @@ npm run stylelint       # CSS linting
 ```
 
 > **Note:** The `js/` build output is not committed. Build the frontend before enabling the app or the UI will be blank.
+
+### Test coverage
+
+<!-- coverage:start -->
+Measured test coverage: 89.1% of statements (PHP 88.4% of 19,557 statements, JavaScript 90.1% of 13,660 statements), at commit `6ffff07ac` on 2026-11-13. The figures come from [`coverage-summary.json`](coverage-summary.json); refresh them with `composer coverage:publish`.
+<!-- coverage:end -->
 
 ## Tech Stack
 

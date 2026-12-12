@@ -1,0 +1,23 @@
+# Screens
+
+- BqImportData https://identity.conduction.nl/screens/board?id=buildiq/BqImportData
+- BqImportDataTarget https://identity.conduction.nl/screens/board?id=buildiq/BqImportDataTarget
+- BqApp https://identity.conduction.nl/screens/board?id=buildiq/BqApp (REQ-BQCV-030, the sample data card and confirmation)
+- BqAppSettings https://identity.conduction.nl/screens/board?id=buildiq/BqAppSettings
+- BqSchema https://identity.conduction.nl/screens/board?id=buildiq/BqSchema
+- BqExporting https://identity.conduction.nl/screens/board?id=buildiq/BqExporting
+- BqExport https://identity.conduction.nl/screens/board?id=buildiq/BqExport
+- BqVersionsExports https://identity.conduction.nl/screens/board?id=buildiq/BqVersionsExports
+- BqPageDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqPageDesigner
+- BqAddPage https://identity.conduction.nl/screens/board?id=buildiq/BqAddPage
+- BqFormDesigner https://identity.conduction.nl/screens/board?id=buildiq/BqFormDesigner
+- BqPermissionHistory https://identity.conduction.nl/screens/board?id=buildiq/BqPermissionHistory
+- BqManifestLayers https://identity.conduction.nl/screens/board?id=buildiq/BqManifestLayers
+- BqRestoreVersion https://identity.conduction.nl/screens/board?id=buildiq/BqRestoreVersion
+- BqApps https://identity.conduction.nl/screens/board?id=buildiq/BqApps
+- BqBusinessRules https://identity.conduction.nl/screens/board?id=buildiq/BqBusinessRules
+- BqAutomations https://identity.conduction.nl/screens/board?id=buildiq/BqAutomations
+- BqEditAutomation https://identity.conduction.nl/screens/board?id=buildiq/BqEditAutomation
+- BqExternalAccess https://identity.conduction.nl/screens/board?id=buildiq/BqExternalAccess
+- BqNewAppReview https://identity.conduction.nl/screens/board?id=buildiq/BqNewAppReview (REQ-BQCV-030, the sample data switch)
+- BqAppSettingsPage https://identity.conduction.nl/screens/board?id=buildiq/BqAppSettingsPage (REQ-BQCV-011, the settings page as the users see it)

@@ -6,7 +6,7 @@
   - route. Isolated in its own SFC per ADR-004 + hydra-gate-13.
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('buildiq', 'Add schema')"
 		:open="open"
 		size="normal"
@@ -29,11 +29,12 @@
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 import SchemaHeaderForm from '../components/schema-editor/SchemaHeaderForm.vue'
 
 const SLUG_PATTERN = /^[a-z][a-z0-9-]*$/
@@ -41,7 +42,7 @@ const SEMVER_PATTERN = /^\d+\.\d+\.\d+$/
 
 export default {
 	name: 'AddSchemaDialog',
-	components: { NcButton, NcDialog, SchemaHeaderForm },
+	components: { NcButton, CnDialog, SchemaHeaderForm },
 	props: {
 		open: { type: Boolean, default: false },
 		submitting: { type: Boolean, default: false },
@@ -64,7 +65,7 @@ export default {
 		/**
 		 * Validate the new-schema slug, title, and semver version.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
 		 * @return {boolean} True when the form is valid.
 		 */
 		isValid() {
@@ -80,7 +81,7 @@ export default {
 		/**
 		 * Reset the local form when the dialog opens.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */
@@ -100,7 +101,7 @@ export default {
 		/**
 		 * Merge partial form input into the local draft.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
 		 * @param {object} value Partial form values.
 		 * @return {void}
 		 */
@@ -111,7 +112,7 @@ export default {
 		/**
 		 * Confirm only when valid, emitting the new schema payload.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
 		 * @return {void}
 		 */
 		onConfirm() {
@@ -124,7 +125,7 @@ export default {
 		/**
 		 * Emit a cancel event.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
 		 * @return {void}
 		 */
 		onCancel() {
@@ -134,7 +135,7 @@ export default {
 		/**
 		 * Sync the modal open state and emit cancel when closed.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-25-schema-designer-ui/tasks.md#task-1
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */

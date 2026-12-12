@@ -46,8 +46,12 @@ import type { Page } from '@playwright/test'
 import type { Locator } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+// The one place a target enters this suite, and the place the shared-instance
+// guard sits. This was a private `process.env.PLAYWRIGHT_BASE_URL ??
+// 'http://localhost:8080'` constant, so a run with nothing set wrote to the
+// shared dev instance. See tests/e2e/shared-instance.ts.
+import { E2E_BASE_URL as BASE } from '../support/baseUrl.ts'
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8080'
 const LIVE = process.env.BUILDIQ_E2E_LIVE === '1'
 
 const SLUG = 'hello-world'
@@ -150,7 +154,8 @@ test.beforeAll(async ({ browser }) => {
 async function saveAndAwaitPersist(page: Page): Promise<void> {
 	const saved = page.waitForResponse(
 		(r) =>
-			/\/api\/objects\/buildiq\/(applicationVersion|application)\/[^/]+$/.test(
+			// OpenRegister serves the object API under /api/v1/ now; match both.
+			/\/api\/(v1\/)?objects\/buildiq\/(applicationVersion|application|built-app)\/[^/]+$/.test(
 				r.url(),
 			) && ['PATCH', 'PUT'].includes(r.request().method()),
 		{ timeout: 20_000 },
@@ -163,6 +168,13 @@ async function saveAndAwaitPersist(page: Page): Promise<void> {
 		res.ok(),
 		`the manifest write must succeed, got HTTP ${res.status()}`,
 	).toBeTruthy()
+	// "Save & open preview" then moves the designer to the preview itself; a
+	// page.goto issued while that navigation runs is aborted (ERR_ABORTED), so
+	// let it land first.
+	await page
+		.waitForURL((url) => !url.pathname.endsWith('/pages'), { timeout: 15_000 })
+		.catch(() => {})
+	await page.waitForLoadState('domcontentloaded')
 }
 
 /**
@@ -529,7 +541,7 @@ test('REQ-PEC-006 — Create, configure, save and render a wiki page', async ({
 	// dev box) sorted by title, so index 1 resolved to Nextcloud's `directory`
 	// register, whose `nc-user` schema declares no properties this picker
 	// offers. The Content/Title field rows then rendered a `<select>` holding
-	// nothing but their "— default: body —" placeholder, and `selectOrFill`'s
+	// nothing but their "Default: body" placeholder, and `selectOrFill`'s
 	// `{ index: 1 }` fallback failed with "did not find some options" — a real
 	// dead end, not a race. The seeded `hello-message` schema declares
 	// `title` + `body`, so the field mapping below has something to bind to.

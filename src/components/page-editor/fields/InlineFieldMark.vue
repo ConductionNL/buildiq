@@ -42,7 +42,7 @@ export default {
 	gap: 4px;
 	margin-top: 2px;
 	font-size: 11px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	line-height: 1.3;
 }
 

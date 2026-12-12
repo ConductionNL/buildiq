@@ -67,6 +67,13 @@ async function productionVersionDetail(page) {
 	return (app && app.productionVersionDetail) || null
 }
 
+/**
+ * The index searched for the seeded app. The list pages at 20 cards, so on an
+ * instance with more apps hello-world can sit on a later page; the list reads
+ * `_search` from its address and the slug matches only this app.
+ */
+const HELLO_WORLD_LIST = '/apps/buildiq/applications?_search=hello-world'
+
 test.describe('ApplicationCard — icon + productionVersion fields (spec A / spec C)', () => {
 	test('index page renders ApplicationCards with icon <img> elements', async ({
 		page,
@@ -125,7 +132,7 @@ test.describe('ApplicationCard — icon + productionVersion fields (spec A / spe
 	test('hello-world ApplicationCard status badge is one of the known values', async ({
 		page,
 	}) => {
-		await page.goto('/apps/buildiq/applications')
+		await page.goto(HELLO_WORLD_LIST)
 
 		// Target hello-world for real. The previous selector was
 		// `[data-slug="hello-world"], .ob-app-card` + `.first()` — ApplicationCard.vue
@@ -170,7 +177,7 @@ test.describe('ApplicationCard — icon + productionVersion fields (spec A / spe
 	test('hello-world ApplicationCard version chip shows semver or — placeholder', async ({
 		page,
 	}) => {
-		await page.goto('/apps/buildiq/applications')
+		await page.goto(HELLO_WORLD_LIST)
 
 		const helloCard = page
 			.locator('.ob-app-card')

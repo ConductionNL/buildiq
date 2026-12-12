@@ -4,7 +4,7 @@ retrofit: true
 
 # settings-and-observability Specification
 
-**OpenSpec changes**: [harden-xss-dos-csrf](../../changes/harden-xss-dos-csrf/)
+**OpenSpec changes**: [harden-xss-dos-csrf](../../changes/archive/2026-10-07-harden-xss-dos-csrf/) _(archived 2026-10-07)_, [capability-requirements-backfill](../../changes/archive/2026-11-28-capability-requirements-backfill/) _(archived 2026-11-28)_
 
 ## Purpose
 
@@ -235,3 +235,97 @@ that the CLI path was.
 
 After the prelude (run 31085597692): the log line appears **0 times**, and
 both observability routes still answer 200.
+
+### Requirement: State-changing settings endpoints MUST enforce CSRF protection
+
+The Buildiq settings write endpoints SHALL NOT carry `#[NoCSRFRequired]`.
+`SettingsController::create` (POST `/api/settings`, writes instance-wide config
+including `registry_url`/`registry_token`) and `SettingsController::load` (POST
+`/api/settings/load`, re-provisions registers/schemas) MUST require a valid
+Nextcloud request token. An admin group check in the body does NOT substitute for
+CSRF protection, because a forged cross-site request rides the admin's own
+session. The SPA already sends the request token (`requesttoken` header on its fetch calls), so
+enforcing CSRF breaks no legitimate caller.
+
+#### Scenario: Settings write without a valid token is rejected
+- **WHEN** a POST to `/api/settings` or `/api/settings/load` arrives without a
+  valid Nextcloud request token
+- **THEN** the request is rejected by CSRF middleware before the controller runs
+
+#### Scenario: Settings write from the SPA succeeds
+- **WHEN** the Buildiq SPA posts settings with the request token attached
+- **THEN** the request is accepted and processed as before
+
+### Requirement: The per-user preference write endpoint MUST enforce CSRF protection
+
+`PreferencesController::setPreference` (PUT `/api/preferences/{key}`) SHALL NOT
+carry `@NoCSRFRequired`; it MUST require a valid request token so a forged request
+cannot flip a victim's per-user preference flags. The read-only
+`getPreference` GET may retain its no-CSRF stance.
+
+#### Scenario: Preference write without a valid token is rejected
+- **WHEN** a PUT to `/api/preferences/{key}` arrives without a valid request token
+- **THEN** the request is rejected before the preference is written
+
+### Requirement: An administrator configures the builder on the admin settings page (REQ-BQCV-026)
+
+Buildiq SHALL register a section in the Nextcloud admin settings. On it an administrator SHALL see the builder's current settings and change them, and a change SHALL be saved to the app configuration and used by the builder from then on. Users who are not administrators SHALL NOT be able to change these settings.
+
+#### Scenario: An administrator changes a builder setting
+
+- **GIVEN** an administrator on the Buildiq section of the admin settings
+- **WHEN** they change the register the builder uses and save
+- **THEN** the new value is stored in the app configuration and the page shows it after a reload
+
+#### Scenario: A user who is not an administrator cannot change them
+
+- **GIVEN** a signed-in user who is not an administrator
+- **WHEN** they send a settings update to the builder
+- **THEN** the update is refused and no setting changes
+
+### Requirement: The admin page is drawn in tabs
+The admin settings page MUST be one `CnAdminSettingsShell` in the board look with the tab strip General and
+Starter templates, drawn as underline tabs, with only the open tab's panel mounted. The open tab MUST be the URL
+fragment (`#<id>`), so a link opens it, a reload keeps it and a change of the fragment opens the tab it names.
+
+#### Scenario: The page opens on General
+- GIVEN a Nextcloud admin opens Administration → Buildiq without naming a tab
+- THEN the General tab MUST be open
+- AND the version card MUST be its first card, followed by the Register, Template registry, Features, Health and
+  Language model cards
+- AND the Install starter templates action MUST NOT be mounted
+
+#### Scenario: A link opens the Starter templates tab
+- GIVEN a Nextcloud admin opens the admin page with `#templates` in the address
+- THEN the Starter templates tab MUST be open and show the Install starter templates action
+- AND the General tab's cards MUST NOT be mounted
+
+#### Scenario: An anchor that names no tab opens General
+- GIVEN a link to the admin page with `#section-store` (the Template store row of the Integrations page)
+- THEN the General tab MUST be open and the Template registry heading MUST be on the page
+
+### Requirement: The General tab draws the board's cards (REQ-BQCV-027)
+The General tab of the admin page MUST show the cards that the board BqAdminSettings draws, in this order:
+Register, Template registry, Features, Health and Language model. Register, Template registry and Features MUST
+each save on their own and send only their own keys. Features MUST hold the three admin switches: Let apps work
+offline, Allow script steps in automations and Allow code on pages. Health and Language model MUST only read.
+
+#### Scenario: A card saves only its own settings
+- GIVEN an administrator on the General tab
+- WHEN they switch on Let apps work offline and press Save on the Features card
+- THEN the update MUST carry the three switches and no register or registry key
+- AND only the Features card MUST say the settings were saved
+
+#### Scenario: Health shows what buildiq needs
+- GIVEN an administrator on the General tab, OpenRegister enabled and the background jobs run two minutes ago
+- THEN the Health card MUST show OpenRegister as OK and Background jobs as OK, with when they last ran
+- AND when the background jobs last ran more than an hour ago, that row MUST show Late
+
+#### Scenario: Language model says whether a text model answers
+- GIVEN an administrator on the General tab of an instance whose Task Processing has no text provider
+- THEN the Language model card MUST say that no text model is set up and the AI features stay off
+
+#### Scenario: Only an administrator learns when the background jobs ran
+- GIVEN a signed-in user who is not an administrator
+- WHEN they read the builder settings
+- THEN `last_cron` MUST be 0

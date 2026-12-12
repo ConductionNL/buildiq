@@ -2,8 +2,6 @@
 
 ## Purpose
 
-@e2e exclude mixed spec — ExportJob schema/lifecycle, ZIP/GitHub pipeline, async background-job, and idempotency all verified by Newman/PHPUnit; UI export dialog and jobs-list behavior covered by exporter-ui spec Playwright tests
-
 Ships the graduation path that turns a published Buildiq virtual app into a
 standalone Nextcloud app — its own `appinfo/info.xml`, its own namespace, its own
 GitHub repo, its own CI / release pipeline — with zero runtime dependency on
@@ -40,6 +38,7 @@ optional, append-only progress notes). The schema SHALL declare
 re-entry; `failed → queued` permitted only via explicit retry).
 
 #### Scenario: Schema validates a well-formed ExportJob object
+@e2e exclude data rule on the exportJob schema, enforced by OpenRegister validation on write; no page shows it.
 
 - **WHEN** an integrator POSTs an ExportJob with
   `applicationUuid`, `applicationVersion: "1.0.0"`, `target: "zip"`
@@ -48,6 +47,7 @@ re-entry; `failed → queued` permitted only via explicit retry).
   fresh `uuid`, and the OR audit trail records the creation event.
 
 #### Scenario: Schema rejects an invalid target
+@e2e exclude data rule on the exportJob schema, enforced by OpenRegister validation on write; no page shows it.
 
 - **WHEN** an integrator POSTs an ExportJob with
   `target: "ftp"`
@@ -55,6 +55,7 @@ re-entry; `failed → queued` permitted only via explicit retry).
   constraint on `target` and the ExportJob is NOT created.
 
 #### Scenario: Disallowed lifecycle transition rejected
+@e2e exclude data rule on the exportJob schema, enforced by OpenRegister validation on write; no page shows it.
 
 - **WHEN** the system attempts to transition an ExportJob from
   `succeeded` back to `running`
@@ -73,12 +74,14 @@ reject an export request whose `applicationVersion` does not match any
 known published version of the referenced Application.
 
 #### Scenario: Default version is the current published version
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
 
 - **WHEN** the user opens the Export dialog for an Application whose
   current published version is `1.2.0`
 - **THEN** the dialog's version field is pre-filled with `1.2.0`.
 
 #### Scenario: Reject export of an unknown version
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
 
 - **WHEN** the user submits an export with
   `applicationVersion: "9.9.9"` and no such published version exists
@@ -86,6 +89,7 @@ known published version of the referenced Application.
   the unknown version and no ExportJob is created.
 
 #### Scenario: Reject export of a draft
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
 
 - **WHEN** the user submits an export with an `applicationVersion`
   that resolves to a `draft` (not `published`) snapshot
@@ -134,6 +138,7 @@ SHALL include at minimum:
   `psalm.xml`, `phpstan.neon`, `phpunit.xml`.
 
 #### Scenario: Tree shape matches the snapshot
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** an export against a minimal manifest completes
 - **THEN** unzipping the archive yields every path listed in the
@@ -141,6 +146,7 @@ SHALL include at minimum:
   `{{placeholder}}` tokens remaining in any text file.
 
 #### Scenario: info.xml carries the manifest's navigation entry
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the source manifest declares a menu entry
   `{ id: "Things", label: "...", route: "Things" }`
@@ -165,6 +171,7 @@ register, not from `buildiq`. The exporter SHALL NOT copy the
 new register (those are Buildiq's internal machinery).
 
 #### Scenario: Manifest references rewritten to the new namespace
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the source manifest references
   `{ register: "buildiq", schema: "hello-message" }` on a page
@@ -174,6 +181,7 @@ new register (those are Buildiq's internal machinery).
   exported appId `hello-world`).
 
 #### Scenario: Buildiq internals excluded from the exported register
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the exporter writes
   `lib/Settings/<newapp>_register.json`
@@ -198,6 +206,7 @@ arrangement of bootstrap-buildiq Decision 5 collapses for the
 same reason).
 
 #### Scenario: Generated main.js mounts CnAppRoot at top level
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** an export completes and `src/main.js` is inspected
 - **THEN** the file contains `useAppManifest('<newapp>',
@@ -205,6 +214,7 @@ same reason).
   `#content`, with no parent `<CnAppRoot>` wrapper.
 
 #### Scenario: No manifest endpoint exists in the exported app
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the exported `appinfo/routes.php` is inspected
 - **THEN** the file contains NO route mapping to a
@@ -226,6 +236,7 @@ return 410 Gone and the archive SHALL be purged by a daily
 cleanup background job.
 
 #### Scenario: ZIP download succeeds within 24h
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
 
 - **WHEN** the user requests an export with target `zip` and the
   job completes 5 minutes ago
@@ -234,6 +245,7 @@ cleanup background job.
   byte-equivalent to the produced archive.
 
 #### Scenario: ZIP download expires after 24h
+@e2e exclude timing property: needs the clock 25 hours past job completion and the daily cleanup job; not reachable in a browser run.
 
 - **WHEN** the user requests the same `downloadUrl` 25 hours after
   job completion
@@ -276,6 +288,7 @@ blind retry. Any GitHub PAT-shaped token SHALL be redacted from that
 detail before it reaches `errorMessage` or a log line.
 
 #### Scenario: GitHub export creates repo + PR
+@e2e exclude pushes to GitHub (an external system) with a real broker credential; the test stack has no GitHub account.
 
 - **WHEN** the user submits an export with `target: github`, org
   `acme-co`, repo `hello-world`, visibility `public`, and a valid
@@ -287,12 +300,14 @@ detail before it reaches `errorMessage` or a log line.
   default branch.
 
 #### Scenario: PAT is wiped on job terminal state
+@e2e exclude pushes to GitHub (an external system) with a real broker credential; the test stack has no GitHub account.
 
 - **WHEN** an ExportJob reaches `succeeded` or `failed`
 - **THEN** no record of the PAT exists in
   `ICredentialsManager` for that job's key.
 
 #### Scenario: Auth failure surfaces in errorMessage
+@e2e exclude pushes to GitHub (an external system) with a real broker credential; the test stack has no GitHub account.
 
 - **WHEN** the user submits an export with an invalid PAT
 - **THEN** the job transitions to `failed`, `errorMessage`
@@ -300,6 +315,7 @@ detail before it reaches `errorMessage` or a log line.
   the PAT), and no repo is created.
 
 #### Scenario: Upstream failure detail surfaces in errorMessage
+@e2e exclude pushes to GitHub (an external system) with a real broker credential; the test stack has no GitHub account.
 
 - **WHEN** any broker-relayed GitHub call in the push flow (create-repo,
   blob/tree/commit/ref creation, pull-request creation) fails — whether
@@ -326,12 +342,14 @@ The frontend SHALL poll the ExportJob via OR REST every 2 seconds
 until terminal state.
 
 #### Scenario: POST returns 202 immediately
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
 
 - **WHEN** the user submits an export
 - **THEN** the controller returns 202 in under 500ms with the
   ExportJob UUID in the response body.
 
 #### Scenario: Background job advances the ExportJob
+@e2e exclude background job (RunExportJob, cron-driven, no HTTP session); no page in the flow.
 
 - **WHEN** the background job runs against a `queued` ExportJob
 - **THEN** the job transitions through `running` to
@@ -353,6 +371,7 @@ committed to the exported tree. The PHP `composer.json` and JS
 runs.
 
 #### Scenario: Two ZIPs of the same version match byte-for-byte
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the user exports `applicationVersion: 1.0.0` twice in
   a row with the same `includeSeedData` value
@@ -361,6 +380,7 @@ runs.
   their unzipped trees produce identical SHA-256 file digests).
 
 #### Scenario: GitHub re-export against an existing repo fails fast
+@e2e exclude pushes to GitHub (an external system) with a real broker credential; the test stack has no GitHub account.
 
 - **WHEN** the user re-exports to GitHub with the same
   `githubOrg` + `githubRepo` that already exist
@@ -380,6 +400,7 @@ first install. The repair step SHALL guard on existing-object
 identity to remain idempotent across re-installs.
 
 #### Scenario: Seed data appears in the exported tree when toggled on
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the user exports an Application whose namespace
   contains three sample `hello-message` objects with
@@ -390,6 +411,7 @@ identity to remain idempotent across re-installs.
   `appinfo/info.xml`.
 
 #### Scenario: Seed data omitted when toggled off
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the user exports the same Application with
   `includeSeedData: false`
@@ -410,6 +432,7 @@ runtime dependencies. The exported `composer.json`,
 `buildiq` as a dependency, peer dependency, or required app.
 
 #### Scenario: Exported app installs without Buildiq
+@e2e exclude installs the exported app on a second Nextcloud without buildiq; the test stack has one instance with buildiq enabled.
 
 - **WHEN** the exported app is enabled on a Nextcloud instance
   that has OpenRegister installed but NOT Buildiq
@@ -418,6 +441,7 @@ runtime dependencies. The exported `composer.json`,
   reference a missing `buildiq` dependency.
 
 #### Scenario: No buildiq string in exported dependency files
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
 
 - **WHEN** the exported `composer.json`, `package.json`, and
   `appinfo/info.xml` are inspected
@@ -448,3 +472,212 @@ export completes successfully having silently bundled zero agents.
 - **AND** the resolution MUST succeed identically regardless of what
   numeric ids those register and schema rows happen to have on the running
   instance
+
+### Requirement: Bound data registers' schema definitions are bundled into every export
+
+`ExportService::generateAppZip()` SHALL, for every `dataRegisters` binding the source Application declares, resolve the named register and write its schema definitions into the exported tree at `lib/Settings/data-registers/<register-slug>.schema.json` — one file per
+binding, containing JSON Schema definitions only. This file SHALL NOT be
+merged into the exported app's own `<app>_register.json` and SHALL NOT be
+referenced by any `<repair-step>` in the exported `appinfo/info.xml` — it is
+reference documentation of a register the exported app does not own,
+consuming the same non-ownership contract `Application.dataRegisters`
+already establishes for the running virtual app. An Application with no
+`dataRegisters` SHALL produce an export tree with no
+`lib/Settings/data-registers/` directory at all — this requirement is fully
+additive and has no effect on an export that predates it.
+
+#### Scenario: Export bundles schema defs for every declared binding
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
+
+- **GIVEN** a published Application whose `dataRegisters` is
+  `[{ "register": "spectr", "label": "Spectr market intelligence data" }]`
+- **WHEN** the Application is exported (either target: `zip` or `github`)
+- **THEN** the exported tree contains
+  `lib/Settings/data-registers/spectr.schema.json` holding the `spectr`
+  register's current schema definitions
+- **AND** `lib/Settings/spectr_register.json` (an app-owned-looking filename)
+  is NOT created — the file lives only under the dedicated
+  `data-registers/` subdirectory
+
+#### Scenario: Export with no bindings produces no data-registers directory
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
+
+- **GIVEN** a published Application whose `dataRegisters` is absent or `[]`
+- **WHEN** the Application is exported
+- **THEN** the exported tree contains no `lib/Settings/data-registers/`
+  directory
+
+### Requirement: Per-binding includeData toggle controls data-register row-data inclusion
+
+The `exportJob` schema SHALL gain an optional `dataRegisters` array property
+(items shaped `{ register: string, includeData: boolean }`, default `[]`),
+populated by `ExportJobService::queue()` from the submit request body —
+mirroring the existing `includeSeedData` field's role as export-flow state
+persisted on the async job record, not Application configuration. For each
+binding whose `includeData` is `true`, `ExportService::generateAppZip()`
+SHALL additionally write
+`lib/Settings/data-registers/<register-slug>.seed-data.json` containing that
+register's current row data as a reference fixture, alongside (never instead
+of) that binding's schema-definitions file. A binding omitted from the
+export request's `dataRegisters`, or present with `includeData: false`,
+SHALL produce its schema-definitions file only — no row data SHALL be
+written for it under any circumstance where `includeData` is not explicitly
+`true`.
+
+#### Scenario: includeData true bundles row data alongside the schema
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
+
+- **GIVEN** a published Application bound to `spectr`, exported with request
+  body `dataRegisters: [{ "register": "spectr", "includeData": true }]`
+- **WHEN** the export completes
+- **THEN** the exported tree contains both
+  `lib/Settings/data-registers/spectr.schema.json` and
+  `lib/Settings/data-registers/spectr.seed-data.json`
+- **AND** neither file is referenced by any `<repair-step>` in the exported
+  `appinfo/info.xml`
+
+#### Scenario: includeData omitted defaults to schema-defs-only
+@e2e exclude content of the generated app tree (a file-generation rule checked by reading the produced files); no page shows it.
+
+- **GIVEN** the same Application, exported with a request body that omits
+  `dataRegisters` entirely
+- **WHEN** the export completes
+- **THEN** the exported tree contains
+  `lib/Settings/data-registers/spectr.schema.json`
+- **AND** it does NOT contain `lib/Settings/data-registers/spectr.seed-data.json`
+
+### Requirement: Export download authorization MUST read the persisted requester identity
+
+`ExportsController::isAuthorisedForJob` SHALL authorize a download against the
+requester identity actually persisted on the export-job record (`requestedBy`,
+falling back to `@self.owner`), not against a `submittedBy` key that is never
+written. The check MUST NOT rely on the accidental `@self.owner` fallback as its
+only path.
+
+#### Scenario: The persisted requester may download their export
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
+- **WHEN** the user recorded as the job's `requestedBy` requests the download
+- **THEN** the download is authorized
+
+#### Scenario: A stranger is denied
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
+- **WHEN** a different, non-admin user requests the same job's download
+- **THEN** the request is denied (404-masked), not silently allowed via a fallback
+
+#### Scenario: An admin is authorized only for a job that exists
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
+- **GIVEN** an NC admin
+- **WHEN** they run (`POST /api/exports/{uuid}/run`) or download a job UUID that has no export-job record, or whose record was deleted
+- **THEN** the answer is 404 `Unknown export job.`, as for any unknown UUID
+- **AND** no archive kept for that UUID is handed out
+
+#### Scenario: A job without its archive yet is not ready, not unknown
+@e2e exclude HTTP contract of the exports API (status and body of a direct request); belongs in the Newman collection, no page involved.
+- **GIVEN** an authorized caller and a job whose status is `queued` or `running`
+- **WHEN** they request the download before the archive exists
+- **THEN** the answer is 409 `{error: "Export is not ready yet.", status}`
+
+### Requirement: Export submission enforces CSRF protection
+
+The export submission endpoint (`POST /apps/buildiq/api/applications/{slug}/exports`) SHALL enforce Nextcloud's CSRF protection: the controller method SHALL NOT carry `#[NoCSRFRequired]`, so a request without a valid `requesttoken` is rejected by the AppFramework middleware before the controller body runs. The download endpoint (`GET /api/exports/{uuid}/download`) SHALL remain CSRF-exempt (`#[NoCSRFRequired]`) because it must be reachable via plain browser navigation for the ZIP stream; it SHALL remain an idempotent GET guarded by per-job authorization with 404-masking.
+
+#### Scenario: Cross-site POST without a request token is rejected
+@e2e exclude security property of the AppFramework CSRF middleware on a forged cross-site request; not observable in the page.
+
+- **GIVEN** a user with a valid Nextcloud session and export rights on application `hello-world`
+- **WHEN** a POST to `/apps/buildiq/api/applications/hello-world/exports` arrives without a valid `requesttoken` header (e.g. a cross-site form/fetch riding the session cookie)
+- **THEN** the middleware SHALL reject the request before `ExportsController::submit` executes
+- **AND** no ExportJob SHALL be queued and no GitHub push SHALL occur
+
+#### Scenario: SPA submission with the request token succeeds unchanged
+
+- **WHEN** `ExportDialog.vue` submits the same POST through `@nextcloud/axios` (which sends the `requesttoken`)
+- **THEN** the request SHALL pass the CSRF check and behave exactly as before this change (202 Accepted with `{ uuid }`)
+
+#### Scenario: Download stays reachable by navigation
+
+- **WHEN** an authorised user opens `/apps/buildiq/api/exports/{uuid}/download` as a plain browser navigation (no `requesttoken`)
+- **THEN** the ZIP SHALL stream successfully for an authorised, unexpired job
+- **AND** an unauthorised caller SHALL still receive 404 (masked), regardless of CSRF exemption
+
+### Requirement: The GitHub export holds no token
+
+Buildiq SHALL NOT accept, store, or transmit a GitHub Personal Access Token on the
+export path. `GitHubPushService` SHALL make every GitHub call — repo-existence check,
+create-repo, create-blob/tree/commit/ref, open-pull-request — through OpenRegister's
+`CredentialBrokerService`, passing `{method, path, body}` plus a credential UUID and the
+credential owner's UID. The service SHALL NOT construct the GitHub base URL itself: the
+host is the broker's host-lock, and a service that can name the host can name a different
+one.
+
+When the broker is unavailable, or when a `target=github` job carries no
+`githubCredentialId`, the push SHALL fail closed with an explanatory error. There SHALL
+be no token-bearing fallback path.
+
+The `githubPat` request field, `ExportJobService::fetchPat()`, `clearPat()`,
+`credentialKey()`, and the `ICredentialsManager` dependency SHALL NOT exist.
+
+#### Scenario: A GitHub export without a credential is refused
+@e2e exclude runs a target=github ExportJob server-side and asserts no outbound GitHub call; the job runner and the outbound call are not observable in the page.
+
+- **WHEN** a `target=github` ExportJob is run with an empty `githubCredentialId`
+- **THEN** the job fails with an error naming the missing broker credential
+- **AND** no outbound call to GitHub is made
+
+#### Scenario: The push fails closed when the broker is absent
+@e2e exclude needs an instance without OpenRegister's credential broker; the throw is server-side.
+
+- **WHEN** `GitHubPushService::push()` runs on an instance without OpenRegister's
+  credential broker
+- **THEN** it throws, rather than falling back to any token-bearing path
+
+#### Scenario: The export dialog offers credentials, never a token field
+
+- **WHEN** a user selects the GitHub target in the export dialog
+- **THEN** the dialog offers a picker over the user's `github` broker credentials
+- **AND** no password/token input is rendered
+- **AND** submitting without a selected credential is refused client-side
+
+### Requirement: The ExportJob record carries a credential reference, not a secret
+
+The `exportJob` schema SHALL carry `githubCredentialId` (the UUID of a `github`
+credential in OpenRegister's broker) and `requestedBy` (the Nextcloud UID of the queueing
+user). Both are non-secret by construction: the token behind `githubCredentialId` lives in
+the vault and is injected server-side, and `requestedBy` is a plain UID.
+
+`requestedBy` SHALL be carried on the record because `RunExportJob` is a cron-driven job
+with no HTTP session, and the broker's owner/IDOR guard needs an identity to check the
+credential against.
+
+Neither property SHALL be required: ExportJobs created before this change, and every
+`target=zip` job, simply do not have them.
+
+@e2e exclude Schema-shape contract on an OR-backed record, verified by
+`ExportJobServiceTest` (the queued job carries `githubCredentialId` + `requestedBy` and no
+secret) — there is no user-visible surface to drive.
+
+#### Scenario: Queueing a GitHub export records the credential reference
+
+- **WHEN** a user queues a `target=github` export with a selected credential
+- **THEN** the ExportJob record carries that credential's UUID in `githubCredentialId`
+- **AND** carries the queueing user's UID in `requestedBy`
+- **AND** carries no secret in any field
+
+### Requirement: The remote-registry token is stored sensitive
+
+`registry_token` SHALL be written to app config with `sensitive: true`, so Nextcloud
+encrypts it at rest and redacts it from `occ config:app:get`, `occ config:list`, and the
+support/status dumps those feed. A repair step SHALL re-flag a token stored before this
+release, so an existing install is migrated without the admin retyping it.
+
+The token SHALL remain write-only: `getSettings()` returns only a `registry_token_set`
+boolean, never the value.
+
+@e2e exclude Storage-flag and CLI-redaction behaviour, with no user-visible surface —
+covered by `SettingsServiceTest`.
+
+#### Scenario: A stored registry token is redacted from CLI output
+
+- **WHEN** an admin saves a remote-registry token and an operator runs
+  `occ config:app:get buildiq registry_token`
+- **THEN** the value is not printed in cleartext

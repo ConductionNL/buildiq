@@ -11,7 +11,7 @@
 	never a silent drop).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('buildiq', 'Resolve schema references')"
 		size="normal"
@@ -22,7 +22,7 @@
 				{{
 					t(
 						'buildiq',
-						'This block references schemas that do not exist under the same name in this app. Map each one to a schema here, or leave it unresolved — an unresolved binding inserts as a visible "needs remap" placeholder, it is never silently dropped.',
+						'This block references schemas that do not exist under the same name in this app. Map each one to a schema here, or leave it unresolved. An unresolved binding inserts as a visible "needs remap" placeholder; it is never silently dropped.',
 					)
 				}}
 			</p>
@@ -50,15 +50,16 @@
 				{{ t('buildiq', 'Insert block') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcSelect } from '@nextcloud/vue'
 
 export default {
 	name: 'BlockRemapDialog',
-	components: { NcButton, NcDialog, NcSelect },
+	components: { NcButton, CnDialog, NcSelect },
 	props: {
 		open: { type: Boolean, default: false },
 		// The mismatched dependency slugs (from computeSchemaMismatches).
@@ -80,7 +81,7 @@ export default {
 		 * Options offered in every remap picker.
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		schemaOptions() {
 			return this.targetSchemaSlugs.map((slug) => ({ id: slug, label: slug }))
@@ -93,7 +94,7 @@ export default {
 		 *
 		 * @param {boolean} value - the new `open` prop value.
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		open(value) {
 			if (value) {
@@ -105,7 +106,7 @@ export default {
 		 * Reset the picker state whenever the mismatched-dependency list changes.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		dependencies() {
 			this.resetSelections()
@@ -116,7 +117,7 @@ export default {
 	 * Reset the picker state when already open on mount.
 	 *
 	 * @return {void}
-	 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+	 * @spec openspec/specs/component-blocks/spec.md
 	 */
 	created() {
 		if (this.open) {
@@ -129,7 +130,7 @@ export default {
 		 * Reset every dependency's picker to unresolved (null).
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		resetSelections() {
 			const next = {}
@@ -143,7 +144,7 @@ export default {
 		 * Close without resolving anything.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		onClose() {
 			this.$emit('update:open', false)
@@ -155,7 +156,7 @@ export default {
 		 * this shape directly.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
+		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		confirm() {
 			const remapMap = {}

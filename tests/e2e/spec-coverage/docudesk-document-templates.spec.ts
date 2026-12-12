@@ -575,7 +575,9 @@ async function openSeededRuntimeDetail(page): Promise<void> {
 	// this same route and uses this helper.
 	await dismissFirstVisitOverlays(page)
 
-	const row = page.getByText('Welcome to Buildiq', { exact: false }).first()
+	// The title cell's link, not the first text match: the cell repeats the title
+	// in a hidden span, and that match never becomes actionable.
+	const row = page.getByRole('link', { name: 'Welcome to Buildiq' }).first()
 	await expect(
 		row,
 		'the seeded runtime index must list its demo messages',
@@ -615,7 +617,10 @@ test('REQ-DDT-005 — runtime surface degrades without requests', async ({ page 
 	// exists to catch, and it is invisible in the DOM.
 	const docudeskCalls: string[] = []
 	page.on('request', (req) => {
-		if (req.url().includes('/apps/filinq/')) docudeskCalls.push(req.url())
+		// Asked means a call: Nextcloud serves an installed app's own script, styles and
+		// translations on every page, and those are not requests to Docudesk.
+		const url = req.url()
+		if (url.includes('/apps/filinq/') && !/\/apps\/filinq\/(js|css|l10n|img)\//.test(url)) docudeskCalls.push(url)
 	})
 
 	await openSeededRuntimeDetail(page)

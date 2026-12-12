@@ -267,6 +267,44 @@ writing — never the value published in the blob.
   `no-local-application-context`
 - **AND** the declared count still reflects the number of agents in the template
 
+### Requirement: A published schedule flow carries its cron onto its trigger node
+
+A flow stored before OpenRegister validated trigger nodes keeps its cron only on the flow
+and publishes its `openregister.trigger-schedule` node with an empty config, which
+`FlowService::save()` refuses. When a published flow is on the `schedule` trigger and carries
+a flow-level `cron`, the applier SHALL copy that cron onto every schedule trigger node whose
+config has none before saving it. A node that states its own cron SHALL keep it.
+
+#### Scenario: A schedule flow published with an empty trigger node is created
+- **WHEN** a template declares a flow with `trigger: schedule`, `cron: "*/5 * * * *"` and a
+  schedule trigger node with an empty config
+- **THEN** the flow is saved with that cron in the trigger node's config
+- **AND** the report records the item as `created`
+
+#### Scenario: A trigger node's own cron wins
+- **WHEN** the schedule trigger node already carries a cron
+- **THEN** the node keeps its own cron and the flow-level cron is not copied over it
+
+### Requirement: A published schedule flow without a runAs is imported switched off
+
+Who a scheduled flow runs as is an account of the instance it is installed on, which a published
+app cannot carry. When a published flow has an `openregister.trigger-schedule` node whose config
+names no `runAs`, the applier SHALL save that flow with `enabled: false` and SHALL list it under
+`needsRunAs` in the report. OpenRegister accepts an empty `runAs` only on a disabled flow and
+refuses switching it on until an administrator names the account, so nothing runs under an
+identity nobody chose. A flow whose schedule triggers all name a `runAs`, and a flow without a
+schedule trigger, keep their published `enabled` state and are not listed. A flow that fails to
+save is reported `failed` and not listed under `needsRunAs`.
+
+#### Scenario: A schedule flow without a runAs lands switched off
+- **WHEN** a template declares a flow with a schedule trigger node that has a cron and no `runAs`
+- **THEN** the flow is saved with `enabled: false`
+- **AND** the report records the item as `created` and lists it under `needsRunAs`
+
+#### Scenario: A schedule flow that names its runAs is imported as published
+- **WHEN** every schedule trigger node of the flow names a `runAs`
+- **THEN** the flow keeps its published `enabled` state and is not listed under `needsRunAs`
+
 ## Notes
 
 - Live-verified end-to-end 2026-08-19 (app-repo-format-flow-agent-export):
@@ -291,3 +329,4 @@ writing — never the value published in the blob.
   channel silently produces zero entries even when a matching agent exists.
   Flagged for future work; not fixed here, and out of this capability's own
   scope (it lives entirely on the export side).
+

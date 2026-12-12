@@ -357,3 +357,69 @@ state unchanged.
 - **THEN** the dialog's **Delete** button is disabled until the user
   types the schema's slug exactly
 - **AND** cancelling the dialog leaves the schema in the list
+
+### Requirement: A text field can be an automatic number (REQ-OBSD-009)
+
+The schema designer SHALL let the maker turn a string field into an automatic number, written as OpenRegister's `x-openregister-generated` keyword with `sequence`, `format` and `resetOn`. The designer SHALL show an example of the next number, SHALL refuse a format without a `{seq:n}` placeholder, and SHALL remove the keyword when the setting is switched off.
+
+**ID:** REQ-OBSD-009
+
+#### Scenario: Invoice numbers
+- **GIVEN** a schema Factuur with a text field `nummer`
+- **WHEN** the maker switches on Automatic number with format `INV-{year}-{seq:4}` and restart each year
+- **THEN** the property carries `x-openregister-generated: { sequence: "factuur", format: "INV-{year}-{seq:4}", resetOn: "year" }`
+- **AND** the designer shows the example `INV-2026-0001`
+
+#### Scenario: A format without a counter
+- **WHEN** the maker enters the format `INV-{year}`
+- **THEN** the designer says the format needs a counter such as `{seq:4}` and does not save it
+
+### Requirement: Icon-only action buttons carry an accessible name
+
+Every `NcButton` in the schema designer's sub-editors (`LifecycleEditor.vue`, `WidgetEditor.vue`, `RelationEditor.vue`, and the shared editor pattern they follow) that renders only an icon in its `#icon` template slot — with no visible text label — SHALL carry an `:aria-label` (or equivalent accessible-name prop) describing the action, sourced through `t('buildiq', '...')` with an English-language key.
+
+#### Scenario: Remove-state button exposes its action to assistive technology
+
+- **GIVEN** the Lifecycle sub-editor rendering a list of states
+- **WHEN** a screen reader user tabs to the remove-state icon button
+- **THEN** the accessible name SHALL announce "Remove state" (or the localized equivalent), not a bare "button"
+
+#### Scenario: Remove-transition, remove-action, remove-widget, remove-relation buttons are equally labelled
+
+- **GIVEN** the Lifecycle, Widget, and Relation sub-editors
+- **WHEN** a screen reader user reaches any icon-only remove button in these editors
+- **THEN** each SHALL announce a distinct, action-specific accessible name ("Remove transition", "Remove action", "Remove widget", "Remove relation")
+
+### Requirement: A maker links one object type to another (REQ-BQCV-003)
+
+The schema designer SHALL let a maker give a field the relation type, pick the target schema and choose one or many. The saved schema SHALL carry the relation on that property, and the Relations section SHALL list it with its target and cardinality. OpenRegister SHALL resolve the relation when the record is read, so a built app shows the linked record.
+
+#### Scenario: A request points at the person who made it
+
+- **GIVEN** an app with the schemas request and person
+- **WHEN** a maker adds the field applicant to request with type relation, target person and cardinality one, and saves
+- **THEN** the saved request schema marks applicant as a relation to person with cardinality one
+- **AND** the Relations section lists applicant with target person
+
+#### Scenario: A many relation keeps a list
+
+- **GIVEN** the schema project
+- **WHEN** a maker adds the field members as a relation to person with cardinality many and saves
+- **THEN** the saved schema stores members as a list of person references
+
+### Requirement: A field carries required, length, range and pattern rules (REQ-BQCV-021)
+
+The field editor in the schema designer SHALL let a maker mark a field as required and set validation rules on it: a minimum and maximum length for text, a minimum and maximum value for numbers, and a pattern for text. The rules SHALL be saved into the schema property, so every form and API write on that schema is checked against them.
+
+#### Scenario: A maker sets a length and a pattern on a text field
+
+- **GIVEN** a maker editing the field `postcode` in the schema designer
+- **WHEN** they mark it required, set the maximum length to 7 and the pattern to `^[1-9][0-9]{3} ?[A-Z]{2}$`, and save
+- **THEN** the schema property `postcode` is required and carries `maxLength: 7` and that `pattern`
+- **AND** a record saved with the value `12345` is refused with a message that names the field
+
+#### Scenario: A maker sets a range on a number field
+
+- **GIVEN** a number field `age`
+- **WHEN** the maker sets the minimum to 0 and the maximum to 120 and saves
+- **THEN** a record with `age` 130 is refused and a record with `age` 40 is saved

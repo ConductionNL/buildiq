@@ -43,7 +43,8 @@ import { expect } from '@playwright/test'
  */
 function isSchemaWrite(url: string, method: string): boolean {
 	return (
-		/\/apps\/openregister\/api\/schemas\/[^/?#]+(\?|#|$)/.test(url)
+		// OpenRegister serves schemas under /api/v1/ too; match either form.
+		/\/apps\/openregister\/api\/(v1\/)?schemas\/[^/?#]+(\?|#|$)/.test(url)
 		&& ['PUT', 'PATCH', 'POST'].includes(method)
 	)
 }
@@ -54,18 +55,31 @@ function isSchemaWrite(url: string, method: string): boolean {
  * @param page    Playwright page.
  * @param options Optional overrides.
  * @param options.timeout How long to wait for the write (default 30s).
+ * @param options.confirmBreaking The change is breaking (e.g. a rename): expect
+ *   OpenRegister's 409 refusal, confirm "Save anyway" in the designer's dialog
+ *   and wait for the acknowledged write instead.
  * @return {Promise<void>}
  */
 export async function saveSchemaAndAwait(
 	page: Page,
-	options: { timeout?: number } = {},
+	options: { timeout?: number, confirmBreaking?: boolean } = {},
 ): Promise<void> {
+	const timeout = options.timeout ?? 30_000
 	const saved = page.waitForResponse(
 		(r) => isSchemaWrite(r.url(), r.request().method()),
-		{ timeout: options.timeout ?? 30_000 },
+		{ timeout },
 	)
 	await page.getByRole('button', { name: /^save$/i }).click()
-	const res = await saved
+	let res = await saved
+	if (options.confirmBreaking === true) {
+		expect(res.status(), 'a breaking change is first refused until the author confirms it').toBe(409)
+		const acknowledged = page.waitForResponse(
+			(r) => isSchemaWrite(r.url(), r.request().method()),
+			{ timeout },
+		)
+		await page.locator('[data-test="breaking-change-confirm"]').click()
+		res = await acknowledged
+	}
 	expect(
 		res.ok(),
 		`the schema write must succeed, got HTTP ${res.status()} from ${res.url()}`,
