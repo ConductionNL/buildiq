@@ -124,7 +124,7 @@
     "css-loader": "~7.1.5",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.1.0",
     "newman": "^6.2.3",
     "patch-package": "^8.0.1",
     "path-browserify": "^1.0.1",
