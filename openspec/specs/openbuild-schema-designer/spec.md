@@ -101,7 +101,6 @@ The schema detail view SHALL render the schema's `properties` map as
 an ordered list of `FieldRow.vue` rows. For each property the user
 SHALL be able to:
 
-@e2e exclude visual-editor component spec — add/remove/reorder `FieldRow.vue` rows, `FieldTypePicker.vue` type selection, and type-specific validation inputs (`pattern`, `format`, `minLength`, `enum`, etc.) are staged-store + component contracts verified by Vitest unit tests; property order on reload requires the runtime schema CRUD chain spec
 
 - Add a new property (appended; `FieldTypePicker.vue` chooses one of
   `string`, `number`, `integer`, `boolean`, `array`, `object`,
@@ -149,7 +148,6 @@ The schema detail view SHALL render a `LifecycleEditor.vue` panel that
 lets the user author the schema's `x-openregister-lifecycle` block in
 full per ADR-031. The editor SHALL support:
 
-@e2e exclude visual-editor component spec — `LifecycleEditor.vue` state/transition/`on_transition` authoring, `initial` radio selection, and exactly-one-initial validation are component contracts verified by Vitest unit tests; persisted `x-openregister-lifecycle` block requires the runtime schema CRUD chain spec; covered by Newman + Vitest
 
 - Adding / removing **states** (each with a kebab-case `name` and a
   human-readable `label`).
@@ -199,7 +197,6 @@ declarative engine on schema reload (chain spec
 The schema detail view SHALL render five further declarative
 sub-editors, each surfaced under a collapsible section:
 
-@e2e exclude visual-editor component spec — `AggregationEditor.vue`, `CalculationEditor.vue`, `NotificationEditor.vue`, `RelationEditor.vue`, `WidgetEditor.vue` emit contracts, free-text PHP rejection, and `x-openregister-*` block persistence are component + OR runtime contracts verified by Vitest unit tests + Newman; no independent Playwright-testable URL surface
 
 - `AggregationEditor.vue` — adds entries to
   `x-openregister-aggregations`. Each entry is a typed record:
@@ -260,7 +257,6 @@ checks, and the typed-record shape of every declarative sub-editor.
 Validation results SHALL surface inline per row / section and SHALL
 disable the **Save** action until the staged change is valid.
 
-@e2e exclude mixed spec — `canSave` gate (`hasStagedChanges`, `fieldNamesUnique`, `hasInitialLifecycleState`), PUT to OR runtime schema CRUD endpoint, success toast, and 4xx error inline are staged-store + OR REST contracts verified by Vitest unit tests + Newman; the runtime schema CRUD chain spec must be applied
 
 The designer SHALL NOT auto-save. The user SHALL persist staged
 changes explicitly via the **Save** action. On Save the designer
@@ -324,7 +320,6 @@ is declarative.
 The designer SHALL surface a confirmation dialog before performing
 either of the following destructive actions:
 
-@e2e exclude visual-editor component spec — `FieldRow.vue` remove confirmation dialog and `SchemaListPanel.vue` typed-slug confirmation gate are component-dialog contracts verified by Vitest unit tests; the confirmation dialogs require the schema designer to be built with the runtime schema CRUD chain spec applied
 
 - **Delete property** — a `FieldRow.vue` remove action. The dialog
   SHALL warn that existing objects of this schema may have data in the

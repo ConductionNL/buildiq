@@ -79,7 +79,6 @@ text-field undo wins while typing; draft-level undo/redo SHALL apply
 only when focus is outside editable fields. The handler SHALL call
 `preventDefault()` only when it actually consumes the chord.
 
-@e2e exclude mixed spec — the Ctrl-chord and editable-guard scenarios are covered by the builder-undo-redo Playwright spec; the Cmd (`metaKey`) equivalence cannot be exercised faithfully on the Linux Chromium CI runner and is verified by Vitest unit tests dispatching synthetic `metaKey` keydown events at the handler
 
 **ID:** REQ-BUR-003
 
@@ -225,7 +224,6 @@ redo semantics SHALL be unaffected by trimming. The bound SHALL be
 configured at the Buildiq integration seam so both designers share
 it.
 
-@e2e exclude unit-scale contract — driving 101 distinct UI edits through Playwright proves nothing the engine unit tests do not; the bound, oldest-entry trimming, and never-fail push are verified by Vitest against the manifestEditHistory integration seam
 
 **ID:** REQ-BUR-007
 

@@ -79,7 +79,6 @@ the `buildVersionedRoute` helper from `buildiq-version-routing`. The hero strip,
 KPI grid, activity-graph card, and structural-widget grid SHALL re-scope to the
 newly-selected version on the same render cycle.
 
-@e2e exclude mixed spec — chain-order pill rendering (`development → staging → production`) and viewer-hidden pills require a multi-version app seeded with specific `promotesTo` wiring, which is not available in the hello-world single-version dev fixture; these are verified by Newman REST + Vitest component tests; `pill click updates ?_version=` URL param is covered by version-routing-ui composable tests
 
 **ID:** REQ-OBADO-002
 
@@ -271,7 +270,6 @@ the entry name (group name or user UID), a role badge (`owner` / `editor` /
 the existing permissions editor for the Application; the exact path is verified at
 apply time and recorded in the apply-time task notes.
 
-@e2e exclude data-dependent spec — asserting specific group/user rows with `owner`/`editor`/`viewer` role badges requires a pre-seeded Application with specific `permissions.{owners,editors,viewers}` group entries not available in the hello-world dev fixture; covered by Vitest component + Newman tests
 
 **ID:** REQ-OBADO-008
 
@@ -291,7 +289,6 @@ type, and title. Row click SHALL navigate to
 `/builder/{slug}/pages?_version={versionSlug}&pageId={id}` via the
 `buildVersionedRoute` helper.
 
-@e2e exclude data-dependent spec — row-click deep-link requires a specific `pageId` in the manifest and `?_version=development` query state; URL-construction is covered by the `buildVersionedRoute` Vitest composable tests
 
 **ID:** REQ-OBADO-009
 
@@ -312,7 +309,6 @@ order, and section. Row click SHALL navigate to
 `/builder/{slug}/pages?_version={versionSlug}&focus=menu` via the
 `buildVersionedRoute` helper.
 
-@e2e exclude data-dependent spec — row-click deep-link with `?focus=menu` requires specific manifest menu entries in `hello-world`; URL-construction is covered by the `buildVersionedRoute` Vitest composable tests
 
 **ID:** REQ-OBADO-010
 
@@ -362,7 +358,6 @@ defines only the trigger surface.
 If no promotion dialog is registered (e.g. `buildiq-version-promotion` not yet
 applied), the button SHALL render but click SHALL log a deferred notice and no-op.
 
-@e2e exclude mixed spec — Promote button on non-terminal pills requires a multi-version app with `promotesTo` wiring, which is not in the hello-world single-version dev fixture; promote-click dialog invocation requires the `buildiq-version-promotion` chain spec to be applied; covered by version-routing-ui Vitest + Newman tests
 
 **ID:** REQ-OBADO-012
 

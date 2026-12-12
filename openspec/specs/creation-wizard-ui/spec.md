@@ -27,7 +27,6 @@ slice into one payload (`mergePayload`), reset state on open
 (`resetState`), manage modal visibility (`onModalShowUpdate`, `onClose`), and
 submit the atomic provisioning call (`onSubmit`).
 
-@e2e exclude retrofit component-contract spec — `displayStep`, `currentStepValid`, `allStepsValid`, `mergePayload`, `resetState`, `onSubmit` are component-state contracts verified by Vitest unit tests; wizard open/submit integration is covered by the application-creation-wizard Playwright tests
 
 #### Scenario: Block invalid step
 
@@ -47,7 +46,6 @@ submit the atomic provisioning call (`onSubmit`).
 `Step2Preset` SHALL render the starter-preset options and record the selection
 (`presetOptions`, `selectPreset`).
 
-@e2e exclude retrofit component-contract spec — `isValid`, `slugError`, `onNameInput`, `onSlugInput`, `presetOptions`, `selectPreset` are per-step component contracts verified by Vitest unit tests; the integrated slug-validation and preset-selection flows are covered by the application-creation-wizard Playwright tests
 
 #### Scenario: Reject a bad slug
 
@@ -69,7 +67,6 @@ correctness (`slugErrors`, `duplicateSlugs`, `isValid`), toggle advanced options
 (`toggleAdvanced`), emit the rows upward (`emit`), and seed defaults on
 `mounted`.
 
-@e2e exclude retrofit component-contract spec — `addRow`, `removeRow`, `moveUp`, `moveDown`, `onDragStart`, `onDrop`, `slugErrors`, `duplicateSlugs` are step-component contracts verified by Vitest unit tests; custom-chain composition end-to-end is covered by the application-creation-wizard Playwright tests
 
 #### Scenario: Reorder schema rows
 
@@ -93,7 +90,6 @@ preview them (`iconLightUrl`, `iconDarkUrl`, `onLightPreviewError`,
 `removeDarkIcon`), resolve the target object (`objectUuid`, `handler`), and
 reject non-SVG uploads.
 
-@e2e exclude retrofit component-contract spec — `chainDisplay`, `iconLightUrl`, `validateSvgFile`, `uploadIcon`, `onLightPreviewError` are review-step and icon-upload component contracts verified by Vitest unit tests; SVG-rejection and review-step rendering are covered by the application-creation-wizard Playwright tests
 
 #### Scenario: Reject a non-SVG upload
 

@@ -27,7 +27,6 @@ half of the `buildiq-template-catalogue` backend capability.
 
 **Use this template** SHALL open `CloneTemplateDialog` in local mode, seeded with that template (`openClone`). On submit the gallery SHALL call `POST /api/applications/from-template/{templateSlug}` with the user-supplied `name`, `slug` and optional `description` (`onCloneSubmit`), and SHALL open the new application on success (`redirectAfterClone`). The new application SHALL be created with status `draft`. When the description is left empty, the new application SHALL take the template's description. A failed request SHALL be shown inside the dialog.
 
-@e2e exclude retrofit component-contract spec — `fetchTemplates`, `sortedTemplates`, `templateGroups`, `templateCategoryOptions`, `openClone`, `onCloneSubmit` and `redirectAfterClone` are `TemplateGallery` component-state contracts verified by Vitest; the end-to-end clone flow is covered by the buildiq-template-catalogue Playwright tests.
 
 #### Scenario: Filter by category
 
@@ -68,7 +67,6 @@ half of the `buildiq-template-catalogue` backend capability.
 
 In local mode (neither `remote` nor `github`) the dialog SHALL also show an optional **Description** field, and SHALL include `description` in the submitted payload. In every mode the slug field SHALL follow the name, derived as a kebab-case slug of at most 32 characters, until the user edits the slug field directly. From then on the slug SHALL stay as the user typed it.
 
-@e2e exclude retrofit component-contract spec — `resolvedTitle`, `canSubmit`, `submit`, `setError`, `onClose` and the slug-follows-name behaviour are dialog-component contracts verified by Vitest unit tests; clone-dialog open/submit/redirect integration is covered by the buildiq-template-catalogue Playwright tests
 
 #### Scenario: Reject an empty target
 
@@ -104,7 +102,6 @@ SHALL close the dialog and redirect to the new application's editor exactly like
 a local clone. Submission SHALL remain gated on a valid target (`canSubmit`) and
 errors SHALL be surfaced in the dialog.
 
-@e2e exclude retrofit component-contract spec — the dialog submit-routes-to-store
 and redirect-after-install behaviours are dialog-component contracts verified by
 Vitest; the integration is covered by the buildiq-template-catalogue Playwright
 tests.
@@ -176,7 +173,6 @@ page. They remain seeded by `Repair\SeedApplicationTemplates`, authored from an
 Application's detail page (Save as template / Edit template metadata), and
 cloneable via `POST /api/applications/from-template/{templateSlug}`.
 
-@e2e exclude retrofit component-contract spec — the tab-strip source selection is a
 `TemplateGallery` component-state contract verified by Vitest; the end-to-end
 per-source install flows are covered by the buildiq-template-catalogue Playwright
 tests.
@@ -379,7 +375,6 @@ admin, the built-in section SHALL show one note "Connect a shared template
 catalogue in the Buildiq setup." with a button that opens the setup wizard at
 the step `store`. Non-admin users SHALL NOT see the note.
 
-@e2e exclude covered by Vitest on TemplateGallery with an admin and a non-admin initial state
 
 #### Scenario: An admin sees the setup hint
 

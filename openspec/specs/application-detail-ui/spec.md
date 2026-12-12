@@ -39,7 +39,6 @@ pointer (`productionVersion`, `productionSemver`, `productionVersionUuid`,
 `onPromoteClick`, `callerRole`), refresh on demand (`refreshApplication`), and
 clean up timers on `beforeDestroy`/`mounted`.
 
-@e2e exclude retrofit component-contract spec — scenarios describe Vue composable/computed-property contracts (`loadVersions`, `fetchInsights`, `sparklinePoints`, etc.) verified by Vitest unit tests; end-to-end UI behaviour of the cockpit is covered by the application-detail-overview Playwright tests
 
 #### Scenario: Select a version pill
 
@@ -62,7 +61,6 @@ badges (`rows`, `roleLabel`, `memberLabel`, `openEditor`); `PagesWidget`
 (`openPage`); and `MenuWidget` (`openEntry`). Each open/add action SHALL emit or
 navigate to the corresponding editor.
 
-@e2e exclude retrofit component-contract spec — scenarios describe widget action-emit contracts (`openInOpenRegister`, `addSchema`, `openPage`, `openEntry`) verified by Vitest unit tests; deep-link navigation covered by application-detail-overview Playwright tests
 
 #### Scenario: Open the register
 
@@ -82,7 +80,6 @@ status and role labels (`statusKey`, `statusLabel`, `role`, `roleLabel`),
 fall back gracefully on a broken icon (`onIconError`), and navigate to the
 detail route on activation (`onCardActivate`).
 
-@e2e exclude retrofit component-contract spec — card navigation is covered by the buildiq-runtime Playwright tests (`application-list-renders-for-admin`, `hello-world-card-navigates-to-detail`); the card's role/status label contracts are Vitest-tested
 
 #### Scenario: Activate a card
 
@@ -100,7 +97,6 @@ rollback and short-hex display (`onRollback`, `shortHex`). `ApplicationIconTab`
 SHALL react to icon updates (`onIconUpdated`). `VirtualAppsActions` SHALL react
 to wizard completion (`onWizardCreated`).
 
-@e2e exclude retrofit component-contract spec — `canPublish`, `publish`, `parseAndValidate`, `onRollback`, `onIconUpdated`, `onWizardCreated` are composable-level contracts verified by Vitest; publish + manifest-save integration is covered by the buildiq-runtime Playwright tests
 
 #### Scenario: Publish a draft
 
@@ -121,7 +117,6 @@ compute a deterministic diff (`diffParts`, `partClass`, `sortReplacer`,
 flag, permissions, and the per-app translation helper (`appIcon`,
 `appStoreUrl`, `isAdmin`, `permissions`, `translateForApp`, `created`).
 
-@e2e exclude retrofit component-contract spec — `diffParts`, `sortReplacer`, `prettyManifest`, `appIcon`, `isAdmin`, `permissions`, `translateForApp` are composable/computed contracts verified by Vitest; diff rendering and app-shell init are covered by the buildiq-runtime Playwright tests
 
 #### Scenario: Diff two versions
 
@@ -148,7 +143,6 @@ readout but not the write controls. Every new dialog/modal in this section SHALL
 live in its own file under `src/modals/` (modal-isolation) — no inline
 `NcModal`/`NcDialog`.
 
-@e2e exclude retrofit component-contract spec — the GitHub-section render, credential
 listing, and action wiring are `application-detail-ui` component-state contracts
 verified by Vitest; the end-to-end round-trip is covered by the
 application-detail-overview Playwright tests.
@@ -201,7 +195,6 @@ pull SHALL NOT be presented as overwriting the production version. A
 strict-parse failure returned by pull SHALL be surfaced as an actionable error
 naming the offending file, with nothing created.
 
-@e2e exclude retrofit component-contract spec — the action-calls-endpoint and
 result-reflection behaviours are `application-detail-ui` component-state contracts
 verified by Vitest; the integration is covered by the application-detail-overview
 Playwright tests.

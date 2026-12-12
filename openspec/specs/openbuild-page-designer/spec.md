@@ -34,7 +34,6 @@ optional). The editor MUST enforce the canonical schema rule that
 `action`, when set, makes `route` and `href` ignored, by surfacing a
 disabled-with-tooltip state on those fields.
 
-@e2e exclude visual-editor component spec — drag-reorder, third-level nesting block, and `action` field disabling `route`/`href` are MenuTreeEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface for the menu tree editor in isolation
 
 **ID:** REQ-OBPD-001
 
@@ -69,7 +68,6 @@ authors the manifest's `pages[]` array. The editor SHALL support
 adding, removing, and drag-reordering pages, and MUST enforce the
 following invariants before allowing a save:
 
-@e2e exclude visual-editor component spec — duplicate-id inline error marks, disabled Save button on duplication, and page-type-pick-then-sub-editor-mount are PageListEditor.vue component contracts verified by Vitest unit tests; the route to the page designer is covered by the buildiq-runtime Playwright tests
 
 - Every `pages[].id` SHALL be unique within the manifest.
 - Every `pages[].route` SHALL match the vue-router pattern grammar
@@ -111,7 +109,6 @@ config sub-shape declared in the canonical schema's `pages[].config`
 description block. The page-list editor SHALL mount the sub-editor
 whose name matches the selected page's `type` field.
 
-@e2e exclude visual-editor component spec — type-swap unmounts `IndexPageEditor` and mounts `DashboardPageEditor`, resets config block, and side-panel validator — are sub-editor component-swap contracts verified by Vitest unit tests; no independent Playwright-testable URL surface for sub-editor type changes in isolation
 
 **ID:** REQ-OBPD-003
 
@@ -131,7 +128,6 @@ whose name matches the selected page's `type` field.
 `IndexPageEditor.vue` SHALL author the index-type `config` block per
 the canonical schema. It SHALL expose:
 
-@e2e exclude visual-editor component spec — `@self.*` metadata column picker, `ActionBuilder.vue` action list, sidebar/cardComponent sub-blocks, and string-shorthand vs typed-column lossless round-trip are IndexPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 - A **register picker** populated from the user's accessible
   OpenRegister registers (via OR REST).
@@ -164,7 +160,6 @@ the canonical schema. It SHALL expose:
 `DetailPageEditor.vue` SHALL author the detail-type `config` block. It
 SHALL expose:
 
-@e2e exclude visual-editor component spec — `SidebarTabBuilder.vue` tab list overriding built-in sidebar tabs, exactly-one-of `widgets[]`/`component` validator, and route-param-schema auto-derive from route string are DetailPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 - **Register + schema picker** mirroring the index sub-editor.
 - A **route-param schema** that auto-derives expected `$route.params`
@@ -194,7 +189,6 @@ SHALL expose:
 `FormPageEditor.vue` SHALL author the form-type `config` block. It
 SHALL expose:
 
-@e2e exclude visual-editor component spec — `submitHandler`/`submitEndpoint` exactly-one-of mutual-clear, `submitMethod` closed-enum validation from raw JSON, `FormFieldBuilder.vue` field list are FormPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 - A **field list** built from `FormFieldBuilder.vue` matching the
   canonical `formField` `$def`, including validation rules
@@ -246,7 +240,6 @@ enabled. The sub-editor SHALL also expose a free-form JSON editor for the
 `type: custom` configs to be "any shape the custom component
 expects".
 
-@e2e exclude visual-editor component spec — registry-backed picker from live-preview `customComponents` prop keys, free-text fallback warning when in-memory loader is absent, and free-form JSON config editor are CustomPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 **ID:** REQ-OBPD-007
 
@@ -281,7 +274,6 @@ is absent, the pane SHALL collapse to a "save & reload" affordance that
 opens `/builder/:slug` in a new browser tab against the last saved
 manifest, with an inline i18n note explaining the limitation.
 
-@e2e exclude mixed spec — sandboxed `CnAppRoot` re-mount on in-flight manifest change (in-memory `useAppManifest` overload from chain spec #2, now shipped) is verified by Vitest component tests mocking `useLivePreview`; the fallback "Save & open preview" button remains covered by the buildiq-page-designer Playwright tests
 
 **ID:** REQ-OBPD-008
 
@@ -332,7 +324,6 @@ updated `Application` object via OpenRegister's existing REST API at
 designer MUST NOT introduce a new buildiq-side controller for
 manifest writes (ADR-022).
 
-@e2e exclude mixed spec — Save PUT to OR REST and dirty-indicator clear require editing manifest content and intercepting network requests; the OR REST write contract is verified by Newman; the Save-blocked-by-validator scenario requires injecting a validation error which is a Vitest unit test contract
 
 **ID:** REQ-OBPD-009
 
@@ -363,7 +354,6 @@ tabs SHALL share the same in-flight manifest state, so edits made in
 one tab are visible in the other when the user switches tabs without
 saving.
 
-@e2e exclude mixed spec — tab-switch shared in-flight manifest state and dirty-indicator persistence across tabs are controlled-component state contracts verified by Vitest unit tests; the Design/Raw JSON tab UI is covered by the buildiq-runtime Playwright tests (REQ-OBR-005)
 
 **ID:** REQ-OBPD-010
 
@@ -396,7 +386,6 @@ specific editor field whose JSON path matches the error path. The
 composable MUST NOT block the editor on validation — the UI stays
 responsive and the validator output catches up asynchronously.
 
-@e2e exclude visual-editor component spec — JSON-path-to-inline-field-mark mapping (`pages[1].config.columns[0]` → second page row + column-selector highlight), click-to-focus link, and 300ms debounce coalescing are `useManifestValidator.js` composable contracts verified by Vitest unit tests; no independent Playwright-testable URL surface for inline error path injection
 
 **ID:** REQ-OBPD-011
 
