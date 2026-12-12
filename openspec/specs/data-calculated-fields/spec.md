@@ -4,8 +4,6 @@
 
 **Status**: done
 
-@e2e exclude component-contract spec: every scenario is proven by Vitest against the real service and view code (tests/services/calculations.spec.js, tests/components/schema-editor/CalculationEditor.spec.js, tests/views/SchemaDesigner.spec.js "calculated fields") with OpenRegister's recorded responses, and the saved body was validated with OpenRegister's own CalculationAnnotationValidator. No Playwright test drives the designer's calculation section yet; the live check in the PR body is the end-to-end proof until one is written.
-
 ## Purpose
 
 A maker adds a field to a schema whose value OpenRegister calculates from the
@@ -23,6 +21,8 @@ calculated field with a name, a type and an expression, and SHALL save it as the
 unchanged.
 
 #### Scenario: A maker adds a total to an order schema
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
 
 - **GIVEN** the schema `order` with the number fields `quantity` and `unitPrice`
 - **WHEN** a maker opens the schema designer, adds the calculated field `total` of type number with the expression quantity times unitPrice, and saves
@@ -63,6 +63,8 @@ When OpenRegister refuses a schema save because of a calculation, the designer
 SHALL show the refusal on the field it names and SHALL keep the staged edit.
 
 #### Scenario: A cycle is refused
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
 
 - **GIVEN** calculated fields `a` reading `b` and `b` reading `a`
 - **WHEN** the maker saves

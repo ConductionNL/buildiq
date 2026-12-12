@@ -8,8 +8,6 @@ status: in-progress
 
 ## Purpose
 
-@e2e exclude mixed spec — INavigationManager registration, RBAC visibility closure, per-request re-evaluation and group-wildcard filtering are PHP boot-time contracts verified by PHPUnit/Newman; published app top-bar appearance requires a published app + boot-cycle which is not reproducible in isolation in Playwright without a lifecycle trigger that is itself part of the app; scenarios tested by playwright UI are covered in the buildiq-runtime spec tests
-
 Makes every published Buildiq virtual app a first-class Nextcloud navigation citizen
 by registering a per-app top-bar entry under `INavigationManager` on each request boot,
 visibility-gated by the Application's `permissions` RBAC block (with a `group:*` wildcard
@@ -62,6 +60,8 @@ DI container inside the `boot()` method.
 - **THEN** no nav entry with `id = "buildiq-app-{slug}"` appears for any user
 
 #### Scenario: Nav entry href resolves on a front-controller-required instance
+
+@e2e exclude server-side service rule (listener, audit write, failure handling) with no page of its own
 
 - **WHEN** the target Nextcloud instance has no URL rewriting available (the front controller
   `index.php` cannot be hidden from generated URLs)
