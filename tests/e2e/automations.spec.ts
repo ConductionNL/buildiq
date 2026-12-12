@@ -602,30 +602,58 @@ test.describe('automation-designer — Automations page', () => {
 		await expect(page.locator('.automation-edit__error')).toBeVisible()
 	})
 
+	// @e2e automation-designer::drift-is-surfaced-and-recompile-restores-the-definition
 	test('REQ-AUTD-005: hand-edit a compiled schedules entry surfaces a drift badge; Recompile (overwrite) restores it', async ({
 		page,
 		request,
 	}) => {
 		test.skip(
 			(await automationSchemaIsUsable(request)) === false,
-			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance, see automationSchemaIsUsable()',
+			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
 		)
-		// Assumes a schedule automation named "E2E nightly sync" from an
-		// earlier scenario in this file exists; if the suite runs this spec
-		// in isolation, seed one first via the UI (skipped here — the drift
-		// badge itself is exercised directly once any schedule automation
-		// row is present).
-		const row = page.locator('[data-testid="automation-row"]').first()
-		await expect(row).toBeVisible({ timeout: 10_000 })
+		const saved = await persistedAutomation(request, 'E2E nightly sync')
+		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+		const scheduleId: string = (saved.provenance?.scheduleIds ?? [])[0]
+		expect(scheduleId, 'the compile recorded its schedules entry in provenance').toBeTruthy()
+		const compiled = await scheduleEntry(request, saved.versionUuid, scheduleId)
+		expect(compiled, 'the compiled schedules entry is on the version manifest').toBeTruthy()
 
-		// Hand-edit is performed out-of-band (page designer's Schedules
-		// section); here we just assert the drift-badge UI affordance exists
-		// and its Recompile action is wired when drift is flagged.
+		const row = page.locator('[data-testid="automation-row"]', { hasText: 'E2E nightly sync' })
+		await expect(row).toHaveCount(1, { timeout: 10_000 })
+		await expect(row.locator('[data-testid="drift-badge"]'), 'no drift before the hand edit').toHaveCount(0)
+
+		// WHEN the compiled schedules entry is hand-edited on the version manifest
+		// (what the page designer's Schedules section writes).
+		const versionUrl = `/index.php/apps/openregister/api/objects/buildiq/applicationVersion/${saved.versionUuid}`
+		const version = await (await request.get(versionUrl, { headers: { 'OCS-APIRequest': 'true' } })).json()
+		const schedules = (version.manifest.schedules as any[]).map((entry) => entry?.id === scheduleId
+			? { ...entry, interval: Number(entry.interval ?? 86400) + 3600 }
+			: entry)
+		const edit = await request.patch(versionUrl, {
+			headers: { 'OCS-APIRequest': 'true' },
+			data: { manifest: { ...version.manifest, schedules } },
+		})
+		expect(edit.ok(), `hand-edit the version manifest: ${edit.status()}`).toBe(true)
+		expect((await scheduleEntry(request, saved.versionUuid, scheduleId)).interval).not.toEqual(compiled.interval)
+
+		// ... and the Automations page is opened.
+		await page.reload()
+		await page.waitForSelector('.automations-page', { timeout: 20_000 })
+		await page.getByRole('combobox', { name: /application/i }).click()
+		await page.getByRole('option', { name: APP_TITLE_PATTERN }).first().click()
+		await page.getByRole('combobox', { name: /version/i }).click()
+		await page.getByRole('option').first().click()
+
+		// THEN the row shows a drift warning.
 		const driftBadge = row.locator('[data-testid="drift-badge"]')
-		if ((await driftBadge.count()) > 0) {
-			await driftBadge.getByRole('button', { name: /recompile/i }).click()
-			await expect(driftBadge).toHaveCount(0, { timeout: 10_000 })
-		}
+		await expect(driftBadge).toBeVisible({ timeout: 20_000 })
+		await expect(driftBadge).toContainText('Drift detected')
+
+		// AND Recompile (overwrite) restores the compiled shape.
+		await driftBadge.getByRole('button', { name: /recompile/i }).click()
+		await expect(driftBadge).toHaveCount(0, { timeout: 30_000 })
+		const restored = await scheduleEntry(request, saved.versionUuid, scheduleId)
+		expect(restored).toEqual(compiled)
 	})
 
 	// @e2e automation-designer::existing-automations-render-for-the-selected-version
@@ -650,6 +678,67 @@ test.describe('automation-designer — Automations page', () => {
 		await expect(row.getByRole('switch').or(row.locator('input[type="checkbox"]')).first()).toBeChecked()
 		// No error on the page.
 		await expect(page.locator('.automations-page__error, [data-testid="automations-error"]')).toHaveCount(0)
+	})
+
+	// @e2e automation-designer::empty-state-renders-without-error
+	// @e2e automation-designer::switching-versions-switches-the-list
+	test('REQ-AUTD-001: a version without automations shows the empty state; switching versions switches the list', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
+		)
+		const saved = await persistedAutomation(request, 'E2E nightly sync')
+		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+
+		// GIVEN a second version of the app that has no automations.
+		const stamp = Date.now().toString(36)
+		const versionSlug = `pw-empty-${stamp}`
+		const versionName = `0.0.${Date.now() % 100000}`
+		const created = await request.post(`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`, {
+			headers: { 'OCS-APIRequest': 'true' },
+			data: { slug: versionSlug, name: versionName, manifest: { version: '1.0.0', pages: [] } },
+		})
+		expect(created.ok(), `create an empty version: ${created.status()} ${(await created.text()).slice(0, 200)}`).toBe(true)
+		try {
+			const automationsPage = page.locator('.automations-page')
+			const rows = automationsPage.locator('[data-testid="automation-row"]')
+			const nightly = rows.filter({ hasText: 'E2E nightly sync' })
+
+			// The page read the version list before the version existed: reload it.
+			await page.reload()
+			await page.waitForSelector('.automations-page', { timeout: 20_000 })
+			await page.getByRole('combobox', { name: /application/i }).click()
+			await page.getByRole('option', { name: APP_TITLE_PATTERN }).first().click()
+
+			// WHEN the empty version is selected.
+			await page.getByRole('combobox', { name: /version/i }).click()
+			await page.getByRole('option').filter({ hasText: versionName }).first().click()
+
+			// THEN an empty state with the "New automation" affordance renders, no row, no error.
+			await expect(automationsPage.locator('[class*="empty-content"]').first()).toContainText('No automations yet', { timeout: 15_000 })
+			await expect(rows).toHaveCount(0)
+			await expect(page.getByRole('button', { name: /new automation/i })).toBeEnabled()
+			await expect(page.locator('.automations-page__error, [data-testid="automations-error"]')).toHaveCount(0)
+
+			// WHEN the version the automation belongs to is selected again, its row is back ...
+			await page.getByRole('combobox', { name: /version/i }).click()
+			await page.getByRole('option').filter({ hasNotText: versionName }).first().click()
+			await expect(nightly).toHaveCount(1, { timeout: 15_000 })
+			// ... and every listed automation belongs to that version.
+			const listed = await (await request.get(
+				'/index.php/apps/openregister/api/objects/buildiq/automation?_limit=500',
+				{ headers: { 'OCS-APIRequest': 'true' } },
+			)).json()
+			const ofVersion = (listed.results ?? listed).filter((a: any) => a?.versionUuid === saved.versionUuid)
+			await expect(rows).toHaveCount(ofVersion.length)
+		} finally {
+			await request.delete(`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions/${versionSlug}?strategy=keep-register`, {
+				headers: { 'OCS-APIRequest': 'true' },
+			}).catch(() => {})
+		}
 	})
 
 	// @e2e automation-designer::disable-makes-every-compiled-artifact-inert
