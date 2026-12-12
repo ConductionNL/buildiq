@@ -25,8 +25,6 @@ Clicking the widget (or a layer row) SHALL open the Manifest detail page
 (REQ-ADLU-003) for the selected layer. User-facing strings SHALL be provided in
 Dutch and English via `t()` (ADR-007).
 
-@e2e exclude component-contract — the layer rows, counts, and create-override affordance are Vitest component contracts; end-to-end navigation to the detail page is covered by the dashboard Playwright validation task
-
 **ID:** REQ-ADLU-001
 
 #### Scenario: Widget shows admin and user layers
@@ -55,8 +53,6 @@ OpenRegister" deep-link into the OpenRegister app for any register-data version 
 rollback / time-travel. The widget SHALL NOT model a register-delta and SHALL NOT
 reimplement register versioning in Buildiq — it is a read + deep-link surface
 only, consistent with the existing `RegisterWidget.vue` pattern.
-
-@e2e exclude deep-link contract — the deep-link target and count formatting are Vitest component contracts; OpenRegister-side version/rollback is OR's own verified surface
 
 **ID:** REQ-ADLU-002
 
@@ -111,8 +107,6 @@ the dashboard or detail page. The create flow SHALL write a new
 `baseRef` → the admin delta version) when the caller has no user delta and
 `allowUserOverrides` is `true`. NcSelect controls SHALL carry an `inputLabel`
 (ADR-004). User-facing strings SHALL be Dutch + English via `t()`.
-
-@e2e exclude modal-contract — modal open/close, create-payload shape, and label props are Vitest component contracts; the persisted user-delta row is verified by the layered-app-deltas PHPUnit suite
 
 **ID:** REQ-ADLU-004
 

@@ -119,8 +119,6 @@ default. The selected window SHALL be passed to the insights endpoint as
 the activity-graph card SHALL scope to the selected window. The Object-count KPI
 and Files-count KPI SHALL NOT scope to the window — they are point-in-time totals.
 
-@e2e exclude data-dependent spec — verifying that the insights request carries `?window=7d` and that KPI/activity values change on toggle requires live insights endpoint data and network interception not feasible without a dedicated stub server; these contracts are verified by Vitest + Newman tests
-
 **ID:** REQ-OBADO-003
 
 #### Scenario: Default window is 7d
