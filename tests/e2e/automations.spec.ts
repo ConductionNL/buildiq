@@ -1149,6 +1149,7 @@ test.describe('automation-designer — Automations page', () => {
 	})
 
 	// @e2e automation-designer::compose-an-approval-action-with-on-approve-and-on-reject-follow-ups
+	// @e2e automation-designer::dry-run-of-an-approval-automation-reports-would-be-approval-not-a-real-step
 	test('composes an approval for a group with an on-approve status update and an on-reject notification, and stores them typed', async ({
 		page,
 		request,
@@ -1211,6 +1212,20 @@ test.describe('automation-designer — Automations page', () => {
 		expect(approval.onReject).toHaveLength(1)
 		expect(approval.onReject[0].type).toBe('send-notification')
 		expect(JSON.stringify(approval.onReject[0])).toContain('Your request was rejected')
+
+		// WHEN the maker dry-runs it against a matching sample payload,
+		// THEN the panel lists the approval as would-be (dry-run, skipped)
+		// AND no approval is put in flight for it.
+		const row = page.locator('[data-testid="automation-row"]', { hasText: FOLLOW_UPS_NAME })
+		await expect(row).toBeVisible({ timeout: 10_000 })
+		await row.getByRole('button', { name: /^test$/i }).click()
+		await page.locator('[data-testid="dry-run-payload"]').fill('{"payload":{"title":"Dry-run sample"}}')
+		const dryRun = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/dry-run$/.test(r.url()) && r.request().method() === 'POST')
+		await page.locator('[data-testid="dry-run-button"]').click()
+		const body = await (await dryRun).json()
+		await expect(page.locator('[data-testid="dry-run-result"]')).toContainText('Condition matched. Would-be actions:')
+		await expect(page.locator('[data-testid="dry-run-action"]').filter({ hasText: 'approval (dry-run, skipped)' })).toHaveCount(1)
+		expect(body.approvalState, 'no approval is in flight after a dry-run').not.toBe('pending')
 	})
 
 	// @e2e automation-designer::a-record-trigger-keeps-the-access-list
