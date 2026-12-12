@@ -6,8 +6,6 @@ status: done
 
 ## Purpose
 
-@e2e exclude mixed spec — server-side RBAC gate, ManifestResolverService, and store/composable contracts verified by Newman/PHPUnit + Vitest; UI-visible version routing behavior covered by version-routing-ui spec Playwright tests
-
 Defines the URL contract that makes the ADR-002 versioned model reachable from the
 frontend: an optional `?_version=<versionSlug>` query parameter (the underscore
 prefix is Buildiq's reserved-namespace marker, avoiding collision with
@@ -43,6 +41,7 @@ entry gains a query-parameter contract only.
 **ID:** REQ-OBVR-001
 
 #### Scenario: No `?_version=` param returns the production manifest
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** an Application `hello-world` with `productionVersion` pointing at an
   ApplicationVersion with slug `production`
@@ -51,6 +50,7 @@ entry gains a query-parameter contract only.
 - **AND** the response body is the manifest of the `production` ApplicationVersion
 
 #### Scenario: `?_version=staging` returns the staging manifest for an authorised caller
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** an Application `hello-world` with an ApplicationVersion slug `staging`
 - **AND** the caller is listed in `permissions.editors` or `permissions.owners` on the
@@ -60,6 +60,7 @@ entry gains a query-parameter contract only.
 - **AND** the response body is the manifest of the `staging` ApplicationVersion
 
 #### Scenario: `?_version=production` with explicit slug returns the production manifest
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** an Application `hello-world` with `productionVersion` pointing at
   ApplicationVersion slug `production`
@@ -71,6 +72,7 @@ entry gains a query-parameter contract only.
   _(the production version is accessible to all callers regardless of their role)_
 
 #### Scenario: Unknown version slug returns 404
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** an Application `hello-world` with no ApplicationVersion whose slug is
   `nonexistent`
@@ -105,6 +107,7 @@ is publicly accessible; the RBAC gate lives inside the resolver service).
 **ID:** REQ-OBVR-002
 
 #### Scenario: Service resolves production manifest without RBAC (no `versionSlug`)
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **GIVEN** an Application with `productionVersion` record available
 - **WHEN** `ManifestResolverService::resolve('hello-world', null, $caller)` is called
@@ -112,6 +115,7 @@ is publicly accessible; the RBAC gate lives inside the resolver service).
   consulting the RBAC gate
 
 #### Scenario: Service performs two-step lookup for a named version
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **WHEN** `ManifestResolverService::resolve('hello-world', 'staging', $caller)` is
   called
@@ -120,6 +124,7 @@ is publicly accessible; the RBAC gate lives inside the resolver service).
   Application AND whose `slug` is `staging`
 
 #### Scenario: Service returns null for a missing Application
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **WHEN** `ManifestResolverService::resolve('no-such-app', 'staging', $caller)` is
   called
@@ -153,6 +158,7 @@ The log line is server-side only and SHALL NOT be exposed in the HTTP response.
 **ID:** REQ-OBVR-003
 
 #### Scenario: Viewer receives 404 for non-production version
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** an Application `hello-world` with ApplicationVersion `staging` (not the
   production version)
@@ -162,12 +168,14 @@ The log line is server-side only and SHALL NOT be exposed in the HTTP response.
 - **AND** the response body is `{"status": 404, "message": "Version not found"}`
 
 #### Scenario: Non-member receives 404 for non-production version
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** the caller is not listed in any of the Application's permission arrays
 - **WHEN** the caller GETs `/api/applications/hello-world/manifest?_version=staging`
 - **THEN** the response is `404 Not Found`
 
 #### Scenario: Nextcloud admin without per-app role receives 404
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** a Nextcloud admin who is NOT listed in `permissions.owners` or
   `permissions.editors` on Application `hello-world`
@@ -176,18 +184,21 @@ The log line is server-side only and SHALL NOT be exposed in the HTTP response.
   _(NC admin power does NOT auto-grant non-production version access)_
 
 #### Scenario: Editor receives 200 for non-production version
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** the caller is listed in `permissions.editors` on Application `hello-world`
 - **WHEN** the caller GETs `/api/applications/hello-world/manifest?_version=staging`
 - **THEN** the response is `200 application/json` with the staging manifest
 
 #### Scenario: Owner receives 200 for non-production version
+@e2e exclude HTTP contract of the manifest endpoint (status and body of a direct request per caller role); belongs in the Newman collection, no page involved.
 
 - **GIVEN** the caller is listed in `permissions.owners`
 - **WHEN** the caller GETs `/api/applications/hello-world/manifest?_version=staging`
 - **THEN** the response is `200 application/json` with the staging manifest
 
 #### Scenario: RBAC failure is logged server-side without leaking to the response
+@e2e exclude the THEN is a server log line; not observable in the page.
 
 - **GIVEN** a viewer requests a non-production version and is rejected
 - **WHEN** `ManifestResolverService` returns null
@@ -264,6 +275,7 @@ all four builder views SHALL delegate to it rather than implementing their own l
 **ID:** REQ-OBVR-005
 
 #### Scenario: Composable resolves a named version
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **WHEN** `useApplicationVersion('hello-world', 'staging')` is called
 - **THEN** `applicationVersion.value` is the ApplicationVersion record whose slug is
@@ -271,6 +283,7 @@ all four builder views SHALL delegate to it rather than implementing their own l
 - **AND** `loading.value` transitions from `true` to `false` when the fetch completes
 
 #### Scenario: Composable resolves most-upstream non-production version when `versionSlug` is undefined
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **GIVEN** an Application with versions `development → staging → production`
   (where `development.promotesTo === staging`, `staging.promotesTo === production`,
@@ -280,6 +293,7 @@ all four builder views SHALL delegate to it rather than implementing their own l
   (it is the only version with no other version's `promotesTo` pointing at it)
 
 #### Scenario: Composable surfaces loading and error states
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **WHEN** the fetch is in-flight
 - **THEN** `loading.value` is `true`
@@ -310,12 +324,14 @@ from the URL when the admin navigates between builder sub-sections.
 **ID:** REQ-OBVR-006
 
 #### Scenario: Helper forwards the version param when present
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **WHEN** `buildVersionedRoute('schemas', { slug: 'hello-world' }, 'staging')` is called
 - **THEN** the returned object is
   `{ name: 'schemas', params: { slug: 'hello-world' }, query: { _version: 'staging' } }`
 
 #### Scenario: Helper produces no query object when version is absent
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **WHEN** `buildVersionedRoute('schemas', { slug: 'hello-world' }, undefined)` is called
 - **THEN** the returned object is
@@ -337,6 +353,7 @@ automatically target the correct register.
 **ID:** REQ-OBVR-007
 
 #### Scenario: Store targets the staging register when versionSlug is 'staging'
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **GIVEN** the store's `versionSlug` is set to `'staging'` for Application
   `hello-world`
@@ -344,6 +361,7 @@ automatically target the correct register.
 - **THEN** the OR call targets register `buildiq-hello-world-staging`
 
 #### Scenario: Store targets the production register when versionSlug is absent
+@e2e exclude internal function contract (service, composable, helper or store call and its return value); it has no on-page result of its own.
 
 - **GIVEN** the store's `versionSlug` is not set
 - **AND** `Application.productionVersion.register` is `buildiq-hello-world-production`
