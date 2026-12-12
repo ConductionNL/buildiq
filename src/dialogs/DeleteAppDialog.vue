@@ -10,6 +10,8 @@
 <template>
 	<CnDialog
 		v-if="open"
+		width="confirm"
+		variant="danger"
 		:name="t('buildiq', 'Delete app')"
 		:noClose="busy"
 		@closing="$emit('update:open', false)">
@@ -46,7 +48,7 @@
 			</p>
 		</div>
 		<template #actions>
-			<NcButton :disabled="busy" @click="$emit('update:open', false)">
+			<NcButton data-cn-dialog-cancel :disabled="busy" @click="$emit('update:open', false)">
 				{{ t('buildiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
