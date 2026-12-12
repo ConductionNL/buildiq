@@ -65,13 +65,15 @@ final class FlowRunOutcome {
 	 * @param string                           $status  The flow run's outcome (FlowRun::getOutcome()).
 	 * @param string|null                      $error   The flow run's error, if any.
 	 * @param array<int, mixed>                $log     The flow run's log: one entry per node execution.
-	 * @param array<int, array<string, mixed>> $actions The automation's actions, in order.
+	 * @param array<int, array<string, mixed>> $actions   The automation's actions, in order.
+	 * @param string                           $condition The automation's condition as written, '' for none.
 	 *
 	 * @return array{outcome: string, reason: string|null, durationMs: int, steps: list<array{action: string, outcome: string, message: string}>}
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-false-condition-is-a-skipped-run-with-its-reason
 	 */
-	public static function fromFlowRun(string $status, ?string $error, array $log, array $actions): array {
+	public static function fromFlowRun(string $status, ?string $error, array $log, array $actions, string $condition = ''): array {
 		$succeeded = in_array($status, self::SUCCEEDED, true);
 		$reason    = null;
 		if ($succeeded === false) {
@@ -93,6 +95,14 @@ final class FlowRunOutcome {
 			$outcome = 'succeeded';
 		}
 
+		if ($succeeded === true && self::conditionHeldNothing(log: $log) === true) {
+			$outcome = 'skipped';
+			$reason  = 'The condition was false.';
+			if (trim($condition) !== '') {
+				$reason = 'The condition was false: ' . trim($condition) . '.';
+			}
+		}
+
 		return [
 			'outcome' => $outcome,
 			'reason' => $reason,
@@ -100,6 +110,31 @@ final class FlowRunOutcome {
 			'steps' => $steps,
 		];
 	}//end fromFlowRun()
+
+	/**
+	 * Whether the condition node let no record through: the run ended
+	 * without doing the automation's work, which is a skipped run, not a
+	 * succeeded one (OpenRegister's filter node completes with zero items).
+	 *
+	 * @param array<int, mixed> $log The flow run's log.
+	 *
+	 * @return bool
+	 */
+	private static function conditionHeldNothing(array $log): bool {
+		$entries = self::entriesOf(log: $log, nodeId: 'condition');
+		if ($entries === []) {
+			return false;
+		}
+
+		// The last condition node decides: a rule-set condition runs its
+		// decision first and filters on the result after it.
+		$last = end($entries);
+
+		return ($last['status'] ?? '') === 'completed'
+			&& (int)($last['itemsIn'] ?? 0) > 0
+			&& array_key_exists('itemsOut', $last) === true
+			&& (int)$last['itemsOut'] === 0;
+	}//end conditionHeldNothing()
 
 	/**
 	 * How long the run's nodes took together: the sum of their `durationMs`.
