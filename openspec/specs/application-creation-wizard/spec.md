@@ -169,7 +169,6 @@ row) and server-side at the `/api/applications/wizard` endpoint (the endpoint re
 whole payload with `422 Unprocessable Entity` and a JSON body identifying both colliding
 rows).
 
-@e2e exclude server-side endpoint contract — `422 Unprocessable Entity` response shape and "different apps can share `production`" coexistence are OR REST + Newman contracts; client-side duplicate-slug inline error UI is covered by the creation-wizard-ui Vitest tests
 
 **ID:** REQ-OBWIZ-006
 
@@ -184,6 +183,7 @@ rows).
   action is not itself disabled)
 
 #### Scenario: Server-side duplicate-slug rejection
+<!-- @e2e exclude server-side 422 response shape of the create endpoint (OpenRegister REST, Newman) -->
 
 - **WHEN** a client POSTs a wizard payload to `/api/applications/wizard` with two version
   entries both carrying slug `staging`
@@ -192,6 +192,7 @@ rows).
 - **AND** no Application or ApplicationVersion records have been created
 
 #### Scenario: Different apps can each have a `production` version
+<!-- @e2e exclude server-side uniqueness scope across apps (OpenRegister REST, Newman) -->
 
 - **WHEN** Application `app-a` already exists with a version `production`
 - **AND** the admin creates Application `app-b` with a version also named `production`
