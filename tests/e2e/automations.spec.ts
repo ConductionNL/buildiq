@@ -209,6 +209,7 @@ const FIXED_AUTOMATION_NAMES = [
 	'E2E tell the record managers',
 	'E2E create without a mapping',
 	'E2E tell beheerders only',
+	'E2E create in another app',
 ]
 
 /** REQ-BQNF-003: the automations the recipient-picker scenarios save. */
@@ -218,6 +219,9 @@ const ACL_NAME = 'E2E tell the record managers'
 const GROUP_ONLY_NAME = 'E2E tell beheerders only'
 /** REQ-BQNF-002: the automation whose create step maps nothing. */
 const NO_MAPPING_NAME = 'E2E create without a mapping'
+/** REQ-BQAR-002: a record step aimed at OpenRegister's own `survey` schema, which no buildiq app holds. */
+const FOREIGN_TARGET_NAME = 'E2E create in another app'
+const FOREIGN_SCHEMA = 'survey'
 /** The group and user the maker picks (created when missing). */
 const RECIPIENT_GROUP = 'beheerders'
 const RECIPIENT_USER = 'fenna'
@@ -1099,6 +1103,43 @@ test.describe('automation-designer — Automations page', () => {
 		)
 		// Nothing was compiled: the stored automation carries no flow.
 		const saved = await persistedAutomation(request, NO_MAPPING_NAME)
+		expect(saved, 'the automation itself is stored').toBeTruthy()
+		expect(saved.provenance?.flowUuid ?? null, 'no flow is published').toBeFalsy()
+	})
+
+	// @e2e automation-designer::a-target-schema-from-another-app-is-refused
+	test('REQ-BQAR-002: a record step whose target schema belongs to another app is refused at save and names the schema', async ({
+		page,
+		request,
+	}) => {
+		test.skip(
+			(await automationSchemaIsUsable(request)) === false,
+			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
+		)
+		// GIVEN a schema that exists on the instance but belongs to another app.
+		const foreign = await schemaBySlug(request, FOREIGN_SCHEMA)
+		expect(foreign.slug).toBe(FOREIGN_SCHEMA)
+
+		await page.getByRole('button', { name: /new automation/i }).click()
+		await page.waitForSelector('.automation-edit')
+		await page.waitForTimeout(1_500)
+		await page.getByRole('textbox', { name: /^name$/i }).fill(FOREIGN_TARGET_NAME)
+		await page.getByRole('button', { name: /add action/i }).click()
+		await page.getByRole('combobox', { name: /action type/i }).click()
+		await page.getByRole('option', { name: looseOptionName('Create/update an object') }).click()
+		await page.getByRole('textbox', { name: /target schema/i }).fill(FOREIGN_SCHEMA)
+
+		// WHEN the maker saves the automation
+		const compile = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/compile$/.test(r.url()) && r.request().method() === 'POST')
+		await page.getByRole('button', { name: /^save$/i }).click()
+
+		// THEN the save fails and names the schema as outside this app.
+		expect((await compile).status()).toBe(422)
+		await expect(page.locator('.automation-edit')).toHaveCount(1)
+		await expect(page.locator('.automation-edit')).toContainText(
+			`The record step writes to "${FOREIGN_SCHEMA}", which is not a schema of this app.`,
+		)
+		const saved = await persistedAutomation(request, FOREIGN_TARGET_NAME)
 		expect(saved, 'the automation itself is stored').toBeTruthy()
 		expect(saved.provenance?.flowUuid ?? null, 'no flow is published').toBeFalsy()
 	})
