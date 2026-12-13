@@ -191,3 +191,32 @@ describe('DecisionTableEditor: unreadable cells and unreachable rules', () => {
 		expect(wrapper.emitted('saved')).toHaveLength(1)
 	})
 })
+
+describe('A new rule set gets its slug from its name', () => {
+	it('turns a name into a route-safe slug', async () => {
+		const { slugFromName } = await import('../../src/dialogs/ruleSetRecords.js')
+		expect(slugFromName('Loan check 2026')).toBe('loan-check-2026')
+		expect(slugFromName('  Één regel!  ')).toBe('een-regel')
+		expect(slugFromName('***')).toBe('')
+	})
+
+	it('creates the rule set under that slug and stores its table there', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		axios.post.mockReset().mockResolvedValue({ data: {} })
+		axios.put.mockReset().mockResolvedValue({ data: {} })
+		const wrapper = mountWith(DecisionTableEditor, { slug: '', name: '', status: 'draft' })
+		wrapper.vm.staged.name = 'Loan check'
+		await wrapper.vm.save()
+		expect(axios.post.mock.calls[0][1]).toMatchObject({ slug: 'loan-check', name: 'Loan check' })
+		expect(axios.put.mock.calls[0][0]).toContain('/rules/loan-check/decision-table')
+	})
+
+	it('refuses to save a rule set without a name', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		axios.post.mockReset()
+		const wrapper = mountWith(DecisionTableEditor, { slug: '', name: '' })
+		await wrapper.vm.save()
+		expect(axios.post).not.toHaveBeenCalled()
+		expect(wrapper.vm.errorMessage).toBe('Give the rule set a name.')
+	})
+})

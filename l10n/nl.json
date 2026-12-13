@@ -337,6 +337,7 @@
         "Could not load test cases.": "Kon testcases niet laden.",
         "Could not save the decision table.": "Kon de beslistabel niet opslaan.",
         "Could not load the decision table.": "Kon de beslistabel niet laden.",
+        "Give the rule set a name.": "Geef de regelset een naam.",
         "This rule is unreachable (shadowed by rule {rule})": "Deze regel wordt nooit bereikt (overschaduwd door regel {rule})",
         "Syntax error: unknown operator \"=\", expected \"==\"": "Syntaxfout: onbekende operator \"=\", verwacht \"==\"",
         "Syntax error in a marked condition. Fix it to save.": "Syntaxfout in een gemarkeerde voorwaarde. Herstel die om op te slaan.",

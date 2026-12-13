@@ -40,10 +40,11 @@ The system SHALL declare a `DecisionTable` schema in the same register carrying 
 
 #### Scenario: Grid editor creates a DecisionTable with three input columns
 
-- **GIVEN** an analyst opens the DecisionTableEditor for a RuleSet in draft status
-- **WHEN** the analyst adds three input columns (age, income, creditScore) and one output column (decision)
+- **GIVEN** an analyst opens the DecisionTableEditor for a new RuleSet (New rule set) and names it
+- **WHEN** the analyst adds three input columns (age, income, creditScore) next to the decision output column
 - **THEN** the editor accepts the definition and displays a grid with three input columns + one output column
-- **AND** clicking "Save" POSTs the DecisionTable to OR, which assigns a fresh `uuid`
+- **AND** clicking "Save" stores the RuleSet in draft under a slug made from its name, with its DecisionTable
+- **AND** reopening it shows the three columns and the rule again
 
 #### Scenario: FEEL expression validation on cell edit
 
