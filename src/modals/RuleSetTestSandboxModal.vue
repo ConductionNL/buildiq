@@ -69,6 +69,11 @@
 								:class="resultClass(tc)">
 								{{ resultLabel(tc) }}
 							</span>
+							<pre
+								v-if="failureOf(tc)"
+								class="rule-set-test-sandbox__diff"
+								data-testid="test-case-diff">{{ t('buildiq', 'Expected') }}: {{ JSON.stringify(failureOf(tc).expected) }}
+{{ t('buildiq', 'Actual') }}: {{ JSON.stringify(failureOf(tc).actual) }}</pre>
 						</td>
 					</tr>
 				</tbody>
@@ -137,6 +142,7 @@ export default {
 			showAdd: false,
 			errorMessage: '',
 			failedNames: [],
+			failureDetails: [],
 			draft: {
 				name: '',
 				inputPayloadText: '{}',
@@ -184,6 +190,7 @@ export default {
 				const { data } = await axios.post(url, {})
 				this.summary = data
 				this.failedNames = data.failures || []
+				this.failureDetails = Array.isArray(data.details) ? data.details : []
 			} catch (error) {
 				this.errorMessage = t('buildiq', 'Test run failed.')
 			} finally {
@@ -223,6 +230,17 @@ export default {
 				return t('buildiq', 'Passed')
 			}
 			return t('buildiq', 'Not run')
+		},
+
+		/**
+		 * What a failed test case expected and what came out, or null when it did not fail.
+		 *
+		 * @param {object} tc - the test case row.
+		 * @return {{expected: object, actual: object}|null}
+		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-004-test-case-driven-sandbox-validation
+		 */
+		failureOf(tc) {
+			return this.failureDetails.find((detail) => detail.name === tc.name) || null
 		},
 
 		/**
@@ -292,6 +310,13 @@ export default {
 
 .rule-set-test-sandbox__result--fail {
 	color: var(--color-error-text, var(--color-error));
+}
+
+.rule-set-test-sandbox__diff {
+	margin: 4px 0 0;
+	white-space: pre-wrap;
+	color: var(--color-error-text, var(--color-error));
+	font-size: 0.85em;
 }
 
 .rule-set-test-sandbox__add {

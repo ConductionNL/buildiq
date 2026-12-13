@@ -165,6 +165,26 @@ class RuleSetVersioningService {
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-004-test-case-driven-sandbox-validation
 	 */
 	public function runTestGate(string $slug, array $testCases): array {
+		return array_map(
+			static fn (array $failure): string => $failure['name'],
+			$this->runTestCases(slug: $slug, testCases: $testCases)
+		);
+	}//end runTestGate()
+
+	/**
+	 * Run every TestCase and return each failing one with what it expected and what came out.
+	 *
+	 * The test sandbox shows the two side by side, so the analyst sees why a
+	 * case failed without re-running the payload by hand.
+	 *
+	 * @param string $slug The RuleSet slug.
+	 * @param array<int,array<string,mixed>> $testCases The TestCases.
+	 *
+	 * @return array<int,array{name: string, expected: array<string,mixed>, actual: array<string,mixed>}> The failing cases.
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-004-test-case-driven-sandbox-validation
+	 */
+	public function runTestCases(string $slug, array $testCases): array {
 		$failures = [];
 		foreach ($testCases as $testCase) {
 			$expected = ($testCase['expectedResult'] ?? []);
@@ -178,12 +198,16 @@ class RuleSetVersioningService {
 			);
 
 			if ($this->matchesExpected(expected: $expected, actual: $outcome['result']) === false) {
-				$failures[] = (string)($testCase['name'] ?? 'unnamed');
+				$failures[] = [
+					'name'     => (string)($testCase['name'] ?? 'unnamed'),
+					'expected' => $expected,
+					'actual'   => $outcome['result'],
+				];
 			}
 		}
 
 		return $failures;
-	}//end runTestGate()
+	}//end runTestCases()
 
 	/**
 	 * Whether the actual output contains every expected key/value.

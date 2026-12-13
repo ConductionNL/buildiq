@@ -165,7 +165,7 @@ class DecisionTableShape {
 		foreach ($inputs as $position => $column) {
 			$cell = trim((string)($inputEntries[$position] ?? '-'));
 			if ($cell !== '-' && $cell !== '') {
-				$conditions[$column['name']] = $cell;
+				$conditions[$column['name']] = $this->authoringCell(cell: $cell);
 			}
 		}
 
@@ -188,6 +188,29 @@ class DecisionTableShape {
 		return $authoring;
 
 	}//end authoringRule()
+
+	/**
+	 * One stored cell in buildiq's spelling.
+	 *
+	 * Storing writes equality as the shared dialect's single `=`
+	 * (DecisionTableEvaluator::sharedCell()); the editor reads a lone `=` as
+	 * the classic mistake for `==`, so a table read back without this showed
+	 * every equality cell as a syntax error and refused to save it.
+	 *
+	 * @param string $cell The stored cell, trimmed.
+	 *
+	 * @return string The cell as the editor writes it.
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
+	 */
+	private function authoringCell(string $cell): string {
+		if (str_starts_with($cell, '=') === true && str_starts_with($cell, '==') === false) {
+			return '==' . substr($cell, 1);
+		}
+
+		return $cell;
+
+	}//end authoringCell()
 
 	/**
 	 * The declared output columns plus every value name no column declares.

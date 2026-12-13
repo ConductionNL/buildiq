@@ -460,7 +460,7 @@ class RulesController extends Controller {
 
 		$testCases = $this->findTestCases(slug: $ruleSetSlug);
 		try {
-			$failures = $this->storage->versioningService->runTestGate($ruleSetSlug, $testCases);
+			$details = $this->storage->versioningService->runTestCases(slug: $ruleSetSlug, testCases: $testCases);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: test-all failed for ' . $ruleSetSlug,
@@ -470,14 +470,15 @@ class RulesController extends Controller {
 		}
 
 		$total = count($testCases);
-		$failed = count($failures);
+		$failed = count($details);
 
 		return new JSONResponse(
 			data: [
 				'total' => $total,
 				'passed' => ($total - $failed),
 				'failed' => $failed,
-				'failures' => $failures,
+				'failures' => array_column($details, 'name'),
+				'details' => $details,
 			],
 			statusCode: Http::STATUS_OK
 		);

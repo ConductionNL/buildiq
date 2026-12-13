@@ -9,7 +9,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn(), patch: vi.fn(), get: vi.fn() } }))
 
 import ConditionActionRuleEditor from '../../src/dialogs/ConditionActionRuleEditor.vue'
 import DecisionTableEditor from '../../src/dialogs/DecisionTableEditor.vue'
@@ -141,5 +141,53 @@ describe('ConditionActionRuleEditor — editing', () => {
 
 		wrapper.vm.removeAction(0)
 		expect(wrapper.vm.staged.actions).toEqual([{ type: 'set-field', parameters: {} }])
+	})
+})
+
+describe('DecisionTableEditor: unreadable cells and unreachable rules', () => {
+	it('names the rule that shadows each later rule', () => {
+		const wrapper = mountWith(DecisionTableEditor, {
+			inputColumns: [{ name: 'age' }],
+			rules: [{ conditions: { age: '>= 18' }, values: {} }, { conditions: {}, values: {} }, { conditions: { age: '< 5' }, values: {} }],
+		})
+		expect([0, 1, 2].map((i) => wrapper.vm.shadowedBy(i))).toEqual([0, 0, 2])
+		const rows = wrapper.findAll('[data-testid="decision-rule-row"]')
+		expect(rows[2].classes()).toContain('decision-table-editor__row--unreachable')
+		expect(rows[1].classes()).not.toContain('decision-table-editor__row--unreachable')
+		expect(rows[2].text()).toContain('This rule is unreachable')
+	})
+
+	it('refuses to save while a cell has a lone =', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		axios.post.mockClear()
+		const wrapper = mountWith(DecisionTableEditor, {
+			slug: 'x',
+			inputColumns: [{ name: 'age' }],
+			rules: [{ conditions: { age: '= 18' }, values: { decision: 'a' } }],
+		})
+		expect(wrapper.vm.cellError).toBe('Syntax error: unknown operator "=", expected "=="')
+		await wrapper.vm.save()
+		expect(axios.post).not.toHaveBeenCalled()
+		wrapper.vm.staged.rules[0].conditions.age = '== 18'
+		expect(wrapper.vm.cellError).toBe('')
+	})
+
+	it('updates a stored rule set in place instead of creating a second one', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		axios.post.mockClear()
+		axios.patch.mockReset().mockResolvedValue({ data: {} })
+		axios.put.mockReset().mockResolvedValue({ data: {} })
+		const wrapper = mountWith(DecisionTableEditor, {
+			id: 'rs-1',
+			slug: 'loan',
+			name: 'Loan',
+			inputColumns: [{ name: 'age' }],
+			rules: [{ conditions: { age: '>= 18' }, values: { decision: 'a' } }],
+		})
+		await wrapper.vm.save()
+		expect(axios.post).not.toHaveBeenCalled()
+		expect(axios.patch).toHaveBeenCalledWith(expect.stringContaining('/rule-set/rs-1'), { name: 'Loan' })
+		expect(axios.put).toHaveBeenCalledTimes(1)
+		expect(wrapper.emitted('saved')).toHaveLength(1)
 	})
 })

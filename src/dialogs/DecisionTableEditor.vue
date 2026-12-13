@@ -64,7 +64,11 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="(rule, rIndex) in staged.rules" :key="'r-' + rIndex">
+					<tr
+						v-for="(rule, rIndex) in staged.rules"
+						:key="'r-' + rIndex"
+						:class="{ 'decision-table-editor__row--unreachable': shadowedBy(rIndex) > 0 }"
+						data-testid="decision-rule-row">
 						<td
 							v-for="(col, cIndex) in staged.inputColumns"
 							:key="'c-' + cIndex">
@@ -85,6 +89,12 @@
 								:aria-label="t('buildiq', 'Decision')" />
 						</td>
 						<td>
+							<span
+								v-if="shadowedBy(rIndex) > 0"
+								class="decision-table-editor__unreachable"
+								data-testid="decision-rule-unreachable">
+								{{ t('buildiq', 'This rule is unreachable (shadowed by rule {rule})', { rule: shadowedBy(rIndex) }) }}
+							</span>
 							<CopilotAssistButton
 								target="decision-rule"
 								:appSlug="ruleSet.ownerApp || ''"
@@ -116,6 +126,10 @@
 				</NcNoteCard>
 			</div>
 
+			<NcNoteCard v-if="cellError" type="error" data-testid="decision-cell-error">
+				{{ cellError }}
+			</NcNoteCard>
+
 			<NcNoteCard v-if="errorMessage" type="error">
 				{{ errorMessage }}
 			</NcNoteCard>
@@ -142,8 +156,8 @@ import {
 } from '@nextcloud/vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
-import { isCellConditionValid } from '../utils/feelCell.js'
-import { saveRuleSetRecord } from './ruleSetRecords.js'
+import { cellConditionError, isCellConditionValid } from '../utils/feelCell.js'
+import { ruleSetRecordUrl, saveRuleSetRecord } from './ruleSetRecords.js'
 
 export default {
 	name: 'DecisionTableEditor',
@@ -197,6 +211,29 @@ export default {
 
 	computed: {
 		/**
+		 * The syntax error to show while a cell condition cannot be read, or ''.
+		 * Save stays refused until it is gone (REQ-BRE-002).
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
+		 */
+		cellError() {
+			const errors = []
+			for (const rule of this.staged.rules) {
+				for (const col of this.staged.inputColumns) {
+					errors.push(cellConditionError((rule.conditions || {})[col.name]))
+				}
+			}
+			if (errors.includes('lone-equals')) {
+				return t('buildiq', 'Syntax error: unknown operator "=", expected "=="')
+			}
+			if (errors.includes('invalid')) {
+				return t('buildiq', 'Syntax error in a marked condition. Fix it to save.')
+			}
+			return ''
+		},
+
+		/**
 		 * The names the Ask AI help may see: input column names and payload paths, never values.
 		 *
 		 * @return {{columns: Array<string>, paths: Array<string>}}
@@ -234,7 +271,62 @@ export default {
 		},
 	},
 
+	mounted() {
+		this.loadStoredTable()
+	},
+
 	methods: {
+		/**
+		 * Stage the table a stored rule set already has.
+		 *
+		 * The rule set row the page lists carries no table: since decision 196
+		 * the table lives in OpenRegister's decision-tables register, and the
+		 * export bundle is the one read that returns it in the authoring shape.
+		 * Without this, Edit opened an empty grid and Save overwrote the stored
+		 * table with nothing.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
+		 */
+		async loadStoredTable() {
+			if (!this.staged.slug || this.ruleSet.inputColumns) {
+				return
+			}
+			try {
+				const url = generateUrl('/apps/buildiq/api/rules/{slug}/export', { slug: this.staged.slug })
+				const { data } = await axios.get(url)
+				const table = data && Array.isArray(data.decisionTables) ? data.decisionTables[0] : null
+				if (!table) {
+					return
+				}
+				this.staged.hitPolicy = table.hitPolicy || this.staged.hitPolicy
+				this.staged.inputColumns = Array.isArray(table.inputColumns) ? table.inputColumns : []
+				this.staged.rules = (Array.isArray(table.rules) ? table.rules : []).map((rule) => ({
+					...rule,
+					// PHP sends an empty condition map as [], which v-model cannot key into.
+					conditions: Array.isArray(rule.conditions) ? {} : { ...(rule.conditions || {}) },
+					values: Array.isArray(rule.values) ? { decision: '' } : { ...(rule.values || {}) },
+				}))
+			} catch {
+				this.errorMessage = t('buildiq', 'Could not load the decision table.')
+			}
+		},
+
+		/**
+		 * The 1-based number of the catch-all rule that shadows a rule, or 0
+		 * when the rule can be reached (REQ-BRE-012).
+		 *
+		 * @param {number} index - the rule's index.
+		 * @return {number}
+		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+		 */
+		shadowedBy(index) {
+			const catchAll = this.staged.rules.findIndex(
+				(r) => Object.keys(r.conditions || {}).length === 0,
+			)
+			return catchAll !== -1 && catchAll < index ? catchAll + 1 : 0
+		},
+
 		isCellValid(value) {
 			return isCellConditionValid(value)
 		},
@@ -344,15 +436,26 @@ export default {
 		 * @spec openspec/changes/decision-tables-live-in-openregister/specs/business-rules-engine/spec.md
 		 */
 		async save() {
+			if (this.cellError) {
+				return
+			}
 			this.saving = true
 			this.errorMessage = ''
 			try {
-				await saveRuleSetRecord({
-					slug: this.staged.slug,
-					name: this.staged.name,
-					ruleType: 'decision-table',
-					status: this.ruleSet.status || 'draft',
-				})
+				// A stored rule set is updated in place; only a new one is
+				// created. Posting the stored one again made a second rule set
+				// with the same slug on every save.
+				const recordUrl = ruleSetRecordUrl(this.ruleSet)
+				if (recordUrl === null) {
+					await saveRuleSetRecord({
+						slug: this.staged.slug,
+						name: this.staged.name,
+						ruleType: 'decision-table',
+						status: this.ruleSet.status || 'draft',
+					})
+				} else {
+					await axios.patch(recordUrl, { name: this.staged.name })
+				}
 				// The table is stored in OpenRegister's decision-tables
 				// register (decision 196). buildiq maps the authoring shape
 				// onto the stored one, so the editor sends it to buildiq.
@@ -407,6 +510,15 @@ export default {
 
 .decision-table-editor__cell--invalid {
 	outline: 2px solid var(--color-element-error, var(--color-error));
+}
+
+.decision-table-editor__row--unreachable td {
+	background-color: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
+}
+
+.decision-table-editor__unreachable {
+	font-size: 0.85em;
 }
 
 .decision-table-editor__add-rule {
