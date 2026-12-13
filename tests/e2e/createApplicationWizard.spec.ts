@@ -799,3 +799,41 @@ test.describe('Wizard — basics step (identity and icon)', () => {
 		await expect(page.locator('.wizard-step1__preview-svg').first()).toBeVisible()
 	})
 })
+
+test.describe('Wizard — custom chain ordering', () => {
+	test('dragging a version row to a new position reorders the chain shown on review', async ({
+		page,
+	}) => {
+		// @e2e creation-wizard-ui::reorder-schema-rows
+		await goToApps(page)
+		await openWizard(page)
+		await fillStep1(page, 'Playwright Reorder App')
+		await clickNext(page)
+		await page.locator('.wizard-step2__preset-card').filter({ hasText: /custom/i }).first().click()
+		await page.waitForTimeout(300)
+		await clickNext(page)
+
+		const names = page.locator('.wizard-step3__row input[id^="wizard-version-name"]')
+		const readNames = () => names.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value))
+		await names.first().fill('Alpha')
+		await page.locator('.wizard-step3__add-btn').first().click()
+		await names.nth(1).fill('Beta')
+		await page.locator('.wizard-step3__add-btn').first().click()
+		await names.nth(2).fill('Gamma')
+		await expect.poll(readNames).toEqual(['Alpha', 'Beta', 'Gamma'])
+
+		// Drag the last row's handle onto the first row.
+		const rows = page.locator('.wizard-step3__row')
+		await rows.nth(2).locator('.wizard-step3__drag-handle').dragTo(rows.nth(0))
+		await expect.poll(readNames).toEqual(['Gamma', 'Alpha', 'Beta'])
+
+		// The review step shows the new order.
+		await clickNext(page)
+		const chain = page.locator('.wizard-step4__chain').first()
+		await expect(chain).toBeVisible({ timeout: 5_000 })
+		const text = (await chain.innerText()).toLowerCase()
+		expect(text.indexOf('gamma')).toBeGreaterThanOrEqual(0)
+		expect(text.indexOf('gamma')).toBeLessThan(text.indexOf('alpha'))
+		expect(text.indexOf('alpha')).toBeLessThan(text.indexOf('beta'))
+	})
+})
