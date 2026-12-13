@@ -537,7 +537,6 @@ leaving the author to meet the rule as a rejected save.
 
 #### Scenario: A widened slot allows a wider placement
 
-@e2e exclude same pure-function vitest spec as above, parameterised on a page declaring config.slotColumns
 
 - **WHEN** a page declares a larger `slotColumns` value for a slot
 - **THEN** the editor allows a placement in that slot to span up to the declared count

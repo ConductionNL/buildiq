@@ -44,7 +44,6 @@ any new versioning or promotion surface.
 - **THEN** only schemas in the active version's own register MUST be selectable
 - **AND** shared bound `dataRegisters` MUST NOT appear as import targets
 
-@e2e exclude target-scoping asserted by the wizard's target-list unit test.
 
 ### Requirement: The import is authorised on both sides
 
