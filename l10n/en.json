@@ -297,6 +297,7 @@
         "Could not reset your override.": "Could not reset your override.",
         "Could not save the decision table.": "Could not save the decision table.",
         "Could not load the decision table.": "Could not load the decision table.",
+        "Give the rule set a name.": "Give the rule set a name.",
         "This rule is unreachable (shadowed by rule {rule})": "This rule is unreachable (shadowed by rule {rule})",
         "Syntax error: unknown operator \"=\", expected \"==\"": "Syntax error: unknown operator \"=\", expected \"==\"",
         "Syntax error in a marked condition. Fix it to save.": "Syntax error in a marked condition. Fix it to save.",

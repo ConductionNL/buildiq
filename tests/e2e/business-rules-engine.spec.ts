@@ -143,6 +143,51 @@ test.describe('Business rules: test sandbox', () => {
 })
 
 test.describe('Business rules: decision-table editor', () => {
+	test('a new rule set with three input columns is saved under a slug from its name', async ({ page, request }) => {
+		// @e2e business-rules-engine::grid-editor-creates-a-decisiontable-with-three-input-columns
+		const name = `PW loan ${Date.now().toString(36)}`
+		const slug = name.toLowerCase().replace(/ /g, '-')
+		const ids: string[] = []
+		try {
+			await page.goto(PAGE)
+			await page.getByRole('button', { name: 'New rule set' }).click()
+			const dialog = page.getByRole('dialog', { name: /Decision table editor/ })
+			await dialog.getByRole('textbox', { name: 'Rule set name' }).fill(name)
+			const columns = [['age', 'applicant.age'], ['income', 'applicant.income'], ['creditScore', 'applicant.creditScore']]
+			for (const [index, [column, path]] of columns.entries()) {
+				await dialog.getByRole('button', { name: 'Add input column' }).click()
+				await dialog.getByRole('textbox', { name: 'Name', exact: true }).nth(index).fill(column)
+				await dialog.getByRole('textbox', { name: 'Payload path' }).nth(index).fill(path)
+			}
+			await dialog.getByRole('button', { name: 'Add rule' }).click()
+			await dialog.getByLabel('age').fill('>=18')
+			await dialog.getByLabel('income').fill('>=2000')
+			await dialog.getByLabel('creditScore').fill('>=600')
+			await dialog.getByRole('textbox', { name: 'Decision' }).fill('approve')
+			// Three input columns and the decision column.
+			await expect(dialog.locator('thead th')).toHaveText(['age', 'income', 'creditScore', 'Decision', 'Ask AI'])
+
+			await dialog.getByRole('button', { name: 'Save' }).click()
+			await expect(dialog).toHaveCount(0)
+			const row = page.getByTestId('rule-set-row').filter({ hasText: name })
+			await expect(row).toBeVisible()
+			const listed = await request.get(`${OBJECTS}/rule-set?slug=${slug}`, { headers: JSON_HEADERS })
+			for (const rs of (await listed.json()).results ?? []) {
+				ids.push(`rule-set/${rs.id}`)
+			}
+			expect(ids).toHaveLength(1)
+
+			// Reopened, the stored table has the three columns and the rule.
+			await row.getByRole('button', { name: 'Edit' }).click()
+			const again = page.getByRole('dialog', { name: /Decision table editor/ })
+			await expect(again.locator('thead th')).toHaveText(['age', 'income', 'creditScore', 'Decision', 'Ask AI'])
+			await expect(again.getByLabel('creditScore')).toHaveValue('>=600')
+			await expect(again.getByRole('textbox', { name: 'Decision' })).toHaveValue('approve')
+		} finally {
+			await cleanUp(request, ids)
+		}
+	})
+
 	test('a catch-all rule before another rule warns that the later rule is unreachable', async ({ page, request }) => {
 		// @e2e business-rules-engine::unreachable-rule-detection
 		const slug = slugFor('reach')

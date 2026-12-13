@@ -157,7 +157,7 @@ import {
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
 import { cellConditionError, isCellConditionValid } from '../utils/feelCell.js'
-import { ruleSetRecordUrl, saveRuleSetRecord } from './ruleSetRecords.js'
+import { ruleSetRecordUrl, saveRuleSetRecord, slugFromName } from './ruleSetRecords.js'
 
 export default {
 	name: 'DecisionTableEditor',
@@ -437,6 +437,15 @@ export default {
 		 */
 		async save() {
 			if (this.cellError) {
+				return
+			}
+			// A new rule set has no slug yet: it gets one from its name, as
+			// OpenRegister refuses an empty slug and the rules routes need one.
+			if (!this.staged.slug) {
+				this.staged.slug = slugFromName(this.staged.name)
+			}
+			if (!this.staged.slug) {
+				this.errorMessage = t('buildiq', 'Give the rule set a name.')
 				return
 			}
 			this.saving = true

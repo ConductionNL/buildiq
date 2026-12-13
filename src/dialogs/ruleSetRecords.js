@@ -52,3 +52,21 @@ export function saveRuleSetCallers(ruleSet, appIds) {
 	const callableBy = [...new Set(appIds.map((id) => String(id).trim()).filter((id) => id !== ''))]
 	return axios.patch(url, { callableBy })
 }
+
+/**
+ * The slug a new rule set gets from its name: lower case, words joined by
+ * hyphens, only a-z and 0-9, as the rules routes require. '' when the name
+ * holds no letter or digit.
+ *
+ * @param {string} name - the rule set name.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
+ */
+export function slugFromName(name) {
+	return String(name || '')
+		.normalize('NFKD')
+		.replace(/[̀-ͯ]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '')
+}
