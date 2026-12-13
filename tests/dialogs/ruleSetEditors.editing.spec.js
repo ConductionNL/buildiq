@@ -220,3 +220,24 @@ describe('A new rule set gets its slug from its name', () => {
 		expect(wrapper.vm.errorMessage).toBe('Give the rule set a name.')
 	})
 })
+
+describe('ConditionActionRuleEditor: the rule set record', () => {
+	it('updates a stored rule set in place instead of creating a second one', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		axios.post.mockReset().mockResolvedValue({ data: {} })
+		axios.patch.mockReset().mockResolvedValue({ data: {} })
+		const wrapper = mountWith(ConditionActionRuleEditor, { id: 'rs-2', slug: 'routing', name: 'Routing', condition: 'a > 1' })
+		await wrapper.vm.save()
+		expect(axios.patch).toHaveBeenCalledWith(expect.stringContaining('/rule-set/rs-2'), { name: 'Routing' })
+		expect(axios.post.mock.calls.map((call) => call[0]).some((url) => url.endsWith('/rule-set'))).toBe(false)
+	})
+
+	it('gives a new rule set a slug from its name', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		axios.post.mockReset().mockResolvedValue({ data: {} })
+		const wrapper = mountWith(ConditionActionRuleEditor, { slug: '', name: '' })
+		wrapper.vm.staged.name = 'Invoice routing'
+		await wrapper.vm.save()
+		expect(axios.post.mock.calls[0][1]).toMatchObject({ slug: 'invoice-routing', ruleType: 'condition-action' })
+	})
+})
