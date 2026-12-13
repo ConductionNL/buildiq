@@ -441,7 +441,7 @@ final class RulesControllerTest extends TestCase {
 	 */
 	public function testTestAllRejectsAnonymous(): void {
 		$this->userSession->method('getUser')->willReturn(null);
-		$this->versioningService->expects($this->never())->method('runTestGate');
+		$this->versioningService->expects($this->never())->method('runTestCases');
 
 		$response = $this->controller()->testAll('loan-eligibility');
 
@@ -457,7 +457,7 @@ final class RulesControllerTest extends TestCase {
 	public function testTestAllReturns404WhenRuleSetMissing(): void {
 		$this->authenticate();
 		$this->objectService->method('searchObjects')->willReturn([]);
-		$this->versioningService->expects($this->never())->method('runTestGate');
+		$this->versioningService->expects($this->never())->method('runTestCases');
 
 		$response = $this->controller()->testAll('does-not-exist');
 
@@ -476,12 +476,17 @@ final class RulesControllerTest extends TestCase {
 			[['id' => 'rs-1', 'slug' => 'loan-eligibility']]
 		);
 		$this->versioningService->expects($this->once())
-			->method('runTestGate')
-			->willReturn([]);
+			->method('runTestCases')
+			->willReturn([['name' => 'Minor is approved', 'expected' => ['decision' => 'approve'], 'actual' => ['decision' => 'deny']]]);
 
 		$response = $this->controller()->testAll('loan-eligibility');
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$data = $response->getData();
+		$this->assertSame(expected: 1, actual: $data['failed']);
+		$this->assertSame(expected: ['Minor is approved'], actual: $data['failures']);
+		$this->assertSame(expected: ['decision' => 'approve'], actual: $data['details'][0]['expected']);
+		$this->assertSame(expected: ['decision' => 'deny'], actual: $data['details'][0]['actual']);
 
 	}//end testTestAllRunsTheGateAndReportsTotals()
 
@@ -495,7 +500,7 @@ final class RulesControllerTest extends TestCase {
 		$this->objectService->method('searchObjects')->willReturn(
 			[['id' => 'rs-1', 'slug' => 'loan-eligibility']]
 		);
-		$this->versioningService->method('runTestGate')
+		$this->versioningService->method('runTestCases')
 			->willThrowException(new \RuntimeException('engine exploded'));
 
 		$response = $this->controller()->testAll('loan-eligibility');
@@ -662,7 +667,7 @@ final class RulesControllerTest extends TestCase {
 	public function testTestAllOnAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();
 		$this->modelOrganisationB();
-		$this->versioningService->expects($this->never())->method('runTestGate');
+		$this->versioningService->expects($this->never())->method('runTestCases');
 
 		$response = $this->controller()->testAll('loan-eligibility');
 

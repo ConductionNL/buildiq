@@ -79,3 +79,13 @@ describe('isCellConditionValid', () => {
 		expect(isCellConditionValid('a..b..c')).toBe(true)
 	})
 })
+
+describe('cellConditionError', () => {
+	it('tells a lone = from another unreadable shape', async () => {
+		const { cellConditionError } = await import('../../src/utils/feelCell.js')
+		expect(cellConditionError('= 18')).toBe('lone-equals')
+		expect(cellConditionError('(18')).toBe('invalid')
+		expect(cellConditionError('== 18')).toBe('')
+		expect(cellConditionError('')).toBe('')
+	})
+})

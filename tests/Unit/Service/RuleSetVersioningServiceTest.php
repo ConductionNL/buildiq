@@ -125,6 +125,38 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	}//end testPromoteBlockedByFailingTest()
 
 	/**
+	 * A test run reports each failing case with what it expected and what
+	 * came out; a passing case is left out (REQ-BRE-004).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-004-test-case-driven-sandbox-validation
+	 */
+	public function testRunTestCasesReportsExpectedAndActualOfEachFailure(): void {
+		$this->ruleEngine->method('evaluate')->willReturnCallback(
+			static fn (string $ruleSetSlug, array $payload): array => [
+				'result'         => ['decision' => ['deny', 'approve'][(int)($payload['age'] >= 18)]],
+				'triggeredRules' => [],
+				'executionTime'  => 1,
+				'errors'         => [],
+			]
+		);
+		$tests = [
+			['name' => 'adult', 'inputPayload' => ['age' => 25], 'expectedResult' => ['decision' => 'approve']],
+			['name' => 'minor', 'inputPayload' => ['age' => 15], 'expectedResult' => ['decision' => 'approve']],
+		];
+
+		$failures = $this->service->runTestCases(slug: 'loan-eligibility', testCases: $tests);
+
+		$this->assertSame(
+			expected: [['name' => 'minor', 'expected' => ['decision' => 'approve'], 'actual' => ['decision' => 'deny']]],
+			actual: $failures
+		);
+		$this->assertSame(expected: ['minor'], actual: $this->service->runTestGate(slug: 'loan-eligibility', testCases: $tests));
+
+	}//end testRunTestCasesReportsExpectedAndActualOfEachFailure()
+
+	/**
 	 * Activating a version recompiles the automations that copy the rule set,
 	 * with the version just activated (logic-automation-actions-that-run REQ-BQAR-005).
 	 *

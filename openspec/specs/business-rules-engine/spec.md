@@ -49,7 +49,7 @@ The system SHALL declare a `DecisionTable` schema in the same register carrying 
 
 - **GIVEN** the DecisionTableEditor shows an input cell for the `age` column
 - **WHEN** the analyst types an invalid expression (`age = 18` instead of `age == 18`)
-- **THEN** the editor shows a red error indicator: "Syntax error: unknown operator `=`, expected `==`"
+- **THEN** the cell is outlined red and the editor shows the error: `Syntax error: unknown operator "=", expected "=="`
 - **AND** the analyst cannot save the rule until the expression is fixed
 
 #### Scenario: Hit-policy preview shows overlaps
@@ -98,20 +98,26 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 - **GIVEN** a TestCase with:
   - `inputPayload: { applicant: { age: 25, income: 3000, creditScore: 650 } }`
   - `verwachtResultaat: { decision: "approve" }`
-- **WHEN** the analyst clicks "Run all tests" on the RuleSet
+- **WHEN** the analyst clicks "Run all tests" in the rule set's test sandbox
 - **THEN** the engine evaluates the DecisionTable/ConditionActionRule against the payload and obtains `{ decision: "approve" }`
-- **AND** the UI shows "✓ TestCase 1 passed"
-- **AND** `laatsteTestResultaat: "geslaagd"` and `laatsteTestOutput: { decision: "approve" }` are recorded
+- **AND** the sandbox shows "Passed: 1 / 1" and the test case reads "Passed"
+
+#### Scenario: A test run records each case's last result
+
+- **GIVEN** the TestCase of the scenario above
+- **WHEN** the analyst runs the tests
+- **THEN** `laatsteTestResultaat: "geslaagd"` and `laatsteTestOutput: { decision: "approve" }` are recorded on the TestCase
 
 #### Scenario: TestCase fails and diff is shown
 
 - **GIVEN** the same TestCase but the DecisionTable was modified such that output is now `{ decision: "review" }`
 - **WHEN** the analyst runs the tests
-- **THEN** the UI shows "✗ TestCase 1 failed" with a red diff:
+- **THEN** the test case reads "Failed" with a red diff under it:
   ```
-  Expected: { decision: "approve" }
-  Actual:   { decision: "review" }
+  Expected: {"decision":"approve"}
+  Actual: {"decision":"review"}
   ```
+- **AND** a passing case next to it reads "Passed" with no diff
 
 #### Scenario: Promotion to active blocked if tests fail
 
@@ -274,11 +280,12 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
 
 #### Scenario: Unreachable rule detection
 
-- **GIVEN** three rules with `hitPolicy: "first"`:
-  - Rule 1: `true` (matches everything)
+- **GIVEN** two rules with `hitPolicy: "first"`:
+  - Rule 1: no condition (matches everything)
   - Rule 2: `age >= 18` (can never be reached, shadowed by Rule 1)
 - **WHEN** the analyst views the table
-- **THEN** the editor highlights Rule 2 with a gray background and the message "This rule is unreachable (shadowed by Rule 1)"
+- **THEN** the editor highlights Rule 2 with a gray background and the message "This rule is unreachable (shadowed by rule 1)"
+- **AND** the editor warns that a catch-all rule appears before other rules
 
 ---
 

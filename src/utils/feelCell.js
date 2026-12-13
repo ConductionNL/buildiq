@@ -76,3 +76,18 @@ function hasOperatorShape(value) {
 function isLoneEquals(value) {
 	return LONE_EQUALS.test(value) || value === '='
 }
+
+/**
+ * Why a cell condition cannot be read: 'lone-equals' for a single `=` where
+ * `==` was meant, 'invalid' for any other unreadable shape, '' when it is fine.
+ *
+ * @param {string|undefined|null} raw The cell condition source.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
+ */
+export function cellConditionError(raw) {
+	if (isCellConditionValid(raw)) {
+		return ''
+	}
+	return isLoneEquals(cellSource(raw)) ? 'lone-equals' : 'invalid'
+}

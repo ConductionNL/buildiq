@@ -185,7 +185,7 @@ final class StoredDecisionTablesTest extends TestCase {
 		$this->assertSame('first', $back['hitPolicy']);
 		$this->assertSame($this->loanTable()['inputColumns'], $back['inputColumns']);
 		$this->assertSame('deny', $back['outputColumns'][0]['defaultValue']);
-		$this->assertSame(['applicantAge' => '[18..65]', 'monthlyIncome' => '=2000'], $back['rules'][0]['conditions']);
+		$this->assertSame(['applicantAge' => '[18..65]', 'monthlyIncome' => '==2000'], $back['rules'][0]['conditions']);
 		$this->assertSame(['decision' => 'approve', 'reason' => 'All criteria met'], $back['rules'][0]['values']);
 		$this->assertSame('Standard approval', $back['rules'][0]['label']);
 		$this->assertSame([], $back['rules'][1]['conditions']);
