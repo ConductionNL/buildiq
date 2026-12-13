@@ -94,6 +94,8 @@ test.describe('Buildiq Schema Designer — end-to-end (REQ-OBSD-001..008)', () =
 	test('create virtual app → add schema → add 2 fields → save → edit → delete', async ({
 		page,
 	}) => {
+		// @e2e schema-designer-ui::save-a-valid-edit
+		// @e2e schema-designer-ui::guarded-delete
 		// Steps 1–2 — ensure the virtual app exists (idempotent). App creation
 		// moved to the multi-step wizard; the old flat "Add application" form no
 		// longer exists, so create via the atomic wizard endpoint instead.
@@ -220,9 +222,18 @@ test.describe('Buildiq Schema Designer — end-to-end (REQ-OBSD-001..008)', () =
 			.filter({ hasText: /delete schema/i })
 			.first()
 		await expect(confirmDialog).toBeVisible({ timeout: 15_000 })
+		// Gated: nothing happens until the exact slug is typed, and a wrong
+		// slug keeps the button disabled too.
+		const confirmButton = confirmDialog.getByRole('button', { name: /^delete schema$/i })
+		await expect(confirmButton).toBeDisabled()
+		await confirmDialog
+			.getByRole('textbox', { name: /type the slug to confirm/i })
+			.fill(`${NAMESPACED_SLUG}-x`)
+		await expect(confirmButton).toBeDisabled()
 		await confirmDialog
 			.getByRole('textbox', { name: /type the slug to confirm/i })
 			.fill(NAMESPACED_SLUG)
+		await expect(confirmButton).toBeEnabled()
 		await confirmDialog.getByRole('button', { name: /^delete schema$/i }).click()
 
 		// Row disappears from the list.
