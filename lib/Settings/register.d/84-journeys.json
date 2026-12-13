@@ -1,6 +1,11 @@
 {
 	"_comment": "ADR-037 register fragment: journeys (journey-designer, ADR-085 §6). Adds a NEW disjoint schema key `journey` to the shared `buildiq` register's components.schemas map; no existing schema is touched. A journey is the Journey Designer's ordered steps over form-library forms: a `form` step holds the `formId` of the form it references and never field definitions of its own; a step may carry `branch` rules (visibleWhen predicates) and `writes` (objects the submitted journey creates). Only administrators author journeys: buildiq's save route refuses anyone else, and the schema's create/update/delete authorization is admin as well. form-journey-for-a-bound-form adds `status`, `access`, `minTrust`, `sourceForm` and `sourceKey`, so a journey authored from one registration form is runnable by OpenRegister's journey run service.",
 	"components": {
+		"registers": {
+			"buildiq": {
+				"schemas": ["journey"]
+			}
+		},
 		"schemas": {
 			"journey": {
 				"x-schema-org": "schema:HowTo",

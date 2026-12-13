@@ -1,6 +1,11 @@
 {
 	"_comment": "ADR-037 register fragment: form library (reuse-gallery-categories-and-form-library, REQ-BQGL-002). Adds a NEW disjoint schema key `formTemplate` to the shared `buildiq` register's components.schemas map; no existing schema is touched. A form template is a form page config or a registration form, captured with the definitions of the schema properties its fields bind to, so another app (or another organisation) can add it with what it needs. It never carries object data. Access follows OpenRegister's RBAC on the object, like component blocks.",
 	"components": {
+		"registers": {
+			"buildiq": {
+				"schemas": ["form-template"]
+			}
+		},
 		"schemas": {
 			"formTemplate": {
 				"x-schema-org": "schema:CreativeWork",
