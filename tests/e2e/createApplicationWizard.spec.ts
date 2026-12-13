@@ -310,6 +310,9 @@ test.describe('Wizard — preset happy paths (task 8.5)', () => {
 	test('single preset: name → slug auto-derives, Create lands on detail page', async ({
 		page,
 	}) => {
+		// @e2e creation-wizard-ui::choose-a-preset
+		// @e2e creation-wizard-ui::submit-the-chain
+		// @e2e creation-wizard-ui::preview-the-chain
 		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
 
 		await goToApps(page)
@@ -518,6 +521,7 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 	test('leading-underscore version slug shows inline error and blocks advancing', async ({
 		page,
 	}) => {
+		// @e2e creation-wizard-ui::block-invalid-step
 		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
 
 		await goToApps(page)
@@ -562,6 +566,7 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 	test('duplicate version slug shows inline error and blocks advancing', async ({
 		page,
 	}) => {
+		// @e2e creation-wizard-ui::reject-duplicate-slugs
 		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
 
 		await goToApps(page)
@@ -733,5 +738,64 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 		// the next successful submit or modal close. This is by design per the spec.)
 		// We only assert that the user can navigate back — not that the banner is gone
 		// until they get a fresh create attempt.
+	})
+})
+
+test.describe('Wizard — basics step (identity and icon)', () => {
+	test('a slug that breaks the kebab pattern is flagged and the wizard stays on step 1', async ({
+		page,
+	}) => {
+		// @e2e creation-wizard-ui::reject-a-bad-slug
+		await goToApps(page)
+		await openWizard(page)
+		await fillStep1(page, 'Playwright Bad Slug App')
+
+		await wizard(page).locator('.wizard-step1__advanced-toggle', { hasText: /advanced/i }).first().click()
+		const slugInput = page.locator('#wizard-app-slug')
+		await expect(slugInput).toBeVisible()
+		await slugInput.fill('Not A Kebab_Slug!')
+
+		// The slug field is outlined and names the problem.
+		await expect(slugInput).toHaveClass(/wizard-step1__input--error/)
+		await expect(page.locator('.wizard-step1__error-msg[role="alert"]').first()).toBeVisible()
+		await expect(page.locator('.wizard-step1__slug-chip--error')).toBeVisible()
+
+		// The step is invalid: Next does not leave it.
+		await wizard(page).getByRole('button', { name: /^next$/i }).click()
+		await expect(page.locator('.wizard-step2__preset-card')).toHaveCount(0)
+		await expect(page.locator('.wizard-step1')).toBeVisible()
+
+		// Fixing the slug lets the user through to the preset step.
+		await slugInput.fill('playwright-bad-slug-app')
+		await expect(slugInput).not.toHaveClass(/wizard-step1__input--error/)
+		await clickNext(page)
+		await expect(page.locator('.wizard-step2__preset-card').first()).toBeVisible({ timeout: 5_000 })
+	})
+
+	test('a non-SVG icon upload is refused with a message and no preview', async ({
+		page,
+	}) => {
+		// @e2e creation-wizard-ui::reject-a-non-svg-upload
+		await goToApps(page)
+		await openWizard(page)
+		await fillStep1(page, 'Playwright Icon App')
+
+		const upload = page.locator('.wizard-step1__file-input').first()
+		await upload.setInputFiles({
+			name: 'icon.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from('not an svg'),
+		})
+		await expect(page.locator('.wizard-step1__error-msg[role="alert"]', { hasText: 'Only .svg files are accepted' })).toBeVisible()
+		await expect(page.locator('.wizard-step1__preview-svg')).toHaveCount(0)
+
+		// A real SVG is accepted: the error goes and the preview shows.
+		await upload.setInputFiles({
+			name: 'icon.svg',
+			mimeType: 'image/svg+xml',
+			buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>'),
+		})
+		await expect(page.locator('.wizard-step1__error-msg[role="alert"]', { hasText: 'Only .svg files are accepted' })).toHaveCount(0)
+		await expect(page.locator('.wizard-step1__preview-svg').first()).toBeVisible()
 	})
 })
