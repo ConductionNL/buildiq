@@ -166,6 +166,13 @@
 									"    pm.expect(pm.response.code, pm.response.code === 412",
 									"        ? 'got 412 (CSRF) — this probe carried a session cookie, so it was NOT anonymous; it must use {{noAuthBase}}'",
 									"        : 'an anonymous promote must be refused with 401').to.eql(401);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}

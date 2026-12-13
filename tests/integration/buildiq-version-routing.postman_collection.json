@@ -80,6 +80,17 @@
 									"        return;",
 									"    }",
 									"    pm.expect(pm.response.code).to.eql(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"dependencies\"]).to.be.an('array');",
+									"    pm.expect(b[\"menu\"]).to.be.an('array');",
+									"    pm.expect(b[\"name\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"pages\"]).to.be.an('array');",
+									"    pm.expect(b[\"runtime\"]).to.be.an('object');",
+									"    pm.expect(b[\"version\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}
@@ -164,6 +175,14 @@
 								"exec": [
 									"pm.test('returns 404 for unknown app slug', function () {",
 									"    pm.expect(pm.response.code).to.eql(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								]
 							}

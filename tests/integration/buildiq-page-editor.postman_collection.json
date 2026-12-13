@@ -226,6 +226,13 @@
 							"    const restored = JSON.parse(pm.collectionVariables.get('original_manifest'));",
 							"    const ids = (restored.pages || []).map(function (p) { return p.id; });",
 							"    pm.expect(ids).to.not.include('newman-added');",
+							"});",
+							"pm.test(\"the body has the recorded shape\", function () {",
+							"    if (pm.response.code !== 200) { return; }",
+							"    const b = pm.response.json();",
+							"    pm.expect(b).to.be.an('object');",
+							"    pm.expect(b[\"status\"]).to.be.a(\"string\");",
+							"    pm.expect(b[\"target\"]).to.be.a(\"string\");",
 							"});"
 						]
 					}
