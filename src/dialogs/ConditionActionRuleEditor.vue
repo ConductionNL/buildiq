@@ -96,7 +96,7 @@ import {
 } from '@nextcloud/vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
-import { saveRuleSetRecord } from './ruleSetRecords.js'
+import { ruleSetRecordUrl, saveRuleSetRecord, slugFromName } from './ruleSetRecords.js'
 
 export default {
 	name: 'ConditionActionRuleEditor',
@@ -177,15 +177,29 @@ export default {
 		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-003-conditionactionrule-schema-for-sequential-workflow-decisions
 		 */
 		async save() {
-			this.saving = true
 			this.errorMessage = ''
+			// A new rule set gets its slug from its name; a stored one is
+			// updated in place (posting it again made a second rule set).
+			if (!this.staged.slug) {
+				this.staged.slug = slugFromName(this.staged.name)
+			}
+			if (!this.staged.slug) {
+				this.errorMessage = t('buildiq', 'Give the rule set a name.')
+				return
+			}
+			this.saving = true
 			try {
-				await saveRuleSetRecord({
-					slug: this.staged.slug,
-					name: this.staged.name,
-					ruleType: 'condition-action',
-					status: this.ruleSet.status || 'draft',
-				})
+				const recordUrl = ruleSetRecordUrl(this.ruleSet)
+				if (recordUrl === null) {
+					await saveRuleSetRecord({
+						slug: this.staged.slug,
+						name: this.staged.name,
+						ruleType: 'condition-action',
+						status: this.ruleSet.status || 'draft',
+					})
+				} else {
+					await axios.patch(recordUrl, { name: this.staged.name })
+				}
 				const ruleUrl = generateUrl(
 					'/apps/openregister/api/objects/buildiq/condition-action-rule',
 				)
