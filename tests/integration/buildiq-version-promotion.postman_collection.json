@@ -628,6 +628,11 @@
 								"exec": [
 									"pm.test('answers 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('not_found names the deleted app', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.error).to.eql('not_found');",
+									"    pm.expect(body.detail).to.eql('Application newman-vp-' + pm.collectionVariables.get('run') + ' not found');",
 									"});"
 								]
 							}
