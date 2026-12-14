@@ -2,22 +2,50 @@
 	"info": {
 		"_postman_id": "buildiq-export-to-real-app",
 		"name": "Buildiq Export Pipeline (spec #9)",
-		"description": "Integration tests for the Buildiq export pipeline — POST /api/applications/{slug}/exports, GET /api/exports/{uuid} (OR REST), GET /api/exports/{uuid}/download. Locks the 202-accept-then-poll contract and the 410-on-expiry guarantee. Run requires the seeded `hello-world` Application from bootstrap-buildiq.",
+		"description": "Integration tests for the Buildiq export pipeline — POST /api/applications/{slug}/exports, GET /api/exports/{uuid} (OR REST), GET /api/exports/{uuid}/download. Locks the 202-accept-then-poll contract: queued and 409 before the run, succeeded and a zip after it, 401 anonymous, 404 for an unknown or deleted job. Run requires the seeded `hello-world` Application from bootstrap-buildiq.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
 		"type": "basic",
 		"basic": [
-			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
-			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+			{
+				"key": "username",
+				"value": "{{admin_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{admin_password}}",
+				"type": "string"
+			}
 		]
 	},
 	"variable": [
-		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
-		{ "key": "admin_user", "value": "admin", "type": "string" },
-		{ "key": "admin_password", "value": "admin", "type": "string" },
-		{ "key": "app_slug", "value": "hello-world", "type": "string" },
-		{ "key": "job_uuid", "value": "", "type": "string" }
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "app_slug",
+			"value": "hello-world",
+			"type": "string"
+		},
+		{
+			"key": "job_uuid",
+			"value": "",
+			"type": "string"
+		}
 	],
 	"item": [
 		{
@@ -48,8 +76,14 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" },
-					{ "key": "OCS-APIRequest", "value": "true" }
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
 				],
 				"body": {
 					"mode": "raw",
@@ -65,9 +99,12 @@
 						"type": "text/javascript",
 						"exec": [
 							"pm.test('Invalid target → 422', function () {",
-							"    // Server may also reject 400/403 if the auth/RBAC layer reorders early;",
-							"    // 422 is the contract from validateSubmitBody().",
-							"    pm.expect(pm.response.code).to.be.oneOf([400, 403, 422]);",
+							"    pm.response.to.have.status(422);",
+							"});",
+							"pm.test('The refusal is an error body, no job was queued', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body).to.have.property('error');",
+							"    pm.expect(body).to.not.have.property('uuid');",
 							"});"
 						]
 					}
@@ -79,8 +116,14 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" },
-					{ "key": "OCS-APIRequest", "value": "true" }
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
 				],
 				"body": {
 					"mode": "raw",
@@ -95,11 +138,11 @@
 						"type": "text/javascript",
 						"exec": [
 							"pm.test('ZIP submit → 202 Accepted', function () {",
-							"    pm.expect(pm.response.code).to.be.oneOf([200, 202]);",
+							"    pm.response.to.have.status(202);",
 							"});",
 							"pm.test('Response body carries job UUID', function () {",
 							"    const body = pm.response.json();",
-							"    pm.expect(body).to.have.property('uuid');",
+							"    pm.expect(body.uuid).to.match(/^[0-9a-f-]{36}$/);",
 							"    pm.collectionVariables.set('job_uuid', body.uuid);",
 							"});"
 						]
@@ -112,10 +155,13 @@
 			"request": {
 				"method": "GET",
 				"header": [
-					{ "key": "OCS-APIRequest", "value": "true" }
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
 				],
 				"url": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/export-job/{{job_uuid}}",
-				"description": "Standard OR REST polling — ADR-022. Frontend uses the same endpoint at 2s intervals."
+				"description": "Standard OR REST polling — ADR-022. Frontend uses the same endpoint at 2s intervals. Nothing has run the job yet, so it is still queued."
 			},
 			"event": [
 				{
@@ -124,31 +170,31 @@
 						"type": "text/javascript",
 						"exec": [
 							"pm.test('OR REST returns the ExportJob', function () {",
-							"    // 200 when OR persists the record; 404 acceptable in a fresh fixture",
-							"    // where the OR seed hasn't run yet (the controller fallback logs",
-							"    // a warning but the job UUID still tracks downstream).",
-							"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+							"    pm.response.to.have.status(200);",
 							"});",
-							"if (pm.response.code === 200) {",
-							"    pm.test('Status is a valid lifecycle state', function () {",
-							"        const body = pm.response.json();",
-							"        const status = (body && body.status) || (body && body['@self'] && body['@self'].status);",
-							"        if (status) {",
-							"            pm.expect(['queued','running','succeeded','failed']).to.include(status);",
-							"        }",
-							"    });",
-							"}"
+							"pm.test('The job is queued: nothing has run it yet', function () {",
+							"    const body = pm.response.json();",
+							"    const status = body.status || (body['@self'] && body['@self'].status);",
+							"    pm.expect(status).to.eql('queued');",
+							"});"
 						]
 					}
 				}
 			]
 		},
 		{
-			"name": "Download exported ZIP — expect 200 + application/zip (or 410 expired)",
+			"name": "Download before the job ran — 409 not ready yet",
 			"request": {
 				"method": "GET",
 				"header": [
-					{ "key": "OCS-APIRequest", "value": "true" }
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
 				],
 				"url": "{{base_url}}/index.php/apps/buildiq/api/exports/{{job_uuid}}/download"
 			},
@@ -158,15 +204,255 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('Download endpoint returns a documented status', function () {",
-							"    // 200 = ZIP available, 410 = expired (>24h), 404 = job not yet persisted",
-							"    pm.expect(pm.response.code).to.be.oneOf([200, 404, 410]);",
+							"pm.test('A queued job is not downloadable yet → 409', function () {",
+							"    pm.response.to.have.status(409);",
 							"});",
-							"if (pm.response.code === 200) {",
-							"    pm.test('Content-Type is application/zip', function () {",
-							"        pm.expect(pm.response.headers.get('Content-Type')).to.match(/application\\/zip/);",
-							"    });",
-							"}"
+							"pm.test('The conflict names the job status, not a zip', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body.status).to.eql('queued');",
+							"    pm.expect(body).to.have.property('error');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Run the export job — builds the archive",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/exports/{{job_uuid}}/run",
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				},
+				"description": "Background jobs do not run during a Newman run, so the collection runs the job itself (the same route the export dialog uses)."
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('Run → 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('The job started', function () {",
+							"    pm.expect(pm.response.json().started).to.eql(true);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Poll export status again — succeeded",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/export-job/{{job_uuid}}"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('OR REST returns the ExportJob', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('The job succeeded', function () {",
+							"    const body = pm.response.json();",
+							"    const status = body.status || (body['@self'] && body['@self'].status);",
+							"    pm.expect(status).to.eql('succeeded');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Download exported ZIP — 200 + application/zip",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/exports/{{job_uuid}}/download"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('Download → 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('Content-Type is application/zip', function () {",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.match(/application\\/zip/);",
+							"});",
+							"pm.test('The body is a zip archive', function () {",
+							"    pm.expect(pm.response.text().substring(0, 2)).to.eql('PK');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Download anonymously — 401",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/exports/{{job_uuid}}/download",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('Anonymous download → 401', function () {",
+							"    pm.response.to.have.status(401);",
+							"});",
+							"pm.test('No archive is sent', function () {",
+							"    pm.expect(pm.response.headers.get('Content-Type') || '').to.not.match(/application\\/zip/);",
+							"});"
+						]
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			}
+		},
+		{
+			"name": "Download an unknown job — 404",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/exports/00000000-0000-4000-8000-000000000000/download"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('Unknown job → 404', function () {",
+							"    pm.response.to.have.status(404);",
+							"});",
+							"pm.test('The body is an error', function () {",
+							"    pm.expect(pm.response.json()).to.have.property('error');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Delete the export job (OR REST cleanup)",
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/export-job/{{job_uuid}}"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('Cleanup → 204', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Download after the job is deleted — 404",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/exports/{{job_uuid}}/download"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('A deleted job is unknown → 404', function () {",
+							"    pm.response.to.have.status(404);",
+							"});"
 						]
 					}
 				}
