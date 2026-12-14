@@ -494,7 +494,13 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('answers 404', () => pm.response.to.have.status(404));"
+              "pm.test('answers 404', () => pm.response.to.have.status(404));",
+              "pm.test('not_found names the deleted automation', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.error).to.eql('not_found');",
+              "    pm.expect(body.detail).to.include('not found');",
+              "    pm.expect(body).to.not.have.property('approvalState');",
+              "});"
             ]
           }
         }
