@@ -88,8 +88,9 @@ class SchemaReferenceResolver {
 	/**
 	 * Collect every schema id still claimed by a register, as strings.
 	 *
-	 * Unfiltered on purpose (`_multitenancy` off; OpenRegister's RegisterMapper::findAll() applies no RBAC and takes no `_rbac`): a schema shared with a
-	 * register the caller cannot see is still shared, and a filtered scan would
+	 * Unfiltered on purpose (`_multitenancy` off; OpenRegister's
+	 * RegisterMapper::findAll() applies no RBAC and takes no `_rbac`): a schema
+	 * shared with a register the caller cannot see is still shared, and a filtered scan would
 	 * report it as unreferenced and delete it out from under that register.
 	 *
 	 * A slug entry in `register.schemas` is resolved to its real id(s) via
