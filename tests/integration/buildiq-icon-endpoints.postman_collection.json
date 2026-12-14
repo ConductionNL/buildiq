@@ -8,16 +8,44 @@
 	"auth": {
 		"type": "basic",
 		"basic": [
-			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
-			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+			{
+				"key": "username",
+				"value": "{{admin_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{admin_password}}",
+				"type": "string"
+			}
 		]
 	},
 	"variable": [
-		{ "key": "base_url",       "value": "http://localhost:8080", "type": "string" },
-		{ "key": "noAuthBase",     "value": "http://127.0.0.1:8080", "type": "string" },
-		{ "key": "admin_user",     "value": "admin",                 "type": "string" },
-		{ "key": "admin_password", "value": "admin",                 "type": "string" },
-		{ "key": "test_slug",      "value": "hello-world",           "type": "string" }
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "noAuthBase",
+			"value": "http://127.0.0.1:8080",
+			"type": "string"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "test_slug",
+			"value": "hello-world",
+			"type": "string"
+		}
 	],
 	"item": [
 		{
@@ -29,7 +57,10 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "OCS-APIRequest", "value": "true" }
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
 						],
 						"url": "{{base_url}}/index.php/apps/buildiq/icons/{{test_slug}}.svg"
 					},
@@ -50,6 +81,13 @@
 									"    pm.expect(text.length).to.be.greaterThan(0);",
 									"    // Either a proper SVG or the fallback static file.",
 									"    // Both are valid -- the endpoint must return SOMETHING.",
+									"});",
+									"pm.test('the SVG cannot run script: CSP default-src none, nosniff', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Security-Policy')).to.eql(\"default-src 'none'\");",
+									"    pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');",
+									"});",
+									"pm.test('the body is an SVG document', function () {",
+									"    pm.expect(pm.response.text()).to.include('<svg');",
 									"});"
 								]
 							}
@@ -61,7 +99,10 @@
 					"request": {
 						"method": "GET",
 						"header": [
-							{ "key": "OCS-APIRequest", "value": "true" }
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
 						],
 						"url": "{{base_url}}/index.php/apps/buildiq/icons/{{test_slug}}-dark.svg"
 					},
@@ -79,6 +120,13 @@
 									"});",
 									"pm.test('response body is non-empty', function () {",
 									"    pm.expect(pm.response.text().length).to.be.greaterThan(0);",
+									"});",
+									"pm.test('the SVG cannot run script: CSP default-src none, nosniff', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Security-Policy')).to.eql(\"default-src 'none'\");",
+									"    pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');",
+									"});",
+									"pm.test('the body is an SVG document', function () {",
+									"    pm.expect(pm.response.text()).to.include('<svg');",
 									"});"
 								]
 							}
@@ -89,7 +137,9 @@
 					"name": "7.6c — GET /icons/{slug}.svg without auth returns 401",
 					"description": "Icon endpoint is #[NoAdminRequired] but still requires Nextcloud auth. Unauthenticated request must return 401 (or 403 on some NC versions).",
 					"request": {
-						"auth": { "type": "noauth" },
+						"auth": {
+							"type": "noauth"
+						},
 						"method": "GET",
 						"header": [],
 						"url": "{{noAuthBase}}/index.php/apps/buildiq/icons/{{test_slug}}.svg"
@@ -111,6 +161,90 @@
 									"    pm.expect([401, 403], pm.response.code === 200",
 									"        ? 'got 200 — the probe carried a session cookie, so it was NOT anonymous; it must use {{noAuthBase}}'",
 									"        : 'an anonymous icon request must be refused').to.include(pm.response.code);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "7.6d — GET /icons/{slug}-dark.svg without auth returns 401",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{noAuthBase}}/index.php/apps/buildiq/icons/{{test_slug}}-dark.svg"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('unauthenticated request returns 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "7.6e — GET /icons/{slug}-touch.png without auth returns 401",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{noAuthBase}}/index.php/apps/buildiq/icons/{{test_slug}}-touch.png"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('unauthenticated request returns 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "7.6f — GET /icons/{unknown}.svg serves the built-in icon (REQ-BQOS-002)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/icons/newman-no-such-app.svg"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('an unknown slug still gets an icon: 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Content-Type is image/svg+xml', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/svg+xml');",
+									"});",
+									"pm.test('the SVG cannot run script: CSP default-src none, nosniff', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Security-Policy')).to.eql(\"default-src 'none'\");",
+									"    pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');",
+									"});",
+									"pm.test('the body is an SVG document', function () {",
+									"    pm.expect(pm.response.text()).to.include('<svg');",
 									"});"
 								]
 							}
