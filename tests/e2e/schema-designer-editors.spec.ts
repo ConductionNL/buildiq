@@ -13,12 +13,14 @@
  * @e2e schema-designer-ui::author-a-relation
  * @e2e schema-designer-ui::invalid-widget-config-blocks
  * @e2e schema-designer-ui::validation-blocks-save
+ * @e2e schema-designer-ui::add-and-edit-a-field
  */
 
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { dismissOverlays, ensureApp } from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
+import { saveSchemaAndAwait } from './support/schemaSave.ts'
 
 const APP_SLUG = 'pw-editors'
 const SCHEMA_SLUG = 'ticket'
@@ -167,5 +169,25 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		await row.getByLabel('Config (JSON)').fill('{"a": 2}')
 		await expect(row.getByText('Config must be valid JSON.')).toHaveCount(0)
 		await expect(page.getByRole('button', { name: /^save$/i })).toBeEnabled()
+	})
+
+	test('add and edit a field: type and numeric validation persist as numbers', async ({ page }) => {
+		await gotoDesigner(page)
+		await page.getByRole('button', { name: /add field/i }).click()
+		const row = page.locator('.buildiq-field-editor__row').first()
+		await row.getByLabel('Name', { exact: true }).fill('price')
+		await row.getByRole('combobox', { name: 'Type' }).fill('Number')
+		await page.getByRole('option', { name: 'Number', exact: true }).click()
+		await row.getByLabel('Minimum').fill('1')
+		await row.getByLabel('Maximum').fill('99')
+		await saveSchemaAndAwait(page)
+
+		await page.reload({ waitUntil: 'domcontentloaded' })
+		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+		const saved = page.locator('.buildiq-field-editor__row').first()
+		await expect(saved.getByLabel('Name', { exact: true })).toHaveValue('price')
+		await expect(saved.getByLabel('Minimum')).toHaveValue('1')
+		await expect(saved.getByLabel('Maximum')).toHaveValue('99')
+		await expect(saved.getByLabel('Min length')).toHaveCount(0)
 	})
 })
