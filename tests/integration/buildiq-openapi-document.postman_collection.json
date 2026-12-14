@@ -1,0 +1,116 @@
+{
+	"info": {
+		"_postman_id": "buildiq-openapi-document",
+		"name": "Buildiq OpenAPI Document",
+		"description": "Newman coverage for `GET /api/openapi.json` (openApi#show): the public, CORS-open OpenAPI document of buildiq's API (NL API design rules). Asserts anonymous access, headers, the 3.0 document with the installed app version, the v1 server URL, security schemes, and that the routes the other Newman collections exercise are documented with their verbs.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "app_version", "value": "", "type": "string" }
+	],
+	"item": [
+		{
+			"name": "1. GET the installed app version (OCS, admin)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('buildiq reports its version', function () {",
+							"    const v = pm.response.json().ocs.data.version;",
+							"    pm.expect(v).to.be.a('string').and.not.empty;",
+							"    pm.collectionVariables.set('app_version', v);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/apps/buildiq?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "apps", "buildiq"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		},
+		{
+			"name": "2. GET /api/openapi.json anonymously — the public NL API document",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200 without signing in (PublicPage)', function () { pm.response.to.have.status(200); });",
+							"pm.test('JSON, never cached, readable cross-origin', function () {",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+							"    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+							"    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+							"});",
+							"const doc = pm.response.json();",
+							"pm.test('an OpenAPI 3.0 document for Buildiq, versioned as the installed app', function () {",
+							"    pm.expect(doc.openapi).to.match(/^3\\.0\\./);",
+							"    pm.expect(doc.info.title).to.eql('Buildiq');",
+							"    pm.expect(doc.info.version).to.eql(pm.collectionVariables.get('app_version'));",
+							"    pm.expect(doc.servers[0].url).to.include('/index.php/apps/buildiq/api/v1');",
+							"    pm.expect(doc.components.securitySchemes).to.be.an('object').that.is.not.empty;",
+							"});",
+							"pm.test('documents the routes the Newman collections exercise, with their verbs', function () {",
+							"    const expected = {",
+							"        '/applications/{slug}/manifest': ['get', 'put'],",
+							"        '/applications/{slug}/manifest-base': ['get'],",
+							"        '/applications/{slug}/versions/diff': ['get'],",
+							"        '/applications/{appSlug}/page-settings/{pageId}': ['get', 'put'],",
+							"        '/applications/{appSlug}/versions/{versionSlug}/saves': ['get'],",
+							"        '/applications/{appSlug}/versions/{versionSlug}/saves/{saveId}': ['get'],",
+							"        '/applications/{appUuid}/demo-records': ['post', 'delete'],",
+							"        '/app-overrides/{appId}': ['get', 'put', 'delete']",
+							"    };",
+							"    Object.keys(expected).forEach(function (path) {",
+							"        pm.expect(doc.paths, path).to.have.property(path);",
+							"        expected[path].forEach(function (verb) { pm.expect(doc.paths[path], path + ' ' + verb).to.have.property(verb); });",
+							"    });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/openapi.json",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "openapi.json"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		}
+	]
+}
