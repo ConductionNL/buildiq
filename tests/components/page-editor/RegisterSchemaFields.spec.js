@@ -13,7 +13,10 @@ import { describe, expect, it } from 'vitest'
 import RegisterSchemaFields from '../../../src/components/page-editor/fields/RegisterSchemaFields.vue'
 
 const registers = [{ slug: 'cases', title: 'Cases' }, { slug: 'people' }]
-const schemas = [{ slug: 'case', title: 'Case' }, { slug: 'note', id: 7 }]
+const schemas = [
+	{ slug: 'case', title: 'Case' },
+	{ slug: 'note', id: 7 },
+]
 
 function selects(wrapper) {
 	const [register, schema] = wrapper.findAll('select')
@@ -22,14 +25,20 @@ function selects(wrapper) {
 
 describe('RegisterSchemaFields', () => {
 	it('lists the loaded registers and schemas after an empty option, by title or slug', () => {
-		const { register, schema } = selects(mount(RegisterSchemaFields, { props: { registers, schemas } }))
+		const { register, schema } = selects(
+			mount(RegisterSchemaFields, { props: { registers, schemas } }),
+		)
 
-		expect(register.findAll('option').map((o) => [o.attributes('value'), o.text()])).toEqual([
+		expect(
+			register.findAll('option').map((o) => [o.attributes('value'), o.text()]),
+		).toEqual([
 			['', 'Select a register'],
 			['cases', 'Cases'],
 			['people', 'people'],
 		])
-		expect(schema.findAll('option').map((o) => [o.attributes('value'), o.text()])).toEqual([
+		expect(
+			schema.findAll('option').map((o) => [o.attributes('value'), o.text()]),
+		).toEqual([
 			['', 'Select a schema'],
 			['case', 'Case'],
 			['note', 'note'],
@@ -37,19 +46,29 @@ describe('RegisterSchemaFields', () => {
 	})
 
 	it('keeps the schema select disabled until a register is chosen', () => {
-		const empty = selects(mount(RegisterSchemaFields, { props: { registers, schemas } }))
+		const empty = selects(
+			mount(RegisterSchemaFields, { props: { registers, schemas } }),
+		)
 		expect(empty.schema.attributes('disabled')).toBeDefined()
 
-		const chosen = selects(mount(RegisterSchemaFields, {
-			props: { registers, schemas, config: { register: 'cases', schema: 'case' } },
-		}))
+		const chosen = selects(
+			mount(RegisterSchemaFields, {
+				props: {
+					registers,
+					schemas,
+					config: { register: 'cases', schema: 'case' },
+				},
+			}),
+		)
 		expect(chosen.schema.attributes('disabled')).toBeUndefined()
 		expect(chosen.register.element.value).toBe('cases')
 		expect(chosen.schema.element.value).toBe('case')
 	})
 
 	it('emits the picked register and schema slugs', async () => {
-		const wrapper = mount(RegisterSchemaFields, { props: { registers, schemas, config: { register: 'cases' } } })
+		const wrapper = mount(RegisterSchemaFields, {
+			props: { registers, schemas, config: { register: 'cases' } },
+		})
 		const { register, schema } = selects(wrapper)
 
 		await register.setValue('people')
@@ -67,9 +86,10 @@ describe('RegisterSchemaFields', () => {
 					pageEditorValidator: {
 						register: () => {},
 						unregister: () => {},
-						errorFor: (key) => (key === 'schema'
-							? { hasError: true, message: 'Pick a schema' }
-							: { hasError: false, message: '' }),
+						errorFor: (key) =>
+							key === 'schema'
+								? { hasError: true, message: 'Pick a schema' }
+								: { hasError: false, message: '' },
 					},
 				},
 			},

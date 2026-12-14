@@ -62,12 +62,15 @@ describe('UserDeltaEditModal.vue save()', () => {
 		expect(axiosMock.put).not.toHaveBeenCalled()
 	})
 
-	it.each(['null', '[]', '"text"', '3'])('refuses the non-object draft %s', async (draft) => {
-		const wrapper = mountModal({ draft })
-		await wrapper.vm.save()
-		expect(wrapper.vm.error).toBe('The delta must be a JSON object.')
-		expect(axiosMock.put).not.toHaveBeenCalled()
-	})
+	it.each(['null', '[]', '"text"', '3'])(
+		'refuses the non-object draft %s',
+		async (draft) => {
+			const wrapper = mountModal({ draft })
+			await wrapper.vm.save()
+			expect(wrapper.vm.error).toBe('The delta must be a JSON object.')
+			expect(axiosMock.put).not.toHaveBeenCalled()
+		},
+	)
 
 	it('PUTs an empty object for a blank draft, then emits saved and closes', async () => {
 		axiosMock.put.mockResolvedValueOnce({ data: {} })
@@ -91,7 +94,10 @@ describe('UserDeltaEditModal.vue save()', () => {
 	})
 
 	it.each([
-		[{ response: { data: { detail: 'D', error: 'E' } } }, 'Could not save your override: D'],
+		[
+			{ response: { data: { detail: 'D', error: 'E' } } },
+			'Could not save your override: D',
+		],
 		[{ response: { data: { error: 'E' } } }, 'Could not save your override: E'],
 		[{ response: { data: {} } }, 'Could not save your override'],
 		[{ response: {} }, 'Could not save your override'],

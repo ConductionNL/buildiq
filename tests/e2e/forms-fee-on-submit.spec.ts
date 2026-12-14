@@ -59,15 +59,23 @@ const PORTAL_API = '/index.php/apps/portaliq/portal/api'
 const SITE_PATH = '/index.php/apps/portaliq/site'
 const SITE_TOKEN_KEY = 'portaliq.session.token'
 const PORTAL = process.env.BUILDIQ_E2E_PORTAL || 'open-tilburg'
-const ADMIN = Buffer.from(process.env.BUILDIQ_E2E_ADMIN || 'admin:admin').toString('base64')
+const ADMIN = Buffer.from(process.env.BUILDIQ_E2E_ADMIN || 'admin:admin').toString(
+	'base64',
+)
 const ADMIN_HEADERS = { Authorization: `Basic ${ADMIN}`, 'OCS-APIRequest': 'true' }
 
 /** A portal session at level `substantial`, when the run has one. */
 const SUBSTANTIAL_BEARER = process.env.BUILDIQ_E2E_SUBSTANTIAL_BEARER || ''
-const NO_SUBSTANTIAL = 'needs BUILDIQ_E2E_SUBSTANTIAL_BEARER: a form with a fee opens only at level substantial, and dev-login signs low'
+const NO_SUBSTANTIAL =
+	'needs BUILDIQ_E2E_SUBSTANTIAL_BEARER: a form with a fee opens only at level substantial, and dev-login signs low'
 
 /** The case type's own fee; the form's fee must win over its amount. */
-const CASE_TYPE_FEE = { amount: '38.50', currency: 'EUR', description: 'Leges', payAction: 'create-payment' }
+const CASE_TYPE_FEE = {
+	amount: '38.50',
+	currency: 'EUR',
+	description: 'Leges',
+	payAction: 'create-payment',
+}
 
 /**
  * The paying walk needs more than buildiq and portaliq: dossiq (its `payFee`
@@ -77,13 +85,22 @@ const CASE_TYPE_FEE = { amount: '38.50', currency: 'EUR', description: 'Leges', 
  * BUILDIQ_E2E_PAY_WALK=1 says the run has all of that.
  */
 const PAY_WALK = process.env.BUILDIQ_E2E_PAY_WALK === '1'
-const NO_PAY_WALK = 'needs BUILDIQ_E2E_PAY_WALK=1: dossiq, shillinq with Sandbox payments on, integriq, and the instance on https'
+const NO_PAY_WALK =
+	'needs BUILDIQ_E2E_PAY_WALK=1: dossiq, shillinq with Sandbox payments on, integriq, and the instance on https'
 
 /** The case type's fee when dossiq takes the payment: its `payFee` endpoint action. */
-const DOSSIQ_CASE_TYPE_FEE = { ...CASE_TYPE_FEE, payAction: 'payFee', statusAction: 'feeStatus' }
+const DOSSIQ_CASE_TYPE_FEE = {
+	...CASE_TYPE_FEE,
+	payAction: 'payFee',
+	statusAction: 'feeStatus',
+}
 
 /** The form's fee, as the maker sets it in buildiq (REQ-OBRF-010). */
-const FORM_FEE = { amount: 25, currency: 'EUR', description: 'Leges evenementenvergunning' }
+const FORM_FEE = {
+	amount: 25,
+	currency: 'EUR',
+	description: 'Leges evenementenvergunning',
+}
 
 /** 25 EUR as the site writes it, in Dutch or English. */
 const AMOUNT = '€\\s?25[,.]00'
@@ -91,7 +108,7 @@ const AMOUNT = '€\\s?25[,.]00'
 /** What this run created, as `register/schema/id`, to delete afterwards. */
 const created: string[] = []
 const destination = `e2e-evenement-${Date.now()}`
-const destinationIds: { schema?: number, register?: number } = {}
+const destinationIds: { schema?: number; register?: number } = {}
 
 /**
  * Create one object through OpenRegister's object API, as the admin.
@@ -102,9 +119,20 @@ const destinationIds: { schema?: number, register?: number } = {}
  * @param data - The object.
  * @return The id.
  */
-async function seed(request: APIRequestContext, register: string, schema: string, data: Record<string, unknown>): Promise<string> {
-	const res = await request.post(`${OR_OBJECTS}/${register}/${schema}`, { headers: ADMIN_HEADERS, data })
-	expect(res.ok(), `OpenRegister must store ${register}/${schema}: ${await res.text()}`).toBeTruthy()
+async function seed(
+	request: APIRequestContext,
+	register: string,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const res = await request.post(`${OR_OBJECTS}/${register}/${schema}`, {
+		headers: ADMIN_HEADERS,
+		data,
+	})
+	expect(
+		res.ok(),
+		`OpenRegister must store ${register}/${schema}: ${await res.text()}`,
+	).toBeTruthy()
 	const body = await res.json()
 	const id = String(body.id ?? body['@self']?.id ?? '')
 	expect(id).not.toBe('')
@@ -136,13 +164,26 @@ async function seedDestination(request: APIRequestContext): Promise<void> {
 			authorization: { create: ['public'], read: ['admin'] },
 		},
 	})
-	expect(schema.ok(), `the destination schema must be created: ${await schema.text()}`).toBeTruthy()
+	expect(
+		schema.ok(),
+		`the destination schema must be created: ${await schema.text()}`,
+	).toBeTruthy()
 	destinationIds.schema = (await schema.json()).id
-	const register = await request.post('/index.php/apps/openregister/api/registers', {
-		headers: ADMIN_HEADERS,
-		data: { title: `E2E ${destination}`, slug: destination, schemas: [destinationIds.schema] },
-	})
-	expect(register.ok(), `the destination register must be created: ${await register.text()}`).toBeTruthy()
+	const register = await request.post(
+		'/index.php/apps/openregister/api/registers',
+		{
+			headers: ADMIN_HEADERS,
+			data: {
+				title: `E2E ${destination}`,
+				slug: destination,
+				schemas: [destinationIds.schema],
+			},
+		},
+	)
+	expect(
+		register.ok(),
+		`the destination register must be created: ${await register.text()}`,
+	).toBeTruthy()
 	destinationIds.register = (await register.json()).id
 }
 
@@ -153,7 +194,9 @@ async function seedDestination(request: APIRequestContext): Promise<void> {
  * @param request - The request fixture.
  * @return The binding's route and the page's route.
  */
-async function seedFeeForm(request: APIRequestContext): Promise<{ route: string, pageRoute: string }> {
+async function seedFeeForm(
+	request: APIRequestContext,
+): Promise<{ route: string; pageRoute: string }> {
 	const stamp = Date.now()
 	const caseType = `evenement-${stamp}`
 	const route = `aanvragen/evenement-${stamp}`
@@ -185,12 +228,17 @@ async function seedFeeForm(request: APIRequestContext): Promise<{ route: string,
 			fields: [{ name: 'naam', order: 1, required: true }],
 		},
 	})
-	expect(saved.ok(), `buildiq must store the form with its fee: ${await saved.text()}`).toBeTruthy()
+	expect(
+		saved.ok(),
+		`buildiq must store the form with its fee: ${await saved.text()}`,
+	).toBeTruthy()
 	const found = await request.get(`${OR_OBJECTS}/buildiq/registrationForm`, {
 		headers: ADMIN_HEADERS,
 		params: { name, _limit: '1' },
 	})
-	const rows = ((await found.json()).results ?? []) as Array<Record<string, unknown>>
+	const rows = ((await found.json()).results ?? []) as Array<
+		Record<string, unknown>
+	>
 	const formId = String(rows[0]?.id ?? '')
 	expect(formId, `the stored form ${name} is listed`).not.toBe('')
 	created.push(`buildiq/registrationForm/${formId}`)
@@ -205,7 +253,12 @@ async function seedFeeForm(request: APIRequestContext): Promise<{ route: string,
 		audience: 'client',
 		formRegister: 'buildiq',
 		formSchema: 'registrationForm',
-		destination: { register: destination, schema: destination, subjectField: 'subjectRef', paymentField: 'paymentStatus' },
+		destination: {
+			register: destination,
+			schema: destination,
+			subjectField: 'subjectRef',
+			paymentField: 'paymentStatus',
+		},
 		intakeKind: 'hosted',
 		status: 'published',
 	})
@@ -218,7 +271,18 @@ async function seedFeeForm(request: APIRequestContext): Promise<{ route: string,
 		summary: 'Testpagina met een formulier dat leges kost.',
 		body: {
 			type: 'grid',
-			widgets: [{ id: 'aanvraag', widgetKey: 'intakeForm', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, props: { route } }],
+			widgets: [
+				{
+					id: 'aanvraag',
+					widgetKey: 'intakeForm',
+					slot: 'body',
+					gridX: 0,
+					gridY: 0,
+					gridWidth: 12,
+					gridHeight: 6,
+					props: { route },
+				},
+			],
 		},
 	})
 
@@ -235,14 +299,24 @@ async function seedFeeForm(request: APIRequestContext): Promise<{ route: string,
  * @param request - The request fixture.
  * @return The page's route.
  */
-async function seedPayingForm(request: APIRequestContext): Promise<{ pageRoute: string }> {
+async function seedPayingForm(
+	request: APIRequestContext,
+): Promise<{ pageRoute: string }> {
 	const stamp = Date.now()
 	const route = `aanvragen/evenement-betalen-${stamp}`
 	const pageRoute = `/e2e/evenement-betalen-${stamp}`
 
-	const dossiqTypes = await request.get(`${OR_OBJECTS}/dossiq/caseType`, { headers: ADMIN_HEADERS, params: { _limit: '1' } })
-	expect(dossiqTypes.ok(), `dossiq's case types must be readable: ${await dossiqTypes.text()}`).toBeTruthy()
-	const dossiqType = String(((await dossiqTypes.json()).results ?? [])[0]?.id ?? '')
+	const dossiqTypes = await request.get(`${OR_OBJECTS}/dossiq/caseType`, {
+		headers: ADMIN_HEADERS,
+		params: { _limit: '1' },
+	})
+	expect(
+		dossiqTypes.ok(),
+		`dossiq's case types must be readable: ${await dossiqTypes.text()}`,
+	).toBeTruthy()
+	const dossiqType = String(
+		((await dossiqTypes.json()).results ?? [])[0]?.id ?? '',
+	)
 	expect(dossiqType, 'dossiq has a case type for the filed case').not.toBe('')
 
 	const typeId = await seed(request, 'portaliq', 'portalCaseType', {
@@ -272,8 +346,14 @@ async function seedPayingForm(request: APIRequestContext): Promise<{ pageRoute: 
 			presets: [{ field: 'caseType', value: dossiqType }],
 		},
 	})
-	expect(saved.ok(), `buildiq must store the form with its fee: ${await saved.text()}`).toBeTruthy()
-	const found = await request.get(`${OR_OBJECTS}/buildiq/registrationForm`, { headers: ADMIN_HEADERS, params: { name, _limit: '1' } })
+	expect(
+		saved.ok(),
+		`buildiq must store the form with its fee: ${await saved.text()}`,
+	).toBeTruthy()
+	const found = await request.get(`${OR_OBJECTS}/buildiq/registrationForm`, {
+		headers: ADMIN_HEADERS,
+		params: { name, _limit: '1' },
+	})
 	const formId = String(((await found.json()).results ?? [])[0]?.id ?? '')
 	expect(formId, `the stored form ${name} is listed`).not.toBe('')
 	created.push(`buildiq/registrationForm/${formId}`)
@@ -306,7 +386,18 @@ async function seedPayingForm(request: APIRequestContext): Promise<{ pageRoute: 
 		summary: 'Testpagina met een formulier dat leges kost en betaald wordt.',
 		body: {
 			type: 'grid',
-			widgets: [{ id: 'aanvraag', widgetKey: 'intakeForm', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, props: { route } }],
+			widgets: [
+				{
+					id: 'aanvraag',
+					widgetKey: 'intakeForm',
+					slot: 'body',
+					gridX: 0,
+					gridY: 0,
+					gridWidth: 12,
+					gridHeight: 6,
+					props: { route },
+				},
+			],
 		},
 	})
 
@@ -321,14 +412,29 @@ async function seedPayingForm(request: APIRequestContext): Promise<{ pageRoute: 
  * @param host - The host name the checkout is on.
  * @return Restores the portal's `paymentHosts`.
  */
-async function allowCheckoutHost(request: APIRequestContext, host: string): Promise<() => Promise<void>> {
-	const portals = await request.get(`${OR_OBJECTS}/portaliq/portal`, { headers: ADMIN_HEADERS, params: { slug: PORTAL, _limit: '1' } })
-	const portal = ((await portals.json()).results ?? [])[0] as Record<string, unknown> | undefined
+async function allowCheckoutHost(
+	request: APIRequestContext,
+	host: string,
+): Promise<() => Promise<void>> {
+	const portals = await request.get(`${OR_OBJECTS}/portaliq/portal`, {
+		headers: ADMIN_HEADERS,
+		params: { slug: PORTAL, _limit: '1' },
+	})
+	const portal = ((await portals.json()).results ?? [])[0] as
+		Record<string, unknown> | undefined
 	expect(portal?.id, `the portal ${PORTAL} exists`).toBeTruthy()
-	const before = Array.isArray(portal?.paymentHosts) ? portal?.paymentHosts as string[] : []
+	const before = Array.isArray(portal?.paymentHosts)
+		? (portal?.paymentHosts as string[])
+		: []
 	const set = async (hosts: string[]) => {
-		const res = await request.patch(`${OR_OBJECTS}/portaliq/portal/${portal?.id}`, { headers: ADMIN_HEADERS, data: { paymentHosts: hosts } })
-		expect(res.ok(), `the portal's paymentHosts must be writable: ${await res.text()}`).toBeTruthy()
+		const res = await request.patch(
+			`${OR_OBJECTS}/portaliq/portal/${portal?.id}`,
+			{ headers: ADMIN_HEADERS, data: { paymentHosts: hosts } },
+		)
+		expect(
+			res.ok(),
+			`the portal's paymentHosts must be writable: ${await res.text()}`,
+		).toBeTruthy()
 	}
 	await set([...new Set([...before, host])])
 	return () => set(before)
@@ -341,9 +447,12 @@ async function allowCheckoutHost(request: APIRequestContext, host: string): Prom
  * @param token - The bearer.
  */
 async function signIn(page: Page, token: string): Promise<void> {
-	await page.addInitScript(([key, value]) => {
-		window.sessionStorage.setItem(key, value)
-	}, [SITE_TOKEN_KEY, token])
+	await page.addInitScript(
+		([key, value]) => {
+			window.sessionStorage.setItem(key, value)
+		},
+		[SITE_TOKEN_KEY, token],
+	)
 }
 
 /**
@@ -356,20 +465,28 @@ function siteAddress(route: string): string {
 	return `${SITE_PATH}?portal=${encodeURIComponent(PORTAL)}&route=${encodeURIComponent(route)}`
 }
 
-test.describe('forms-fee-on-submit: the form\'s fee is what the resident pays', () => {
+test.describe("forms-fee-on-submit: the form's fee is what the resident pays", () => {
 	test.afterAll(async ({ request }) => {
 		for (const ref of created.splice(0).reverse()) {
 			await request.delete(`${OR_OBJECTS}/${ref}`, { headers: ADMIN_HEADERS })
 		}
 		if (destinationIds.register) {
-			await request.delete(`/index.php/apps/openregister/api/registers/${destinationIds.register}`, { headers: ADMIN_HEADERS })
+			await request.delete(
+				`/index.php/apps/openregister/api/registers/${destinationIds.register}`,
+				{ headers: ADMIN_HEADERS },
+			)
 		}
 		if (destinationIds.schema) {
-			await request.delete(`/index.php/apps/openregister/api/schemas/${destinationIds.schema}`, { headers: ADMIN_HEADERS })
+			await request.delete(
+				`/index.php/apps/openregister/api/schemas/${destinationIds.schema}`,
+				{ headers: ADMIN_HEADERS },
+			)
 		}
 	})
 
-	test('the portal renders the form with the form\'s fee, not the case type\'s', async ({ request }) => {
+	test("the portal renders the form with the form's fee, not the case type's", async ({
+		request,
+	}) => {
 		test.skip(SUBSTANTIAL_BEARER === '', NO_SUBSTANTIAL)
 		const { route } = await seedFeeForm(request)
 		// The form asks for sign-in at substantial, so the portal renders it to such a session only.
@@ -377,14 +494,20 @@ test.describe('forms-fee-on-submit: the form\'s fee is what the resident pays', 
 			headers: { Authorization: `Bearer ${SUBSTANTIAL_BEARER}` },
 			params: { route, portal: PORTAL },
 		})
-		expect(form.ok(), `the form route answers: ${await form.text()}`).toBeTruthy()
+		expect(
+			form.ok(),
+			`the form route answers: ${await form.text()}`,
+		).toBeTruthy()
 		const render = await form.json()
 		expect(Number(render.fee?.amount)).toBe(25)
 		expect(render.fee?.currency).toBe('EUR')
 		expect(render.fee?.description).toBe(FORM_FEE.description)
 	})
 
-	test('signed in at substantial, the resident sends the form and is offered Pay €25.00 now', async ({ page, request }) => {
+	test('signed in at substantial, the resident sends the form and is offered Pay €25.00 now', async ({
+		page,
+		request,
+	}) => {
 		test.skip(SUBSTANTIAL_BEARER === '', NO_SUBSTANTIAL)
 		const { pageRoute } = await seedFeeForm(request)
 
@@ -397,33 +520,56 @@ test.describe('forms-fee-on-submit: the form\'s fee is what the resident pays', 
 
 		await expect(page.getByTestId('intake-form-done')).toBeVisible()
 		await expect(page.getByTestId('intake-form-reference')).not.toBeEmpty()
-		await expect(page.getByTestId('intake-form-fee')).toContainText(new RegExp(`(Deze aanvraag kost|This request costs) ${AMOUNT}`))
-		await expect(page.getByTestId('intake-form-pay')).toContainText(new RegExp(`(Betaal ${AMOUNT} nu|Nu ${AMOUNT} betalen|Pay ${AMOUNT} now)`))
+		await expect(page.getByTestId('intake-form-fee')).toContainText(
+			new RegExp(`(Deze aanvraag kost|This request costs) ${AMOUNT}`),
+		)
+		await expect(page.getByTestId('intake-form-pay')).toContainText(
+			new RegExp(
+				`(Betaal ${AMOUNT} nu|Nu ${AMOUNT} betalen|Pay ${AMOUNT} now)`,
+			),
+		)
 	})
 
-	test('paying with integriq\'s log provider brings the resident back to Paid', async ({ page, request }) => {
+	test("paying with integriq's log provider brings the resident back to Paid", async ({
+		page,
+		request,
+	}) => {
 		test.skip(SUBSTANTIAL_BEARER === '', NO_SUBSTANTIAL)
 		test.skip(!PAY_WALK, NO_PAY_WALK)
 		test.setTimeout(120_000)
 		const { pageRoute } = await seedPayingForm(request)
-		const restoreHosts = await allowCheckoutHost(request, new URL(E2E_BASE_URL).hostname)
+		const restoreHosts = await allowCheckoutHost(
+			request,
+			new URL(E2E_BASE_URL).hostname,
+		)
 		try {
 			await signIn(page, SUBSTANTIAL_BEARER)
 			await page.goto(siteAddress(pageRoute))
 			await page.waitForLoadState('domcontentloaded')
-			await page.getByTestId('intake-field-title').fill('Buurtfeest Kerkstraat')
+			await page
+				.getByTestId('intake-field-title')
+				.fill('Buurtfeest Kerkstraat')
 			await page.getByTestId('intake-form-submit').click()
 			await expect(page.getByTestId('intake-form-done')).toBeVisible()
-			const reference = (await page.getByTestId('intake-form-reference').innerText()).trim()
+			const reference = (
+				await page.getByTestId('intake-form-reference').innerText()
+			).trim()
 			expect(reference).not.toBe('')
 
 			// "Pay €25.00 now": dossiq's payFee raises the fee in shillinq,
 			// integriq's log provider hands out its sandbox checkout, and
 			// opening that settles the payment and sends the resident back.
 			await page.getByTestId('intake-form-pay').click()
-			await page.waitForURL(/\/apps\/portaliq\/site.*reference=/, { timeout: 60_000 })
-			await expect(page.getByTestId('intake-form-reference')).toHaveText(reference)
-			await expect(page.getByTestId('intake-form-payment')).toContainText(/Betaald|Paid/, { timeout: 30_000 })
+			await page.waitForURL(/\/apps\/portaliq\/site.*reference=/, {
+				timeout: 60_000,
+			})
+			await expect(page.getByTestId('intake-form-reference')).toHaveText(
+				reference,
+			)
+			await expect(page.getByTestId('intake-form-payment')).toContainText(
+				/Betaald|Paid/,
+				{ timeout: 30_000 },
+			)
 			await expect(page.getByTestId('intake-form-pay')).toHaveCount(0)
 		} finally {
 			await restoreHosts()

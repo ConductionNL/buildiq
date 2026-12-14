@@ -15,10 +15,7 @@
 		<option value="">
 			{{ emptyLabel }}
 		</option>
-		<option
-			v-for="key in keys"
-			:key="key"
-			:value="key">
+		<option v-for="key in keys" :key="key" :value="key">
 			{{ key }}
 		</option>
 	</select>

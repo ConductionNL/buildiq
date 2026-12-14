@@ -9,8 +9,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
 
-const { DUTCH_FORMATS, dutchFormatMessage, dutchFormatOptions, isDutchFormat, normaliseDutchFormat } =
-	await import('../../src/services/dutchFormats.js')
+const {
+	DUTCH_FORMATS,
+	dutchFormatMessage,
+	dutchFormatOptions,
+	isDutchFormat,
+	normaliseDutchFormat,
+} = await import('../../src/services/dutchFormats.js')
 
 describe('dutchFormats', () => {
 	it.each([
@@ -48,16 +53,31 @@ describe('dutchFormats', () => {
 	})
 
 	it('lists the eight formats with a label and hint each, in the stored order', () => {
-		expect(DUTCH_FORMATS).toEqual(['bsn', 'iban', 'nl-licence-plate', 'phone-nl', 'phone-international', 'postcode', 'kvk', 'kvk-branch'])
+		expect(DUTCH_FORMATS).toEqual([
+			'bsn',
+			'iban',
+			'nl-licence-plate',
+			'phone-nl',
+			'phone-international',
+			'postcode',
+			'kvk',
+			'kvk-branch',
+		])
 		const options = dutchFormatOptions()
 		expect(options.map((option) => option.id)).toEqual(DUTCH_FORMATS)
-		expect(options.every((option) => option.label !== '' && option.hint !== '')).toBe(true)
+		expect(
+			options.every((option) => option.label !== '' && option.hint !== ''),
+		).toBe(true)
 		expect(isDutchFormat('iban')).toBe(true)
 		expect(isDutchFormat('email')).toBe(false)
 	})
 
 	it('names the IBAN message the server uses', () => {
-		expect(dutchFormatMessage('iban')).toBe('This IBAN is not valid. Check the digits.')
-		expect(dutchFormatMessage('unknown')).toBe('This value does not have the expected format.')
+		expect(dutchFormatMessage('iban')).toBe(
+			'This IBAN is not valid. Check the digits.',
+		)
+		expect(dutchFormatMessage('unknown')).toBe(
+			'This value does not have the expected format.',
+		)
 	})
 })

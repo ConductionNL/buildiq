@@ -18,12 +18,14 @@ const stubs = {
 	NcTextField: {
 		props: ['label', 'modelValue'],
 		emits: ['update:modelValue'],
-		template: '<input :aria-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input :aria-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 	NcButton: {
 		props: ['variant', 'disabled', 'ariaLabel'],
 		emits: ['click'],
-		template: '<button :data-variant="variant" :disabled="disabled" :aria-label="ariaLabel" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+		template:
+			'<button :data-variant="variant" :disabled="disabled" :aria-label="ariaLabel" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 	},
 	NcSelect: { template: '<div class="select" />' },
 	NcCheckboxRadioSwitch: { template: '<label><slot /></label>' },
@@ -35,8 +37,17 @@ const MANIFEST = {
 	version: '1.0.0',
 	menu: [],
 	pages: [],
-	walkthrough: { enabled: true, tours: [{ id: 'tour', steps: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] }] },
-	setup: { enabled: true, steps: [{ id: 'a', type: 'info' }, { id: 'b', type: 'info' }] },
+	walkthrough: {
+		enabled: true,
+		tours: [{ id: 'tour', steps: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] }],
+	},
+	setup: {
+		enabled: true,
+		steps: [
+			{ id: 'a', type: 'info' },
+			{ id: 'b', type: 'info' },
+		],
+	},
 }
 
 /**
@@ -60,7 +71,9 @@ function heads(wrapper) {
 describe('WalkthroughDesigner step header rows', () => {
 	it('renders the tour and setup step headers', () => {
 		const wrapper = mountDesigner()
-		expect(heads(wrapper).map((h) => h.html().replace(/ data-v-[0-9a-f]+=""/g, ''))).toMatchSnapshot()
+		expect(
+			heads(wrapper).map((h) => h.html().replace(/ data-v-[0-9a-f]+=""/g, '')),
+		).toMatchSnapshot()
 	})
 
 	it('emits the manifest of every control', async () => {

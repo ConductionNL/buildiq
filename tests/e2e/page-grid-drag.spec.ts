@@ -60,17 +60,59 @@ const DASHBOARD_ID = 'pw-grid-dashboard'
 const DASHBOARD_ROUTE = '/grid'
 const COLUMNS = 12
 
-type Cell = { id: string; widgetId: string; gridX: number; gridY: number; gridWidth: number; gridHeight: number }
+type Cell = {
+	id: string
+	widgetId: string
+	gridX: number
+	gridY: number
+	gridWidth: number
+	gridHeight: number
+}
 
 const DASHBOARD_LAYOUT: Cell[] = [
-	{ id: 'cell-first', widgetId: 'first', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 3 },
-	{ id: 'cell-second', widgetId: 'second', gridX: 6, gridY: 0, gridWidth: 3, gridHeight: 3 },
-	{ id: 'cell-third', widgetId: 'third', gridX: 0, gridY: 3, gridWidth: 3, gridHeight: 3 },
+	{
+		id: 'cell-first',
+		widgetId: 'first',
+		gridX: 0,
+		gridY: 0,
+		gridWidth: 3,
+		gridHeight: 3,
+	},
+	{
+		id: 'cell-second',
+		widgetId: 'second',
+		gridX: 6,
+		gridY: 0,
+		gridWidth: 3,
+		gridHeight: 3,
+	},
+	{
+		id: 'cell-third',
+		widgetId: 'third',
+		gridX: 0,
+		gridY: 3,
+		gridWidth: 3,
+		gridHeight: 3,
+	},
 ]
 
 const DETAIL_LAYOUT: Cell[] = [
-	{ id: 'cell-data', widgetId: 'incident-data', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 5 },
-	{ id: 'cell-note', widgetId: 'note', gridX: 0, gridY: 5, gridWidth: 4, gridHeight: 2 },
+	{
+		id: 'cell-data',
+		widgetId: 'incident-data',
+		gridX: 0,
+		gridY: 0,
+		gridWidth: 6,
+		gridHeight: 5,
+	},
+	{
+		id: 'cell-note',
+		widgetId: 'note',
+		gridX: 0,
+		gridY: 5,
+		gridWidth: 4,
+		gridHeight: 2,
+	},
 ]
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -105,10 +147,16 @@ async function seedGrids(page: Page): Promise<void> {
 			if (p.id !== detailId) {
 				return p
 			}
-			const widgets = ((p.config?.widgets ?? []) as Array<Record<string, any>>).filter((w) => w.id !== 'note')
+			const widgets = (
+				(p.config?.widgets ?? []) as Array<Record<string, any>>
+			).filter((w) => w.id !== 'note')
 			return {
 				...p,
-				config: { ...p.config, widgets: [...widgets, textWidget('note', 'Note')], layout: DETAIL_LAYOUT },
+				config: {
+					...p.config,
+					widgets: [...widgets, textWidget('note', 'Note')],
+					layout: DETAIL_LAYOUT,
+				},
 			}
 		})
 	pages.push({
@@ -117,7 +165,11 @@ async function seedGrids(page: Page): Promise<void> {
 		type: 'dashboard',
 		title: 'Grid',
 		config: {
-			widgets: [textWidget('first', 'First'), textWidget('second', 'Second'), textWidget('third', 'Third')],
+			widgets: [
+				textWidget('first', 'First'),
+				textWidget('second', 'Second'),
+				textWidget('third', 'Third'),
+			],
 			layout: DASHBOARD_LAYOUT,
 		},
 	})
@@ -132,9 +184,15 @@ async function seedGrids(page: Page): Promise<void> {
  * @param widgetId The widget id.
  * @return The cell, or null.
  */
-async function storedCell(page: Page, pageId: string, widgetId: string): Promise<Partial<Cell> | null> {
+async function storedCell(
+	page: Page,
+	pageId: string,
+	widgetId: string,
+): Promise<Partial<Cell> | null> {
 	const manifest = await readManifest(page, app!.slug)
-	const target = ((manifest.pages ?? []) as Array<Record<string, any>>).find((p) => p.id === pageId)
+	const target = ((manifest.pages ?? []) as Array<Record<string, any>>).find(
+		(p) => p.id === pageId,
+	)
 	const cells = [
 		...((target?.config?.layout ?? []) as Array<Record<string, any>>),
 		...((target?.layout ?? []) as Array<Record<string, any>>),
@@ -178,7 +236,11 @@ async function columnWidth(page: Page): Promise<number> {
  * @param dx   Pixels to the right.
  * @return Resolves once dropped.
  */
-async function pointerDrag(page: Page, from: { x: number; y: number }, dx: number): Promise<void> {
+async function pointerDrag(
+	page: Page,
+	from: { x: number; y: number },
+	dx: number,
+): Promise<void> {
 	await page.mouse.move(from.x, from.y)
 	await page.mouse.down()
 	await page.mouse.move(from.x + dx / 2, from.y, { steps: 8 })
@@ -196,7 +258,11 @@ async function pointerDrag(page: Page, from: { x: number; y: number }, dx: numbe
 async function dragOneColumnRight(page: Page, widgetId: string): Promise<void> {
 	const box = await gridItem(page, widgetId).boundingBox()
 	expect(box, `${widgetId} is on the page`).not.toBeNull()
-	await pointerDrag(page, { x: box!.x + box!.width / 2, y: box!.y + 12 }, await columnWidth(page))
+	await pointerDrag(
+		page,
+		{ x: box!.x + box!.width / 2, y: box!.y + 12 },
+		await columnWidth(page),
+	)
 }
 
 /**
@@ -213,7 +279,11 @@ async function widenByOneColumn(page: Page, widgetId: string): Promise<void> {
 	await expect(handle, 'an editable widget has a resize edge').toBeAttached()
 	const box = await handle.boundingBox()
 	expect(box, 'the resize edge is drawn').not.toBeNull()
-	await pointerDrag(page, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }, await columnWidth(page))
+	await pointerDrag(
+		page,
+		{ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
+		await columnWidth(page),
+	)
 }
 
 /**
@@ -225,7 +295,11 @@ async function widenByOneColumn(page: Page, widgetId: string): Promise<void> {
  */
 async function buildiqMenu(page: Page, entry: RegExp): Promise<void> {
 	await page.getByRole('button', { name: 'buildiq', exact: true }).click()
-	await page.getByRole('menuitem', { name: entry }).or(page.getByRole('button', { name: entry })).first().click()
+	await page
+		.getByRole('menuitem', { name: entry })
+		.or(page.getByRole('button', { name: entry }))
+		.first()
+		.click()
 }
 
 /**
@@ -235,7 +309,11 @@ async function buildiqMenu(page: Page, entry: RegExp): Promise<void> {
  * @return Resolves once stored.
  */
 async function savePage(page: Page): Promise<void> {
-	const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes(`/api/applications/${app!.slug}/manifest`))
+	const saved = page.waitForResponse(
+		(r) =>
+			r.request().method() === 'PUT'
+			&& r.url().includes(`/api/applications/${app!.slug}/manifest`),
+	)
 	await buildiqMenu(page, /save page/i)
 	expect((await saved).ok(), 'Save writes the manifest').toBeTruthy()
 }
@@ -248,8 +326,14 @@ async function savePage(page: Page): Promise<void> {
  * @param first A widget that must be drawn.
  * @return Resolves once drawn.
  */
-async function openPublished(page: Page, route: string, first: string): Promise<void> {
-	await page.goto(`/index.php/apps/buildiq/builder/${app!.slug}${route}`, { waitUntil: 'domcontentloaded' })
+async function openPublished(
+	page: Page,
+	route: string,
+	first: string,
+): Promise<void> {
+	await page.goto(`/index.php/apps/buildiq/builder/${app!.slug}${route}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissOverlays(page)
 	await expect(gridItem(page, first)).toBeVisible({ timeout: 60_000 })
 }
@@ -260,20 +344,37 @@ test.describe('widget grid drag and resize in Edit with Buildiq', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await adminPage(browser)
 		try {
-			app = await cloneTemplateApp(page, fixtureSlug('grid-drag'), 'PW Grid drag')
+			app = await cloneTemplateApp(
+				page,
+				fixtureSlug('grid-drag'),
+				'PW Grid drag',
+			)
 			const manifest = await readManifest(page, app.slug)
-			const detail = ((manifest.pages ?? []) as Array<Record<string, any>>).find((p) => p.type === 'detail' && p.config?.schema === app!.schema)
-			expect(detail, 'the template has a detail page on its schema').toBeTruthy()
+			const detail = (
+				(manifest.pages ?? []) as Array<Record<string, any>>
+			).find((p) => p.type === 'detail' && p.config?.schema === app!.schema)
+			expect(
+				detail,
+				'the template has a detail page on its schema',
+			).toBeTruthy()
 			detailId = String(detail!.id)
 			detailRoute = String(detail!.route)
 
-			const created = await api(page, 'POST', `/index.php/apps/openregister/api/objects/${app.register}/${app.schema}`, {
-				reportedBy: 'e2e',
-				incidentType: 'equipment',
-				severity: 'low',
-				location: 'Grid e2e',
-			})
-			expect(created.status, JSON.stringify(created.json).slice(0, 300)).toBeLessThan(300)
+			const created = await api(
+				page,
+				'POST',
+				`/index.php/apps/openregister/api/objects/${app.register}/${app.schema}`,
+				{
+					reportedBy: 'e2e',
+					incidentType: 'equipment',
+					severity: 'low',
+					location: 'Grid e2e',
+				},
+			)
+			expect(
+				created.status,
+				JSON.stringify(created.json).slice(0, 300),
+			).toBeLessThan(300)
 			recordId = idOf(created.json)
 		} finally {
 			await page.close()
@@ -291,18 +392,28 @@ test.describe('widget grid drag and resize in Edit with Buildiq', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
-		await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/apps/buildiq/', {
+			waitUntil: 'domcontentloaded',
+		})
 		await seedGrids(page)
 	})
 
 	test('a user who is not editing cannot move a widget', async ({ page }) => {
 		await openPublished(page, DASHBOARD_ROUTE, 'first')
 		await dragOneColumnRight(page, 'first')
-		await expect(gridItem(page, 'first'), 'outside edit mode the grid is static').toHaveAttribute('gs-x', '0')
-		expect(await storedCell(page, DASHBOARD_ID, 'first')).toEqual({ gridX: 0, gridWidth: 3 })
+		await expect(
+			gridItem(page, 'first'),
+			'outside edit mode the grid is static',
+		).toHaveAttribute('gs-x', '0')
+		expect(await storedCell(page, DASHBOARD_ID, 'first')).toEqual({
+			gridX: 0,
+			gridWidth: 3,
+		})
 	})
 
-	test('a maker drags a dashboard widget one column right, widens it, saves, and the reload keeps it', async ({ page }) => {
+	test('a maker drags a dashboard widget one column right, widens it, saves, and the reload keeps it', async ({
+		page,
+	}) => {
 		await openPublished(page, DASHBOARD_ROUTE, 'first')
 		await buildiqMenu(page, /edit page/i)
 
@@ -313,16 +424,23 @@ test.describe('widget grid drag and resize in Edit with Buildiq', () => {
 		await savePage(page)
 
 		await expect
-			.poll(async () => storedCell(page, DASHBOARD_ID, 'first'), { timeout: 30_000, message: 'the manifest stores the new x and w' })
+			.poll(async () => storedCell(page, DASHBOARD_ID, 'first'), {
+				timeout: 30_000,
+				message: 'the manifest stores the new x and w',
+			})
 			.toEqual({ gridX: 1, gridWidth: 4 })
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
-		await expect(gridItem(page, 'first')).toHaveAttribute('gs-x', '1', { timeout: 60_000 })
+		await expect(gridItem(page, 'first')).toHaveAttribute('gs-x', '1', {
+			timeout: 60_000,
+		})
 		await expect(gridItem(page, 'first')).toHaveAttribute('gs-w', '4')
 	})
 
-	test('a keyboard user moves widgets with the arrow keys and the manifest stores the positions', async ({ page }) => {
+	test('a keyboard user moves widgets with the arrow keys and the manifest stores the positions', async ({
+		page,
+	}) => {
 		await openPublished(page, DASHBOARD_ROUTE, 'first')
 		await buildiqMenu(page, /edit page/i)
 
@@ -340,14 +458,25 @@ test.describe('widget grid drag and resize in Edit with Buildiq', () => {
 		await savePage(page)
 
 		await expect
-			.poll(async () => [await storedCell(page, DASHBOARD_ID, 'second'), await storedCell(page, DASHBOARD_ID, 'first')], {
-				timeout: 30_000,
-				message: 'the keyboard moves are stored',
-			})
-			.toEqual([{ gridX: 7, gridWidth: 3 }, { gridX: 0, gridWidth: 3 }])
+			.poll(
+				async () => [
+					await storedCell(page, DASHBOARD_ID, 'second'),
+					await storedCell(page, DASHBOARD_ID, 'first'),
+				],
+				{
+					timeout: 30_000,
+					message: 'the keyboard moves are stored',
+				},
+			)
+			.toEqual([
+				{ gridX: 7, gridWidth: 3 },
+				{ gridX: 0, gridWidth: 3 },
+			])
 	})
 
-	test('a maker resizes a widget of a detail page body and the detail layout keeps the new size', async ({ page }) => {
+	test('a maker resizes a widget of a detail page body and the detail layout keeps the new size', async ({
+		page,
+	}) => {
 		const route = detailRoute.replace(/:[A-Za-z]+/, recordId)
 		await openPublished(page, route, 'incident-data')
 		await buildiqMenu(page, /edit page/i)
@@ -359,14 +488,25 @@ test.describe('widget grid drag and resize in Edit with Buildiq', () => {
 		await savePage(page)
 
 		await expect
-			.poll(async () => [await storedCell(page, detailId, 'incident-data'), await storedCell(page, detailId, 'note')], {
-				timeout: 30_000,
-				message: 'the detail page layout carries the new size and place',
-			})
-			.toEqual([{ gridX: 0, gridWidth: 7 }, { gridX: 1, gridWidth: 4 }])
+			.poll(
+				async () => [
+					await storedCell(page, detailId, 'incident-data'),
+					await storedCell(page, detailId, 'note'),
+				],
+				{
+					timeout: 30_000,
+					message: 'the detail page layout carries the new size and place',
+				},
+			)
+			.toEqual([
+				{ gridX: 0, gridWidth: 7 },
+				{ gridX: 1, gridWidth: 4 },
+			])
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
-		await expect(gridItem(page, 'incident-data')).toHaveAttribute('gs-w', '7', { timeout: 60_000 })
+		await expect(gridItem(page, 'incident-data')).toHaveAttribute('gs-w', '7', {
+			timeout: 60_000,
+		})
 	})
 })

@@ -16,7 +16,8 @@ const stubs = {
 		name: 'NcButton',
 		props: ['disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
 	DocumentTemplateAttachmentDialog: {
 		name: 'DocumentTemplateAttachmentDialog',

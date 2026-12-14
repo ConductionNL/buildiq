@@ -14,7 +14,8 @@ const SwitchStub = {
 	name: 'NcCheckboxRadioSwitch',
 	props: ['modelValue', 'type'],
 	emits: ['update:modelValue'],
-	template: '<label class="switch-stub" :data-checked="String(modelValue)" @click="$emit(\'update:modelValue\', !modelValue)"><slot /></label>',
+	template:
+		'<label class="switch-stub" :data-checked="String(modelValue)" @click="$emit(\'update:modelValue\', !modelValue)"><slot /></label>',
 }
 
 /**
@@ -25,7 +26,14 @@ const SwitchStub = {
  */
 function mountStep(payload = {}) {
 	return mount(Step4Review, {
-		propsData: { payload: { name: 'Meldingen', slug: 'meldingen', versions: [], ...payload } },
+		propsData: {
+			payload: {
+				name: 'Meldingen',
+				slug: 'meldingen',
+				versions: [],
+				...payload,
+			},
+		},
 		stubs: { NcCheckboxRadioSwitch: SwitchStub },
 	})
 }
@@ -33,7 +41,9 @@ function mountStep(payload = {}) {
 describe('Step4Review — demo records', () => {
 	it('shows the switch off until the maker asks', () => {
 		const wrapper = mountStep()
-		const toggle = wrapper.find('[data-testid="wizard-review-demo-records"] .switch-stub')
+		const toggle = wrapper.find(
+			'[data-testid="wizard-review-demo-records"] .switch-stub',
+		)
 
 		expect(toggle.text()).toBe('Fill with demo records')
 		expect(toggle.attributes('data-checked')).toBe('false')
@@ -47,6 +57,10 @@ describe('Step4Review — demo records', () => {
 	})
 
 	it('shows a choice already made', () => {
-		expect(mountStep({ demoRecords: true }).find('.switch-stub').attributes('data-checked')).toBe('true')
+		expect(
+			mountStep({ demoRecords: true })
+				.find('.switch-stub')
+				.attributes('data-checked'),
+		).toBe('true')
 	})
 })

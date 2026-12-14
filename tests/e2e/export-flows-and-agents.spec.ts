@@ -470,8 +470,9 @@ test.describe('Exporting the flows an app is made of', () => {
 		// a request that is never made.
 		await page.waitForResponse(
 			(response) =>
-				/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/built-app/.test(response.url())
-				&& ['PUT', 'PATCH'].includes(response.request().method()),
+				/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/built-app/.test(
+					response.url(),
+				) && ['PUT', 'PATCH'].includes(response.request().method()),
 			{ timeout: 20_000 },
 		)
 
@@ -499,12 +500,22 @@ test.describe('Exporting the flows an app is made of', () => {
 		// inline actions (Settings, Edit) stay buttons, the rest collapse into
 		// "Actions". Open the overflow of the bar that holds Settings, then
 		// pick Export by its test id (cn-action-<entry id>).
-		const exportItem = page.locator('[data-testid="cn-action-app-export"]').first()
-		if (await exportItem.isVisible() === false) {
-			const bar = page.locator('.cn-action-buttons')
-				.filter({ has: page.locator('[data-testid="cn-action-app-settings-action"]') })
+		const exportItem = page
+			.locator('[data-testid="cn-action-app-export"]')
+			.first()
+		if ((await exportItem.isVisible()) === false) {
+			const bar = page
+				.locator('.cn-action-buttons')
+				.filter({
+					has: page.locator(
+						'[data-testid="cn-action-app-settings-action"]',
+					),
+				})
 				.first()
-			await bar.getByRole('button', { name: /^actions$/i }).last().click()
+			await bar
+				.getByRole('button', { name: /^actions$/i })
+				.last()
+				.click()
 		}
 		await exportItem.click()
 
@@ -579,8 +590,12 @@ test.describe('Exporting the flows an app is made of', () => {
 
 			const rows =
 				(await (await page.request.get(jobsUrl)).json()).results || []
-			const job = rows.find((row: Record<string, any>) => (Array.isArray(row.flows) ? row.flows : [])
-				.some((binding: Record<string, any>) => binding?.flow === flowUuid)) || {}
+			const job =
+				rows.find((row: Record<string, any>) =>
+					(Array.isArray(row.flows) ? row.flows : []).some(
+						(binding: Record<string, any>) => binding?.flow === flowUuid,
+					),
+				) || {}
 			jobUuid = job.uuid || job['@self']?.id || ''
 			status = job.status || ''
 			if (status === 'succeeded' || status === 'failed') {

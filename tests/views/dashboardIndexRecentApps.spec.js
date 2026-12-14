@@ -24,19 +24,24 @@ import DashboardIndex from '../../src/views/DashboardIndex.vue'
 const stubs = {
 	CnDashboardPage: {
 		props: ['loading'],
-		template: '<div class="page" :data-loading="String(loading)"><slot name="header-actions" /><slot name="widget-recent-apps" /></div>',
+		template:
+			'<div class="page" :data-loading="String(loading)"><slot name="header-actions" /><slot name="widget-recent-apps" /></div>',
 	},
 	CnDataTable: {
 		name: 'CnDataTable',
 		props: ['rows', 'columns'],
 		emits: ['rowClick'],
-		template: '<div class="table"><div v-for="row in rows" :key="row.slug" class="row"><slot name="row-actions" :row="row" /></div></div>',
+		template:
+			'<div class="table"><div v-for="row in rows" :key="row.slug" class="row"><slot name="row-actions" :row="row" /></div></div>',
 	},
 	NcButton: {
 		emits: ['click'],
 		template: '<button @click="$emit(\'click\')"><slot /></button>',
 	},
-	NcEmptyContent: { props: ['name'], template: '<div class="empty">{{ name }}</div>' },
+	NcEmptyContent: {
+		props: ['name'],
+		template: '<div class="empty">{{ name }}</div>',
+	},
 	CreateApplicationWizard: {
 		name: 'CreateApplicationWizard',
 		props: ['show'],
@@ -59,9 +64,12 @@ const APPS = [
  */
 function respond(recent) {
 	axios.get.mockImplementation((url, { params }) => {
-		if (params._limit === 8) return Promise.resolve({ data: { results: recent } })
-		if (url.endsWith('/applicationVersion')) return Promise.resolve({ data: { total: 9 } })
-		if (params.appType === 'hybrid') return Promise.resolve({ data: { total: 2 } })
+		if (params._limit === 8)
+			return Promise.resolve({ data: { results: recent } })
+		if (url.endsWith('/applicationVersion'))
+			return Promise.resolve({ data: { total: 9 } })
+		if (params.appType === 'hybrid')
+			return Promise.resolve({ data: { total: 2 } })
 		return Promise.resolve({ data: { total: 5 } })
 	})
 }
@@ -72,8 +80,12 @@ function respond(recent) {
  * @param {object} [router] The `$router` mock.
  * @return {Promise<import('@vue/test-utils').VueWrapper>}
  */
-async function mountDashboard(router = { push: vi.fn().mockResolvedValue(undefined) }) {
-	const wrapper = mount(DashboardIndex, { global: { stubs, mocks: { $router: router } } })
+async function mountDashboard(
+	router = { push: vi.fn().mockResolvedValue(undefined) },
+) {
+	const wrapper = mount(DashboardIndex, {
+		global: { stubs, mocks: { $router: router } },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -89,11 +101,17 @@ describe('DashboardIndex recent apps', () => {
 		const wrapper = await mountDashboard()
 
 		expect(wrapper.vm.counts).toEqual({ apps: 5, hybrid: 2, versions: 9 })
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/buildiq/built-app', {
-			params: { _limit: 8, _order: { '@self.updated': 'DESC' } },
-		})
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/built-app',
+			{
+				params: { _limit: 8, _order: { '@self.updated': 'DESC' } },
+			},
+		)
 		const table = wrapper.findComponent({ name: 'CnDataTable' })
-		expect(table.props('rows').map((r) => r.typeLabel)).toEqual(['Hybrid', 'Virtual'])
+		expect(table.props('rows').map((r) => r.typeLabel)).toEqual([
+			'Hybrid',
+			'Virtual',
+		])
 		expect(table.props('columns')).toEqual([
 			{ key: 'name', label: 'Name' },
 			{ key: 'typeLabel', label: 'Type' },
@@ -166,7 +184,9 @@ describe('DashboardIndex recent apps', () => {
 
 		await wrapper.find('.page > button').trigger('click')
 
-		expect(wrapper.findComponent({ name: 'CreateApplicationWizard' }).props('show')).toBe(true)
+		expect(
+			wrapper.findComponent({ name: 'CreateApplicationWizard' }).props('show'),
+		).toBe(true)
 	})
 
 	it('closes the wizard and opens the created app', async () => {
@@ -175,11 +195,16 @@ describe('DashboardIndex recent apps', () => {
 		const wrapper = await mountDashboard({ push })
 		await wrapper.setData({ showWizard: true })
 
-		wrapper.findComponent({ name: 'CreateApplicationWizard' }).vm.$emit('created', 'uuid-new')
+		wrapper
+			.findComponent({ name: 'CreateApplicationWizard' })
+			.vm.$emit('created', 'uuid-new')
 		await flushPromises()
 
 		expect(wrapper.vm.showWizard).toBe(false)
-		expect(push).toHaveBeenCalledWith({ name: 'VirtualAppDetail', params: { objectId: 'uuid-new' } })
+		expect(push).toHaveBeenCalledWith({
+			name: 'VirtualAppDetail',
+			params: { objectId: 'uuid-new' },
+		})
 		expect(axios.get).toHaveBeenCalledTimes(4)
 	})
 

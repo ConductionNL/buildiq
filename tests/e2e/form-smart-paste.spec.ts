@@ -25,7 +25,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
@@ -60,7 +64,9 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
 }
 
@@ -71,7 +77,10 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  * @param config Extra page config, e.g. `mode` or `smartPaste`.
  * @return Index of the page in `manifest.pages`.
  */
-async function seedFormPage(page: Page, config: Record<string, unknown>): Promise<number> {
+async function seedFormPage(
+	page: Page,
+	config: Record<string, unknown>,
+): Promise<number> {
 	const url = `${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 	// The designer edits the production version here, and only an owner may
 	// write that (buildiq.rbac.owner_required since T27), so the seed runs as
@@ -80,17 +89,35 @@ async function seedFormPage(page: Page, config: Record<string, unknown>): Promis
 	const read = await owner.get(url, { headers: { 'OCS-APIRequest': 'true' } })
 	expect(read.ok(), 'GET manifest must succeed').toBeTruthy()
 	const manifest = await read.json()
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== FORM_PAGE_ID)
-	pages.push({ id: FORM_PAGE_ID, type: 'form', route: `/${FORM_PAGE_ID}`, title: 'Nieuwe klant', config: { fields: FIELDS, ...config } })
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== FORM_PAGE_ID,
+	)
+	pages.push({
+		id: FORM_PAGE_ID,
+		type: 'form',
+		route: `/${FORM_PAGE_ID}`,
+		title: 'Nieuwe klant',
+		config: { fields: FIELDS, ...config },
+	})
 	// A menu entry lets the live preview, which starts on the app's own `/`
 	// page, be navigated to the form page.
-	const menu = (manifest.menu || []).filter((m: { id: string }) => m.id !== FORM_PAGE_ID)
-	menu.push({ id: FORM_PAGE_ID, label: 'Nieuwe klant', route: FORM_PAGE_ID, order: 99 })
+	const menu = (manifest.menu || []).filter(
+		(m: { id: string }) => m.id !== FORM_PAGE_ID,
+	)
+	menu.push({
+		id: FORM_PAGE_ID,
+		label: 'Nieuwe klant',
+		route: FORM_PAGE_ID,
+		order: 99,
+	})
 	const write = await owner.put(url, {
 		headers: { 'OCS-APIRequest': 'true' },
 		data: { manifest: { ...manifest, menu, pages } },
 	})
-	expect(write.ok(), `seeding the form page via the manifest API must succeed: ${write.status()}`).toBeTruthy()
+	expect(
+		write.ok(),
+		`seeding the form page via the manifest API must succeed: ${write.status()}`,
+	).toBeTruthy()
 	await owner.dispose()
 	return pages.length - 1
 }
@@ -101,9 +128,15 @@ async function seedFormPage(page: Page, config: Record<string, unknown>): Promis
  * @param page   A logged-in page.
  * @param config Extra page config.
  */
-async function openFormPage(page: Page, config: Record<string, unknown>): Promise<void> {
+async function openFormPage(
+	page: Page,
+	config: Record<string, unknown>,
+): Promise<void> {
 	const index = await seedFormPage(page, config)
-	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
+	await page.goto(
+		`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
+		{ waitUntil: 'domcontentloaded' },
+	)
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page)
 	// Selecting the page is setup: dispatch the row's own click (its inputs stop
@@ -126,7 +159,10 @@ async function stagedConfig(page: Page): Promise<Record<string, any>> {
 }
 
 test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
-	test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1600, height: 1200 } })
+	test.use({
+		storageState: { cookies: [], origins: [] },
+		viewport: { width: 1600, height: 1200 },
+	})
 
 	test.beforeAll(async ({ browser }) => {
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
@@ -134,7 +170,10 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 		try {
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Form Smart Paste')
-			await grantAppRoles(page, APP_SLUG, { owners: [`user:${ADMIN_USER}`], editors: [`user:${EDITOR_USER}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				owners: [`user:${ADMIN_USER}`],
+				editors: [`user:${EDITOR_USER}`],
+			})
 		} finally {
 			await admin.close()
 		}
@@ -154,11 +193,17 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 		for (const key of ['naam', 'adres', 'telefoon']) {
 			await fieldset.getByTestId(`smart-paste-field-${key}`).check()
 		}
-		await fieldset.getByTestId('smart-paste-hint').fill('Een e-mail van een nieuwe klant')
+		await fieldset
+			.getByTestId('smart-paste-hint')
+			.fill('Een e-mail van een nieuwe klant')
 
 		const config = await stagedConfig(page)
 		expect(config.smartPaste.enabled).toBe(true)
-		expect([...config.smartPaste.fields].sort()).toEqual(['adres', 'naam', 'telefoon'])
+		expect([...config.smartPaste.fields].sort()).toEqual([
+			'adres',
+			'naam',
+			'telefoon',
+		])
 		expect(config.smartPaste.hint).toBe('Een e-mail van een nieuwe klant')
 	})
 
@@ -168,50 +213,104 @@ test.describe('ai-smart-paste-into-forms: authoring smart paste', () => {
 
 		const fieldset = page.getByTestId('form-smart-paste')
 		await expect(fieldset.getByTestId('smart-paste-enabled')).toBeDisabled()
-		await expect(fieldset.getByTestId('smart-paste-public')).toContainText('Only signed-in forms can use AI.')
+		await expect(fieldset.getByTestId('smart-paste-public')).toContainText(
+			'Only signed-in forms can use AI.',
+		)
 		expect((await stagedConfig(page)).smartPaste?.enabled ?? false).toBe(false)
 	})
 
 	test('REQ-BQSP-002: a removed field is caught', async ({ page }) => {
 		// @e2e openspec/specs/form-smart-paste/spec.md#requirement-smart-paste-is-validated-req-bqsp-002
-		await openFormPage(page, { mode: 'create', smartPaste: { enabled: true, fields: ['naam', 'gone'] } })
+		await openFormPage(page, {
+			mode: 'create',
+			smartPaste: { enabled: true, fields: ['naam', 'gone'] },
+		})
 
 		// The fieldset carries the inline mark for the unknown key.
-		await expect(page.getByTestId('form-smart-paste').locator('.inline-field-mark[role="alert"]')).toBeVisible()
+		await expect(
+			page
+				.getByTestId('form-smart-paste')
+				.locator('.inline-field-mark[role="alert"]'),
+		).toBeVisible()
 	})
 
-	test('REQ-BQSP-003: the preview shows the control with a sample answer', async ({ page }) => {
+	test('REQ-BQSP-003: the preview shows the control with a sample answer', async ({
+		page,
+	}) => {
 		// @e2e form-smart-paste::an-app-user-fills-a-form-from-an-email
-		await openFormPage(page, { mode: 'create', smartPaste: { enabled: true, handler: 'buildiq-smart-paste', fields: ['naam', 'adres', 'telefoon'] } })
+		await openFormPage(page, {
+			mode: 'create',
+			smartPaste: {
+				enabled: true,
+				handler: 'buildiq-smart-paste',
+				fields: ['naam', 'adres', 'telefoon'],
+			},
+		})
 
 		// The preview runs its own router: open the form page through its menu.
-		await page.locator('.page-designer__preview').getByRole('link', { name: 'Nieuwe klant' }).first().click()
+		await page
+			.locator('.page-designer__preview')
+			.getByRole('link', { name: 'Nieuwe klant' })
+			.first()
+			.click()
 		const preview = page.getByTestId('smart-paste-preview')
 		await expect(preview).toBeVisible({ timeout: 30_000 })
 		await preview.getByTestId('smart-paste-preview-toggle').click()
 		for (const key of ['naam', 'adres', 'telefoon']) {
-			await expect(preview.getByTestId(`smart-paste-proposal-${key}`)).toBeVisible()
+			await expect(
+				preview.getByTestId(`smart-paste-proposal-${key}`),
+			).toBeVisible()
 		}
-		await expect(preview.getByTestId('smart-paste-proposal-notities')).toHaveCount(0)
+		await expect(
+			preview.getByTestId('smart-paste-proposal-notities'),
+		).toHaveCount(0)
 	})
 
-	test('REQ-BQSP-003: an app user fills a form from an email', async ({ page }) => {
+	test('REQ-BQSP-003: an app user fills a form from an email', async ({
+		page,
+	}) => {
 		// @e2e form-smart-paste::an-app-user-fills-a-form-from-an-email
-		test.skip(FILL_ROUTE === '', 'needs the CnFormPage control and the Hermiq fill endpoint (T04, T05); set SMART_PASTE_FILL_ROUTE to the endpoint URL glob')
+		test.skip(
+			FILL_ROUTE === '',
+			'needs the CnFormPage control and the Hermiq fill endpoint (T04, T05); set SMART_PASTE_FILL_ROUTE to the endpoint URL glob',
+		)
 
-		await seedFormPage(page, { mode: 'create', smartPaste: { enabled: true, handler: 'buildiq-smart-paste', fields: ['naam', 'adres', 'telefoon'] } })
+		await seedFormPage(page, {
+			mode: 'create',
+			smartPaste: {
+				enabled: true,
+				handler: 'buildiq-smart-paste',
+				fields: ['naam', 'adres', 'telefoon'],
+			},
+		})
 		const sent: Array<Record<string, any>> = []
 		await page.route(FILL_ROUTE, async (route) => {
 			sent.push(route.request().postDataJSON())
 			await route.fulfill({
-				json: { proposals: { naam: 'Anna de Vries', adres: 'Dorpsstraat 1, Utrecht', telefoon: '030 123 4567' } },
+				json: {
+					proposals: {
+						naam: 'Anna de Vries',
+						adres: 'Dorpsstraat 1, Utrecht',
+						telefoon: '030 123 4567',
+					},
+				},
 			})
 		})
 
-		await page.goto(`${BASE_URL}/apps/buildiq/app/${APP_SLUG}/${FORM_PAGE_ID}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/app/${APP_SLUG}/${FORM_PAGE_ID}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await page.getByRole('button', { name: 'Paste to fill' }).click()
-		await page.getByRole('textbox').last().fill('Met vriendelijke groet,\nAnna de Vries\nDorpsstraat 1, Utrecht\n030 123 4567')
-		await page.getByRole('button', { name: /fill|vul/i }).last().click()
+		await page
+			.getByRole('textbox')
+			.last()
+			.fill(
+				'Met vriendelijke groet,\nAnna de Vries\nDorpsstraat 1, Utrecht\n030 123 4567',
+			)
+		await page
+			.getByRole('button', { name: /fill|vul/i })
+			.last()
+			.click()
 
 		await expect(page.getByLabel('Naam')).toHaveValue('Anna de Vries')
 		await expect(page.getByLabel('Telefoon')).toHaveValue('030 123 4567')

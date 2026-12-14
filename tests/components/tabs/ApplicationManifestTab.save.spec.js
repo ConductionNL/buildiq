@@ -57,19 +57,22 @@ describe('ApplicationManifestTab save', () => {
 		validateManifest.mockReset().mockReturnValue({ valid: true, errors: [] })
 	})
 
-	it.each(['o', 'e'])('PUTs the parsed manifest wrapped for group %s', async (group) => {
-		axiosMock.put.mockResolvedValue({ data: {} })
-		const vm = (await mountAs(group)).vm
-		vm.manifestText = '{"pages":["home"]}'
-		await vm.save()
-		expect(axiosMock.put).toHaveBeenCalledWith(
-			'/apps/buildiq/api/applications/my%20app/manifest',
-			{ manifest: { pages: ['home'] } },
-		)
-		expect(vm.savedToast).toBe('Saved')
-		expect(vm.saving).toBe(false)
-		expect(vm.error).toBe('')
-	})
+	it.each(['o', 'e'])(
+		'PUTs the parsed manifest wrapped for group %s',
+		async (group) => {
+			axiosMock.put.mockResolvedValue({ data: {} })
+			const vm = (await mountAs(group)).vm
+			vm.manifestText = '{"pages":["home"]}'
+			await vm.save()
+			expect(axiosMock.put).toHaveBeenCalledWith(
+				'/apps/buildiq/api/applications/my%20app/manifest',
+				{ manifest: { pages: ['home'] } },
+			)
+			expect(vm.savedToast).toBe('Saved')
+			expect(vm.saving).toBe(false)
+			expect(vm.error).toBe('')
+		},
+	)
 
 	it.each(['v', 'nobody'])('does nothing for group %s', async (group) => {
 		const vm = (await mountAs(group)).vm
@@ -117,19 +120,25 @@ describe('ApplicationManifestTab role in the template', () => {
 	it('makes the textarea read-only and hides Save for a viewer', async () => {
 		const wrapper = await mountAs('v')
 		expect(wrapper.find('textarea').attributes('readonly')).toBeDefined()
-		expect(wrapper.find('[data-testid="buildiq-editor-save"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="buildiq-editor-save"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('makes the textarea editable and shows Save for an owner', async () => {
 		const wrapper = await mountAs('o')
 		expect(wrapper.find('textarea').attributes('readonly')).toBeUndefined()
-		expect(wrapper.find('[data-testid="buildiq-editor-save"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="buildiq-editor-save"]').exists()).toBe(
+			true,
+		)
 	})
 
 	it('shows the invalid-manifest message when there is an error', async () => {
 		const wrapper = await mountAs('o')
 		wrapper.vm.error = 'bad'
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.ob-manifest-tab__error').text()).toBe('Invalid manifest: bad')
+		expect(wrapper.find('.ob-manifest-tab__error').text()).toBe(
+			'Invalid manifest: bad',
+		)
 	})
 })

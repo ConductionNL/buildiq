@@ -40,7 +40,9 @@ describe('fetchComponentBlocks', () => {
 
 		await expect(fetchComponentBlocks()).resolves.toEqual([{ id: 'a' }])
 		expect(axios.get).toHaveBeenCalledWith(`/index.php${OR_BLOCKS}`)
-		expect(OR_BLOCKS).toBe('/apps/openregister/api/objects/buildiq/component-block')
+		expect(OR_BLOCKS).toBe(
+			'/apps/openregister/api/objects/buildiq/component-block',
+		)
 	})
 
 	it('accepts a bare list', async () => {
@@ -49,11 +51,14 @@ describe('fetchComponentBlocks', () => {
 		await expect(fetchComponentBlocks()).resolves.toEqual([{ id: 'b' }])
 	})
 
-	it.each([[null], [{}], [{ results: 'x' }], ['text']])('answers an empty list for %j', async (data) => {
-		axios.get.mockResolvedValue({ data })
+	it.each([[null], [{}], [{ results: 'x' }], ['text']])(
+		'answers an empty list for %j',
+		async (data) => {
+			axios.get.mockResolvedValue({ data })
 
-		await expect(fetchComponentBlocks()).resolves.toEqual([])
-	})
+			await expect(fetchComponentBlocks()).resolves.toEqual([])
+		},
+	)
 
 	it('lets a failed request reject', async () => {
 		axios.get.mockRejectedValue(new Error('offline'))
@@ -79,13 +84,18 @@ describe('blocksInCategory', () => {
 	it('keeps only the blocks of the selected category, given as an option or an id', () => {
 		const forms = [blocks[0], blocks[2]]
 
-		expect(blocksInCategory(blocks, { id: 'forms', label: 'forms' })).toEqual(forms)
+		expect(blocksInCategory(blocks, { id: 'forms', label: 'forms' })).toEqual(
+			forms,
+		)
 		expect(blocksInCategory(blocks, 'forms')).toEqual(forms)
 	})
 
-	it.each([[null], [''], [{ id: '' }], [undefined]])('answers every block for the empty filter %j', (filter) => {
-		expect(blocksInCategory(blocks, filter)).toBe(blocks)
-	})
+	it.each([[null], [''], [{ id: '' }], [undefined]])(
+		'answers every block for the empty filter %j',
+		(filter) => {
+			expect(blocksInCategory(blocks, filter)).toBe(blocks)
+		},
+	)
 
 	it('answers nothing for a category no block has', () => {
 		expect(blocksInCategory(blocks, 'charts')).toEqual([])

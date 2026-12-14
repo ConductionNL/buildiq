@@ -10,12 +10,15 @@
 import { enableAutoUnmount, shallowMount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { axiosMock } = vi.hoisted(() => ({ axiosMock: { get: vi.fn(), post: vi.fn() } }))
+const { axiosMock } = vi.hoisted(() => ({
+	axiosMock: { get: vi.fn(), post: vi.fn() },
+}))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => '/index.php' + path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		'/index.php' + path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
 }))
 
 import VersionHistory from '../../../src/views/VersionHistory.vue'
@@ -41,18 +44,32 @@ describe('VersionHistory links and labels', () => {
 	})
 
 	it('opens production at the canonical URL and any other version through ?_version=', () => {
-		const wrapper = shallowMount(VersionHistory, { props: { appSlug: 'pet-store', currentVersionUuid: 'v-prod' } })
+		const wrapper = shallowMount(VersionHistory, {
+			props: { appSlug: 'pet-store', currentVersionUuid: 'v-prod' },
+		})
 
-		expect(wrapper.vm.versionUrl({ id: 'v-prod', slug: '1-0-0' })).toBe('/index.php/apps/buildiq/builder/pet-store')
-		expect(wrapper.vm.versionUrl({ '@self': { id: 'v-next' }, slug: 'next & beta' }))
-			.toBe('/index.php/apps/buildiq/builder/pet-store?_version=next%20%26%20beta')
+		expect(wrapper.vm.versionUrl({ id: 'v-prod', slug: '1-0-0' })).toBe(
+			'/index.php/apps/buildiq/builder/pet-store',
+		)
+		expect(
+			wrapper.vm.versionUrl({
+				'@self': { id: 'v-next' },
+				slug: 'next & beta',
+			}),
+		).toBe(
+			'/index.php/apps/buildiq/builder/pet-store?_version=next%20%26%20beta',
+		)
 	})
 
 	it('treats no version as production when the app has no current version', () => {
-		const wrapper = shallowMount(VersionHistory, { props: { appSlug: 'pet-store' } })
+		const wrapper = shallowMount(VersionHistory, {
+			props: { appSlug: 'pet-store' },
+		})
 
 		expect(wrapper.vm.isProduction({ id: 'v1' })).toBe(false)
-		expect(wrapper.vm.versionUrl({ id: 'v1', slug: 'v1' })).toBe('/index.php/apps/buildiq/builder/pet-store?_version=v1')
+		expect(wrapper.vm.versionUrl({ id: 'v1', slug: 'v1' })).toBe(
+			'/index.php/apps/buildiq/builder/pet-store?_version=v1',
+		)
 	})
 
 	it('has no URL without an app slug', () => {
@@ -62,7 +79,9 @@ describe('VersionHistory links and labels', () => {
 	})
 
 	it('reloads the list after a promotion', async () => {
-		const wrapper = shallowMount(VersionHistory, { props: { appSlug: 'pet-store' } })
+		const wrapper = shallowMount(VersionHistory, {
+			props: { appSlug: 'pet-store' },
+		})
 		await wrapper.vm.$nextTick()
 		const before = axiosMock.get.mock.calls.length
 

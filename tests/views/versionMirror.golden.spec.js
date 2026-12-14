@@ -13,13 +13,16 @@ import { nextTick, reactive, ref, watch } from 'vue'
 
 const state = vi.hoisted(() => ({ refs: null, calls: [] }))
 
-vi.mock('../../src/composables/useApplicationVersion.js', async (importOriginal) => ({
-	...(await importOriginal()),
-	useApplicationVersion: (...args) => {
-		state.calls.push(args)
-		return state.refs
-	},
-}))
+vi.mock(
+	'../../src/composables/useApplicationVersion.js',
+	async (importOriginal) => ({
+		...(await importOriginal()),
+		useApplicationVersion: (...args) => {
+			state.calls.push(args)
+			return state.refs
+		},
+	}),
+)
 
 import BuilderHost from '../../src/views/BuilderHost.vue'
 import PageDesigner from '../../src/views/PageDesigner.vue'
@@ -51,7 +54,9 @@ function fakeVm() {
  */
 function versionRefs() {
 	let settle
-	const ready = new Promise((resolve) => { settle = resolve })
+	const ready = new Promise((resolve) => {
+		settle = resolve
+	})
 	return {
 		applicationVersion: ref({ id: 'v0' }),
 		loading: ref(true),
@@ -74,26 +79,48 @@ describe.each(VIEWS)('%s version mirror', (_name, run) => {
 		state.calls = []
 		const vm = fakeVm()
 		const pending = run(vm)
-		const seen = [['first', vm.applicationVersion, vm.versionLoading, vm.versionError]]
+		const seen = [
+			['first', vm.applicationVersion, vm.versionLoading, vm.versionError],
+		]
 
 		state.refs.applicationVersion.value = { id: 'v1' }
 		await nextTick()
-		seen.push(['followed', vm.applicationVersion, vm.versionLoading, vm.versionError])
+		seen.push([
+			'followed',
+			vm.applicationVersion,
+			vm.versionLoading,
+			vm.versionError,
+		])
 
 		state.refs.error.value = 'gone'
 		state.refs.loading.value = false
 		await nextTick()
-		seen.push(['ended', vm.applicationVersion, vm.versionLoading, vm.versionError])
+		seen.push([
+			'ended',
+			vm.applicationVersion,
+			vm.versionLoading,
+			vm.versionError,
+		])
 
 		state.refs.applicationVersion.value = { id: 'v2' }
 		state.refs.loading.value = true
 		await nextTick()
-		seen.push(['after', vm.applicationVersion, vm.versionLoading, vm.versionError])
+		seen.push([
+			'after',
+			vm.applicationVersion,
+			vm.versionLoading,
+			vm.versionError,
+		])
 
 		state.refs.settle()
 		await pending
 		await nextTick()
-		seen.push(['settled', vm.applicationVersion, vm.versionLoading, vm.versionError])
+		seen.push([
+			'settled',
+			vm.applicationVersion,
+			vm.versionLoading,
+			vm.versionError,
+		])
 
 		expect({ calls: state.calls, seen }).toMatchSnapshot()
 	})

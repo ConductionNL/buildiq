@@ -81,7 +81,9 @@ describe('useObjectStore', () => {
 
 		expect(result).toEqual([])
 		expect(fetchMock).not.toHaveBeenCalled()
-		expect(warnSpy).toHaveBeenCalledWith('Object type "missing" is not registered')
+		expect(warnSpy).toHaveBeenCalledWith(
+			'Object type "missing" is not registered',
+		)
 		expect(store.loading.missing).toBeUndefined()
 	})
 
@@ -92,7 +94,9 @@ describe('useObjectStore', () => {
 		await store.fetchObjects('application', { _limit: 8, _page: 2 })
 
 		expect(fetchMock).toHaveBeenCalledTimes(1)
-		expect(fetchMock.mock.calls[0][1]).toEqual({ headers: { requesttoken: 'tok-xyz' } })
+		expect(fetchMock.mock.calls[0][1]).toEqual({
+			headers: { requesttoken: 'tok-xyz' },
+		})
 		const url = requestedUrl()
 		expect(url.origin).toBe(window.location.origin)
 		expect(url.pathname).toBe('/index.php/apps/openregister/api/objects')
@@ -113,7 +117,9 @@ describe('useObjectStore', () => {
 
 	it('fetchObjects unwraps the results envelope and caches it', async () => {
 		const results = [{ id: 'a' }, { id: 'b' }]
-		fetchMock.mockResolvedValue(okResponse({ results, total: 2, page: 1, pages: 1 }))
+		fetchMock.mockResolvedValue(
+			okResponse({ results, total: 2, page: 1, pages: 1 }),
+		)
 		const store = configured()
 
 		const returned = await store.fetchObjects('application')
@@ -158,12 +164,19 @@ describe('useObjectStore', () => {
 		expect(returned).toEqual([])
 		expect(store.objects.application).toEqual([{ id: 'cached' }])
 		expect(store.loading.application).toBe(false)
-		expect(errorSpy).toHaveBeenCalledWith('Failed to fetch application objects:', failure)
+		expect(errorSpy).toHaveBeenCalledWith(
+			'Failed to fetch application objects:',
+			failure,
+		)
 	})
 
 	it('fetchObjects marks the type loading while the request is in flight', async () => {
 		let resolve
-		fetchMock.mockReturnValue(new Promise((r) => { resolve = r }))
+		fetchMock.mockReturnValue(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const store = configured()
 
 		const pending = store.fetchObjects('application')

@@ -46,13 +46,18 @@ const CnFormPageStandIn = {
 				return
 			}
 			for (const field of this.fields) {
-				const inputs = field.calculate && Array.isArray(field.calculate.inputs) ? field.calculate.inputs : []
+				const inputs =
+					field.calculate && Array.isArray(field.calculate.inputs)
+						? field.calculate.inputs
+						: []
 				if (!inputs.includes(key)) {
 					continue
 				}
 				clearTimeout(this.timers[field.key])
 				this.timers[field.key] = setTimeout(async () => {
-					const value = await this.calculate(field.key, { ...this.formData })
+					const value = await this.calculate(field.key, {
+						...this.formData,
+					})
 					this.formData[field.key] = value
 					this.$emit('input', { key: field.key, value })
 				}, 400)
@@ -62,12 +67,26 @@ const CnFormPageStandIn = {
 	render() {
 		return h('form', { class: 'form-stand-in' }, [
 			h('h2', this.title),
-			...this.fields.map((field) => h('output', { 'data-key': field.key }, String(this.formData[field.key] ?? ''))),
-			h('ul', { class: 'unmet' }, this.unmetConditions.map((c) => h('li', c.message))),
-			h('button', {
-				type: 'submit',
-				disabled: this.blockSubmit && this.unmetConditions.length > 0,
-			}, 'Submit'),
+			...this.fields.map((field) =>
+				h(
+					'output',
+					{ 'data-key': field.key },
+					String(this.formData[field.key] ?? ''),
+				),
+			),
+			h(
+				'ul',
+				{ class: 'unmet' },
+				this.unmetConditions.map((c) => h('li', c.message)),
+			),
+			h(
+				'button',
+				{
+					type: 'submit',
+					disabled: this.blockSubmit && this.unmetConditions.length > 0,
+				},
+				'Submit',
+			),
 			this.$slots.footer ? this.$slots.footer() : null,
 		])
 	},
@@ -75,7 +94,8 @@ const CnFormPageStandIn = {
 
 vi.mock('@conduction/nextcloud-vue', () => ({ CnFormPage: CnFormPageStandIn }))
 
-const { default: BuildiqFormPage } = await import('../../../src/components/runtime/BuildiqFormPage.vue')
+const { default: BuildiqFormPage } =
+	await import('../../../src/components/runtime/BuildiqFormPage.vue')
 
 const FEE_FIELDS = [
 	{ key: 'attendees', type: 'number', label: 'Attendees' },
@@ -124,7 +144,9 @@ describe('BuildiqFormPage', () => {
 		form.vm.answer('attendees', 40)
 		await vi.advanceTimersByTimeAsync(400)
 		await flushPromises()
-		expect(evaluatePreview).toHaveBeenLastCalledWith('event-fee', { attendees: 40 })
+		expect(evaluatePreview).toHaveBeenLastCalledWith('event-fee', {
+			attendees: 40,
+		})
 		expect(wrapper.find('output[data-key="fee"]').text()).toBe('40')
 	})
 
@@ -134,7 +156,9 @@ describe('BuildiqFormPage', () => {
 		const wrapper = mount(BuildiqFormPage, { props: { fields } })
 		const form = wrapper.findComponent(CnFormPageStandIn)
 
-		await expect(form.props('calculate')('fee', { attendees: 3, name: 'Ann' })).resolves.toBe(10)
+		await expect(
+			form.props('calculate')('fee', { attendees: 3, name: 'Ann' }),
+		).resolves.toBe(10)
 		expect(evaluatePreview).toHaveBeenCalledWith('event-fee', { attendees: 3 })
 	})
 
@@ -143,14 +167,24 @@ describe('BuildiqFormPage', () => {
 		const wrapper = mount(BuildiqFormPage, { props: { fields: FEE_FIELDS } })
 		const calculate = wrapper.findComponent(CnFormPageStandIn).props('calculate')
 
-		await expect(calculate('fee', { attendees: 3 })).rejects.toThrow('rate limited')
-		await expect(calculate('attendees', { attendees: 3 })).rejects.toThrow('not calculated')
+		await expect(calculate('fee', { attendees: 3 })).rejects.toThrow(
+			'rate limited',
+		)
+		await expect(calculate('attendees', { attendees: 3 })).rejects.toThrow(
+			'not calculated',
+		)
 	})
 
 	it('lists the explanation of a failing check and disables submit', async () => {
-		evaluatePreview.mockResolvedValue({ decision: 'rejected', reason: 'Eligibility criteria not met' })
+		evaluatePreview.mockResolvedValue({
+			decision: 'rejected',
+			reason: 'Eligibility criteria not met',
+		})
 		const wrapper = mount(BuildiqFormPage, {
-			props: { fields: [{ key: 'income', type: 'number' }], eligibility: LOAN_CHECK },
+			props: {
+				fields: [{ key: 'income', type: 'number' }],
+				eligibility: LOAN_CHECK,
+			},
 		})
 		const form = wrapper.findComponent(CnFormPageStandIn)
 		expect(wrapper.find('button').attributes('disabled')).toBeUndefined()
@@ -159,8 +193,12 @@ describe('BuildiqFormPage', () => {
 		await vi.advanceTimersByTimeAsync(400)
 		await flushPromises()
 
-		expect(evaluatePreview).toHaveBeenCalledWith('loan-eligibility', { income: 900 })
-		expect(form.props('unmetConditions')).toEqual([{ message: 'Eligibility criteria not met' }])
+		expect(evaluatePreview).toHaveBeenCalledWith('loan-eligibility', {
+			income: 900,
+		})
+		expect(form.props('unmetConditions')).toEqual([
+			{ message: 'Eligibility criteria not met' },
+		])
 		expect(form.props('blockSubmit')).toBe(true)
 		expect(wrapper.find('.unmet').text()).toBe('Eligibility criteria not met')
 		expect(wrapper.find('button').attributes('disabled')).toBeDefined()
@@ -176,9 +214,15 @@ describe('BuildiqFormPage', () => {
 	})
 
 	it('shows a failing check without holding submit when it does not block', async () => {
-		evaluatePreview.mockResolvedValue({ decision: 'rejected', reason: 'Too young' })
+		evaluatePreview.mockResolvedValue({
+			decision: 'rejected',
+			reason: 'Too young',
+		})
 		const wrapper = mount(BuildiqFormPage, {
-			props: { fields: [{ key: 'age', type: 'number' }], eligibility: { ...LOAN_CHECK, blockSubmit: false } },
+			props: {
+				fields: [{ key: 'age', type: 'number' }],
+				eligibility: { ...LOAN_CHECK, blockSubmit: false },
+			},
 		})
 		const form = wrapper.findComponent(CnFormPageStandIn)
 
@@ -218,28 +262,54 @@ describe('BuildiqFormPage', () => {
 	})
 
 	describe('paste to fill (ai-smart-paste-into-forms REQ-BQSP-003)', () => {
-		it('registers buildiq\'s smart-paste handler beside what the form would have resolved', () => {
+		it("registers buildiq's smart-paste handler beside what the form would have resolved", () => {
 			const inherited = { 'my-handler': () => ({}) }
 			const wrapper = mount(BuildiqFormPage, {
 				props: { fields: [] },
 				global: { provide: { cnCustomComponents: inherited } },
 			})
-			const components = wrapper.findComponent({ name: 'CnFormPage' }).props('customComponents')
+			const components = wrapper
+				.findComponent({ name: 'CnFormPage' })
+				.props('customComponents')
 			expect(components['my-handler']).toBe(inherited['my-handler'])
 			expect(typeof components['buildiq-smart-paste'].fill).toBe('function')
-			expect(typeof components['buildiq-smart-paste'].available).toBe('function')
+			expect(typeof components['buildiq-smart-paste'].available).toBe(
+				'function',
+			)
 		})
 
-		it('names buildiq\'s handler on a setting saved without one, and keeps one that names its own', () => {
-			const without = mount(BuildiqFormPage, { props: { fields: [] }, attrs: { smartPaste: { enabled: true, fields: ['naam'] } } })
-			expect(without.findComponent({ name: 'CnFormPage' }).props('smartPaste')).toEqual({ enabled: true, fields: ['naam'], handler: 'buildiq-smart-paste' })
+		it("names buildiq's handler on a setting saved without one, and keeps one that names its own", () => {
+			const without = mount(BuildiqFormPage, {
+				props: { fields: [] },
+				attrs: { smartPaste: { enabled: true, fields: ['naam'] } },
+			})
+			expect(
+				without.findComponent({ name: 'CnFormPage' }).props('smartPaste'),
+			).toEqual({
+				enabled: true,
+				fields: ['naam'],
+				handler: 'buildiq-smart-paste',
+			})
 
-			const own = mount(BuildiqFormPage, { props: { fields: [] }, attrs: { smartPaste: { enabled: true, fields: ['naam'], handler: 'other' } } })
-			expect(own.findComponent({ name: 'CnFormPage' }).props('smartPaste').handler).toBe('other')
+			const own = mount(BuildiqFormPage, {
+				props: { fields: [] },
+				attrs: {
+					smartPaste: {
+						enabled: true,
+						fields: ['naam'],
+						handler: 'other',
+					},
+				},
+			})
+			expect(
+				own.findComponent({ name: 'CnFormPage' }).props('smartPaste')
+					.handler,
+			).toBe('other')
 
 			const none = mount(BuildiqFormPage, { props: { fields: [] } })
-			expect(none.findComponent({ name: 'CnFormPage' }).props('smartPaste')).toBeNull()
+			expect(
+				none.findComponent({ name: 'CnFormPage' }).props('smartPaste'),
+			).toBeNull()
 		})
 	})
 })
-

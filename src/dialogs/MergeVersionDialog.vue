@@ -16,7 +16,9 @@
 <template>
 	<CnDialog
 		v-if="open"
-		:name="t('buildiq', 'Merge “{name}” into another version', { name: sourceName })"
+		:name="
+			t('buildiq', 'Merge “{name}” into another version', { name: sourceName })
+		"
 		size="large"
 		@closing="close">
 		<div class="merge-version">
@@ -33,8 +35,16 @@
 			</p>
 
 			<template v-if="preview">
-				<p v-if="!preview.conflicts.length" class="merge-version__clean" data-test="merge-clean">
-					{{ t('buildiq', 'No conflicts. Everything changed on one side is taken.') }}
+				<p
+					v-if="!preview.conflicts.length"
+					class="merge-version__clean"
+					data-test="merge-clean">
+					{{
+						t(
+							'buildiq',
+							'No conflicts. Everything changed on one side is taken.',
+						)
+					}}
 				</p>
 				<ul v-else class="merge-version__conflicts">
 					<li
@@ -71,13 +81,22 @@
 				</ul>
 
 				<div v-if="preview.breaking.length" class="merge-version__breaking">
-					<p>{{ t('buildiq', 'This merge changes schemas in a way that can break records already stored:') }}</p>
+					<p>
+						{{
+							t(
+								'buildiq',
+								'This merge changes schemas in a way that can break records already stored:',
+							)
+						}}
+					</p>
 					<ul>
 						<li v-for="change in preview.breaking" :key="change">
 							{{ change }}
 						</li>
 					</ul>
-					<NcCheckboxRadioSwitch v-model="acknowledged" data-test="merge-acknowledge">
+					<NcCheckboxRadioSwitch
+						v-model="acknowledged"
+						data-test="merge-acknowledge">
 						{{ t('buildiq', 'I understand, merge anyway') }}
 					</NcCheckboxRadioSwitch>
 				</div>
@@ -87,8 +106,13 @@
 			<NcButton @click="close">
 				{{ t('buildiq', 'Cancel') }}
 			</NcButton>
-			<NcButton :disabled="!target || busy" data-test="merge-preview" @click="loadPreview">
-				{{ preview ? t('buildiq', 'Preview again') : t('buildiq', 'Preview') }}
+			<NcButton
+				:disabled="!target || busy"
+				data-test="merge-preview"
+				@click="loadPreview">
+				{{
+					preview ? t('buildiq', 'Preview again') : t('buildiq', 'Preview')
+				}}
 			</NcButton>
 			<NcButton
 				variant="primary"
@@ -123,7 +147,14 @@ function refusalMessage(e) {
 
 export default {
 	name: 'MergeVersionDialog',
-	components: { ManifestDiff, NcButton, NcCheckboxRadioSwitch, CnDialog, NcSelect },
+	components: {
+		ManifestDiff,
+		NcButton,
+		NcCheckboxRadioSwitch,
+		CnDialog,
+		NcSelect,
+	},
+
 	props: {
 		/** Whether the dialog is shown. */
 		open: { type: Boolean, default: false },
@@ -137,7 +168,14 @@ export default {
 
 	emits: ['update:open', 'merged'],
 	data() {
-		return { target: null, preview: null, choices: {}, acknowledged: false, busy: false, error: '' }
+		return {
+			target: null,
+			preview: null,
+			choices: {},
+			acknowledged: false,
+			busy: false,
+			error: '',
+		}
 	},
 
 	computed: {
@@ -153,7 +191,10 @@ export default {
 
 		/** @return {Array<{id: string, label: string}>} */
 		targetOptions() {
-			return this.targets.map((row) => ({ id: row.slug, label: row.name || row.slug }))
+			return this.targets.map((row) => ({
+				id: row.slug,
+				label: row.name || row.slug,
+			}))
 		},
 
 		/**
@@ -210,7 +251,10 @@ export default {
 				schema: t('buildiq', 'Schema {name}', { name: conflict.key }),
 				property: t('buildiq', 'Field {name}', { name: conflict.key }),
 			}
-			return labels[conflict.kind] || t('buildiq', 'Setting {name}', { name: conflict.key })
+			return (
+				labels[conflict.kind]
+				|| t('buildiq', 'Setting {name}', { name: conflict.key })
+			)
 		},
 
 		/**
@@ -222,7 +266,9 @@ export default {
 		 */
 		side(conflict, side) {
 			const value = conflict[side]
-			return value === null || value === undefined ? {} : { [conflict.key]: value }
+			return value === null || value === undefined
+				? {}
+				: { [conflict.key]: value }
 		},
 
 		/**
@@ -231,11 +277,14 @@ export default {
 		 * @return {string}
 		 */
 		url() {
-			return generateUrl('/apps/buildiq/api/applications/{app}/versions/{source}/merge/{target}', {
-				app: this.appSlug,
-				source: this.source.slug,
-				target: this.target.id,
-			})
+			return generateUrl(
+				'/apps/buildiq/api/applications/{app}/versions/{source}/merge/{target}',
+				{
+					app: this.appSlug,
+					source: this.source.slug,
+					target: this.target.id,
+				},
+			)
 		},
 
 		/**
@@ -248,7 +297,11 @@ export default {
 			this.busy = true
 			try {
 				const { data } = await axios.post(this.url(), { preview: true })
-				this.preview = { conflicts: data.conflicts || [], breaking: data.breaking || [], targetHash: data.targetHash || '' }
+				this.preview = {
+					conflicts: data.conflicts || [],
+					breaking: data.breaking || [],
+					targetHash: data.targetHash || '',
+				}
 			} catch (e) {
 				this.error = refusalMessage(e)
 			} finally {
@@ -272,10 +325,16 @@ export default {
 				this.$emit('merged', data)
 				this.close()
 			} catch (e) {
-				const code = e && e.response && e.response.data && e.response.data.error
-				this.error = code === 'target_changed'
-					? t('buildiq', 'Someone saved “{name}” after your preview. Preview the merge again.', { name: this.targetName })
-					: refusalMessage(e)
+				const code =
+					e && e.response && e.response.data && e.response.data.error
+				this.error =
+					code === 'target_changed'
+						? t(
+								'buildiq',
+								'Someone saved “{name}” after your preview. Preview the merge again.',
+								{ name: this.targetName },
+							)
+						: refusalMessage(e)
 				if (code === 'target_changed') {
 					this.preview = null
 				}

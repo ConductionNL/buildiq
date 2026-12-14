@@ -32,13 +32,18 @@ async function openHistory(page: Page): Promise<void> {
 		waitUntil: 'domcontentloaded',
 	})
 	const tab = page.getByRole('tab', { name: /version history/i }).first()
-	const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
+	const openSidebar = page.getByRole('button', {
+		name: 'Open sidebar',
+		exact: true,
+	})
 	await expect(async () => {
 		if (!(await tab.isVisible().catch(() => false))) {
 			await openSidebar.click({ timeout: 10_000 })
 		}
 		await tab.click({ timeout: 10_000 })
-		await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 5_000 })
+		await expect(tab).toHaveAttribute('aria-selected', 'true', {
+			timeout: 5_000,
+		})
 		await expect(page.locator('.version-history__row').first()).toBeVisible({
 			timeout: 5_000,
 		})
@@ -51,15 +56,21 @@ test.describe('version-lifecycle-ui', () => {
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await ensureVersionChain(page, SLUG, 'PW Lifecycle Fixture')
 	})
 
 	// @e2e version-lifecycle-ui::versions-render-for-an-app-with-at-least-one-version
 	// @e2e version-lifecycle-ui::slug-is-passed-to-the-version-list
-	test('the list calls the slug-based endpoint and renders one row per version', async ({ page }) => {
+	test('the list calls the slug-based endpoint and renders one row per version', async ({
+		page,
+	}) => {
 		const called = page.waitForRequest(
-			(r) => r.url().includes(`/api/applications/${SLUG}/versions`) && r.method() === 'GET',
+			(r) =>
+				r.url().includes(`/api/applications/${SLUG}/versions`)
+				&& r.method() === 'GET',
 			{ timeout: 60_000 },
 		)
 		await openHistory(page)
@@ -69,33 +80,47 @@ test.describe('version-lifecycle-ui', () => {
 	})
 
 	// @e2e version-lifecycle-ui::production-version-is-marked
-	test('only the production row carries the production marker', async ({ page }) => {
+	test('only the production row carries the production marker', async ({
+		page,
+	}) => {
 		await openHistory(page)
 		const marked = page.locator('.version-history__badge--production')
 		await expect(marked).toHaveCount(1)
 		const prodRow = page.locator('.version-history__row--current')
 		await expect(prodRow).toHaveCount(1)
 		await expect(prodRow).toContainText('production')
-		await expect(prodRow.locator('.version-history__badge--production')).toBeVisible()
+		await expect(
+			prodRow.locator('.version-history__badge--production'),
+		).toBeVisible()
 	})
 
 	// @e2e version-lifecycle-ui::click-a-non-production-version-opens-it-scoped
 	// @e2e version-lifecycle-ui::click-the-production-version-opens-the-canonical-url
-	test('Open targets ?_version= for drafts and the canonical URL for production', async ({ page }) => {
+	test('Open targets ?_version= for drafts and the canonical URL for production', async ({
+		page,
+	}) => {
 		await openHistory(page)
-		const staging = page.locator('.version-history__row', { hasText: 'staging' }).first()
-		await expect(staging.locator('a.version-history__btn', { hasText: 'Open' })).toHaveAttribute(
+		const staging = page
+			.locator('.version-history__row', { hasText: 'staging' })
+			.first()
+		await expect(
+			staging.locator('a.version-history__btn', { hasText: 'Open' }),
+		).toHaveAttribute(
 			'href',
 			new RegExp(`/apps/buildiq/builder/${SLUG}\\?_version=staging$`),
 		)
 		const prod = page.locator('.version-history__row--current')
-		const href = await prod.locator('a.version-history__btn', { hasText: 'Open' }).getAttribute('href')
+		const href = await prod
+			.locator('a.version-history__btn', { hasText: 'Open' })
+			.getAttribute('href')
 		expect(href).toMatch(new RegExp(`/apps/buildiq/builder/${SLUG}$`))
 		expect(href).not.toContain('_version')
 	})
 
 	// @e2e version-lifecycle-ui::release-failure-surfaces-an-error-and-does-not-silently-double-produce
-	test('a failed release shows an error and keeps the production marker', async ({ page }) => {
+	test('a failed release shows an error and keeps the production marker', async ({
+		page,
+	}) => {
 		await openHistory(page)
 		await page.route('**/versions/*/release', (route) =>
 			route.fulfill({
@@ -104,10 +129,18 @@ test.describe('version-lifecycle-ui', () => {
 				body: JSON.stringify({ message: 'boom' }),
 			}),
 		)
-		const draft = page.locator('.version-history__row', { hasText: 'staging' }).first()
+		const draft = page
+			.locator('.version-history__row', { hasText: 'staging' })
+			.first()
 		await draft.getByRole('button', { name: 'Release' }).click()
-		await expect(page.getByText(/Release failed/).first()).toBeVisible({ timeout: 15_000 })
-		await expect(page.locator('.version-history__row--current')).toContainText('production')
-		await expect(page.locator('.version-history__badge--production')).toHaveCount(1)
+		await expect(page.getByText(/Release failed/).first()).toBeVisible({
+			timeout: 15_000,
+		})
+		await expect(page.locator('.version-history__row--current')).toContainText(
+			'production',
+		)
+		await expect(
+			page.locator('.version-history__badge--production'),
+		).toHaveCount(1)
 	})
 })

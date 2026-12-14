@@ -9,19 +9,33 @@
  * attached schema, once per component.
  */
 import { describe, expect, it } from 'vitest'
-import { detailTabInjector, runtimeListWriter, upsertById } from '../../src/components/runtimeAttachments.js'
+import {
+	detailTabInjector,
+	runtimeListWriter,
+	upsertById,
+} from '../../src/components/runtimeAttachments.js'
 
 describe('upsertById', () => {
 	it('replaces the entry with the same id in place', () => {
-		const list = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }, { id: 'c', v: 3 }]
+		const list = [
+			{ id: 'a', v: 1 },
+			{ id: 'b', v: 2 },
+			{ id: 'c', v: 3 },
+		]
 		const next = upsertById(list, { id: 'b', v: 20 })
-		expect(next).toEqual([{ id: 'a', v: 1 }, { id: 'b', v: 20 }, { id: 'c', v: 3 }])
+		expect(next).toEqual([
+			{ id: 'a', v: 1 },
+			{ id: 'b', v: 20 },
+			{ id: 'c', v: 3 },
+		])
 		expect(list[1]).toEqual({ id: 'b', v: 2 })
 		expect(next).not.toBe(list)
 	})
 
 	it('replaces the first entry rather than appending a duplicate', () => {
-		expect(upsertById([{ id: 'a', v: 1 }, { id: 'b' }], { id: 'a', v: 9 })).toEqual([{ id: 'a', v: 9 }, { id: 'b' }])
+		expect(
+			upsertById([{ id: 'a', v: 1 }, { id: 'b' }], { id: 'a', v: 9 }),
+		).toEqual([{ id: 'a', v: 9 }, { id: 'b' }])
 	})
 
 	it('appends an entry whose id is not there', () => {
@@ -35,7 +49,10 @@ describe('upsertById', () => {
 	})
 
 	it('matches ids strictly', () => {
-		expect(upsertById([{ id: 1 }], { id: '1' })).toEqual([{ id: 1 }, { id: '1' }])
+		expect(upsertById([{ id: 1 }], { id: '1' })).toEqual([
+			{ id: 1 },
+			{ id: '1' },
+		])
 	})
 })
 
@@ -45,16 +62,25 @@ describe('runtimeListWriter', () => {
 	it('sets the list under runtime.<key>, keeping other keys', () => {
 		const manifest = { id: 'app', runtime: { workflows: [{ id: 'w' }] } }
 		const next = write(manifest, [{ id: 'd' }])
-		expect(next).toEqual({ id: 'app', runtime: { workflows: [{ id: 'w' }], documents: [{ id: 'd' }] } })
+		expect(next).toEqual({
+			id: 'app',
+			runtime: { workflows: [{ id: 'w' }], documents: [{ id: 'd' }] },
+		})
 		expect(manifest.runtime).toEqual({ workflows: [{ id: 'w' }] })
 	})
 
 	it('creates runtime when the manifest has none', () => {
-		expect(write({ id: 'app' }, [{ id: 'd' }])).toEqual({ id: 'app', runtime: { documents: [{ id: 'd' }] } })
+		expect(write({ id: 'app' }, [{ id: 'd' }])).toEqual({
+			id: 'app',
+			runtime: { documents: [{ id: 'd' }] },
+		})
 	})
 
 	it('drops the key for an empty list but keeps the other runtime keys', () => {
-		const next = write({ runtime: { documents: [{ id: 'd' }], workflows: [] } }, [])
+		const next = write(
+			{ runtime: { documents: [{ id: 'd' }], workflows: [] } },
+			[],
+		)
 		expect(next).toEqual({ runtime: { workflows: [] } })
 	})
 
@@ -95,7 +121,10 @@ describe('detailTabInjector', () => {
 	})
 
 	it('keeps existing tabs and appends after them', () => {
-		const page = detail('case', { tabs: [{ id: 'notes', component: 'NotesTab' }], open: true })
+		const page = detail('case', {
+			tabs: [{ id: 'notes', component: 'NotesTab' }],
+			open: true,
+		})
 		const next = inject({ pages: [page] }, { schema: 'case' })
 		expect(next.pages[0].config.sidebarProps).toEqual({
 			tabs: [{ id: 'notes', component: 'NotesTab' }, tab],
@@ -105,13 +134,20 @@ describe('detailTabInjector', () => {
 	})
 
 	it('does not add a second tab with the same component', () => {
-		const page = detail('case', { tabs: [{ id: 'other-id', label: 'x', component: 'DocsTab' }] })
+		const page = detail('case', {
+			tabs: [{ id: 'other-id', label: 'x', component: 'DocsTab' }],
+		})
 		const next = inject({ pages: [page] }, { schema: 'case' })
-		expect(next.pages[0].config.sidebarProps.tabs).toEqual([{ id: 'other-id', label: 'x', component: 'DocsTab' }])
+		expect(next.pages[0].config.sidebarProps.tabs).toEqual([
+			{ id: 'other-id', label: 'x', component: 'DocsTab' },
+		])
 	})
 
 	it('copes with a manifest without pages and with null pages', () => {
-		expect(inject({ id: 'app' }, { schema: 'case' })).toEqual({ id: 'app', pages: [] })
+		expect(inject({ id: 'app' }, { schema: 'case' })).toEqual({
+			id: 'app',
+			pages: [],
+		})
 		const next = inject({ pages: [null, detail('case')] }, { schema: 'case' })
 		expect(next.pages[0]).toBeNull()
 		expect(next.pages[1].config.sidebarProps.tabs).toEqual([tab])

@@ -311,13 +311,24 @@ describe('PageDesigner', () => {
 		it('subEditorFor gives a record-grid custom page the grid editor (data-index-grid-and-saved-views T04)', () => {
 			const wrapper = mountDesigner()
 			expect(
-				wrapper.vm.subEditorFor('custom', { type: 'custom', component: 'record-grid', config: {} }),
+				wrapper.vm.subEditorFor('custom', {
+					type: 'custom',
+					component: 'record-grid',
+					config: {},
+				}),
 			).toBe('GridPageEditor')
 			expect(
-				wrapper.vm.subEditorFor('custom', { type: 'custom', component: 'DashboardIndex', config: {} }),
+				wrapper.vm.subEditorFor('custom', {
+					type: 'custom',
+					component: 'DashboardIndex',
+					config: {},
+				}),
 			).toBe('CustomPageEditor')
 			expect(
-				wrapper.vm.subEditorFor('index', { type: 'index', component: 'record-grid' }),
+				wrapper.vm.subEditorFor('index', {
+					type: 'index',
+					component: 'record-grid',
+				}),
 			).toBe('IndexPageEditor')
 		})
 

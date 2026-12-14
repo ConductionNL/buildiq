@@ -35,11 +35,19 @@ const STUBS = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcSelect: {
 		name: 'NcSelect',
-		props: ['modelValue', 'options', 'inputLabel', 'multiple', 'taggable', 'placeholder'],
+		props: [
+			'modelValue',
+			'options',
+			'inputLabel',
+			'multiple',
+			'taggable',
+			'placeholder',
+		],
 		emits: ['update:modelValue'],
 		template: '<div :data-label="inputLabel" />',
 	},
@@ -83,7 +91,9 @@ describe('RuleSetCallersDialog', () => {
 	beforeEach(() => {
 		axiosMock.get.mockReset()
 		axiosMock.patch.mockReset()
-		axiosMock.get.mockResolvedValue({ data: { ocs: { data: { apps: ['portaliq', 'buildiq', 'decidiq'] } } } })
+		axiosMock.get.mockResolvedValue({
+			data: { ocs: { data: { apps: ['portaliq', 'buildiq', 'decidiq'] } } },
+		})
 	})
 
 	it('the select is labelled "May be called by" and offers the enabled apps except buildiq', async () => {
@@ -94,21 +104,32 @@ describe('RuleSetCallersDialog', () => {
 		expect(select.props('multiple')).toBe(true)
 		expect(select.props('modelValue')).toEqual(['pipelinq'])
 		expect(select.props('options')).toEqual(['decidiq', 'pipelinq', 'portaliq'])
-		expect(axiosMock.get).toHaveBeenCalledWith('/ocs/v2.php/cloud/apps?filter=enabled')
+		expect(axiosMock.get).toHaveBeenCalledWith(
+			'/ocs/v2.php/cloud/apps?filter=enabled',
+		)
 	})
 
 	it('a maker adds portaliq and Save stores the list on the rule set', async () => {
 		axiosMock.patch.mockResolvedValue({ data: {} })
 		const wrapper = await openDialog()
 
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', ['pipelinq', 'portaliq', ' portaliq ', ''])
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', [
+				'pipelinq',
+				'portaliq',
+				' portaliq ',
+				'',
+			])
 		await save(wrapper)
 
 		expect(axiosMock.patch).toHaveBeenCalledWith(
 			'/apps/openregister/api/objects/buildiq/rule-set/rs-1',
 			{ callableBy: ['pipelinq', 'portaliq'] },
 		)
-		expect(wrapper.emitted('saved')[0][0]).toEqual({ slug: 'parkeren-soort-vergunning' })
+		expect(wrapper.emitted('saved')[0][0]).toEqual({
+			slug: 'parkeren-soort-vergunning',
+		})
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
 
@@ -128,14 +149,19 @@ describe('RuleSetCallersDialog', () => {
 
 		await save(wrapper)
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('Could not save who may call this rule set.')
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'Could not save who may call this rule set.',
+		)
 		expect(wrapper.emitted('saved')).toBeUndefined()
 		expect(wrapper.emitted('update:open')).toBeUndefined()
 	})
 
 	it('without the apps list or a stored value the choice starts empty and can still be typed', async () => {
 		axiosMock.get.mockRejectedValue(new Error('403'))
-		const wrapper = await openDialog({ slug: 'private', '@self': { id: 'rs-2' } })
+		const wrapper = await openDialog({
+			slug: 'private',
+			'@self': { id: 'rs-2' },
+		})
 		const select = wrapper.findComponent({ name: 'NcSelect' })
 
 		expect(select.props('modelValue')).toEqual([])

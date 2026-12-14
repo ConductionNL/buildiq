@@ -312,7 +312,9 @@ describe('captureForm record shape', () => {
 		expect(() =>
 			captureForm({ kind: 'page', form: { fields: [{ name: 'x' }] } }),
 		).toThrow('Unknown form kind: page')
-		expect(() => captureForm({ kind: 'form-page', form: null })).toThrow(TypeError)
+		expect(() => captureForm({ kind: 'form-page', form: null })).toThrow(
+			TypeError,
+		)
 		expect(() =>
 			captureForm({
 				kind: 'form-page',
@@ -334,11 +336,15 @@ describe('missingProperties edges', () => {
 			a: { type: 'number' },
 			b: { type: 'string' },
 		})
-		expect(missingProperties(template, { properties: { a: {}, b: {} } })).toEqual({})
+		expect(
+			missingProperties(template, { properties: { a: {}, b: {} } }),
+		).toEqual({})
 		expect(missingProperties(null, null)).toEqual({})
-		expect(missingProperties({ ...template, schemaFragment: null }, {})).toEqual({
-			a: { type: 'string' },
-			b: { type: 'string' },
-		})
+		expect(missingProperties({ ...template, schemaFragment: null }, {})).toEqual(
+			{
+				a: { type: 'string' },
+				b: { type: 'string' },
+			},
+		)
 	})
 })

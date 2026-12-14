@@ -9,11 +9,19 @@
   -->
 <template>
 	<div class="script-step-form" data-testid="script-step-form">
-		<p v-if="readOnly" class="script-step-form__locked" data-testid="script-step-locked">
+		<p
+			v-if="readOnly"
+			class="script-step-form__locked"
+			data-testid="script-step-locked">
 			{{ t('buildiq', 'Only app owners can change a script step.') }}
 		</p>
 		<p class="script-step-form__hint">
-			{{ t('buildiq', 'The script is the body of a function that receives the items and returns items. It runs only in OpenRegister\'s code runner, with no network access, and only app owners may change it.') }}
+			{{
+				t(
+					'buildiq',
+					"The script is the body of a function that receives the items and returns items. It runs only in OpenRegister's code runner, with no network access, and only app owners may change it.",
+				)
+			}}
 		</p>
 		<CnJsonViewer
 			:value="modelValue.code || ''"
@@ -50,9 +58,15 @@
 				:disabled="testDisabled"
 				data-testid="script-step-test-button"
 				@click="runTest">
-				{{ testing ? t('buildiq', 'Testing…') : t('buildiq', 'Test script') }}
+				{{
+					testing ? t('buildiq', 'Testing…') : t('buildiq', 'Test script')
+				}}
 			</NcButton>
-			<p v-if="testError" class="script-step-form__error" role="alert" data-testid="script-step-test-error">
+			<p
+				v-if="testError"
+				class="script-step-form__error"
+				role="alert"
+				data-testid="script-step-test-error">
 				{{ testError }}
 			</p>
 			<CnJsonViewer
@@ -63,7 +77,11 @@
 				:readOnly="true"
 				:aria-label="t('buildiq', 'Returned items')"
 				data-testid="script-step-test-result" />
-			<pre v-if="testLogs.length > 0" class="script-step-form__logs" data-testid="script-step-test-logs">{{ testLogs.join('\n') }}</pre>
+			<pre
+				v-if="testLogs.length > 0"
+				class="script-step-form__logs"
+				data-testid="script-step-test-logs"
+				>{{ testLogs.join('\n') }}</pre>
 		</div>
 	</div>
 </template>

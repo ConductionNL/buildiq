@@ -162,7 +162,13 @@ export function useCopilot() {
 	 * @spec openspec/specs/ai-copilot/spec.md
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/ai-copilot/spec.md
 	 */
-	async function generatePlan(brief, appSlug, agentId, versionSlug, documentFileId) {
+	async function generatePlan(
+		brief,
+		appSlug,
+		agentId,
+		versionSlug,
+		documentFileId,
+	) {
 		const thisTurn = ++turn
 		state.value = 'planning'
 		errorMessage.value = ''
@@ -217,7 +223,11 @@ export function useCopilot() {
 		try {
 			const result = await executePlan(
 				// traceId: the run keeps this plan's model steps (REQ-BQAG-004).
-				{ summary: plan.value.summary, steps: plan.value.steps, traceId: plan.value.traceId },
+				{
+					summary: plan.value.summary,
+					steps: plan.value.steps,
+					traceId: plan.value.traceId,
+				},
 				{ agentId, prompt: lastPrompt.value },
 			)
 			executeResult.value = result
@@ -248,7 +258,11 @@ export function useCopilot() {
 			discardRun({
 				agentId,
 				prompt: lastPrompt.value,
-				plan: { summary: plan.value.summary, steps: plan.value.steps, traceId: plan.value.traceId },
+				plan: {
+					summary: plan.value.summary,
+					steps: plan.value.steps,
+					traceId: plan.value.traceId,
+				},
 			})
 		}
 		state.value = 'idle'

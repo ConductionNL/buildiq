@@ -37,8 +37,18 @@ const CASES = [
 	{
 		name: 'WikiPageEditor',
 		Editor: WikiPageEditor,
-		labels: ['Content field', 'Title field', 'Tree children field', 'Sidebar title field'],
-		bound: { register: 'r', schema: 's', sidebarSchema: 's', titleField: 'name' },
+		labels: [
+			'Content field',
+			'Title field',
+			'Tree children field',
+			'Sidebar title field',
+		],
+		bound: {
+			register: 'r',
+			schema: 's',
+			sidebarSchema: 's',
+			titleField: 'name',
+		},
 		unbound: { treeField: 'kids' },
 	},
 ]
@@ -63,20 +73,34 @@ function labelOf(wrapper, text) {
 	return wrapper.findAll('label').find((l) => l.text().startsWith(text))
 }
 
-describe.each(CASES)('$name property-key fields', ({ Editor, labels, bound, unbound }) => {
-	it.each([['bound', bound], ['unbound', unbound]])('renders the %s shape', async (_shape, config) => {
-		const wrapper = await mountEditor(Editor, config)
-		const html = labels.map((text) =>
-			labelOf(wrapper, text).html().replace(/ data-v-[0-9a-f]+=""/g, ''))
-		expect(html).toMatchSnapshot()
-	})
+describe.each(CASES)(
+	'$name property-key fields',
+	({ Editor, labels, bound, unbound }) => {
+		it.each([
+			['bound', bound],
+			['unbound', unbound],
+		])('renders the %s shape', async (_shape, config) => {
+			const wrapper = await mountEditor(Editor, config)
+			const html = labels.map((text) =>
+				labelOf(wrapper, text)
+					.html()
+					.replace(/ data-v-[0-9a-f]+=""/g, ''),
+			)
+			expect(html).toMatchSnapshot()
+		})
 
-	it.each([['bound', bound], ['unbound', unbound]])('emits each %s field change', async (shape, config) => {
-		const wrapper = await mountEditor(Editor, config)
-		for (const text of labels) {
-			const control = labelOf(wrapper, text).find(shape === 'bound' ? 'select' : 'input[type="text"]')
-			await control.setValue(shape === 'bound' ? 'name' : 'typed')
-		}
-		expect(wrapper.emitted('update:config')).toMatchSnapshot()
-	})
-})
+		it.each([
+			['bound', bound],
+			['unbound', unbound],
+		])('emits each %s field change', async (shape, config) => {
+			const wrapper = await mountEditor(Editor, config)
+			for (const text of labels) {
+				const control = labelOf(wrapper, text).find(
+					shape === 'bound' ? 'select' : 'input[type="text"]',
+				)
+				await control.setValue(shape === 'bound' ? 'name' : 'typed')
+			}
+			expect(wrapper.emitted('update:config')).toMatchSnapshot()
+		})
+	},
+)

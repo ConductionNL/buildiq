@@ -55,10 +55,31 @@ vi.mock('../../../src/modals/RollbackConfirmModal.vue', async () => {
 			props: ['open', 'version'],
 			emits: ['confirm', 'cancel', 'update:open'],
 			render() {
-				return h('div', { class: 'rollback-modal', 'data-open': this.open ? 'true' : 'false' }, [
-					h('button', { class: 'rollback-modal__confirm', onClick: () => this.$emit('confirm', this.version) }, 'Roll back'),
-					h('button', { class: 'rollback-modal__cancel', onClick: () => this.$emit('cancel') }, 'Cancel'),
-				])
+				return h(
+					'div',
+					{
+						class: 'rollback-modal',
+						'data-open': this.open ? 'true' : 'false',
+					},
+					[
+						h(
+							'button',
+							{
+								class: 'rollback-modal__confirm',
+								onClick: () => this.$emit('confirm', this.version),
+							},
+							'Roll back',
+						),
+						h(
+							'button',
+							{
+								class: 'rollback-modal__cancel',
+								onClick: () => this.$emit('cancel'),
+							},
+							'Cancel',
+						),
+					],
+				)
 			},
 		},
 	}
@@ -66,7 +87,8 @@ vi.mock('../../../src/modals/RollbackConfirmModal.vue', async () => {
 
 const realT = globalThis.t
 beforeAll(() => {
-	globalThis.t = (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m)
+	globalThis.t = (_app, key, vars = {}) =>
+		key.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m)
 })
 afterAll(() => {
 	globalThis.t = realT
@@ -86,8 +108,22 @@ const WITH_PERMITS = { pages: [{ id: 'home' }, { id: 'permits' }] }
 const WITHOUT_PERMITS = { pages: [{ id: 'home' }] }
 
 const VERSIONS = [
-	{ uuid: 'v-current', name: 'Development', version: '1.1.0', status: 'draft', publishedAt: '2026-11-20T10:15:00Z', manifest: WITHOUT_PERMITS },
-	{ uuid: 'v-before', name: 'Development', version: '1.0.0', status: 'published', publishedAt: '2026-11-19T09:00:00Z', manifest: WITH_PERMITS },
+	{
+		uuid: 'v-current',
+		name: 'Development',
+		version: '1.1.0',
+		status: 'draft',
+		publishedAt: '2026-11-20T10:15:00Z',
+		manifest: WITHOUT_PERMITS,
+	},
+	{
+		uuid: 'v-before',
+		name: 'Development',
+		version: '1.0.0',
+		status: 'published',
+		publishedAt: '2026-11-19T09:00:00Z',
+		manifest: WITH_PERMITS,
+	},
 ]
 
 /**
@@ -99,7 +135,12 @@ async function openVersionHistory() {
 	const wrapper = mount(ApplicationVersionsTab, {
 		props: { object: APP },
 		global: {
-			stubs: { RouterLink: { template: '<a><slot /></a>' }, PromptTextDialog: true, MergeVersionDialog: true, ReleaseTestReportDialog: true },
+			stubs: {
+				RouterLink: { template: '<a><slot /></a>' },
+				PromptTextDialog: true,
+				MergeVersionDialog: true,
+				ReleaseTestReportDialog: true,
+			},
 		},
 	})
 	await flushPromises()
@@ -114,7 +155,9 @@ async function openVersionHistory() {
  * @return {import('@vue/test-utils').DOMWrapper}
  */
 function rowOf(wrapper, semver) {
-	return wrapper.findAll('.version-history__row').find((row) => row.text().includes(semver))
+	return wrapper
+		.findAll('.version-history__row')
+		.find((row) => row.text().includes(semver))
 }
 
 beforeEach(() => {
@@ -128,24 +171,41 @@ beforeEach(() => {
 describe('REQ-BQCV-015 a maker rolls a version back to an earlier manifest', () => {
 	it('A maker undoes a broken page change: confirming writes the earlier manifest, with permits, through the manifest endpoint', async () => {
 		const wrapper = await openVersionHistory()
-		expect(axiosMock.get).toHaveBeenCalledWith('/apps/buildiq/api/applications/permit-desk/versions')
+		expect(axiosMock.get).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/permit-desk/versions',
+		)
 
-		await rowOf(wrapper, '1.0.0').findAll('button').find((b) => b.text() === 'Roll back').trigger('click')
+		await rowOf(wrapper, '1.0.0')
+			.findAll('button')
+			.find((b) => b.text() === 'Roll back')
+			.trigger('click')
 		expect(wrapper.find('.rollback-modal').attributes('data-open')).toBe('true')
 
 		await wrapper.find('.rollback-modal__confirm').trigger('click')
 		await flushPromises()
 
-		const manifestWrites = axiosMock.put.mock.calls.filter(([url]) => url.endsWith('/manifest'))
-		expect(manifestWrites).toEqual([['/apps/buildiq/api/applications/permit-desk/manifest', { manifest: WITH_PERMITS }]])
-		expect(manifestWrites[0][1].manifest.pages.map((p) => p.id)).toContain('permits')
+		const manifestWrites = axiosMock.put.mock.calls.filter(([url]) =>
+			url.endsWith('/manifest'),
+		)
+		expect(manifestWrites).toEqual([
+			[
+				'/apps/buildiq/api/applications/permit-desk/manifest',
+				{ manifest: WITH_PERMITS },
+			],
+		])
+		expect(manifestWrites[0][1].manifest.pages.map((p) => p.id)).toContain(
+			'permits',
+		)
 		expect(wrapper.text()).not.toContain('Rollback failed')
 	})
 
 	it('Cancelling changes nothing: no manifest or application write', async () => {
 		const wrapper = await openVersionHistory()
 
-		await rowOf(wrapper, '1.0.0').findAll('button').find((b) => b.text() === 'Roll back').trigger('click')
+		await rowOf(wrapper, '1.0.0')
+			.findAll('button')
+			.find((b) => b.text() === 'Roll back')
+			.trigger('click')
 		await wrapper.find('.rollback-modal__cancel').trigger('click')
 		await flushPromises()
 
@@ -157,7 +217,10 @@ describe('REQ-BQCV-015 a maker rolls a version back to an earlier manifest', () 
 		const wrapper = await openVersionHistory()
 		expect(wrapper.find('.saves-modal').attributes('data-open')).toBe('false')
 
-		await rowOf(wrapper, '1.0.0').findAll('button').find((b) => b.text() === 'Saves').trigger('click')
+		await rowOf(wrapper, '1.0.0')
+			.findAll('button')
+			.find((b) => b.text() === 'Saves')
+			.trigger('click')
 
 		const modal = wrapper.find('.saves-modal')
 		expect(modal.attributes('data-open')).toBe('true')

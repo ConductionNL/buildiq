@@ -30,11 +30,17 @@ describe('aiSteps', () => {
 	})
 
 	it('REQ-BQLS-005: reads the node catalogue and fails closed', async () => {
-		axios.get.mockResolvedValueOnce({ data: { results: [{ id: 'hermiq.agent-step' }] } })
+		axios.get.mockResolvedValueOnce({
+			data: { results: [{ id: 'hermiq.agent-step' }] },
+		})
 		expect(await fetchAgentNodeAvailable()).toBe(true)
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/flow/node-catalog')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/flow/node-catalog',
+		)
 
-		axios.get.mockResolvedValueOnce({ data: { results: [{ id: 'openregister.filter' }] } })
+		axios.get.mockResolvedValueOnce({
+			data: { results: [{ id: 'openregister.filter' }] },
+		})
 		expect(await fetchAgentNodeAvailable()).toBe(false)
 
 		axios.get.mockRejectedValueOnce(new Error('down'))
@@ -51,20 +57,37 @@ describe('aiSteps', () => {
 			],
 		})
 
-		expect(await fetchToolFreeAgents()).toEqual([{ id: 'ag-1', label: 'Classifier' }])
+		expect(await fetchToolFreeAgents()).toEqual([
+			{ id: 'ag-1', label: 'Classifier' },
+		])
 	})
 
 	it('stores only the keys the preset reads', () => {
-		const editor = aiStepToEditor({ type: 'ai-step', preset: 'extract', agent: ' ag-1 ', sourceFields: ['brief', 'brief', ' '], fields: ['naam'] })
+		const editor = aiStepToEditor({
+			type: 'ai-step',
+			preset: 'extract',
+			agent: ' ag-1 ',
+			sourceFields: ['brief', 'brief', ' '],
+			fields: ['naam'],
+		})
 
-		expect(toPersistedAiStep({ ...editor, targetField: 'ignored', labels: ['x'] })).toEqual({
+		expect(
+			toPersistedAiStep({ ...editor, targetField: 'ignored', labels: ['x'] }),
+		).toEqual({
 			type: 'ai-step',
 			preset: 'extract',
 			agent: 'ag-1',
 			sourceFields: ['brief'],
 			fields: ['naam'],
 		})
-		expect(toPersistedAiStep({ ...editor, preset: 'prompt', targetField: 'antwoord', prompt: ' Answer {{brief}} ' })).toEqual({
+		expect(
+			toPersistedAiStep({
+				...editor,
+				preset: 'prompt',
+				targetField: 'antwoord',
+				prompt: ' Answer {{brief}} ',
+			}),
+		).toEqual({
 			type: 'ai-step',
 			preset: 'prompt',
 			agent: 'ag-1',
@@ -76,15 +99,31 @@ describe('aiSteps', () => {
 	})
 
 	it('says what a step still needs, then nothing', () => {
-		const step = { preset: 'classify', agent: 'ag-1', sourceFields: ['omschrijving'], targetField: 'categorie', labels: [] }
+		const step = {
+			preset: 'classify',
+			agent: 'ag-1',
+			sourceFields: ['omschrijving'],
+			targetField: 'categorie',
+			labels: [],
+		}
 
-		expect(aiStepIncomplete({ ...step, agent: '' })).toBe('Pick the Hermiq agent that runs the AI step.')
-		expect(aiStepIncomplete({ ...step, sourceFields: [] })).toBe('Pick at least one field the AI step reads.')
+		expect(aiStepIncomplete({ ...step, agent: '' })).toBe(
+			'Pick the Hermiq agent that runs the AI step.',
+		)
+		expect(aiStepIncomplete({ ...step, sourceFields: [] })).toBe(
+			'Pick at least one field the AI step reads.',
+		)
 		expect(aiStepIncomplete(step)).toBe('Add the labels the AI step picks from.')
 		expect(aiStepIncomplete({ ...step, labels: ['afval'] })).toBe('')
-		expect(aiStepIncomplete({ ...step, preset: 'extract', fields: [] })).toBe('Pick the fields the AI step extracts.')
-		expect(aiStepIncomplete({ ...step, preset: 'prompt', prompt: ' ' })).toBe('Write the instruction the AI step follows.')
-		expect(aiStepSummary({ sourceFields: ['omschrijving', 'locatie'] })).toBe('Sends omschrijving, locatie to the AI')
+		expect(aiStepIncomplete({ ...step, preset: 'extract', fields: [] })).toBe(
+			'Pick the fields the AI step extracts.',
+		)
+		expect(aiStepIncomplete({ ...step, preset: 'prompt', prompt: ' ' })).toBe(
+			'Write the instruction the AI step follows.',
+		)
+		expect(aiStepSummary({ sourceFields: ['omschrijving', 'locatie'] })).toBe(
+			'Sends omschrijving, locatie to the AI',
+		)
 		expect(aiStepSummary({ sourceFields: [] })).toBe('')
 	})
 })

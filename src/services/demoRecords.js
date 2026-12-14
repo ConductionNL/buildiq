@@ -20,7 +20,9 @@ import { generateUrl } from '@nextcloud/router'
  * @return {string} The URL.
  */
 function demoRecordsUrl(appUuid) {
-	return generateUrl('/apps/buildiq/api/applications/{appUuid}/demo-records', { appUuid })
+	return generateUrl('/apps/buildiq/api/applications/{appUuid}/demo-records', {
+		appUuid,
+	})
 }
 
 /**
@@ -68,12 +70,23 @@ export function demoRecordCount(application) {
  */
 export function fillMessage(result) {
 	const created = Number(result && result.created) || 0
-	const skipped = (result && Array.isArray(result.skipped)) ? result.skipped : []
-	const made = n('buildiq', 'Added %n demo record.', 'Added %n demo records.', created)
+	const skipped = result && Array.isArray(result.skipped) ? result.skipped : []
+	const made = n(
+		'buildiq',
+		'Added %n demo record.',
+		'Added %n demo records.',
+		created,
+	)
 	if (skipped.length === 0) {
 		return made
 	}
-	return made + ' ' + t('buildiq', 'No demo records could be made for: {schemas}.', { schemas: skipped.join(', ') })
+	return (
+		made
+		+ ' '
+		+ t('buildiq', 'No demo records could be made for: {schemas}.', {
+			schemas: skipped.join(', '),
+		})
+	)
 }
 
 /**
@@ -86,9 +99,23 @@ export function fillMessage(result) {
 export function removeMessage(result) {
 	const removed = Number(result && result.removed) || 0
 	const failed = Number(result && result.failed) || 0
-	const done = n('buildiq', 'Removed %n demo record.', 'Removed %n demo records.', removed)
+	const done = n(
+		'buildiq',
+		'Removed %n demo record.',
+		'Removed %n demo records.',
+		removed,
+	)
 	if (failed === 0) {
 		return done
 	}
-	return done + ' ' + n('buildiq', '%n could not be removed.', '%n could not be removed.', failed)
+	return (
+		done
+		+ ' '
+		+ n(
+			'buildiq',
+			'%n could not be removed.',
+			'%n could not be removed.',
+			failed,
+		)
+	)
 }

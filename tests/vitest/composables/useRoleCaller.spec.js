@@ -63,7 +63,9 @@ describe('useRole caller', () => {
 			} else {
 				window.OC = oc
 			}
-			lines.push(`${label}: uid=${JSON.stringify(getCurrentUid())} role=${useRole(APPLICATION)}`)
+			lines.push(
+				`${label}: uid=${JSON.stringify(getCurrentUid())} role=${useRole(APPLICATION)}`,
+			)
 		}
 		expect(lines).toEqual([
 			'no OC: uid="" role=none',
@@ -83,7 +85,9 @@ describe('useRole caller', () => {
 		delete window.OC
 		expect(useRole(APPLICATION, [])).toBe('none')
 		expect(useRole(APPLICATION, ['group:x'])).toBe('viewer')
-		expect(useRole({ permissions: { owners: 'user:alice' } }, ['user:alice'])).toBe('none')
+		expect(
+			useRole({ permissions: { owners: 'user:alice' } }, ['user:alice']),
+		).toBe('none')
 		expect(useRole('app', ['x'])).toBe('none')
 	})
 })

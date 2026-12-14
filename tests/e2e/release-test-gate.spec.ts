@@ -53,7 +53,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	suppressSetupWizard,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 import { ensureVersionChain } from './support/versionChain.ts'
 
@@ -78,7 +82,8 @@ const RECORD_MARKER = `pw-release-gate record ${RUN_ID}`
 const OVERRIDE_REASON = 'Column removed on purpose, page fixed in next release'
 
 /** What the suite says about a record test while OpenRegister cannot validate without saving. */
-const RECORD_SKIP_REASON = 'OpenRegister cannot check a record without saving it yet, so this record test did not run.'
+const RECORD_SKIP_REASON =
+	'OpenRegister cannot check a record without saving it yet, so this record test did not run.'
 
 /** Shared between the serial tests. */
 const state = { appUuid: '', devUuid: '', devRegister: '', recordTestId: '' }
@@ -129,7 +134,9 @@ async function productionPointer(page: Page): Promise<string> {
  * @return The ApplicationVersion rows.
  */
 async function versions(page: Page): Promise<Array<Record<string, any>>> {
-	const resp = await page.request.get(`${API}/applications/${APP_SLUG}/versions`, { headers: HEADERS })
+	const resp = await page.request.get(`${API}/applications/${APP_SLUG}/versions`, {
+		headers: HEADERS,
+	})
 	expect(resp.ok(), `list the versions: ${resp.status()}`).toBeTruthy()
 	const body = await resp.json()
 	return Array.isArray(body) ? body : (body?.results ?? [])
@@ -142,8 +149,14 @@ async function versions(page: Page): Promise<Array<Record<string, any>>> {
  * @return The stored run: counts and `report`, the list of checks.
  */
 async function runDevelopmentTests(page: Page): Promise<Record<string, any>> {
-	const resp = await page.request.post(`${API}/applications/${APP_SLUG}/versions/development/tests`, { headers: HEADERS })
-	expect(resp.ok(), `run the tests: ${resp.status()} ${(await resp.text()).slice(0, 300)}`).toBeTruthy()
+	const resp = await page.request.post(
+		`${API}/applications/${APP_SLUG}/versions/development/tests`,
+		{ headers: HEADERS },
+	)
+	expect(
+		resp.ok(),
+		`run the tests: ${resp.status()} ${(await resp.text()).slice(0, 300)}`,
+	).toBeTruthy()
 	return resp.json()
 }
 
@@ -154,8 +167,13 @@ async function runDevelopmentTests(page: Page): Promise<Record<string, any>> {
  * @param kind structure, rule-set or record.
  * @return The checks.
  */
-function checksOf(run: Record<string, any>, kind: string): Array<Record<string, string>> {
-	return (Array.isArray(run.report) ? run.report : []).filter((check: Record<string, string>) => check.kind === kind)
+function checksOf(
+	run: Record<string, any>,
+	kind: string,
+): Array<Record<string, string>> {
+	return (Array.isArray(run.report) ? run.report : []).filter(
+		(check: Record<string, string>) => check.kind === kind,
+	)
 }
 
 /**
@@ -166,9 +184,19 @@ function checksOf(run: Record<string, any>, kind: string): Array<Record<string, 
  * @param data   The object.
  * @return The object's uuid.
  */
-async function createObject(page: Page, schema: string, data: Record<string, unknown>): Promise<string> {
-	const resp = await page.request.post(`${OR_OBJECTS}/${schema}`, { headers: HEADERS, data })
-	expect(resp.status(), `create a ${schema}: ${(await resp.text()).slice(0, 300)}`).toBeLessThan(300)
+async function createObject(
+	page: Page,
+	schema: string,
+	data: Record<string, unknown>,
+): Promise<string> {
+	const resp = await page.request.post(`${OR_OBJECTS}/${schema}`, {
+		headers: HEADERS,
+		data,
+	})
+	expect(
+		resp.status(),
+		`create a ${schema}: ${(await resp.text()).slice(0, 300)}`,
+	).toBeLessThan(300)
 	const uuid = uuidOf(await resp.json())
 	expect(uuid, `the ${schema} has a uuid`).not.toBe('')
 	createdObjects.push(`${schema}/${uuid}`)
@@ -184,20 +212,34 @@ async function createObject(page: Page, schema: string, data: Record<string, unk
  * @param tabName  The tab's accessible name.
  * @param bodyCss  A selector inside the tab's body.
  */
-async function openSidebarTab(page: Page, tabName: RegExp, bodyCss: string): Promise<void> {
-	await page.goto(`${BASE_URL}/apps/buildiq/applications/${state.appUuid}`, { waitUntil: 'domcontentloaded' })
+async function openSidebarTab(
+	page: Page,
+	tabName: RegExp,
+	bodyCss: string,
+): Promise<void> {
+	await page.goto(`${BASE_URL}/apps/buildiq/applications/${state.appUuid}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissOverlays(page)
 	const tab = page.getByRole('tab', { name: tabName }).first()
-	const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
+	const openSidebar = page.getByRole('button', {
+		name: 'Open sidebar',
+		exact: true,
+	})
 	const body = page.locator(bodyCss).first()
 	await expect(async () => {
 		if (!(await tab.isVisible().catch(() => false))) {
 			await openSidebar.click({ timeout: 10_000 })
 		}
 		await tab.click({ timeout: 10_000 })
-		await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 5_000 })
+		await expect(tab).toHaveAttribute('aria-selected', 'true', {
+			timeout: 5_000,
+		})
 		await expect(body).toBeVisible({ timeout: 5_000 })
-	}, `the ${tabName} tab must open and render its body`).toPass({ timeout: 60_000, intervals: [500, 1_000, 2_000] })
+	}, `the ${tabName} tab must open and render its body`).toPass({
+		timeout: 60_000,
+		intervals: [500, 1_000, 2_000],
+	})
 }
 
 /**
@@ -207,7 +249,10 @@ async function openSidebarTab(page: Page, tabName: RegExp, bodyCss: string): Pro
  */
 async function releaseDevelopment(page: Page): Promise<void> {
 	await openSidebarTab(page, /version history/i, '.version-history__row')
-	const row = page.locator('.version-history__row').filter({ hasText: 'development' }).first()
+	const row = page
+		.locator('.version-history__row')
+		.filter({ hasText: 'development' })
+		.first()
 	await row.getByRole('button', { name: 'Release', exact: true }).click()
 }
 
@@ -218,7 +263,9 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 		const page = await browser.newPage()
 		try {
 			await suppressSupportDialog(page)
-			await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await ensureVersionChain(page, APP_SLUG, APP_NAME)
 			state.appUuid = uuidOf(await application(page))
 			expect(state.appUuid, 'the fixture app has a uuid').not.toBe('')
@@ -228,25 +275,42 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 			const manifest = {
 				version: '1.0.0',
 				menu: [{ label: 'Messages', route: PAGE_ID }],
-				pages: [{
-					id: PAGE_ID,
-					route: '/messages',
-					type: 'index',
-					title: 'Messages',
-					config: { register: 'buildiq', schema: 'hello-message', columns: ['title', MISSING_COLUMN] },
-				}],
+				pages: [
+					{
+						id: PAGE_ID,
+						route: '/messages',
+						type: 'index',
+						title: 'Messages',
+						config: {
+							register: 'buildiq',
+							schema: 'hello-message',
+							columns: ['title', MISSING_COLUMN],
+						},
+					},
+				],
 			}
-			const put = await page.request.put(`${API}/applications/${APP_SLUG}/versions/development`, {
-				headers: HEADERS,
-				data: { manifest },
-			})
-			expect(put.ok(), `store the development manifest: ${put.status()} ${(await put.text()).slice(0, 300)}`).toBeTruthy()
+			const put = await page.request.put(
+				`${API}/applications/${APP_SLUG}/versions/development`,
+				{
+					headers: HEADERS,
+					data: { manifest },
+				},
+			)
+			expect(
+				put.ok(),
+				`store the development manifest: ${put.status()} ${(await put.text()).slice(0, 300)}`,
+			).toBeTruthy()
 
-			const development = (await versions(page)).find((v) => v?.slug === 'development')
+			const development = (await versions(page)).find(
+				(v) => v?.slug === 'development',
+			)
 			state.devUuid = uuidOf(development)
 			state.devRegister = String(development?.register ?? '')
 			expect(state.devUuid, 'the development version has a uuid').not.toBe('')
-			expect(development?.status, 'development is a draft, so it can be released').toBe('draft')
+			expect(
+				development?.status,
+				'development is a draft, so it can be released',
+			).toBe('draft')
 		} finally {
 			await page.close()
 		}
@@ -255,29 +319,48 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 	test.afterAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		try {
-			await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			if (state.recordTestId !== '') {
-				await page.request.delete(`${API}/applications/${APP_SLUG}/record-tests/${state.recordTestId}`, { headers: HEADERS }).catch(() => undefined)
+				await page.request
+					.delete(
+						`${API}/applications/${APP_SLUG}/record-tests/${state.recordTestId}`,
+						{ headers: HEADERS },
+					)
+					.catch(() => undefined)
 			}
 			for (const path of createdObjects.reverse()) {
-				await page.request.delete(`${OR_OBJECTS}/${path}`, { headers: HEADERS }).catch(() => undefined)
+				await page.request
+					.delete(`${OR_OBJECTS}/${path}`, { headers: HEADERS })
+					.catch(() => undefined)
 			}
 			if (state.appUuid !== '') {
 				// Every stored run of the app, then the app with its own registers.
-				const runs = await page.request.get(`${OR_OBJECTS}/app-test-run`, {
-					headers: HEADERS,
-					params: { application: state.appUuid, _limit: '200' },
-				}).catch(() => null)
+				const runs = await page.request
+					.get(`${OR_OBJECTS}/app-test-run`, {
+						headers: HEADERS,
+						params: { application: state.appUuid, _limit: '200' },
+					})
+					.catch(() => null)
 				const body = runs && runs.ok() ? await runs.json() : {}
-				for (const run of (Array.isArray(body) ? body : (body?.results ?? []))) {
+				for (const run of Array.isArray(body)
+					? body
+					: (body?.results ?? [])) {
 					if (run?.application === state.appUuid) {
-						await page.request.delete(`${OR_OBJECTS}/app-test-run/${uuidOf(run)}`, { headers: HEADERS }).catch(() => undefined)
+						await page.request
+							.delete(`${OR_OBJECTS}/app-test-run/${uuidOf(run)}`, {
+								headers: HEADERS,
+							})
+							.catch(() => undefined)
 					}
 				}
-				await page.request.delete(`${API}/applications/${state.appUuid}`, {
-					headers: HEADERS,
-					data: { deleteData: true },
-				}).catch(() => undefined)
+				await page.request
+					.delete(`${API}/applications/${state.appUuid}`, {
+						headers: HEADERS,
+						data: { deleteData: true },
+					})
+					.catch(() => undefined)
 			}
 		} finally {
 			await page.close()
@@ -285,16 +368,21 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 	})
 
 	// @e2e app-release-test-gate::a-removed-property-fails-the-suite
-	test('a column the schema does not have fails one structure check', async ({ page }) => {
+	test('a column the schema does not have fails one structure check', async ({
+		page,
+	}) => {
 		const run = await runDevelopmentTests(page)
 		const structure = checksOf(run, 'structure')
 		const failed = structure.filter((check) => check.outcome === 'failed')
 
 		expect(failed, 'exactly one structure check fails').toHaveLength(1)
 		expect(failed[0].name, 'it names the page and the column').toBe(BROKEN_CHECK)
-		expect(failed[0].message, 'it says the schema has no such property').toBe('No such property on hello-message.')
+		expect(failed[0].message, 'it says the schema has no such property').toBe(
+			'No such property on hello-message.',
+		)
 		expect(
-			structure.find((check) => check.name === `Page ${PAGE_ID}, column title`)?.outcome,
+			structure.find((check) => check.name === `Page ${PAGE_ID}, column title`)
+				?.outcome,
 			'a column the schema does have passes',
 		).toBe('passed')
 		expect(
@@ -304,7 +392,9 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 	})
 
 	// @e2e app-release-test-gate::a-fee-rule-test-fails
-	test('a test case of a rule set the app owns fails by name, and another app\'s rule set is not run', async ({ page }) => {
+	test("a test case of a rule set the app owns fails by name, and another app's rule set is not run", async ({
+		page,
+	}) => {
 		// A rule that always sets the fee to 900, and a case that expects 1200.
 		await createObject(page, 'rule-set', {
 			slug: RULE_SET,
@@ -319,7 +409,9 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 			condition: '',
 			priority: 1,
 			active: true,
-			actions: [{ type: 'set-field', parameters: { field: 'fee', value: 900 } }],
+			actions: [
+				{ type: 'set-field', parameters: { field: 'fee', value: 900 } },
+			],
 		})
 		await createObject(page, 'rule-test-case', {
 			ruleSetId: RULE_SET,
@@ -345,7 +437,9 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 
 		const run = await runDevelopmentTests(page)
 		const ruleChecks = checksOf(run, 'rule-set')
-		const fee = ruleChecks.find((check) => check.name === `${RULE_SET}: ${RULE_CASE}`)
+		const fee = ruleChecks.find(
+			(check) => check.name === `${RULE_SET}: ${RULE_CASE}`,
+		)
 		expect(fee, `the report lists "${RULE_SET}: ${RULE_CASE}"`).toBeTruthy()
 		expect(fee?.outcome, 'the case that now returns 900 fails').toBe('failed')
 		expect(
@@ -355,88 +449,144 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 	})
 
 	// @e2e app-release-test-gate::a-permit-without-an-applicant-is-refused
-	test('a record test that expects a refusal is reported, and the run saves no record', async ({ page }) => {
+	test('a record test that expects a refusal is reported, and the run saves no record', async ({
+		page,
+	}) => {
 		// A record test runs against the version's own copy of the schema, which the
 		// wizard namespaces as `<app>-<version>-hello-message` and which requires `body`.
-		expect(state.devRegister, 'the development version names its register').toMatch(/^openbuild-/)
+		expect(
+			state.devRegister,
+			'the development version names its register',
+		).toMatch(/^openbuild-/)
 		const stem = state.devRegister.slice('openbuild-'.length)
 		const versionObjects = `${BASE_URL}/index.php/apps/openregister/api/objects/${state.devRegister}/${stem}-hello-message`
 		const countMessages = async (): Promise<number> => {
-			const listed = await page.request.get(versionObjects, { headers: HEADERS, params: { _limit: '200' } })
-			expect(listed.ok(), `list the version's messages: ${listed.status()}`).toBeTruthy()
+			const listed = await page.request.get(versionObjects, {
+				headers: HEADERS,
+				params: { _limit: '200' },
+			})
+			expect(
+				listed.ok(),
+				`list the version's messages: ${listed.status()}`,
+			).toBeTruthy()
 			const body = await listed.json()
 			return (Array.isArray(body) ? body : (body?.results ?? [])).length
 		}
 		const before = await countMessages()
 
-		const created = await page.request.post(`${API}/applications/${APP_SLUG}/record-tests`, {
-			headers: HEADERS,
-			data: {
-				name: RECORD_TEST,
-				schema: 'hello-message',
-				record: { title: RECORD_MARKER },
-				expect: 'refuse',
-				expectedFields: ['body'],
+		const created = await page.request.post(
+			`${API}/applications/${APP_SLUG}/record-tests`,
+			{
+				headers: HEADERS,
+				data: {
+					name: RECORD_TEST,
+					schema: 'hello-message',
+					record: { title: RECORD_MARKER },
+					expect: 'refuse',
+					expectedFields: ['body'],
+				},
 			},
-		})
-		expect(created.status(), `add the record test: ${(await created.text()).slice(0, 300)}`).toBe(201)
+		)
+		expect(
+			created.status(),
+			`add the record test: ${(await created.text()).slice(0, 300)}`,
+		).toBe(201)
 		state.recordTestId = uuidOf(await created.json())
 		expect(state.recordTestId).not.toBe('')
 
 		const run = await runDevelopmentTests(page)
-		const check = checksOf(run, 'record').find((entry) => entry.name === `hello-message: ${RECORD_TEST}`)
+		const check = checksOf(run, 'record').find(
+			(entry) => entry.name === `hello-message: ${RECORD_TEST}`,
+		)
 		expect(check, 'the record test is in the report').toBeTruthy()
-		expect(await countMessages(), 'running the record test saved no message').toBe(before)
+		expect(
+			await countMessages(),
+			'running the record test saved no message',
+		).toBe(before)
 
 		if (check?.outcome === 'skipped') {
 			// Never reported as passed while it cannot run.
 			expect(check.message, 'the skip says why').toBe(RECORD_SKIP_REASON)
-			test.skip(true, 'OpenRegister has no validate-only call on its contract yet (task T07), so a record test is reported as skipped, never run.')
+			test.skip(
+				true,
+				'OpenRegister has no validate-only call on its contract yet (task T07), so a record test is reported as skipped, never run.',
+			)
 		}
-		expect(check?.outcome, `the refusal on body is what the test expects: ${check?.message}`).toBe('passed')
+		expect(
+			check?.outcome,
+			`the refusal on body is what the test expects: ${check?.message}`,
+		).toBe('passed')
 	})
 
 	// @e2e app-release-test-gate::a-maker-checks-the-last-run-before-release
-	test('the Tests tab shows the last run of the development version with its counts', async ({ page }) => {
+	test('the Tests tab shows the last run of the development version with its counts', async ({
+		page,
+	}) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 
-		const overview = await page.request.get(`${API}/applications/${APP_SLUG}/tests`, { headers: HEADERS })
+		const overview = await page.request.get(
+			`${API}/applications/${APP_SLUG}/tests`,
+			{ headers: HEADERS },
+		)
 		expect(overview.ok()).toBeTruthy()
 		const latest = (await overview.json())?.latestRuns?.[state.devUuid]
-		expect(latest, 'the earlier runs are kept for the development version').toBeTruthy()
+		expect(
+			latest,
+			'the earlier runs are kept for the development version',
+		).toBeTruthy()
 		expect(latest.trigger).toBe('manual')
 
 		await openSidebarTab(page, /^Tests$/, '.ob-tests-tab')
 		const tab = page.locator('.ob-tests-tab').first()
 		await tab.getByRole('combobox', { name: /version/i }).click()
-		await page.getByRole('option').filter({ has: page.locator('[title="development"]') }).first().click()
+		await page
+			.getByRole('option')
+			.filter({ has: page.locator('[title="development"]') })
+			.first()
+			.click()
 
-		await expect(tab.locator('.ob-tests-tab__summary'), 'the summary shows the stored counts').toContainText(
+		await expect(
+			tab.locator('.ob-tests-tab__summary'),
+			'the summary shows the stored counts',
+		).toContainText(
 			`${latest.passed} passed, ${latest.failed} failed, ${latest.skipped} skipped`,
 			{ timeout: 20_000 },
 		)
 		await expect(
-			tab.locator('.ob-tests-tab__check--failed').filter({ hasText: BROKEN_CHECK }),
+			tab
+				.locator('.ob-tests-tab__check--failed')
+				.filter({ hasText: BROKEN_CHECK }),
 			'the failed column is listed',
 		).toBeVisible()
 		if (latest.skipped > 0) {
 			await expect(
-				tab.locator('.ob-tests-tab__check--skipped .ob-tests-tab__message').first(),
+				tab
+					.locator('.ob-tests-tab__check--skipped .ob-tests-tab__message')
+					.first(),
 				'a skip shows its reason',
 			).toContainText(RECORD_SKIP_REASON)
 		}
 	})
 
 	// @e2e app-release-test-gate::a-broken-version-does-not-reach-production
-	test('"Release" on the broken version stops, lists the failed check and leaves production as it was', async ({ page }) => {
+	test('"Release" on the broken version stops, lists the failed check and leaves production as it was', async ({
+		page,
+	}) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 		const productionBefore = await productionPointer(page)
 		expect(productionBefore, 'the app has a production version').not.toBe('')
 
-		const answer = page.waitForResponse((resp) => resp.request().method() === 'POST'
-			&& resp.url().includes(`/applications/${APP_SLUG}/versions/development/release`))
+		const answer = page.waitForResponse(
+			(resp) =>
+				resp.request().method() === 'POST'
+				&& resp
+					.url()
+					.includes(
+						`/applications/${APP_SLUG}/versions/development/release`,
+					),
+		)
 		await releaseDevelopment(page)
 		const released = await answer
 		expect(released.status(), 'the release is refused').toBe(422)
@@ -444,18 +594,31 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 
 		const dialog = page.getByRole('dialog', { name: 'The release was stopped' })
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
-		await expect(dialog.locator('.release-test-report__checks'), 'the dialog lists the failed check').toContainText(BROKEN_CHECK)
+		await expect(
+			dialog.locator('.release-test-report__checks'),
+			'the dialog lists the failed check',
+		).toContainText(BROKEN_CHECK)
 		// The footer button, not the header's close icon, which has the same name.
-		await dialog.locator('button').filter({ hasText: /^\s*Close\s*$/ }).click()
+		await dialog
+			.locator('button')
+			.filter({ hasText: /^\s*Close\s*$/ })
+			.click()
 		await expect(dialog).toBeHidden()
 
-		expect(await productionPointer(page), 'production still points at the same version').toBe(productionBefore)
-		const development = (await versions(page)).find((v) => v?.slug === 'development')
+		expect(
+			await productionPointer(page),
+			'production still points at the same version',
+		).toBe(productionBefore)
+		const development = (await versions(page)).find(
+			(v) => v?.slug === 'development',
+		)
 		expect(development?.status, 'development is still a draft').toBe('draft')
 	})
 
 	// @e2e app-release-test-gate::an-owner-releases-a-hotfix-anyway
-	test('the owner releases anyway with a reason, and the test run keeps the failures, the owner and the reason', async ({ page }) => {
+	test('the owner releases anyway with a reason, and the test run keeps the failures, the owner and the reason', async ({
+		page,
+	}) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 		await releaseDevelopment(page)
@@ -466,30 +629,59 @@ test.describe('lifecycle-release-test-gate: the test suite gates a release', () 
 		await expect(anyway, 'no release without a reason').toBeDisabled()
 		await dialog.getByLabel('Reason to release anyway').fill(OVERRIDE_REASON)
 
-		const answer = page.waitForResponse((resp) => resp.request().method() === 'POST'
-			&& resp.url().includes(`/applications/${APP_SLUG}/versions/development/release`))
+		const answer = page.waitForResponse(
+			(resp) =>
+				resp.request().method() === 'POST'
+				&& resp
+					.url()
+					.includes(
+						`/applications/${APP_SLUG}/versions/development/release`,
+					),
+		)
 		await anyway.click()
 		const released = await answer
-		expect(released.status(), `the override releases: ${(await released.text()).slice(0, 300)}`).toBe(200)
-		expect(released.request().postDataJSON(), 'the dialog sends the reason').toMatchObject({ override: { reason: OVERRIDE_REASON } })
+		expect(
+			released.status(),
+			`the override releases: ${(await released.text()).slice(0, 300)}`,
+		).toBe(200)
+		expect(
+			released.request().postDataJSON(),
+			'the dialog sends the reason',
+		).toMatchObject({ override: { reason: OVERRIDE_REASON } })
 
-		await expect.poll(() => productionPointer(page), {
-			timeout: 30_000,
-			message: 'production now points at the development version',
-		}).toBe(state.devUuid)
+		await expect
+			.poll(() => productionPointer(page), {
+				timeout: 30_000,
+				message: 'production now points at the development version',
+			})
+			.toBe(state.devUuid)
 
 		let run: Record<string, any> | undefined
-		await expect.poll(async () => {
-			const overview = await page.request.get(`${API}/applications/${APP_SLUG}/tests`, { headers: HEADERS })
-			run = (await overview.json())?.latestRuns?.[state.devUuid]
-			return run?.override?.reason ?? null
-		}, { timeout: 30_000, message: 'the release run is stored with the override' }).toBe(OVERRIDE_REASON)
+		await expect
+			.poll(
+				async () => {
+					const overview = await page.request.get(
+						`${API}/applications/${APP_SLUG}/tests`,
+						{ headers: HEADERS },
+					)
+					run = (await overview.json())?.latestRuns?.[state.devUuid]
+					return run?.override?.reason ?? null
+				},
+				{
+					timeout: 30_000,
+					message: 'the release run is stored with the override',
+				},
+			)
+			.toBe(OVERRIDE_REASON)
 
 		expect(run?.trigger, 'the run was started by the release').toBe('release')
 		expect(run?.override?.user, 'the override names the owner').toBe(ADMIN_USER)
 		expect(run?.failed, 'the run keeps its failures').toBeGreaterThan(0)
 		expect(
-			(run?.report ?? []).some((check: Record<string, string>) => check.name === BROKEN_CHECK && check.outcome === 'failed'),
+			(run?.report ?? []).some(
+				(check: Record<string, string>) =>
+					check.name === BROKEN_CHECK && check.outcome === 'failed',
+			),
 			'the failed column is in the stored report',
 		).toBe(true)
 	})

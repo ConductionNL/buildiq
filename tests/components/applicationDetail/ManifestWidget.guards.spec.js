@@ -104,7 +104,7 @@ describe('ManifestWidget guards', () => {
 		expect(wrapper.vm.creating).toBe(true)
 	})
 
-	it('DELETEs the caller\'s delta, refetches and emits changed on reset', async () => {
+	it("DELETEs the caller's delta, refetches and emits changed on reset", async () => {
 		const wrapper = mountWidget()
 		await flush(wrapper)
 		axiosGetMock.mockClear()

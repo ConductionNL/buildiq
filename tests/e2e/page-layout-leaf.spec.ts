@@ -46,9 +46,11 @@ test.describe('page-layout leaf', () => {
 		expect(response.ok()).toBeTruthy()
 
 		const body = await response.json()
-		const entries = (body.integrations ?? body.items ?? body.results ?? body ?? []) as Array<
-			Record<string, unknown>
-		>
+		const entries = (body.integrations
+			?? body.items
+			?? body.results
+			?? body
+			?? []) as Array<Record<string, unknown>>
 
 		expect(entries.map((entry) => String(entry.id ?? ''))).toContain(LEAF_ID)
 	})
@@ -89,18 +91,34 @@ test.describe('page-layout leaf', () => {
 					typeValue: 'bouwvergunning',
 					status: 'published',
 					tabs: [
-						{ id: 'overzicht', label: 'Overzicht', kind: 'fieldGroup', fields: ['title'] },
-						{ id: 'documenten', label: 'Documenten', kind: 'leaf', ref: 'files' },
+						{
+							id: 'overzicht',
+							label: 'Overzicht',
+							kind: 'fieldGroup',
+							fields: ['title'],
+						},
+						{
+							id: 'documenten',
+							label: 'Documenten',
+							kind: 'leaf',
+							ref: 'files',
+						},
 					],
 					taskList: {
 						columns: [{ field: 'title' }],
-						panel: { placement: 'side', tabs: ['overzicht'], collapsed: true },
+						panel: {
+							placement: 'side',
+							tabs: ['overzicht'],
+							collapsed: true,
+						},
 					},
 				},
 			})
 			expect(saved.status(), await saved.text()).toBe(200)
 
-			const served = await request.get(host.leafPath(LEAF_ID), { headers: HEADERS })
+			const served = await request.get(host.leafPath(LEAF_ID), {
+				headers: HEADERS,
+			})
 			expect(served.ok()).toBeTruthy()
 			const body = await served.json()
 
@@ -111,7 +129,9 @@ test.describe('page-layout leaf', () => {
 				collapsed: true,
 			})
 		} finally {
-			await request.delete(`${LAYOUT_OBJECTS}/${layoutId}`, { headers: HEADERS })
+			await request.delete(`${LAYOUT_OBJECTS}/${layoutId}`, {
+				headers: HEADERS,
+			})
 			await host.dispose()
 		}
 	})

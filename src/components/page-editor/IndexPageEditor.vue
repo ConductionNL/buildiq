@@ -41,7 +41,9 @@
 			<InlineFieldMark :error="markFor('columns')" />
 		</fieldset>
 
-		<fieldset class="index-page-editor__fieldset" data-testid="index-page-search">
+		<fieldset
+			class="index-page-editor__fieldset"
+			data-testid="index-page-search">
 			<legend>{{ t('buildiq', 'Search') }}</legend>
 			<label class="index-page-editor__inline">
 				<input
@@ -136,7 +138,10 @@
 						<option value="">
 							{{ t('buildiq', 'Choose a field') }}
 						</option>
-						<option v-for="name in scanFieldOptions" :key="name" :value="name">
+						<option
+							v-for="name in scanFieldOptions"
+							:key="name"
+							:value="name">
 							{{ name }}
 						</option>
 					</select>
@@ -274,7 +279,10 @@ export default {
 			return [
 				{ key: 'showAdd', label: this.t('buildiq', 'Add button') },
 				{ key: 'showEditAction', label: this.t('buildiq', 'Edit button') },
-				{ key: 'showDeleteAction', label: this.t('buildiq', 'Delete button') },
+				{
+					key: 'showDeleteAction',
+					label: this.t('buildiq', 'Delete button'),
+				},
 			]
 		},
 
@@ -441,7 +449,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
 		 */
 		onExportToggle(enabled) {
-			this.$emit('update:config', { ...this.config, allowExport: enabled === true })
+			this.$emit('update:config', {
+				...this.config,
+				allowExport: enabled === true,
+			})
 		},
 
 		/**
@@ -511,7 +522,12 @@ export default {
 		 */
 		updateScan(key, value) {
 			const next = { ...this.config }
-			next.scan = { enabled: true, onMatch: 'open', ...this.scan, [key]: value }
+			next.scan = {
+				enabled: true,
+				onMatch: 'open',
+				...this.scan,
+				[key]: value,
+			}
 			this.$emit('update:config', next)
 		},
 

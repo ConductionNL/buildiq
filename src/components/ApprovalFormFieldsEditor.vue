@@ -24,7 +24,9 @@
 				:key="row.field"
 				class="approval-form-fields__row"
 				data-testid="approval-form-field-row">
-				<span class="approval-form-fields__name">{{ labelOf(row.field) }}</span>
+				<span class="approval-form-fields__name">{{
+					labelOf(row.field)
+				}}</span>
 				<NcCheckboxRadioSwitch
 					type="switch"
 					:modelValue="row.required"
@@ -118,10 +120,17 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-a-maker-names-the-fields-an-approver-fills-in-req-bqtf-001
 		 */
 		addField(option) {
-			if (!option || !option.value || this.rows.some((row) => row.field === option.value)) {
+			if (
+				!option
+				|| !option.value
+				|| this.rows.some((row) => row.field === option.value)
+			) {
 				return
 			}
-			this.$emit('update:modelValue', [...this.rows, { field: option.value, required: false }])
+			this.$emit('update:modelValue', [
+				...this.rows,
+				{ field: option.value, required: false },
+			])
 		},
 
 		/**
@@ -158,7 +167,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-a-maker-names-the-fields-an-approver-fills-in-req-bqtf-001
 		 */
 		remove(index) {
-			this.$emit('update:modelValue', this.rows.filter((row, i) => i !== index))
+			this.$emit(
+				'update:modelValue',
+				this.rows.filter((row, i) => i !== index),
+			)
 		},
 	},
 }

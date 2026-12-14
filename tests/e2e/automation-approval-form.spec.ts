@@ -55,7 +55,11 @@
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
@@ -100,7 +104,10 @@ function uuidOf(body: Record<string, any>): string {
  * @param what What was attempted.
  */
 async function expectOk(resp: APIResponse, what: string): Promise<void> {
-	expect(resp.ok(), `${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`).toBeTruthy()
+	expect(
+		resp.ok(),
+		`${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`,
+	).toBeTruthy()
 }
 
 /**
@@ -120,13 +127,21 @@ function rowsOf(data: any): Array<Record<string, any>> {
  * @param record  The record uuid.
  * @return The task, or null.
  */
-async function openTaskFor(request: APIRequestContext, record: string): Promise<Record<string, any> | null> {
+async function openTaskFor(
+	request: APIRequestContext,
+	record: string,
+): Promise<Record<string, any> | null> {
 	for (const scope of ['pooled', 'assigned']) {
-		const resp = await request.get(`${BASE_URL}${OR_API}/flow-tasks?scope=${scope}&isTerminal=false&limit=200`, { headers: HEADERS })
+		const resp = await request.get(
+			`${BASE_URL}${OR_API}/flow-tasks?scope=${scope}&isTerminal=false&limit=200`,
+			{ headers: HEADERS },
+		)
 		if (!resp.ok()) {
 			continue
 		}
-		const task = rowsOf(await resp.json()).find((row) => row?.objectUuid === record)
+		const task = rowsOf(await resp.json()).find(
+			(row) => row?.objectUuid === record,
+		)
 		if (task) {
 			return task
 		}
@@ -143,15 +158,26 @@ async function openTaskFor(request: APIRequestContext, record: string): Promise<
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -177,20 +203,41 @@ async function seedApprovalsPage(page: Page): Promise<void> {
 	const read = await call(page, 'GET', path)
 	expect(read.status, 'GET manifest').toBe(200)
 	const manifest = read.data
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== PAGE_ID)
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== PAGE_ID,
+	)
 	pages.push({
 		id: PAGE_ID,
 		type: 'dashboard',
 		route: `/${PAGE_ID}`,
 		title: 'Approvals',
 		config: {
-			widgets: [{ id: 'approvals', title: 'My approvals', type: 'my-approvals' }],
-			layout: [{ id: 'approvals', widgetId: 'approvals', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6 }],
+			widgets: [
+				{ id: 'approvals', title: 'My approvals', type: 'my-approvals' },
+			],
+			layout: [
+				{
+					id: 'approvals',
+					widgetId: 'approvals',
+					gridX: 0,
+					gridY: 0,
+					gridWidth: 12,
+					gridHeight: 6,
+				},
+			],
 		},
 	})
-	const menu = [...(manifest.menu || []).filter((m: { id: string }) => m.id !== PAGE_ID), { id: PAGE_ID, label: 'Approvals', route: PAGE_ID }]
-	const write = await call(page, 'PUT', path, { manifest: { ...manifest, pages, menu } })
-	expect(write.status, `seed the approvals page: ${JSON.stringify(write.data).slice(0, 200)}`).toBeLessThan(300)
+	const menu = [
+		...(manifest.menu || []).filter((m: { id: string }) => m.id !== PAGE_ID),
+		{ id: PAGE_ID, label: 'Approvals', route: PAGE_ID },
+	]
+	const write = await call(page, 'PUT', path, {
+		manifest: { ...manifest, pages, menu },
+	})
+	expect(
+		write.status,
+		`seed the approvals page: ${JSON.stringify(write.data).slice(0, 200)}`,
+	).toBeLessThan(300)
 }
 
 test.describe('logic-approval-task-form: the approver fills in the declared fields', () => {
@@ -210,31 +257,62 @@ test.describe('logic-approval-task-form: the approver fills in the declared fiel
 
 	test.afterAll(async ({ browser, request }) => {
 		if (state.automation !== '') {
-			await request.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/disable`, { headers: HEADERS }).catch(() => {})
-			await request.delete(`${BASE_URL}${AUTOMATIONS}/${state.automation}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/disable`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
+			await request
+				.delete(`${BASE_URL}${AUTOMATIONS}/${state.automation}`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
 		}
 		if (state.record !== '') {
-			await request.delete(`${BASE_URL}${RECORDS}/${state.record}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.delete(`${BASE_URL}${RECORDS}/${state.record}`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
 		}
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-			const listed = await call(page, 'GET', '/index.php/apps/buildiq/api/applications')
-			const app = rowsOf(listed.data).find((row) => (row?.slug ?? row?.['@self']?.slug) === APP_SLUG)
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const listed = await call(
+				page,
+				'GET',
+				'/index.php/apps/buildiq/api/applications',
+			)
+			const app = rowsOf(listed.data).find(
+				(row) => (row?.slug ?? row?.['@self']?.slug) === APP_SLUG,
+			)
 			const uuid = String(app?.uuid ?? app?.['@self']?.id ?? app?.id ?? '')
 			if (uuid !== '') {
-				await call(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${uuid}`)
+				await call(
+					page,
+					'DELETE',
+					`/index.php/apps/buildiq/api/applications/${uuid}`,
+				)
 			}
 		} finally {
 			await admin.close()
 		}
 	})
 
-	test('REQ-BQTF-001: the approval action stores the two fields in order, with their required flags', async ({ request }) => {
-		const versions = await request.get(`${BASE_URL}/index.php/apps/buildiq/api/applications/${SOURCE_APP}/versions`, { headers: HEADERS })
+	test('REQ-BQTF-001: the approval action stores the two fields in order, with their required flags', async ({
+		request,
+	}) => {
+		const versions = await request.get(
+			`${BASE_URL}/index.php/apps/buildiq/api/applications/${SOURCE_APP}/versions`,
+			{ headers: HEADERS },
+		)
 		await expectOk(versions, 'list the app versions')
-		const production = rowsOf(await versions.json()).find((v) => v?.slug === 'production')
+		const production = rowsOf(await versions.json()).find(
+			(v) => v?.slug === 'production',
+		)
 		const versionUuid = uuidOf(production ?? {})
 		expect(versionUuid, `${SOURCE_APP} needs a production version`).not.toBe('')
 
@@ -247,112 +325,223 @@ test.describe('logic-approval-task-form: the approver fills in the declared fiel
 				slug: `pw-approval-form-${RUN_ID}`,
 				name: `PW approval form ${RUN_ID}`,
 				trigger: { type: 'object-created', schema: SCHEMA },
-				actions: [{
-					type: 'approval',
-					assigneeGroup: APPROVER_GROUP,
-					form: { fields: FORM_FIELDS },
-					onApprove: [],
-					onReject: [],
-				}],
+				actions: [
+					{
+						type: 'approval',
+						assigneeGroup: APPROVER_GROUP,
+						form: { fields: FORM_FIELDS },
+						onApprove: [],
+						onReject: [],
+					},
+				],
 			},
 		})
 		await expectOk(created, 'create the approval automation')
 		state.automation = uuidOf(await created.json())
 		expect(state.automation).not.toBe('')
 
-		const stored = await request.get(`${BASE_URL}${OR_API}/objects/buildiq/automation/${state.automation}`, { headers: HEADERS })
+		const stored = await request.get(
+			`${BASE_URL}${OR_API}/objects/buildiq/automation/${state.automation}`,
+			{ headers: HEADERS },
+		)
 		await expectOk(stored, 'read the stored automation')
 		const action = ((await stored.json()).actions ?? [])[0] ?? {}
 		expect(action.type).toBe('approval')
-		expect(action.form?.fields, 'form.fields in the declared order').toEqual(FORM_FIELDS)
+		expect(action.form?.fields, 'form.fields in the declared order').toEqual(
+			FORM_FIELDS,
+		)
 
-		const compiled = await request.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/compile`, { headers: HEADERS })
+		const compiled = await request.post(
+			`${BASE_URL}${AUTOMATIONS}/${state.automation}/compile`,
+			{ headers: HEADERS },
+		)
 		const compiledText = await compiled.text()
-		if (!compiled.ok() && compiledText.includes('Approval forms need OpenRegister to carry a form into the task')) {
-			state.skipReason = 'OpenRegister does not carry an approval form into the task yet (approval-position-task-form)'
+		if (
+			!compiled.ok()
+			&& compiledText.includes(
+				'Approval forms need OpenRegister to carry a form into the task',
+			)
+		) {
+			state.skipReason =
+				'OpenRegister does not carry an approval form into the task yet (approval-position-task-form)'
 		}
 		test.skip(state.skipReason !== '', state.skipReason)
-		expect(compiled.ok(), `compile: ${compiled.status()} ${compiledText.slice(0, 300)}`).toBeTruthy()
-		await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/enable`, { headers: HEADERS }), 'enable it')
+		expect(
+			compiled.ok(),
+			`compile: ${compiled.status()} ${compiledText.slice(0, 300)}`,
+		).toBeTruthy()
+		await expectOk(
+			await request.post(
+				`${BASE_URL}${AUTOMATIONS}/${state.automation}/enable`,
+				{ headers: HEADERS },
+			),
+			'enable it',
+		)
 	})
 
-	test('REQ-BQTF-003: a missing required field keeps the dialog open; approving with it writes the value', async ({ page, request }) => {
+	test('REQ-BQTF-003: a missing required field keeps the dialog open; approving with it writes the value', async ({
+		page,
+		request,
+	}) => {
 		test.skip(state.skipReason !== '', state.skipReason)
-		expect(state.automation, 'the automation from the previous test').not.toBe('')
+		expect(state.automation, 'the automation from the previous test').not.toBe(
+			'',
+		)
 
-		const record = await request.post(`${BASE_URL}${RECORDS}`, { headers: HEADERS, data: { title: TITLE } })
+		const record = await request.post(`${BASE_URL}${RECORDS}`, {
+			headers: HEADERS,
+			data: { title: TITLE },
+		})
 		await expectOk(record, `create a ${SCHEMA} record`)
 		state.record = uuidOf(await record.json())
 
 		const found: { task: Record<string, any> | null } = { task: null }
-		await expect.poll(async () => {
-			found.task = await openTaskFor(request, state.record)
-			return found.task !== null
-		}, { timeout: 45_000, message: 'an approval task opens for the record' }).toBeTruthy().catch(() => {})
-		test.skip(found.task === null, 'the flow engine opened no approval task for the record on this instance')
+		await expect
+			.poll(
+				async () => {
+					found.task = await openTaskFor(request, state.record)
+					return found.task !== null
+				},
+				{
+					timeout: 45_000,
+					message: 'an approval task opens for the record',
+				},
+			)
+			.toBeTruthy()
+			.catch(() => {})
+		test.skip(
+			found.task === null,
+			'the flow engine opened no approval task for the record on this instance',
+		)
 		const task = found.task as Record<string, any>
 		const taskUuid = String(task.uuid ?? task.id)
-		expect(task.metadata?.form, 'OpenRegister copied the form into the task').toBeTruthy()
+		expect(
+			task.metadata?.form,
+			'OpenRegister copied the form into the task',
+		).toBeTruthy()
 
 		// Narrow the inbox to this run's task; every other request passes through.
-		await page.route(/\/apps\/openregister\/api\/flow-tasks\?/, async (route) => {
-			const response = await route.fetch()
-			const data = await response.json().catch(() => null)
-			const rows = rowsOf(data).filter((row) => row?.objectUuid === state.record)
-			await route.fulfill({ response, json: Array.isArray(data) ? rows : { ...(data ?? {}), results: rows, total: rows.length } })
-		})
+		await page.route(
+			/\/apps\/openregister\/api\/flow-tasks\?/,
+			async (route) => {
+				const response = await route.fetch()
+				const data = await response.json().catch(() => null)
+				const rows = rowsOf(data).filter(
+					(row) => row?.objectUuid === state.record,
+				)
+				await route.fulfill({
+					response,
+					json: Array.isArray(data)
+						? rows
+						: { ...(data ?? {}), results: rows, total: rows.length },
+				})
+			},
+		)
 
 		await suppressSupportDialog(page)
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 		await dismissOverlays(page)
 
 		const row = page.getByTestId('my-approvals-row')
 		await expect(row).toHaveCount(1, { timeout: 45_000 })
-		await expect(row.getByTestId('my-approvals-form')).toHaveText(/2 fields to fill in/)
+		await expect(row.getByTestId('my-approvals-form')).toHaveText(
+			/2 fields to fill in/,
+		)
 		const approve = row.getByTestId('approve-button')
 		await expect(approve).toBeEnabled()
 		await approve.click()
 
-		const dialog = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Complete' }) })
+		const dialog = page
+			.getByRole('dialog')
+			.filter({ has: page.getByRole('button', { name: 'Complete' }) })
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
 		const body = dialog.getByRole('textbox', { name: /^body/i })
 		const title = dialog.getByRole('textbox', { name: /^title/i })
 		await expect(body).toBeVisible()
-		await expect(dialog.getByText(/body\s*\*/i).first(), 'the required field is marked').toBeVisible()
+		await expect(
+			dialog.getByText(/body\s*\*/i).first(),
+			'the required field is marked',
+		).toBeVisible()
 
 		// Missing required: the other value is typed, the required one left empty.
 		await body.fill('')
 		await title.fill(EDITED_TITLE)
 		const complete = dialog.getByRole('button', { name: 'Complete' })
-		await expect(complete, 'the dialog will not confirm without the required field').toBeDisabled()
+		await expect(
+			complete,
+			'the dialog will not confirm without the required field',
+		).toBeDisabled()
 		await complete.click({ force: true }).catch(() => {})
 		await expect(dialog).toBeVisible()
 		await expect(title, 'the typed value is kept').toHaveValue(EDITED_TITLE)
-		const stillOpen = await request.get(`${BASE_URL}${OR_API}/flow-tasks/${taskUuid}`, { headers: HEADERS })
+		const stillOpen = await request.get(
+			`${BASE_URL}${OR_API}/flow-tasks/${taskUuid}`,
+			{ headers: HEADERS },
+		)
 		await expectOk(stillOpen, 'read the task')
-		expect((await stillOpen.json()).isTerminal, 'the task is still open').toBeFalsy()
+		expect(
+			(await stillOpen.json()).isTerminal,
+			'the task is still open',
+		).toBeFalsy()
 
 		// Approving with the required value completes the task and writes it.
 		await body.fill(APPROVED_BODY)
 		await expect(complete).toBeEnabled()
-		const completion = page.waitForResponse((resp) => resp.url().includes(`/flow-tasks/${taskUuid}/complete`) && resp.request().method() === 'POST')
+		const completion = page.waitForResponse(
+			(resp) =>
+				resp.url().includes(`/flow-tasks/${taskUuid}/complete`)
+				&& resp.request().method() === 'POST',
+		)
 		await complete.click()
 		const completed = await completion
-		expect(completed.ok(), `complete the task: ${completed.status()}`).toBeTruthy()
+		expect(
+			completed.ok(),
+			`complete the task: ${completed.status()}`,
+		).toBeTruthy()
 		const sent = completed.request().postDataJSON()
 		expect(sent.outcome).toBe('approved')
 		expect(sent.data).toMatchObject({ body: APPROVED_BODY, title: EDITED_TITLE })
 		await expect(dialog).toBeHidden({ timeout: 20_000 })
 
-		await expect.poll(async () => {
-			const resp = await request.get(`${BASE_URL}${OR_API}/flow-tasks/${taskUuid}`, { headers: HEADERS })
-			const read = resp.ok() ? await resp.json() : {}
-			return [read.isTerminal === true, read.outcome ?? read.result?.outcome ?? null]
-		}, { timeout: 30_000, message: 'the task completes with outcome approved' }).toEqual([true, 'approved'])
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(
+						`${BASE_URL}${OR_API}/flow-tasks/${taskUuid}`,
+						{ headers: HEADERS },
+					)
+					const read = resp.ok() ? await resp.json() : {}
+					return [
+						read.isTerminal === true,
+						read.outcome ?? read.result?.outcome ?? null,
+					]
+				},
+				{
+					timeout: 30_000,
+					message: 'the task completes with outcome approved',
+				},
+			)
+			.toEqual([true, 'approved'])
 
-		await expect.poll(async () => {
-			const resp = await request.get(`${BASE_URL}${RECORDS}/${state.record}`, { headers: HEADERS })
-			return resp.ok() ? (await resp.json())?.body ?? null : `HTTP ${resp.status()}`
-		}, { timeout: 30_000, message: 'the record carries the approver\'s value' }).toBe(APPROVED_BODY)
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(
+						`${BASE_URL}${RECORDS}/${state.record}`,
+						{ headers: HEADERS },
+					)
+					return resp.ok()
+						? ((await resp.json())?.body ?? null)
+						: `HTTP ${resp.status()}`
+				},
+				{
+					timeout: 30_000,
+					message: "the record carries the approver's value",
+				},
+			)
+			.toBe(APPROVED_BODY)
 	})
 })

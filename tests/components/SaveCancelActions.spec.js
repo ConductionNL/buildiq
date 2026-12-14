@@ -13,11 +13,15 @@ const NcButtonStub = {
 	name: 'NcButton',
 	props: ['variant', 'disabled'],
 	emits: ['click'],
-	template: '<button :disabled="disabled || false" :data-variant="variant" @click="$emit(\'click\')"><slot /></button>',
+	template:
+		'<button :disabled="disabled || false" :data-variant="variant" @click="$emit(\'click\')"><slot /></button>',
 }
 
 function mountWith(props = {}) {
-	return mount(SaveCancelActions, { props, global: { stubs: { NcButton: NcButtonStub } } })
+	return mount(SaveCancelActions, {
+		props,
+		global: { stubs: { NcButton: NcButtonStub } },
+	})
 }
 
 describe('SaveCancelActions', () => {

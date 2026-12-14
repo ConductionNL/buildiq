@@ -14,14 +14,17 @@
 
 import * as mdiJs from '@mdi/js'
 import { describe, expect, it } from 'vitest'
-import { buildIconCatalogues, resolveAppIcon } from '../../src/utils/iconCatalogues.js'
+import {
+	buildIconCatalogues,
+	resolveAppIcon,
+} from '../../src/utils/iconCatalogues.js'
 import openGemeentenIcons from '../../src/utils/openGemeentenIcons.json'
 
 describe('resolveAppIcon named glyphs', () => {
 	it('renders an MDI name with a white fill on the 24-unit box', () => {
 		expect(resolveAppIcon('mdiAccount')).toBe(
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-			+ `<path d="${mdiJs.mdiAccount}" fill="#ffffff"/></svg>`,
+				+ `<path d="${mdiJs.mdiAccount}" fill="#ffffff"/></svg>`,
 		)
 	})
 

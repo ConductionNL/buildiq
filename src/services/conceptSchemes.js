@@ -46,7 +46,12 @@ export function labelText(label) {
 		return label
 	}
 	if (label && typeof label === 'object') {
-		return label.nl || label.en || Object.values(label).find((value) => typeof value === 'string') || ''
+		return (
+			label.nl
+			|| label.en
+			|| Object.values(label).find((value) => typeof value === 'string')
+			|| ''
+		)
 	}
 	return ''
 }
@@ -59,10 +64,13 @@ export function labelText(label) {
  * @return {Promise<Array<{value: string, label: string, uri: string}>>} The options, by title.
  */
 export async function listConceptSchemes() {
-	const { data } = await axios.get(generateUrl(SCHEMES), { params: { _limit: 500 } })
+	const { data } = await axios.get(generateUrl(SCHEMES), {
+		params: { _limit: 500 },
+	})
 	return rowsOf(data)
 		.map((scheme) => {
-			const slug = (scheme['@self'] && scheme['@self'].slug) || scheme.slug || ''
+			const slug =
+				(scheme['@self'] && scheme['@self'].slug) || scheme.slug || ''
 			return {
 				value: slug,
 				label: labelText(scheme.title) || slug,
@@ -81,7 +89,9 @@ export async function listConceptSchemes() {
  * @return {Promise<Array<{value: string, label: string}>>} The options.
  */
 export async function listSchemeOptions(schemeUri) {
-	const { data } = await axios.get(generateUrl(CONCEPTS), { params: { scheme: schemeUri, _limit: 100 } })
+	const { data } = await axios.get(generateUrl(CONCEPTS), {
+		params: { scheme: schemeUri, _limit: 100 },
+	})
 	return rowsOf(data).map((concept) => {
 		const value = concept.notation || concept.uri || ''
 		return { value, label: labelText(concept.prefLabel) || value }

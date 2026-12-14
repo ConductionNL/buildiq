@@ -89,8 +89,18 @@
 					type="info"
 					class="template-gallery__github-hint"
 					data-testid="catalogue-setup-note">
-					<p>{{ t('buildiq', 'Connect a shared template catalogue in the Buildiq setup.') }}</p>
-					<NcButton variant="secondary" data-testid="catalogue-setup-open" @click="openCatalogueSetup">
+					<p>
+						{{
+							t(
+								'buildiq',
+								'Connect a shared template catalogue in the Buildiq setup.',
+							)
+						}}
+					</p>
+					<NcButton
+						variant="secondary"
+						data-testid="catalogue-setup-open"
+						@click="openCatalogueSetup">
 						{{ t('buildiq', 'Open the setup') }}
 					</NcButton>
 				</NcNoteCard>
@@ -498,7 +508,10 @@ export default {
 			if (this.catalogueConfigured !== false) {
 				return false
 			}
-			return typeof window.OC?.isUserAdmin === 'function' && window.OC.isUserAdmin() === true
+			return (
+				typeof window.OC?.isUserAdmin === 'function'
+				&& window.OC.isUserAdmin() === true
+			)
 		},
 
 		/**

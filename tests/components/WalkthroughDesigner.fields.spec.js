@@ -24,15 +24,53 @@ afterEach(() => {
 	validation.errors = []
 })
 
-const NcTextField = { name: 'NcTextField', props: ['label', 'modelValue'], emits: ['update:modelValue'], template: '<input />' }
-const NcSelect = { name: 'NcSelect', props: ['inputLabel', 'options', 'modelValue'], emits: ['update:modelValue'], template: '<div />' }
-const NcCheckboxRadioSwitch = { name: 'NcCheckboxRadioSwitch', props: ['modelValue'], emits: ['update:modelValue'], template: '<label><slot /></label>' }
-const NcButton = { name: 'NcButton', template: '<button><slot name="icon" /><slot /></button>' }
-const NcNoteCard = { name: 'NcNoteCard', template: '<div class="note"><slot /></div>' }
-const CnTabs = { name: 'CnTabs', template: '<div><slot name="nav-end" /><slot /></div>' }
-const CnTab = { name: 'CnTab', props: ['title', 'active'], template: '<section><slot /></section>' }
-const StepHeadRow = { name: 'StepHeadRow', props: ['index', 'stepId', 'last'], emits: ['update:stepId', 'move', 'delete'], template: '<div />' }
-const WalkthroughRecorder = { name: 'WalkthroughRecorder', props: ['appSlug', 'versionSlug'], emits: ['pick', 'close'], template: '<div class="recorder" />' }
+const NcTextField = {
+	name: 'NcTextField',
+	props: ['label', 'modelValue'],
+	emits: ['update:modelValue'],
+	template: '<input />',
+}
+const NcSelect = {
+	name: 'NcSelect',
+	props: ['inputLabel', 'options', 'modelValue'],
+	emits: ['update:modelValue'],
+	template: '<div />',
+}
+const NcCheckboxRadioSwitch = {
+	name: 'NcCheckboxRadioSwitch',
+	props: ['modelValue'],
+	emits: ['update:modelValue'],
+	template: '<label><slot /></label>',
+}
+const NcButton = {
+	name: 'NcButton',
+	template: '<button><slot name="icon" /><slot /></button>',
+}
+const NcNoteCard = {
+	name: 'NcNoteCard',
+	template: '<div class="note"><slot /></div>',
+}
+const CnTabs = {
+	name: 'CnTabs',
+	template: '<div><slot name="nav-end" /><slot /></div>',
+}
+const CnTab = {
+	name: 'CnTab',
+	props: ['title', 'active'],
+	template: '<section><slot /></section>',
+}
+const StepHeadRow = {
+	name: 'StepHeadRow',
+	props: ['index', 'stepId', 'last'],
+	emits: ['update:stepId', 'move', 'delete'],
+	template: '<div />',
+}
+const WalkthroughRecorder = {
+	name: 'WalkthroughRecorder',
+	props: ['appSlug', 'versionSlug'],
+	emits: ['pick', 'close'],
+	template: '<div class="recorder" />',
+}
 
 function factory(manifest, props = {}, route = undefined) {
 	return mount(WalkthroughDesigner, {
@@ -93,8 +131,20 @@ const TOURS = {
 				title: 'Second',
 				trigger: 'manual',
 				steps: [
-					{ id: 's1', target: { kind: 'nav-item', ref: 'home' }, advanceOn: { type: 'route-match', route: '/a' } },
-					{ id: 's2', target: { kind: 'widget', ref: 'w' }, advanceOn: { type: 'object-created', register: 'r', schema: 's' } },
+					{
+						id: 's1',
+						target: { kind: 'nav-item', ref: 'home' },
+						advanceOn: { type: 'route-match', route: '/a' },
+					},
+					{
+						id: 's2',
+						target: { kind: 'widget', ref: 'w' },
+						advanceOn: {
+							type: 'object-created',
+							register: 'r',
+							schema: 's',
+						},
+					},
 				],
 			},
 		],
@@ -138,7 +188,9 @@ describe('WalkthroughDesigner — tour fields', () => {
 		const w = factory(TOURS)
 
 		await button(w, 'Delete tour').trigger('click')
-		expect(lastManifest(w).walkthrough.tours.map((t) => t.id)).toEqual(['second'])
+		expect(lastManifest(w).walkthrough.tours.map((t) => t.id)).toEqual([
+			'second',
+		])
 
 		await button(w, 'Add step').trigger('click')
 		expect(lastManifest(w).walkthrough.tours[0].steps).toHaveLength(1)
@@ -177,7 +229,13 @@ describe('WalkthroughDesigner — step fields', () => {
 			[NcSelect, 'Placement', 'placement', 'left'],
 		]
 		for (const [kind, label, key, value] of edits) {
-			const fields = w.findAllComponents(kind).filter((c) => c.props(kind === NcSelect ? 'inputLabel' : 'label') === label)
+			const fields = w
+				.findAllComponents(kind)
+				.filter(
+					(c) =>
+						c.props(kind === NcSelect ? 'inputLabel' : 'label')
+						=== label,
+				)
 			fields[fields.length - 1].vm.$emit('update:modelValue', value)
 			const steps = lastManifest(w).walkthrough.tours[1].steps
 			expect(steps[1][key]).toBe(value)
@@ -188,48 +246,91 @@ describe('WalkthroughDesigner — step fields', () => {
 	it('merges target and advance edits into the existing objects', async () => {
 		const w = await onSecondTour()
 
-		control(w, NcSelect, 'Target kind', 0).vm.$emit('update:modelValue', 'action')
-		expect(lastManifest(w).walkthrough.tours[1].steps[0].target).toEqual({ kind: 'action', ref: 'home' })
+		control(w, NcSelect, 'Target kind', 0).vm.$emit(
+			'update:modelValue',
+			'action',
+		)
+		expect(lastManifest(w).walkthrough.tours[1].steps[0].target).toEqual({
+			kind: 'action',
+			ref: 'home',
+		})
 
-		control(w, NcTextField, 'Target ref (route / widgetKey / id)', 1).vm.$emit('update:modelValue', 'w2')
-		expect(lastManifest(w).walkthrough.tours[1].steps[1].target).toEqual({ kind: 'widget', ref: 'w2' })
+		control(w, NcTextField, 'Target ref (route / widgetKey / id)', 1).vm.$emit(
+			'update:modelValue',
+			'w2',
+		)
+		expect(lastManifest(w).walkthrough.tours[1].steps[1].target).toEqual({
+			kind: 'widget',
+			ref: 'w2',
+		})
 
 		control(w, NcSelect, 'Advance on', 0).vm.$emit('update:modelValue', 'delay')
-		expect(lastManifest(w).walkthrough.tours[1].steps[0].advanceOn).toEqual({ type: 'delay', route: '/a' })
+		expect(lastManifest(w).walkthrough.tours[1].steps[0].advanceOn).toEqual({
+			type: 'delay',
+			route: '/a',
+		})
 
 		control(w, NcTextField, 'Route').vm.$emit('update:modelValue', '/b')
-		expect(lastManifest(w).walkthrough.tours[1].steps[0].advanceOn).toEqual({ type: 'route-match', route: '/b' })
+		expect(lastManifest(w).walkthrough.tours[1].steps[0].advanceOn).toEqual({
+			type: 'route-match',
+			route: '/b',
+		})
 
 		control(w, NcTextField, 'Register').vm.$emit('update:modelValue', 'r2')
-		expect(lastManifest(w).walkthrough.tours[1].steps[1].advanceOn).toEqual({ type: 'object-created', register: 'r2', schema: 's' })
+		expect(lastManifest(w).walkthrough.tours[1].steps[1].advanceOn).toEqual({
+			type: 'object-created',
+			register: 'r2',
+			schema: 's',
+		})
 
 		control(w, NcTextField, 'Schema').vm.$emit('update:modelValue', 's2')
-		expect(lastManifest(w).walkthrough.tours[1].steps[1].advanceOn.schema).toBe('s2')
+		expect(lastManifest(w).walkthrough.tours[1].steps[1].advanceOn.schema).toBe(
+			's2',
+		)
 	})
 
 	it('shows the route field only for route-match and the object fields only for object-created', async () => {
 		const w = await onSecondTour()
 
-		expect(w.findAllComponents(NcTextField).filter((c) => c.props('label') === 'Route')).toHaveLength(1)
-		expect(w.findAllComponents(NcTextField).filter((c) => c.props('label') === 'Register')).toHaveLength(1)
+		expect(
+			w
+				.findAllComponents(NcTextField)
+				.filter((c) => c.props('label') === 'Route'),
+		).toHaveLength(1)
+		expect(
+			w
+				.findAllComponents(NcTextField)
+				.filter((c) => c.props('label') === 'Register'),
+		).toHaveLength(1)
 	})
 
 	it('writes the step switches and the step head events', async () => {
 		const w = await onSecondTour()
 
-		w.findAllComponents(NcCheckboxRadioSwitch).filter((c) => c.text() === 'Optional (skip if absent)')[0].vm.$emit('update:modelValue', true)
+		w.findAllComponents(NcCheckboxRadioSwitch)
+			.filter((c) => c.text() === 'Optional (skip if absent)')[0]
+			.vm.$emit('update:modelValue', true)
 		expect(lastManifest(w).walkthrough.tours[1].steps[0].optional).toBe(true)
-		w.findAllComponents(NcCheckboxRadioSwitch).filter((c) => c.text() === 'Allow manual Next')[1].vm.$emit('update:modelValue', true)
-		expect(lastManifest(w).walkthrough.tours[1].steps[1].allowManualNext).toBe(true)
+		w.findAllComponents(NcCheckboxRadioSwitch)
+			.filter((c) => c.text() === 'Allow manual Next')[1]
+			.vm.$emit('update:modelValue', true)
+		expect(lastManifest(w).walkthrough.tours[1].steps[1].allowManualNext).toBe(
+			true,
+		)
 
 		const heads = w.findAllComponents(StepHeadRow)
 		expect(heads.map((h) => h.props('last'))).toEqual([false, true])
 		heads[0].vm.$emit('update:stepId', 'intro')
 		expect(lastManifest(w).walkthrough.tours[1].steps[0].id).toBe('intro')
 		heads[0].vm.$emit('move', 1)
-		expect(lastManifest(w).walkthrough.tours[1].steps.map((s) => s.id)).toEqual(['s2', 's1'])
+		expect(lastManifest(w).walkthrough.tours[1].steps.map((s) => s.id)).toEqual([
+			's2',
+			's1',
+		])
 		heads[1].vm.$emit('delete')
-		expect(lastManifest(w).walkthrough.tours[1].steps.map((s) => s.id)).toEqual(['s1'])
+		expect(lastManifest(w).walkthrough.tours[1].steps.map((s) => s.id)).toEqual([
+			's1',
+		])
 	})
 
 	it('opens the recorder only for an app, adds its pick and closes it', async () => {
@@ -241,7 +342,9 @@ describe('WalkthroughDesigner — step fields', () => {
 		expect(recorder.props()).toEqual({ appSlug: 'my-app', versionSlug: 'v2' })
 
 		recorder.vm.$emit('pick', { kind: 'page', ref: '/home' })
-		expect(lastManifest(w).walkthrough.tours[0].steps[0].advanceOn).toEqual({ type: 'manual' })
+		expect(lastManifest(w).walkthrough.tours[0].steps[0].advanceOn).toEqual({
+			type: 'manual',
+		})
 		recorder.vm.$emit('close')
 		await w.vm.$nextTick()
 		expect(w.findComponent(WalkthroughRecorder).exists()).toBe(false)
@@ -253,7 +356,11 @@ describe('WalkthroughDesigner — setup fields', () => {
 		setup: {
 			enabled: true,
 			steps: [
-				{ id: 'pick', type: 'choice', options: [{ value: 1, label: 'One' }, { label: 'Blank' }] },
+				{
+					id: 'pick',
+					type: 'choice',
+					options: [{ value: 1, label: 'One' }, { label: 'Blank' }],
+				},
 				{ id: 'act', type: 'run-action', action: 'seed' },
 				{ id: 'comp', type: 'component', component: 'X' },
 				{ id: 'done', type: 'summary' },
@@ -290,11 +397,22 @@ describe('WalkthroughDesigner — setup fields', () => {
 	it('shows an option value as text and edits, adds and removes options', async () => {
 		const w = setupFactory()
 
-		expect(w.findAllComponents(NcTextField).filter((c) => c.props('label') === 'Value').map((c) => c.props('modelValue'))).toEqual(['1', ''])
+		expect(
+			w
+				.findAllComponents(NcTextField)
+				.filter((c) => c.props('label') === 'Value')
+				.map((c) => c.props('modelValue')),
+		).toEqual(['1', ''])
 		control(w, NcTextField, 'Value', 1).vm.$emit('update:modelValue', 'b')
-		expect(lastManifest(w).setup.steps[0].options[1]).toEqual({ label: 'Blank', value: 'b' })
+		expect(lastManifest(w).setup.steps[0].options[1]).toEqual({
+			label: 'Blank',
+			value: 'b',
+		})
 		control(w, NcTextField, 'Label', 0).vm.$emit('update:modelValue', 'Uno')
-		expect(lastManifest(w).setup.steps[0].options[0]).toEqual({ value: 1, label: 'Uno' })
+		expect(lastManifest(w).setup.steps[0].options[0]).toEqual({
+			value: 1,
+			label: 'Uno',
+		})
 
 		await w.find('button[aria-label="Add option"]').trigger('click')
 		expect(lastManifest(w).setup.steps[0].options).toHaveLength(3)
@@ -305,10 +423,20 @@ describe('WalkthroughDesigner — setup fields', () => {
 	it('writes the setup switches, only where the step type has them', () => {
 		const w = setupFactory()
 
-		expect(w.findAllComponents(NcCheckboxRadioSwitch).filter((c) => c.text() === 'Multi-select')).toHaveLength(1)
-		expect(w.findAllComponents(NcCheckboxRadioSwitch).filter((c) => c.text() === 'Health recap')).toHaveLength(1)
+		expect(
+			w
+				.findAllComponents(NcCheckboxRadioSwitch)
+				.filter((c) => c.text() === 'Multi-select'),
+		).toHaveLength(1)
+		expect(
+			w
+				.findAllComponents(NcCheckboxRadioSwitch)
+				.filter((c) => c.text() === 'Health recap'),
+		).toHaveLength(1)
 
-		w.findAllComponents(NcCheckboxRadioSwitch).filter((c) => c.text() === 'Required (gates the app)')[1].vm.$emit('update:modelValue', true)
+		w.findAllComponents(NcCheckboxRadioSwitch)
+			.filter((c) => c.text() === 'Required (gates the app)')[1]
+			.vm.$emit('update:modelValue', true)
 		expect(lastManifest(w).setup.steps[1].required).toBe(true)
 		toggle(w, 'Multi-select').vm.$emit('update:modelValue', true)
 		expect(lastManifest(w).setup.steps[0].multiple).toBe(true)
@@ -325,28 +453,51 @@ describe('WalkthroughDesigner — setup fields', () => {
 		heads[1].vm.$emit('update:stepId', 'action')
 		expect(lastManifest(w).setup.steps[1].id).toBe('action')
 		heads[1].vm.$emit('move', -1)
-		expect(lastManifest(w).setup.steps.map((s) => s.id)).toEqual(['act', 'pick', 'comp', 'done'])
+		expect(lastManifest(w).setup.steps.map((s) => s.id)).toEqual([
+			'act',
+			'pick',
+			'comp',
+			'done',
+		])
 		heads[3].vm.$emit('delete')
-		expect(lastManifest(w).setup.steps.map((s) => s.id)).toEqual(['pick', 'act', 'comp'])
+		expect(lastManifest(w).setup.steps.map((s) => s.id)).toEqual([
+			'pick',
+			'act',
+			'comp',
+		])
 
 		const adds = w.findAll('button').filter((b) => b.text() === 'Add step')
 		await adds[adds.length - 1].trigger('click')
-		expect(lastManifest(w).setup.steps[4]).toEqual({ id: 'step-5', type: 'info', required: false })
+		expect(lastManifest(w).setup.steps[4]).toEqual({
+			id: 'step-5',
+			type: 'info',
+			required: false,
+		})
 	})
 })
 
 describe('WalkthroughDesigner — validation', () => {
-	it('lists only the active editor\'s errors and blocks saving while there are any', async () => {
-		validation.errors = ['walkthrough.tours[0].trigger: unknown trigger', 'setup.steps[0].type: unknown type', 42]
+	it("lists only the active editor's errors and blocks saving while there are any", async () => {
+		validation.errors = [
+			'walkthrough.tours[0].trigger: unknown trigger',
+			'setup.steps[0].type: unknown type',
+			42,
+		]
 		const w = factory(TOURS)
 
-		expect(w.vm.errors).toEqual(['walkthrough.tours[0].trigger: unknown trigger'])
-		expect(w.findAll('.wt-designer__errors li').map((li) => li.text())).toEqual(['walkthrough.tours[0].trigger: unknown trigger'])
+		expect(w.vm.errors).toEqual([
+			'walkthrough.tours[0].trigger: unknown trigger',
+		])
+		expect(w.findAll('.wt-designer__errors li').map((li) => li.text())).toEqual([
+			'walkthrough.tours[0].trigger: unknown trigger',
+		])
 		expect(w.vm.valid).toBe(false)
 
 		w.vm.mode = 'setup'
 		await w.vm.$nextTick()
-		expect(w.findAll('.wt-designer__errors li').map((li) => li.text())).toEqual(['setup.steps[0].type: unknown type'])
+		expect(w.findAll('.wt-designer__errors li').map((li) => li.text())).toEqual([
+			'setup.steps[0].type: unknown type',
+		])
 	})
 
 	it('shows no error card when nothing in the active editor is wrong', () => {

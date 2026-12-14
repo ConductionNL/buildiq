@@ -19,16 +19,22 @@ import { mount, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@conduction/nextcloud-vue', async (importOriginal) => {
-	const { default: doneMixin } = await import('@conduction/nextcloud-vue/src/mixins/manifestModalDoneMixin.js')
+	const { default: doneMixin } =
+		await import('@conduction/nextcloud-vue/src/mixins/manifestModalDoneMixin.js')
 	return {
 		...(await importOriginal()),
-		CnActionButtons: { name: 'CnActionButtons', props: ['actions', 'inline', 'overflowLabel'], template: '<div />' },
+		CnActionButtons: {
+			name: 'CnActionButtons',
+			props: ['actions', 'inline', 'overflowLabel'],
+			template: '<div />',
+		},
 		CnEditSupportModal: {
 			name: 'CnEditSupportModal',
 			mixins: [doneMixin],
 			props: ['working'],
 			emits: ['close'],
-			template: '<div><button class="done" @click="onDone">Done</button><button class="dismiss" @click="$emit(\'close\')">x</button></div>',
+			template:
+				'<div><button class="done" @click="onDone">Done</button><button class="dismiss" @click="$emit(\'close\')">x</button></div>',
 		},
 	}
 })
@@ -68,12 +74,25 @@ function application(permissions) {
 	}
 }
 
-function mountActions(permissions = { owners: ['admin'], editors: [], viewers: [] }) {
+function mountActions(
+	permissions = { owners: ['admin'], editors: [], viewers: [] },
+) {
 	return shallowMount(ApplicationDetailActions, {
 		props: { object: application(permissions), objectId: 'app-uuid' },
 		global: {
-			mocks: { t, $router: { push: vi.fn() }, $route: { name: 'VirtualAppDetail', params: {}, query: {} } },
-			stubs: { SupportEditorModal: { name: 'SupportEditorModal', props: ['slug', 'working'], emits: ['close', 'failed'], template: '<div />' } },
+			mocks: {
+				t,
+				$router: { push: vi.fn() },
+				$route: { name: 'VirtualAppDetail', params: {}, query: {} },
+			},
+			stubs: {
+				SupportEditorModal: {
+					name: 'SupportEditorModal',
+					props: ['slug', 'working'],
+					emits: ['close', 'failed'],
+					template: '<div />',
+				},
+			},
 		},
 	})
 }
@@ -91,7 +110,10 @@ beforeEach(() => {
 describe('SupportEditorModal', () => {
 	it('Done sends one PUT of the working manifest with its support block, then closes', async () => {
 		axios.put.mockResolvedValue({ data: {} })
-		const working = { name: 'Subsidieloket', support: { enabled: true, title: 'Over het Subsidieloket' } }
+		const working = {
+			name: 'Subsidieloket',
+			support: { enabled: true, title: 'Over het Subsidieloket' },
+		}
 		const wrapper = mountEditor(working)
 
 		await wrapper.find('.done').trigger('click')
@@ -100,7 +122,12 @@ describe('SupportEditorModal', () => {
 		expect(axios.put).toHaveBeenCalledTimes(1)
 		expect(axios.put).toHaveBeenCalledWith(
 			'/apps/buildiq/api/applications/subsidieloket/manifest',
-			{ manifest: { name: 'Subsidieloket', support: { enabled: true, title: 'Over het Subsidieloket' } } },
+			{
+				manifest: {
+					name: 'Subsidieloket',
+					support: { enabled: true, title: 'Over het Subsidieloket' },
+				},
+			},
 		)
 		expect(wrapper.emitted('saved')).toHaveLength(1)
 		expect(wrapper.emitted('close')).toHaveLength(1)
@@ -117,7 +144,9 @@ describe('SupportEditorModal', () => {
 	})
 
 	it('a failed save stays open, says so, and Done can be clicked again', async () => {
-		const failure = Object.assign(new Error('Request failed'), { response: { status: 500, data: { detail: 'disk full' } } })
+		const failure = Object.assign(new Error('Request failed'), {
+			response: { status: 500, data: { detail: 'disk full' } },
+		})
 		axios.put.mockRejectedValueOnce(failure).mockResolvedValueOnce({ data: {} })
 		const wrapper = mountEditor({ support: { enabled: true, title: 'Edited' } })
 
@@ -154,7 +183,9 @@ describe('ApplicationDetailActions support note', () => {
 	beforeEach(() => {
 		axios.get.mockImplementation((url) => {
 			if (String(url).endsWith('/manifest')) {
-				return Promise.resolve({ data: { name: 'Subsidieloket', support: { enabled: false } } })
+				return Promise.resolve({
+					data: { name: 'Subsidieloket', support: { enabled: false } },
+				})
 			}
 			return Promise.resolve({ data: { results: [] } })
 		})
@@ -172,7 +203,9 @@ describe('ApplicationDetailActions support note', () => {
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.supportOpen).toBe(true)
-		expect(wrapper.vm.supportWorkingManifest.support.title).toBe('Over het Subsidieloket')
+		expect(wrapper.vm.supportWorkingManifest.support.title).toBe(
+			'Over het Subsidieloket',
+		)
 		expect(wrapper.vm.error).toBe('Could not save the support note: disk full')
 
 		editor.vm.$emit('close')
@@ -184,11 +217,19 @@ describe('ApplicationDetailActions support note', () => {
 
 	it('offers the action to an owner and not to a viewer', async () => {
 		const owner = mountActions()
-		const viewer = mountActions({ owners: ['someone'], editors: [], viewers: ['admin'] })
+		const viewer = mountActions({
+			owners: ['someone'],
+			editors: [],
+			viewers: ['admin'],
+		})
 		await owner.vm.$nextTick()
 		await viewer.vm.$nextTick()
 
-		expect(owner.vm.actionDescriptors.map((a) => a.id)).toContain('app-edit-support')
-		expect(viewer.vm.actionDescriptors.map((a) => a.id)).not.toContain('app-edit-support')
+		expect(owner.vm.actionDescriptors.map((a) => a.id)).toContain(
+			'app-edit-support',
+		)
+		expect(viewer.vm.actionDescriptors.map((a) => a.id)).not.toContain(
+			'app-edit-support',
+		)
 	})
 })

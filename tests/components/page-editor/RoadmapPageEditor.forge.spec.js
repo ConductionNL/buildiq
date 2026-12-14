@@ -21,13 +21,22 @@ function mountEditor(config = {}) {
 
 describe('RoadmapPageEditor forge', () => {
 	it('clearing one forge field keeps the others', () => {
-		const wrapper = mountEditor({ repo: 'a/b', forge: { type: 'gitlab', baseUrl: 'https://git.example' } })
+		const wrapper = mountEditor({
+			repo: 'a/b',
+			forge: { type: 'gitlab', baseUrl: 'https://git.example' },
+		})
 		wrapper.vm.updateForgeField('baseUrl', '')
-		expect(wrapper.emitted('update:config')[0][0]).toEqual({ repo: 'a/b', forge: { type: 'gitlab' } })
+		expect(wrapper.emitted('update:config')[0][0]).toEqual({
+			repo: 'a/b',
+			forge: { type: 'gitlab' },
+		})
 	})
 
 	it('clearing the last forge field removes the forge', () => {
-		const wrapper = mountEditor({ repo: 'a/b', forge: { baseUrl: 'https://git.example' } })
+		const wrapper = mountEditor({
+			repo: 'a/b',
+			forge: { baseUrl: 'https://git.example' },
+		})
 		wrapper.vm.updateForgeField('baseUrl', null)
 		expect(wrapper.emitted('update:config')[0][0]).toEqual({ repo: 'a/b' })
 	})
@@ -35,14 +44,19 @@ describe('RoadmapPageEditor forge', () => {
 	it('a field set without a forge starts one', () => {
 		const wrapper = mountEditor({ repo: 'a/b' })
 		wrapper.vm.updateForgeField('baseUrl', 'https://git.example')
-		expect(wrapper.emitted('update:config')[0][0].forge).toEqual({ baseUrl: 'https://git.example' })
+		expect(wrapper.emitted('update:config')[0][0].forge).toEqual({
+			baseUrl: 'https://git.example',
+		})
 	})
 
 	it('changing the type keeps the base URL', () => {
 		const config = { forge: { type: 'github', baseUrl: 'https://git.example' } }
 		const wrapper = mountEditor(config)
 		wrapper.vm.updateForgeType('gitea')
-		expect(wrapper.emitted('update:config')[0][0].forge).toEqual({ type: 'gitea', baseUrl: 'https://git.example' })
+		expect(wrapper.emitted('update:config')[0][0].forge).toEqual({
+			type: 'gitea',
+			baseUrl: 'https://git.example',
+		})
 		expect(config.forge.type).toBe('github')
 	})
 })

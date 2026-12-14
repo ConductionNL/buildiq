@@ -25,8 +25,17 @@ vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'alice' }) }))
 
 import SaveBlockDialog from '../../src/dialogs/SaveBlockDialog.vue'
 
-const WIDGET = { id: 'w1', widgetKey: 'permit-list', config: { schema: 'my-app-permit' } }
-const FORM = { name: 'Permit list', slug: 'permit-list', description: 'Open permits', category: 'display' }
+const WIDGET = {
+	id: 'w1',
+	widgetKey: 'permit-list',
+	config: { schema: 'my-app-permit' },
+}
+const FORM = {
+	name: 'Permit list',
+	slug: 'permit-list',
+	description: 'Open permits',
+	category: 'display',
+}
 
 /**
  * @param {object} props Props over the defaults.
@@ -34,7 +43,13 @@ const FORM = { name: 'Permit list', slug: 'permit-list', description: 'Open perm
  */
 function mountDialog(props = {}) {
 	return mount(SaveBlockDialog, {
-		props: { open: true, application: { slug: 'my-app' }, fragment: WIDGET, existingBlocks: [], ...props },
+		props: {
+			open: true,
+			application: { slug: 'my-app' },
+			fragment: WIDGET,
+			existingBlocks: [],
+			...props,
+		},
 	})
 }
 
@@ -50,17 +65,31 @@ describe('SaveBlockDialog.vue', () => {
 		const wrapper = mountDialog()
 		expect(kit(wrapper).props('initialName')).toBe('permit-list')
 		expect(kit(wrapper).props('widgetCount')).toBe(1)
-		expect(wrapper.find('[data-testid="save-block-summary"]').text()).toContain('What will be captured')
-		expect(wrapper.find('[data-testid="save-block-summary"]').text()).toContain('only structure')
+		expect(wrapper.find('[data-testid="save-block-summary"]').text()).toContain(
+			'What will be captured',
+		)
+		expect(wrapper.find('[data-testid="save-block-summary"]').text()).toContain(
+			'only structure',
+		)
 	})
 
 	it('names the page above the title as the board does (BqSaveBlock: Pagina <name>)', () => {
-		expect(kit(mountDialog({ pageName: 'Ticket' })).props('pageName')).toMatch(/^Page /)
+		expect(kit(mountDialog({ pageName: 'Ticket' })).props('pageName')).toMatch(
+			/^Page /,
+		)
 		expect(kit(mountDialog()).props('pageName')).toBe('')
 	})
 
 	it('counts the widgets of a section', () => {
-		const wrapper = mountDialog({ fragment: { id: 's', widgets: [{ id: 'a', widgetKey: 'a' }, { id: 'b', widgetKey: 'b' }] } })
+		const wrapper = mountDialog({
+			fragment: {
+				id: 's',
+				widgets: [
+					{ id: 'a', widgetKey: 'a' },
+					{ id: 'b', widgetKey: 'b' },
+				],
+			},
+		})
 		expect(kit(wrapper).props('widgetCount')).toBe(2)
 	})
 
@@ -70,7 +99,12 @@ describe('SaveBlockDialog.vue', () => {
 		await wrapper.vm.save(FORM)
 		const [url, record] = axiosMock.post.mock.calls[0]
 		expect(url).toBe('/apps/openregister/api/objects/buildiq/component-block')
-		expect(record).toMatchObject({ slug: 'permit-list', name: 'Permit list', category: 'display', createdBy: 'alice' })
+		expect(record).toMatchObject({
+			slug: 'permit-list',
+			name: 'Permit list',
+			category: 'display',
+			createdBy: 'alice',
+		})
 		expect(wrapper.emitted('saved')[0][0]).toEqual({ slug: 'permit-list' })
 		expect(wrapper.emitted('update:open').at(-1)).toEqual([false])
 	})
@@ -85,10 +119,13 @@ describe('SaveBlockDialog.vue', () => {
 	})
 
 	it('names both schemas of a de-namespace collision and does not save', async () => {
-		const colliding = { id: 's', widgets: [
-			{ id: 'a', widgetKey: 'a', config: { schema: 'my-app-tasks' } },
-			{ id: 'b', widgetKey: 'b', config: { schema: 'tasks' } },
-		] }
+		const colliding = {
+			id: 's',
+			widgets: [
+				{ id: 'a', widgetKey: 'a', config: { schema: 'my-app-tasks' } },
+				{ id: 'b', widgetKey: 'b', config: { schema: 'tasks' } },
+			],
+		}
 		const wrapper = mountDialog({ fragment: colliding })
 		expect(wrapper.vm.collisionError).toBe('my-app-tasks, tasks')
 		expect(alerts(wrapper).join(' ')).toContain('Two schemas would collide')

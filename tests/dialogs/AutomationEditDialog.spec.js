@@ -199,45 +199,155 @@ describe('AutomationEditDialog', () => {
 		await openDialog(wrapper)
 
 		wrapper.vm.actions = [
-			{ type: 'send-notification', channels: ['email'], recipients: ['admins'], subjectEn: 'Hi', subjectNl: 'Hoi', extra: 1 },
+			{
+				type: 'send-notification',
+				channels: ['email'],
+				recipients: ['admins'],
+				subjectEn: 'Hi',
+				subjectNl: 'Hoi',
+				extra: 1,
+			},
 			{ type: 'run-synchronization', synchronizationId: 'sync-1', extra: 1 },
-			{ type: 'object-op', operation: 'update', schema: 'case', fieldMappingText: '{"a":1}' },
-			{ type: 'object-op', operation: 'create', schema: 'case', fieldMappingText: '{}' },
-			{ type: 'object-op', operation: 'create', schema: 'case', fieldMappingText: 'not json' },
-			{ type: 'object-op', operation: 'delete', schema: 'case', fieldMappingText: '' },
-			{ type: 'object-op', operation: 'create', schema: 'case', fieldMappingText: '42' },
-			{ type: 'object-op', operation: 'create', schema: 'case', fieldMappingText: '[1]' },
-			{ type: 'approval', assigneeGroup: 'managers', onApprove: [{ type: 'webhook' }], onReject: 'nope' },
-			{ type: 'approval', assigneeGroup: 'managers', onApprove: null, onReject: [] },
+			{
+				type: 'object-op',
+				operation: 'update',
+				schema: 'case',
+				fieldMappingText: '{"a":1}',
+			},
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'case',
+				fieldMappingText: '{}',
+			},
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'case',
+				fieldMappingText: 'not json',
+			},
+			{
+				type: 'object-op',
+				operation: 'delete',
+				schema: 'case',
+				fieldMappingText: '',
+			},
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'case',
+				fieldMappingText: '42',
+			},
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'case',
+				fieldMappingText: '[1]',
+			},
+			{
+				type: 'approval',
+				assigneeGroup: 'managers',
+				onApprove: [{ type: 'webhook' }],
+				onReject: 'nope',
+			},
+			{
+				type: 'approval',
+				assigneeGroup: 'managers',
+				onApprove: null,
+				onReject: [],
+			},
 			{ type: 'generateDocument', templateId: 'tpl-1', output: ['attach'] },
 			{ type: 'generateDocument', templateId: 'tpl-2', output: 'attach' },
-			{ type: 'webhook', source: 'planning', path: '/intake', payloadTemplateText: '{"b":2}' },
-			{ type: 'webhook', source: ' planning ', path: '', payloadTemplateText: '{}' },
-			{ type: 'webhook', url: 'https://hooks.test/c', payloadTemplateText: '{oops' },
+			{
+				type: 'webhook',
+				source: 'planning',
+				path: '/intake',
+				payloadTemplateText: '{"b":2}',
+			},
+			{
+				type: 'webhook',
+				source: ' planning ',
+				path: '',
+				payloadTemplateText: '{}',
+			},
+			{
+				type: 'webhook',
+				url: 'https://hooks.test/c',
+				payloadTemplateText: '{oops',
+			},
 			{ type: 'something-else', source: 'crm', path: '/d' },
-			{ type: 'rule-decision', ruleSetSlug: 'leges-categorie', outputField: 'categorie', inputMappingText: '{"oppervlakte":"area"}' },
-			{ type: 'rule-decision', ruleSetSlug: 'leges-categorie', outputField: 'categorie', inputMappingText: '' },
+			{
+				type: 'rule-decision',
+				ruleSetSlug: 'leges-categorie',
+				outputField: 'categorie',
+				inputMappingText: '{"oppervlakte":"area"}',
+			},
+			{
+				type: 'rule-decision',
+				ruleSetSlug: 'leges-categorie',
+				outputField: 'categorie',
+				inputMappingText: '',
+			},
 		]
 
 		expect(wrapper.vm.buildActions()).toEqual([
-			{ type: 'send-notification', channels: ['email'], recipients: ['admins'], subject: { en: 'Hi', nl: 'Hoi' } },
+			{
+				type: 'send-notification',
+				channels: ['email'],
+				recipients: ['admins'],
+				subject: { en: 'Hi', nl: 'Hoi' },
+			},
 			{ type: 'run-synchronization', synchronizationId: 'sync-1' },
-			{ type: 'object-op', operation: 'update', schema: 'case', fieldMapping: { a: 1 } },
+			{
+				type: 'object-op',
+				operation: 'update',
+				schema: 'case',
+				fieldMapping: { a: 1 },
+			},
 			{ type: 'object-op', operation: 'create', schema: 'case' },
 			{ type: 'object-op', operation: 'create', schema: 'case' },
 			{ type: 'object-op', operation: 'delete', schema: 'case' },
 			{ type: 'object-op', operation: 'create', schema: 'case' },
-			{ type: 'object-op', operation: 'create', schema: 'case', fieldMapping: [1] },
-			{ type: 'approval', assigneeGroup: 'managers', onApprove: [{ type: 'webhook' }], onReject: [] },
-			{ type: 'approval', assigneeGroup: 'managers', onApprove: [], onReject: [] },
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'case',
+				fieldMapping: [1],
+			},
+			{
+				type: 'approval',
+				assigneeGroup: 'managers',
+				onApprove: [{ type: 'webhook' }],
+				onReject: [],
+			},
+			{
+				type: 'approval',
+				assigneeGroup: 'managers',
+				onApprove: [],
+				onReject: [],
+			},
 			{ type: 'generateDocument', templateId: 'tpl-1', output: ['attach'] },
 			{ type: 'generateDocument', templateId: 'tpl-2', output: [] },
-			{ type: 'webhook', source: 'planning', path: '/intake', payloadTemplate: { b: 2 } },
+			{
+				type: 'webhook',
+				source: 'planning',
+				path: '/intake',
+				payloadTemplate: { b: 2 },
+			},
 			{ type: 'webhook', source: 'planning', path: '/' },
 			{ type: 'webhook', source: '', path: '/' },
 			{ type: 'webhook', source: 'crm', path: '/d' },
-			{ type: 'rule-decision', ruleSetSlug: 'leges-categorie', outputField: 'categorie', inputMapping: { oppervlakte: 'area' } },
-			{ type: 'rule-decision', ruleSetSlug: 'leges-categorie', outputField: 'categorie' },
+			{
+				type: 'rule-decision',
+				ruleSetSlug: 'leges-categorie',
+				outputField: 'categorie',
+				inputMapping: { oppervlakte: 'area' },
+			},
+			{
+				type: 'rule-decision',
+				ruleSetSlug: 'leges-categorie',
+				outputField: 'categorie',
+			},
 		])
 		const keys = wrapper.vm.buildActions().map((a) => Object.keys(a))
 		expect(keys[3]).toEqual(['type', 'operation', 'schema'])
@@ -286,7 +396,9 @@ describe('AutomationEditDialog', () => {
 		wrapper.vm.name = 'Bad automation'
 		wrapper.vm.triggerType = 'object-created'
 		wrapper.vm.triggerSchema = 'permit'
-		wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'run-synchronization' })]
+		wrapper.vm.actions = [
+			wrapper.vm.actionToEditor({ type: 'run-synchronization' }),
+		]
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.valid).toBe(false)
@@ -317,7 +429,9 @@ describe('AutomationEditDialog', () => {
 
 		const note = wrapper.find('[data-testid="condition-rule-set-note"]')
 		expect(note.exists()).toBe(true)
-		expect(note.text()).toContain('The actions run only when its outcome is true.')
+		expect(note.text()).toContain(
+			'The actions run only when its outcome is true.',
+		)
 	})
 
 	it('REQ-AUTD-003: blocks a condition on a schedule trigger', async () => {
@@ -390,11 +504,16 @@ describe('AutomationEditDialog', () => {
 				intern: { type: 'string', visible: false },
 				bijlagen: { type: 'array' },
 				aanvrager: { type: 'object', $ref: 'person' },
-				zaak: { type: 'string', objectConfiguration: { handling: 'related-object' } },
+				zaak: {
+					type: 'string',
+					objectConfiguration: { handling: 'related-object' },
+				},
 			},
 		}
 
-		async function approvalDialog(stored = { type: 'approval', assigneeGroup: 'reviewers' }) {
+		async function approvalDialog(
+			stored = { type: 'approval', assigneeGroup: 'reviewers' },
+		) {
 			axios.get.mockImplementation((url) => {
 				if (url === '/apps/openregister/api/schemas/permit-application') {
 					return Promise.resolve({ data: schemaWithFields })
@@ -441,53 +560,93 @@ describe('AutomationEditDialog', () => {
 			editor(wrapper).vm.setRequired(0, true)
 			await wrapper.vm.$nextTick()
 
-			expect(wrapper.findAll('[data-testid="approval-form-field-row"]')).toHaveLength(2)
+			expect(
+				wrapper.findAll('[data-testid="approval-form-field-row"]'),
+			).toHaveLength(2)
 			expect(editor(wrapper).vm.availableOptions).toEqual([])
 			await wrapper.vm.onSave()
-			const [, payload] = axios.post.mock.calls.find(([url]) => url === '/apps/buildiq/api/automations')
+			const [, payload] = axios.post.mock.calls.find(
+				([url]) => url === '/apps/buildiq/api/automations',
+			)
 			expect(payload.actions[0]).toEqual({
 				type: 'approval',
 				assigneeGroup: 'reviewers',
 				onApprove: [],
 				onReject: [],
-				form: { fields: [{ field: 'bedrag', required: true }, { field: 'motivering', required: false }] },
+				form: {
+					fields: [
+						{ field: 'bedrag', required: true },
+						{ field: 'motivering', required: false },
+					],
+				},
 			})
 		})
 
-		it('reorders and removes a stored form\'s fields', async () => {
+		it("reorders and removes a stored form's fields", async () => {
 			const wrapper = await approvalDialog({
 				type: 'approval',
 				assigneeGroup: 'reviewers',
-				form: { fields: [{ field: 'bedrag', required: true }, { field: 'motivering' }] },
+				form: {
+					fields: [
+						{ field: 'bedrag', required: true },
+						{ field: 'motivering' },
+					],
+				},
 			})
 			expect(wrapper.vm.actions[0].formFields).toEqual([
 				{ field: 'bedrag', required: true },
 				{ field: 'motivering', required: false },
 			])
 
-			await wrapper.findAll('[data-testid="approval-form-field-down"]')[0].trigger('click')
-			expect(wrapper.vm.actions[0].formFields.map((f) => f.field)).toEqual(['motivering', 'bedrag'])
+			await wrapper
+				.findAll('[data-testid="approval-form-field-down"]')[0]
+				.trigger('click')
+			expect(wrapper.vm.actions[0].formFields.map((f) => f.field)).toEqual([
+				'motivering',
+				'bedrag',
+			])
 			editor(wrapper).vm.move(0, -1)
 			await wrapper.vm.$nextTick()
-			expect(wrapper.vm.actions[0].formFields.map((f) => f.field)).toEqual(['motivering', 'bedrag'])
+			expect(wrapper.vm.actions[0].formFields.map((f) => f.field)).toEqual([
+				'motivering',
+				'bedrag',
+			])
 			editor(wrapper).vm.move(0, 1)
 			await wrapper.vm.$nextTick()
-			expect(wrapper.vm.actions[0].formFields.map((f) => f.field)).toEqual(['bedrag', 'motivering'])
+			expect(wrapper.vm.actions[0].formFields.map((f) => f.field)).toEqual([
+				'bedrag',
+				'motivering',
+			])
 
-			await wrapper.findAll('[data-testid="approval-form-field-remove"]')[0].trigger('click')
-			expect(wrapper.vm.actions[0].formFields).toEqual([{ field: 'motivering', required: false }])
-			await wrapper.findAll('[data-testid="approval-form-field-remove"]')[0].trigger('click')
+			await wrapper
+				.findAll('[data-testid="approval-form-field-remove"]')[0]
+				.trigger('click')
+			expect(wrapper.vm.actions[0].formFields).toEqual([
+				{ field: 'motivering', required: false },
+			])
+			await wrapper
+				.findAll('[data-testid="approval-form-field-remove"]')[0]
+				.trigger('click')
 
 			await wrapper.vm.onSave()
-			const [, payload] = axios.post.mock.calls.find(([url]) => url === '/apps/buildiq/api/automations')
-			expect(payload.actions[0]).toEqual({ type: 'approval', assigneeGroup: 'reviewers', onApprove: [], onReject: [] })
+			const [, payload] = axios.post.mock.calls.find(
+				([url]) => url === '/apps/buildiq/api/automations',
+			)
+			expect(payload.actions[0]).toEqual({
+				type: 'approval',
+				assigneeGroup: 'reviewers',
+				onApprove: [],
+				onReject: [],
+			})
 			expect(payload.actions[0]).not.toHaveProperty('form')
 		})
 
 		it('offers no fields when the trigger schema cannot be read', async () => {
-			axios.get.mockImplementation((url) => (url.includes('/api/schemas/')
-				? Promise.reject(new Error('down'))
-				: Promise.resolve({ data: { results: [] } })))
+			axios.get.mockImplementation((url) =>
+				url.includes('/api/schemas/')
+					? Promise.reject(new Error('down'))
+					: Promise.resolve({ data: { results: [] } }),
+			)
 			const wrapper = factory({
 				...baseAutomation(),
 				slug: 'route-permit',
@@ -609,7 +768,16 @@ describe('AutomationEditDialog', () => {
 			axios.get.mockImplementation((url) => {
 				if (url.includes('/objects/integriq/source')) {
 					return Promise.resolve({
-						data: { results: [{ uuid: 'src-1', slug: 'planning', name: 'Planning', password: 'secret' }] },
+						data: {
+							results: [
+								{
+									uuid: 'src-1',
+									slug: 'planning',
+									name: 'Planning',
+									password: 'secret',
+								},
+							],
+						},
 					})
 				}
 				return Promise.resolve({ data: { results: [] } })
@@ -618,7 +786,9 @@ describe('AutomationEditDialog', () => {
 			const wrapper = factory()
 			await openDialog(wrapper)
 
-			expect(wrapper.vm.sourceOptions).toEqual([{ id: 'planning', label: 'Planning' }])
+			expect(wrapper.vm.sourceOptions).toEqual([
+				{ id: 'planning', label: 'Planning' },
+			])
 			expect(wrapper.vm.sourcePickerAvailable).toBe(true)
 
 			wrapper.vm.name = 'Post intake'
@@ -630,7 +800,9 @@ describe('AutomationEditDialog', () => {
 			await wrapper.vm.$nextTick()
 
 			expect(wrapper.vm.valid).toBe(true)
-			expect(wrapper.vm.buildActions()).toEqual([{ type: 'webhook', source: 'planning', path: '/intake' }])
+			expect(wrapper.vm.buildActions()).toEqual([
+				{ type: 'webhook', source: 'planning', path: '/intake' },
+			])
 			delete globalThis.OC
 		})
 
@@ -640,15 +812,26 @@ describe('AutomationEditDialog', () => {
 
 			wrapper.vm.name = 'Old webhook'
 			wrapper.vm.triggerType = 'manual'
-			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'webhook', url: 'https://hooks.test/a' })]
+			wrapper.vm.actions = [
+				wrapper.vm.actionToEditor({
+					type: 'webhook',
+					url: 'https://hooks.test/a',
+				}),
+			]
 			await wrapper.vm.$nextTick()
 
-			expect(wrapper.find('[data-testid="webhook-bare-url"]').exists()).toBe(true)
+			expect(wrapper.find('[data-testid="webhook-bare-url"]').exists()).toBe(
+				true,
+			)
 			expect(wrapper.vm.valid).toBe(false)
-			expect(wrapper.vm.validationMessage).toBe('Pick a source for this webhook.')
+			expect(wrapper.vm.validationMessage).toBe(
+				'Pick a source for this webhook.',
+			)
 
 			await wrapper.vm.onSave()
-			expect(axios.post.mock.calls.find(([url]) => url.includes('/automations'))).toBeUndefined()
+			expect(
+				axios.post.mock.calls.find(([url]) => url.includes('/automations')),
+			).toBeUndefined()
 		})
 
 		it('REQ-BQAR-003: the webhook kind is disabled without integriq', async () => {
@@ -665,8 +848,14 @@ describe('AutomationEditDialog', () => {
 			await openDialog(wrapper)
 
 			expect(wrapper.vm.integriqAvailable).toBe(false)
-			expect(wrapper.vm.actionBlockedReason('webhook')).toBe('Integriq is not installed, so a webhook step has no source to call.')
-			expect(axios.get.mock.calls.some(([url]) => String(url).includes('/source'))).toBe(false)
+			expect(wrapper.vm.actionBlockedReason('webhook')).toBe(
+				'Integriq is not installed, so a webhook step has no source to call.',
+			)
+			expect(
+				axios.get.mock.calls.some(([url]) =>
+					String(url).includes('/source'),
+				),
+			).toBe(false)
 		})
 
 		it('REQ-BQAR-005: offers only decision tables and composes "Decide with a rule set"', async () => {
@@ -675,8 +864,16 @@ describe('AutomationEditDialog', () => {
 					return Promise.resolve({
 						data: {
 							results: [
-								{ slug: 'leges-categorie', name: 'Leges categorie', ruleType: 'decision-table' },
-								{ slug: 'aut-notify', name: 'Notify', ruleType: 'condition-action' },
+								{
+									slug: 'leges-categorie',
+									name: 'Leges categorie',
+									ruleType: 'decision-table',
+								},
+								{
+									slug: 'aut-notify',
+									name: 'Notify',
+									ruleType: 'condition-action',
+								},
 							],
 						},
 					})
@@ -687,47 +884,77 @@ describe('AutomationEditDialog', () => {
 			const wrapper = factory()
 			await openDialog(wrapper)
 
-			expect(wrapper.vm.ruleSetOptions).toEqual([{ id: 'leges-categorie', label: 'Leges categorie' }])
-			expect(wrapper.vm.actionTypeOptions.map((o) => o.value)).toContain('rule-decision')
+			expect(wrapper.vm.ruleSetOptions).toEqual([
+				{ id: 'leges-categorie', label: 'Leges categorie' },
+			])
+			expect(wrapper.vm.actionTypeOptions.map((o) => o.value)).toContain(
+				'rule-decision',
+			)
 
 			wrapper.vm.name = 'Decide the fee'
 			wrapper.vm.triggerType = 'object-created'
 			wrapper.vm.triggerSchema = 'aanvraag'
-			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'rule-decision' })]
+			wrapper.vm.actions = [
+				wrapper.vm.actionToEditor({ type: 'rule-decision' }),
+			]
 			wrapper.vm.updateAction(0, 'ruleSetSlug', 'leges-categorie')
 			await wrapper.vm.$nextTick()
 
 			expect(wrapper.vm.valid).toBe(false)
-			expect(wrapper.vm.validationMessage).toBe('Pick a rule set and the field its decision is written to.')
+			expect(wrapper.vm.validationMessage).toBe(
+				'Pick a rule set and the field its decision is written to.',
+			)
 
 			wrapper.vm.updateAction(0, 'outputField', 'categorie')
-			wrapper.vm.updateAction(0, 'inputMappingText', '{"oppervlakte":"oppervlakte","type":"soort"}')
+			wrapper.vm.updateAction(
+				0,
+				'inputMappingText',
+				'{"oppervlakte":"oppervlakte","type":"soort"}',
+			)
 			await wrapper.vm.$nextTick()
 
 			expect(wrapper.vm.valid).toBe(true)
-			expect(wrapper.vm.buildActions()).toEqual([{
-				type: 'rule-decision',
-				ruleSetSlug: 'leges-categorie',
-				outputField: 'categorie',
-				inputMapping: { oppervlakte: 'oppervlakte', type: 'soort' },
-			}])
+			expect(wrapper.vm.buildActions()).toEqual([
+				{
+					type: 'rule-decision',
+					ruleSetSlug: 'leges-categorie',
+					outputField: 'categorie',
+					inputMapping: { oppervlakte: 'oppervlakte', type: 'soort' },
+				},
+			])
 		})
 
 		it('REQ-BQAR-005: hydrates a stored rule decision into the editor', async () => {
 			const wrapper = factory()
 			await openDialog(wrapper)
 
-			const row = wrapper.vm.actionToEditor({ type: 'rule-decision', ruleSetSlug: 'leges-categorie', outputField: 'categorie', inputMapping: { type: 'soort' } })
-			expect(row).toMatchObject({ ruleSetSlug: 'leges-categorie', outputField: 'categorie' })
+			const row = wrapper.vm.actionToEditor({
+				type: 'rule-decision',
+				ruleSetSlug: 'leges-categorie',
+				outputField: 'categorie',
+				inputMapping: { type: 'soort' },
+			})
+			expect(row).toMatchObject({
+				ruleSetSlug: 'leges-categorie',
+				outputField: 'categorie',
+			})
 			expect(JSON.parse(row.inputMappingText)).toEqual({ type: 'soort' })
-			expect(wrapper.vm.ruleSetOption('leges-categorie')).toEqual({ id: 'leges-categorie', label: 'leges-categorie' })
+			expect(wrapper.vm.ruleSetOption('leges-categorie')).toEqual({
+				id: 'leges-categorie',
+				label: 'leges-categorie',
+			})
 		})
 	})
 
 	describe('logic-email-and-webhook-triggers: inbound triggers', () => {
 		function withMailboxes(rows) {
 			axios.get.mockImplementation((url, config) => {
-				if (url.includes('/objects/integriq/source') && config && config.params && config.params.type === 'mailbox') {
+				if (
+					url.includes('/objects/integriq/source')
+					&& config
+					&& config.params
+					&& config.params.type === 'mailbox'
+				) {
 					return Promise.resolve({ data: { results: rows } })
 				}
 				return Promise.resolve({ data: { results: [] } })
@@ -744,29 +971,51 @@ describe('AutomationEditDialog', () => {
 			const wrapper = factory()
 			await openDialog(wrapper)
 
-			const offered = wrapper.vm.triggerOptions.filter((o) => ['email-received', 'webhook-called'].includes(o.value))
+			const offered = wrapper.vm.triggerOptions.filter((o) =>
+				['email-received', 'webhook-called'].includes(o.value),
+			)
 			expect(offered.map((o) => [o.value, o.label, o.disabled])).toEqual([
 				['email-received', 'Email received', false],
 				['webhook-called', 'Webhook called', false],
 			])
-			expect(wrapper.vm.mailboxOptions).toEqual([{ id: 'mb-1', label: 'meldingen@gemeente.nl' }])
+			expect(wrapper.vm.mailboxOptions).toEqual([
+				{ id: 'mb-1', label: 'meldingen@gemeente.nl' },
+			])
 
 			wrapper.vm.triggerType = 'email-received'
 			await wrapper.vm.$nextTick()
-			expect(wrapper.find('[data-testid="mailbox-select"]').exists()).toBe(true)
-			expect(wrapper.find('[data-testid="inbound-input-fields"]').exists()).toBe(true)
-			expect(wrapper.vm.inboundFields).toEqual(['from', 'to', 'subject', 'receivedAt', 'bodyText', 'attachments'])
+			expect(wrapper.find('[data-testid="mailbox-select"]').exists()).toBe(
+				true,
+			)
+			expect(
+				wrapper.find('[data-testid="inbound-input-fields"]').exists(),
+			).toBe(true)
+			expect(wrapper.vm.inboundFields).toEqual([
+				'from',
+				'to',
+				'subject',
+				'receivedAt',
+				'bodyText',
+				'attachments',
+			])
 			delete globalThis.OC
 		})
 
 		it('REQ-BQTR-002: stores the mailbox and its filters, and needs a mailbox to save', async () => {
-			withMailboxes([{ uuid: 'mb-1', name: 'meldingen@gemeente.nl', type: 'mailbox' }])
+			withMailboxes([
+				{ uuid: 'mb-1', name: 'meldingen@gemeente.nl', type: 'mailbox' },
+			])
 			const wrapper = factory()
 			await openDialog(wrapper)
 
 			wrapper.vm.name = 'Meldingen per mail'
 			wrapper.vm.triggerType = 'email-received'
-			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'send-notification', recipients: [{ kind: 'group', id: 'meldingen' }] })]
+			wrapper.vm.actions = [
+				wrapper.vm.actionToEditor({
+					type: 'send-notification',
+					recipients: [{ kind: 'group', id: 'meldingen' }],
+				}),
+			]
 			wrapper.vm.actions[0].subjectEn = 'New report'
 			wrapper.vm.actions[0].subjectNl = 'Nieuwe melding'
 			await wrapper.vm.$nextTick()
@@ -787,7 +1036,10 @@ describe('AutomationEditDialog', () => {
 		})
 
 		it('REQ-BQTR-003: shows the address and stores only the sign-in kind, never a secret', async () => {
-			const wrapper = factory({ ...baseAutomation(), provenance: { inbound: { consumer: 'c-1' } } })
+			const wrapper = factory({
+				...baseAutomation(),
+				provenance: { inbound: { consumer: 'c-1' } },
+			})
 			await openDialog(wrapper)
 
 			wrapper.vm.name = 'Opdracht gereed'
@@ -795,14 +1047,27 @@ describe('AutomationEditDialog', () => {
 			wrapper.vm.triggerBodyExample = '{"opdracht": "42"}'
 			await wrapper.vm.$nextTick()
 
-			expect(wrapper.vm.webhookUrl).toBe(window.location.origin + '/apps/integriq/api/endpoint/buildiq/permit-tracker/opdracht-gereed')
-			expect(wrapper.find('[data-testid="webhook-address"]').text()).toContain('/api/endpoint/buildiq/permit-tracker/opdracht-gereed')
-			expect(wrapper.find('[data-testid="webhook-show-key"]').attributes('href')).toBe('/apps/integriq/consumers/c-1')
+			expect(wrapper.vm.webhookUrl).toBe(
+				window.location.origin
+					+ '/apps/integriq/api/endpoint/buildiq/permit-tracker/opdracht-gereed',
+			)
+			expect(wrapper.find('[data-testid="webhook-address"]').text()).toContain(
+				'/api/endpoint/buildiq/permit-tracker/opdracht-gereed',
+			)
+			expect(
+				wrapper.find('[data-testid="webhook-show-key"]').attributes('href'),
+			).toBe('/apps/integriq/consumers/c-1')
 			expect(wrapper.vm.inboundFields).toEqual(['opdracht'])
-			expect(wrapper.vm.buildTrigger()).toEqual({ type: 'webhook-called', authorization: 'api-key', bodyExample: '{"opdracht": "42"}' })
+			expect(wrapper.vm.buildTrigger()).toEqual({
+				type: 'webhook-called',
+				authorization: 'api-key',
+				bodyExample: '{"opdracht": "42"}',
+			})
 
 			wrapper.vm.triggerBodyExample = '[1, 2]'
-			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'send-notification' })]
+			wrapper.vm.actions = [
+				wrapper.vm.actionToEditor({ type: 'send-notification' }),
+			]
 			wrapper.vm.actions[0].subjectEn = 'Done'
 			wrapper.vm.actions[0].subjectNl = 'Gereed'
 			await wrapper.vm.$nextTick()
@@ -820,7 +1085,9 @@ describe('AutomationEditDialog', () => {
 			await wrapper.vm.$nextTick()
 
 			expect(wrapper.vm.valid).toBe(false)
-			expect(wrapper.vm.actionBlockedReason('run-synchronization')).not.toBe('')
+			expect(wrapper.vm.actionBlockedReason('run-synchronization')).not.toBe(
+				'',
+			)
 		})
 
 		it('D6: both triggers are disabled with the reason without integriq', async () => {
@@ -833,21 +1100,35 @@ describe('AutomationEditDialog', () => {
 				return Promise.resolve({ data: { results: [] } })
 			})
 
-			const wrapper = factory({ ...baseAutomation(), trigger: { type: 'email-received', source: 'mb-1' } })
+			const wrapper = factory({
+				...baseAutomation(),
+				trigger: { type: 'email-received', source: 'mb-1' },
+			})
 			await openDialog(wrapper)
 
 			expect(wrapper.vm.integriqAvailable).toBe(false)
-			expect(wrapper.vm.triggerOptions.filter((o) => o.disabled).map((o) => o.value)).toEqual(['email-received', 'webhook-called'])
-			expect(wrapper.find('[data-testid="inbound-trigger-blocked"]').text()).toBe('Email and webhook triggers need the Integriq app.')
+			expect(
+				wrapper.vm.triggerOptions
+					.filter((o) => o.disabled)
+					.map((o) => o.value),
+			).toEqual(['email-received', 'webhook-called'])
+			expect(
+				wrapper.find('[data-testid="inbound-trigger-blocked"]').text(),
+			).toBe('Email and webhook triggers need the Integriq app.')
 			expect(wrapper.vm.valid).toBe(false)
 		})
 
 		it('D6: a mail trigger without a readable mailbox says so', async () => {
 			withMailboxes([])
-			const wrapper = factory({ ...baseAutomation(), trigger: { type: 'email-received' } })
+			const wrapper = factory({
+				...baseAutomation(),
+				trigger: { type: 'email-received' },
+			})
 			await openDialog(wrapper)
 
-			expect(wrapper.vm.inboundReason).toBe('There is no mailbox in Integriq that you can read.')
+			expect(wrapper.vm.inboundReason).toBe(
+				'There is no mailbox in Integriq that you can read.',
+			)
 		})
 	})
 
@@ -889,7 +1170,8 @@ describe('AutomationEditDialog', () => {
 			const wrapper = factory()
 			await openDialog(wrapper)
 			wrapper.vm.triggerType = 'schedule'
-			wrapper.vm.cadenceOption = wrapper.vm.cadenceOptions.find((o) => o.id === id) || null
+			wrapper.vm.cadenceOption =
+				wrapper.vm.cadenceOptions.find((o) => o.id === id) || null
 
 			expect(wrapper.vm.buildTrigger()).toEqual(expected)
 		})
@@ -921,7 +1203,11 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 
 	async function openWith(actions) {
 		const wrapper = mount(AutomationEditDialog, {
-			propsData: { open: false, automation: baseAutomation(), register: 'openbuild-permit-tracker-main' },
+			propsData: {
+				open: false,
+				automation: baseAutomation(),
+				register: 'openbuild-permit-tracker-main',
+			},
 			stubs: { ...stubs, CopilotAssistButton: AssistStub },
 		})
 		await openDialog(wrapper)
@@ -932,18 +1218,35 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 	}
 
 	it('puts Ask AI beside the field mapping, scoped to the app with names only', async () => {
-		const wrapper = await openWith([{ type: 'object-op', operation: 'create', schema: 'permit', fieldMapping: { name: 'x' } }])
+		const wrapper = await openWith([
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'permit',
+				fieldMapping: { name: 'x' },
+			},
+		])
 
-		const button = wrapper.findAllComponents(AssistStub).find((b) => b.props('target') === 'field-mapping')
+		const button = wrapper
+			.findAllComponents(AssistStub)
+			.find((b) => b.props('target') === 'field-mapping')
 		expect(button.props('appSlug')).toBe('permit-tracker')
-		expect(button.props('context')).toEqual({ register: 'openbuild-permit-tracker-main', targetSchema: 'permit', triggerSchema: 'application' })
+		expect(button.props('context')).toEqual({
+			register: 'openbuild-permit-tracker-main',
+			targetSchema: 'permit',
+			triggerSchema: 'application',
+		})
 		expect(JSON.parse(button.props('current'))).toEqual({ name: 'x' })
 	})
 
 	it('stages an accepted mapping and payload template without saving', async () => {
 		const wrapper = await openWith([
 			{ type: 'object-op', operation: 'create', schema: 'permit' },
-			{ type: 'webhook', url: 'https://hooks.test/a', payloadTemplateText: '' },
+			{
+				type: 'webhook',
+				url: 'https://hooks.test/a',
+				payloadTemplateText: '',
+			},
 		])
 		const buttons = wrapper.findAllComponents(AssistStub)
 		const mapping = buttons.find((b) => b.props('target') === 'field-mapping')
@@ -954,8 +1257,12 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 		payload.vm.$emit('accept', '{\n    "id": "{{ object.uuid }}"\n}')
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.vm.actions[0].fieldMappingText).toBe('{\n    "name": "{{ object.title }}"\n}')
-		expect(wrapper.vm.actions[1].payloadTemplateText).toBe('{\n    "id": "{{ object.uuid }}"\n}')
+		expect(wrapper.vm.actions[0].fieldMappingText).toBe(
+			'{\n    "name": "{{ object.title }}"\n}',
+		)
+		expect(wrapper.vm.actions[1].payloadTemplateText).toBe(
+			'{\n    "id": "{{ object.uuid }}"\n}',
+		)
 		expect(axios.post).not.toHaveBeenCalled()
 		expect(axios.put).not.toHaveBeenCalled()
 	})
@@ -982,7 +1289,11 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 						data: {
 							results: [
 								{ uuid: 'ag-1', name: 'Classifier', tools: [] },
-								{ uuid: 'ag-2', name: 'Actor', tools: ['openregister.objects.*'] },
+								{
+									uuid: 'ag-2',
+									name: 'Actor',
+									tools: ['openregister.objects.*'],
+								},
 								{ uuid: 'ag-3', name: 'Retired', active: false },
 							],
 						},
@@ -992,8 +1303,14 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 					return Promise.resolve({
 						data: {
 							properties: {
-								omschrijving: { type: 'string', title: 'Omschrijving' },
-								categorie: { type: 'string', enum: ['afval', 'verlichting', 'overig'] },
+								omschrijving: {
+									type: 'string',
+									title: 'Omschrijving',
+								},
+								categorie: {
+									type: 'string',
+									enum: ['afval', 'verlichting', 'overig'],
+								},
 							},
 						},
 					})
@@ -1027,8 +1344,14 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			const wrapper = factory()
 			await openDialog(wrapper)
 
-			expect(wrapper.vm.actionTypeOption('ai-step')).toEqual({ value: 'ai-step', label: 'Ask AI', disabled: false })
-			expect(wrapper.vm.aiAgentOptions).toEqual([{ id: 'ag-1', label: 'Classifier' }])
+			expect(wrapper.vm.actionTypeOption('ai-step')).toEqual({
+				value: 'ai-step',
+				label: 'Ask AI',
+				disabled: false,
+			})
+			expect(wrapper.vm.aiAgentOptions).toEqual([
+				{ id: 'ag-1', label: 'Classifier' },
+			])
 
 			await composeClassify(wrapper)
 
@@ -1037,7 +1360,9 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 				{ value: 'categorie', label: 'categorie' },
 			])
 			expect(wrapper.find('[data-testid="ai-step-form"]').exists()).toBe(true)
-			expect(wrapper.find('[data-testid="ai-step-summary"]').text()).toBe('Sends omschrijving to the AI')
+			expect(wrapper.find('[data-testid="ai-step-summary"]').text()).toBe(
+				'Sends omschrijving to the AI',
+			)
 			expect(wrapper.vm.valid).toBe(true)
 			expect(wrapper.vm.buildActions()).toEqual([
 				{
@@ -1060,29 +1385,47 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			wrapper.vm.updateAction(0, 'targetField', 'omschrijving')
 			await wrapper.vm.$nextTick()
 			expect(wrapper.vm.valid).toBe(false)
-			expect(wrapper.vm.validationMessage).toBe('The AI step reads omschrijving, so it cannot also write its answer there.')
+			expect(wrapper.vm.validationMessage).toBe(
+				'The AI step reads omschrijving, so it cannot also write its answer there.',
+			)
 
 			wrapper.vm.updateAction(0, 'preset', 'translate')
 			wrapper.vm.updateAction(0, 'targetField', 'categorie')
 			await wrapper.vm.$nextTick()
-			expect(wrapper.vm.validationMessage).toBe('Pick the language the AI step translates into.')
+			expect(wrapper.vm.validationMessage).toBe(
+				'Pick the language the AI step translates into.',
+			)
 
 			await wrapper.vm.onSave()
-			expect(axios.post.mock.calls.find(([url]) => url.includes('/automations'))).toBeUndefined()
+			expect(
+				axios.post.mock.calls.find(([url]) => url.includes('/automations')),
+			).toBeUndefined()
 		})
 
 		it('REQ-BQLS-003: the compiler refusal is shown, not a generic error', async () => {
 			serveAi(true)
 			const error = new Error('unprocessable')
-			error.response = { status: 422, data: { error: 'unsupported_automation_combination', detail: 'Make categorie a choice list of your labels first.' } }
-			axios.post.mockImplementation((url) => (String(url).endsWith('/compile') ? Promise.reject(error) : Promise.resolve({ data: { id: 'aut-1' } })))
+			error.response = {
+				status: 422,
+				data: {
+					error: 'unsupported_automation_combination',
+					detail: 'Make categorie a choice list of your labels first.',
+				},
+			}
+			axios.post.mockImplementation((url) =>
+				String(url).endsWith('/compile')
+					? Promise.reject(error)
+					: Promise.resolve({ data: { id: 'aut-1' } }),
+			)
 			const wrapper = factory()
 			await openDialog(wrapper)
 			await composeClassify(wrapper)
 
 			await wrapper.vm.onSave()
 
-			expect(wrapper.vm.errorMessage).toBe('Make categorie a choice list of your labels first.')
+			expect(wrapper.vm.errorMessage).toBe(
+				'Make categorie a choice list of your labels first.',
+			)
 		})
 
 		it('REQ-BQLS-005: without Hermiq the kind is disabled with its reason and cannot be saved', async () => {
@@ -1090,14 +1433,18 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			const wrapper = factory()
 			await openDialog(wrapper)
 
-			const option = wrapper.vm.actionTypeOptions.find((o) => o.value === 'ai-step')
+			const option = wrapper.vm.actionTypeOptions.find(
+				(o) => o.value === 'ai-step',
+			)
 			expect(option.disabled).toBe(true)
 			expect(option.label).toContain('Install Hermiq to use AI steps.')
 			expect(wrapper.vm.aiAgentOptions).toEqual([])
 
 			await composeClassify(wrapper)
 
-			expect(wrapper.find('[data-testid="action-blocked"]').text()).toBe('Install Hermiq to use AI steps.')
+			expect(wrapper.find('[data-testid="action-blocked"]').text()).toBe(
+				'Install Hermiq to use AI steps.',
+			)
 			expect(wrapper.vm.valid).toBe(false)
 		})
 	})
@@ -1134,11 +1481,16 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			wrapper.vm.triggerType = 'manual'
 			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'script-step' })]
 			wrapper.vm.updateAction(0, 'code', code)
-			wrapper.vm.updateAction(0, 'note', 'Joins voornaam and achternaam into naam')
+			wrapper.vm.updateAction(
+				0,
+				'note',
+				'Joins voornaam and achternaam into naam',
+			)
 			await flush()
 		}
 
-		const JOIN = 'return items.map((item) => ({ ...item, json: { ...item.json, naam: item.json.voornaam + " " + item.json.achternaam } }))'
+		const JOIN =
+			'return items.map((item) => ({ ...item, json: { ...item.json, naam: item.json.voornaam + " " + item.json.achternaam } }))'
 
 		it('REQ-BQSS-001: an owner adds a script step and it is stored with its code, time limit and note', async () => {
 			serveCatalogue(true)
@@ -1146,14 +1498,25 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			wrapper.vm.scriptSupport.allowed = true
 			await openDialog(wrapper)
 
-			expect(wrapper.vm.actionTypeOption('script-step')).toEqual({ value: 'script-step', label: 'Run a script', disabled: false })
+			expect(wrapper.vm.actionTypeOption('script-step')).toEqual({
+				value: 'script-step',
+				label: 'Run a script',
+				disabled: false,
+			})
 
 			await composeScript(wrapper, JOIN)
 
-			expect(wrapper.find('[data-testid="script-step-form"]').exists()).toBe(true)
+			expect(wrapper.find('[data-testid="script-step-form"]').exists()).toBe(
+				true,
+			)
 			expect(wrapper.vm.valid).toBe(true)
 			expect(wrapper.vm.buildActions()).toEqual([
-				{ type: 'script-step', code: JOIN, timeoutSeconds: 10, note: 'Joins voornaam and achternaam into naam' },
+				{
+					type: 'script-step',
+					code: JOIN,
+					timeoutSeconds: 10,
+					note: 'Joins voornaam and achternaam into naam',
+				},
 			])
 		})
 
@@ -1163,13 +1526,19 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			wrapper.vm.scriptSupport.allowed = true
 			await openDialog(wrapper)
 
-			const option = wrapper.vm.actionTypeOptions.find((o) => o.value === 'script-step')
+			const option = wrapper.vm.actionTypeOptions.find(
+				(o) => o.value === 'script-step',
+			)
 			expect(option.disabled).toBe(true)
-			expect(option.label).toContain('The code runner is not installed, so scripts cannot run.')
+			expect(option.label).toContain(
+				'The code runner is not installed, so scripts cannot run.',
+			)
 
 			await composeScript(wrapper, JOIN)
 
-			expect(wrapper.find('[data-testid="action-blocked"]').text()).toBe('The code runner is not installed, so scripts cannot run.')
+			expect(wrapper.find('[data-testid="action-blocked"]').text()).toBe(
+				'The code runner is not installed, so scripts cannot run.',
+			)
 			expect(wrapper.vm.valid).toBe(false)
 		})
 
@@ -1179,32 +1548,60 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			await openDialog(wrapper)
 
 			expect(wrapper.vm.scriptSupport.allowed).toBe(false)
-			const option = wrapper.vm.actionTypeOptions.find((o) => o.value === 'script-step')
+			const option = wrapper.vm.actionTypeOptions.find(
+				(o) => o.value === 'script-step',
+			)
 			expect(option.disabled).toBe(true)
-			expect(option.label).toContain('Script steps are turned off for this instance.')
+			expect(option.label).toContain(
+				'Script steps are turned off for this instance.',
+			)
 		})
 
 		it('REQ-BQSS-002: an editor cannot add a script step, reads a stored one, and can still save other changes', async () => {
 			serveCatalogue(true)
-			const stored = { ...baseAutomation(), triggerType: 'manual', trigger: { type: 'manual' }, actions: [{ type: 'script-step', code: JOIN, timeoutSeconds: 5 }] }
+			const stored = {
+				...baseAutomation(),
+				triggerType: 'manual',
+				trigger: { type: 'manual' },
+				actions: [{ type: 'script-step', code: JOIN, timeoutSeconds: 5 }],
+			}
 			const wrapper = mount(AutomationEditDialog, {
-				propsData: { open: false, automation: stored, register: '', scriptsReadOnly: true },
+				propsData: {
+					open: false,
+					automation: stored,
+					register: '',
+					scriptsReadOnly: true,
+				},
 				stubs,
 			})
 			wrapper.vm.scriptSupport.allowed = true
 			await openDialog(wrapper)
 
-			const option = wrapper.vm.actionTypeOptions.find((o) => o.value === 'script-step')
+			const option = wrapper.vm.actionTypeOptions.find(
+				(o) => o.value === 'script-step',
+			)
 			expect(option.disabled).toBe(true)
-			expect(option.label).toContain('Only app owners can change a script step.')
+			expect(option.label).toContain(
+				'Only app owners can change a script step.',
+			)
 
 			wrapper.vm.name = 'Join names'
 			wrapper.vm.triggerType = 'manual'
-			wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'script-step', code: JOIN, timeoutSeconds: 5 })]
+			wrapper.vm.actions = [
+				wrapper.vm.actionToEditor({
+					type: 'script-step',
+					code: JOIN,
+					timeoutSeconds: 5,
+				}),
+			]
 			await flush()
 
-			expect(wrapper.findComponent({ name: 'ScriptStepForm' }).props('readOnly')).toBe(true)
-			expect(wrapper.find('[data-testid="action-blocked"]').exists()).toBe(false)
+			expect(
+				wrapper.findComponent({ name: 'ScriptStepForm' }).props('readOnly'),
+			).toBe(true)
+			expect(wrapper.find('[data-testid="action-blocked"]').exists()).toBe(
+				false,
+			)
 			expect(wrapper.vm.valid).toBe(true)
 		})
 
@@ -1215,15 +1612,21 @@ describe('AutomationEditDialog Ask AI (ai-copilot-documents-and-code-help REQ-BQ
 			await openDialog(wrapper)
 			await composeScript(wrapper, '   ')
 
-			expect(wrapper.vm.validationMessage).toBe('Write the script before saving.')
+			expect(wrapper.vm.validationMessage).toBe(
+				'Write the script before saving.',
+			)
 
 			wrapper.vm.updateAction(0, 'code', JOIN)
 			wrapper.vm.updateAction(0, 'timeoutSeconds', 45)
 			await wrapper.vm.$nextTick()
-			expect(wrapper.vm.validationMessage).toBe('A script may run between 1 and 30 seconds.')
+			expect(wrapper.vm.validationMessage).toBe(
+				'A script may run between 1 and 30 seconds.',
+			)
 
 			await wrapper.vm.onSave()
-			expect(axios.post.mock.calls.find(([url]) => url.includes('/automations'))).toBeUndefined()
+			expect(
+				axios.post.mock.calls.find(([url]) => url.includes('/automations')),
+			).toBeUndefined()
 		})
 	})
 })

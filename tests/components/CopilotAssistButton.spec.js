@@ -18,26 +18,41 @@ vi.mock('../../src/services/copilot.js', () => ({
 	discardRun: vi.fn(),
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({
-	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: {
+		name: 'CnDialog',
+		template: '<div><slot /><slot name="actions" /></div>',
+	},
 	validateManifest: () => ({ valid: true, errors: [] }),
 }))
 
-const { clearCopilotHealthCache } = await import('../../src/composables/useCopilot.js')
-const { default: CopilotAssistButton } = await import('../../src/components/copilot/CopilotAssistButton.vue')
+const { clearCopilotHealthCache } =
+	await import('../../src/composables/useCopilot.js')
+const { default: CopilotAssistButton } =
+	await import('../../src/components/copilot/CopilotAssistButton.vue')
 
-const DialogStub = { name: 'CopilotAssistDialog', props: ['open', 'target', 'appSlug', 'current', 'context'], emits: ['accept', 'update:open'], template: '<div class="assist-dialog" :data-open="String(open)" />' }
+const DialogStub = {
+	name: 'CopilotAssistDialog',
+	props: ['open', 'target', 'appSlug', 'current', 'context'],
+	emits: ['accept', 'update:open'],
+	template: '<div class="assist-dialog" :data-open="String(open)" />',
+}
 
-function mountButton (props = {}) {
-  return mount(CopilotAssistButton, {
-	props: { target: 'feel-condition', appSlug: 'permits', ...props },
-	global: {
-		stubs: {
-			NcButton: { props: ['ariaLabel'], emits: ['click'], template: '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot name="icon" /></button>' },
-			CreationIcon: true,
-			CopilotAssistDialog: DialogStub,
+function mountButton(props = {}) {
+	return mount(CopilotAssistButton, {
+		props: { target: 'feel-condition', appSlug: 'permits', ...props },
+		global: {
+			stubs: {
+				NcButton: {
+					props: ['ariaLabel'],
+					emits: ['click'],
+					template:
+						'<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot name="icon" /></button>',
+				},
+				CreationIcon: true,
+				CopilotAssistDialog: DialogStub,
+			},
 		},
-	},
-})
+	})
 }
 
 describe('CopilotAssistButton', () => {
@@ -47,7 +62,10 @@ describe('CopilotAssistButton', () => {
 	})
 
 	it('renders nothing when the copilot is unavailable', async () => {
-		fetchCopilotHealth.mockResolvedValue({ available: false, reason: 'no_provider' })
+		fetchCopilotHealth.mockResolvedValue({
+			available: false,
+			reason: 'no_provider',
+		})
 		const wrapper = mountButton()
 		await flushPromises()
 
@@ -66,13 +84,23 @@ describe('CopilotAssistButton', () => {
 
 	it('shows an Ask AI button that opens the dialog with the field props', async () => {
 		fetchCopilotHealth.mockResolvedValue({ available: true })
-		const wrapper = mountButton({ target: 'field-mapping', current: '{}', context: { targetSchema: 'permit' } })
+		const wrapper = mountButton({
+			target: 'field-mapping',
+			current: '{}',
+			context: { targetSchema: 'permit' },
+		})
 		await flushPromises()
 
 		const button = wrapper.find('[aria-label="Ask AI"]')
 		expect(button.exists()).toBe(true)
 		const dialog = wrapper.findComponent(DialogStub)
-		expect(dialog.props()).toMatchObject({ open: false, target: 'field-mapping', appSlug: 'permits', current: '{}', context: { targetSchema: 'permit' } })
+		expect(dialog.props()).toMatchObject({
+			open: false,
+			target: 'field-mapping',
+			appSlug: 'permits',
+			current: '{}',
+			context: { targetSchema: 'permit' },
+		})
 
 		await button.trigger('click')
 

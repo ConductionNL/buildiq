@@ -161,23 +161,39 @@ describe('resolveDataRef fallbacks', () => {
 		})
 	})
 	it('falls back to the attachment schema and keeps a register of 0', () => {
-		expect(resolveDataRef({ '@self': { register: 0, id: 'x' } }, attachment)).toEqual(
-			{ register: 0, schema: 'kapaanvraag', id: 'x' },
-		)
+		expect(
+			resolveDataRef({ '@self': { register: 0, id: 'x' } }, attachment),
+		).toEqual({ register: 0, schema: 'kapaanvraag', id: 'x' })
 	})
 	it('prefers @self over the top level, even when @self is falsy-but-set', () => {
 		expect(
 			resolveDataRef(
-				{ '@self': { register: 'a', schema: 's1', id: 'x' }, register: 'b', schema: 's2' },
+				{
+					'@self': { register: 'a', schema: 's1', id: 'x' },
+					register: 'b',
+					schema: 's2',
+				},
 				attachment,
 			),
 		).toEqual({ register: 'a', schema: 's1', id: 'x' })
 	})
 	it('returns null without a register or a schema', () => {
-		expect(resolveDataRef({ '@self': { register: null, schema: 's', id: 'x' } }, {})).toBeNull()
+		expect(
+			resolveDataRef(
+				{ '@self': { register: null, schema: 's', id: 'x' } },
+				{},
+			),
+		).toBeNull()
 		expect(resolveDataRef({ '@self': { schema: 's', id: 'x' } }, {})).toBeNull()
-		expect(resolveDataRef({ '@self': { register: 'r', id: 'x' } }, {})).toBeNull()
-		expect(resolveDataRef({ '@self': { register: 'r', schema: '', id: 'x' } }, null)).toBeNull()
+		expect(
+			resolveDataRef({ '@self': { register: 'r', id: 'x' } }, {}),
+		).toBeNull()
+		expect(
+			resolveDataRef(
+				{ '@self': { register: 'r', schema: '', id: 'x' } },
+				null,
+			),
+		).toBeNull()
 	})
 	it('throws on a missing object', () => {
 		expect(() => resolveDataRef(null, attachment)).toThrow(TypeError)
@@ -193,7 +209,9 @@ describe('useDocudeskDocument generate outcomes', () => {
 		const client = { post: vi.fn() }
 		const docs = useDocudeskDocument({ client, download: vi.fn() })
 		const bare = { '@self': { register: 'kap' } }
-		await expect(docs.generate(attachment, bare)).resolves.toBe('generate-failed')
+		await expect(docs.generate(attachment, bare)).resolves.toBe(
+			'generate-failed',
+		)
 		expect(client.post).not.toHaveBeenCalled()
 		expect(docs.errorFor(attachment, bare)).toBe('generate-failed')
 		expect(docs.busyFor(attachment, bare)).toBe(false)
@@ -228,7 +246,9 @@ describe('useDocudeskDocument generate outcomes', () => {
 		}
 		const download = vi.fn()
 		const docs = useDocudeskDocument({ client, download })
-		await expect(docs.generate(attachment, object)).resolves.toBe('generate-failed')
+		await expect(docs.generate(attachment, object)).resolves.toBe(
+			'generate-failed',
+		)
 		expect(docs.errorFor(attachment, object)).toBe('generate-failed')
 		expect(docs.busyFor(attachment, object)).toBe(false)
 		await expect(docs.generate(attachment, object)).resolves.toBeNull()
@@ -239,6 +259,8 @@ describe('useDocudeskDocument generate outcomes', () => {
 	it('maps a failure without a response to generate-failed', async () => {
 		const client = { post: vi.fn().mockRejectedValue(new Error('net')) }
 		const docs = useDocudeskDocument({ client, download: vi.fn() })
-		await expect(docs.generate(attachment, object)).resolves.toBe('generate-failed')
+		await expect(docs.generate(attachment, object)).resolves.toBe(
+			'generate-failed',
+		)
 	})
 })

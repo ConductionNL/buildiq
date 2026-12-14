@@ -187,7 +187,10 @@ export function schemaPropertyNames(schema) {
  */
 export function insertAt(list, index, item) {
 	const next = list.slice()
-	const at = Math.max(0, Math.min(Number.isInteger(index) ? index : next.length, next.length))
+	const at = Math.max(
+		0,
+		Math.min(Number.isInteger(index) ? index : next.length, next.length),
+	)
 	next.splice(at, 0, item)
 	return next
 }
@@ -230,17 +233,34 @@ export const PRODUCT_LIST_MAX_ITEMS = 25
 export function productListField(field, patch = {}) {
 	const columns = Array.isArray(field.columns) ? field.columns : []
 	const productColumn = columns.find((col) => col && col.key === 'product') || {}
-	const products = patch.products ?? (Array.isArray(productColumn.options) ? productColumn.options : [])
-	const details = patch.details ?? columns.filter((col) => col && col.key !== 'product').map((col) => col.key)
-	const wanted = Number(patch.maxItems ?? field.maxItems ?? PRODUCT_LIST_DEFAULT_ITEMS)
-	const maxItems = Number.isFinite(wanted) ? Math.min(PRODUCT_LIST_MAX_ITEMS, Math.max(1, Math.round(wanted))) : PRODUCT_LIST_DEFAULT_ITEMS
+	const products =
+		patch.products
+		?? (Array.isArray(productColumn.options) ? productColumn.options : [])
+	const details =
+		patch.details
+		?? columns
+			.filter((col) => col && col.key !== 'product')
+			.map((col) => col.key)
+	const wanted = Number(
+		patch.maxItems ?? field.maxItems ?? PRODUCT_LIST_DEFAULT_ITEMS,
+	)
+	const maxItems = Number.isFinite(wanted)
+		? Math.min(PRODUCT_LIST_MAX_ITEMS, Math.max(1, Math.round(wanted)))
+		: PRODUCT_LIST_DEFAULT_ITEMS
 	return {
 		...field,
 		type: 'product-list',
 		widget: 'sub-objects',
 		columns: [
-			{ key: 'product', label: t('buildiq', 'Product'), options: products.map(String).filter((p) => p !== '') },
-			...details.map(String).filter((d) => d !== '' && d !== 'product').map((key) => ({ key, label: key })),
+			{
+				key: 'product',
+				label: t('buildiq', 'Product'),
+				options: products.map(String).filter((p) => p !== ''),
+			},
+			...details
+				.map(String)
+				.filter((d) => d !== '' && d !== 'product')
+				.map((key) => ({ key, label: key })),
 		],
 		maxItems,
 	}

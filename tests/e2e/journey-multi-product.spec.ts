@@ -74,12 +74,24 @@ const STEP_ID = 'aanvraag'
 
 /** The two products, their case types and what the resident types for each. */
 const PRODUCTS = [
-	{ product: 'parkeervergunning', typeValue: 'PV', toelichting: 'Kenteken AB-123-C' },
-	{ product: 'afvalcontainer', typeValue: 'AC', toelichting: 'Container van 240 liter' },
+	{
+		product: 'parkeervergunning',
+		typeValue: 'PV',
+		toelichting: 'Kenteken AB-123-C',
+	},
+	{
+		product: 'afvalcontainer',
+		typeValue: 'AC',
+		toelichting: 'Container van 240 liter',
+	},
 ]
 
 /** What afterAll removes. */
-const cleanup = { journey: '', form: '', records: [] as Array<{ schema: string; id: string }> }
+const cleanup = {
+	journey: '',
+	form: '',
+	records: [] as Array<{ schema: string; id: string }>,
+}
 
 /**
  * Call a Nextcloud route from the page, with its session and request token.
@@ -90,15 +102,26 @@ const cleanup = { journey: '', form: '', records: [] as Array<{ schema: string; 
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -145,17 +168,23 @@ function productListForm(): Record<string, unknown> {
 		slug: `pw-product-request-${RUN_ID}`,
 		kind: 'form-page',
 		form: {
-			fields: [{
-				key: 'producten',
-				label: 'Producten',
-				type: 'product-list',
-				widget: 'sub-objects',
-				columns: [
-					{ key: 'product', label: 'Product', options: PRODUCTS.map((p) => p.product) },
-					{ key: 'toelichting', label: 'toelichting' },
-				],
-				maxItems: 10,
-			}],
+			fields: [
+				{
+					key: 'producten',
+					label: 'Producten',
+					type: 'product-list',
+					widget: 'sub-objects',
+					columns: [
+						{
+							key: 'product',
+							label: 'Product',
+							options: PRODUCTS.map((p) => p.product),
+						},
+						{ key: 'toelichting', label: 'toelichting' },
+					],
+					maxItems: 10,
+				},
+			],
 		},
 	}
 }
@@ -191,9 +220,23 @@ function multiProductJourney(formId: string): Record<string, unknown> {
 						schema: REQUEST_SCHEMA,
 						forEach: 'producten',
 						targetBy: 'product',
-						targets: Object.fromEntries(PRODUCTS.map((p) => [p.product, { register: REGISTER, schema: REQUEST_SCHEMA, typeValue: p.typeValue }])),
+						targets: Object.fromEntries(
+							PRODUCTS.map((p) => [
+								p.product,
+								{
+									register: REGISTER,
+									schema: REQUEST_SCHEMA,
+									typeValue: p.typeValue,
+								},
+							]),
+						),
 						mapping: {
-							fields: [{ field: 'item.toelichting', property: 'omschrijving' }],
+							fields: [
+								{
+									field: 'item.toelichting',
+									property: 'omschrijving',
+								},
+							],
 							fixed: { bundel: { $write: 'bundel' } },
 						},
 					},
@@ -209,12 +252,20 @@ test.describe('forms-multi-product-request: one submission, several products', (
 	test.use({ viewport: { width: 1600, height: 1200 } })
 
 	test.afterAll(async ({ browser }) => {
-		const context = await browser.newContext({ storageState: 'tests/e2e/.auth/admin.json' })
+		const context = await browser.newContext({
+			storageState: 'tests/e2e/.auth/admin.json',
+		})
 		const page = await context.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			for (const { schema, id } of cleanup.records) {
-				await call(page, 'DELETE', `${OR_API}/objects/${REGISTER}/${schema}/${id}`)
+				await call(
+					page,
+					'DELETE',
+					`${OR_API}/objects/${REGISTER}/${schema}/${id}`,
+				)
 			}
 			if (cleanup.journey !== '') {
 				await call(page, 'DELETE', `${JOURNEYS}/${cleanup.journey}`)
@@ -227,13 +278,17 @@ test.describe('forms-multi-product-request: one submission, several products', (
 		}
 	})
 
-	test('REQ-BQMP-003: a resident requests two products at once and gets one bundle and two requests', async ({ page }) => {
+	test('REQ-BQMP-003: a resident requests two products at once and gets one bundle and two requests', async ({
+		page,
+	}) => {
 		test.skip(
 			REGISTER === '' || BUNDLE_SCHEMA === '' || REQUEST_SCHEMA === '',
 			'set JOURNEY_MP_REGISTER, JOURNEY_MP_BUNDLE_SCHEMA and JOURNEY_MP_REQUEST_SCHEMA to a bundle and a request schema',
 		)
 		await suppressSupportDialog(page)
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 
 		const runApi = await call(page, 'GET', `${JOURNEY_RUNS}?_limit=1`)
 		test.skip(
@@ -243,65 +298,150 @@ test.describe('forms-multi-product-request: one submission, several products', (
 
 		// Author: the library form, then the journey through the designer's save route.
 		const form = await call(page, 'POST', FORM_LIBRARY, productListForm())
-		expect(form.status, `store the library form: ${JSON.stringify(form.data).slice(0, 200)}`).toBeLessThan(300)
+		expect(
+			form.status,
+			`store the library form: ${JSON.stringify(form.data).slice(0, 200)}`,
+		).toBeLessThan(300)
 		cleanup.form = idOf(form.data)
-		const saved = await call(page, 'POST', '/index.php/apps/buildiq/api/journeys', { journey: multiProductJourney(cleanup.form) })
-		expect(saved.status, `save the journey: ${JSON.stringify(saved.data).slice(0, 400)}`).toBe(200)
+		const saved = await call(
+			page,
+			'POST',
+			'/index.php/apps/buildiq/api/journeys',
+			{ journey: multiProductJourney(cleanup.form) },
+		)
+		expect(
+			saved.status,
+			`save the journey: ${JSON.stringify(saved.data).slice(0, 400)}`,
+		).toBe(200)
 		cleanup.journey = String(saved.data.id)
 		expect(cleanup.journey).not.toBe('')
 
 		// The designer shows what was authored.
-		await page.goto(`${BASE_URL}/apps/buildiq/journeys/${cleanup.journey}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/journeys/${cleanup.journey}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissOverlays(page)
-		await expect(page.getByTestId('journey-title')).toHaveValue(`PW multi-product request ${RUN_ID}`, { timeout: 45_000 })
+		await expect(page.getByTestId('journey-title')).toHaveValue(
+			`PW multi-product request ${RUN_ID}`,
+			{ timeout: 45_000 },
+		)
 		// The first step is selected on load; select it explicitly all the same.
-		await page.getByTestId('journey-step-0').locator('.journey-steps__select').click()
-		await expect(page.getByTestId('journey-write-0').getByTestId('journey-write-bundle')).toBeChecked()
+		await page
+			.getByTestId('journey-step-0')
+			.locator('.journey-steps__select')
+			.click()
+		await expect(
+			page.getByTestId('journey-write-0').getByTestId('journey-write-bundle'),
+		).toBeChecked()
 		const repeating = page.getByTestId('journey-write-1')
-		await expect(repeating.getByTestId('journey-write-foreach')).toHaveValue('producten')
-		await expect(repeating.getByTestId('journey-write-target')).toHaveCount(PRODUCTS.length)
+		await expect(repeating.getByTestId('journey-write-foreach')).toHaveValue(
+			'producten',
+		)
+		await expect(repeating.getByTestId('journey-write-target')).toHaveCount(
+			PRODUCTS.length,
+		)
 
 		// The resident's side, in the preview: two products, reviewed per item.
 		const preview = page.locator('.journey-preview')
 		const addRow = preview.getByTestId('cn-sub-objects-add')
-		const widgetShipped = await addRow.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false)
-		test.skip(!widgetShipped, 'nextcloud-vue does not render the sub-objects product list in CnJourney yet (T06)')
+		const widgetShipped = await addRow
+			.waitFor({ state: 'visible', timeout: 20_000 })
+			.then(
+				() => true,
+				() => false,
+			)
+		test.skip(
+			!widgetShipped,
+			'nextcloud-vue does not render the sub-objects product list in CnJourney yet (T06)',
+		)
 		for (const item of PRODUCTS) {
 			await addRow.click()
 			const rowDialog = page.getByRole('dialog').last()
 			await rowDialog.getByRole('combobox', { name: /product/i }).click()
 			await page.getByRole('option', { name: item.product }).click()
-			await rowDialog.getByRole('textbox', { name: /toelichting/i }).fill(item.toelichting)
-			await rowDialog.getByRole('button', { name: /^(save|add|done|complete|opslaan|toevoegen)$/i }).click()
+			await rowDialog
+				.getByRole('textbox', { name: /toelichting/i })
+				.fill(item.toelichting)
+			await rowDialog
+				.getByRole('button', {
+					name: /^(save|add|done|complete|opslaan|toevoegen)$/i,
+				})
+				.click()
 			await expect(rowDialog).toBeHidden()
 		}
 		await preview.getByRole('button', { name: /^(review|next)$/i }).click()
 		for (const item of PRODUCTS) {
-			await expect(preview.getByText(item.product).first(), `the review lists ${item.product}`).toBeVisible()
+			await expect(
+				preview.getByText(item.product).first(),
+				`the review lists ${item.product}`,
+			).toBeVisible()
 		}
 		await preview.getByRole('button', { name: /^submit$/i }).click()
 		await expect(preview.getByTestId('journey-preview-submitted')).toBeVisible()
 
 		// The real run of the same answers writes the records.
-		const answers = { [STEP_ID]: { producten: PRODUCTS.map(({ product, toelichting }) => ({ product, toelichting })) } }
-		const run = await call(page, 'POST', JOURNEY_RUNS, { journey: cleanup.journey, answers, position: 'controle', status: 'active' })
-		expect(run.status, `start the run: ${JSON.stringify(run.data).slice(0, 200)}`).toBeLessThan(300)
-		const submitted = await call(page, 'POST', `${JOURNEY_RUNS}/${encodeURIComponent(String(run.data.id))}/submit`, {})
-		expect(submitted.status, `submit the run: ${JSON.stringify(submitted.data).slice(0, 400)}`).toBeLessThan(300)
+		const answers = {
+			[STEP_ID]: {
+				producten: PRODUCTS.map(({ product, toelichting }) => ({
+					product,
+					toelichting,
+				})),
+			},
+		}
+		const run = await call(page, 'POST', JOURNEY_RUNS, {
+			journey: cleanup.journey,
+			answers,
+			position: 'controle',
+			status: 'active',
+		})
+		expect(
+			run.status,
+			`start the run: ${JSON.stringify(run.data).slice(0, 200)}`,
+		).toBeLessThan(300)
+		const submitted = await call(
+			page,
+			'POST',
+			`${JOURNEY_RUNS}/${encodeURIComponent(String(run.data.id))}/submit`,
+			{},
+		)
+		expect(
+			submitted.status,
+			`submit the run: ${JSON.stringify(submitted.data).slice(0, 400)}`,
+		).toBeLessThan(300)
 
-		const bundles = await call(page, 'GET', `${OR_API}/objects/${REGISTER}/${BUNDLE_SCHEMA}?referentie=${encodeURIComponent(MARKER)}`)
-		const bundleRows = rowsOf(bundles.data).filter((row) => row?.referentie === MARKER)
+		const bundles = await call(
+			page,
+			'GET',
+			`${OR_API}/objects/${REGISTER}/${BUNDLE_SCHEMA}?referentie=${encodeURIComponent(MARKER)}`,
+		)
+		const bundleRows = rowsOf(bundles.data).filter(
+			(row) => row?.referentie === MARKER,
+		)
 		expect(bundleRows, 'one bundle record').toHaveLength(1)
 		const bundleId = idOf(bundleRows[0])
 		cleanup.records.push({ schema: BUNDLE_SCHEMA, id: bundleId })
 
-		const requests = await call(page, 'GET', `${OR_API}/objects/${REGISTER}/${REQUEST_SCHEMA}?bundel=${encodeURIComponent(bundleId)}`)
-		const requestRows = rowsOf(requests.data).filter((row) => row?.bundel === bundleId)
+		const requests = await call(
+			page,
+			'GET',
+			`${OR_API}/objects/${REGISTER}/${REQUEST_SCHEMA}?bundel=${encodeURIComponent(bundleId)}`,
+		)
+		const requestRows = rowsOf(requests.data).filter(
+			(row) => row?.bundel === bundleId,
+		)
 		for (const row of requestRows) {
 			cleanup.records.push({ schema: REQUEST_SCHEMA, id: idOf(row) })
 		}
-		expect(requestRows, 'two request records, each pointing at the bundle').toHaveLength(PRODUCTS.length)
-		expect(requestRows.map((row) => row[TYPE_PROPERTY]).sort(), 'each request on its own case type').toEqual(PRODUCTS.map((p) => p.typeValue).sort())
-		expect(requestRows.map((row) => row.omschrijving).sort()).toEqual(PRODUCTS.map((p) => p.toelichting).sort())
+		expect(
+			requestRows,
+			'two request records, each pointing at the bundle',
+		).toHaveLength(PRODUCTS.length)
+		expect(
+			requestRows.map((row) => row[TYPE_PROPERTY]).sort(),
+			'each request on its own case type',
+		).toEqual(PRODUCTS.map((p) => p.typeValue).sort())
+		expect(requestRows.map((row) => row.omschrijving).sort()).toEqual(
+			PRODUCTS.map((p) => p.toelichting).sort(),
+		)
 	})
 })

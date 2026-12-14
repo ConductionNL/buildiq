@@ -9,7 +9,10 @@
 <template>
 	<div class="index-view-modes">
 		<div class="index-view-modes__modes">
-			<label v-for="mode in modes" :key="mode.id" class="index-view-modes__mode">
+			<label
+				v-for="mode in modes"
+				:key="mode.id"
+				class="index-view-modes__mode">
 				<input
 					type="checkbox"
 					:data-mode="mode.id"
@@ -25,13 +28,20 @@
 			:key="mode"
 			class="index-view-modes__fields"
 			:data-fields="mode">
-			<div v-for="field in fieldsOf(mode)" :key="field.key" class="index-view-modes__field">
+			<div
+				v-for="field in fieldsOf(mode)"
+				:key="field.key"
+				class="index-view-modes__field">
 				<NcSelect
 					:inputLabel="field.label"
 					:modelValue="valueOf(mode, field.key)"
 					:options="optionsFor(field.kind)"
 					:clearable="true"
-					:placeholder="field.required ? t('buildiq', 'Pick a field') : t('buildiq', 'None')"
+					:placeholder="
+						field.required
+							? t('buildiq', 'Pick a field')
+							: t('buildiq', 'None')
+					"
 					:data-field="mode + '.' + field.key"
 					@update:modelValue="setField(mode, field.key, $event)" />
 				<InlineFieldMark :error="findingFor(mode, field.key)" />
@@ -118,7 +128,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-index-calendar-and-manual-order/specs/page-editor-coverage/spec.md#requirement-an-index-page-can-offer-a-board-or-a-date-axis-view-req-pec-010
 		 */
 		findings() {
-			const properties = Object.keys(this.schemaProperties || {}).length > 0 ? this.schemaProperties : null
+			const properties =
+				Object.keys(this.schemaProperties || {}).length > 0
+					? this.schemaProperties
+					: null
 			return validateIndexViewConfig(this.config, '', properties)
 		},
 	},
@@ -134,20 +147,52 @@ export default {
 		fieldsOf(mode) {
 			const all = {
 				calendar: [
-					{ key: 'dateField', label: t('buildiq', 'Calendar date field'), kind: 'date' },
-					{ key: 'endDateField', label: t('buildiq', 'Calendar end date field (optional)'), kind: 'date' },
-					{ key: 'titleField', label: t('buildiq', 'Calendar title field (optional)'), kind: 'text' },
+					{
+						key: 'dateField',
+						label: t('buildiq', 'Calendar date field'),
+						kind: 'date',
+					},
+					{
+						key: 'endDateField',
+						label: t('buildiq', 'Calendar end date field (optional)'),
+						kind: 'date',
+					},
+					{
+						key: 'titleField',
+						label: t('buildiq', 'Calendar title field (optional)'),
+						kind: 'text',
+					},
 				],
 
 				board: [
-					{ key: 'statusField', label: t('buildiq', 'Board status field'), kind: 'status' },
-					{ key: 'swimlaneField', label: t('buildiq', 'Board swimlane field (optional)'), kind: 'any' },
+					{
+						key: 'statusField',
+						label: t('buildiq', 'Board status field'),
+						kind: 'status',
+					},
+					{
+						key: 'swimlaneField',
+						label: t('buildiq', 'Board swimlane field (optional)'),
+						kind: 'any',
+					},
 				],
 
 				dateAxis: [
-					{ key: 'startField', label: t('buildiq', 'Date axis start field'), kind: 'date' },
-					{ key: 'endField', label: t('buildiq', 'Date axis end field'), kind: 'date' },
-					{ key: 'laneField', label: t('buildiq', 'Date axis lane field (optional)'), kind: 'any' },
+					{
+						key: 'startField',
+						label: t('buildiq', 'Date axis start field'),
+						kind: 'date',
+					},
+					{
+						key: 'endField',
+						label: t('buildiq', 'Date axis end field'),
+						kind: 'date',
+					},
+					{
+						key: 'laneField',
+						label: t('buildiq', 'Date axis lane field (optional)'),
+						kind: 'any',
+					},
 				],
 			}
 			return (all[mode] || []).map((field) => ({
@@ -194,7 +239,10 @@ export default {
 			if (!hit) {
 				return { hasError: false, message: '' }
 			}
-			return { hasError: true, message: resolveValidationMessage(hit).slice(prefix.length) }
+			return {
+				hasError: true,
+				message: resolveValidationMessage(hit).slice(prefix.length),
+			}
 		},
 
 		/**
@@ -234,7 +282,9 @@ export default {
 		 */
 		setField(mode, key, value) {
 			const next = { ...this.config }
-			const block = { ...((typeof next[mode] === 'object' && next[mode]) || {}) }
+			const block = {
+				...((typeof next[mode] === 'object' && next[mode]) || {}),
+			}
 			if (typeof value === 'string' && value !== '') {
 				block[key] = value
 			} else {

@@ -21,7 +21,9 @@ const stockProperties = {
 vi.mock('../../../src/composables/useRegisterPicker.js', () => ({
 	useRegisterPicker: () => ({
 		fetchRegisters: async () => [{ slug: 'stock', title: 'Stock' }],
-		fetchSchemas: async () => [{ slug: 'item', title: 'Stock item', properties: stockProperties }],
+		fetchSchemas: async () => [
+			{ slug: 'item', title: 'Stock item', properties: stockProperties },
+		],
 		fetchSchemaProperties: async () => stockProperties,
 		resolveAppRegister: () => 'stock',
 	}),
@@ -61,7 +63,12 @@ function toggle(wrapper, key) {
 
 describe('GridPageEditor', () => {
 	it('marks quantity editable for the stock grid', async () => {
-		const config = { register: 'stock', schema: 'item', columns: ['name', 'quantity', 'location'], editable: [] }
+		const config = {
+			register: 'stock',
+			schema: 'item',
+			columns: ['name', 'quantity', 'location'],
+			editable: [],
+		}
 		const wrapper = await mountEditor(config)
 		expect(toggle(wrapper, 'quantity').element.checked).toBe(false)
 		await toggle(wrapper, 'quantity').setValue(true)
@@ -69,14 +76,24 @@ describe('GridPageEditor', () => {
 	})
 
 	it('unmarks a column', async () => {
-		const config = { register: 'stock', schema: 'item', columns: ['name', 'quantity'], editable: ['name', 'quantity'] }
+		const config = {
+			register: 'stock',
+			schema: 'item',
+			columns: ['name', 'quantity'],
+			editable: ['name', 'quantity'],
+		}
 		const wrapper = await mountEditor(config)
 		await toggle(wrapper, 'name').setValue(false)
 		expect(last(wrapper).editable).toEqual(['quantity'])
 	})
 
 	it('disables the toggle of a read-only property and of metadata', async () => {
-		const wrapper = await mountEditor({ register: 'stock', schema: 'item', columns: ['sku', '@self.created', 'name'], editable: [] })
+		const wrapper = await mountEditor({
+			register: 'stock',
+			schema: 'item',
+			columns: ['sku', '@self.created', 'name'],
+			editable: [],
+		})
 		expect(toggle(wrapper, 'sku').attributes('disabled')).toBeDefined()
 		expect(toggle(wrapper, '@self.created').attributes('disabled')).toBeDefined()
 		expect(toggle(wrapper, 'name').attributes('disabled')).toBeUndefined()
@@ -84,8 +101,15 @@ describe('GridPageEditor', () => {
 	})
 
 	it('drops editable keys whose column was removed', async () => {
-		const wrapper = await mountEditor({ register: 'stock', schema: 'item', columns: ['name', 'quantity'], editable: ['name', 'quantity'] })
-		wrapper.findComponent({ name: 'ColumnBuilder' }).vm.$emit('update:modelValue', [{ key: 'quantity', label: 'Qty' }])
+		const wrapper = await mountEditor({
+			register: 'stock',
+			schema: 'item',
+			columns: ['name', 'quantity'],
+			editable: ['name', 'quantity'],
+		})
+		wrapper
+			.findComponent({ name: 'ColumnBuilder' })
+			.vm.$emit('update:modelValue', [{ key: 'quantity', label: 'Qty' }])
 		expect(last(wrapper)).toEqual({
 			register: 'stock',
 			schema: 'item',
@@ -95,21 +119,52 @@ describe('GridPageEditor', () => {
 	})
 
 	it('a register switch drops the schema, the columns and the editable list', async () => {
-		const wrapper = await mountEditor({ register: 'stock', schema: 'item', columns: ['name'], editable: ['name'] })
-		wrapper.findComponent({ name: 'RegisterSchemaFields' }).vm.$emit('register', 'other')
-		expect(last(wrapper)).toEqual({ register: 'other', columns: [], editable: [] })
+		const wrapper = await mountEditor({
+			register: 'stock',
+			schema: 'item',
+			columns: ['name'],
+			editable: ['name'],
+		})
+		wrapper
+			.findComponent({ name: 'RegisterSchemaFields' })
+			.vm.$emit('register', 'other')
+		expect(last(wrapper)).toEqual({
+			register: 'other',
+			columns: [],
+			editable: [],
+		})
 	})
 
 	it('a schema switch keeps the register and drops the columns', async () => {
-		const wrapper = await mountEditor({ register: 'stock', schema: 'item', columns: ['name'], editable: ['name'] })
-		wrapper.findComponent({ name: 'RegisterSchemaFields' }).vm.$emit('schema', 'other')
-		expect(last(wrapper)).toEqual({ register: 'stock', schema: 'other', columns: [], editable: [] })
+		const wrapper = await mountEditor({
+			register: 'stock',
+			schema: 'item',
+			columns: ['name'],
+			editable: ['name'],
+		})
+		wrapper
+			.findComponent({ name: 'RegisterSchemaFields' })
+			.vm.$emit('schema', 'other')
+		expect(last(wrapper)).toEqual({
+			register: 'stock',
+			schema: 'other',
+			columns: [],
+			editable: [],
+		})
 	})
 
 	it('lists each column once and says to add columns first when there are none', async () => {
-		const wrapper = await mountEditor({ register: 'stock', schema: 'item', columns: ['name', { key: 'name', label: 'N' }, ''] })
+		const wrapper = await mountEditor({
+			register: 'stock',
+			schema: 'item',
+			columns: ['name', { key: 'name', label: 'N' }, ''],
+		})
 		expect(wrapper.vm.columnKeys).toEqual(['name'])
-		const empty = await mountEditor({ register: 'stock', schema: 'item', columns: [] })
+		const empty = await mountEditor({
+			register: 'stock',
+			schema: 'item',
+			columns: [],
+		})
 		expect(empty.text()).toContain('Add columns first.')
 	})
 })

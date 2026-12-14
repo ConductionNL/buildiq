@@ -21,7 +21,9 @@ vi.mock('../../src/composables/useEditorRegisterPicker.js', () => ({
 	}),
 }))
 
-const IndexPageEditor = (await import('../../src/components/page-editor/IndexPageEditor.vue')).default
+const IndexPageEditor = (
+	await import('../../src/components/page-editor/IndexPageEditor.vue')
+).default
 
 /**
  * Mount the editor on a config.
@@ -36,19 +38,38 @@ function editor(config) {
 describe('IndexPageEditor search block', () => {
 	it('starts with the search box in the sidebar and no placeholder', () => {
 		const wrapper = editor({ register: 'vergunningen', schema: 'permit' })
-		expect(wrapper.find('[data-testid="index-page-inline-search"]').element.checked).toBe(false)
-		expect(wrapper.find('[data-testid="index-page-search-placeholder"]').element.value).toBe('')
+		expect(
+			wrapper.find('[data-testid="index-page-inline-search"]').element.checked,
+		).toBe(false)
+		expect(
+			wrapper.find('[data-testid="index-page-search-placeholder"]').element
+				.value,
+		).toBe('')
 	})
 
 	it('shows what the config holds', () => {
-		const wrapper = editor({ inlineSearch: true, searchPlaceholder: 'Zoek een vergunning' })
-		expect(wrapper.find('[data-testid="index-page-inline-search"]').element.checked).toBe(true)
-		expect(wrapper.find('[data-testid="index-page-search-placeholder"]').element.value).toBe('Zoek een vergunning')
+		const wrapper = editor({
+			inlineSearch: true,
+			searchPlaceholder: 'Zoek een vergunning',
+		})
+		expect(
+			wrapper.find('[data-testid="index-page-inline-search"]').element.checked,
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="index-page-search-placeholder"]').element
+				.value,
+		).toBe('Zoek een vergunning')
 	})
 
 	it('writes the placeholder and keeps the other keys', async () => {
-		const wrapper = editor({ register: 'vergunningen', schema: 'permit', columns: ['title'] })
-		await wrapper.find('[data-testid="index-page-search-placeholder"]').setValue('Zoek op adres')
+		const wrapper = editor({
+			register: 'vergunningen',
+			schema: 'permit',
+			columns: ['title'],
+		})
+		await wrapper
+			.find('[data-testid="index-page-search-placeholder"]')
+			.setValue('Zoek op adres')
 		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
 			register: 'vergunningen',
 			schema: 'permit',
@@ -59,17 +80,28 @@ describe('IndexPageEditor search block', () => {
 
 	it('removes the placeholder when it is cleared', async () => {
 		const wrapper = editor({ schema: 'permit', searchPlaceholder: 'Zoek' })
-		await wrapper.find('[data-testid="index-page-search-placeholder"]').setValue('')
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ schema: 'permit' })
+		await wrapper
+			.find('[data-testid="index-page-search-placeholder"]')
+			.setValue('')
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			schema: 'permit',
+		})
 	})
 
 	it('turns the search box above the list on and off', async () => {
 		const wrapper = editor({ schema: 'permit' })
 		await wrapper.find('[data-testid="index-page-inline-search"]').setValue(true)
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ schema: 'permit', inlineSearch: true })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			schema: 'permit',
+			inlineSearch: true,
+		})
 
 		await wrapper.setProps({ config: { schema: 'permit', inlineSearch: true } })
-		await wrapper.find('[data-testid="index-page-inline-search"]').setValue(false)
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ schema: 'permit' })
+		await wrapper
+			.find('[data-testid="index-page-inline-search"]')
+			.setValue(false)
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			schema: 'permit',
+		})
 	})
 })

@@ -52,11 +52,15 @@ export function deltaOf(version) {
  * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
  */
 export async function fetchDeltaBase(appSlug, versionSlug) {
-	const url = generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/manifest-base`)
+	const url = generateUrl(
+		`/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/manifest-base`,
+	)
 	const params = versionSlug ? { _version: versionSlug } : {}
 	const { data } = await axios.get(url, { params })
-	const base = data && data.base && typeof data.base === 'object' ? data.base : null
-	const orphans = data && Array.isArray(data.orphanedDeltaPaths) ? data.orphanedDeltaPaths : []
+	const base =
+		data && data.base && typeof data.base === 'object' ? data.base : null
+	const orphans =
+		data && Array.isArray(data.orphanedDeltaPaths) ? data.orphanedDeltaPaths : []
 	return { base, orphanedDeltaPaths: orphans }
 }
 

@@ -21,9 +21,8 @@ vi.mock('@nextcloud/axios', () => ({
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 
 const { requestPlan, executePlan } = await import('../../src/services/copilot.js')
-const { fetchRegistrationForms, saveRegistrationForm } = await import(
-	'../../src/services/registrationForms.js'
-)
+const { fetchRegistrationForms, saveRegistrationForm } =
+	await import('../../src/services/registrationForms.js')
 const { fetchPageLayouts } = await import('../../src/services/pageLayouts.js')
 
 const ENVELOPE = Object.assign(new Error('Request failed with status code 422'), {
@@ -74,49 +73,118 @@ describe('service refusals', () => {
 		postMock.mockRejectedValueOnce(NETWORK)
 		shapes.push(await rejection(executePlan({ steps: [] })))
 		expect(shapes).toEqual([
-			{ status: 422, error: 'invalid', message: 'Not valid', providerMessage: 'Provider says no' },
-			{ status: 500, error: 'network_error', message: 'Request failed with status code 500', providerMessage: '' },
-			{ status: 0, error: 'network_error', message: 'Network Error', providerMessage: '' },
-			{ status: 503, error: 'network_error', message: 'Request failed.', providerMessage: '' },
-			{ status: 0, error: 'network_error', message: 'Network Error', providerMessage: '' },
+			{
+				status: 422,
+				error: 'invalid',
+				message: 'Not valid',
+				providerMessage: 'Provider says no',
+			},
+			{
+				status: 500,
+				error: 'network_error',
+				message: 'Request failed with status code 500',
+				providerMessage: '',
+			},
+			{
+				status: 0,
+				error: 'network_error',
+				message: 'Network Error',
+				providerMessage: '',
+			},
+			{
+				status: 503,
+				error: 'network_error',
+				message: 'Request failed.',
+				providerMessage: '',
+			},
+			{
+				status: 0,
+				error: 'network_error',
+				message: 'Network Error',
+				providerMessage: '',
+			},
 		])
-		expect(Object.keys(shapes[0])).toEqual(['status', 'error', 'message', 'providerMessage'])
+		expect(Object.keys(shapes[0])).toEqual([
+			'status',
+			'error',
+			'message',
+			'providerMessage',
+		])
 	})
 
 	it('copilot throws on a rejection without an error', async () => {
 		postMock.mockRejectedValueOnce(null)
-		expect(await rejection(requestPlan({ brief: 'x' }))).toBeInstanceOf(TypeError)
+		expect(await rejection(requestPlan({ brief: 'x' }))).toBeInstanceOf(
+			TypeError,
+		)
 	})
 
 	it('registration forms carry the findings', async () => {
 		const shapes = []
 		for (const err of [ENVELOPE, NO_BODY, NETWORK, null]) {
 			getMock.mockRejectedValueOnce(err)
-			shapes.push(await rejection(fetchRegistrationForms({ register: 'r', schema: 's' })))
+			shapes.push(
+				await rejection(
+					fetchRegistrationForms({ register: 'r', schema: 's' }),
+				),
+			)
 		}
 		putMock.mockRejectedValueOnce(
-			Object.assign(new Error('x'), { response: { status: 409, data: { findings: 'no' } } }),
+			Object.assign(new Error('x'), {
+				response: { status: 409, data: { findings: 'no' } },
+			}),
 		)
 		shapes.push(await rejection(saveRegistrationForm({})))
 		expect(shapes).toEqual([
-			{ status: 422, error: 'invalid', message: 'Not valid', findings: [{ path: 'a' }] },
-			{ status: 500, error: 'network_error', message: 'Request failed with status code 500', findings: [] },
-			{ status: 0, error: 'network_error', message: 'Network Error', findings: [] },
-			{ status: 0, error: 'network_error', message: 'Request failed.', findings: [] },
+			{
+				status: 422,
+				error: 'invalid',
+				message: 'Not valid',
+				findings: [{ path: 'a' }],
+			},
+			{
+				status: 500,
+				error: 'network_error',
+				message: 'Request failed with status code 500',
+				findings: [],
+			},
+			{
+				status: 0,
+				error: 'network_error',
+				message: 'Network Error',
+				findings: [],
+			},
+			{
+				status: 0,
+				error: 'network_error',
+				message: 'Request failed.',
+				findings: [],
+			},
 			{ status: 409, error: 'network_error', message: 'x', findings: [] },
 		])
-		expect(Object.keys(shapes[0])).toEqual(['status', 'error', 'message', 'findings'])
+		expect(Object.keys(shapes[0])).toEqual([
+			'status',
+			'error',
+			'message',
+			'findings',
+		])
 	})
 
 	it('page layouts carry the plain refusal', async () => {
 		const shapes = []
 		for (const err of [ENVELOPE, NO_BODY, NETWORK, null, BARE]) {
 			getMock.mockRejectedValueOnce(err)
-			shapes.push(await rejection(fetchPageLayouts({ register: 'r', schema: 's' })))
+			shapes.push(
+				await rejection(fetchPageLayouts({ register: 'r', schema: 's' })),
+			)
 		}
 		expect(shapes).toEqual([
 			{ status: 422, error: 'invalid', message: 'Not valid' },
-			{ status: 500, error: 'network_error', message: 'Request failed with status code 500' },
+			{
+				status: 500,
+				error: 'network_error',
+				message: 'Request failed with status code 500',
+			},
 			{ status: 0, error: 'network_error', message: 'Network Error' },
 			{ status: 0, error: 'network_error', message: 'Request failed.' },
 			{ status: 503, error: 'network_error', message: 'Request failed.' },

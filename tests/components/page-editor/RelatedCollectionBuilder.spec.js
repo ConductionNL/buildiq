@@ -13,7 +13,11 @@ import RelatedCollectionBuilder from '../../../src/components/page-editor/fields
 
 const SCHEMAS = [
 	{ slug: 'clients', title: 'Clients', properties: { name: {} } },
-	{ slug: 'requests', title: 'Requests', properties: { subject: {}, client: {}, status: {} } },
+	{
+		slug: 'requests',
+		title: 'Requests',
+		properties: { subject: {}, client: {}, status: {} },
+	},
 ]
 
 function mountBuilder(modelValue = [], picker = null) {
@@ -40,7 +44,9 @@ describe('RelatedCollectionBuilder', () => {
 	})
 
 	it('maps the picked link field to @objectId', async () => {
-		const wrapper = mountBuilder([{ title: 'Requests', register: 'crm', schema: 'requests' }])
+		const wrapper = mountBuilder([
+			{ title: 'Requests', register: 'crm', schema: 'requests' },
+		])
 		await flushPromises()
 
 		const selects = wrapper.findAll('select')
@@ -49,7 +55,12 @@ describe('RelatedCollectionBuilder', () => {
 
 		await selects[2].setValue('client')
 		expect(lastEmit(wrapper)).toEqual([
-			{ title: 'Requests', register: 'crm', schema: 'requests', filter: { client: '@objectId' } },
+			{
+				title: 'Requests',
+				register: 'crm',
+				schema: 'requests',
+				filter: { client: '@objectId' },
+			},
 		])
 	})
 
@@ -64,17 +75,29 @@ describe('RelatedCollectionBuilder', () => {
 
 		expect(wrapper.vm.linkFieldOf(entry)).toBe('client')
 		wrapper.vm.updateLinkField(0, 'subject')
-		expect(lastEmit(wrapper)[0].filter).toEqual({ status: 'open', subject: '@objectId' })
+		expect(lastEmit(wrapper)[0].filter).toEqual({
+			status: 'open',
+			subject: '@objectId',
+		})
 		wrapper.vm.updateLinkField(0, '')
 		expect(lastEmit(wrapper)[0].filter).toEqual({ status: 'open' })
 	})
 
 	it('picking another schema drops its link field and columns', () => {
 		const wrapper = mountBuilder([
-			{ title: 'R', register: 'crm', schema: 'requests', filter: { client: '@objectId' }, columns: ['subject'], limit: 5 },
+			{
+				title: 'R',
+				register: 'crm',
+				schema: 'requests',
+				filter: { client: '@objectId' },
+				columns: ['subject'],
+				limit: 5,
+			},
 		])
 		wrapper.vm.updateSchema(0, 'clients')
-		expect(lastEmit(wrapper)).toEqual([{ title: 'R', register: 'crm', schema: 'clients', limit: 5 }])
+		expect(lastEmit(wrapper)).toEqual([
+			{ title: 'R', register: 'crm', schema: 'clients', limit: 5 },
+		])
 	})
 
 	it('leaves the limit out at the default and clamps it to 1..50', () => {
@@ -100,16 +123,27 @@ describe('RelatedCollectionBuilder', () => {
 	})
 
 	it('marks a row without a register and schema', () => {
-		const wrapper = mountBuilder([{ title: 'x', register: 'crm' }, { register: 'crm', schema: 'requests' }])
+		const wrapper = mountBuilder([
+			{ title: 'x', register: 'crm' },
+			{ register: 'crm', schema: 'requests' },
+		])
 		const marks = wrapper.findAll('.inline-field-mark')
 		expect(marks).toHaveLength(1)
 		expect(wrapper.vm.rowError({ register: 'crm' }).hasError).toBe(true)
-		expect(wrapper.vm.rowError({ register: 'crm', schema: 'requests' })).toBeNull()
+		expect(
+			wrapper.vm.rowError({ register: 'crm', schema: 'requests' }),
+		).toBeNull()
 	})
 
 	it('fetches the schemas of a register once', async () => {
 		const picker = { fetchSchemas: vi.fn().mockResolvedValue(SCHEMAS) }
-		mountBuilder([{ register: 'crm', schema: 'requests' }, { register: 'crm', schema: 'clients' }], picker)
+		mountBuilder(
+			[
+				{ register: 'crm', schema: 'requests' },
+				{ register: 'crm', schema: 'clients' },
+			],
+			picker,
+		)
 		await flushPromises()
 		expect(picker.fetchSchemas).toHaveBeenCalledTimes(1)
 		expect(picker.fetchSchemas).toHaveBeenCalledWith('crm')
@@ -117,7 +151,9 @@ describe('RelatedCollectionBuilder', () => {
 
 	it('removes a list', async () => {
 		const wrapper = mountBuilder([{ title: 'a' }, { title: 'b' }])
-		await wrapper.findAll('.related-collection-builder__remove')[0].trigger('click')
+		await wrapper
+			.findAll('.related-collection-builder__remove')[0]
+			.trigger('click')
 		expect(lastEmit(wrapper)).toEqual([{ title: 'b' }])
 	})
 })

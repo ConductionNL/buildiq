@@ -21,17 +21,26 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant', 'ariaLabel'],
 		emits: ['click'],
-		template: '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
 		props: ['modelValue', 'label'],
 		emits: ['update:modelValue'],
-		template: '<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 	NcSelect: {
 		name: 'NcSelect',
-		props: ['modelValue', 'options', 'inputLabel', 'clearable', 'label', 'trackBy'],
+		props: [
+			'modelValue',
+			'options',
+			'inputLabel',
+			'clearable',
+			'label',
+			'trackBy',
+		],
 		emits: ['update:modelValue'],
 		template: '<div class="nc-select-stub" :data-label="inputLabel" />',
 	},
@@ -39,11 +48,20 @@ const stubs = {
 	DeleteIcon: true,
 }
 
-const row = (overrides = {}) => ({ _key: 'r1', name: 'owner', target: 'person', cardinality: 'many', inverseOf: '', ...overrides })
+function row(overrides = {}) {
+	return {
+		_key: 'r1',
+		name: 'owner',
+		target: 'person',
+		cardinality: 'many',
+		inverseOf: '',
+		...overrides,
+	}
+}
 
 const mountWith = (props) => mount(RelationEditor, { props, global: { stubs } })
 
-function lastEmit (wrapper) {
+function lastEmit(wrapper) {
 	const events = wrapper.emitted('update:relations')
 	return events[events.length - 1][0]
 }
@@ -52,19 +70,29 @@ describe('RelationEditor', () => {
 	it('shows the empty message and no rows without relations', () => {
 		const wrapper = mountWith({ relations: [], schemaSlugs: ['person'] })
 
-		expect(wrapper.find('.buildiq-relation-editor__empty').text()).toBe('No relations yet.')
+		expect(wrapper.find('.buildiq-relation-editor__empty').text()).toBe(
+			'No relations yet.',
+		)
 		expect(wrapper.find('.buildiq-relation-editor__rows').exists()).toBe(false)
 	})
 
 	it('adds a blank relation targeting the first schema', async () => {
-		const wrapper = mountWith({ relations: [row()], schemaSlugs: ['person', 'company'] })
+		const wrapper = mountWith({
+			relations: [row()],
+			schemaSlugs: ['person', 'company'],
+		})
 
 		await wrapper.findAll('button')[0].trigger('click')
 
 		const next = lastEmit(wrapper)
 		expect(next).toHaveLength(2)
 		expect(next[0]).toEqual(row())
-		expect(next[1]).toMatchObject({ name: '', target: 'person', cardinality: 'one', inverseOf: '' })
+		expect(next[1]).toMatchObject({
+			name: '',
+			target: 'person',
+			cardinality: 'one',
+			inverseOf: '',
+		})
 		expect(next[1]._key).toMatch(/^rel-\d+$/)
 	})
 
@@ -91,7 +119,10 @@ describe('RelationEditor', () => {
 	})
 
 	it('maps a picked target and cardinality option to its value, with fallbacks on clear', () => {
-		const wrapper = mountWith({ relations: [row()], schemaSlugs: ['person', 'company'] })
+		const wrapper = mountWith({
+			relations: [row()],
+			schemaSlugs: ['person', 'company'],
+		})
 		const [target, cardinality] = wrapper.findAllComponents({ name: 'NcSelect' })
 
 		target.vm.$emit('update:modelValue', { value: 'company', label: 'company' })
@@ -109,16 +140,33 @@ describe('RelationEditor', () => {
 		const wrapper = mountWith({ relations: [row()], schemaSlugs: ['person'] })
 		const [target, cardinality] = wrapper.findAllComponents({ name: 'NcSelect' })
 
-		expect(target.props('modelValue')).toEqual({ value: 'person', label: 'person' })
-		expect(target.props('options')).toEqual([{ value: 'person', label: 'person' }])
-		expect(cardinality.props('modelValue')).toEqual({ value: 'many', label: 'Many' })
-		expect(cardinality.props('options')).toEqual([{ value: 'one', label: 'One' }, { value: 'many', label: 'Many' }])
+		expect(target.props('modelValue')).toEqual({
+			value: 'person',
+			label: 'person',
+		})
+		expect(target.props('options')).toEqual([
+			{ value: 'person', label: 'person' },
+		])
+		expect(cardinality.props('modelValue')).toEqual({
+			value: 'many',
+			label: 'Many',
+		})
+		expect(cardinality.props('options')).toEqual([
+			{ value: 'one', label: 'One' },
+			{ value: 'many', label: 'Many' },
+		])
 		expect(wrapper.vm.schemaOption('unknown')).toBeNull()
-		expect(wrapper.vm.cardinalityOption('several')).toEqual({ value: 'one', label: 'One' })
+		expect(wrapper.vm.cardinalityOption('several')).toEqual({
+			value: 'one',
+			label: 'One',
+		})
 	})
 
 	it('removes the clicked row', async () => {
-		const wrapper = mountWith({ relations: [row(), row({ _key: 'r2', name: 'members' })], schemaSlugs: ['person'] })
+		const wrapper = mountWith({
+			relations: [row(), row({ _key: 'r2', name: 'members' })],
+			schemaSlugs: ['person'],
+		})
 
 		await wrapper.find('button[aria-label="Remove relation"]').trigger('click')
 
@@ -134,12 +182,22 @@ describe('relationsToEditor', () => {
 
 	it('fills defaults and reads the snake_case inverse', () => {
 		const rows = relationsToEditor([
-			{ name: 'owner', target: 'person', cardinality: 'many', inverseOf: 'owns' },
+			{
+				name: 'owner',
+				target: 'person',
+				cardinality: 'many',
+				inverseOf: 'owns',
+			},
 			{ inverse_of: 'children' },
 		])
 
 		expect(rows.map(({ _key, ...rest }) => rest)).toEqual([
-			{ name: 'owner', target: 'person', cardinality: 'many', inverseOf: 'owns' },
+			{
+				name: 'owner',
+				target: 'person',
+				cardinality: 'many',
+				inverseOf: 'owns',
+			},
 			{ name: '', target: '', cardinality: 'one', inverseOf: 'children' },
 		])
 		expect(rows[0]._key).not.toBe(rows[1]._key)
@@ -161,14 +219,24 @@ describe('editorToRelations', () => {
 				row({ _key: 'r4', target: '' }),
 			]),
 		).toEqual([
-			{ name: 'owner', target: 'person', cardinality: 'many', inverseOf: 'owns' },
+			{
+				name: 'owner',
+				target: 'person',
+				cardinality: 'many',
+				inverseOf: 'owns',
+			},
 			{ name: 'members', target: 'person', cardinality: 'one' },
 		])
 	})
 
 	it('round-trips a block through the editor', () => {
 		const block = [
-			{ name: 'owner', target: 'person', cardinality: 'many', inverseOf: 'owns' },
+			{
+				name: 'owner',
+				target: 'person',
+				cardinality: 'many',
+				inverseOf: 'owns',
+			},
 			{ name: 'parent', target: 'node', cardinality: 'one' },
 		]
 

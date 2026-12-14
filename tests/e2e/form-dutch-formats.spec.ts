@@ -52,7 +52,8 @@ const WRONG_IBAN = 'NL91ABNA0417164301'
 const RIGHT_IBAN = 'NL91ABNA0417164300'
 
 /** The IBAN message, in the colleague's language (English or Dutch). */
-const IBAN_MESSAGE = /This IBAN is not valid\. Check the digits\.|Dit IBAN klopt niet\. Controleer de cijfers\./
+const IBAN_MESSAGE =
+	/This IBAN is not valid\. Check the digits\.|Dit IBAN klopt niet\. Controleer de cijfers\./
 
 /**
  * Read the app's persisted manifest (GET returns the manifest itself).
@@ -88,7 +89,12 @@ async function seedFormPage(page: Page): Promise<number> {
 			submitEndpoint: SUBMIT_ENDPOINT,
 			fields: [
 				{ key: 'rekeningnummer', label: 'Rekeningnummer', type: 'string' },
-				{ key: 'kenteken', label: 'Kenteken', type: 'string', format: 'nl-licence-plate' },
+				{
+					key: 'kenteken',
+					label: 'Kenteken',
+					type: 'string',
+					format: 'nl-licence-plate',
+				},
 			],
 		},
 	})
@@ -115,7 +121,11 @@ async function colleagueContext(playwright: any): Promise<APIRequestContext> {
 	return playwright.request.newContext({
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
-		httpCredentials: { username: COLLEAGUE_USER, password: COLLEAGUE_PASS, send: 'always' },
+		httpCredentials: {
+			username: COLLEAGUE_USER,
+			password: COLLEAGUE_PASS,
+			send: 'always',
+		},
 		extraHTTPHeaders: { 'OCS-APIRequest': 'true' },
 	})
 }
@@ -133,12 +143,21 @@ async function ensureTargetSchema(page: Page): Promise<void> {
 	}
 	const api = `${BASE_URL}/index.php/apps/openregister/api`
 	const headers = { 'OCS-APIRequest': 'true' }
-	const register = await page.request.get(`${api}/registers/${TARGET_REGISTER}`, { headers })
-	expect(register.ok(), `the fixture app's register ${TARGET_REGISTER} must exist`).toBeTruthy()
+	const register = await page.request.get(`${api}/registers/${TARGET_REGISTER}`, {
+		headers,
+	})
+	expect(
+		register.ok(),
+		`the fixture app's register ${TARGET_REGISTER} must exist`,
+	).toBeTruthy()
 	const reg = await register.json()
-	const schemaIds = (reg.schemas || []).map((s: any) => (typeof s === 'object' ? s.id : s))
+	const schemaIds = (reg.schemas || []).map((s: any) =>
+		typeof s === 'object' ? s.id : s,
+	)
 
-	let schema = await page.request.get(`${api}/schemas/${TARGET_SCHEMA}`, { headers })
+	let schema = await page.request.get(`${api}/schemas/${TARGET_SCHEMA}`, {
+		headers,
+	})
 	if (schema.status() === 404) {
 		schema = await page.request.post(`${api}/schemas`, {
 			headers,
@@ -151,16 +170,26 @@ async function ensureTargetSchema(page: Page): Promise<void> {
 				},
 			},
 		})
-		expect(schema.ok(), 'creating the destination schema must succeed').toBeTruthy()
+		expect(
+			schema.ok(),
+			'creating the destination schema must succeed',
+		).toBeTruthy()
 	}
 	const schemaId = (await schema.json()).id
 	if (schemaIds.map(String).includes(String(schemaId)) === false) {
 		// OpenRegister writes registers by id, not by slug.
 		const linked = await page.request.put(`${api}/registers/${reg.id}`, {
 			headers,
-			data: { slug: reg.slug, title: reg.title, schemas: [...schemaIds, schemaId] },
+			data: {
+				slug: reg.slug,
+				title: reg.title,
+				schemas: [...schemaIds, schemaId],
+			},
 		})
-		expect(linked.ok(), 'adding the destination schema to the register must succeed').toBeTruthy()
+		expect(
+			linked.ok(),
+			'adding the destination schema to the register must succeed',
+		).toBeTruthy()
 	}
 }
 
@@ -175,7 +204,9 @@ test.describe('buildiq form Dutch field formats', () => {
 		await ensureTargetSchema(page)
 	})
 
-	test('a maker sets IBAN on a field and the saved form carries it', async ({ page }) => {
+	test('a maker sets IBAN on a field and the saved form carries it', async ({
+		page,
+	}) => {
 		const index = await seedFormPage(page)
 		await page.goto(
 			`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
@@ -188,7 +219,9 @@ test.describe('buildiq form Dutch field formats', () => {
 		const row = page.locator('.page-list-editor__row').nth(index)
 		await row.scrollIntoViewIfNeeded()
 		await row.dispatchEvent('click')
-		await expect(page.locator('.form-page-editor')).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('.form-page-editor')).toBeVisible({
+			timeout: 30_000,
+		})
 
 		const accountRow = page.locator('.form-field-builder__row').nth(0)
 		await accountRow.locator('.form-field-builder__disclosure').click()
@@ -196,37 +229,60 @@ test.describe('buildiq form Dutch field formats', () => {
 		await format.selectOption('iban')
 
 		// With a format set, the pattern is not accepted on the same field.
-		await expect(accountRow.getByTestId('field-validation-format-hint')).toBeVisible()
-		await expect(accountRow.locator('input[type="text"][disabled]').first()).toBeVisible()
+		await expect(
+			accountRow.getByTestId('field-validation-format-hint'),
+		).toBeVisible()
+		await expect(
+			accountRow.locator('input[type="text"][disabled]').first(),
+		).toBeVisible()
 
 		await page.getByRole('button', { name: /save pages/i }).click()
 		await expect
 			.poll(
 				async () => {
 					const persisted = await fetchManifest(page)
-					const form = (persisted.pages || []).find((p: any) => p.id === FORM_PAGE_ID)
-					return form?.config?.fields?.find((f: any) => f.key === 'rekeningnummer')?.format ?? null
+					const form = (persisted.pages || []).find(
+						(p: any) => p.id === FORM_PAGE_ID,
+					)
+					return (
+						form?.config?.fields?.find(
+							(f: any) => f.key === 'rekeningnummer',
+						)?.format ?? null
+					)
 				},
-				{ timeout: 15_000, message: 'the saved form field must carry format "iban"' },
+				{
+					timeout: 15_000,
+					message: 'the saved form field must carry format "iban"',
+				},
 			)
 			.toBe('iban')
 	})
 
-	test('a colleague saving a wrong IBAN is refused with the message', async ({ playwright }) => {
+	test('a colleague saving a wrong IBAN is refused with the message', async ({
+		playwright,
+	}) => {
 		const colleague = await colleagueContext(playwright)
 		try {
 			const refused = await colleague.post(SUBMIT_ENDPOINT, {
 				data: { rekeningnummer: WRONG_IBAN, kenteken: 'GZ-482-K' },
 			})
-			expect(refused.status(), 'a wrong IBAN must be refused with 422').toBe(422)
+			expect(refused.status(), 'a wrong IBAN must be refused with 422').toBe(
+				422,
+			)
 			expect(await refused.text()).toMatch(IBAN_MESSAGE)
 
 			const accepted = await colleague.post(SUBMIT_ENDPOINT, {
 				data: { rekeningnummer: RIGHT_IBAN, kenteken: 'gz-482-k' },
 			})
 			const body = await accepted.text()
-			expect(body, 'a correct IBAN must not be refused for its format').not.toMatch(IBAN_MESSAGE)
-			expect(accepted.ok(), `the colleague's valid save must succeed (got ${accepted.status()})`).toBeTruthy()
+			expect(
+				body,
+				'a correct IBAN must not be refused for its format',
+			).not.toMatch(IBAN_MESSAGE)
+			expect(
+				accepted.ok(),
+				`the colleague's valid save must succeed (got ${accepted.status()})`,
+			).toBeTruthy()
 
 			// The licence plate is stored without dashes, in capitals.
 			const saved = JSON.parse(body)

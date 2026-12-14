@@ -16,10 +16,15 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const SCHEMA = JSON.parse(readFileSync(
-	resolve(__dirname, '../../node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json'),
-	'utf-8',
-))
+const SCHEMA = JSON.parse(
+	readFileSync(
+		resolve(
+			__dirname,
+			'../../node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json',
+		),
+		'utf-8',
+	),
+)
 
 const ajv = new Ajv.default({ allErrors: true, strict: false })
 ajv.addSchema(SCHEMA)
@@ -43,7 +48,12 @@ describe('ncDashboard in the installed manifest schema', () => {
 		const promoted = {
 			...PLACEMENT,
 			id: 'open-requests',
-			ncDashboard: { title: 'Open requests', icon: 'InboxArrowDown', order: 10, link: '/requests' },
+			ncDashboard: {
+				title: 'Open requests',
+				icon: 'InboxArrowDown',
+				order: 10,
+				link: '/requests',
+			},
 		}
 
 		expect(validateWidget(promoted)).toBe(true)
@@ -51,22 +61,39 @@ describe('ncDashboard in the installed manifest schema', () => {
 	})
 
 	it('refuses a promoted placement without an id, naming the missing id', () => {
-		expect(validateWidget({ ...PLACEMENT, ncDashboard: { title: 'Open requests' } })).toBe(false)
-		expect(validateWidget.errors).toContainEqual(expect.objectContaining({
-			keyword: 'required',
-			params: { missingProperty: 'id' },
-		}))
+		expect(
+			validateWidget({
+				...PLACEMENT,
+				ncDashboard: { title: 'Open requests' },
+			}),
+		).toBe(false)
+		expect(validateWidget.errors).toContainEqual(
+			expect.objectContaining({
+				keyword: 'required',
+				params: { missingProperty: 'id' },
+			}),
+		)
 
 		expect(validateWidget({ ...PLACEMENT, id: '', ncDashboard: {} })).toBe(false)
-		expect(validateWidget.errors).toContainEqual(expect.objectContaining({ instancePath: '/id', keyword: 'pattern' }))
+		expect(validateWidget.errors).toContainEqual(
+			expect.objectContaining({ instancePath: '/id', keyword: 'pattern' }),
+		)
 	})
 
 	it('refuses a key outside title, icon, order and link, naming the key', () => {
-		expect(validateWidget({ ...PLACEMENT, id: 'open-requests', ncDashboard: { title: 'Open requests', colour: 'red' } })).toBe(false)
-		expect(validateWidget.errors).toContainEqual(expect.objectContaining({
-			instancePath: '/ncDashboard',
-			keyword: 'additionalProperties',
-			params: { additionalProperty: 'colour' },
-		}))
+		expect(
+			validateWidget({
+				...PLACEMENT,
+				id: 'open-requests',
+				ncDashboard: { title: 'Open requests', colour: 'red' },
+			}),
+		).toBe(false)
+		expect(validateWidget.errors).toContainEqual(
+			expect.objectContaining({
+				instancePath: '/ncDashboard',
+				keyword: 'additionalProperties',
+				params: { additionalProperty: 'colour' },
+			}),
+		)
 	})
 })

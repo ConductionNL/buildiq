@@ -61,7 +61,13 @@ import { normalizeManifestRouting } from './services/manifestRouting.js'
 import { startOffline } from './services/offlineRuntime.js'
 import { brandTopBar } from './services/topBarBrand.js'
 import { keepVersionQuery } from './services/versionQuery.js'
-import { embedShellProps, embedSlots, ensureEmbedSkipTarget, needsSignIn, signInNotice } from './utils/appEmbed.js'
+import {
+	embedShellProps,
+	embedSlots,
+	ensureEmbedSkipTarget,
+	needsSignIn,
+	signInNotice,
+} from './utils/appEmbed.js'
 import { builderRouterBase } from './utils/builderRouterBase.js'
 import { keepOwnManifestLink } from './utils/ownManifestLink.js'
 import { virtualAppSupportDialog } from './utils/virtualAppSupportDialog.js'
@@ -286,9 +292,23 @@ function mountSignInNotice() {
 	createApp({
 		name: 'BuildiqEmbedSignIn',
 		render: () =>
-			h(NcEmptyContent, { name: notice.text }, {
-				action: () => h('a', { href: notice.href, target: notice.target, rel: notice.rel, class: 'button primary' }, notice.link),
-			}),
+			h(
+				NcEmptyContent,
+				{ name: notice.text },
+				{
+					action: () =>
+						h(
+							'a',
+							{
+								href: notice.href,
+								target: notice.target,
+								rel: notice.rel,
+								class: 'button primary',
+							},
+							notice.link,
+						),
+				},
+			),
 	}).mount('#content')
 }
 
@@ -456,7 +476,8 @@ async function bootOffline(manifest) {
 		return
 	}
 	try {
-		const offline = await import('@conduction/nextcloud-vue/src/integrations/offline/index.js')
+		const offline =
+			await import('@conduction/nextcloud-vue/src/integrations/offline/index.js')
 		await startOffline({
 			slug,
 			manifest,
@@ -467,7 +488,9 @@ async function bootOffline(manifest) {
 			registerOfflineWorker,
 			storePlanning: offline.storePlanning,
 			fetchObjects: async ({ register, schema, query }) => {
-				const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
+				const url = generateUrl(
+					`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`,
+				)
 				const { data } = await axios.get(url, { params: query })
 				return (data && data.results) || []
 			},
@@ -535,7 +558,10 @@ async function boot() {
 		// The base the page was served at, so a deep link with or without
 		// /index.php opens the page it names (builderRouterBase.js).
 		// The lean history saves the scroll position without a forced layout when the page is left.
-		history: createLeanWebHistory(createWebHistory, builderRouterBase(window.location.pathname, slug)),
+		history: createLeanWebHistory(
+			createWebHistory,
+			builderRouterBase(window.location.pathname, slug),
+		),
 		routes: routesFromManifest(manifest),
 	})
 	// A development preview stays on its version while you click through it.
@@ -579,7 +605,13 @@ async function boot() {
 		// keeps what its users save (REQ-BQCV-011); a logs page bound to a
 		// schema lists the changes to its records (REQ-BQCV-010); a chat page
 		// bound to a messages schema keeps its conversation there (REQ-BQCV-009).
-		pageTypes: { ...defaultPageTypes, form: BuildiqFormPage, settings: BuildiqSettingsPage, logs: BuildiqLogsPage, chat: BuildiqChatPage },
+		pageTypes: {
+			...defaultPageTypes,
+			form: BuildiqFormPage,
+			settings: BuildiqSettingsPage,
+			logs: BuildiqLogsPage,
+			chat: BuildiqChatPage,
+		},
 		// App registers/schemas so the Edit-pages modal offers Register /
 		// Schema / Columns dropdowns for index/detail pages. Re-run on every
 		// modal open, so schemas created after boot appear without a reload.
@@ -606,7 +638,11 @@ async function boot() {
 		render: () =>
 			h(
 				CnAppRoot,
-				{ ...shellProps, ...embedShellProps(embedded), routerViewKey: shellState.routerEpoch },
+				{
+					...shellProps,
+					...embedShellProps(embedded),
+					routerViewKey: shellState.routerEpoch,
+				},
 				slots,
 			),
 	})

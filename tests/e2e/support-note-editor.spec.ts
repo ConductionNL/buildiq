@@ -32,7 +32,11 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSetupWizard } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSetupWizard,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
@@ -58,14 +62,21 @@ const ADMIN = {
  * @param user.pass The password.
  * @return The page; the caller closes its context.
  */
-async function freshSignIn(browser: Browser, user: { id: string; pass: string }): Promise<Page> {
-	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+async function freshSignIn(
+	browser: Browser,
+	user: { id: string; pass: string },
+): Promise<Page> {
+	const context = await browser.newContext({
+		storageState: { cookies: [], origins: [] },
+	})
 	const page = await context.newPage()
 	await page.goto(`${BASE_URL}/index.php/login`, { waitUntil: 'domcontentloaded' })
 	await page.locator('input[name="user"]').fill(user.id)
 	await page.locator('input[name="password"]').fill(user.pass)
 	await page.locator('button[type="submit"], input[type="submit"]').first().click()
-	await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30_000 })
+	await page.waitForURL((url) => !url.pathname.includes('/login'), {
+		timeout: 30_000,
+	})
 
 	return page
 }
@@ -77,7 +88,9 @@ async function freshSignIn(browser: Browser, user: { id: string; pass: string })
  * @param slug The app.
  */
 async function openActions(page: Page, slug: string): Promise<void> {
-	await page.goto(`${BASE_URL}/apps/buildiq/applications/${slug}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${BASE_URL}/apps/buildiq/applications/${slug}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	const actions = page.getByRole('button', { name: /^Actions$/i }).first()
 	await actions.waitFor({ state: 'visible', timeout: 30_000 })
 	// A user who never opened Buildiq gets its support dialog on mount, after the
@@ -111,7 +124,10 @@ async function openSupportEditor(page: Page) {
 function countManifestPuts(page: Page): () => number {
 	let count = 0
 	page.on('request', (sent) => {
-		if (sent.method() === 'PUT' && sent.url().includes(`/api/applications/${SLUG}/manifest`)) {
+		if (
+			sent.method() === 'PUT'
+			&& sent.url().includes(`/api/applications/${SLUG}/manifest`)
+		) {
 			count++
 		}
 	})
@@ -136,7 +152,9 @@ test.describe('the support-note editor saves the note', () => {
 		}
 	})
 
-	test('a maker saves a support note, and reopening shows it', async ({ browser }) => {
+	test('a maker saves a support note, and reopening shows it', async ({
+		browser,
+	}) => {
 		const context = await browser.newContext({ storageState: ADMIN_STATE })
 		const page = await context.newPage()
 		try {
@@ -155,13 +173,17 @@ test.describe('the support-note editor saves the note', () => {
 
 			const reopened = await openSupportEditor(page)
 			await expect(reopened.getByLabel('Dialog title')).toHaveValue(TITLE)
-			await expect(reopened.locator('input[type="checkbox"]').first()).toBeChecked()
+			await expect(
+				reopened.locator('input[type="checkbox"]').first(),
+			).toBeChecked()
 		} finally {
 			await context.close()
 		}
 	})
 
-	test('closing without Done sends nothing and keeps the saved note', async ({ browser }) => {
+	test('closing without Done sends nothing and keeps the saved note', async ({
+		browser,
+	}) => {
 		const context = await browser.newContext({ storageState: ADMIN_STATE })
 		const page = await context.newPage()
 		try {
@@ -180,25 +202,37 @@ test.describe('the support-note editor saves the note', () => {
 		}
 	})
 
-	test('a refused save keeps the editor open with the edit', async ({ browser }) => {
+	test('a refused save keeps the editor open with the edit', async ({
+		browser,
+	}) => {
 		const context = await browser.newContext({ storageState: ADMIN_STATE })
 		const page = await context.newPage()
 		try {
 			await suppressSetupWizard(page)
-			await page.route(`**/api/applications/${SLUG}/manifest`, async (route) => {
-				if (route.request().method() === 'PUT') {
-					await route.fulfill({ status: 500, json: { error: 'e2e refusal' } })
-					return
-				}
-				await route.continue()
-			})
+			await page.route(
+				`**/api/applications/${SLUG}/manifest`,
+				async (route) => {
+					if (route.request().method() === 'PUT') {
+						await route.fulfill({
+							status: 500,
+							json: { error: 'e2e refusal' },
+						})
+						return
+					}
+					await route.continue()
+				},
+			)
 			const dialog = await openSupportEditor(page)
 			await dialog.getByLabel('Dialog title').fill('Titel die niet opslaat')
 			await dialog.getByRole('button', { name: /^Done$/ }).click()
 
-			await expect(page.getByText(/Could not save the support note/)).toBeVisible({ timeout: 15_000 })
+			await expect(
+				page.getByText(/Could not save the support note/),
+			).toBeVisible({ timeout: 15_000 })
 			await expect(dialog).toBeVisible()
-			await expect(dialog.getByLabel('Dialog title')).toHaveValue('Titel die niet opslaat')
+			await expect(dialog.getByLabel('Dialog title')).toHaveValue(
+				'Titel die niet opslaat',
+			)
 		} finally {
 			await context.close()
 		}
@@ -209,16 +243,22 @@ test.describe('the support-note editor saves the note', () => {
 		try {
 			await suppressSetupWizard(page)
 			await openActions(page, SLUG)
-			await expect(page.locator('[data-testid="cn-action-app-edit-support"]')).toHaveCount(0)
+			await expect(
+				page.locator('[data-testid="cn-action-app-edit-support"]'),
+			).toHaveCount(0)
 		} finally {
 			await page.context().close()
 		}
 	})
 
-	test('the virtual app shows the saved note on first open', async ({ browser }) => {
+	test('the virtual app shows the saved note on first open', async ({
+		browser,
+	}) => {
 		const page = await freshSignIn(browser, ADMIN)
 		try {
-			await page.goto(`${BASE_URL}/apps/buildiq/builder/${SLUG}`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/apps/buildiq/builder/${SLUG}`, {
+				waitUntil: 'domcontentloaded',
+			})
 			const note = page.locator('[data-testid-modal="cn-support-dialog"]')
 			await expect(note).toBeVisible({ timeout: 60_000 })
 			await expect(note).toContainText(TITLE)
@@ -227,18 +267,30 @@ test.describe('the support-note editor saves the note', () => {
 		}
 	})
 
-	test('an app without a support block shows no note', async ({ browser, request }) => {
-		const manifest = await request.get(`${BASE_URL}/index.php/apps/buildiq/api/applications/${BARE}/manifest`, {
-			headers: { 'OCS-APIRequest': 'true' },
-		})
+	test('an app without a support block shows no note', async ({
+		browser,
+		request,
+	}) => {
+		const manifest = await request.get(
+			`${BASE_URL}/index.php/apps/buildiq/api/applications/${BARE}/manifest`,
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+			},
+		)
 		expect(manifest.ok()).toBeTruthy()
 		expect((await manifest.json()).support?.enabled ?? false).toBe(false)
 
 		const page = await freshSignIn(browser, ADMIN)
 		try {
-			await page.goto(`${BASE_URL}/apps/buildiq/builder/${BARE}`, { waitUntil: 'domcontentloaded' })
-			await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({ timeout: 60_000 })
-			await expect(page.locator('[data-testid-modal="cn-support-dialog"]')).toHaveCount(0)
+			await page.goto(`${BASE_URL}/apps/buildiq/builder/${BARE}`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({
+				timeout: 60_000,
+			})
+			await expect(
+				page.locator('[data-testid-modal="cn-support-dialog"]'),
+			).toHaveCount(0)
 		} finally {
 			await page.context().close()
 		}

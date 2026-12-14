@@ -30,7 +30,8 @@ const BUILT_APP_SURFACES = [
 	join(ROOT, 'src/App.vue'),
 ]
 
-const COLOUR_DECLARATION = /(?<![-\w])(color|background|background-color|border-color)\s*:\s*([^;{}]+);/g
+const COLOUR_DECLARATION =
+	/(?<![-\w])(color|background|background-color|border-color)\s*:\s*([^;{}]+);/g
 const LITERAL_COLOUR = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\b(white|black)\b/
 
 /**
@@ -63,7 +64,9 @@ function stylesOf(source, path) {
 	if (!path.endsWith('.vue')) {
 		return source
 	}
-	return [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+	return [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+		.map((m) => m[1])
+		.join('\n')
 }
 
 /**
@@ -91,21 +94,34 @@ function literalColours(styles) {
 	return found
 }
 
-describe('built apps follow the user\'s dark mode', () => {
+describe("built apps follow the user's dark mode", () => {
 	it('the scan flags a literal colour and accepts a variable with a fallback', () => {
-		expect(literalColours('.a { background: #ffffff; }')).toEqual(['.a { background: #ffffff; }'])
+		expect(literalColours('.a { background: #ffffff; }')).toEqual([
+			'.a { background: #ffffff; }',
+		])
 		expect(literalColours('.a { color: rgba(0, 0, 0, 0.5); }')).toHaveLength(1)
 		expect(literalColours('.a { background-color: white; }')).toHaveLength(1)
-		expect(literalColours('.a { background: var(--color-main-background, #fff); color: var(--color-main-text); }')).toEqual([])
-		expect(literalColours('.a { border-color: var(--color-border, var(--x, #ddd)); }')).toEqual([])
+		expect(
+			literalColours(
+				'.a { background: var(--color-main-background, #fff); color: var(--color-main-text); }',
+			),
+		).toEqual([])
+		expect(
+			literalColours(
+				'.a { border-color: var(--color-border, var(--x, #ddd)); }',
+			),
+		).toEqual([])
 	})
 
 	it('index and detail pages declare no colour that ignores the theme', () => {
 		const files = BUILT_APP_SURFACES.flatMap(styleFiles)
 		expect(files.length).toBeGreaterThan(4)
 
-		const offenders = files.flatMap((path) => literalColours(stylesOf(readFileSync(path, 'utf8'), path))
-			.map((line) => `${path.replace(ROOT + '/', '')}: ${line}`))
+		const offenders = files.flatMap((path) =>
+			literalColours(stylesOf(readFileSync(path, 'utf8'), path)).map(
+				(line) => `${path.replace(ROOT + '/', '')}: ${line}`,
+			),
+		)
 		expect(offenders).toEqual([])
 	})
 

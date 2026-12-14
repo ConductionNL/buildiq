@@ -110,7 +110,9 @@ describe('DataSourceOriginToggle', () => {
 			if (asks) {
 				expect(wrapper.emitted('update:dataSource')).toBeUndefined()
 			} else {
-				expect(wrapper.emitted('update:dataSource')[0][0]).toEqual({ register: 'r' })
+				expect(wrapper.emitted('update:dataSource')[0][0]).toEqual({
+					register: 'r',
+				})
 			}
 		})
 

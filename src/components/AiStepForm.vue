@@ -15,7 +15,9 @@
 			:clearable="false"
 			label="label"
 			data-testid="ai-step-preset"
-			@update:modelValue="emitKey('preset', $event ? $event.value : 'classify')" />
+			@update:modelValue="
+				emitKey('preset', $event ? $event.value : 'classify')
+			" />
 
 		<NcSelect
 			v-if="agentOptions.length > 0"
@@ -33,7 +35,12 @@
 			data-testid="ai-step-agent-text"
 			@update:modelValue="emitKey('agent', $event)" />
 		<p class="ai-step-form__hint">
-			{{ t('buildiq', 'Only agents without tools are listed: this step answers, it does not act.') }}
+			{{
+				t(
+					'buildiq',
+					'Only agents without tools are listed: this step answers, it does not act.',
+				)
+			}}
 		</p>
 
 		<NcSelect
@@ -56,18 +63,28 @@
 			@update:modelValue="emitKey('fields', valuesOf($event))" />
 		<NcSelect
 			v-else
-			:modelValue="optionsFor(modelValue.targetField ? [modelValue.targetField] : [])[0] || null"
+			:modelValue="
+				optionsFor(modelValue.targetField ? [modelValue.targetField] : [])[0]
+				|| null
+			"
 			:inputLabel="t('buildiq', 'Write the answer to field')"
 			:options="fieldOptions"
 			label="label"
 			data-testid="ai-step-target"
-			@update:modelValue="emitKey('targetField', $event ? $event.value : '')" />
+			@update:modelValue="
+				emitKey('targetField', $event ? $event.value : '')
+			" />
 
 		<NcTextField
 			v-if="modelValue.preset === 'classify'"
 			:modelValue="(modelValue.labels || []).join(', ')"
 			:label="t('buildiq', 'Labels, separated by commas')"
-			:helperText="t('buildiq', 'The target field must be a choice list of exactly these labels.')"
+			:helperText="
+				t(
+					'buildiq',
+					'The target field must be a choice list of exactly these labels.',
+				)
+			"
 			data-testid="ai-step-labels"
 			@update:modelValue="emitKey('labels', splitLabels($event))" />
 		<NcTextField
@@ -80,14 +97,16 @@
 			v-if="modelValue.preset === 'prompt'"
 			:modelValue="modelValue.prompt"
 			:label="t('buildiq', 'Instruction')"
-			:helperText="t('buildiq', 'You may name a field the AI reads between double curly braces. No other field is sent.')"
+			:helperText="
+				t(
+					'buildiq',
+					'You may name a field the AI reads between double curly braces. No other field is sent.',
+				)
+			"
 			data-testid="ai-step-prompt"
 			@update:modelValue="emitKey('prompt', $event)" />
 
-		<NcNoteCard
-			v-if="summary"
-			type="info"
-			data-testid="ai-step-summary">
+		<NcNoteCard v-if="summary" type="info" data-testid="ai-step-summary">
 			{{ summary }}
 		</NcNoteCard>
 	</div>
@@ -124,7 +143,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-the-composer-offers-an-ask-ai-step-req-bqls-001
 		 */
 		presetOption() {
-			return this.presetOptions.find((o) => o.value === this.modelValue.preset) || this.presetOptions[0]
+			return (
+				this.presetOptions.find((o) => o.value === this.modelValue.preset)
+				|| this.presetOptions[0]
+			)
 		},
 
 		/**
@@ -132,7 +154,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-the-composer-offers-an-ask-ai-step-req-bqls-001
 		 */
 		agentOption() {
-			return this.agentOptions.find((o) => o.id === this.modelValue.agent) || null
+			return (
+				this.agentOptions.find((o) => o.id === this.modelValue.agent) || null
+			)
 		},
 
 		/**
@@ -167,7 +191,13 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-the-composer-offers-an-ask-ai-step-req-bqls-001
 		 */
 		optionsFor(names) {
-			return namesOf(names).map((name) => this.fieldOptions.find((o) => o.value === name) || { value: name, label: name })
+			return namesOf(names).map(
+				(name) =>
+					this.fieldOptions.find((o) => o.value === name) || {
+						value: name,
+						label: name,
+					},
+			)
 		},
 
 		/**

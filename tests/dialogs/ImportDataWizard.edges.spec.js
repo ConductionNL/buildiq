@@ -120,7 +120,9 @@ describe('ImportDataWizard edges', () => {
 		try {
 			const wrapper = mountWizard()
 			wrapper.vm.sampleRows = [['old']]
-			wrapper.vm.file = new File(['a,b\n1,2'], 'data.csv', { type: 'text/csv' })
+			wrapper.vm.file = new File(['a,b\n1,2'], 'data.csv', {
+				type: 'text/csv',
+			})
 
 			wrapper.vm.readCsvSample()
 
@@ -143,7 +145,9 @@ describe('ImportDataWizard edges', () => {
 
 	it('a failed Undo shows the server error and keeps the import', async () => {
 		const client = makeClient({
-			rollbackImport: vi.fn().mockRejectedValue({ response: { data: { error: 'Job expired' } } }),
+			rollbackImport: vi
+				.fn()
+				.mockRejectedValue({ response: { data: { error: 'Job expired' } } }),
 		})
 		const wrapper = mountWizard({}, client)
 		wrapper.vm.result = { importJobId: 'job-1', created: 2 }
@@ -160,7 +164,9 @@ describe('ImportDataWizard edges', () => {
 	it('names an error by the server text, else its message, else a fixed text', () => {
 		const wrapper = mountWizard()
 
-		expect(wrapper.vm.readError({ response: { data: { error: 'Bad CSV' } } })).toBe('Bad CSV')
+		expect(
+			wrapper.vm.readError({ response: { data: { error: 'Bad CSV' } } }),
+		).toBe('Bad CSV')
 		expect(wrapper.vm.readError(new Error('Network down'))).toBe('Network down')
 		expect(wrapper.vm.readError({})).toBe('Import failed.')
 		expect(wrapper.vm.readError(null)).toBe('Import failed.')

@@ -59,7 +59,9 @@
 							{{ t('buildiq', 'Decision') }}
 						</th>
 						<th scope="col">
-							<span class="hidden-visually">{{ t('buildiq', 'Ask AI') }}</span>
+							<span class="hidden-visually">{{
+								t('buildiq', 'Ask AI')
+							}}</span>
 						</th>
 					</tr>
 				</thead>
@@ -67,7 +69,10 @@
 					<tr
 						v-for="(rule, rIndex) in staged.rules"
 						:key="'r-' + rIndex"
-						:class="{ 'decision-table-editor__row--unreachable': shadowedBy(rIndex) > 0 }"
+						:class="{
+							'decision-table-editor__row--unreachable':
+								shadowedBy(rIndex) > 0,
+						}"
 						data-testid="decision-rule-row">
 						<td
 							v-for="(col, cIndex) in staged.inputColumns"
@@ -93,7 +98,13 @@
 								v-if="shadowedBy(rIndex) > 0"
 								class="decision-table-editor__unreachable"
 								data-testid="decision-rule-unreachable">
-								{{ t('buildiq', 'This rule is unreachable (shadowed by rule {rule})', { rule: shadowedBy(rIndex) }) }}
+								{{
+									t(
+										'buildiq',
+										'This rule is unreachable (shadowed by rule {rule})',
+										{ rule: shadowedBy(rIndex) },
+									)
+								}}
 							</span>
 							<CopilotAssistButton
 								target="decision-rule"
@@ -126,7 +137,10 @@
 				</NcNoteCard>
 			</div>
 
-			<NcNoteCard v-if="cellError" type="error" data-testid="decision-cell-error">
+			<NcNoteCard
+				v-if="cellError"
+				type="error"
+				data-testid="decision-cell-error">
 				{{ cellError }}
 			</NcNoteCard>
 
@@ -148,16 +162,15 @@
 import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcNoteCard,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
 import { cellConditionError, isCellConditionValid } from '../utils/feelCell.js'
-import { ruleSetRecordUrl, saveRuleSetRecord, slugFromName } from './ruleSetRecords.js'
+import {
+	ruleSetRecordUrl,
+	saveRuleSetRecord,
+	slugFromName,
+} from './ruleSetRecords.js'
 
 export default {
 	name: 'DecisionTableEditor',
@@ -221,14 +234,22 @@ export default {
 			const errors = []
 			for (const rule of this.staged.rules) {
 				for (const col of this.staged.inputColumns) {
-					errors.push(cellConditionError((rule.conditions || {})[col.name]))
+					errors.push(
+						cellConditionError((rule.conditions || {})[col.name]),
+					)
 				}
 			}
 			if (errors.includes('lone-equals')) {
-				return t('buildiq', 'Syntax error: unknown operator "=", expected "=="')
+				return t(
+					'buildiq',
+					'Syntax error: unknown operator "=", expected "=="',
+				)
 			}
 			if (errors.includes('invalid')) {
-				return t('buildiq', 'Syntax error in a marked condition. Fix it to save.')
+				return t(
+					'buildiq',
+					'Syntax error in a marked condition. Fix it to save.',
+				)
 			}
 			return ''
 		},
@@ -240,8 +261,12 @@ export default {
 		 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-expression-editors-offer-an-ask-ai-button-req-bqch-001
 		 */
 		assistContext() {
-			const columns = this.staged.inputColumns.map((col) => (col.name || '').trim()).filter(Boolean)
-			const paths = this.staged.inputColumns.map((col) => (col.expressionPath || '').trim()).filter(Boolean)
+			const columns = this.staged.inputColumns
+				.map((col) => (col.name || '').trim())
+				.filter(Boolean)
+			const paths = this.staged.inputColumns
+				.map((col) => (col.expressionPath || '').trim())
+				.filter(Boolean)
 			return { columns, paths }
 		},
 
@@ -293,22 +318,38 @@ export default {
 				return
 			}
 			try {
-				const url = generateUrl('/apps/buildiq/api/rules/{slug}/export', { slug: this.staged.slug })
+				const url = generateUrl('/apps/buildiq/api/rules/{slug}/export', {
+					slug: this.staged.slug,
+				})
 				const { data } = await axios.get(url)
-				const table = data && Array.isArray(data.decisionTables) ? data.decisionTables[0] : null
+				const table =
+					data && Array.isArray(data.decisionTables)
+						? data.decisionTables[0]
+						: null
 				if (!table) {
 					return
 				}
 				this.staged.hitPolicy = table.hitPolicy || this.staged.hitPolicy
-				this.staged.inputColumns = Array.isArray(table.inputColumns) ? table.inputColumns : []
-				this.staged.rules = (Array.isArray(table.rules) ? table.rules : []).map((rule) => ({
+				this.staged.inputColumns = Array.isArray(table.inputColumns)
+					? table.inputColumns
+					: []
+				this.staged.rules = (
+					Array.isArray(table.rules) ? table.rules : []
+				).map((rule) => ({
 					...rule,
 					// PHP sends an empty condition map as [], which v-model cannot key into.
-					conditions: Array.isArray(rule.conditions) ? {} : { ...(rule.conditions || {}) },
-					values: Array.isArray(rule.values) ? { decision: '' } : { ...(rule.values || {}) },
+					conditions: Array.isArray(rule.conditions)
+						? {}
+						: { ...(rule.conditions || {}) },
+					values: Array.isArray(rule.values)
+						? { decision: '' }
+						: { ...(rule.values || {}) },
 				}))
 			} catch {
-				this.errorMessage = t('buildiq', 'Could not load the decision table.')
+				this.errorMessage = t(
+					'buildiq',
+					'Could not load the decision table.',
+				)
 			}
 		},
 
@@ -424,7 +465,11 @@ export default {
 		 */
 		replaceRule(index, proposal) {
 			const previous = this.staged.rules[index] || {}
-			this.staged.rules.splice(index, 1, this.ruleFromProposal(proposal, previous.label || ''))
+			this.staged.rules.splice(
+				index,
+				1,
+				this.ruleFromProposal(proposal, previous.label || ''),
+			)
 		},
 
 		/**

@@ -75,7 +75,10 @@ describe('EditTemplateMetadataDialog.vue', () => {
 			{ id: 'citizen-engagement', label: 'Citizen engagement' },
 			{ id: 'field-work', label: 'Field work' },
 		])
-		expect(wrapper.vm.categoryOption).toEqual({ id: 'field-work', label: 'Field work' })
+		expect(wrapper.vm.categoryOption).toEqual({
+			id: 'field-work',
+			label: 'Field work',
+		})
 	})
 
 	it('PUTs the patched record to the @self id and keeps the sourceUrl', async () => {
@@ -86,24 +89,42 @@ describe('EditTemplateMetadataDialog.vue', () => {
 		await wrapper.vm.save()
 
 		const [url, patch] = axiosMock.put.mock.calls[0]
-		expect(url).toBe('/apps/openregister/api/objects/buildiq/application-template/tpl-1')
-		expect(patch).toMatchObject({ title: 'Renamed', manifest: { pages: [] }, sourceUrl: 'https://example.org' })
+		expect(url).toBe(
+			'/apps/openregister/api/objects/buildiq/application-template/tpl-1',
+		)
+		expect(patch).toMatchObject({
+			title: 'Renamed',
+			manifest: { pages: [] },
+			sourceUrl: 'https://example.org',
+		})
 		expect(wrapper.emitted('saved')[0][0]).toEqual({ slug: 'my-permits' })
 		expect(wrapper.emitted('update:open').at(-1)).toEqual([false])
 	})
 
 	it('falls back to uuid, then id, and drops an emptied sourceUrl', async () => {
-		const wrapper = await openDialog({ slug: 's', title: 'T', category: 'field-work', sourceUrl: 'x', uuid: 'u 1' })
+		const wrapper = await openDialog({
+			slug: 's',
+			title: 'T',
+			category: 'field-work',
+			sourceUrl: 'x',
+			uuid: 'u 1',
+		})
 		wrapper.vm.form.sourceUrl = ''
 		axiosMock.put.mockResolvedValue({ data: {} })
 
 		await wrapper.vm.save()
-		await wrapper.setProps({ template: { slug: 's', title: 'T', category: 'field-work', id: 'id-2' } })
+		await wrapper.setProps({
+			template: { slug: 's', title: 'T', category: 'field-work', id: 'id-2' },
+		})
 		await wrapper.vm.save()
 
-		expect(axiosMock.put.mock.calls[0][0]).toBe('/apps/openregister/api/objects/buildiq/application-template/u%201')
+		expect(axiosMock.put.mock.calls[0][0]).toBe(
+			'/apps/openregister/api/objects/buildiq/application-template/u%201',
+		)
 		expect(axiosMock.put.mock.calls[0][1]).not.toHaveProperty('sourceUrl')
-		expect(axiosMock.put.mock.calls[1][0]).toBe('/apps/openregister/api/objects/buildiq/application-template/id-2')
+		expect(axiosMock.put.mock.calls[1][0]).toBe(
+			'/apps/openregister/api/objects/buildiq/application-template/id-2',
+		)
 	})
 
 	it.each([

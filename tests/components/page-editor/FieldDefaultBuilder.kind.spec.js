@@ -38,7 +38,9 @@ describe('FieldDefaultBuilder kind', () => {
 	})
 
 	it('ignores the picked kind once a value is stored', () => {
-		const wrapper = mount(FieldDefaultBuilder, { props: { modelValue: '@today' } })
+		const wrapper = mount(FieldDefaultBuilder, {
+			props: { modelValue: '@today' },
+		})
 		wrapper.vm.pickedKind = 'literal'
 		expect(wrapper.vm.kind).toBe('@today')
 	})

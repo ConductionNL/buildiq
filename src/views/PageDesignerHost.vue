@@ -81,7 +81,12 @@
 			v-if="deltaEditing.orphanedDeltaPaths.length > 0"
 			type="warning"
 			data-testid="orphaned-delta-paths">
-			{{ t('buildiq', 'Some changes of this version no longer match the app it extends, and are skipped:') }}
+			{{
+				t(
+					'buildiq',
+					'Some changes of this version no longer match the app it extends, and are skipped:',
+				)
+			}}
 			<code>{{ deltaEditing.orphanedDeltaPaths.join(', ') }}</code>
 		</NcNoteCard>
 
@@ -253,7 +258,11 @@ export default {
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
 	 */
 	setup() {
-		const deltaEditing = reactive({ base: null, orphanedDeltaPaths: [], failed: false })
+		const deltaEditing = reactive({
+			base: null,
+			orphanedDeltaPaths: [],
+			failed: false,
+		})
 		return { copilot: useCopilot(), livePreview: useLivePreview(), deltaEditing }
 	},
 
@@ -601,21 +610,35 @@ export default {
 		 * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
 		 */
 		async loadDeltaBase() {
-			Object.assign(this.deltaEditing, { base: null, orphanedDeltaPaths: [], failed: false })
+			Object.assign(this.deltaEditing, {
+				base: null,
+				orphanedDeltaPaths: [],
+				failed: false,
+			})
 			if (!this.application || !isDeltaVersion(this.applicationVersion)) {
 				return
 			}
 			try {
-				const { base, orphanedDeltaPaths } = await fetchDeltaBase(this.routeSlug, this.versionSlug || '')
+				const { base, orphanedDeltaPaths } = await fetchDeltaBase(
+					this.routeSlug,
+					this.versionSlug || '',
+				)
 				if (base) {
 					Object.assign(this.deltaEditing, { base, orphanedDeltaPaths })
-					this.manifest = editorManifest(base, deltaOf(this.applicationVersion))
+					this.manifest = editorManifest(
+						base,
+						deltaOf(this.applicationVersion),
+					)
 				}
 			} catch (e) {
 				this.deltaEditing.failed = true
-				this.error = t('buildiq', 'The app this version extends could not be loaded, so it cannot be saved now: {error}', {
-					error: failureText(e),
-				})
+				this.error = t(
+					'buildiq',
+					'The app this version extends could not be loaded, so it cannot be saved now: {error}',
+					{
+						error: failureText(e),
+					},
+				)
 			}
 		},
 
@@ -726,7 +749,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-page-designer-ui/tasks.md#task-2
 		 */
 		async save() {
-			if (!this.application || !this.applicationUuid || this.saving || this.deltaEditing.failed) {
+			if (
+				!this.application
+				|| !this.applicationUuid
+				|| this.saving
+				|| this.deltaEditing.failed
+			) {
 				return false
 			}
 			this.saving = true
@@ -831,7 +859,12 @@ export default {
 			// A delta-mode version stores only its difference from its base
 			// (app-delta-override D6); every other version stores its manifest.
 			const body = this.deltaEditing.base
-				? { manifestDelta: deltaToSave(this.deltaEditing.base, this.manifest) }
+				? {
+						manifestDelta: deltaToSave(
+							this.deltaEditing.base,
+							this.manifest,
+						),
+					}
 				: { manifest: this.manifest }
 			const { data } = await axios.patch(url, body)
 			if (data && typeof data === 'object') {

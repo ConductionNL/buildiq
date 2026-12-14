@@ -23,33 +23,44 @@ import axios from '@nextcloud/axios'
 import AutomationEditDialog from '../../src/dialogs/AutomationEditDialog.vue'
 import { clearAppStatusCache } from '../../src/composables/useAppStatus.js'
 
-function valueStub (tag) {
-  return {
-	props: ['modelValue', 'label', 'placeholder', 'type'],
-	emits: ['update:modelValue'],
-	template: `<${tag} :data-label="label" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
-}
+function valueStub(tag) {
+	return {
+		props: ['modelValue', 'label', 'placeholder', 'type'],
+		emits: ['update:modelValue'],
+		template: `<${tag} :data-label="label" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
+	}
 }
 
 const stubs = {
 	CnDialog: {
 		emits: ['closing'],
-		template: '<div><button class="modal-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
+		template:
+			'<div><button class="modal-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},
 	NcTextField: valueStub('input'),
 	NcTextArea: valueStub('textarea'),
 	NcSelect: {
 		props: ['modelValue', 'options', 'inputLabel'],
 		emits: ['update:modelValue'],
-		template: '<select :data-label="inputLabel" @change="$emit(\'update:modelValue\', options.find((o) => (o.value ?? o.id) === $event.target.value))"><option v-for="o in options" :key="o.value ?? o.id" :value="o.value ?? o.id">{{ o.label }}</option></select>',
+		template:
+			'<select :data-label="inputLabel" @change="$emit(\'update:modelValue\', options.find((o) => (o.value ?? o.id) === $event.target.value))"><option v-for="o in options" :key="o.value ?? o.id" :value="o.value ?? o.id">{{ o.label }}</option></select>',
 	},
-	NcButton: { props: ['disabled'], emits: ['click'], template: '<button class="nc-button" @click="$emit(\'click\')"><slot /></button>' },
+	NcButton: {
+		props: ['disabled'],
+		emits: ['click'],
+		template:
+			'<button class="nc-button" @click="$emit(\'click\')"><slot /></button>',
+	},
 	NcNoteCard: { props: ['type'], template: '<div class="note"><slot /></div>' },
-	NcCheckboxRadioSwitch: { props: ['modelValue'], template: '<label><slot /></label>' },
+	NcCheckboxRadioSwitch: {
+		props: ['modelValue'],
+		template: '<label><slot /></label>',
+	},
 	AutomationActionListEditor: {
 		props: ['modelValue', 'label'],
 		emits: ['update:modelValue'],
-		template: '<button class="list-editor" @click="$emit(\'update:modelValue\', [{ type: label === \'On approve\' ? \'object-op\' : \'send-notification\' }])" />',
+		template:
+			"<button class=\"list-editor\" @click=\"$emit('update:modelValue', [{ type: label === 'On approve' ? 'object-op' : 'send-notification' }])\" />",
 	},
 }
 
@@ -57,7 +68,17 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 async function openWith(automation) {
 	const wrapper = mount(AutomationEditDialog, {
-		props: { open: false, automation: { applicationSlug: 'permit-tracker', versionUuid: 'v1', enabled: true, actions: [], ...automation }, register: '' },
+		props: {
+			open: false,
+			automation: {
+				applicationSlug: 'permit-tracker',
+				versionUuid: 'v1',
+				enabled: true,
+				actions: [],
+				...automation,
+			},
+			register: '',
+		},
 		global: { stubs },
 	})
 	// The dialog hydrates from the automation when it opens.
@@ -75,7 +96,9 @@ async function openWith(automation) {
  * @param {number} n Which one.
  * @return {object} The element wrapper.
  */
-const field = (wrapper, label, n = 0) => wrapper.findAll(`[data-label="${label}"]`)[n]
+function field(wrapper, label, n = 0) {
+	return wrapper.findAll(`[data-label="${label}"]`)[n]
+}
 
 describe('AutomationEditDialog — fields', () => {
 	beforeEach(() => {
@@ -98,7 +121,11 @@ describe('AutomationEditDialog — fields', () => {
 
 	it('writes every field of each action into that action', async () => {
 		const wrapper = await openWith({
-			trigger: { type: 'lifecycle-transition', schema: 'permit', transition: 'approve' },
+			trigger: {
+				type: 'lifecycle-transition',
+				schema: 'permit',
+				transition: 'approve',
+			},
 			actions: [
 				{ type: 'send-notification' },
 				{ type: 'object-op', operation: 'create' },
@@ -112,7 +139,9 @@ describe('AutomationEditDialog — fields', () => {
 		await field(wrapper, 'Subject (Dutch)').setValue('Vergunning verleend')
 		await field(wrapper, 'Operation').setValue('update')
 		await field(wrapper, 'Target schema').setValue('decision')
-		await field(wrapper, 'Field mapping (JSON)').setValue('{"permit":"{{ id }}"}')
+		await field(wrapper, 'Field mapping (JSON)').setValue(
+			'{"permit":"{{ id }}"}',
+		)
 		await field(wrapper, 'Source').setValue('planning')
 		await field(wrapper, 'Path').setValue('/intake')
 		await field(wrapper, 'Payload template (JSON)').setValue('{"id":"{{ id }}"}')
@@ -122,9 +151,20 @@ describe('AutomationEditDialog — fields', () => {
 		await field(wrapper, 'Template id').setValue('tpl-42')
 
 		const [notify, objectOp, webhook, approval, document] = wrapper.vm.actions
-		expect(notify).toMatchObject({ subjectEn: 'Permit approved', subjectNl: 'Vergunning verleend' })
-		expect(objectOp).toMatchObject({ operation: 'update', schema: 'decision', fieldMappingText: '{"permit":"{{ id }}"}' })
-		expect(webhook).toMatchObject({ source: 'planning', path: '/intake', payloadTemplateText: '{"id":"{{ id }}"}' })
+		expect(notify).toMatchObject({
+			subjectEn: 'Permit approved',
+			subjectNl: 'Vergunning verleend',
+		})
+		expect(objectOp).toMatchObject({
+			operation: 'update',
+			schema: 'decision',
+			fieldMappingText: '{"permit":"{{ id }}"}',
+		})
+		expect(webhook).toMatchObject({
+			source: 'planning',
+			path: '/intake',
+			payloadTemplateText: '{"id":"{{ id }}"}',
+		})
 		expect(approval).toMatchObject({
 			assigneeGroup: 'vergunningen',
 			onApprove: [{ type: 'object-op' }],
@@ -140,15 +180,22 @@ describe('AutomationEditDialog — fields', () => {
 		})
 
 		await field(wrapper, 'Action type', 0).setValue('object-op')
-		expect(wrapper.vm.actions.map((a) => a.type)).toEqual(['object-op', 'webhook'])
+		expect(wrapper.vm.actions.map((a) => a.type)).toEqual([
+			'object-op',
+			'webhook',
+		])
 
-		const remove = wrapper.findAll('.nc-button').filter((b) => b.text() === 'Remove')
+		const remove = wrapper
+			.findAll('.nc-button')
+			.filter((b) => b.text() === 'Remove')
 		await remove[0].trigger('click')
 		expect(wrapper.vm.actions.map((a) => a.type)).toEqual(['webhook'])
 	})
 
 	it('writes a custom cron, a custom interval as a number, and a run-synchronization id', async () => {
-		const cron = await openWith({ trigger: { type: 'schedule', cron: '0 6 * * *' } })
+		const cron = await openWith({
+			trigger: { type: 'schedule', cron: '0 6 * * *' },
+		})
 		await field(cron, 'Cron expression (5 fields)').setValue('*/7 * * * *')
 		expect(cron.vm.triggerCron).toBe('*/7 * * * *')
 
@@ -163,11 +210,17 @@ describe('AutomationEditDialog — fields', () => {
 	})
 
 	it('writes a FEEL condition and a rule-set condition on a manual automation', async () => {
-		const feel = await openWith({ trigger: { type: 'manual' }, condition: { type: 'feel', expression: 'true' } })
+		const feel = await openWith({
+			trigger: { type: 'manual' },
+			condition: { type: 'feel', expression: 'true' },
+		})
 		await field(feel, 'FEEL expression').setValue('amount > 1000')
 		expect(feel.vm.conditionExpression).toBe('amount > 1000')
 
-		const ruleSet = await openWith({ trigger: { type: 'manual' }, condition: { type: 'rule-set', ruleSetSlug: 'a' } })
+		const ruleSet = await openWith({
+			trigger: { type: 'manual' },
+			condition: { type: 'rule-set', ruleSetSlug: 'a' },
+		})
 		await field(ruleSet, 'Rule set slug').setValue('loan-eligibility')
 		expect(ruleSet.vm.conditionRuleSetSlug).toBe('loan-eligibility')
 	})

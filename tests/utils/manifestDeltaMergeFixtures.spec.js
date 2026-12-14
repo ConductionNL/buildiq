@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const cases = JSON.parse(readFileSync(join(__dirname, '../fixtures/manifest-delta-merge.json'), 'utf8'))
+const cases = JSON.parse(
+	readFileSync(join(__dirname, '../fixtures/manifest-delta-merge.json'), 'utf8'),
+)
 
 describe('manifest delta merge fixtures', () => {
 	it('hold enough cases to mean something', () => {

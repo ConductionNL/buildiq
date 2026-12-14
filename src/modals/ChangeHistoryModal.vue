@@ -30,13 +30,21 @@
 			<NcEmptyContent
 				v-else-if="entries.length === 0"
 				:name="t('buildiq', 'No changes recorded')"
-				:description="t('buildiq', 'Saves of the app and its versions will appear here.')">
+				:description="
+					t(
+						'buildiq',
+						'Saves of the app and its versions will appear here.',
+					)
+				">
 				<template #icon>
 					<HistoryIcon :size="48" />
 				</template>
 			</NcEmptyContent>
 
-			<table v-else class="buildiq-change-history__table" data-testid="change-history-table">
+			<table
+				v-else
+				class="buildiq-change-history__table"
+				data-testid="change-history-table">
 				<thead>
 					<tr>
 						<th scope="col">
@@ -56,7 +64,13 @@
 						:key="index"
 						class="buildiq-change-history__row">
 						<td>{{ formatStamp(entry.at) }}</td>
-						<td>{{ entry.userName || entry.user || t('buildiq', 'system') }}</td>
+						<td>
+							{{
+								entry.userName
+								|| entry.user
+								|| t('buildiq', 'system')
+							}}
+						</td>
 						<td>{{ subjectLabel(entry) }}</td>
 					</tr>
 				</tbody>
@@ -91,15 +105,15 @@ import HistoryIcon from 'vue-material-design-icons/History.vue'
  */
 function actionWord(action) {
 	switch (action) {
-	case 'create':
-		return t('buildiq', 'created')
-	case 'delete':
-		return t('buildiq', 'deleted')
-	case 'revert':
-	case 'reverted':
-		return t('buildiq', 'rolled back')
-	default:
-		return t('buildiq', 'saved')
+		case 'create':
+			return t('buildiq', 'created')
+		case 'delete':
+			return t('buildiq', 'deleted')
+		case 'revert':
+		case 'reverted':
+			return t('buildiq', 'rolled back')
+		default:
+			return t('buildiq', 'saved')
 	}
 }
 
@@ -182,16 +196,22 @@ export default {
 			this.error = ''
 			try {
 				const res = await axios.get(
-					generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(this.slug)}/history`),
+					generateUrl(
+						`/apps/buildiq/api/applications/${encodeURIComponent(this.slug)}/history`,
+					),
 				)
 				const entries = res && res.data && res.data.entries
 				this.entries = Array.isArray(entries) ? entries : []
 			} catch (e) {
 				this.entries = []
 				const status = e && e.response && e.response.status
-				this.error = status === 403
-					? t('buildiq', 'You need a role on this app to see its change history.')
-					: t('buildiq', 'The change history could not be loaded.')
+				this.error =
+					status === 403
+						? t(
+								'buildiq',
+								'You need a role on this app to see its change history.',
+							)
+						: t('buildiq', 'The change history could not be loaded.')
 			} finally {
 				this.loading = false
 			}
@@ -227,7 +247,9 @@ export default {
 				return ''
 			}
 			const date = new Date(stamp)
-			return Number.isNaN(date.getTime()) ? String(stamp) : date.toLocaleString()
+			return Number.isNaN(date.getTime())
+				? String(stamp)
+				: date.toLocaleString()
 		},
 	},
 }
