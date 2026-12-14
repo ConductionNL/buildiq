@@ -19,7 +19,8 @@
 		{ "key": "admin_password",  "value": "admin",                 "type": "string" },
 		{ "key": "test_slug",       "value": "hello-world",           "type": "string" },
 		{ "key": "version_slug",    "value": "",                      "type": "string" },
-		{ "key": "version_uuid",    "value": "",                      "type": "string" }
+		{ "key": "version_uuid",    "value": "",                      "type": "string" },
+		{ "key": "production_version_slug", "value": "",             "type": "string" }
 	],
 	"item": [
 		{
@@ -56,6 +57,12 @@
 									"        const item = list[0];",
 									"        pm.expect(item).to.have.any.keys('slug', '@self');",
 									"    }",
+									"});",
+									"pm.test('the list holds the production version, kept for the DESTROY guard', function () {",
+									"    const list = Array.isArray(body) ? body : (body.results || body.data || []);",
+									"    const production = list.find((v) => v.slug === 'production');",
+									"    pm.expect(production, 'the seeded app has a production version').to.be.an('object');",
+									"    pm.collectionVariables.set('production_version_slug', production.slug);",
 									"});"
 								]
 							}
@@ -401,7 +408,7 @@
 				},
 				{
 					"name": "DESTROY — reject production version deletion (422)",
-					"description": "Attempting to delete the version that is set as productionVersion on the parent Application must return 422 (REQ-OBV-108 production-version refusal). TODO: this request requires knowing the production version's slug — enable when the seed step populates productionVersion.",
+					"description": "Attempting to delete the version that is set as productionVersion on the parent Application must return 422 (REQ-OBV-108 production-version refusal). The production slug is read from INDEX.",
 					"request": {
 						"method": "DELETE",
 						"header": [
@@ -421,17 +428,48 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// TODO: requires {{production_version_slug}} to be set by an earlier setup step.",
-									"// Skip this assertion if the variable is not yet populated.",
-									"if (pm.collectionVariables.get('production_version_slug')) {",
-									"    pm.test('DELETE production version returns 422', function () {",
-									"        pm.response.to.have.status(422);",
-									"        const body = pm.response.json();",
-									"        pm.expect(body.code || body.error).to.include('production');",
-									"    });",
-									"} else {",
-									"    pm.test.skip('production_version_slug not set — seed step not run');",
-									"}"
+									"pm.test('the production slug comes from INDEX', function () {",
+									"    pm.expect(pm.collectionVariables.get('production_version_slug')).to.eql('production');",
+									"});",
+									"pm.test('DELETE production version returns 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});",
+									"pm.test('the refusal says it is the production version', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.error).to.eql('delete_failed');",
+									"    pm.expect(body.detail).to.include('production version');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DESTROY — the production version is still there after the refused delete",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept",        "value": "application/json" },
+							{ "key": "OCS-APIRequest", "value": "true" }
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/{{production_version_slug}}",
+							"host": ["{{base_url}}"],
+							"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "{{production_version_slug}}"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('answers 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('it is the production version', function () {",
+									"    pm.expect(pm.response.json().slug).to.eql('production');",
+									"});"
 								]
 							}
 						}
