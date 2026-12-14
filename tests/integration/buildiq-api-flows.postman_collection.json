@@ -5443,7 +5443,7 @@
           ]
         },
         {
-          "name": "GET the deleted app is 404",
+          "name": "GET versions of the deleted app is 404",
           "protocolProfileBehavior": {
             "disableCookies": true
           },
@@ -5460,7 +5460,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-flows-{{run}}",
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-flows-{{run}}/versions",
               "host": [
                 "{{base_url}}"
               ],
@@ -5470,7 +5470,8 @@
                 "buildiq",
                 "api",
                 "applications",
-                "newman-flows-{{run}}"
+                "newman-flows-{{run}}",
+                "versions"
               ]
             },
             "auth": {
@@ -5498,9 +5499,10 @@
                   "pm.test(\"answers 404\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "pm.test(\"the body has the recorded shape\", function () {",
-                  "    if (pm.response.code !== 404) { return; }",
-                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+                  "pm.test(\"the body is a not_found error, not the version list\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.error).to.eql(\"not_found\");",
                   "});"
                 ]
               }
@@ -6914,6 +6916,77 @@
           ]
         },
         {
+          "name": "GET the deleted passing test case is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/rule-test-case/{{rule_case_ok}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "rule-test-case",
+                "{{rule_case_ok}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the request names the deleted object\", function () {",
+                  "    pm.expect(pm.request.url.path[pm.request.url.path.length - 1]).to.match(/^[0-9a-f-]{36}$/);",
+                  "});",
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is an error, not the deleted object\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body).to.not.have.property(\"@self\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "DELETE the failing test case",
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -6974,6 +7047,77 @@
                   "pm.test(\"the body has the recorded shape\", function () {",
                   "    if (pm.response.code !== 204) { return; }",
                   "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET the deleted failing test case is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/rule-test-case/{{rule_case_bad}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "rule-test-case",
+                "{{rule_case_bad}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the request names the deleted object\", function () {",
+                  "    pm.expect(pm.request.url.path[pm.request.url.path.length - 1]).to.match(/^[0-9a-f-]{36}$/);",
+                  "});",
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is an error, not the deleted object\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body).to.not.have.property(\"@self\");",
                   "});"
                 ]
               }
@@ -13312,6 +13456,77 @@
           ]
         },
         {
+          "name": "GET the deleted form journey is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/journey/{{form_journey_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "buildiq",
+                "journey",
+                "{{form_journey_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the request names the deleted object\", function () {",
+                  "    pm.expect(pm.request.url.path[pm.request.url.path.length - 1]).to.match(/^[0-9a-f-]{36}$/);",
+                  "});",
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is an error, not the deleted object\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body).to.not.have.property(\"@self\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "DELETE the form (OpenRegister)",
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -13589,6 +13804,76 @@
           ]
         },
         {
+          "name": "GET the deleted target register is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/registers/{{form_register_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "registers",
+                "{{form_register_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the request names the deleted register\", function () {",
+                  "    pm.expect(pm.variables.get(\"form_register_id\")).to.not.be.oneOf([undefined, null, \"\"]);",
+                  "});",
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is an error, not the deleted register\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body).to.have.property(\"error\");",
+                  "    pm.expect(body).to.not.have.property(\"slug\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "DELETE the target schema (OpenRegister)",
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -13648,6 +13933,76 @@
                   "    if (pm.response.code !== 200) { return; }",
                   "    const b = pm.response.json();",
                   "    pm.expect(b).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET the deleted target schema is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/schemas/{{form_schema_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "schemas",
+                "{{form_schema_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the request names the deleted schema\", function () {",
+                  "    pm.expect(pm.variables.get(\"form_schema_id\")).to.not.be.oneOf([undefined, null, \"\"]);",
+                  "});",
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is an error, not the deleted schema\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body).to.have.property(\"error\");",
+                  "    pm.expect(body).to.not.have.property(\"slug\");",
                   "});"
                 ]
               }
@@ -14997,6 +15352,73 @@
                   "});",
                   "pm.test(\"deleted\", function () {",
                   "    pm.expect(pm.response.json().deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET versions of the deleted exported app is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-export-{{run}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "applications",
+                "newman-export-{{run}}",
+                "versions"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is a not_found error, not the version list\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.error).to.eql(\"not_found\");",
                   "});"
                 ]
               }
@@ -17358,6 +17780,73 @@
                   "});",
                   "pm.test(\"deleted\", function () {",
                   "    pm.expect(pm.response.json().deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET versions of the deleted versions app is 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-versions-{{run}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "buildiq",
+                "api",
+                "applications",
+                "newman-versions-{{run}}",
+                "versions"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"the body is a not_found error, not the version list\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.error).to.eql(\"not_found\");",
                   "});"
                 ]
               }
