@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Buildiq Automation Approval Steps Contract",
-    "description": "Newman/Postman contract suite for the automation-approval-steps change (task 6.2). Covers: (1) AutomationsController::status() surfaces `approvalState` (spec REQ-AUTD-007 task 5.1); (2) POST .../dry-run surfaces `approvalState` alongside the would-be-actions result and creates no real ApprovalStep (task 5.2); (3) OpenRegister's `/api/approval-steps` list endpoint is reachable and reflects the group-based `role` filter the My Approvals widget relies on (task 4.1); (4) no Buildiq pass-through route exists for approve/reject — `/apps/buildiq/api/approval-steps/{id}/approve` 404s, proving the widget calls OpenRegister directly (task 4.2, ADR-022 redundant-controller gate).\n\nSETUP PRECONDITION: requires a seeded `automation` object (buildiq register) with trigger `{type: object-created, schema: <seeded-schema>}` and one `approval` action assigned to a group the `adminUser` account belongs to, already compiled (POST .../compile called once so `provenance.approvalChainName` is set) — set `automationUuid` accordingly. Skips gracefully (logs a note, does not fail) when `automationUuid` is left at its placeholder default, so a stock/unseeded instance does not produce a false failure.\n\nRun via run-newman.sh. NOT executed in this session (no deploy to the shared dev instance per project policy) — written for CI, mirrors the existing collections' convention of asserting shape/contract rather than requiring bespoke fixture data beyond what's documented above.",
+    "description": "Newman/Postman contract suite for the automation-approval-steps change (task 6.2). Covers: (1) AutomationsController::status() surfaces `approvalState` (spec REQ-AUTD-007 task 5.1); (2) POST .../dry-run surfaces `approvalState` alongside the would-be-actions result and creates no real ApprovalStep (task 5.2); (3) OpenRegister's `/api/approval-steps` list endpoint is reachable and reflects the group-based `role` filter the My Approvals widget relies on (task 4.1); (4) no Buildiq pass-through route exists for approve/reject — `/apps/buildiq/api/approval-steps/{id}/approve` 404s, proving the widget calls OpenRegister directly (task 4.2, ADR-022 redundant-controller gate).\n\nSETUP: the collection seeds what it needs: a dev-staging-prod app (newman-appr-<run>), an automation on hello-message with one approval step assigned to the admin group, compiled once so provenance.approvalChainName is set. No record starts the chain, so status and dry-run report approvalState none, and the dry-run must leave it at none. Teardown deletes the automation and the app.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -18,8 +18,20 @@
       "value": "admin"
     },
     {
+      "key": "run",
+      "value": ""
+    },
+    {
+      "key": "appUuid",
+      "value": ""
+    },
+    {
+      "key": "developmentUuid",
+      "value": ""
+    },
+    {
       "key": "automationUuid",
-      "value": "REPLACE-WITH-SEEDED-APPROVAL-AUTOMATION-UUID"
+      "value": ""
     }
   ],
   "auth": {
@@ -37,93 +49,298 @@
   },
   "item": [
     {
-      "name": "1. status() surfaces approvalState (none|pending|approved|rejected)",
+      "name": "0a. setup — POST applications/wizard creates the app",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/applications/wizard",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Newman approval {{run}}\", \"slug\": \"newman-appr-{{run}}\", \"description\": \"Seeded by buildiq-automation-approval-steps\", \"preset\": \"dev-staging-prod\", \"versions\": []}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('run', String(Date.now()).slice(-7));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 201', () => pm.response.to.have.status(201));",
+              "pm.test('the new app has a uuid', () => {",
+              "    const uuid = pm.response.json().applicationUuid;",
+              "    pm.expect(uuid).to.match(/^[0-9a-f-]{36}$/);",
+              "    pm.collectionVariables.set('appUuid', uuid);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0b. setup — GET versions names the development version",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
       "request": {
         "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/apps/buildiq/api/automations/{{automationUuid}}/status",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "apps",
-            "buildiq",
-            "api",
-            "automations",
-            "{{automationUuid}}",
-            "status"
-          ]
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/applications/newman-appr-{{run}}/versions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 200', () => pm.response.to.have.status(200));",
+              "pm.test('a development version exists', () => {",
+              "    const dev = pm.response.json().find((v) => v.slug === 'development');",
+              "    pm.expect(dev).to.be.an('object');",
+              "    pm.collectionVariables.set('developmentUuid', dev.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0c. setup — POST automations with one approval step",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"slug\": \"newman-approve-{{run}}\", \"name\": \"Newman approve {{run}}\", \"applicationSlug\": \"newman-appr-{{run}}\", \"versionUuid\": \"{{developmentUuid}}\", \"enabled\": false, \"trigger\": {\"type\": \"object-created\", \"schema\": \"hello-message\"}, \"actions\": [{\"type\": \"approval\", \"assigneeGroup\": \"admin\", \"onApprove\": [], \"onReject\": []}]}"
         }
       },
       "event": [
         {
           "listen": "test",
           "script": {
+            "type": "text/javascript",
             "exec": [
-              "if (pm.variables.get('automationUuid') === 'REPLACE-WITH-SEEDED-APPROVAL-AUTOMATION-UUID') {",
-              "    console.log('SKIP: automationUuid not seeded — see collection description.');",
-              "} else {",
-              "    pm.test('status 200', () => pm.response.to.have.status(200));",
-              "    pm.test('approvalState is one of none|pending|approved|rejected', () => {",
-              "        const body = pm.response.json();",
-              "        pm.expect(['none', 'pending', 'approved', 'rejected']).to.include(body.approvalState);",
-              "    });",
-              "}"
-            ],
-            "type": "text/javascript"
+              "pm.test('answers 201', () => pm.response.to.have.status(201));",
+              "pm.test('the automation keeps its approval action', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.id).to.match(/^[0-9a-f-]{36}$/);",
+              "    pm.expect(body.actions[0].type).to.eql('approval');",
+              "    pm.expect(body.actions[0].assigneeGroup).to.eql('admin');",
+              "    pm.collectionVariables.set('automationUuid', body.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0d. setup — compile names the approval chain in provenance",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations/{{automationUuid}}/compile",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 200', () => pm.response.to.have.status(200));",
+              "pm.test('provenance.approvalChainName is aut-<slug>', () => {",
+              "    pm.expect(pm.response.json().provenance.approvalChainName).to.eql('aut-newman-approve-' + pm.collectionVariables.get('run'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. status() surfaces approvalState (none|pending|approved|rejected)",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations/{{automationUuid}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('approvalState is none: the chain is compiled but no record has started it', () => {",
+              "    pm.expect(pm.response.json().approvalState).to.eql('none');",
+              "});",
+              "pm.test('the rest of the status shape is there', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('drift');",
+              "    pm.expect(body.compiledHash).to.match(/^sha256:/);",
+              "});"
+            ]
           }
         }
       ]
     },
     {
       "name": "2. dry-run surfaces approvalState and creates no real ApprovalStep",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
       "request": {
         "method": "POST",
         "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
           {
             "key": "Content-Type",
             "value": "application/json"
           }
         ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations/{{automationUuid}}/dry-run",
         "body": {
           "mode": "raw",
-          "raw": "{\"payload\":{}}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/apps/buildiq/api/automations/{{automationUuid}}/dry-run",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "apps",
-            "buildiq",
-            "api",
-            "automations",
-            "{{automationUuid}}",
-            "dry-run"
-          ]
+          "raw": "{\"payload\": {}}"
         }
       },
       "event": [
         {
           "listen": "test",
           "script": {
+            "type": "text/javascript",
             "exec": [
-              "if (pm.variables.get('automationUuid') === 'REPLACE-WITH-SEEDED-APPROVAL-AUTOMATION-UUID') {",
-              "    console.log('SKIP: automationUuid not seeded — see collection description.');",
-              "} else {",
-              "    pm.test('dry-run 200', () => pm.response.to.have.status(200));",
-              "    pm.test('response carries approvalState field', () => {",
-              "        const body = pm.response.json();",
-              "        pm.expect(body).to.have.property('approvalState');",
-              "    });",
-              "    pm.test('no side effect dispatched (durationMs present, no error)', () => {",
-              "        const body = pm.response.json();",
-              "        pm.expect(body.errors).to.be.an('array');",
-              "    });",
-              "}"
-            ],
-            "type": "text/javascript"
+              "pm.test('dry-run 200', () => pm.response.to.have.status(200));",
+              "pm.test('response carries approvalState field', () => {",
+              "    pm.expect(pm.response.json().approvalState).to.eql('none');",
+              "});",
+              "pm.test('the approval step is skipped, not dispatched', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.errors).to.eql([]);",
+              "    pm.expect(body.actions).to.eql(['approval (dry-run, skipped)']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2b. status() after the dry-run: still none, no approval step was started",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations/{{automationUuid}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('approvalState is still none', () => {",
+              "    pm.expect(pm.response.json().approvalState).to.eql('none');",
+              "});"
+            ]
           }
         }
       ]
@@ -216,6 +433,100 @@
               "});"
             ],
             "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9a. teardown — DELETE the automation",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations/{{automationUuid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 200', () => pm.response.to.have.status(200));",
+              "pm.test('names the deleted automation', () => pm.expect(pm.response.json().deleted).to.eql(pm.collectionVariables.get('automationUuid')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9b. teardown — status of the deleted automation is 404",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/automations/{{automationUuid}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9c. teardown — DELETE the app with its data",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/index.php/apps/buildiq/api/applications/{{appUuid}}?deleteData=true"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('the app is deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+            ]
           }
         }
       ]
