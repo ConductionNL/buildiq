@@ -7278,9 +7278,17 @@
 									"pm.test('body is a JSON object with the expected keys', function () {",
 									"    const b = pm.response.json();",
 									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"cards\");",
-									"    pm.expect(b).to.have.property(\"outcome\");",
-									"    pm.expect(b).to.have.property(\"source\");",
+									"    pm.expect(b.cards).to.be.an('array');",
+									"    pm.expect(b.outcome).to.be.oneOf(['ok', 'not_configured', 'store_unreachable', 'store_invalid_response', 'rate_limited', 'store_rejected', 'too_large']);",
+									"});",
+									"pm.test('source names the catalogue host, except when no store is configured', function () {",
+									"    const b = pm.response.json();",
+									"    if (b.outcome === 'not_configured') {",
+									"        pm.expect(b).to.not.have.property('source');",
+									"        pm.expect(b.cards).to.eql([]);",
+									"    } else {",
+									"        pm.expect(b.source).to.be.a('string').and.not.be.empty;",
+									"    }",
 									"});"
 								]
 							}
@@ -7346,9 +7354,17 @@
 									"pm.test('body is a JSON object with the expected keys', function () {",
 									"    const b = pm.response.json();",
 									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"cards\");",
-									"    pm.expect(b).to.have.property(\"outcome\");",
-									"    pm.expect(b).to.have.property(\"source\");",
+									"    pm.expect(b.cards).to.be.an('array');",
+									"    pm.expect(b.outcome).to.be.oneOf(['ok', 'not_configured', 'store_unreachable', 'store_invalid_response', 'rate_limited', 'store_rejected', 'too_large']);",
+									"});",
+									"pm.test('source names the catalogue host, except when no store is configured', function () {",
+									"    const b = pm.response.json();",
+									"    if (b.outcome === 'not_configured') {",
+									"        pm.expect(b).to.not.have.property('source');",
+									"        pm.expect(b.cards).to.eql([]);",
+									"    } else {",
+									"        pm.expect(b.source).to.be.a('string').and.not.be.empty;",
+									"    }",
 									"});"
 								]
 							}
