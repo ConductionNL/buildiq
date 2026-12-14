@@ -88,7 +88,7 @@ class SchemaReferenceResolver {
 	/**
 	 * Collect every schema id still claimed by a register, as strings.
 	 *
-	 * Unfiltered on purpose (`_rbac`/`_multitenancy` off): a schema shared with a
+	 * Unfiltered on purpose (`_multitenancy` off; OpenRegister's RegisterMapper::findAll() applies no RBAC and takes no `_rbac`): a schema shared with a
 	 * register the caller cannot see is still shared, and a filtered scan would
 	 * report it as unreferenced and delete it out from under that register.
 	 *
@@ -104,7 +104,7 @@ class SchemaReferenceResolver {
 	 * @spec openspec/specs/application-detail-ui/spec.md
 	 */
 	public function heldByOtherRegisters(): array {
-		$registers = $this->registerMapper->findAll(_rbac: false, _multitenancy: false);
+		$registers = $this->registerMapper->findAll(filters: [], _multitenancy: false);
 
 		$ids = [];
 		$slugs = [];
