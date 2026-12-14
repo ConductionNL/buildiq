@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "buildiq-manifest-endpoint-collection",
 		"name": "Buildiq manifest endpoint — legacy blob and base + delta (app-delta-override 7.1)",
-		"description": "Newman suite for app-delta-override task 7.1 (REQ-OBR-001 scenarios 'Legacy blob app serves unchanged' and 'Delta-mode app serves a merged manifest').\n\nSelf-contained: setup creates a base app and a derived app through the wizard with fresh slugs, gives the derived app's production version a `baseRef` (kind `buildiq-app`) and a one-page `manifestDelta`, then adds a page to the base so the run proves the base is read live. Both apps are deleted at the end.\n\nThe version fields are written with PATCH on the OpenRegister object, as the page designer saves them (`PageDesignerHost::saveOntoVersion`): buildiq's version PUT keeps only its MUTABLE_FIELDS, and a full PUT on the object trips the `register` collision.\n\nOn MariaDB this needs openregister#11175: without it every object lock fails and the version writes answer 409.",
+		"description": "Newman suite for app-delta-override task 7.1 (REQ-OBR-001 scenarios 'Legacy blob app serves unchanged' and 'Delta-mode app serves a merged manifest').\n\nSelf-contained: setup creates a base app and a derived app through the wizard with fresh slugs, gives the derived app's production version a `baseRef` (kind `buildiq-app`) and a one-page `manifestDelta`, then adds a page to the base so the run proves the base is read live. Both apps are deleted at the end.\n\nThe version fields are written with PATCH on the OpenRegister object, as the page designer saves them (`PageDesignerHost::saveOntoVersion`): buildiq's version PUT keeps only its MUTABLE_FIELDS, and a full PUT on the object trips the `register` collision.\n\nOn MariaDB this needs openregister#11175: without it every object lock fails and the version writes answer 409.\n\nRequests 8b-8f (cov-newman-3, 14 Dec 2026) cover buildiq's own `GET /api/applications/{slug}/manifest-base` (manifestBase#base, the editor's base view): the derived app's live base manifest without the delta, null for an app without a base, 404 for an unknown app and for a user who cannot design the app, 401 anonymous. 0b and 11 create and delete that user; non-admin probes use {{noAuthBase}}.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
@@ -20,6 +20,26 @@
 			}
 		]
 	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
 	"item": [
 		{
 			"name": "manifest-endpoint",
@@ -70,6 +90,62 @@
 							}
 						],
 						"url": "{{base_url}}/status.php"
+					}
+				},
+				{
+					"name": "0b. Setup: a user with no role on either app",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the user is created (or already exists from an earlier run)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+									"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"cloud",
+								"users"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+						}
 					}
 				},
 				{
@@ -419,6 +495,250 @@
 					}
 				},
 				{
+					"name": "8b. manifest-base of the derived app is the live base manifest",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', function () { pm.response.to.have.status(200); });",
+									"const body = pm.response.json();",
+									"pm.test('the body is { base, orphanedDeltaPaths }', function () {",
+									"    pm.expect(body).to.have.all.keys('base', 'orphanedDeltaPaths');",
+									"    pm.expect(body.orphanedDeltaPaths).to.be.an('array');",
+									"});",
+									"pm.test('base is the base app as stored, read live: it has the page added in step 7 and NOT the delta title', function () {",
+									"    pm.expect(body.base).to.be.an('object');",
+									"    const byId = {}; (body.base.pages || []).forEach(function (p) { byId[p.id] = p; });",
+									"    pm.expect(byId).to.have.property('BaseOnly');",
+									"    pm.expect(byId).to.have.property('MessagesIndex');",
+									"    pm.expect(byId.MessagesIndex.title).to.not.equal('Delta messages');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{child_slug}}/manifest-base",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"applications",
+								"{{child_slug}}",
+								"manifest-base"
+							]
+						}
+					}
+				},
+				{
+					"name": "8c. manifest-base of an app without a base is null",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', function () { pm.response.to.have.status(200); });",
+									"pm.test('no base, nothing orphaned', function () { pm.expect(pm.response.json()).to.eql({ base: null, orphanedDeltaPaths: [] }); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{base_slug}}/manifest-base",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"applications",
+								"{{base_slug}}",
+								"manifest-base"
+							]
+						}
+					}
+				},
+				{
+					"name": "8d. manifest-base of an unknown app is 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('404', function () { pm.response.to.have.status(404); });",
+									"pm.test('not_found', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_found' }); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-no-such-app/manifest-base",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"applications",
+								"newman-no-such-app",
+								"manifest-base"
+							]
+						}
+					}
+				},
+				{
+					"name": "8e. manifest-base anonymously is 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', function () { pm.response.to.have.status(401); });",
+									"pm.test('no base leaks', function () { pm.expect(pm.response.json()).to.not.have.property('base'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{child_slug}}/manifest-base",
+							"host": [
+								"{{noAuthBase}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"applications",
+								"{{child_slug}}",
+								"manifest-base"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "8f. manifest-base for a user who cannot design the app is 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('404 (the editor base is for owners and editors only)', function () { pm.response.to.have.status(404); });",
+									"pm.test('not_found, no base', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_found' }); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{child_slug}}/manifest-base",
+							"host": [
+								"{{noAuthBase}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"buildiq",
+								"api",
+								"applications",
+								"{{child_slug}}",
+								"manifest-base"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{plain_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{plain_password}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
 					"name": "9. Teardown: delete the derived app",
 					"event": [
 						{
@@ -495,6 +815,52 @@
 						],
 						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{base_uuid}}"
 					}
+				},
+				{
+					"name": "11. Teardown: delete the no-role user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"ocs",
+								"v2.php",
+								"cloud",
+								"users",
+								"{{plain_user}}"
+							],
+							"query": [
+								{
+									"key": "format",
+									"value": "json"
+								}
+							]
+						}
+					}
 				}
 			]
 		}
@@ -553,6 +919,21 @@
 		{
 			"key": "base_manifest_plus",
 			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "noAuthBase",
+			"value": "http://127.0.0.1:8080",
+			"type": "string"
+		},
+		{
+			"key": "plain_user",
+			"value": "newman-mb-plain",
+			"type": "string"
+		},
+		{
+			"key": "plain_password",
+			"value": "Newman-MB-Plain-2026!",
 			"type": "string"
 		}
 	]
