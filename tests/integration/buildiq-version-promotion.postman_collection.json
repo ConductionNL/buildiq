@@ -2,23 +2,80 @@
 	"info": {
 		"_postman_id": "buildiq-version-promotion-collection",
 		"name": "Buildiq — Version Promotion (spec D)",
-		"description": "Newman integration suite for the buildiq-version-promotion OpenSpec change\n(spec D, REQ-OBVP-001 – REQ-OBVP-011). Exercises the promotion endpoint:\n\n  POST /api/applications/{appUuid}/versions/{versionUuid}/promote\n\nCovers spec D tasks 8.1–8.8:\n  8.2  Happy path: start-with-source-data\n  8.3  422 no_promote_target\n  8.4  400 invalid_strategy\n  8.5  409 lock-contention (TODO — skip until OR lock API stable)\n  8.6  403 insufficient_permission (viewer + non-member)\n  8.7  500 on-failure / target archived (TODO — requires bad schema staging)\n  8.8  CI run\n\nNOTE: requests 8.5 and 8.7 are written as skippable (pm.test.skip) because\nthey require live environment setup that cannot be fully automated in a\nstateless Newman run against a fresh container.",
+		"description": "Newman integration suite for the buildiq-version-promotion OpenSpec change\n(spec D, REQ-OBVP-001 – REQ-OBVP-011). Exercises the promotion endpoint:\n\n  POST /api/applications/{appUuid}/versions/{versionUuid}/promote\n\nSeeds its own dev-staging-prod app (newman-vp-<run>) and a user with no role on it, then covers spec D tasks:\n  8.2  Happy path: development promotes onto staging (start-with-source-data)\n  8.3  422 no_promote_target (production)\n  8.4  400 invalid_strategy\n  8.6  401 anonymous, 403 insufficient_permission (non-member)\n  plus 404 for an unknown app and an unknown version.\nDeletes the app and the user afterwards.\n\nNot here: 8.5 (409 lock contention) needs a lock held by another request and 8.7 (500 on a failing import) a deliberately broken\nsource schema; neither can be staged over HTTP, so they are covered by the unit tests of VersionPromotionService and VersionPromotionController.\n\nAdmin makes five promote calls: the endpoint allows five per user per minute, so wait a minute between two runs.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
 		"type": "basic",
 		"basic": [
-			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
-			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+			{
+				"key": "username",
+				"value": "{{admin_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{admin_password}}",
+				"type": "string"
+			}
 		]
 	},
 	"variable": [
-		{ "key": "base_url",       "value": "http://localhost:8080", "type": "string" },
-		{ "key": "noAuthBase",     "value": "http://127.0.0.1:8080", "type": "string" },
-		{ "key": "admin_user",     "value": "admin",                 "type": "string" },
-		{ "key": "admin_password", "value": "admin",                 "type": "string" },
-		{ "key": "app_uuid",       "value": "",                      "type": "string" },
-		{ "key": "source_uuid",    "value": "",                      "type": "string" }
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "noAuthBase",
+			"value": "http://127.0.0.1:8080",
+			"type": "string"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "viewer_user",
+			"value": "newman-vp-viewer",
+			"type": "string"
+		},
+		{
+			"key": "viewer_password",
+			"value": "Newman-VP-Viewer-2026!",
+			"type": "string"
+		},
+		{
+			"key": "run",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "app_uuid",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "development_uuid",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "staging_uuid",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "production_uuid",
+			"value": "",
+			"type": "string"
+		}
 	],
 	"item": [
 		{
@@ -26,20 +83,82 @@
 			"description": "Promotion endpoint cases (spec D tasks 8.1–8.8).",
 			"item": [
 				{
-					"name": "8.2 — 422 no_promote_target (source has no promotesTo)",
-					"description": "POST promote with a source version whose promotesTo is null; assert 422 + no_promote_target (spec REQ-OBVP-001). Uses a synthetic UUID that won't exist, which may return 404 — both acceptable when no target is set.",
+					"name": "setup — create a user with no role on the app",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Accept",        "value": "application/json" },
-							{ "key": "Content-Type",  "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
+						"url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
 						"body": {
 							"mode": "raw",
-							"raw": "{ \"strategy\": \"start-with-source-data\" }"
+							"raw": "{\"userid\": \"{{viewer_user}}\", \"password\": \"{{viewer_password}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('run', String(Date.now()).slice(-7));"
+								]
+							}
 						},
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/00000000-0000-0000-0000-000000000001/versions/00000000-0000-0000-0000-000000000002/promote"
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the user is created (or already exists from an earlier run)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+									"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "setup — POST applications/wizard creates a dev-staging-prod app",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/wizard",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Newman promotion {{run}}\", \"slug\": \"newman-vp-{{run}}\", \"description\": \"Seeded by buildiq-version-promotion\", \"preset\": \"dev-staging-prod\", \"versions\": []}"
+						}
 					},
 					"event": [
 						{
@@ -47,15 +166,103 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('no_promote_target returns 422 or 404 (source not found)', function () {",
-									"    pm.expect([404, 422]).to.include(pm.response.code);",
+									"pm.test('answers 201', function () {",
+									"    pm.response.to.have.status(201);",
 									"});",
-									"if (pm.response.code === 422) {",
+									"pm.test('the new app has a uuid', function () {",
+									"    const uuid = pm.response.json().applicationUuid;",
+									"    pm.expect(uuid).to.match(/^[0-9a-f-]{36}$/);",
+									"    pm.collectionVariables.set('app_uuid', uuid);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "setup — GET versions names development, staging and production",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vp-{{run}}/versions"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('answers 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('the chain is development -> staging -> production', function () {",
+									"    const bySlug = {};",
+									"    pm.response.json().forEach(function (v) { bySlug[v.slug] = v; });",
+									"    pm.expect(bySlug.development.promotesTo).to.eql(bySlug.staging.id);",
+									"    pm.expect(bySlug.staging.promotesTo).to.eql(bySlug.production.id);",
+									"    pm.expect(bySlug.production.promotesTo || null).to.eql(null);",
+									"    pm.collectionVariables.set('development_uuid', bySlug.development.id);",
+									"    pm.collectionVariables.set('staging_uuid', bySlug.staging.id);",
+									"    pm.collectionVariables.set('production_uuid', bySlug.production.id);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "8.3 — 422 no_promote_target (production promotes to nothing)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{production_uuid}}/promote",
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"strategy\": \"start-with-source-data\" }"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('answers 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});",
+									"pm.test('error code is no_promote_target', function () {",
 									"    const body = pm.response.json();",
-									"    pm.test('error code is no_promote_target', function () {",
-									"        pm.expect(body.code || body.error).to.eql('no_promote_target');",
-									"    });",
-									"}"
+									"    pm.expect(body.error).to.eql('no_promote_target');",
+									"    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+									"});"
 								]
 							}
 						}
@@ -63,19 +270,30 @@
 				},
 				{
 					"name": "8.4 — 400 invalid_strategy",
-					"description": "POST promote with an unknown strategy; assert 400 + invalid_strategy (spec REQ-OBVP-001).",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Accept",        "value": "application/json" },
-							{ "key": "Content-Type",  "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{development_uuid}}/promote",
 						"body": {
 							"mode": "raw",
 							"raw": "{ \"strategy\": \"unknown-mode\" }"
-						},
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/00000000-0000-0000-0000-000000000001/versions/00000000-0000-0000-0000-000000000002/promote"
+						}
 					},
 					"event": [
 						{
@@ -83,35 +301,48 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('invalid_strategy returns 400 or 404 (source not found)', function () {",
-									"    pm.expect([400, 404]).to.include(pm.response.code);",
+									"pm.test('answers 400', function () {",
+									"    pm.response.to.have.status(400);",
 									"});",
-									"if (pm.response.code === 400) {",
+									"pm.test('error code is invalid_strategy', function () {",
 									"    const body = pm.response.json();",
-									"    pm.test('error code is invalid_strategy', function () {",
-									"        pm.expect(body.code || body.error).to.eql('invalid_strategy');",
-									"    });",
-									"}"
+									"    pm.expect(body.error).to.eql('invalid_strategy');",
+									"    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+									"});",
+									"pm.test('the refusal names the valid strategies', function () {",
+									"    pm.expect(pm.response.json().detail).to.include('start-with-source-data');",
+									"});"
 								]
 							}
 						}
 					]
 				},
 				{
-					"name": "8.5 — 409 lock-contention (TODO / skip)",
-					"description": "TODO (spec D task 8.5): Acquire OR object lock on the target via a direct OR-API call, then POST a valid promote request; assert 409 + version_locked. This requires two-step setup that cannot be reliably automated in a stateless run.\n\nTo test manually:\n  1. Acquire the lock: PUT {{base_url}}/index.php/apps/openregister/api/objects/{uuid}/lock\n  2. POST /promote — expect 409 {code: version_locked, lockedBy, expiresAt}\n  3. Release: DELETE {{base_url}}/index.php/apps/openregister/api/objects/{uuid}/lock",
+					"name": "404 — unknown application",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Accept",        "value": "application/json" },
-							{ "key": "Content-Type",  "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/00000000-0000-4000-8000-000000000001/versions/{{development_uuid}}/promote",
 						"body": {
 							"mode": "raw",
 							"raw": "{ \"strategy\": \"start-with-source-data\" }"
-						},
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{source_uuid}}/promote"
+						}
 					},
 					"event": [
 						{
@@ -119,19 +350,60 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// SKIP: lock contention test requires pre-acquired OR lock.",
-									"// Enable by setting {{app_uuid}} + {{source_uuid}} AND manually",
-									"// acquiring the lock on the target version before running.",
-									"if (!pm.collectionVariables.get('app_uuid') || !pm.collectionVariables.get('source_uuid')) {",
-									"    console.log('SKIP 8.5: app_uuid / source_uuid not set');",
-									"} else {",
-									"    pm.test('lock-contention returns 409', function () {",
-									"        pm.response.to.have.status(409);",
-									"        const body = pm.response.json();",
-									"        pm.expect(body.code).to.eql('version_locked');",
-									"        pm.expect(body).to.have.all.keys('lockedBy', 'expiresAt');",
-									"    });",
-									"}"
+									"pm.test('answers 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('error code is not_found', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.error).to.eql('not_found');",
+									"    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "404 — unknown version of a real application",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/00000000-0000-4000-8000-000000000002/promote",
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"strategy\": \"start-with-source-data\" }"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('answers 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('error code is not_found', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.error).to.eql('not_found');",
+									"    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+									"});"
 								]
 							}
 						}
@@ -141,11 +413,19 @@
 					"name": "8.6a — 401 unauthenticated promote",
 					"description": "Unauthenticated POST to the promote endpoint must return 401 (or 403).",
 					"request": {
-						"auth": { "type": "noauth" },
+						"auth": {
+							"type": "noauth"
+						},
 						"method": "POST",
 						"header": [
-							{ "key": "Accept",       "value": "application/json" },
-							{ "key": "Content-Type", "value": "application/json" }
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
 						"body": {
 							"mode": "raw",
@@ -180,63 +460,46 @@
 					]
 				},
 				{
-					"name": "8.6b — 403 viewer cannot promote (insufficient_permission)",
-					"description": "TODO: This case requires a test user in permissions.viewers. Enable by creating a viewer user and setting {{viewer_user}} / {{viewer_password}} env vars. The test checks that promoting as a viewer returns 403 + insufficient_permission (spec REQ-OBVP-007).",
+					"name": "8.6b — 403 a user with no role on the app cannot promote",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
 					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{development_uuid}}/promote",
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"strategy\": \"start-with-source-data\" }"
+						},
 						"auth": {
 							"type": "basic",
 							"basic": [
-								{ "key": "username", "value": "{{viewer_user}}", "type": "string" },
-								{ "key": "password", "value": "{{viewer_password}}", "type": "string" }
+								{
+									"key": "username",
+									"value": "{{viewer_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{viewer_password}}",
+									"type": "string"
+								}
 							]
-						},
-						"method": "POST",
-						"header": [
-							{ "key": "Accept",        "value": "application/json" },
-							{ "key": "Content-Type",  "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{ \"strategy\": \"start-with-source-data\" }"
-						},
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{source_uuid}}/promote"
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"if (!pm.environment.get('viewer_user')) {",
-									"    console.log('SKIP 8.6b: viewer_user not set in environment');",
-									"} else {",
-									"    pm.test('viewer promote returns 403', function () {",
-									"        pm.response.to.have.status(403);",
-									"        const body = pm.response.json();",
-									"        pm.expect(body.code || body.error).to.eql('insufficient_permission');",
-									"    });",
-									"}"
-								]
-							}
 						}
-					]
-				},
-				{
-					"name": "8.7 — 500 on-failure / target archived (TODO / skip)",
-					"description": "TODO (spec D task 8.7): Stage an OR schema-import failure by promoting from a source whose schemas reference an unknown type that OR will reject. Assert 500 + promotion_failed AND verify the target row's status flipped to archived with a _self.promotionFailedAt timestamp via a follow-up GET.\n\nThis requires schema staging that cannot be automated in a stateless run.",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Accept",        "value": "application/json" },
-							{ "key": "Content-Type",  "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{ \"strategy\": \"start-with-source-data\" }"
-						},
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{source_uuid}}/promote"
 					},
 					"event": [
 						{
@@ -244,60 +507,161 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// SKIP: on-failure test requires intentionally bad source schema.",
-									"// Enable by pre-staging a source version with an invalid schema",
-									"// definition that OR rejects on import.",
-									"if (!pm.collectionVariables.get('app_uuid') || !pm.collectionVariables.get('source_uuid')) {",
-									"    console.log('SKIP 8.7: app_uuid / source_uuid not set');",
-									"} else {",
-									"    pm.test('promotion failure returns 500', function () {",
-									"        pm.response.to.have.status(500);",
-									"        const body = pm.response.json();",
-									"        pm.expect(body.code).to.eql('promotion_failed');",
-									"    });",
-									"}"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "8.2 — Happy path: start-with-source-data (TODO / requires live UUIDs)",
-					"description": "TODO (spec D task 8.2): POST promote with {strategy: start-with-source-data} as an owner; assert 200 and the returned manifest matches the source's. Enable by setting {{app_uuid}} + {{source_uuid}} to a valid Application + ApplicationVersion pair.",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Accept",        "value": "application/json" },
-							{ "key": "Content-Type",  "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{ \"strategy\": \"start-with-source-data\" }"
-						},
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{source_uuid}}/promote"
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"if (!pm.collectionVariables.get('app_uuid') || !pm.collectionVariables.get('source_uuid')) {",
-									"    console.log('SKIP 8.2-happy: app_uuid / source_uuid not set');",
-									"} else {",
-									"    pm.test('happy-path promote returns 200', function () {",
-									"        pm.response.to.have.status(200);",
-									"    });",
+									"pm.test('answers 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('error code is insufficient_permission', function () {",
 									"    const body = pm.response.json();",
-									"    pm.test('returned target has a manifest', function () {",
-									"        pm.expect(body.manifest).to.be.an('object');",
-									"    });",
-									"    pm.test('target semver matches source', function () {",
-									"        // Semver should be copied from source to target on promotion.",
-									"        pm.expect(body.semver).to.match(/^\\d+\\.\\d+\\.\\d+/);",
-									"    });",
-									"}"
+									"    pm.expect(body.error).to.eql('insufficient_permission');",
+									"    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "8.2 — happy path: development promotes onto staging",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}/versions/{{development_uuid}}/promote",
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"strategy\": \"start-with-source-data\" }"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('happy-path promote returns 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('the returned version is the staging target with a manifest', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.id).to.eql(pm.collectionVariables.get('staging_uuid'));",
+									"    pm.expect(body.slug).to.eql('staging');",
+									"    pm.expect(body.manifest).to.be.an('object');",
+									"    pm.expect(body.manifest.pages).to.be.an('array').that.is.not.empty;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "teardown — DELETE the app with its data",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}?deleteData=true"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the app is deleted', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "teardown — GET versions of the deleted app is 404",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vp-{{run}}/versions"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('answers 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "teardown — delete the user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/ocs/v2.php/cloud/users/{{viewer_user}}?format=json"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('the user is deleted', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
 								]
 							}
 						}
