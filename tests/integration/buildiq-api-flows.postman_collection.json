@@ -6577,7 +6577,11 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "pm.test(\"one passes, the wrong expectation fails\", function () {",
-                  "    pm.expect(pm.response.json()).to.eql({total: 2, passed: 1, failed: 1, failures: ['adult at 5']});",
+                  "    pm.expect(pm.response.json()).to.eql({",
+                  "        total: 2, passed: 1, failed: 1, failures: ['adult at 5'],",
+                  "        // RulesController::testAll also returns what each failing case expected and what the rules produced.",
+                  "        details: [{name: 'adult at 5', expected: {adult: true}, actual: {adult: false}}]",
+                  "    });",
                   "});"
                 ]
               }
