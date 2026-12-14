@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "buildiq-page-editor-collection",
 		"name": "Buildiq Page Editor Integration",
-		"description": "Newman/Postman coverage for openspec change `buildiq-page-editor` (task 7 — integration). Reads, mutates and restores the hello-world manifest through buildiq's own manifest endpoint, verifying that a saved page is reflected on the next read and that a manifest the runtime cannot render is refused.\n\n⚠️ THIS COLLECTION USED TO WRITE THE MANIFEST ONTO THE OR `Application` OBJECT, AND THAT IS WHY IT WAS RED.\n\nUnder the pre-ADR-002 model the manifest lived on the Application. It does not any more — lib/Settings/openbuild_register.json declares the `Application` schema with slug/name/description/appType/status/baseRef/productionVersion/icon/iconDark/allowUserOverrides/permissions/githubRepo/githubDefaultBranch and NO `manifest` property; the manifest is a property of `ApplicationVersion`. ApplicationsController:221-236 says so in as many words and reads through ManifestResolverService.\n\nSo `PUT /apps/openregister/api/objects/buildiq/built-app/{uuid}` with a `manifest` key wrote a property the schema does not carry. OR accepted it (200, and it even echoed the value back, which is why request 2's own assertion passed), but `GET /api/applications/hello-world/manifest` reads the production ApplicationVersion and never saw it. The same absence is why an invalid manifest came back 200: there was no `manifest` property for OR to validate, so there was nothing to reject.\n\nBoth requests now go to `PUT /index.php/apps/buildiq/api/applications/{slug}/manifest` (appinfo/routes.php, applications#saveManifest), which writes onto the production ApplicationVersion — the same record the GET reads. Note the asymmetry the route intends: GET returns the manifest bare, PUT expects it wrapped in `{ manifest }`.\n\nIdempotent: request 5 restores the manifest captured in request 1.",
+		"description": "Newman/Postman coverage for openspec change `buildiq-page-editor` (task 7 — integration). Reads, mutates and restores the hello-world manifest through buildiq's own manifest endpoint, verifying that a saved page is reflected on the next read and that a manifest the runtime cannot render is refused.\n\n⚠️ THIS COLLECTION USED TO WRITE THE MANIFEST ONTO THE OR `Application` OBJECT, AND THAT IS WHY IT WAS RED.\n\nUnder the pre-ADR-002 model the manifest lived on the Application. It does not any more — lib/Settings/openbuild_register.json declares the `Application` schema with slug/name/description/appType/status/baseRef/productionVersion/icon/iconDark/allowUserOverrides/permissions/githubRepo/githubDefaultBranch and NO `manifest` property; the manifest is a property of `ApplicationVersion`. ApplicationsController:221-236 says so in as many words and reads through ManifestResolverService.\n\nSo `PUT /apps/openregister/api/objects/buildiq/built-app/{uuid}` with a `manifest` key wrote a property the schema does not carry. OR accepted it (200, and it even echoed the value back, which is why request 2's own assertion passed), but `GET /api/applications/hello-world/manifest` reads the production ApplicationVersion and never saw it. The same absence is why an invalid manifest came back 200: there was no `manifest` property for OR to validate, so there was nothing to reject.\n\nBoth requests now go to `PUT /index.php/apps/buildiq/api/applications/{slug}/manifest` (appinfo/routes.php, applications#saveManifest), which writes onto the production ApplicationVersion — the same record the GET reads. Note the asymmetry the route intends: GET returns the manifest bare, PUT expects it wrapped in `{ manifest }`.\n\nIdempotent: request 5 restores the manifest captured in request 1.\n\nRequests 4b-4g (cov-newman-3, 14 Dec 2026) add the save route's error paths and authorisation: a body without `manifest` or with a scalar one is 400 bad_request, an unknown slug 404 not_found, an anonymous save 401, a user with no role on the app 403 buildiq.rbac.no_role; 4g proves none of those refused writes reached the stored manifest. Request 0 creates that no-role user, 6 deletes it.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
@@ -20,9 +20,50 @@
 		{ "key": "original_manifest", "value": "", "type": "string" },
 		{ "key": "mutated_body", "value": "", "type": "string" },
 		{ "key": "invalid_body", "value": "", "type": "string" },
-		{ "key": "restore_body", "value": "", "type": "string" }
+		{ "key": "restore_body", "value": "", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "plain_user", "value": "newman-pe-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-PE-Plain-2026!", "type": "string" }
 	],
 	"item": [
+		{
+			"name": "0. Setup — create a user with no role on hello-world",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
 		{
 			"name": "1. GET the hello-world manifest — capture it for the mutation and the restore",
 			"request": {
@@ -195,6 +236,231 @@
 			]
 		},
 		{
+			"name": "4b. PUT without a manifest key — 400 bad_request",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('a body without `manifest` is refused with 400', function () { pm.response.to.have.status(400); });",
+							"pm.test('the refusal is bad_request and says what is missing', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body.error).to.eql('bad_request');",
+							"    pm.expect(body.message).to.eql('Missing or invalid manifest');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"pages\": []}"
+				}
+			}
+		},
+		{
+			"name": "4c. PUT a manifest that is a string, not an object — 400 bad_request",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('a scalar manifest is refused with 400', function () { pm.response.to.have.status(400); });",
+							"pm.test('the refusal is bad_request', function () { pm.expect(pm.response.json().error).to.eql('bad_request'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"manifest\": \"not-an-object\"}"
+				}
+			}
+		},
+		{
+			"name": "4d. PUT to an unknown slug — 404 not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('an unknown virtual app answers 404', function () { pm.response.to.have.status(404); });",
+							"pm.test('the refusal is not_found and names the slug', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body.error).to.eql('not_found');",
+							"    pm.expect(body.message).to.include('newman-no-such-app');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-no-such-app/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "newman-no-such-app", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"manifest\": {\"version\": \"0.1.0\", \"menu\": [], \"pages\": []}}"
+				}
+			}
+		},
+		{
+			"name": "4e. PUT anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"// {{noAuthBase}}: `auth: noauth` drops the Authorization header but not the session cookie held",
+							"// for {{base_url}}, which would make this probe a logged-in CSRF failure (412), not anonymous.",
+							"pm.test('an anonymous save is refused with 401', function () { pm.response.to.have.status(401); });",
+							"pm.test('the refusal carries a message', function () { pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"manifest\": {\"version\": \"0.1.0\", \"menu\": [], \"pages\": []}}"
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "4f. PUT as a user with no role on the app — 403 buildiq.rbac.no_role",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"// {{noAuthBase}} again: on {{base_url}} the admin session cookie from the earlier requests wins over",
+							"// this request's basic auth, so the save would run as admin and succeed.",
+							"pm.test('a user without owner/editor role cannot save', function () { pm.response.to.have.status(403); });",
+							"pm.test('the refusal names the RBAC code', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body.error).to.eql('forbidden');",
+							"    pm.expect(body.code).to.eql('buildiq.rbac.no_role');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"manifest\": {\"version\": \"0.1.0\", \"menu\": [], \"pages\": []}}"
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "4g. GET the manifest — the refused writes changed nothing",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200 OK', function () { pm.response.to.have.status(200); });",
+							"pm.test('the saved page from step 2 is still there: no refused PUT (4, 4b-4f) emptied the pages', function () {",
+							"    const pages = pm.response.json().pages || [];",
+							"    pm.expect(pages.map(function (p) { return p.id; })).to.include('newman-added');",
+							"    const original = JSON.parse(pm.collectionVariables.get('original_manifest'));",
+							"    pm.expect(pages.length).to.eql((original.pages || []).length + 1);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				}
+			}
+		},
+		{
 			"name": "5. Teardown — restore original manifest",
 			"request": {
 				"method": "PUT",
@@ -238,6 +504,36 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "6. Teardown — delete the no-role user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
 		}
 	]
 }
