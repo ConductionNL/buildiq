@@ -1,0 +1,672 @@
+{
+	"info": {
+		"_postman_id": "buildiq-github-sync-guards",
+		"name": "Buildiq GitHub Sync Guards",
+		"description": "Newman coverage for buildiq's own GitHub sync routes (gitHubSync#status / #link / #push / #pull) without calling GitHub: the status of the unlinked hello-world fixture (shape, nothing linked or synced, the production version), and every refusal that answers before the sync service runs: invalid_repo, invalid_org, invalid_credential (missing, path-like credentialId), invalid_ref (missing, shell characters), not_linked for a push or pull on an app with no repository, application_not_found, 401 anonymous, 403 for a user with no role on status and on link. A last status read proves nothing got linked. Seeds and removes its own no-role user.\n\nThe linked/push/pull happy paths need a GitHub broker and are not covered here.\n\nNon-admin probes use {{noAuthBase}} plus the jar-clear pre-request.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "test_slug", "value": "hello-world", "type": "string" },
+		{ "key": "plain_user", "value": "newman-gh-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-GH-Plain-2026!", "type": "string" },
+		{ "key": "production_uuid", "value": "", "type": "string" }
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup — a user with no role on hello-world",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
+		{
+			"name": "1. GET versions — the production version id",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('a production version', function () {",
+							"    const p = pm.response.json().find(function (v) { return v.slug === 'production'; });",
+							"    pm.expect(p.id).to.match(/^[0-9a-f-]{36}$/);",
+							"    pm.collectionVariables.set('production_uuid', p.id);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions"]
+				}
+			}
+		},
+		{
+			"name": "2. GET github/status of an unlinked app — 200, nothing linked or synced",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"const b = pm.response.json();",
+							"pm.test('the status shape', function () {",
+							"    pm.expect(b).to.include.all.keys('githubRepo', 'githubDefaultBranch', 'productionVersion', 'lastPushedSha', 'lastPulledSha', 'brokerCredentialAvailable', 'publishAvailable');",
+							"    pm.expect(b.brokerCredentialAvailable).to.be.a('boolean');",
+							"    pm.expect(b.publishAvailable).to.be.a('boolean');",
+							"});",
+							"pm.test('not linked, never pushed or pulled, pointing at the production version', function () {",
+							"    pm.expect(b.githubRepo).to.eql(null);",
+							"    pm.expect(b.githubDefaultBranch).to.eql(null);",
+							"    pm.expect(b.lastPushedSha).to.eql(null);",
+							"    pm.expect(b.lastPulledSha).to.eql(null);",
+							"    pm.expect(b.productionVersion).to.eql(pm.collectionVariables.get('production_uuid'));",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/status",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "status"]
+				}
+			}
+		},
+		{
+			"name": "3. POST link with an owner that is not a GitHub name — 400 invalid_repo",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_repo', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_repo' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/link",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "link"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"owner\": \"bad owner\", \"name\": \"repo\"}"
+				}
+			}
+		},
+		{
+			"name": "4. POST link without a repo name — 400 invalid_repo",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_repo', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_repo' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/link",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "link"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"owner\": \"conduction\"}"
+				}
+			}
+		},
+		{
+			"name": "5. POST link with an invalid org — 400 invalid_org",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_org', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_org' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/link",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "link"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"owner\": \"conduction\", \"name\": \"repo\", \"org\": \"bad org!\"}"
+				}
+			}
+		},
+		{
+			"name": "6. POST push without a credential — 400 invalid_credential",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_credential', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_credential' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/push",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "push"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "7. POST push with a path-like credential — 400 invalid_credential",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_credential', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_credential' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/push",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "push"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"credentialId\": \"../secret\"}"
+				}
+			}
+		},
+		{
+			"name": "8. POST pull without a ref — 400 invalid_ref",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_ref', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_ref' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/pull",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "pull"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "9. POST pull with a ref holding shell characters — 400 invalid_ref",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_ref', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_ref' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/pull",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "pull"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"ref\": \"main; rm -rf\"}"
+				}
+			}
+		},
+		{
+			"name": "10. POST pull with a valid ref and a path-like credential — 400 invalid_credential",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_credential', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_credential' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/pull",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "pull"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"ref\": \"main\", \"credentialId\": \"../secret\"}"
+				}
+			}
+		},
+		{
+			"name": "10b. POST push with a valid credential id on an unlinked app — 400 not_linked",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('not_linked', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_linked' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/push",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "push"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"credentialId\": \"newman-cred\"}"
+				}
+			}
+		},
+		{
+			"name": "10c. POST pull with a valid ref on an unlinked app — 400 not_linked",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('not_linked', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_linked' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/pull",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "pull"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"ref\": \"main\"}"
+				}
+			}
+		},
+		{
+			"name": "11. GET github/status of an unknown app — 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('application_not_found', function () { pm.expect(pm.response.json()).to.eql({ error: 'application_not_found' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-no-such-app/github/status",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "newman-no-such-app", "github", "status"]
+				}
+			}
+		},
+		{
+			"name": "12. GET github/status anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no status leaks', function () { pm.expect(pm.response.json()).to.not.have.property('githubRepo'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/status",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "status"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "13. GET github/status as a user with no role — 403",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('forbidden', function () { pm.expect(pm.response.json()).to.eql({ error: 'forbidden' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/status",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "status"]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "14. POST link as a user with no role — 403 (before any validation)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('forbidden', function () { pm.expect(pm.response.json()).to.eql({ error: 'forbidden' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/link",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "link"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"owner\": \"conduction\", \"name\": \"repo\"}"
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "15. GET github/status — the refused calls linked nothing",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('still unlinked', function () { pm.expect(pm.response.json().githubRepo).to.eql(null); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/github/status",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "github", "status"]
+				}
+			}
+		},
+		{
+			"name": "16. Teardown — delete the no-role user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });",
+							"pm.test('OCS reports success', function () { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		}
+	]
+}
