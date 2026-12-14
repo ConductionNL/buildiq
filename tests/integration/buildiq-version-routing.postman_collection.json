@@ -1,193 +1,650 @@
 {
 	"info": {
 		"name": "Buildiq — Version Routing (`?_version=` resolution)",
-		"description": "Newman integration suite for buildiq-version-routing (REQ-OBVR-001..007). Asserts that the version-aware manifest endpoint resolves the correct ApplicationVersion based on the `?_version=` query param + RBAC role.\n\nFlow:\n  1. Happy path — no `?_version=` returns the production manifest.\n  2. `?_version=production` returns the production manifest.\n  3. `?_version=development` (non-production) returns the development manifest for editor/owner; 404s for viewer/non-member.\n  4. `?_version=nonexistent` returns 404.\n\nThe suite assumes the seeded `hello-world` Application with a development+production version chain. When the chain isn't seeded, individual requests will report PASS/SKIP via pm.test assertions that tolerate missing seed.",
+		"description": "Newman integration suite for buildiq-version-routing (REQ-OBVR-001..007). Asserts that the version-aware manifest endpoint resolves the correct ApplicationVersion based on the `?_version=` query param + RBAC role.\n\nSetup: a user with no role on the app, a dev-staging-prod app (newman-vr-<run>) and a development version whose first menu label differs from production, so each answer shows which version it came from.\n\nFlow:\n  1. No `?_version=` returns the production manifest.\n  2. `?_version=production` returns the production manifest.\n  3. `?_version=development` returns the development manifest for the owner; 404 for a non-member.\n  4. `?_version=nonexistent` and an unknown app return 404.\n  5. A non-member without `?_version=` gets 403 buildiq.rbac.no_role; anonymous gets 401.\n\nTeardown deletes the app and the user.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
 		"type": "basic",
 		"basic": [
-			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
-			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+			{
+				"key": "username",
+				"value": "{{admin_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{admin_password}}",
+				"type": "string"
+			}
 		]
 	},
 	"variable": [
-		{ "key": "base_url", "value": "http://localhost:8080" },
-		{ "key": "admin_user", "value": "admin" },
-		{ "key": "admin_password", "value": "admin" },
-		{ "key": "app_slug", "value": "hello-world" }
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin"
+		},
+		{
+			"key": "member_user",
+			"value": "newman-vr-user"
+		},
+		{
+			"key": "member_password",
+			"value": "Newman-VR-User-2026!"
+		},
+		{
+			"key": "run",
+			"value": ""
+		},
+		{
+			"key": "app_uuid",
+			"value": ""
+		},
+		{
+			"key": "prod_label",
+			"value": ""
+		},
+		{
+			"key": "dev_body",
+			"value": ""
+		}
 	],
 	"item": [
 		{
-			"name": "Version Routing",
-			"item": [
-				{
-					"name": "GET manifest without ?_version= returns production manifest",
-					"request": {
-						"method": "GET",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_slug}}/manifest"
+			"name": "setup — create a user with no role on the app",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
 					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('returns 200 or skip if app not seeded', function () {",
-									"    if (pm.response.code === 404) {",
-									"        pm.test.skip('hello-world app not seeded');",
-									"        return;",
-									"    }",
-									"    pm.expect(pm.response.code).to.eql(200);",
-									"});",
-									"if (pm.response.code === 200) {",
-									"    const body = pm.response.json();",
-									"    pm.test('manifest has a version field', function () {",
-									"        pm.expect(body.version).to.be.a('string');",
-									"    });",
-									"    pm.test('manifest has at least one page', function () {",
-									"        pm.expect(body.pages).to.be.an('array');",
-									"    });",
-									"}"
-								]
-							}
-						}
-					]
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{member_user}}\", \"password\": \"{{member_password}}\"}"
+				}
+			},
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set('run', String(Date.now()).slice(-7));"
+						]
+					}
 				},
 				{
-					"name": "GET manifest with ?_version=production returns production manifest (REQ-OBVR-005)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_slug}}/manifest?_version=production"
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "setup — POST applications/wizard creates a dev-staging-prod app",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
 					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('returns 200 (production is public)', function () {",
-									"    if (pm.response.code === 404) {",
-									"        pm.test.skip('hello-world app not seeded');",
-									"        return;",
-									"    }",
-									"    pm.expect(pm.response.code).to.eql(200);",
-									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 200) { return; }",
-									"    const b = pm.response.json();",
-									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b[\"dependencies\"]).to.be.an('array');",
-									"    pm.expect(b[\"menu\"]).to.be.an('array');",
-									"    pm.expect(b[\"name\"]).to.be.a(\"string\");",
-									"    pm.expect(b[\"pages\"]).to.be.an('array');",
-									"    pm.expect(b[\"runtime\"]).to.be.an('object');",
-									"    pm.expect(b[\"version\"]).to.be.a(\"string\");",
-									"});"
-								]
-							}
-						}
-					]
-				},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/wizard",
+				"body": {
+					"mode": "raw",
+					"raw": "{\"name\": \"Newman routing {{run}}\", \"slug\": \"newman-vr-{{run}}\", \"description\": \"Seeded by buildiq-version-routing\", \"preset\": \"dev-staging-prod\", \"versions\": []}"
+				}
+			},
+			"event": [
 				{
-					"name": "GET manifest with ?_version=development as admin/owner returns development manifest",
-					"request": {
-						"method": "GET",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_slug}}/manifest?_version=development"
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 201', function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"pm.test('the new app has a uuid', function () {",
+							"    const uuid = pm.response.json().applicationUuid;",
+							"    pm.expect(uuid).to.match(/^[0-9a-f-]{36}$/);",
+							"    pm.collectionVariables.set('app_uuid', uuid);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "setup — GET the development version",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
 					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('returns 200 or 404 depending on dev-version presence', function () {",
-									"    pm.expect([200, 404]).to.include(pm.response.code);",
-									"});",
-									"if (pm.response.code === 200) {",
-									"    const body = pm.response.json();",
-									"    pm.test('manifest body is a JSON object', function () {",
-									"        pm.expect(body).to.be.an('object');",
-									"    });",
-									"}"
-								]
-							}
-						}
-					]
-				},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/versions/development"
+			},
+			"event": [
 				{
-					"name": "GET manifest with ?_version=nonexistent returns 404 (REQ-OBVR-001)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_slug}}/manifest?_version=nonexistent-slug"
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('carries a manifest; its first menu label is changed for the next step', function () {",
+							"    const manifest = pm.response.json().manifest;",
+							"    pm.expect(manifest.menu).to.be.an('array').that.is.not.empty;",
+							"    pm.collectionVariables.set('prod_label', manifest.menu[0].label);",
+							"    manifest.menu[0].label = 'Newman development ' + pm.collectionVariables.get('run');",
+							"    pm.collectionVariables.set('dev_body', JSON.stringify({ manifest: manifest }));",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "setup — PUT the development version with its own menu label",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
 					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('returns 404 for unknown version slug', function () {",
-									"    pm.expect(pm.response.code).to.eql(404);",
-									"});",
-									"const body = pm.response.json();",
-									"pm.test('body carries a not_found-shaped error envelope', function () {",
-									"    const code = body.error || body.code || body.status;",
-									"    const msg = body.message || body.detail || '';",
-									"    pm.expect(code || msg, 'body must indicate not found').to.exist;",
-									"});"
-								]
-							}
-						}
-					]
-				},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/versions/development",
+				"body": {
+					"mode": "raw",
+					"raw": "{{dev_body}}"
+				}
+			},
+			"event": [
 				{
-					"name": "GET manifest of unknown app slug returns 404 (REQ-OBVR-001 baseline)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "OCS-APIRequest", "value": "true" }
-						],
-						"url": "{{base_url}}/index.php/apps/buildiq/api/applications/no-such-app-slug/manifest"
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest without ?_version= returns the production manifest",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
 					},
-					"event": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('the body has the recorded shape', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b).to.be.an('object');",
+							"    pm.expect(b.menu).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(b.pages).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(b.version).to.be.a('string');",
+							"});",
+							"pm.test('the production manifest, not the development edit', function () {",
+							"    pm.expect(pm.response.json().menu[0].label).to.eql(pm.collectionVariables.get('prod_label'));",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest with ?_version=production returns the production manifest (REQ-OBVR-005)",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest?_version=production"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('the body has the recorded shape', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b).to.be.an('object');",
+							"    pm.expect(b.menu).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(b.pages).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(b.version).to.be.a('string');",
+							"});",
+							"pm.test('the production manifest, not the development edit', function () {",
+							"    pm.expect(pm.response.json().menu[0].label).to.eql(pm.collectionVariables.get('prod_label'));",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest with ?_version=development as admin/owner returns the development manifest",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest?_version=development"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test('the body has the recorded shape', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b).to.be.an('object');",
+							"    pm.expect(b.menu).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(b.pages).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(b.version).to.be.a('string');",
+							"});",
+							"pm.test('the development edit is what development serves', function () {",
+							"    pm.expect(pm.response.json().menu[0].label).to.eql('Newman development ' + pm.collectionVariables.get('run'));",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest with ?_version=nonexistent returns 404 (REQ-OBVR-001)",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest?_version=nonexistent-slug"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('returns 404 for unknown version slug', function () {",
+							"    pm.response.to.have.status(404);",
+							"});",
+							"pm.test('body is the not-found envelope, not a manifest', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.message).to.eql('Version not found');",
+							"    pm.expect(b).to.not.have.property('pages');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest of unknown app slug returns 404 (REQ-OBVR-001 baseline)",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/no-such-app-slug/manifest"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('returns 404 for unknown app slug', function () {",
+							"    pm.response.to.have.status(404);",
+							"});",
+							"pm.test('the body has the recorded shape', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.error).to.be.a('string').and.not.empty;",
+							"    pm.expect(b.message).to.be.a('string').and.not.empty;",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest ?_version=development as a non-member is 404 (REQ-OBVR-003)",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest?_version=development",
+				"auth": {
+					"type": "basic",
+					"basic": [
 						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('returns 404 for unknown app slug', function () {",
-									"    pm.expect(pm.response.code).to.eql(404);",
-									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 404) { return; }",
-									"    const b = pm.response.json();",
-									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
-									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
-									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
-									"});"
-								]
-							}
+							"key": "username",
+							"value": "{{member_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{member_password}}",
+							"type": "string"
 						}
 					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('a non-member does not learn the development version exists', function () {",
+							"    pm.response.to.have.status(404);",
+							"});",
+							"pm.test('no manifest is sent', function () {",
+							"    pm.expect(pm.response.json()).to.not.have.property('pages');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest without ?_version= as a non-member is refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{member_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{member_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 403', function () {",
+							"    pm.response.to.have.status(403);",
+							"});",
+							"pm.test('the refusal names the missing role', function () {",
+							"    pm.expect(pm.response.json().code).to.eql('buildiq.rbac.no_role');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET manifest anonymously is 401",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-vr-{{run}}/manifest",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('answers 401', function () {",
+							"    pm.response.to.have.status(401);",
+							"});",
+							"pm.test('no manifest is sent', function () {",
+							"    pm.expect(pm.response.json()).to.not.have.property('pages');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "teardown — DELETE the app with its data",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{app_uuid}}?deleteData=true"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the app is deleted', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "teardown — delete the user",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/ocs/v2.php/cloud/users/{{member_user}}?format=json"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
 				}
 			]
 		}
