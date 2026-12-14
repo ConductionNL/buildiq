@@ -1,0 +1,509 @@
+{
+	"info": {
+		"_postman_id": "buildiq-version-saves",
+		"name": "Buildiq Version Saves",
+		"description": "Newman coverage for buildiq's own save history (versionSaves#index / #show, `GET /api/applications/{appSlug}/versions/{versionSlug}/saves[/{saveId}]`). Saves the hello-world manifest with a marker page through the page editor's save route, reads the save list (newest first, id/savedAt/user/pages) and that save's manifest, restores the manifest and checks the marker save stays in the history. Refusals: unknown save, version and app 404, anonymous 401, no-role 403 on list and on one save. Seeds and removes its own no-role user.\n\nNon-admin probes use {{noAuthBase}} plus the jar-clear pre-request so the admin session cookie does not ride along.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "test_slug", "value": "hello-world", "type": "string" },
+		{ "key": "plain_user", "value": "newman-sv-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-SV-Plain-2026!", "type": "string" },
+		{ "key": "run", "value": "", "type": "string" },
+		{ "key": "marker", "value": "", "type": "string" },
+		{ "key": "marked_body", "value": "", "type": "string" },
+		{ "key": "restore_body", "value": "", "type": "string" },
+		{ "key": "save_id", "value": "", "type": "string" }
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup — a run id and a user with no role on hello-world",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set('run', String(Date.now()).slice(-7));"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
+		{
+			"name": "1. GET the manifest — capture it for the marker save and the restore",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"const manifest = pm.response.json();",
+							"pm.test('the manifest has pages', function () { pm.expect(manifest.pages).to.be.an('array').that.is.not.empty; });",
+							"const marker = 'newman-save-' + pm.collectionVariables.get('run');",
+							"const marked = JSON.parse(JSON.stringify(manifest));",
+							"marked.pages.push({ id: marker, type: 'index', route: '/' + marker, config: { register: 'buildiq', schema: 'hello-message' } });",
+							"pm.collectionVariables.set('marker', marker);",
+							"pm.collectionVariables.set('marked_body', JSON.stringify({ manifest: marked }));",
+							"pm.collectionVariables.set('restore_body', JSON.stringify({ manifest: manifest }));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				}
+			}
+		},
+		{
+			"name": "2. PUT the manifest with a marker page — records a save",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('the save reports ok', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{{marked_body}}"
+				}
+			}
+		},
+		{
+			"name": "3. GET saves — the newest save is the marker save, by the admin",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"const saves = pm.response.json().saves;",
+							"pm.test('saves is a non-empty list, newest first', function () {",
+							"    pm.expect(saves).to.be.an('array').that.is.not.empty;",
+							"    if (saves.length > 1) { pm.expect(saves[0].savedAt >= saves[1].savedAt).to.eql(true); }",
+							"});",
+							"pm.test('the newest save names the marker page, the saving user and a save id', function () {",
+							"    const s = saves[0];",
+							"    pm.expect(s).to.have.all.keys('id', 'savedAt', 'user', 'pages');",
+							"    pm.expect(s.id).to.match(/^\\d{17}-[0-9a-f]{8}$/);",
+							"    pm.expect(s.user).to.eql(pm.collectionVariables.get('admin_user'));",
+							"    pm.expect(s.pages).to.include(pm.collectionVariables.get('marker'));",
+							"    pm.expect(Date.parse(s.savedAt)).to.be.a('number').and.not.NaN;",
+							"    pm.collectionVariables.set('save_id', s.id);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves"]
+				}
+			}
+		},
+		{
+			"name": "4. GET that save — its manifest holds the marker page",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('the body is { manifest } with the marker page', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body).to.have.all.keys('manifest');",
+							"    pm.expect(body.manifest.pages.map(function (p) { return p.id; })).to.include(pm.collectionVariables.get('marker'));",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves/{{save_id}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves", "{{save_id}}"]
+				}
+			}
+		},
+		{
+			"name": "5. PUT the captured manifest back — records another save",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/manifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "manifest"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{{restore_body}}"
+				}
+			}
+		},
+		{
+			"name": "6. GET saves — the restore is newest, the marker save is kept behind it",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"const saves = pm.response.json().saves;",
+							"pm.test('the newest save no longer has the marker page', function () {",
+							"    pm.expect(saves[0].pages).to.not.include(pm.collectionVariables.get('marker'));",
+							"});",
+							"pm.test('the marker save is still in the history, right behind it', function () {",
+							"    pm.expect(saves[1].id).to.eql(pm.collectionVariables.get('save_id'));",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves"]
+				}
+			}
+		},
+		{
+			"name": "7. GET an unknown save id — 404 not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found, no manifest', function () { pm.expect(pm.response.json()).to.eql({error: 'not_found'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves/20990101000000000-deadbeef",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves", "20990101000000000-deadbeef"]
+				}
+			}
+		},
+		{
+			"name": "8. GET saves of an unknown version — 404 not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found', function () { pm.expect(pm.response.json()).to.eql({error: 'not_found'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/newman-no-such-version/saves",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "newman-no-such-version", "saves"]
+				}
+			}
+		},
+		{
+			"name": "9. GET saves of an unknown app — 404 not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found', function () { pm.expect(pm.response.json()).to.eql({error: 'not_found'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-no-such-app/versions/production/saves",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "newman-no-such-app", "versions", "production", "saves"]
+				}
+			}
+		},
+		{
+			"name": "10. GET saves anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no saves leak', function () { pm.expect(pm.response.json()).to.not.have.property('saves'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "11. GET saves as a user with no role — 403",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('the RBAC refusal', function () { pm.expect(pm.response.json()).to.eql({error: 'buildiq.rbac.no_role'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves"]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "12. GET one save as a user with no role — 403",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('the RBAC refusal, no manifest', function () { pm.expect(pm.response.json()).to.eql({error: 'buildiq.rbac.no_role'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/versions/production/saves/{{save_id}}",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "versions", "production", "saves", "{{save_id}}"]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "13. Teardown — delete the no-role user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });",
+							"pm.test('OCS reports success', function () { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		}
+	]
+}
