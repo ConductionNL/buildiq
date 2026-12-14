@@ -23,16 +23,15 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\SpreadsheetHeaderReader;
+use OCA\Buildiq\Tests\Fixtures\PhpSpreadsheet\XlsReaderFake;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
-use PhpOffice\PhpSpreadsheet\Reader\Xls;
 use RuntimeException;
 use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
- * SpreadsheetHeaderReader::xls() with a stand-in XLS reader, each test in its
- * own process so the stand-in never leaks into the rest of the suite.
+ * SpreadsheetHeaderReader::xls() with a stand-in XLS reader handed in by class
+ * name, so no class is declared under the library's namespace.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
@@ -46,19 +45,28 @@ final class SpreadsheetHeaderReaderXlsGapsTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		require_once __DIR__ . '/../../Fixtures/PhpSpreadsheet/XlsReaderFake.php';
+		XlsReaderFake::$lastRange = null;
 	}//end setUp()
+
+	/**
+	 * A reader that reads through the stand-in.
+	 *
+	 * @return SpreadsheetHeaderReader
+	 */
+	private function reader(): SpreadsheetHeaderReader {
+		return new SpreadsheetHeaderReader(xlsReader: XlsReaderFake::class);
+	}//end reader()
 
 	/**
 	 * The first row of the first sheet comes back as strings, empty cells as ''.
 	 *
 	 * @return void
 	 */
-	#[RunInSeparateProcess]
 	public function testTheFirstRowIsReadAsStrings(): void {
-		$headers = (new SpreadsheetHeaderReader())->xls(path: '/tmp/book.xls');
+		$headers = $this->reader()->xls(path: '/tmp/book.xls');
 
 		self::assertSame(['Name', '7', ''], $headers);
-		self::assertSame('A1:C1', Xls::$lastRange);
+		self::assertSame('A1:C1', XlsReaderFake::$lastRange);
 	}//end testTheFirstRowIsReadAsStrings()
 
 	/**
@@ -66,10 +74,9 @@ final class SpreadsheetHeaderReaderXlsGapsTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[RunInSeparateProcess]
 	public function testAnUnreadableWorkbookIsRefused(): void {
 		try {
-			(new SpreadsheetHeaderReader())->xls(path: '/tmp/broken.xls');
+			$this->reader()->xls(path: '/tmp/broken.xls');
 			self::fail('An unreadable workbook must be refused.');
 		} catch (InvalidArgumentException $exception) {
 			self::assertSame('The file is not a readable XLS workbook.', $exception->getMessage());
