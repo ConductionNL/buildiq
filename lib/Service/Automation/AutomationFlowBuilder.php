@@ -448,10 +448,19 @@ final class AutomationFlowBuilder {
 	 */
 	private static function localizedText(mixed $value): string {
 		if (is_array($value) === true) {
-			$value = trim((string)($value['en'] ?? '')) !== '' ? $value['en'] : ($value['nl'] ?? '');
+			$text = ($value['nl'] ?? '');
+			if (trim((string)($value['en'] ?? '')) !== '') {
+				$text = $value['en'];
+			}
+
+			$value = $text;
 		}
 
-		return trim((string)(is_scalar($value) === true ? $value : ''));
+		if (is_scalar($value) === false) {
+			$value = '';
+		}
+
+		return trim((string)$value);
 	}//end localizedText()
 
 	/**
@@ -471,7 +480,12 @@ final class AutomationFlowBuilder {
 	 */
 	private static function notificationRecipients(mixed $recipients): array {
 		$ids = [];
-		foreach ((is_array($recipients) === true ? $recipients : [$recipients]) as $entry) {
+		$entries = [$recipients];
+		if (is_array($recipients) === true) {
+			$entries = $recipients;
+		}
+
+		foreach ($entries as $entry) {
 			if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
 				$entry = ($entry['id'] ?? '');
 			}
