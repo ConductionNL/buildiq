@@ -1,0 +1,510 @@
+{
+	"info": {
+		"_postman_id": "buildiq-page-settings",
+		"name": "Buildiq Page Settings",
+		"description": "Newman coverage for buildiq's own settings-page store (appPageSettings#show / #update, `GET|PUT /api/applications/{appSlug}/page-settings/{pageId}`, REQ-BQCV-011). Saves and reads values on a fresh page id of the hello-world fixture, asserts the refusals (invalid_option_key, values_too_large, unknown app 404, anonymous 401, no-role 403 on read and save) and that no refused write reached the store, then clears the page and deletes its own no-role user.\n\nNon-admin probes use {{noAuthBase}} plus the jar-clear pre-request so the admin session cookie does not ride along.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "test_slug", "value": "hello-world", "type": "string" },
+		{ "key": "plain_user", "value": "newman-ps-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-PS-Plain-2026!", "type": "string" },
+		{ "key": "run", "value": "", "type": "string" },
+		{ "key": "big_body", "value": "", "type": "string" }
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup — a fresh page id and a user with no role on hello-world",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set('run', String(Date.now()).slice(-7));"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
+		{
+			"name": "1. GET a page that was never saved — empty values, canSave for the admin",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('no values yet, and the admin may save', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body).to.have.all.keys('values', 'canSave');",
+							"    pm.expect(Object.keys(body.values)).to.have.length(0);",
+							"    pm.expect(body.canSave).to.eql(true);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				}
+			}
+		},
+		{
+			"name": "2. PUT values — 200 echoes what was stored",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('the stored values come back, without the route params', function () {",
+							"    pm.expect(pm.response.json()).to.eql({values: {theme: 'dark', 'rows.limit': 25, flags: ['a', 'b']}});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"theme\": \"dark\", \"rows.limit\": 25, \"flags\": [\"a\", \"b\"]}"
+				}
+			}
+		},
+		{
+			"name": "3. GET — the values persisted",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('the saved values are read back', function () {",
+							"    pm.expect(pm.response.json().values).to.eql({theme: 'dark', 'rows.limit': 25, flags: ['a', 'b']});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				}
+			}
+		},
+		{
+			"name": "4. PUT a key with a space — 400 invalid_option_key",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_option_key', function () { pm.expect(pm.response.json()).to.eql({error: 'invalid_option_key'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"bad key\": 1}"
+				}
+			}
+		},
+		{
+			"name": "5. PUT more than 64 KiB — 400 values_too_large",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set('big_body', JSON.stringify({big: 'x'.repeat(70000)}));"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('values_too_large', function () { pm.expect(pm.response.json()).to.eql({error: 'values_too_large'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{{big_body}}"
+				}
+			}
+		},
+		{
+			"name": "6. GET — the refused writes changed nothing",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('still the values of step 2', function () {",
+							"    pm.expect(pm.response.json().values).to.eql({theme: 'dark', 'rows.limit': 25, flags: ['a', 'b']});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				}
+			}
+		},
+		{
+			"name": "7. GET on an unknown app — 404 not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found', function () { pm.expect(pm.response.json()).to.eql({error: 'not_found'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/newman-no-such-app/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "newman-no-such-app", "page-settings", "newman-ps-{{run}}"]
+				}
+			}
+		},
+		{
+			"name": "8. GET anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no values leak', function () { pm.expect(pm.response.json()).to.not.have.property('values'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "9. GET as a user with no role — 403 buildiq.rbac.no_role",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('the RBAC refusal, no values', function () { pm.expect(pm.response.json()).to.eql({error: 'buildiq.rbac.no_role'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "10. PUT as a user with no role — 403",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('the RBAC refusal', function () { pm.expect(pm.response.json()).to.eql({error: 'buildiq.rbac.no_role'}); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"theme\": \"light\"}"
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "11. GET — the no-role save did not land",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('theme is still dark', function () { pm.expect(pm.response.json().values.theme).to.eql('dark'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				}
+			}
+		},
+		{
+			"name": "12. Teardown — PUT empty values clears the page",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('no values left', function () { pm.expect(Object.keys(pm.response.json().values)).to.have.length(0); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/{{test_slug}}/page-settings/newman-ps-{{run}}",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications", "{{test_slug}}", "page-settings", "newman-ps-{{run}}"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "13. Teardown — delete the no-role user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });",
+							"pm.test('OCS reports success', function () { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		}
+	]
+}
