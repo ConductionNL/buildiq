@@ -202,7 +202,7 @@ final class AutomationFlowBuilder {
 				triggerType: $input->triggerType
 			),
 			RunAutomationNodes::ACTION => static fn (array $action, int $index): array => [$subFlows->build(action: $action, index: $index)],
-			ScriptSteps::ACTION => static fn (array $action, int $index): array => [$scripts->build(action: $action, index: $index)],
+			ScriptStepNodes::ACTION => static fn (array $action, int $index): array => [$scripts->build(action: $action, index: $index)],
 		];
 		foreach ($input->actions as $index => $action) {
 			$action = (array)$action;
@@ -359,6 +359,8 @@ final class AutomationFlowBuilder {
 	 * @return array<string, mixed>
 	 *
 	 * @throws UnsupportedAutomationCombinationException For an action a flow cannot run.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ActionStepConfig is pure, with no collaborators.
 	 */
 	private function actionNode(array $action, int $index, string $register, array $schemas): array {
 		$type = (string)($action['type'] ?? '');
@@ -368,10 +370,14 @@ final class AutomationFlowBuilder {
 			'object-op' => [
 				'id' => $id,
 				'type' => 'openregister.object-write',
-				'config' => $this->recordConfig(action: $action, register: $register, schemas: $schemas),
+				'config' => ActionStepConfig::recordConfig(action: $action, register: $register, schemas: $schemas),
 			],
-			'webhook' => ['id' => $id, 'type' => 'openconnector.source-call', 'config' => self::sourceCallConfig(action: $action)],
-			'send-notification' => ['id' => $id, 'type' => 'openregister.send-notification', 'config' => self::notificationConfig(action: $action)],
+			'webhook' => ['id' => $id, 'type' => 'openconnector.source-call', 'config' => ActionStepConfig::sourceCallConfig(action: $action)],
+			'send-notification' => [
+				'id' => $id,
+				'type' => 'openregister.send-notification',
+				'config' => ActionStepConfig::notificationConfig(action: $action),
+			],
 			default => throw new UnsupportedAutomationCombinationException(message: 'A "' . $type . '" step cannot run in a flow yet.'),
 		};
 	}//end actionNode()
@@ -408,246 +414,4 @@ final class AutomationFlowBuilder {
 
 		return $slugs;
 	}//end ruleSetSlugs()
-
-
-	/**
-	 * The `openregister.send-notification` config of a notification step, in
-	 * the keys that node reads: `recipients`, `title`, `message`.
-	 *
-	 * The step's subject is a `{nl,en}` map (or a plain string); it becomes the
-	 * title, and the message too when the action names none, because the node
-	 * refuses a notification without a message. `channels` is not a key the node
-	 * reads (the step type is the channel), so it is not written.
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException When the step names nobody a flow can reach.
-	 */
-	private static function notificationConfig(array $action): array {
-		$title = self::localizedText(value: ($action['subject'] ?? ''));
-		$message = self::localizedText(value: ($action['message'] ?? ''));
-		if ($message === '') {
-			$message = $title;
-		}
-
-		return [
-			'recipients' => self::notificationRecipients(recipients: ($action['recipients'] ?? [])),
-			'title' => $title,
-			'message' => $message,
-		];
-	}//end notificationConfig()
-
-	/**
-	 * The text of a `{nl,en}` map (English first, then Dutch) or of a plain string.
-	 *
-	 * @param mixed $value The localized map or string.
-	 *
-	 * @return string
-	 */
-	private static function localizedText(mixed $value): string {
-		if (is_array($value) === true) {
-			$text = ($value['nl'] ?? '');
-			if (trim((string)($value['en'] ?? '')) !== '') {
-				$text = $value['en'];
-			}
-
-			$value = $text;
-		}
-
-		if (is_scalar($value) === false) {
-			$value = '';
-		}
-
-		return trim((string)$value);
-	}//end localizedText()
-
-	/**
-	 * The recipients of a notification step as the flow node reads them: user
-	 * or group ids, or a `{{ field }}` placeholder.
-	 *
-	 * A string passes through; a `{kind: user|group, id}` record becomes its id.
-	 * A record that derives people from the object's access list (`object-acl`)
-	 * has no flow equivalent, so the step is refused at compile time rather than
-	 * published to fail at run time.
-	 *
-	 * @param mixed $recipients The action's recipients.
-	 *
-	 * @return list<string>
-	 *
-	 * @throws UnsupportedAutomationCombinationException When nobody is named a flow can reach.
-	 */
-	private static function notificationRecipients(mixed $recipients): array {
-		$ids = [];
-		$entries = [$recipients];
-		if (is_array($recipients) === true) {
-			$entries = $recipients;
-		}
-
-		foreach ($entries as $entry) {
-			if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
-				$entry = ($entry['id'] ?? '');
-			}
-
-			if (is_string($entry) === true && trim($entry) !== '') {
-				$ids[] = trim($entry);
-			}
-		}
-
-		if ($ids === []) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'A notification step in a flow needs users or groups to tell; "the people who can manage the record" cannot be reached from a flow yet.'
-			);
-		}
-
-		return array_values(array_unique($ids));
-	}//end notificationRecipients()
-
-	/**
-	 * The `openregister.object-write` config of a record step, limited to the
-	 * app version's schemas (D4). An update names the fields that find the
-	 * record to change; without them it is refused rather than guessed. A
-	 * step that writes no field is refused too: OpenRegister's node refuses
-	 * an object-write with nothing to write, so it could never publish.
-	 *
-	 * @param array<string, mixed> $action   The action.
-	 * @param string               $register The register.
-	 * @param array<int, string>   $schemas  The app's schemas.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema, an unknown operation, no field to write or an update without a match.
-	 */
-	private function recordConfig(array $action, string $register, array $schemas): array {
-		$config = [
-			'register' => $register,
-			'schema' => self::recordSchema(action: $action, schemas: $schemas),
-			'operation' => self::recordOperation(action: $action),
-			'fields' => self::templated(mapping: (array)($action['fieldMapping'] ?? [])),
-		];
-		if ($config['fields'] === []) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'A record step needs at least one field to write; map a value onto a field of "' . $config['schema'] . '".'
-			);
-		}
-
-		if ($config['operation'] === 'update') {
-			$config['match'] = self::recordMatch(action: $action);
-		}
-
-		return $config;
-	}//end recordConfig()
-
-	/**
-	 * The schema a record step writes to, when it is one of the app's.
-	 *
-	 * @param array<string, mixed> $action  The action.
-	 * @param array<int, string>   $schemas The app's schemas.
-	 *
-	 * @return string
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema.
-	 */
-	private static function recordSchema(array $action, array $schemas): string {
-		$schema = (string)($action['schema'] ?? '');
-		if (in_array($schema, $schemas, true) === false) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'The record step writes to "' . $schema . '", which is not a schema of this app.'
-			);
-		}
-
-		return $schema;
-	}//end recordSchema()
-
-	/**
-	 * The operation of a record step: create (the default) or update.
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return string
-	 *
-	 * @throws UnsupportedAutomationCombinationException For an unknown operation.
-	 */
-	private static function recordOperation(array $action): string {
-		$operation = (string)($action['operation'] ?? 'create');
-		if (in_array($operation, ['create', 'update'], true) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'A record step can create or update a record, not "' . $operation . '".');
-		}
-
-		return $operation;
-	}//end recordOperation()
-
-	/**
-	 * The templated fields that find the record an update step changes.
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For an update without a match.
-	 */
-	private static function recordMatch(array $action): array {
-		$match = (array)($action['match'] ?? []);
-		if ($match === []) {
-			throw new UnsupportedAutomationCombinationException(message: 'An update step must say which record it changes.');
-		}
-
-		return self::templated(mapping: $match);
-	}//end recordMatch()
-
-	/**
-	 * The `openconnector.source-call` config of a webhook step (D5).
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a webhook without a source.
-	 */
-	private static function sourceCallConfig(array $action): array {
-		$source = trim((string)($action['source'] ?? ''));
-		if ($source === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::BARE_URL_REFUSAL);
-		}
-
-		return [
-			'source' => $source,
-			'endpoint' => (string)($action['path'] ?? '/'),
-			'method' => 'POST',
-			'body' => (array)($action['payloadTemplate'] ?? []),
-		];
-	}//end sourceCallConfig()
-
-	/**
-	 * A field mapping with `{{field}}` read from the triggering record. An
-	 * object-write step resolves each placeholder against the item's record
-	 * itself (OpenRegister docs/features/flows.md: `{{ title }}` reads the
-	 * item's `title`), so a placeholder keeps its field name; a `json.` prefix
-	 * (the earlier D4 reading) is dropped, because it would look for a `json`
-	 * field inside the record and never resolve. `{{uuid}}` names the record's
-	 * own identifier and compiles to {@see self::RECORD_ID}. Values without a
-	 * placeholder stay as they are.
-	 *
-	 * @param array<string, mixed> $mapping The mapping.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
-	 */
-	private static function templated(array $mapping): array {
-		$out = [];
-		foreach ($mapping as $field => $value) {
-			if (is_string($value) === true) {
-				$value = preg_replace('/\{\{\s*(?:json\.)?uuid\s*\}\}/', self::RECORD_ID, $value);
-				$value = preg_replace('/\{\{\s*(?:json\.)?([A-Za-z0-9_.@-]+)\s*\}\}/', '{{$1}}', $value);
-			}
-
-			$out[(string)$field] = $value;
-		}
-
-		ksort($out);
-
-		return $out;
-	}//end templated()
 }//end class
