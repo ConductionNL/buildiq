@@ -156,6 +156,11 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 	 * @return array<string, mixed> The `{items, total, nextCursor, drafts}` envelope.
 	 *
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-006, REQ-OBRF-009)
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $schema is mandated by the
+	 *   IntegrationProvider leaf signature; forms are bound by register and type object only.
+	 *
+	 * @psalm-suppress UnusedParam $schema keeps the leaf call shape OpenRegister invokes.
 	 */
 	public function list(string $register, string $schema, string $objectId, array $filters = []): array {
 		$forms = $this->publishedFormsFor(register: $register, objectId: $objectId);
@@ -245,6 +250,11 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 	 * @return array<string, mixed> The served form.
 	 *
 	 * @throws RuntimeException When no such form is bound to this type.
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $schema is mandated by the
+	 *   IntegrationProvider leaf signature; forms are bound by register and type object only.
+	 *
+	 * @psalm-suppress UnusedParam $schema keeps the leaf call shape OpenRegister invokes.
 	 */
 	public function get(string $register, string $schema, string $objectId, string $entityId): array {
 		$published = $this->publishedFormsFor(register: $register, objectId: $objectId);
