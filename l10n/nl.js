@@ -5,6 +5,13 @@
 OC.L10N.register(
     "buildiq",
     {
+        "Flow ID": "Flow-ID",
+        "Held fields": "Vastgehouden velden",
+        "Hold the change": "Wijziging vasthouden",
+        "The fields of the trigger schema the hold guards; a write that changes none of them goes through.": "De velden van het triggerschema die het vasthouden bewaakt; een schrijfactie die geen ervan wijzigt, gaat door.",
+        "Whether the change waits for approval.": "Of de wijziging op goedkeuring wacht.",
+        "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.": "approval: houd het nieuwe of gewijzigde record vast tot het is goedgekeurd (automation-approval-holds-the-change). Wordt omgezet naar de wijzigingspoort van OpenRegister op het triggerschema: de schrijfactie wacht als openstaande wijziging en wordt bij goedkeuring toegepast. Alleen bij een trigger op een aangemaakt of bijgewerkt record, met ten minste één veld.",
+        "run-flow: uuid of the OpenRegister flow the schedule runs.": "run-flow: uuid van de OpenRegister-flow die de planning uitvoert.",
         "Demo Record": "Demorecord",
         "Demo Records": "Demorecords",
         "Record UUID": "Record-UUID",

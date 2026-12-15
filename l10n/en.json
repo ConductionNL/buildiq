@@ -1,5 +1,12 @@
 {
     "translations": {
+        "Flow ID": "Flow ID",
+        "Held fields": "Held fields",
+        "Hold the change": "Hold the change",
+        "The fields of the trigger schema the hold guards; a write that changes none of them goes through.": "The fields of the trigger schema the hold guards; a write that changes none of them goes through.",
+        "Whether the change waits for approval.": "Whether the change waits for approval.",
+        "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.": "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.",
+        "run-flow: uuid of the OpenRegister flow the schedule runs.": "run-flow: uuid of the OpenRegister flow the schedule runs.",
         "Demo Record": "Demo Record",
         "Demo Records": "Demo Records",
         "Record UUID": "Record UUID",
