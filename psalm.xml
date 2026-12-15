@@ -56,6 +56,10 @@
              OpenRegisterAutomationOutcomeReader. Guarded, so the real classes
              win once they are on the autoload path. -->
         <file name="tests/stubs/openregister-automation-outcome.stub.php" preloadClasses="true" />
+        <!-- Refusal types buildiq catches: NotAuthorizedException, FlowLifecycleRefusedInterface;
+             and the lifecycle-guard contract ApplicationVersionOwnerGuard implements. -->
+        <file name="tests/stubs/openregister-refusals.stub.php" />
+        <file name="tests/stubs/openregister-lifecycle.stub.php" />
         <!--
             OpenRegister's data-access contract, which this app's lib/ typehints
             but does not own. OpenRegister supplies it at RUNTIME; these are
