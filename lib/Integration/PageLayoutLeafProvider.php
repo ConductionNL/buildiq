@@ -669,13 +669,16 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 			->setSchema(self::SCHEMA)
 			->findAll(['limit' => 500]);
 
+		$wanted = ['status' => 'published', 'register' => $register, 'schema' => $schema];
 		$mine = [];
 		foreach ($rows as $row) {
 			$row = ObjectRecord::toArray(object: $row);
-			if ((string)($row['status'] ?? '') !== 'published'
-				|| (string)($row['register'] ?? '') !== $register
-				|| (string)($row['schema'] ?? '') !== $schema
-			) {
+			$actual = [
+				'status' => (string)($row['status'] ?? ''),
+				'register' => (string)($row['register'] ?? ''),
+				'schema' => (string)($row['schema'] ?? ''),
+			];
+			if ($actual !== $wanted) {
 				continue;
 			}
 

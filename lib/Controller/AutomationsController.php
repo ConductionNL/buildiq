@@ -763,7 +763,8 @@ class AutomationsController extends Controller {
 			$productionUuid = (string)($productionVersion ?? '');
 		}
 
-		return $productionUuid !== '' && $productionUuid === $versionUuid;
+		// `$versionUuid` is non-empty here, so an equal `$productionUuid` is too.
+		return $productionUuid === $versionUuid;
 	}//end isProductionVersion()
 
 	/**
