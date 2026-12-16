@@ -1619,7 +1619,11 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				}
 			}
 
-			return ($liveUuid !== null) ? ['applicationUuid' => $liveUuid] : $routes[0];
+			if ($liveUuid !== null) {
+				return ['applicationUuid' => $liveUuid];
+			}
+
+			return $routes[0];
 		}
 
 		$applicationUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);

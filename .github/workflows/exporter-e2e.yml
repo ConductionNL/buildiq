@@ -8,7 +8,7 @@ name: Exporter E2E
 
 on:
   push:
-    branches: [main, 'stable*', feature/**, bugfix/**, hotfix/**]
+    branches: [main, 'stable*']
   pull_request:
     branches: [main, 'stable*']
   workflow_dispatch:
