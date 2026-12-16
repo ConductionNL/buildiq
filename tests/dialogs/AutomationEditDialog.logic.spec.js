@@ -113,7 +113,10 @@ describe('AutomationEditDialog editor logic', () => {
 	})
 
 	it('clearing the trigger picker falls back to a manual trigger', async () => {
-		const wrapper = factory({ ...baseAutomation(), trigger: { type: 'schedule' } })
+		const wrapper = factory({
+			...baseAutomation(),
+			trigger: { type: 'schedule' },
+		})
 		await openDialog(wrapper)
 
 		wrapper.vm.triggerOption = null
@@ -126,7 +129,9 @@ describe('AutomationEditDialog editor logic', () => {
 		await openDialog(wrapper)
 		wrapper.vm.name = 'Notify'
 		wrapper.vm.triggerType = 'object-created'
-		wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'send-notification' })]
+		wrapper.vm.actions = [
+			wrapper.vm.actionToEditor({ type: 'send-notification' }),
+		]
 		wrapper.vm.conditionKindOption = wrapper.vm.conditionKindOptions[1]
 
 		expect(wrapper.vm.valid).toBe(false)
@@ -140,7 +145,9 @@ describe('AutomationEditDialog editor logic', () => {
 		await openDialog(wrapper)
 		wrapper.vm.name = 'Sync'
 		wrapper.vm.triggerType = 'schedule'
-		wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'send-notification' })]
+		wrapper.vm.actions = [
+			wrapper.vm.actionToEditor({ type: 'send-notification' }),
+		]
 
 		expect(wrapper.vm.valid).toBe(false)
 	})
@@ -157,16 +164,28 @@ describe('AutomationEditDialog editor logic', () => {
 	})
 
 	it('hydrates a stored FEEL condition and a stored rule-set condition', async () => {
-		const feel = factory({ ...baseAutomation(), condition: { type: 'feel', expression: 'amount > 10' } })
+		const feel = factory({
+			...baseAutomation(),
+			condition: { type: 'feel', expression: 'amount > 10' },
+		})
 		await openDialog(feel)
 		expect(feel.vm.conditionKind).toBe('feel')
 		expect(feel.vm.conditionExpression).toBe('amount > 10')
-		expect(feel.vm.buildCondition()).toEqual({ type: 'feel', expression: 'amount > 10' })
+		expect(feel.vm.buildCondition()).toEqual({
+			type: 'feel',
+			expression: 'amount > 10',
+		})
 
-		const ruleSet = factory({ ...baseAutomation(), condition: { type: 'rule-set', ruleSetSlug: 'checks' } })
+		const ruleSet = factory({
+			...baseAutomation(),
+			condition: { type: 'rule-set', ruleSetSlug: 'checks' },
+		})
 		await openDialog(ruleSet)
 		expect(ruleSet.vm.conditionKind).toBe('rule-set')
-		expect(ruleSet.vm.buildCondition()).toEqual({ type: 'rule-set', ruleSetSlug: 'checks' })
+		expect(ruleSet.vm.buildCondition()).toEqual({
+			type: 'rule-set',
+			ruleSetSlug: 'checks',
+		})
 	})
 
 	it('resolves sync and template options by id, null when unknown', async () => {
@@ -175,16 +194,24 @@ describe('AutomationEditDialog editor logic', () => {
 		wrapper.vm.syncOptions = [{ id: 'sync-1', label: 'BRP sync' }]
 		wrapper.vm.docudeskTemplateOptions = [{ uuid: 'tpl-1', label: 'Besluit' }]
 
-		expect(wrapper.vm.syncOption('sync-1')).toEqual({ id: 'sync-1', label: 'BRP sync' })
+		expect(wrapper.vm.syncOption('sync-1')).toEqual({
+			id: 'sync-1',
+			label: 'BRP sync',
+		})
 		expect(wrapper.vm.syncOption('other')).toBeNull()
-		expect(wrapper.vm.templateOption('tpl-1')).toEqual({ uuid: 'tpl-1', label: 'Besluit' })
+		expect(wrapper.vm.templateOption('tpl-1')).toEqual({
+			uuid: 'tpl-1',
+			label: 'Besluit',
+		})
 		expect(wrapper.vm.templateOption('other')).toBeNull()
 	})
 
 	it('writes the picked template and output modes onto the action row', async () => {
 		const wrapper = factory()
 		await openDialog(wrapper)
-		wrapper.vm.actions = [wrapper.vm.actionToEditor({ type: 'generateDocument' })]
+		wrapper.vm.actions = [
+			wrapper.vm.actionToEditor({ type: 'generateDocument' }),
+		]
 
 		wrapper.vm.onTemplateSelect(0, { uuid: 'tpl-1' })
 		wrapper.vm.onOutputModesSelect(0, [{ value: 'attach' }, { value: 'notify' }])
@@ -206,7 +233,9 @@ describe('AutomationEditDialog editor logic', () => {
 		expect(check({ templateId: 'tpl-1', output: 'attach' })).toBe(false)
 		expect(check({ templateId: 'tpl-1', output: [] })).toBe(false)
 		expect(check({ templateId: 'tpl-1', output: ['notify'] })).toBe(false)
-		expect(check({ templateId: 'tpl-1', output: ['notify', 'download-link'] })).toBe(true)
+		expect(
+			check({ templateId: 'tpl-1', output: ['notify', 'download-link'] }),
+		).toBe(true)
 		expect(check({ templateId: 'tpl-1', output: ['attach'] })).toBe(true)
 	})
 
@@ -215,7 +244,13 @@ describe('AutomationEditDialog editor logic', () => {
 		await openDialog(wrapper)
 		wrapper.vm.name = 'Make a letter'
 		wrapper.vm.triggerType = 'object-created'
-		wrapper.vm.actions = [{ ...wrapper.vm.actionToEditor({ type: 'generateDocument' }), templateId: '', output: [] }]
+		wrapper.vm.actions = [
+			{
+				...wrapper.vm.actionToEditor({ type: 'generateDocument' }),
+				templateId: '',
+				output: [],
+			},
+		]
 		vi.spyOn(wrapper.vm, 'actionBlockedReason').mockReturnValue('')
 
 		expect(wrapper.vm.valid).toBe(false)
@@ -225,7 +260,9 @@ describe('AutomationEditDialog editor logic', () => {
 		const wrapper = factory()
 		await openDialog(wrapper)
 		axios.get.mockReset()
-		axios.get.mockResolvedValue({ data: { 'x-openregister-lifecycle': { transitions: { approve: {} } } } })
+		axios.get.mockResolvedValue({
+			data: { 'x-openregister-lifecycle': { transitions: { approve: {} } } },
+		})
 
 		wrapper.vm.triggerType = 'object-created'
 		wrapper.vm.triggerSchema = 'permit'
@@ -235,7 +272,9 @@ describe('AutomationEditDialog editor logic', () => {
 		wrapper.vm.triggerType = 'lifecycle-transition'
 		wrapper.vm.onTriggerChange()
 		await flush()
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/schemas/permit')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/schemas/permit',
+		)
 		expect(wrapper.vm.transitionOptions.map((o) => o.value)).toContain('approve')
 	})
 
@@ -247,7 +286,10 @@ describe('AutomationEditDialog editor logic', () => {
 		wrapper.vm.addAction()
 		wrapper.vm.addAction()
 		wrapper.vm.onActionTypeChange(1, { value: 'webhook' })
-		expect(wrapper.vm.actions.map((a) => a.type)).toEqual(['send-notification', 'webhook'])
+		expect(wrapper.vm.actions.map((a) => a.type)).toEqual([
+			'send-notification',
+			'webhook',
+		])
 
 		wrapper.vm.onActionTypeChange(1, null)
 		expect(wrapper.vm.actions[1].type).toBe('send-notification')

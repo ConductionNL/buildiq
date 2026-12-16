@@ -26,7 +26,8 @@ async function configure(
 	const result = await page.evaluate(
 		async ({ api, slug, status, permissions }) => {
 			const tok =
-				(window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const headers = {
@@ -34,7 +35,9 @@ async function configure(
 				'OCS-APIRequest': 'true',
 				'Content-Type': 'application/json',
 			}
-			const listed = await (await fetch(`${api}?_limit=200`, { headers })).json()
+			const listed = await (
+				await fetch(`${api}?_limit=200`, { headers })
+			).json()
 			const rows = Array.isArray(listed) ? listed : (listed?.results ?? [])
 			const app = rows.find((r: Record<string, unknown>) => r?.slug === slug)
 			if (!app) return `application ${slug} not found`
@@ -46,7 +49,9 @@ async function configure(
 				headers,
 				body: JSON.stringify(next),
 			})
-			return resp.ok ? 'ok' : `PUT ${resp.status} ${(await resp.text()).slice(0, 200)}`
+			return resp.ok
+				? 'ok'
+				: `PUT ${resp.status} ${(await resp.text()).slice(0, 200)}`
 		},
 		{ api: API, slug: SLUG, status, permissions },
 	)
@@ -64,10 +69,17 @@ async function topBarHref(browser: Browser, user: string): Promise<string | null
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 		await page.goto(`${BASE_URL}/apps/files/`, { waitUntil: 'domcontentloaded' })
-		await page.getByRole('button', { name: 'Open apps menu' }).first().click({ timeout: 30_000 })
+		await page
+			.getByRole('button', { name: 'Open apps menu' })
+			.first()
+			.click({ timeout: 30_000 })
 		// Buildiq's own static entry proves the menu rendered, so an absent fixture entry is a real absence.
-		await expect(page.locator('a.app-item[href$="/apps/buildiq/"]')).toBeAttached({ timeout: 30_000 })
-		const link = page.locator(`a.app-item[href*="/apps/buildiq/builder/${SLUG}"]`).first()
+		await expect(
+			page.locator('a.app-item[href$="/apps/buildiq/"]'),
+		).toBeAttached({ timeout: 30_000 })
+		const link = page
+			.locator(`a.app-item[href*="/apps/buildiq/builder/${SLUG}"]`)
+			.first()
 		return (await link.count()) > 0 ? await link.getAttribute('href') : null
 	} finally {
 		await context.close()
@@ -82,13 +94,18 @@ test.describe('app-nav-entries', () => {
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await ensureApp(page, SLUG, NAME)
 	})
 
 	// @e2e app-nav-entries::published-app-appears-in-the-nextcloud-top-bar
 	// @e2e app-nav-entries::nav-entry-href-omits-the-front-controller-on-a-rewrite-enabled-instance
-	test('a published app appears in the apps menu with a front-controller-free href', async ({ page, browser }) => {
+	test('a published app appears in the apps menu with a front-controller-free href', async ({
+		page,
+		browser,
+	}) => {
 		await configure(page, 'published', ADMIN_ONLY)
 		const href = await topBarHref(browser, 'admin')
 		expect(href).not.toBeNull()
@@ -103,47 +120,73 @@ test.describe('app-nav-entries', () => {
 	})
 
 	// @e2e app-nav-entries::archived-app-does-not-appear-in-the-top-bar
-	test('an archived app is absent from the apps menu', async ({ page, browser }) => {
+	test('an archived app is absent from the apps menu', async ({
+		page,
+		browser,
+	}) => {
 		await configure(page, 'archived', ADMIN_ONLY)
 		expect(await topBarHref(browser, 'admin')).toBeNull()
 	})
 
 	// @e2e app-nav-entries::owner-role-user-sees-the-nav-entry
 	// @e2e app-nav-entries::non-member-cannot-see-the-nav-entry
-	test('an owner sees the entry and a non-member does not', async ({ page, browser }) => {
-		await configure(page, 'published', { owners: ['user:admin', 'user:rbac-owner'] })
+	test('an owner sees the entry and a non-member does not', async ({
+		page,
+		browser,
+	}) => {
+		await configure(page, 'published', {
+			owners: ['user:admin', 'user:rbac-owner'],
+		})
 		expect(await topBarHref(browser, 'rbac-owner')).not.toBeNull()
 		expect(await topBarHref(browser, 'rbac-outsider')).toBeNull()
 	})
 
 	// @e2e app-nav-entries::group-eligible-viewer-sees-the-nav-entry
 	test('a member of a viewer group sees the entry', async ({ page, browser }) => {
-		await configure(page, 'published', { owners: ['user:admin'], viewers: ['group:rbac-viewers'] })
+		await configure(page, 'published', {
+			owners: ['user:admin'],
+			viewers: ['group:rbac-viewers'],
+		})
 		expect(await topBarHref(browser, 'rbac-viewer')).not.toBeNull()
 	})
 
 	// @e2e app-nav-entries::nextcloud-admin-always-sees-the-nav-entry
-	test('an admin sees a published app with empty permissions', async ({ page, browser }) => {
+	test('an admin sees a published app with empty permissions', async ({
+		page,
+		browser,
+	}) => {
 		await configure(page, 'published', { owners: [], editors: [], viewers: [] })
 		expect(await topBarHref(browser, 'admin')).not.toBeNull()
 		expect(await topBarHref(browser, 'rbac-outsider')).toBeNull()
 	})
 
 	// @e2e app-nav-entries::group-in-owners-makes-entry-universally-visible
-	test('group:* in owners shows the entry to a user without groups', async ({ page, browser }) => {
+	test('group:* in owners shows the entry to a user without groups', async ({
+		page,
+		browser,
+	}) => {
 		await configure(page, 'published', { owners: ['group:*'] })
 		expect(await topBarHref(browser, 'rbac-outsider')).not.toBeNull()
 	})
 
 	// @e2e app-nav-entries::group-in-viewers-makes-entry-universally-visible
-	test('group:* in viewers shows the entry to a user without groups', async ({ page, browser }) => {
-		await configure(page, 'published', { owners: ['user:admin'], viewers: ['group:*'] })
+	test('group:* in viewers shows the entry to a user without groups', async ({
+		page,
+		browser,
+	}) => {
+		await configure(page, 'published', {
+			owners: ['user:admin'],
+			viewers: ['group:*'],
+		})
 		expect(await topBarHref(browser, 'rbac-outsider')).not.toBeNull()
 	})
 
 	// @e2e app-nav-entries::transitioning-an-application-to-published-adds-its-nav-entry
 	// @e2e app-nav-entries::transitioning-an-application-to-archived-removes-its-nav-entry
-	test('moving an app draft to published to archived adds then removes its entry', async ({ page, browser }) => {
+	test('moving an app draft to published to archived adds then removes its entry', async ({
+		page,
+		browser,
+	}) => {
 		await configure(page, 'draft', ADMIN_ONLY)
 		expect(await topBarHref(browser, 'admin')).toBeNull()
 		await configure(page, 'published', ADMIN_ONLY)

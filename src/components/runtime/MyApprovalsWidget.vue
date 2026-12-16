@@ -93,7 +93,10 @@
 					<span
 						v-if="formLine(step)"
 						class="my-approvals-widget__form"
-						:class="{ 'my-approvals-widget__form--blocked': formState(step) !== 'ready' }"
+						:class="{
+							'my-approvals-widget__form--blocked':
+								formState(step) !== 'ready',
+						}"
 						data-testid="my-approvals-form">
 						{{ formLine(step) }}
 					</span>
@@ -139,7 +142,9 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 
 // Loaded when an approver opens a form, so the widget (and every host that
 // registers it) does not pull the task form in at boot.
-const ApprovalTaskFormDialog = defineAsyncComponent(() => import('../../dialogs/ApprovalTaskFormDialog.vue'))
+const ApprovalTaskFormDialog = defineAsyncComponent(
+	() => import('../../dialogs/ApprovalTaskFormDialog.vue'),
+)
 
 /**
  * The inbox scopes that together mean "waiting for me": the unclaimed tasks
@@ -407,17 +412,21 @@ export default {
 		 */
 		async readTaskForms(steps) {
 			const withForm = steps.filter((step) => this.hasForm(step))
-			const read = await Promise.all(withForm.map(async (step) => {
-				const uuid = step.uuid ?? step.id
-				try {
-					const { data } = await axios.get(
-						generateUrl(`/apps/openregister/api/flow-tasks/${encodeURIComponent(uuid)}`),
-					)
-					return [step.id, data || null]
-				} catch {
-					return [step.id, null]
-				}
-			}))
+			const read = await Promise.all(
+				withForm.map(async (step) => {
+					const uuid = step.uuid ?? step.id
+					try {
+						const { data } = await axios.get(
+							generateUrl(
+								`/apps/openregister/api/flow-tasks/${encodeURIComponent(uuid)}`,
+							),
+						)
+						return [step.id, data || null]
+					} catch {
+						return [step.id, null]
+					}
+				}),
+			)
 			this.taskForms = Object.fromEntries(read)
 		},
 
@@ -460,10 +469,22 @@ export default {
 			const form = this.taskForms[step.id].form
 			const fields = Array.isArray(form.fields) ? form.fields : []
 			if (state === 'ready') {
-				return n('buildiq', '{count} field to fill in', '{count} fields to fill in', fields.length, { count: fields.length })
+				return n(
+					'buildiq',
+					'{count} field to fill in',
+					'{count} fields to fill in',
+					fields.length,
+					{ count: fields.length },
+				)
 			}
-			const broken = fields.find((field) => field && field.renderable === false && field.reason)
-			return (broken && broken.reason) || form.error || t('buildiq', 'The form of this approval cannot be filled in.')
+			const broken = fields.find(
+				(field) => field && field.renderable === false && field.reason,
+			)
+			return (
+				(broken && broken.reason)
+				|| form.error
+				|| t('buildiq', 'The form of this approval cannot be filled in.')
+			)
 		},
 
 		/**
@@ -531,7 +552,9 @@ export default {
 				return
 			}
 			await axios.post(
-				generateUrl(`/apps/openregister/api/flow-tasks/${step.uuid ?? step.id}/claim`),
+				generateUrl(
+					`/apps/openregister/api/flow-tasks/${step.uuid ?? step.id}/claim`,
+				),
 			)
 		},
 

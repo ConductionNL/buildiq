@@ -13,7 +13,11 @@
 
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
-import { matchesKey, objectRegisterKeys, objectSchemaKeys } from '../../src/utils/objectSchemaKeys.js'
+import {
+	matchesKey,
+	objectRegisterKeys,
+	objectSchemaKeys,
+} from '../../src/utils/objectSchemaKeys.js'
 
 const OBJECT = {
 	schema: 7,
@@ -23,23 +27,34 @@ const OBJECT = {
 
 describe('objectSchemaKeys', () => {
 	it('collects schema keys from context, object and @self, once each', () => {
-		expect(objectSchemaKeys(OBJECT, { schema: 'case-file' })).toEqual(['case-file', '7', 'case'])
+		expect(objectSchemaKeys(OBJECT, { schema: 'case-file' })).toEqual([
+			'case-file',
+			'7',
+			'case',
+		])
 	})
 
 	it('accepts the context as a ref', () => {
-		expect(objectSchemaKeys(OBJECT, ref({ schema: 'from-ref' }))[0]).toBe('from-ref')
+		expect(objectSchemaKeys(OBJECT, ref({ schema: 'from-ref' }))[0]).toBe(
+			'from-ref',
+		)
 		expect(objectSchemaKeys(OBJECT, ref(null))).toEqual(['7', 'case'])
 	})
 
 	it('skips blank candidates and copes with no object', () => {
-		expect(objectSchemaKeys({ schema: '', '@self': { schema: null } })).toEqual([])
+		expect(objectSchemaKeys({ schema: '', '@self': { schema: null } })).toEqual(
+			[],
+		)
 		expect(objectSchemaKeys(null)).toEqual([])
 	})
 })
 
 describe('objectRegisterKeys', () => {
 	it('collects register keys from context, object and @self, once each', () => {
-		expect(objectRegisterKeys(OBJECT, { register: 'zaken' })).toEqual(['zaken', '3'])
+		expect(objectRegisterKeys(OBJECT, { register: 'zaken' })).toEqual([
+			'zaken',
+			'3',
+		])
 		expect(objectRegisterKeys(undefined, ref({ register: 'r' }))).toEqual(['r'])
 	})
 })

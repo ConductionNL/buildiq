@@ -41,8 +41,14 @@ describe('accessToEditor rows', () => {
 
 	it.each([
 		[['@creator'], { op: 'read', kind: 'own' }],
-		[['vets', 'admin'], { op: 'read', kind: 'group', groups: ['vets', 'admin'] }],
-		[['@creator', 'vets'], { op: 'read', kind: 'unrepresentable', raw: ['@creator', 'vets'] }],
+		[
+			['vets', 'admin'],
+			{ op: 'read', kind: 'group', groups: ['vets', 'admin'] },
+		],
+		[
+			['@creator', 'vets'],
+			{ op: 'read', kind: 'unrepresentable', raw: ['@creator', 'vets'] },
+		],
 		[['@other'], { op: 'read', kind: 'unrepresentable', raw: ['@other'] }],
 		[['vets', 3], { op: 'read', kind: 'unrepresentable', raw: ['vets', 3] }],
 		[[], { op: 'read', kind: 'unrepresentable', raw: [] }],
@@ -59,8 +65,15 @@ describe('accessToEditor rows', () => {
 	})
 
 	it('parses a valid condition', () => {
-		const condition = { field: 'assignee', operator: 'equals', value: '$userId', extra: 1 }
-		expect(rowOf({ update: [], conditions: { update: condition } }, 'update')).toEqual({
+		const condition = {
+			field: 'assignee',
+			operator: 'equals',
+			value: '$userId',
+			extra: 1,
+		}
+		expect(
+			rowOf({ update: [], conditions: { update: condition } }, 'update'),
+		).toEqual({
 			op: 'update',
 			kind: 'condition',
 			condition: { field: 'assignee', operator: 'equals', value: '$userId' },
@@ -76,7 +89,9 @@ describe('accessToEditor rows', () => {
 		[{ field: 'a', operator: 'equals', value: 3 }],
 		[{ operator: 'equals', value: 'x' }],
 	])('keeps the malformed condition %j verbatim', (condition) => {
-		expect(rowOf({ read: ['x'], conditions: { read: condition } }, 'read')).toEqual({
+		expect(
+			rowOf({ read: ['x'], conditions: { read: condition } }, 'read'),
+		).toEqual({
 			op: 'read',
 			kind: 'unrepresentable',
 			raw: { read: ['x'], conditions: condition },
@@ -84,31 +99,40 @@ describe('accessToEditor rows', () => {
 	})
 
 	it('reads the list when the conditions block lacks the operation', () => {
-		expect(rowOf({ read: ['@creator'], conditions: { update: {} } }, 'read')).toEqual({
+		expect(
+			rowOf({ read: ['@creator'], conditions: { update: {} } }, 'read'),
+		).toEqual({
 			op: 'read',
 			kind: 'own',
 		})
 	})
 
-	it.each([[null], [0], [false]])('treats conditions = %j as a malformed condition', (conditions) => {
-		expect(rowOf({ read: ['x'], conditions }, 'read')).toEqual({
-			op: 'read',
-			kind: 'unrepresentable',
-			raw: { read: ['x'], conditions },
-		})
-	})
+	it.each([[null], [0], [false]])(
+		'treats conditions = %j as a malformed condition',
+		(conditions) => {
+			expect(rowOf({ read: ['x'], conditions }, 'read')).toEqual({
+				op: 'read',
+				kind: 'unrepresentable',
+				raw: { read: ['x'], conditions },
+			})
+		},
+	)
 
 	it('surfaces only the unrelated top-level keys', () => {
 		expect(
-			accessToEditor({ _note: 'n', read: ['x'], conditions: {}, z: 1 }).extraKeys,
+			accessToEditor({ _note: 'n', read: ['x'], conditions: {}, z: 1 })
+				.extraKeys,
 		).toEqual({ _note: 'n', z: 1 })
 	})
 })
 
 describe('editorToAccess', () => {
-	it.each([null, undefined, {}, { rows: 'x' }])('compiles %j to null', (access) => {
-		expect(editorToAccess(access, null)).toBeNull()
-	})
+	it.each([null, undefined, {}, { rows: 'x' }])(
+		'compiles %j to null',
+		(access) => {
+			expect(editorToAccess(access, null)).toBeNull()
+		},
+	)
 
 	it('keeps the unrelated keys of a non-object raw block out', () => {
 		expect(editorToAccess({ rows: [] }, 'text')).toBeNull()
@@ -118,10 +142,18 @@ describe('editorToAccess', () => {
 		const result = editorToAccess(
 			{
 				rows: [
-					{ op: 'read', kind: 'group', groups: ['vets', '', null, 'admin'] },
+					{
+						op: 'read',
+						kind: 'group',
+						groups: ['vets', '', null, 'admin'],
+					},
 					{ op: 'create', kind: 'everyone', groups: ['ignored'] },
 					{ op: 'update', kind: 'own' },
-					{ op: 'delete', kind: 'condition', condition: { field: 'a', value: 'b' } },
+					{
+						op: 'delete',
+						kind: 'condition',
+						condition: { field: 'a', value: 'b' },
+					},
 				],
 			},
 			{ _note: 'n', read: ['old'], create: ['old'], conditions: { read: {} } },
@@ -133,7 +165,13 @@ describe('editorToAccess', () => {
 			delete: [],
 			conditions: { delete: { field: 'a', operator: 'equals', value: 'b' } },
 		})
-		expect(Object.keys(result)).toEqual(['_note', 'read', 'update', 'delete', 'conditions'])
+		expect(Object.keys(result)).toEqual([
+			'_note',
+			'read',
+			'update',
+			'delete',
+			'conditions',
+		])
 	})
 
 	it.each([

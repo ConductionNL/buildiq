@@ -208,7 +208,10 @@ describe('AgentsPage', () => {
 	})
 
 	it('preselects the app named in ?app= and lists its agents (REQ-BQAG-003)', async () => {
-		const wrapper = mount(AgentsPage, { stubs, mocks: { $route: { query: { app: 'tool-library' } } } })
+		const wrapper = mount(AgentsPage, {
+			stubs,
+			mocks: { $route: { query: { app: 'tool-library' } } },
+		})
 		await flush()
 		await flush()
 		await flush()
@@ -218,11 +221,16 @@ describe('AgentsPage', () => {
 	})
 
 	it('ignores an ?app= the caller cannot see', async () => {
-		const wrapper = mount(AgentsPage, { stubs, mocks: { $route: { query: { app: 'someone-elses-app' } } } })
+		const wrapper = mount(AgentsPage, {
+			stubs,
+			mocks: { $route: { query: { app: 'someone-elses-app' } } },
+		})
 		await flush()
 		await flush()
 
 		expect(wrapper.vm.selectedApp).toBe(null)
-		expect(axios.get).not.toHaveBeenCalledWith(expect.stringContaining('/buildAgent'))
+		expect(axios.get).not.toHaveBeenCalledWith(
+			expect.stringContaining('/buildAgent'),
+		)
 	})
 })

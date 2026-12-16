@@ -27,7 +27,8 @@ const { axiosMock, fetchSchemas } = vi.hoisted(() => ({
 
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, vars) => (vars ? path.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : path),
+	generateUrl: (path, vars) =>
+		vars ? path.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : path,
 }))
 vi.mock('../../../src/composables/useRegisterPicker.js', () => ({
 	useRegisterPicker: () => ({ fetchSchemas }),
@@ -36,7 +37,13 @@ vi.mock('../../../src/composables/useRegisterPicker.js', () => ({
 import ApplicationDetailDashboard from '../../../src/components/applicationDetail/ApplicationDetailDashboard.vue'
 import { useInsightsWindow } from '../../../src/composables/useInsightsWindow.js'
 
-const PROD = { uuid: 'prod-uuid', slug: 'production', semver: '1.2.0', status: 'published', manifest: {} }
+const PROD = {
+	uuid: 'prod-uuid',
+	slug: 'production',
+	semver: '1.2.0',
+	status: 'published',
+	manifest: {},
+}
 const STAGING = {
 	uuid: 'stage-uuid',
 	slug: 'staging',
@@ -61,12 +68,29 @@ function stopDebounce(wrapper) {
 }
 
 async function mountDashboard(application = {}, versions = [STAGING, PROD]) {
-	router = { push: vi.fn().mockResolvedValue(undefined), replace: vi.fn().mockResolvedValue(undefined) }
+	router = {
+		push: vi.fn().mockResolvedValue(undefined),
+		replace: vi.fn().mockResolvedValue(undefined),
+	}
 	responses['/applications/hello/versions'] = { data: versions }
-	const app = { uuid: 'app-uuid', slug: 'hello', productionVersion: 'prod-uuid', ...application }
+	const app = {
+		uuid: 'app-uuid',
+		slug: 'hello',
+		productionVersion: 'prod-uuid',
+		...application,
+	}
 	const wrapper = shallowMount(ApplicationDetailDashboard, {
 		props: { object: app, objectId: 'app-uuid' },
-		global: { mocks: { $router: router, $route: { name: 'VirtualAppDetail', params: { objectId: 'app-uuid' }, query: {} } } },
+		global: {
+			mocks: {
+				$router: router,
+				$route: {
+					name: 'VirtualAppDetail',
+					params: { objectId: 'app-uuid' },
+					query: {},
+				},
+			},
+		},
 	})
 	await flushPromises()
 	stopDebounce(wrapper)
@@ -85,7 +109,9 @@ beforeEach(() => {
 	axiosMock.get.mockImplementation((url) => {
 		for (const [part, answer] of Object.entries(responses)) {
 			if (url.includes(part)) {
-				return typeof answer === 'function' ? answer() : Promise.resolve(answer)
+				return typeof answer === 'function'
+					? answer()
+					: Promise.resolve(answer)
 			}
 		}
 		return Promise.resolve({ data: [] })
@@ -113,8 +139,12 @@ describe('ApplicationDetailDashboard methods', () => {
 		const wrapper = await mountDashboard()
 		await select(wrapper, 'stage-uuid')
 		expect(wrapper.vm.registerSlug).toBe('openbuild-hello-staging')
-		expect(wrapper.vm.registerUrl()).toBe('/apps/openregister/registers/openbuild-hello-staging')
-		expect(wrapper.vm.registerUrl('schemas')).toBe('/apps/openregister/registers/openbuild-hello-staging?tab=schemas')
+		expect(wrapper.vm.registerUrl()).toBe(
+			'/apps/openregister/registers/openbuild-hello-staging',
+		)
+		expect(wrapper.vm.registerUrl('schemas')).toBe(
+			'/apps/openregister/registers/openbuild-hello-staging?tab=schemas',
+		)
 
 		wrapper.vm.versions = [{ ...STAGING, register: 'real-register' }, PROD]
 		await wrapper.vm.$nextTick()
@@ -159,7 +189,11 @@ describe('ApplicationDetailDashboard methods', () => {
 	it('totals the activity and draws the sparkline', async () => {
 		const wrapper = await mountDashboard()
 		expect(wrapper.vm.sparklinePoints).toBe('0,30 100,30')
-		wrapper.vm.activity = [{ eventCount: 2 }, { eventCount: '4' }, { eventCount: null }]
+		wrapper.vm.activity = [
+			{ eventCount: 2 },
+			{ eventCount: '4' },
+			{ eventCount: null },
+		]
 		expect(wrapper.vm.totalActivityEvents).toBe(6)
 		expect(wrapper.vm.sparklinePoints).toBe('0.00,16.00 50.00,2.00 100.00,30.00')
 
@@ -172,8 +206,15 @@ describe('ApplicationDetailDashboard methods', () => {
 		await select(wrapper, 'stage-uuid')
 		wrapper.vm.onAddSchema()
 		wrapper.vm.onAddPage()
-		expect(router.push).toHaveBeenNthCalledWith(1, { name: 'SchemaDesignerList', params: { slug: 'hello' } })
-		expect(router.push.mock.calls[1][0]).toMatchObject({ name: 'PageDesigner', params: { slug: 'hello' }, query: { _version: 'staging' } })
+		expect(router.push).toHaveBeenNthCalledWith(1, {
+			name: 'SchemaDesignerList',
+			params: { slug: 'hello' },
+		})
+		expect(router.push.mock.calls[1][0]).toMatchObject({
+			name: 'PageDesigner',
+			params: { slug: 'hello' },
+			query: { _version: 'staging' },
+		})
 	})
 
 	it('does not navigate without an app slug', async () => {
@@ -186,7 +227,10 @@ describe('ApplicationDetailDashboard methods', () => {
 	it('opens the manifest detail of the app', async () => {
 		const wrapper = await mountDashboard()
 		wrapper.vm.openManifestDetail()
-		expect(router.push).toHaveBeenCalledWith({ name: 'ApplicationManifestDetail', params: { objectId: 'app-uuid' } })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'ApplicationManifestDetail',
+			params: { objectId: 'app-uuid' },
+		})
 	})
 
 	it('forwards a permissions request', async () => {
@@ -199,7 +243,11 @@ describe('ApplicationDetailDashboard methods', () => {
 		const wrapper = await mountDashboard()
 		await select(wrapper, 'stage-uuid')
 		responses['/insights'] = {
-			data: { kpis: { objectCount: 9 }, activity: [{ eventCount: 1 }], schemaCounts: { case: 3 } },
+			data: {
+				kpis: { objectCount: 9 },
+				activity: [{ eventCount: 1 }],
+				schemaCounts: { case: 3 },
+			},
 		}
 		await wrapper.vm.fetchInsights()
 
@@ -207,7 +255,12 @@ describe('ApplicationDetailDashboard methods', () => {
 			'/apps/buildiq/api/applications/app-uuid/versions/stage-uuid/insights',
 			{ params: { window: '7d' } },
 		)
-		expect(wrapper.vm.kpis).toEqual({ activeUsers: 0, objectCount: 9, filesCount: 0, auditEventCount: 0 })
+		expect(wrapper.vm.kpis).toEqual({
+			activeUsers: 0,
+			objectCount: 9,
+			filesCount: 0,
+			auditEventCount: 0,
+		})
 		expect(wrapper.vm.activity).toEqual([{ eventCount: 1 }])
 		expect(wrapper.vm.schemaCounts).toEqual({ case: 3 })
 		expect(wrapper.vm.loading).toBe(false)
@@ -244,7 +297,12 @@ describe('ApplicationDetailDashboard methods', () => {
 		wrapper.vm.banner.action()
 		expect(wrapper.vm.selectedVersionUuid).toBe('prod-uuid')
 		expect(wrapper.vm.versionNoLongerAccessible).toBe(false)
-		expect(router.replace).toHaveBeenCalledWith(expect.objectContaining({ name: 'VirtualAppDetail', query: { _version: 'production' } }))
+		expect(router.replace).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: 'VirtualAppDetail',
+				query: { _version: 'production' },
+			}),
+		)
 	})
 
 	it('any other failure is kept as an error', async () => {
@@ -272,7 +330,9 @@ describe('ApplicationDetailDashboard methods', () => {
 	it('collapses several triggers into one insights read', async () => {
 		vi.useFakeTimers()
 		const wrapper = await mountDashboard()
-		const spy = vi.spyOn(wrapper.vm, 'fetchInsights').mockResolvedValue(undefined)
+		const spy = vi
+			.spyOn(wrapper.vm, 'fetchInsights')
+			.mockResolvedValue(undefined)
 		wrapper.vm.scheduleInsightsFetch()
 		wrapper.vm.scheduleInsightsFetch()
 		vi.advanceTimersByTime(199)
@@ -290,7 +350,9 @@ describe('ApplicationDetailDashboard methods', () => {
 		const open = await mountDashboard({ allowUserOverrides: true })
 		responses['/app-overrides'] = { data: { manifestDelta: { theme: 'dark' } } }
 		await open.vm.onUserDeltaChanged()
-		expect(axiosMock.get).toHaveBeenLastCalledWith('/apps/buildiq/api/app-overrides/hello/user')
+		expect(axiosMock.get).toHaveBeenLastCalledWith(
+			'/apps/buildiq/api/app-overrides/hello/user',
+		)
 		expect(open.vm.userDeltaContent).toEqual({ theme: 'dark' })
 
 		responses['/app-overrides'] = () => Promise.reject(new Error('403'))
@@ -298,7 +360,7 @@ describe('ApplicationDetailDashboard methods', () => {
 		expect(open.vm.userDeltaContent).toEqual({})
 	})
 
-	it('opens the import wizard with the register\'s schemas', async () => {
+	it("opens the import wizard with the register's schemas", async () => {
 		const wrapper = await mountDashboard({ appType: 'hybrid' })
 		fetchSchemas.mockResolvedValueOnce([{ slug: 'case' }])
 		await wrapper.vm.onImportData()
@@ -320,7 +382,9 @@ describe('ApplicationDetailDashboard methods', () => {
 
 	it('re-reads the insights after an import', async () => {
 		const wrapper = await mountDashboard()
-		const spy = vi.spyOn(wrapper.vm, 'fetchInsights').mockResolvedValue(undefined)
+		const spy = vi
+			.spyOn(wrapper.vm, 'fetchInsights')
+			.mockResolvedValue(undefined)
 		wrapper.vm.onImported()
 		expect(spy).toHaveBeenCalledTimes(1)
 	})

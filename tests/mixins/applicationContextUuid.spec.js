@@ -8,14 +8,21 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), put: vi.fn(), patch: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: vi.fn(), put: vi.fn(), patch: vi.fn() },
+}))
 
-const applicationContext = (await import('../../src/mixins/applicationContext.js')).default
+const applicationContext = (await import('../../src/mixins/applicationContext.js'))
+	.default
 const obAppUuid = (ctx) => applicationContext.computed.obAppUuid.call(ctx)
 
 describe('applicationContext obAppUuid', () => {
 	it.each([
-		['the @self id', { '@self': { id: 'a', uuid: 'b' }, uuid: 'c', id: 'd' }, 'a'],
+		[
+			'the @self id',
+			{ '@self': { id: 'a', uuid: 'b' }, uuid: 'c', id: 'd' },
+			'a',
+		],
 		['the @self uuid', { '@self': { uuid: 'b' }, uuid: 'c', id: 'd' }, 'b'],
 		['the uuid', { '@self': {}, uuid: 'c', id: 'd' }, 'c'],
 		['the id', { id: 'd' }, 'd'],
@@ -25,14 +32,38 @@ describe('applicationContext obAppUuid', () => {
 	})
 
 	it.each([
-		['the objectId', { objectId: 7, objectUuid: 'u', object: { uuid: 'o' } }, '7'],
-		['the objectUuid', { objectId: '', objectUuid: 'u', object: { uuid: 'o' } }, 'u'],
-		['the object @self id', { object: { '@self': { id: 's', uuid: 'x' }, uuid: 'o', id: 'i' } }, 's'],
-		['the object uuid, never its @self uuid', { object: { '@self': { uuid: 'x' }, uuid: 'o', id: 'i' } }, 'o'],
+		[
+			'the objectId',
+			{ objectId: 7, objectUuid: 'u', object: { uuid: 'o' } },
+			'7',
+		],
+		[
+			'the objectUuid',
+			{ objectId: '', objectUuid: 'u', object: { uuid: 'o' } },
+			'u',
+		],
+		[
+			'the object @self id',
+			{ object: { '@self': { id: 's', uuid: 'x' }, uuid: 'o', id: 'i' } },
+			's',
+		],
+		[
+			'the object uuid, never its @self uuid',
+			{ object: { '@self': { uuid: 'x' }, uuid: 'o', id: 'i' } },
+			'o',
+		],
 		['the object id', { object: { id: 'i' } }, 'i'],
 		['nothing', { object: null }, ''],
 		['an object without ids', { object: {} }, ''],
 	])('falls back to the context, by %s', (_label, context, expected) => {
-		expect(obAppUuid({ obApp: null, objectId: '', objectUuid: '', object: null, ...context })).toBe(expected)
+		expect(
+			obAppUuid({
+				obApp: null,
+				objectId: '',
+				objectUuid: '',
+				object: null,
+				...context,
+			}),
+		).toBe(expected)
 	})
 })

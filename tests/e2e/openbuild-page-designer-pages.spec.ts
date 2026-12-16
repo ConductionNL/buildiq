@@ -32,7 +32,9 @@ test.describe('openbuild-page-designer: page list editor', () => {
 	})
 
 	// @e2e openbuild-page-designer::page-type-pick-mounts-the-matching-sub-editor
-	test('picking type form appends a form page and mounts the form sub-editor', async ({ page }) => {
+	test('picking type form appends a form page and mounts the form sub-editor', async ({
+		page,
+	}) => {
 		const rows = page.locator('.page-list-editor__row')
 		const before = await rows.count()
 
@@ -47,11 +49,15 @@ test.describe('openbuild-page-designer: page list editor', () => {
 		await expect(added.getByPlaceholder('page id')).not.toHaveValue('')
 		await expect(added.getByPlaceholder('/route/:param')).not.toHaveValue('')
 		// The centre pane now shows the form sub-editor.
-		await expect(page.locator('.form-page-editor')).toBeVisible({ timeout: 15_000 })
+		await expect(page.locator('.form-page-editor')).toBeVisible({
+			timeout: 15_000,
+		})
 	})
 
 	// @e2e openbuild-page-designer::duplicate-id-blocks-save-with-a-marked-error
-	test('two pages with the same id are both marked and the duplicate is named', async ({ page }) => {
+	test('two pages with the same id are both marked and the duplicate is named', async ({
+		page,
+	}) => {
 		const rows = page.locator('.page-list-editor__row')
 		for (const type of ['index', 'dashboard']) {
 			await page.locator('.page-list-editor__add').click()
@@ -70,13 +76,19 @@ test.describe('openbuild-page-designer: page list editor', () => {
 		await expect(a).toHaveClass(/page-list-editor__row--error/)
 		await expect(b).toHaveClass(/page-list-editor__row--error/)
 		await expect(
-			page.locator('.page-list-editor__error', { hasText: 'Duplicate page ids:' }),
+			page.locator('.page-list-editor__error', {
+				hasText: 'Duplicate page ids:',
+			}),
 		).toContainText('dup-id')
 
 		// Fixing one id clears both marks.
 		await b.getByPlaceholder('page id').fill('dup-id-two')
 		await expect(a).not.toHaveClass(/page-list-editor__row--error/)
 		await expect(b).not.toHaveClass(/page-list-editor__row--error/)
-		await expect(page.locator('.page-list-editor__error', { hasText: 'Duplicate page ids:' })).toHaveCount(0)
+		await expect(
+			page.locator('.page-list-editor__error', {
+				hasText: 'Duplicate page ids:',
+			}),
+		).toHaveCount(0)
 	})
 })

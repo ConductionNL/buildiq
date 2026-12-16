@@ -149,11 +149,13 @@ describe('Step3Custom.vue — Advanced slug panel', () => {
 		await wrapper.findAll('.wizard-step3__advanced-toggle')[2].trigger('click')
 		await wrapper.find('#wizard-version-slug-2').setValue('acceptance')
 
-		const alert = wrapper.findAll('li.wizard-step3__row')[2].find('[role="alert"]')
+		const alert = wrapper
+			.findAll('li.wizard-step3__row')[2]
+			.find('[role="alert"]')
 		expect(alert.text()).toBe('Slug `acceptance` is already used in this chain')
-		expect(
-			wrapper.find('#wizard-version-slug-2').classes(),
-		).toContain('wizard-step3__input--error')
+		expect(wrapper.find('#wizard-version-slug-2').classes()).toContain(
+			'wizard-step3__input--error',
+		)
 		expect(lastEmit(wrapper)._step3Valid).toBe(false)
 	})
 
@@ -165,7 +167,9 @@ describe('Step3Custom.vue — Advanced slug panel', () => {
 		await input.setValue('Bad Slug')
 		const row = () => wrapper.findAll('li.wizard-step3__row')[0]
 		expect(row().find('[role="alert"]').exists()).toBe(true)
-		expect(row().find('code').classes()).toContain('wizard-step3__slug-chip--error')
+		expect(row().find('code').classes()).toContain(
+			'wizard-step3__slug-chip--error',
+		)
 		expect(lastEmit(wrapper)._step3Valid).toBe(false)
 
 		await input.setValue('dev')
@@ -179,7 +183,9 @@ describe('Step3Custom.vue — Advanced slug panel', () => {
 		await wrapper.find('#wizard-version-name-1').setValue('')
 
 		expect(wrapper.vm.localVersions[1].slug).toBe('')
-		const alert = wrapper.findAll('li.wizard-step3__row')[1].find('[role="alert"]')
+		const alert = wrapper
+			.findAll('li.wizard-step3__row')[1]
+			.find('[role="alert"]')
 		expect(alert.text()).toBe('Version name must not be empty.')
 		expect(wrapper.find('.wizard-step3__row:nth-child(2) code').text()).toBe('—')
 	})

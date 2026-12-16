@@ -65,7 +65,8 @@ import {
 const OR_OBJECTS = '/index.php/apps/openregister/api/objects'
 const AUTOMATIONS = '/index.php/apps/buildiq/api/automations'
 const INTEGRIQ = process.env.INTEGRIQ_E2E_APP_ID ?? 'integriq'
-const MAIL_SEED = process.env.INTEGRIQ_E2E_MAIL_SEED ?? `${OR_OBJECTS}/${INTEGRIQ}/mail_message`
+const MAIL_SEED =
+	process.env.INTEGRIQ_E2E_MAIL_SEED ?? `${OR_OBJECTS}/${INTEGRIQ}/mail_message`
 const KEY_HEADER = process.env.INTEGRIQ_E2E_KEY_HEADER ?? 'Authorization'
 const RUN = Date.now().toString(36)
 const SUBJECT = `Losse stoeptegel ${RUN}`
@@ -88,10 +89,15 @@ let consumer = ''
  * @return The version uuid.
  */
 async function productionVersion(page: Page, slug: string): Promise<string> {
-	const { status, json } = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${slug}/versions`)
+	const { status, json } = await api(
+		page,
+		'GET',
+		`/index.php/apps/buildiq/api/applications/${slug}/versions`,
+	)
 	expect(status, `versions of ${slug}`).toBe(200)
 	const versions = Array.isArray(json) ? json : (json?.results ?? [])
-	const production = versions.find((v: any) => v?.slug === 'production') ?? versions[0]
+	const production =
+		versions.find((v: any) => v?.slug === 'production') ?? versions[0]
 	const uuid = idOf(production)
 	expect(uuid, `${slug} needs a production version`).not.toBe('')
 	return uuid
@@ -104,19 +110,31 @@ async function productionVersion(page: Page, slug: string): Promise<string> {
  * @param automation The automation, without app and version.
  * @return The automation uuid.
  */
-async function applyAutomation(page: Page, automation: Record<string, unknown>): Promise<string> {
+async function applyAutomation(
+	page: Page,
+	automation: Record<string, unknown>,
+): Promise<string> {
 	const created = await api(page, 'POST', AUTOMATIONS, {
 		applicationSlug: app!.slug,
 		versionUuid: await productionVersion(page, app!.slug),
 		enabled: false,
 		...automation,
 	})
-	expect(created.status, `create: ${JSON.stringify(created.json).slice(0, 300)}`).toBeLessThan(300)
+	expect(
+		created.status,
+		`create: ${JSON.stringify(created.json).slice(0, 300)}`,
+	).toBeLessThan(300)
 	const uuid = idOf(created.json)
 	const compiled = await api(page, 'POST', `${AUTOMATIONS}/${uuid}/compile`, {})
-	expect(compiled.status, `compile: ${JSON.stringify(compiled.json).slice(0, 300)}`).toBe(200)
+	expect(
+		compiled.status,
+		`compile: ${JSON.stringify(compiled.json).slice(0, 300)}`,
+	).toBe(200)
 	const enabled = await api(page, 'POST', `${AUTOMATIONS}/${uuid}/enable`, {})
-	expect(enabled.status, `enable: ${JSON.stringify(enabled.json).slice(0, 300)}`).toBe(200)
+	expect(
+		enabled.status,
+		`enable: ${JSON.stringify(enabled.json).slice(0, 300)}`,
+	).toBe(200)
 	return uuid
 }
 
@@ -140,13 +158,20 @@ async function inboundOf(page: Page, uuid: string): Promise<Record<string, strin
  * @return The record uuid.
  */
 async function createIncident(page: Page, location: string): Promise<string> {
-	const created = await api(page, 'POST', `${OR_OBJECTS}/${app!.register}/${app!.schema}`, {
-		reportedBy: 'e2e',
-		incidentType: 'equipment',
-		severity: 'low',
-		location,
-	})
-	expect(created.status, JSON.stringify(created.json).slice(0, 300)).toBeLessThan(300)
+	const created = await api(
+		page,
+		'POST',
+		`${OR_OBJECTS}/${app!.register}/${app!.schema}`,
+		{
+			reportedBy: 'e2e',
+			incidentType: 'equipment',
+			severity: 'low',
+			location,
+		},
+	)
+	expect(created.status, JSON.stringify(created.json).slice(0, 300)).toBeLessThan(
+		300,
+	)
 	return idOf(created.json)
 }
 
@@ -159,7 +184,11 @@ async function createIncident(page: Page, location: string): Promise<string> {
  * @return The value.
  */
 async function fieldOf(page: Page, uuid: string, field: string): Promise<unknown> {
-	const read = await api(page, 'GET', `${OR_OBJECTS}/${app!.register}/${app!.schema}/${uuid}`)
+	const read = await api(
+		page,
+		'GET',
+		`${OR_OBJECTS}/${app!.register}/${app!.schema}/${uuid}`,
+	)
 	return read.status === 200 ? (read.json?.[field] ?? null) : `HTTP ${read.status}`
 }
 
@@ -170,7 +199,9 @@ async function fieldOf(page: Page, uuid: string, field: string): Promise<unknown
  * @return The absolute URL.
  */
 function webhookAddress(): string {
-	const parts = ['buildiq', app!.slug, webhookSlug].map((part) => encodeURIComponent(part))
+	const parts = ['buildiq', app!.slug, webhookSlug].map((part) =>
+		encodeURIComponent(part),
+	)
 	return `${E2E_BASE_URL}/index.php/apps/${INTEGRIQ}/api/endpoint/${parts.join('/')}`
 }
 
@@ -182,7 +213,11 @@ function webhookAddress(): string {
  * @return The key, or '' when the consumer does not show one.
  */
 async function consumerKey(page: Page): Promise<string> {
-	const read = await api(page, 'GET', `${OR_OBJECTS}/${INTEGRIQ}/consumer/${consumer}`)
+	const read = await api(
+		page,
+		'GET',
+		`${OR_OBJECTS}/${INTEGRIQ}/consumer/${consumer}`,
+	)
 	const config = read.json?.authorizationConfiguration
 	if (typeof config === 'string') {
 		return config
@@ -190,39 +225,60 @@ async function consumerKey(page: Page): Promise<string> {
 	if (Array.isArray(config)) {
 		return String(config[0]?.key ?? config[0] ?? '')
 	}
-	return String(config?.key ?? config?.apiKey ?? config?.token ?? config?.keys?.[0] ?? '')
+	return String(
+		config?.key ?? config?.apiKey ?? config?.token ?? config?.keys?.[0] ?? '',
+	)
 }
 
 test.beforeAll(async ({ browser }) => {
 	const page = await adminPage(browser)
 	try {
-		const probe = await api(page, 'GET', `${OR_OBJECTS}/${INTEGRIQ}/source?_limit=200`)
+		const probe = await api(
+			page,
+			'GET',
+			`${OR_OBJECTS}/${INTEGRIQ}/source?_limit=200`,
+		)
 		integriqInstalled = probe.status === 200
 		if (!integriqInstalled) {
 			return
 		}
 		const sources = (probe.json?.results ?? []) as Array<Record<string, any>>
-		mailbox = process.env.INTEGRIQ_E2E_MAILBOX
-			?? idOf(sources.find((s) => s?.type === 'mailbox' && s?.configuration?.mock === true))
+		mailbox =
+			process.env.INTEGRIQ_E2E_MAILBOX
+			?? idOf(
+				sources.find(
+					(s) => s?.type === 'mailbox' && s?.configuration?.mock === true,
+				),
+			)
 
-		app = await cloneTemplateApp(page, fixtureSlug('inbound'), `PW inbound triggers ${RUN}`)
+		app = await cloneTemplateApp(
+			page,
+			fixtureSlug('inbound'),
+			`PW inbound triggers ${RUN}`,
+		)
 
 		if (mailbox !== '') {
 			mailAutomation = await applyAutomation(page, {
 				slug: `pw-mail-${RUN}`,
 				name: `PW mail creates an incident ${RUN}`,
-				trigger: { type: 'email-received', source: mailbox, subjectContains: RUN },
-				actions: [{
-					type: 'object-op',
-					operation: 'create',
-					schema: app.schema,
-					fieldMapping: {
-						description: '{{subject}}',
-						reportedBy: '{{from}}',
-						incidentType: 'mail',
-						severity: 'low',
+				trigger: {
+					type: 'email-received',
+					source: mailbox,
+					subjectContains: RUN,
+				},
+				actions: [
+					{
+						type: 'object-op',
+						operation: 'create',
+						schema: app.schema,
+						fieldMapping: {
+							description: '{{subject}}',
+							reportedBy: '{{from}}',
+							incidentType: 'mail',
+							severity: 'low',
+						},
 					},
-				}],
+				],
 			})
 		}
 
@@ -230,14 +286,20 @@ test.beforeAll(async ({ browser }) => {
 		webhookAutomation = await applyAutomation(page, {
 			slug: webhookSlug,
 			name: `PW planning reports a finished job ${RUN}`,
-			trigger: { type: 'webhook-called', authorization: 'api-key', bodyExample: '{"opdracht": "42"}' },
-			actions: [{
-				type: 'object-op',
-				operation: 'update',
-				schema: app.schema,
-				match: { uuid: '{{opdracht}}' },
-				fieldMapping: { status: 'resolved' },
-			}],
+			trigger: {
+				type: 'webhook-called',
+				authorization: 'api-key',
+				bodyExample: '{"opdracht": "42"}',
+			},
+			actions: [
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: app.schema,
+					match: { uuid: '{{opdracht}}' },
+					fieldMapping: { status: 'resolved' },
+				},
+			],
 		})
 		consumer = (await inboundOf(page, webhookAutomation)).consumer ?? ''
 	} finally {
@@ -252,7 +314,9 @@ test.afterAll(async ({ browser }) => {
 		// (REQ-BQTR-002), so this also cleans integriq up.
 		for (const uuid of [mailAutomation, webhookAutomation]) {
 			if (uuid !== '') {
-				await api(page, 'DELETE', `${AUTOMATIONS}/${uuid}`).catch(() => undefined)
+				await api(page, 'DELETE', `${AUTOMATIONS}/${uuid}`).catch(
+					() => undefined,
+				)
 			}
 		}
 		await deleteApp(page, app?.uuid ?? '')
@@ -263,13 +327,19 @@ test.afterAll(async ({ browser }) => {
 
 test('REQ-BQTR-002: a report by mail becomes a record', async ({ page }) => {
 	test.skip(!integriqInstalled, 'integriq is not installed on this instance')
-	test.skip(mailbox === '', 'no mock-mode mailbox source: set INTEGRIQ_E2E_MAILBOX')
+	test.skip(
+		mailbox === '',
+		'no mock-mode mailbox source: set INTEGRIQ_E2E_MAILBOX',
+	)
 
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 
 	// The apply wrote one subscription on the mailbox, with the flow as action.
 	const inbound = await inboundOf(page, mailAutomation)
-	expect(inbound.event_subscription, 'the apply records the mail subscription in provenance').toBeTruthy()
+	expect(
+		inbound.event_subscription,
+		'the apply records the mail subscription in provenance',
+	).toBeTruthy()
 
 	const seeded = await api(page, 'POST', MAIL_SEED, {
 		source: mailbox,
@@ -280,33 +350,61 @@ test('REQ-BQTR-002: a report by mail becomes a record', async ({ page }) => {
 		bodyText: 'Voor nummer 12 ligt een stoeptegel los.',
 		attachments: [],
 	})
-	test.skip(seeded.status === 404, `the mock mailbox takes no seeded mail at ${MAIL_SEED}`)
-	expect(seeded.status, JSON.stringify(seeded.json).slice(0, 300)).toBeLessThan(300)
+	test.skip(
+		seeded.status === 404,
+		`the mock mailbox takes no seeded mail at ${MAIL_SEED}`,
+	)
+	expect(seeded.status, JSON.stringify(seeded.json).slice(0, 300)).toBeLessThan(
+		300,
+	)
 
 	let made: Record<string, any> | undefined
 	await expect
-		.poll(async () => {
-			const list = await api(page, 'GET', `${OR_OBJECTS}/${app!.register}/${app!.schema}?_limit=200`)
-			made = ((list.json?.results ?? []) as Array<Record<string, any>>).find((r) => r?.description === SUBJECT)
-			return Boolean(made)
-		}, { timeout: 90_000, intervals: [2_000, 5_000], message: 'the mail must create an incident titled by its subject' })
+		.poll(
+			async () => {
+				const list = await api(
+					page,
+					'GET',
+					`${OR_OBJECTS}/${app!.register}/${app!.schema}?_limit=200`,
+				)
+				made = (
+					(list.json?.results ?? []) as Array<Record<string, any>>
+				).find((r) => r?.description === SUBJECT)
+				return Boolean(made)
+			},
+			{
+				timeout: 90_000,
+				intervals: [2_000, 5_000],
+				message: 'the mail must create an incident titled by its subject',
+			},
+		)
 		.toBe(true)
 
 	// The run received the mail as input: the sender reached the record too.
 	expect(made!.reportedBy).toBe('bewoner@example.nl')
 })
 
-test('REQ-BQTR-003: a call without the key does nothing', async ({ page, playwright }) => {
+test('REQ-BQTR-003: a call without the key does nothing', async ({
+	page,
+	playwright,
+}) => {
 	test.skip(!integriqInstalled, 'integriq is not installed on this instance')
 
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 	const record = await createIncident(page, `unsigned-${RUN}`)
 
 	// An outside system: no session, no cookie, no key.
-	const caller = await playwright.request.newContext({ storageState: { cookies: [], origins: [] } })
+	const caller = await playwright.request.newContext({
+		storageState: { cookies: [], origins: [] },
+	})
 	try {
-		const refused = await caller.post(webhookAddress(), { data: { opdracht: record } })
-		expect([401, 403], `integriq must refuse an unsigned call, got ${refused.status()}`).toContain(refused.status())
+		const refused = await caller.post(webhookAddress(), {
+			data: { opdracht: record },
+		})
+		expect(
+			[401, 403],
+			`integriq must refuse an unsigned call, got ${refused.status()}`,
+		).toContain(refused.status())
 	} finally {
 		await caller.dispose()
 	}
@@ -317,22 +415,33 @@ test('REQ-BQTR-003: a call without the key does nothing', async ({ page, playwri
 	expect(await fieldOf(page, record, 'status')).not.toBe('resolved')
 })
 
-test('REQ-BQTR-003: the planning system reports a finished job', async ({ page, playwright }) => {
+test('REQ-BQTR-003: the planning system reports a finished job', async ({
+	page,
+	playwright,
+}) => {
 	test.skip(!integriqInstalled, 'integriq is not installed on this instance')
 
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
-	expect(consumer, 'the apply records the webhook consumer in provenance').not.toBe('')
+	expect(
+		consumer,
+		'the apply records the webhook consumer in provenance',
+	).not.toBe('')
 	const key = await consumerKey(page)
 	test.skip(key === '', 'the mock-mode consumer shows no key to an administrator')
 
 	const record = await createIncident(page, `signed-${RUN}`)
-	const caller = await playwright.request.newContext({ storageState: { cookies: [], origins: [] } })
+	const caller = await playwright.request.newContext({
+		storageState: { cookies: [], origins: [] },
+	})
 	try {
 		const accepted = await caller.post(webhookAddress(), {
 			headers: { [KEY_HEADER]: key },
 			data: { opdracht: record },
 		})
-		expect(accepted.ok(), `the signed call: ${accepted.status()} ${(await accepted.text()).slice(0, 300)}`).toBeTruthy()
+		expect(
+			accepted.ok(),
+			`the signed call: ${accepted.status()} ${(await accepted.text()).slice(0, 300)}`,
+		).toBeTruthy()
 	} finally {
 		await caller.dispose()
 	}

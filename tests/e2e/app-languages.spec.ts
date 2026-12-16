@@ -31,7 +31,12 @@ import { suppressSupportDialog } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
-import { adminPage, cloneTemplateApp, deleteApp, fixtureSlug } from './support/templateApp.ts'
+import {
+	adminPage,
+	cloneTemplateApp,
+	deleteApp,
+	fixtureSlug,
+} from './support/templateApp.ts'
 
 const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
 const ADMIN_USER = process.env.NC_ADMIN_USER ?? 'admin'
@@ -63,10 +68,17 @@ let previousLanguage = ''
  * @param body   JSON body, or a URLSearchParams form, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body, form }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
@@ -74,9 +86,16 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
 				headers: {
 					requesttoken: tok,
 					'OCS-APIRequest': 'true',
-					'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json',
+					'Content-Type': form
+						? 'application/x-www-form-urlencoded'
+						: 'application/json',
 				},
-				body: body === undefined ? undefined : (form ? String(body) : JSON.stringify(body)),
+				body:
+					body === undefined
+						? undefined
+						: form
+							? String(body)
+							: JSON.stringify(body),
 			})
 			const text = await resp.text()
 			let data: unknown = text
@@ -87,7 +106,12 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
 			}
 			return { status: resp.status, data }
 		},
-		{ method, path, body: body instanceof URLSearchParams ? body.toString() : body, form: body instanceof URLSearchParams },
+		{
+			method,
+			path,
+			body: body instanceof URLSearchParams ? body.toString() : body,
+			form: body instanceof URLSearchParams,
+		},
 	)
 }
 
@@ -99,11 +123,24 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
  * @param language The language code.
  * @return The previous language.
  */
-async function setLanguage(page: Page, user: string, language: string): Promise<string> {
-	const read = await call(page, 'GET', `/ocs/v2.php/cloud/users/${encodeURIComponent(user)}?format=json`)
+async function setLanguage(
+	page: Page,
+	user: string,
+	language: string,
+): Promise<string> {
+	const read = await call(
+		page,
+		'GET',
+		`/ocs/v2.php/cloud/users/${encodeURIComponent(user)}?format=json`,
+	)
 	expect(read.status, `read ${user}`).toBe(200)
 	const before = String(read.data?.ocs?.data?.language ?? '')
-	const write = await call(page, 'PUT', `/ocs/v2.php/cloud/users/${encodeURIComponent(user)}?format=json`, new URLSearchParams({ key: 'language', value: language }))
+	const write = await call(
+		page,
+		'PUT',
+		`/ocs/v2.php/cloud/users/${encodeURIComponent(user)}?format=json`,
+		new URLSearchParams({ key: 'language', value: language }),
+	)
 	expect(write.status, `set ${user}'s language`).toBe(200)
 	return before
 }
@@ -122,12 +159,29 @@ async function seedLabels(page: Page, fixture: TemplateApp): Promise<string> {
 	const read = await call(page, 'GET', path)
 	expect(read.status, 'GET manifest').toBe(200)
 	const manifest = read.data
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== 'leveranciers')
-	const index = pages.find((p: Record<string, any>) => p.type === 'index' && p.config?.schema === fixture.schema)
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== 'leveranciers',
+	)
+	const index = pages.find(
+		(p: Record<string, any>) =>
+			p.type === 'index' && p.config?.schema === fixture.schema,
+	)
 	expect(index, 'the template has an index page on its schema').toBeTruthy()
 	index.title = MENU_TRANSLATED
-	index.config = { ...index.config, columns: [{ key: 'location', label: COLUMN_TRANSLATED }, { key: 'reportedBy', label: COLUMN_UNTRANSLATED }] }
-	pages.push({ id: 'leveranciers', type: 'index', route: '/leveranciers', title: MENU_UNTRANSLATED, config: { columns: [] } })
+	index.config = {
+		...index.config,
+		columns: [
+			{ key: 'location', label: COLUMN_TRANSLATED },
+			{ key: 'reportedBy', label: COLUMN_UNTRANSLATED },
+		],
+	}
+	pages.push({
+		id: 'leveranciers',
+		type: 'index',
+		route: '/leveranciers',
+		title: MENU_UNTRANSLATED,
+		config: { columns: [] },
+	})
 	const route = String(index.route ?? `/${index.id}`).replace(/^\/+/, '')
 	const menu = [
 		{ id: index.id, label: MENU_TRANSLATED, route: index.id },
@@ -136,20 +190,38 @@ async function seedLabels(page: Page, fixture: TemplateApp): Promise<string> {
 	const i18n = {
 		sourceLanguage: 'en',
 		languages: ['nl'],
-		labels: { nl: { [MENU_TRANSLATED]: MENU_TRANSLATED_NL, [COLUMN_TRANSLATED]: COLUMN_TRANSLATED_NL } },
+		labels: {
+			nl: {
+				[MENU_TRANSLATED]: MENU_TRANSLATED_NL,
+				[COLUMN_TRANSLATED]: COLUMN_TRANSLATED_NL,
+			},
+		},
 	}
-	const write = await call(page, 'PUT', path, { manifest: { ...manifest, pages, menu, i18n } })
-	expect(write.status, `seed labels: ${JSON.stringify(write.data).slice(0, 200)}`).toBeLessThan(300)
-
-	const record = await call(page, 'POST', `/index.php/apps/openregister/api/objects/${fixture.register}/${fixture.schema}`, {
-		reportedBy: 'e2e',
-		incidentType: 'inspection',
-		severity: 'low',
-		status: 'new',
-		reportedAt: new Date().toISOString(),
-		location: 'Stadhuis',
+	const write = await call(page, 'PUT', path, {
+		manifest: { ...manifest, pages, menu, i18n },
 	})
-	expect(record.status, `seed a record: ${JSON.stringify(record.data).slice(0, 200)}`).toBeLessThan(300)
+	expect(
+		write.status,
+		`seed labels: ${JSON.stringify(write.data).slice(0, 200)}`,
+	).toBeLessThan(300)
+
+	const record = await call(
+		page,
+		'POST',
+		`/index.php/apps/openregister/api/objects/${fixture.register}/${fixture.schema}`,
+		{
+			reportedBy: 'e2e',
+			incidentType: 'inspection',
+			severity: 'low',
+			status: 'new',
+			reportedAt: new Date().toISOString(),
+			location: 'Stadhuis',
+		},
+	)
+	expect(
+		record.status,
+		`seed a record: ${JSON.stringify(record.data).slice(0, 200)}`,
+	).toBeLessThan(300)
 	return route
 }
 
@@ -167,7 +239,9 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
 }
 
@@ -178,8 +252,15 @@ test.describe('experience-multilingual-apps: users see the app in their own lang
 		const page = await adminPage(browser)
 		try {
 			await suppressSupportDialog(page)
-			app = await cloneTemplateApp(page, fixtureSlug('app-languages'), 'PW App Languages')
-			await grantAppRoles(page, app.slug, { owners: [`user:${ADMIN_USER}`], viewers: [`user:${VIEWER_USER}`] })
+			app = await cloneTemplateApp(
+				page,
+				fixtureSlug('app-languages'),
+				'PW App Languages',
+			)
+			await grantAppRoles(page, app.slug, {
+				owners: [`user:${ADMIN_USER}`],
+				viewers: [`user:${VIEWER_USER}`],
+			})
 			pageRoute = await seedLabels(page, app)
 			previousLanguage = await setLanguage(page, VIEWER_USER, 'nl')
 		} finally {
@@ -191,7 +272,9 @@ test.describe('experience-multilingual-apps: users see the app in their own lang
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await setLanguage(page, VIEWER_USER, previousLanguage || 'en')
 			await deleteApp(page, app?.uuid ?? '')
 		} finally {
@@ -199,21 +282,36 @@ test.describe('experience-multilingual-apps: users see the app in their own lang
 		}
 	})
 
-	test('REQ-BQML-003: a Dutch user sees the Dutch menu and column labels, and English where one is missing', async ({ page }) => {
+	test('REQ-BQML-003: a Dutch user sees the Dutch menu and column labels, and English where one is missing', async ({
+		page,
+	}) => {
 		// @e2e app-interface-languages::a-case-handler-with-english-set-sees-english-labels
 		await loginAs(page, VIEWER_USER, VIEWER_PASS)
 		await suppressSupportDialog(page)
 		expect(app, 'the fixture app was cloned').not.toBeNull()
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${app!.slug}/${pageRoute}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${BASE_URL}/index.php/apps/buildiq/builder/${app!.slug}/${pageRoute}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 
 		// The app's own navigation (NcAppNavigation, the skip link's target):
 		// the first <nav> on the page is Nextcloud's header app menu.
 		const navigation = page.locator('#app-navigation-vue')
-		await expect(navigation.getByText(MENU_TRANSLATED_NL, { exact: true })).toBeVisible({ timeout: 30_000 })
-		await expect(navigation.getByText(MENU_UNTRANSLATED, { exact: true })).toBeVisible()
-		await expect(navigation.getByText(MENU_TRANSLATED, { exact: true })).toHaveCount(0)
+		await expect(
+			navigation.getByText(MENU_TRANSLATED_NL, { exact: true }),
+		).toBeVisible({ timeout: 30_000 })
+		await expect(
+			navigation.getByText(MENU_UNTRANSLATED, { exact: true }),
+		).toBeVisible()
+		await expect(
+			navigation.getByText(MENU_TRANSLATED, { exact: true }),
+		).toHaveCount(0)
 
-		await expect(page.getByRole('columnheader', { name: COLUMN_TRANSLATED_NL })).toBeVisible({ timeout: 30_000 })
-		await expect(page.getByRole('columnheader', { name: COLUMN_UNTRANSLATED })).toBeVisible()
+		await expect(
+			page.getByRole('columnheader', { name: COLUMN_TRANSLATED_NL }),
+		).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByRole('columnheader', { name: COLUMN_UNTRANSLATED }),
+		).toBeVisible()
 	})
 })

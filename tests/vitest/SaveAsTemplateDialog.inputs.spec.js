@@ -24,7 +24,10 @@ const { validateMock } = vi.hoisted(() => ({
 	validateMock: vi.fn(() => ({ valid: true, errors: [] })),
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({
-	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: {
+		name: 'CnDialog',
+		template: '<div><slot /><slot name="actions" /></div>',
+	},
 	validateManifest: validateMock,
 }))
 
@@ -57,16 +60,30 @@ const STUBS = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcTextField: field('NcTextField', 'input'),
 	NcTextArea: field('NcTextArea', 'textarea'),
-	NcSelect: { name: 'NcSelect', props: ['modelValue', 'options'], template: '<div />' },
+	NcSelect: {
+		name: 'NcSelect',
+		props: ['modelValue', 'options'],
+		template: '<div />',
+	},
 }
 
-const application = { slug: 'my-permits', name: 'My permits', version: '0.3.0', description: 'Permits app' }
-const schemas = [{ slug: 'my-permits-permit-application', title: 'Permit', properties: {} }]
-const manifest = { pages: [{ id: 'idx', config: { schema: 'my-permits-permit-application' } }] }
+const application = {
+	slug: 'my-permits',
+	name: 'My permits',
+	version: '0.3.0',
+	description: 'Permits app',
+}
+const schemas = [
+	{ slug: 'my-permits-permit-application', title: 'Permit', properties: {} },
+]
+const manifest = {
+	pages: [{ id: 'idx', config: { schema: 'my-permits-permit-application' } }],
+}
 
 /**
  * Mount the dialog, closed, then open it.
@@ -75,7 +92,13 @@ const manifest = { pages: [{ id: 'idx', config: { schema: 'my-permits-permit-app
  */
 async function openDialog() {
 	const wrapper = mount(SaveAsTemplateDialog, {
-		props: { open: false, application, manifest, schemas, existingTemplates: [] },
+		props: {
+			open: false,
+			application,
+			manifest,
+			schemas,
+			existingTemplates: [],
+		},
 		global: { stubs: STUBS },
 	})
 	await wrapper.setProps({ open: true })
@@ -121,7 +144,10 @@ describe('SaveAsTemplateDialog inputs', () => {
 			description: 'Front office',
 			sourceUrl: 'https://example.org/src',
 		})
-		expect(wrapper.emitted('saved')[0][0]).toEqual({ slug: 'permit-desk', mode: 'create' })
+		expect(wrapper.emitted('saved')[0][0]).toEqual({
+			slug: 'permit-desk',
+			mode: 'create',
+		})
 	})
 
 	it('a validator that throws is reported as a validation error and blocks the save', async () => {

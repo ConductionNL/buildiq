@@ -32,7 +32,8 @@ const STUBS = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
-		template: '<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcSelect: {
 		name: 'NcSelect',
@@ -62,14 +63,26 @@ describe('PermissionsModal bindings', () => {
 		const selects = wrapper.findAllComponents({ name: 'NcSelect' })
 		expect(selects).toHaveLength(3)
 
-		selects[0].vm.$emit('update:modelValue', [{ value: 'admins', label: 'admins' }])
-		selects[1].vm.$emit('update:modelValue', [{ value: 'editors', label: 'editors' }])
-		selects[2].vm.$emit('update:modelValue', [{ value: 'everyone', label: 'everyone' }])
+		selects[0].vm.$emit('update:modelValue', [
+			{ value: 'admins', label: 'admins' },
+		])
+		selects[1].vm.$emit('update:modelValue', [
+			{ value: 'editors', label: 'editors' },
+		])
+		selects[2].vm.$emit('update:modelValue', [
+			{ value: 'everyone', label: 'everyone' },
+		])
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.vm.ownersModel).toEqual([{ value: 'admins', label: 'admins' }])
-		expect(wrapper.vm.editorsModel).toEqual([{ value: 'editors', label: 'editors' }])
-		expect(wrapper.vm.viewersModel).toEqual([{ value: 'everyone', label: 'everyone' }])
+		expect(wrapper.vm.ownersModel).toEqual([
+			{ value: 'admins', label: 'admins' },
+		])
+		expect(wrapper.vm.editorsModel).toEqual([
+			{ value: 'editors', label: 'editors' },
+		])
+		expect(wrapper.vm.viewersModel).toEqual([
+			{ value: 'everyone', label: 'everyone' },
+		])
 	})
 
 	it('defaults availableGroups to an empty array when omitted', () => {

@@ -386,7 +386,11 @@ export default {
 			if (!choice) {
 				return true
 			}
-			return (choice.register || '') !== '' && Array.isArray(choice.schemas) && choice.schemas.length > 0
+			return (
+				(choice.register || '') !== ''
+				&& Array.isArray(choice.schemas)
+				&& choice.schemas.length > 0
+			)
 		},
 
 		/**

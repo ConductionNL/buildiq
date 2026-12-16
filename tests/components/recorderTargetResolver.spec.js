@@ -93,7 +93,9 @@ describe('recorderTargetResolver', () => {
 			'<main><div><section class="a b"><ul><li></li><li class="  row  x"><em>y</em></li></ul></section></div></main>'
 		const em = document.querySelector('em')
 		expect(cssPath(em)).toBe('section.a > ul > li.row:nth-of-type(2) > em')
-		expect(cssPath(document.querySelector('ul'))).toBe('main > div > section.a > ul')
+		expect(cssPath(document.querySelector('ul'))).toBe(
+			'main > div > section.a > ul',
+		)
 		expect(resolveTargetFromElement(em)).toEqual({
 			kind: 'selector',
 			selector: 'section.a > ul > li.row:nth-of-type(2) > em',

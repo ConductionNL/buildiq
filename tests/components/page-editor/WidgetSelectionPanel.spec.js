@@ -37,7 +37,9 @@ describe('WidgetSelectionPanel', () => {
 	})
 
 	it('lists each widget by its key, falling back to its id', () => {
-		const labels = mountPanel().findAll('.widget-selection-panel__label').map((l) => l.text())
+		const labels = mountPanel()
+			.findAll('.widget-selection-panel__label')
+			.map((l) => l.text())
 		expect(labels).toEqual(['table', 'chart', 'w3'])
 	})
 
@@ -73,7 +75,10 @@ describe('WidgetSelectionPanel', () => {
 		const wrapper = mountPanel()
 		wrapper.vm.toggle('w3')
 		wrapper.vm.toggle('w1')
-		expect(wrapper.vm.captureFragment).toEqual({ id: 'section-w1-w3', widgets: [WIDGETS[0], WIDGETS[2]] })
+		expect(wrapper.vm.captureFragment).toEqual({
+			id: 'section-w1-w3',
+			widgets: [WIDGETS[0], WIDGETS[2]],
+		})
 	})
 
 	it('caps the section id at 60 characters', () => {

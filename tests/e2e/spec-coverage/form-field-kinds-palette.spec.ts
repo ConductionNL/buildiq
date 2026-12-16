@@ -13,7 +13,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from '../support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from '../support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from '../support/baseUrl.ts'
 import { readStagedManifest } from '../support/stagedManifest.ts'
 
@@ -27,19 +31,39 @@ const FORM_PAGE_ID = 'inspectie'
  * @param page   A logged-in page.
  * @param fields The form's fields.
  */
-async function openFormPage(page: Page, fields: Array<Record<string, unknown>>): Promise<void> {
+async function openFormPage(
+	page: Page,
+	fields: Array<Record<string, unknown>>,
+): Promise<void> {
 	const url = `${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 	const owner = await request.newContext({ storageState: ADMIN_STORAGE_STATE })
 	const read = await owner.get(url, { headers: { 'OCS-APIRequest': 'true' } })
 	expect(read.ok(), 'GET manifest must succeed').toBeTruthy()
 	const manifest = await read.json()
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== FORM_PAGE_ID)
-	pages.push({ id: FORM_PAGE_ID, type: 'form', route: `/${FORM_PAGE_ID}`, title: 'Inspectie', config: { mode: 'create', fields } })
-	const write = await owner.put(url, { headers: { 'OCS-APIRequest': 'true' }, data: { manifest: { ...manifest, pages } } })
-	expect(write.ok(), `seeding the form page must succeed: ${write.status()}`).toBeTruthy()
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== FORM_PAGE_ID,
+	)
+	pages.push({
+		id: FORM_PAGE_ID,
+		type: 'form',
+		route: `/${FORM_PAGE_ID}`,
+		title: 'Inspectie',
+		config: { mode: 'create', fields },
+	})
+	const write = await owner.put(url, {
+		headers: { 'OCS-APIRequest': 'true' },
+		data: { manifest: { ...manifest, pages } },
+	})
+	expect(
+		write.ok(),
+		`seeding the form page must succeed: ${write.status()}`,
+	).toBeTruthy()
 	await owner.dispose()
 
-	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
+	await page.goto(
+		`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
+		{ waitUntil: 'domcontentloaded' },
+	)
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page)
 	const row = page.locator('.page-list-editor__row').nth(pages.length - 1)
@@ -56,7 +80,8 @@ async function openFormPage(page: Page, fields: Array<Record<string, unknown>>):
  */
 async function stagedFields(page: Page): Promise<Array<Record<string, any>>> {
 	const manifest = await readStagedManifest(page)
-	return manifest.pages.find((p: { id: string }) => p.id === FORM_PAGE_ID).config.fields
+	return manifest.pages.find((p: { id: string }) => p.id === FORM_PAGE_ID).config
+		.fields
 }
 
 test.describe('form-field-kinds: the palette', () => {
@@ -68,7 +93,9 @@ test.describe('form-field-kinds: the palette', () => {
 	})
 
 	// @e2e form-field-kinds::a-date-field-dropped-between-two-fields
-	test('a date field dragged from the palette lands between the two fields it was dropped between', async ({ page }) => {
+	test('a date field dragged from the palette lands between the two fields it was dropped between', async ({
+		page,
+	}) => {
 		await openFormPage(page, [
 			{ key: 'naam', label: 'Naam', type: 'string' },
 			{ key: 'email', label: 'E-mailadres', type: 'string' },
@@ -88,16 +115,26 @@ test.describe('form-field-kinds: the palette', () => {
 
 		await expect(page.locator('.form-field-builder__row')).toHaveCount(3)
 		const fields = await stagedFields(page)
-		expect(fields.map((field) => field.type)).toEqual(['string', 'date', 'string'])
+		expect(fields.map((field) => field.type)).toEqual([
+			'string',
+			'date',
+			'string',
+		])
 		expect(fields[0].key).toBe('naam')
 		expect(fields[2].key).toBe('email')
 		// The new field sits in the middle row on screen as well.
-		await expect(page.locator('.form-field-builder__row').nth(0).getByLabel('Key')).toHaveValue('naam')
-		await expect(page.locator('.form-field-builder__row').nth(2).getByLabel('Key')).toHaveValue('email')
+		await expect(
+			page.locator('.form-field-builder__row').nth(0).getByLabel('Key'),
+		).toHaveValue('naam')
+		await expect(
+			page.locator('.form-field-builder__row').nth(2).getByLabel('Key'),
+		).toHaveValue('email')
 	})
 
 	// @e2e form-field-kinds::adding-a-field-without-a-mouse
-	test('Enter on a palette type adds that field at the end of the form and focuses it', async ({ page }) => {
+	test('Enter on a palette type adds that field at the end of the form and focuses it', async ({
+		page,
+	}) => {
 		await openFormPage(page, [
 			{ key: 'naam', label: 'Naam', type: 'string' },
 			{ key: 'email', label: 'E-mailadres', type: 'string' },
@@ -108,7 +145,11 @@ test.describe('form-field-kinds: the palette', () => {
 		const rows = page.locator('.form-field-builder__row')
 		await expect(rows).toHaveCount(3)
 		const fields = await stagedFields(page)
-		expect(fields.map((field) => field.type)).toEqual(['string', 'string', 'file'])
+		expect(fields.map((field) => field.type)).toEqual([
+			'string',
+			'string',
+			'file',
+		])
 		// Focus moved into the new last row, not left on the palette.
 		await expect(rows.nth(2).locator('.form-field-builder__key')).toBeFocused()
 	})

@@ -83,7 +83,9 @@ beforeEach(() => {
 		fn.mockReset()
 	}
 	axiosMock.get.mockResolvedValue({ data: [] })
-	axiosMock.put.mockImplementation(async (url, body) => ({ data: { results: body } }))
+	axiosMock.put.mockImplementation(async (url, body) => ({
+		data: { results: body },
+	}))
 	// setFlows asks the server to wire the "Run on" entries after the PUT.
 	axiosMock.post.mockResolvedValue({ data: {} })
 })
@@ -93,7 +95,11 @@ describe('owner-only settings patches', () => {
 		['setAllowOverrides', true, { allowUserOverrides: true }],
 		['setFlows', [{ flow: 'f-1' }], { flows: [{ flow: 'f-1' }] }],
 		['setDataRegisters', ['permits-db'], { dataRegisters: ['permits-db'] }],
-		['onPermissionsSave', { owners: ['g2'] }, { permissions: { owners: ['g2'] } }],
+		[
+			'onPermissionsSave',
+			{ owners: ['g2'] },
+			{ permissions: { owners: ['g2'] } },
+		],
 	])('%s PUTs the merged application for an owner', async (method, arg, patch) => {
 		const wrapper = mountActions('owner')
 		await flushPromises()
@@ -107,15 +113,17 @@ describe('owner-only settings patches', () => {
 		expect(wrapper.vm.obApp).toEqual({ ...application, ...patch })
 	})
 
-	it.each(['setAllowOverrides', 'setFlows', 'setDataRegisters', 'onPermissionsSave'])(
-		'%s writes nothing for an editor',
-		async (method) => {
-			const wrapper = mountActions('editor')
-			await flushPromises()
-			await wrapper.vm[method]({})
-			expect(axiosMock.put).not.toHaveBeenCalled()
-		},
-	)
+	it.each([
+		'setAllowOverrides',
+		'setFlows',
+		'setDataRegisters',
+		'onPermissionsSave',
+	])('%s writes nothing for an editor', async (method) => {
+		const wrapper = mountActions('editor')
+		await flushPromises()
+		await wrapper.vm[method]({})
+		expect(axiosMock.put).not.toHaveBeenCalled()
+	})
 
 	it.each([
 		['setAllowOverrides', 'Failed to save settings: boom'],
@@ -150,7 +158,9 @@ describe('support-note editor', () => {
 		await flushPromises()
 		axiosMock.get.mockClear()
 		await wrapper.vm.openSupportEditor()
-		expect(axiosMock.get).toHaveBeenCalledWith('/apps/buildiq/api/applications/my-permits/manifest')
+		expect(axiosMock.get).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/my-permits/manifest',
+		)
 		expect(wrapper.vm.supportOpen).toBe(true)
 		expect(wrapper.vm.supportWorkingManifest).toEqual(manifest)
 		expect(wrapper.vm.supportWorkingManifest).not.toBe(manifest)
@@ -187,32 +197,56 @@ describe('app languages', () => {
 	const stored = {
 		version: '1.0.0',
 		pages: [{ id: 'home' }],
-		i18n: { sourceLanguage: 'nl', languages: ['en', 'de'], labels: { de: { Thuis: 'Startseite' } } },
+		i18n: {
+			sourceLanguage: 'nl',
+			languages: ['en', 'de'],
+			labels: { de: { Thuis: 'Startseite' } },
+		},
 	}
 
 	it('reads the languages when the settings modal opens', async () => {
 		const wrapper = mountActions('owner')
 		await flushPromises()
-		axiosMock.get.mockImplementation(async (url) => ({ data: url === MANIFEST_URL ? stored : [] }))
+		axiosMock.get.mockImplementation(async (url) => ({
+			data: url === MANIFEST_URL ? stored : [],
+		}))
 		await wrapper.vm.loadLanguages()
-		expect(wrapper.vm.appLanguages).toEqual({ sourceLanguage: 'nl', languages: ['en', 'de'] })
+		expect(wrapper.vm.appLanguages).toEqual({
+			sourceLanguage: 'nl',
+			languages: ['en', 'de'],
+		})
 	})
 
-	it.each(['owner', 'editor'])('%s saves them into the manifest, dropping a removed language\'s translations', async (role) => {
-		const wrapper = mountActions(role)
-		await flushPromises()
-		axiosMock.get.mockImplementation(async (url) => ({ data: url === MANIFEST_URL ? stored : [] }))
-		axiosMock.put.mockClear()
-		await wrapper.vm.setLanguages({ sourceLanguage: 'nl', languages: ['en'] })
-		expect(axiosMock.put).toHaveBeenCalledTimes(1)
-		const [url, body] = axiosMock.put.mock.calls[0]
-		expect(url).toBe(MANIFEST_URL)
-		expect(body).toEqual({
-			manifest: { version: '1.0.0', pages: [{ id: 'home' }], i18n: { sourceLanguage: 'nl', languages: ['en'], labels: {} } },
-		})
-		expect(wrapper.vm.appLanguages).toEqual({ sourceLanguage: 'nl', languages: ['en'] })
-		expect(wrapper.vm.savingLanguages).toBe(false)
-	})
+	it.each(['owner', 'editor'])(
+		"%s saves them into the manifest, dropping a removed language's translations",
+		async (role) => {
+			const wrapper = mountActions(role)
+			await flushPromises()
+			axiosMock.get.mockImplementation(async (url) => ({
+				data: url === MANIFEST_URL ? stored : [],
+			}))
+			axiosMock.put.mockClear()
+			await wrapper.vm.setLanguages({
+				sourceLanguage: 'nl',
+				languages: ['en'],
+			})
+			expect(axiosMock.put).toHaveBeenCalledTimes(1)
+			const [url, body] = axiosMock.put.mock.calls[0]
+			expect(url).toBe(MANIFEST_URL)
+			expect(body).toEqual({
+				manifest: {
+					version: '1.0.0',
+					pages: [{ id: 'home' }],
+					i18n: { sourceLanguage: 'nl', languages: ['en'], labels: {} },
+				},
+			})
+			expect(wrapper.vm.appLanguages).toEqual({
+				sourceLanguage: 'nl',
+				languages: ['en'],
+			})
+			expect(wrapper.vm.savingLanguages).toBe(false)
+		},
+	)
 
 	it('writes nothing for a viewer', async () => {
 		const wrapper = mountActions('viewer')
@@ -237,7 +271,9 @@ describe('version URL', () => {
 	it('points production at the builder and other versions at ?_version=', async () => {
 		const wrapper = mountActions()
 		await flushPromises()
-		expect(wrapper.vm.versionUrl({ id: 'ver-prod', slug: 'v1' })).toBe('/apps/buildiq/builder/my-permits')
+		expect(wrapper.vm.versionUrl({ id: 'ver-prod', slug: 'v1' })).toBe(
+			'/apps/buildiq/builder/my-permits',
+		)
 		expect(wrapper.vm.versionUrl({ id: 'ver-2', slug: 'v 2' })).toBe(
 			'/apps/buildiq/builder/my-permits?_version=v%202',
 		)
@@ -302,11 +338,18 @@ describe('setInstallable (pages-installable-offline-and-mobile T02)', () => {
 	it('PUTs the short name and theme colour for an owner', async () => {
 		const wrapper = mountActions('owner')
 		await flushPromises()
-		await wrapper.vm.setInstallable({ shortName: 'Permits', themeColor: '#1f6feb' })
+		await wrapper.vm.setInstallable({
+			shortName: 'Permits',
+			themeColor: '#1f6feb',
+		})
 		expect(axiosMock.put).toHaveBeenCalledTimes(1)
 		const [url, body] = axiosMock.put.mock.calls[0]
 		expect(url).toBe(OBJECTS_URL)
-		expect(body).toEqual({ ...application, shortName: 'Permits', themeColor: '#1f6feb' })
+		expect(body).toEqual({
+			...application,
+			shortName: 'Permits',
+			themeColor: '#1f6feb',
+		})
 	})
 
 	it('writes nothing when the values did not change, or for an editor', async () => {

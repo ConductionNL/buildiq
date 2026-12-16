@@ -30,8 +30,20 @@ const BLOCKS = [
 ]
 
 const CASES = [
-	{ name: 'TemplateGallery', Component: TemplateGallery, options: 'blockCategoryOptions', filter: 'blockCategoryFilter', loading: 'blocksLoading' },
-	{ name: 'BlockLibraryPanel', Component: BlockLibraryPanel, options: 'categoryOptions', filter: 'categoryFilter', loading: 'loading' },
+	{
+		name: 'TemplateGallery',
+		Component: TemplateGallery,
+		options: 'blockCategoryOptions',
+		filter: 'blockCategoryFilter',
+		loading: 'blocksLoading',
+	},
+	{
+		name: 'BlockLibraryPanel',
+		Component: BlockLibraryPanel,
+		options: 'categoryOptions',
+		filter: 'categoryFilter',
+		loading: 'loading',
+	},
 ]
 
 /**
@@ -43,56 +55,64 @@ function mountIt(Component) {
 		global: {
 			mocks: {
 				$route: { query: {}, params: {} },
-				$router: { replace: vi.fn().mockResolvedValue(undefined), push: vi.fn() },
+				$router: {
+					replace: vi.fn().mockResolvedValue(undefined),
+					push: vi.fn(),
+				},
 			},
 		},
 	})
 }
 
-describe.each(CASES)('$name block list', ({ Component, options, filter, loading }) => {
-	beforeEach(() => {
-		axios.get.mockReset()
-		axios.get.mockResolvedValue({ data: [] })
-	})
+describe.each(CASES)(
+	'$name block list',
+	({ Component, options, filter, loading }) => {
+		beforeEach(() => {
+			axios.get.mockReset()
+			axios.get.mockResolvedValue({ data: [] })
+		})
 
-	it.each([
-		['an envelope', { results: [{ slug: 'x' }] }, [{ slug: 'x' }]],
-		['a bare array', [{ slug: 'y' }], [{ slug: 'y' }]],
-		['an envelope without a list', { results: 'no' }, []],
-		['no body', null, []],
-	])('reads %s', async (_label, body, expected) => {
-		const wrapper = mountIt(Component)
-		axios.get.mockResolvedValueOnce({ data: body })
+		it.each([
+			['an envelope', { results: [{ slug: 'x' }] }, [{ slug: 'x' }]],
+			['a bare array', [{ slug: 'y' }], [{ slug: 'y' }]],
+			['an envelope without a list', { results: 'no' }, []],
+			['no body', null, []],
+		])('reads %s', async (_label, body, expected) => {
+			const wrapper = mountIt(Component)
+			axios.get.mockResolvedValueOnce({ data: body })
 
-		await wrapper.vm.fetchBlocks()
+			await wrapper.vm.fetchBlocks()
 
-		expect(axios.get).toHaveBeenLastCalledWith('/apps/openregister/api/objects/buildiq/component-block')
-		expect(wrapper.vm.blocks).toEqual(expected)
-		expect(wrapper.vm[loading]).toBe(false)
-	})
+			expect(axios.get).toHaveBeenLastCalledWith(
+				'/apps/openregister/api/objects/buildiq/component-block',
+			)
+			expect(wrapper.vm.blocks).toEqual(expected)
+			expect(wrapper.vm[loading]).toBe(false)
+		})
 
-	it('falls back to no blocks on a failed read', async () => {
-		const wrapper = mountIt(Component)
-		axios.get.mockRejectedValueOnce(new Error('boom'))
+		it('falls back to no blocks on a failed read', async () => {
+			const wrapper = mountIt(Component)
+			axios.get.mockRejectedValueOnce(new Error('boom'))
 
-		await wrapper.vm.fetchBlocks()
+			await wrapper.vm.fetchBlocks()
 
-		expect(wrapper.vm.blocks).toEqual([])
-		expect(wrapper.vm[loading]).toBe(false)
-	})
+			expect(wrapper.vm.blocks).toEqual([])
+			expect(wrapper.vm[loading]).toBe(false)
+		})
 
-	it('offers the categories and filters on one', async () => {
-		const wrapper = mountIt(Component)
-		await wrapper.setData({ blocks: BLOCKS })
+		it('offers the categories and filters on one', async () => {
+			const wrapper = mountIt(Component)
+			await wrapper.setData({ blocks: BLOCKS })
 
-		expect(wrapper.vm[options]).toEqual([
-			{ id: 'form', label: 'form' },
-			{ id: 'layout', label: 'layout' },
-		])
-		expect(wrapper.vm.filteredBlocks).toEqual(BLOCKS)
-		await wrapper.setData({ [filter]: { id: 'form', label: 'form' } })
-		expect(wrapper.vm.filteredBlocks.map((b) => b.slug)).toEqual(['a', 'd'])
-		await wrapper.setData({ [filter]: 'layout' })
-		expect(wrapper.vm.filteredBlocks.map((b) => b.slug)).toEqual(['c'])
-	})
-})
+			expect(wrapper.vm[options]).toEqual([
+				{ id: 'form', label: 'form' },
+				{ id: 'layout', label: 'layout' },
+			])
+			expect(wrapper.vm.filteredBlocks).toEqual(BLOCKS)
+			await wrapper.setData({ [filter]: { id: 'form', label: 'form' } })
+			expect(wrapper.vm.filteredBlocks.map((b) => b.slug)).toEqual(['a', 'd'])
+			await wrapper.setData({ [filter]: 'layout' })
+			expect(wrapper.vm.filteredBlocks.map((b) => b.slug)).toEqual(['c'])
+		})
+	},
+)

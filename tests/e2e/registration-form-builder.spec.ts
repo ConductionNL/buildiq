@@ -103,7 +103,12 @@ function twoPhaseForm(status: 'draft' | 'published'): Record<string, unknown> {
 				phase: 'Aanvrager',
 				fields: ['initiatorType', 'initiatorDisplayName'],
 			},
-			{ id: 'bouwwerk', title: 'Bouwwerk', phase: 'Bouwwerk', fields: ['title'] },
+			{
+				id: 'bouwwerk',
+				title: 'Bouwwerk',
+				phase: 'Bouwwerk',
+				fields: ['title'],
+			},
 		],
 		formLogic: {},
 	}
@@ -119,10 +124,16 @@ function twoPhaseForm(status: 'draft' | 'published'): Record<string, unknown> {
 async function storedForm(
 	request: APIRequestContext,
 ): Promise<Record<string, unknown> | undefined> {
-	const response = await request.get(`${API}?register=${REGISTER}&schema=${SCHEMA}`, {
-		headers: HEADERS,
-	})
-	expect(response.status(), 'the builder could not reload the forms for the type').toBe(200)
+	const response = await request.get(
+		`${API}?register=${REGISTER}&schema=${SCHEMA}`,
+		{
+			headers: HEADERS,
+		},
+	)
+	expect(
+		response.status(),
+		'the builder could not reload the forms for the type',
+	).toBe(200)
 
 	const body = await response.json()
 	const items = (body.items ?? []) as Array<Record<string, unknown>>
@@ -134,11 +145,15 @@ test.describe('registration form builder', () => {
 	test.describe.configure({ mode: 'serial' })
 
 	test('an admin saves a two-phase form as a draft first', async ({ request }) => {
-		const response = await request.put(API, { headers: HEADERS, data: twoPhaseForm('draft') })
+		const response = await request.put(API, {
+			headers: HEADERS,
+			data: twoPhaseForm('draft'),
+		})
 
 		test.skip(response.status() === 404, 'buildiq is not installed here')
 		test.skip(
-			response.status() === 422 && (await response.text()).includes('register'),
+			response.status() === 422
+				&& (await response.text()).includes('register'),
 			'the dossiq register is not installed here, so there is no type to bind the form to',
 		)
 
@@ -150,11 +165,16 @@ test.describe('registration form builder', () => {
 		expect(Array.isArray(body.findings)).toBeTruthy()
 
 		const stored = await storedForm(request)
-		expect(stored, 'the draft was answered 200 but is not in the list').toBeDefined()
+		expect(
+			stored,
+			'the draft was answered 200 but is not in the list',
+		).toBeDefined()
 		expect(stored?.status).toBe('draft')
 	})
 
-	test('publishing leaves one published form with both phase labels', async ({ request }) => {
+	test('publishing leaves one published form with both phase labels', async ({
+		request,
+	}) => {
 		const response = await request.put(API, {
 			headers: HEADERS,
 			data: twoPhaseForm('published'),
@@ -165,20 +185,29 @@ test.describe('registration form builder', () => {
 		if (response.status() === 422) {
 			const body = await response.json()
 			test.skip(
-				body.error === 'destination_findings' || String(body.message ?? '').includes('register'),
+				body.error === 'destination_findings'
+					|| String(body.message ?? '').includes('register'),
 				`the destination refused the publish on this stack: ${String(body.message ?? '')}`,
 			)
 		}
 
 		expect(response.status(), await response.text()).toBe(200)
 
-		const reload = await request.get(`${API}?register=${REGISTER}&schema=${SCHEMA}`, {
-			headers: HEADERS,
-		})
-		const items = ((await reload.json()).items ?? []) as Array<Record<string, unknown>>
+		const reload = await request.get(
+			`${API}?register=${REGISTER}&schema=${SCHEMA}`,
+			{
+				headers: HEADERS,
+			},
+		)
+		const items = ((await reload.json()).items ?? []) as Array<
+			Record<string, unknown>
+		>
 		const mine = items.filter((item) => String(item.id ?? '') === FORM_ID)
 
-		expect(mine, 'publishing created a second form instead of updating the draft').toHaveLength(1)
+		expect(
+			mine,
+			'publishing created a second form instead of updating the draft',
+		).toHaveLength(1)
 		expect(mine[0].status).toBe('published')
 		expect(mine[0].typeValue).toBe('bouwvergunning')
 
@@ -188,19 +217,32 @@ test.describe('registration form builder', () => {
 		// The rule the admin added survives the round trip.
 		const fields = (mine[0].fields ?? []) as Array<Record<string, unknown>>
 		const company = fields.find((field) => field.name === 'initiatorDisplayName')
-		expect(company?.visibleWhen).toEqual({ field: 'initiatorType', op: 'eq', value: 'company' })
+		expect(company?.visibleWhen).toEqual({
+			field: 'initiatorType',
+			op: 'eq',
+			value: 'company',
+		})
 	})
 
-	test('a caller with no account cannot publish a form', async ({ playwright }) => {
+	test('a caller with no account cannot publish a form', async ({
+		playwright,
+	}) => {
 		// The least privileged principal: an empty storage state, no credentials.
 		const anonymous = await anonymousContext(playwright)
 
 		const response = await anonymous.put(API, {
 			headers: HEADERS,
-			data: { ...twoPhaseForm('published'), id: `${FORM_ID}-anon`, name: `anon-${RUN}` },
+			data: {
+				...twoPhaseForm('published'),
+				id: `${FORM_ID}-anon`,
+				name: `anon-${RUN}`,
+			},
 		})
 
-		expect(response.status(), 'an anonymous caller published a registration form').not.toBe(200)
+		expect(
+			response.status(),
+			'an anonymous caller published a registration form',
+		).not.toBe(200)
 
 		await anonymous.dispose()
 	})

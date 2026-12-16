@@ -63,7 +63,8 @@ function cleanModel(model) {
 	const rawNodes = model && Array.isArray(model.nodes) ? model.nodes : []
 	const rawEdges = model && Array.isArray(model.edges) ? model.edges : []
 	const nodes = rawNodes.filter(
-		(node) => node && (typeof node.id === 'string' || typeof node.id === 'number'),
+		(node) =>
+			node && (typeof node.id === 'string' || typeof node.id === 'number'),
 	)
 	const edges = rawEdges.filter(
 		(edge) =>
@@ -154,14 +155,15 @@ export function toDiagram(model, options = {}) {
 	for (const node of rawNodes) {
 		const id = String(node.id)
 		const readable = node.readable !== false
-		const properties = readable && Array.isArray(node.properties) ? node.properties : []
+		const properties =
+			readable && Array.isArray(node.properties) ? node.properties : []
 		const fields = properties
 			.filter((p) => p && text(p.name) !== null)
 			.map((p) => ({ name: p.name, type: text(p.type) || '' }))
-		const title = readable ? (text(node.title) || text(node.slug) || id) : null
+		const title = readable ? text(node.title) || text(node.slug) || id : null
 		byId.set(id, {
 			id,
-			slug: readable ? (text(node.slug) || id) : null,
+			slug: readable ? text(node.slug) || id : null,
 			title,
 			label: title === null ? untitled : title,
 			external: node.external === true,
@@ -181,13 +183,22 @@ export function toDiagram(model, options = {}) {
 		if (!byId.has(from)) {
 			return
 		}
-		const dangling = edge.dangling === true || edge.to === null || edge.to === undefined
+		const dangling =
+			edge.dangling === true || edge.to === null || edge.to === undefined
 		let to = dangling ? null : String(edge.to)
 		if (to !== null && !byId.has(to)) {
 			// A target the model did not list: draw it as an untitled edge box.
 			byId.set(to, {
-				id: to, slug: null, title: null, label: untitled, external: true,
-				readable: false, dangling: false, fields: [], more: 0, folded,
+				id: to,
+				slug: null,
+				title: null,
+				label: untitled,
+				external: true,
+				readable: false,
+				dangling: false,
+				fields: [],
+				more: 0,
+				folded,
 			})
 		}
 		if (to === null) {
@@ -196,8 +207,16 @@ export function toDiagram(model, options = {}) {
 			to = `dangling:${from}:${edge.property}`
 			const reference = text(edge.target) || edge.property
 			byId.set(to, {
-				id: to, slug: null, title: reference, label: reference, external: true,
-				readable: false, dangling: true, fields: [], more: 0, folded,
+				id: to,
+				slug: null,
+				title: reference,
+				label: reference,
+				external: true,
+				readable: false,
+				dangling: true,
+				fields: [],
+				more: 0,
+				folded,
 			})
 		}
 		linked.add(from)
@@ -205,7 +224,9 @@ export function toDiagram(model, options = {}) {
 		const cardinality = edge.cardinality === 'many' ? 'many' : 'one'
 		const marker = cardinalityMarker(cardinality)
 		const inverse = text(edge.inverse)
-		const label = inverse ? `${edge.property} / ${inverse} (${marker})` : `${edge.property} (${marker})`
+		const label = inverse
+			? `${edge.property} / ${inverse} (${marker})`
+			: `${edge.property} (${marker})`
 		edges.push({
 			id: `e${index}:${from}:${edge.property}`,
 			source: from,
@@ -241,7 +262,10 @@ export function toDiagram(model, options = {}) {
 			.filter((e) => internalIds.has(e.source) && internalIds.has(e.target))
 			.map((e) => ({ from: e.source, to: e.target })),
 	)
-	const lastColumn = internal.reduce((max, n) => Math.max(max, columns.get(n.id)), -1)
+	const lastColumn = internal.reduce(
+		(max, n) => Math.max(max, columns.get(n.id)),
+		-1,
+	)
 	const heights = new Map()
 	const place = (node, column) => {
 		const y = heights.get(column) || 0

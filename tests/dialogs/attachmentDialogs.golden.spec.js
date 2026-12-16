@@ -23,7 +23,10 @@ import WorkflowAttachmentDialog from '../../src/dialogs/WorkflowAttachmentDialog
 
 const stubs = {
 	NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
-	NcButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+	NcButton: {
+		emits: ['click'],
+		template: '<button @click="$emit(\'click\')"><slot /></button>',
+	},
 	NcSelect: { template: '<div />' },
 	NcTextField: { template: '<input />' },
 }
@@ -31,11 +34,19 @@ const stubs = {
 const CASES = [
 	{
 		Dialog: DocumentTemplateAttachmentDialog,
-		filled: { templateOption: { uuid: 't1', name: 'T' }, schemaOption: { slug: 'case' }, label: 'Letter' },
+		filled: {
+			templateOption: { uuid: 't1', name: 'T' },
+			schemaOption: { slug: 'case' },
+			label: 'Letter',
+		},
 	},
 	{
 		Dialog: WorkflowAttachmentDialog,
-		filled: { caseTypeOption: { uuid: 'c1', name: 'C' }, schemaOption: { slug: 'case' }, linkPropertyOption: { name: 'zaakUrl' } },
+		filled: {
+			caseTypeOption: { uuid: 'c1', name: 'C' },
+			schemaOption: { slug: 'case' },
+			linkPropertyOption: { name: 'zaakUrl' },
+		},
 	},
 ]
 
@@ -58,10 +69,20 @@ describe.each(CASES)('$Dialog.name shared plumbing', ({ Dialog, filled }) => {
 
 	it('declares its props and events', () => {
 		const options = mountDialog(Dialog).vm.$options
-		const props = Object.fromEntries(Object.entries(options.props).sort().map(([k, v]) => [
-			k,
-			{ type: v.type.name, default: typeof v.default === 'function' ? v.default() : v.default },
-		]))
+		const props = Object.fromEntries(
+			Object.entries(options.props)
+				.sort()
+				.map(([k, v]) => [
+					k,
+					{
+						type: v.type.name,
+						default:
+							typeof v.default === 'function'
+								? v.default()
+								: v.default,
+					},
+				]),
+		)
 		expect({ props, emits: [...options.emits].sort() }).toMatchSnapshot()
 	})
 
@@ -71,7 +92,10 @@ describe.each(CASES)('$Dialog.name shared plumbing', ({ Dialog, filled }) => {
 		await wrapper.setProps({ attachment: { id: 'x' } })
 		expect(wrapper.vm.editing).toBe(true)
 
-		await wrapper.findAll('button').find((b) => b.text() === 'Cancel').trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Cancel')
+			.trigger('click')
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 		expect(wrapper.emitted('save')).toBeUndefined()
 	})
@@ -86,7 +110,9 @@ describe.each(CASES)('$Dialog.name shared plumbing', ({ Dialog, filled }) => {
 		await wrapper.setData(filled)
 		wrapper.vm.onSave()
 
-		expect(wrapper.emitted('save').map(([payload]) => payload.entry.id)).toMatchSnapshot()
+		expect(
+			wrapper.emitted('save').map(([payload]) => payload.entry.id),
+		).toMatchSnapshot()
 		expect(wrapper.emitted('update:open')).toEqual([[false], [false]])
 	})
 })

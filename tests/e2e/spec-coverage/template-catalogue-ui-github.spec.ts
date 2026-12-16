@@ -53,7 +53,10 @@ function ghCard(name: string, category: string) {
  * @param page Playwright page.
  * @param body The search answer.
  */
-async function serveGithub(page: Page, body: Record<string, unknown>): Promise<void> {
+async function serveGithub(
+	page: Page,
+	body: Record<string, unknown>,
+): Promise<void> {
 	await page.route(GITHUB_SEARCH, (route) => route.fulfill({ json: body }))
 }
 
@@ -116,23 +119,43 @@ async function openAs(browser: Browser, user: string): Promise<Page> {
 
 test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 	// @e2e template-catalogue-ui::rate-limited-github-search-shows-a-hint-the-blocks-tab-unaffected
-	test('a rate-limited GitHub search shows a hint and leaves the Blocks tab working', async ({ page }) => {
+	test('a rate-limited GitHub search shows a hint and leaves the Blocks tab working', async ({
+		page,
+	}) => {
 		await serveCredentials(page, [])
-		await serveGithub(page, { outcome: 'rate_limited', rateLimited: true, cards: [] })
+		await serveGithub(page, {
+			outcome: 'rate_limited',
+			rateLimited: true,
+			cards: [],
+		})
 		await openGallery(page)
 
-		const hint = page.locator('.template-gallery__github-hint', { hasText: 'rate-limiting' })
+		const hint = page.locator('.template-gallery__github-hint', {
+			hasText: 'rate-limiting',
+		})
 		await expect(hint).toBeVisible({ timeout: 30_000 })
-		await expect(hint).toContainText('GitHub is rate-limiting anonymous browsing right now. Try again shortly.')
+		await expect(hint).toContainText(
+			'GitHub is rate-limiting anonymous browsing right now. Try again shortly.',
+		)
 		// The hint is explicit: the grid is not left empty and silent.
 		await expect(page.locator('[data-testid="github-card"]')).toHaveCount(0)
 
 		// The Blocks tab opens and settles regardless of GitHub.
 		await page.getByRole('tab', { name: 'Blocks', exact: true }).click()
-		await expect(page.getByRole('tab', { name: 'Blocks', exact: true })).toHaveAttribute('aria-selected', 'true')
-		await expect(page.getByRole('combobox', { name: 'Filter by category' })).toBeVisible()
-		await expect(page.locator('.template-gallery__loading')).toHaveCount(0, { timeout: 30_000 })
-		await expect(page.locator('.template-gallery__github-hint', { hasText: 'rate-limiting' })).toHaveCount(0)
+		await expect(
+			page.getByRole('tab', { name: 'Blocks', exact: true }),
+		).toHaveAttribute('aria-selected', 'true')
+		await expect(
+			page.getByRole('combobox', { name: 'Filter by category' }),
+		).toBeVisible()
+		await expect(page.locator('.template-gallery__loading')).toHaveCount(0, {
+			timeout: 30_000,
+		})
+		await expect(
+			page.locator('.template-gallery__github-hint', {
+				hasText: 'rate-limiting',
+			}),
+		).toHaveCount(0)
 
 		// Back on Templates the hint is still there and the page still works.
 		await page.getByRole('tab', { name: 'Templates', exact: true }).click()
@@ -140,11 +163,19 @@ test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 	})
 
 	// @e2e template-catalogue-ui::a-credential-pointer-is-shown-when-it-would-help
-	test('a rate-limited search points to adding a GitHub credential, unless one exists', async ({ page }) => {
+	test('a rate-limited search points to adding a GitHub credential, unless one exists', async ({
+		page,
+	}) => {
 		await serveCredentials(page, [])
-		await serveGithub(page, { outcome: 'rate_limited', rateLimited: true, cards: [] })
+		await serveGithub(page, {
+			outcome: 'rate_limited',
+			rateLimited: true,
+			cards: [],
+		})
 		await openGallery(page)
-		const hint = page.locator('.template-gallery__github-hint', { hasText: 'rate-limiting' })
+		const hint = page.locator('.template-gallery__github-hint', {
+			hasText: 'rate-limiting',
+		})
 		await expect(hint).toContainText(
 			'Add a GitHub credential in your OpenRegister credentials settings to raise the rate limit and browse private repositories.',
 			{ timeout: 30_000 },
@@ -157,15 +188,23 @@ test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 		// With an allowed github credential the pointer is not shown.
 		const second = await page.context().newPage()
 		await serveCredentials(second, [{ id: 'cred-1', provider: 'github' }])
-		await serveGithub(second, { outcome: 'rate_limited', rateLimited: true, cards: [] })
+		await serveGithub(second, {
+			outcome: 'rate_limited',
+			rateLimited: true,
+			cards: [],
+		})
 		await openGallery(second)
-		const hint2 = second.locator('.template-gallery__github-hint', { hasText: 'rate-limiting' })
+		const hint2 = second.locator('.template-gallery__github-hint', {
+			hasText: 'rate-limiting',
+		})
 		await expect(hint2).toBeVisible({ timeout: 30_000 })
 		await expect(hint2).not.toContainText('Add a GitHub credential')
 	})
 
 	// @e2e template-catalogue-ui::a-maker-looks-for-field-work-templates
-	test('picking Field work narrows the GitHub cards and puts the category in the address', async ({ page }) => {
+	test('picking Field work narrows the GitHub cards and puts the category in the address', async ({
+		page,
+	}) => {
 		await serveCredentials(page, [])
 		await serveGithub(page, {
 			outcome: 'ok',
@@ -182,7 +221,10 @@ test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 		await expect(cards).toHaveCount(4, { timeout: 30_000 })
 
 		await page.getByRole('combobox', { name: 'Filter by category' }).click()
-		await page.locator('.vs__dropdown-option', { hasText: 'Field work' }).first().click()
+		await page
+			.locator('.vs__dropdown-option', { hasText: 'Field work' })
+			.first()
+			.click()
 
 		await expect(cards).toHaveCount(2)
 		await expect(cards.nth(0)).toContainText('pw-field-one')
@@ -191,23 +233,32 @@ test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 	})
 
 	// @e2e template-catalogue-ui::a-shared-link-opens-the-same-view
-	test('a link ending in ?category=citizen-engagement opens the filtered view', async ({ page }) => {
+	test('a link ending in ?category=citizen-engagement opens the filtered view', async ({
+		page,
+	}) => {
 		await serveCredentials(page, [])
 		await serveGithub(page, {
 			outcome: 'ok',
 			rateLimited: false,
-			cards: [ghCard('pw-field-one', 'field-work'), ghCard('pw-citizen', 'citizen-engagement')],
+			cards: [
+				ghCard('pw-field-one', 'field-work'),
+				ghCard('pw-citizen', 'citizen-engagement'),
+			],
 		})
 		await openGallery(page, '?category=citizen-engagement')
 		const cards = page.locator('[data-testid="github-card"]')
 		await expect(cards).toHaveCount(1, { timeout: 30_000 })
 		await expect(cards.first()).toContainText('pw-citizen')
-		await expect(page.locator('[data-testid="template-category-filter"]')).toContainText('Citizen engagement')
+		await expect(
+			page.locator('[data-testid="template-category-filter"]'),
+		).toContainText('Citizen engagement')
 		await expect(page).toHaveURL(/[?&]category=citizen-engagement/)
 	})
 
 	// @e2e template-catalogue-ui::an-admin-sees-the-setup-hint
-	test('an admin without a catalogue sees the setup note, whose button opens the marketplace step', async ({ page }) => {
+	test('an admin without a catalogue sees the setup note, whose button opens the marketplace step', async ({
+		page,
+	}) => {
 		await serveCredentials(page, [])
 		await serveStore(page, { outcome: 'not_configured', cards: [] })
 		await serveGithub(page, { outcome: 'ok', rateLimited: false, cards: [] })
@@ -215,13 +266,21 @@ test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 
 		const note = page.locator('[data-testid="catalogue-setup-note"]')
 		await expect(note).toBeVisible({ timeout: 30_000 })
-		await expect(note).toContainText('Connect a shared template catalogue in the Buildiq setup.')
+		await expect(note).toContainText(
+			'Connect a shared template catalogue in the Buildiq setup.',
+		)
 		// The note sits in the built-in section, not in a section of its own.
-		await expect(page.locator('[data-testid="builtin-templates"] [data-testid="catalogue-setup-note"]')).toHaveCount(1)
+		await expect(
+			page.locator(
+				'[data-testid="builtin-templates"] [data-testid="catalogue-setup-note"]',
+			),
+		).toHaveCount(1)
 
 		await note.getByRole('button', { name: 'Open the setup' }).click()
 		await expect(page).toHaveURL(/[?&]setup=store(&|$)/)
-		await expect(page.getByText('Remote template marketplace').first()).toBeVisible({ timeout: 20_000 })
+		await expect(
+			page.getByText('Remote template marketplace').first(),
+		).toBeVisible({ timeout: 20_000 })
 	})
 
 	// @e2e template-catalogue-ui::a-maker-does-not-see-the-setup-hint
@@ -229,54 +288,88 @@ test.describe('template-catalogue-ui: GitHub and shared catalogue', () => {
 		const page = await openAs(browser, 'rbac-viewer')
 		try {
 			// The user really is not an admin, or the absence below proves nothing.
-			expect(await page.evaluate(() => (window as any).OC?.isUserAdmin?.())).toBe(false)
-			await expect(page.locator('[data-testid="builtin-templates"]')).toBeVisible({ timeout: 30_000 })
-			await expect(page.locator('[data-testid="catalogue-setup-note"]')).toHaveCount(0)
-			await expect(page.getByText('Connect a shared template catalogue')).toHaveCount(0)
+			expect(
+				await page.evaluate(() => (window as any).OC?.isUserAdmin?.()),
+			).toBe(false)
+			await expect(
+				page.locator('[data-testid="builtin-templates"]'),
+			).toBeVisible({ timeout: 30_000 })
+			await expect(
+				page.locator('[data-testid="catalogue-setup-note"]'),
+			).toHaveCount(0)
+			await expect(
+				page.getByText('Connect a shared template catalogue'),
+			).toHaveCount(0)
 		} finally {
 			await page.context().close()
 		}
 	})
 
 	// @e2e template-catalogue-ui::successful-remote-install-redirects
-	test('installing a catalogue template posts name and slug to the store endpoint and leaves the gallery', async ({ page }) => {
+	test('installing a catalogue template posts name and slug to the store endpoint and leaves the gallery', async ({
+		page,
+	}) => {
 		await serveCredentials(page, [])
 		await serveGithub(page, { outcome: 'ok', rateLimited: false, cards: [] })
 		await serveStore(page, {
 			outcome: 'ok',
 			source: 'store.example.nl',
-			cards: [{
-				slug: 'vergunningen-volgen',
-				title: 'Vergunningen volgen',
-				category: 'government-services',
-				useCase: 'Track permits',
-				description: 'Follow every permit',
-				version: '1.0.0',
-			}],
+			cards: [
+				{
+					slug: 'vergunningen-volgen',
+					title: 'Vergunningen volgen',
+					category: 'government-services',
+					useCase: 'Track permits',
+					description: 'Follow every permit',
+					version: '1.0.0',
+				},
+			],
 		})
 		let installBody: unknown = null
 		await page.route(STORE_INSTALL, async (route) => {
 			installBody = route.request().postDataJSON()
-			await route.fulfill({ status: 201, json: { slug: 'vergunningen-zuiddrecht', name: 'Vergunningen Zuiddrecht' } })
+			await route.fulfill({
+				status: 201,
+				json: {
+					slug: 'vergunningen-zuiddrecht',
+					name: 'Vergunningen Zuiddrecht',
+				},
+			})
 		})
 		await openGallery(page)
 
-		const card = page.locator('[data-testid="shared-catalogue-card"]').filter({ hasText: 'Vergunningen volgen' })
+		const card = page
+			.locator('[data-testid="shared-catalogue-card"]')
+			.filter({ hasText: 'Vergunningen volgen' })
 		await expect(card).toBeVisible({ timeout: 30_000 })
 		await card.getByRole('button', { name: 'Install' }).click()
 		const dialog = page.locator('.clone-dialog')
 		await expect(dialog).toBeVisible()
 		await dialog.getByLabel('Application name').fill('Vergunningen Zuiddrecht')
-		await expect(dialog.getByLabel('Slug (kebab-case, max 32 chars)')).toHaveValue('vergunningen-zuiddrecht')
+		await expect(
+			dialog.getByLabel('Slug (kebab-case, max 32 chars)'),
+		).toHaveValue('vergunningen-zuiddrecht')
 
-		const posted = page.waitForRequest((r) => r.method() === 'POST' && STORE_INSTALL.test(r.url()))
-		await page.getByRole('dialog').getByRole('button', { name: 'Install', exact: true }).click()
+		const posted = page.waitForRequest(
+			(r) => r.method() === 'POST' && STORE_INSTALL.test(r.url()),
+		)
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: 'Install', exact: true })
+			.click()
 		const request = await posted
-		expect(request.url()).toContain('/api/store/templates/vergunningen-volgen/install')
-		expect(installBody).toMatchObject({ name: 'Vergunningen Zuiddrecht', slug: 'vergunningen-zuiddrecht' })
+		expect(request.url()).toContain(
+			'/api/store/templates/vergunningen-volgen/install',
+		)
+		expect(installBody).toMatchObject({
+			name: 'Vergunningen Zuiddrecht',
+			slug: 'vergunningen-zuiddrecht',
+		})
 
 		// The dialog closes and the browser leaves the gallery.
 		await expect(page.locator('.clone-dialog')).toHaveCount(0)
-		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), { timeout: 20_000 })
+		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), {
+			timeout: 20_000,
+		})
 	})
 })

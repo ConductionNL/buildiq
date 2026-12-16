@@ -168,16 +168,26 @@ describe('manifestDependencies edges', () => {
 					{},
 					{ config: { dataSource: {} } },
 					{ config: { dataSource: { connector: '' }, widgets: 'x' } },
-					{ config: { widgets: [null, {}, { dataSource: { connector: 0 } }] } },
+					{
+						config: {
+							widgets: [null, {}, { dataSource: { connector: 0 } }],
+						},
+					},
 				],
 			}),
 		).toBe(false)
 		expect(
-			hasConnectorBinding({ pages: [{ config: { widgets: [{ dataSource: { connector: 'c' } }] } }] }),
+			hasConnectorBinding({
+				pages: [
+					{ config: { widgets: [{ dataSource: { connector: 'c' } }] } },
+				],
+			}),
 		).toBe(true)
-		expect(hasConnectorBinding({ pages: [{ config: { dataSource: { connector: 'c' } } }] })).toBe(
-			true,
-		)
+		expect(
+			hasConnectorBinding({
+				pages: [{ config: { dataSource: { connector: 'c' } } }],
+			}),
+		).toBe(true)
 	})
 
 	it('creates the list and the marker, keeps an existing marker and never adds twice', () => {
@@ -191,7 +201,10 @@ describe('manifestDependencies edges', () => {
 			runtime: { workflows: [{}] },
 		}
 		reconcileWorkflowDependency(marked)
-		expect(marked).toMatchObject({ dependencies: ['procest'], _buildiqAutoDeps: ['procest'] })
+		expect(marked).toMatchObject({
+			dependencies: ['procest'],
+			_buildiqAutoDeps: ['procest'],
+		})
 		const listed = { dependencies: 'x', runtime: { documents: [{}] } }
 		reconcileDocumentDependency(listed)
 		expect(listed.dependencies).toEqual(['filinq'])
@@ -200,11 +213,19 @@ describe('manifestDependencies edges', () => {
 	it('leaves a manifest without a dependency list or without the marker alone', () => {
 		expect(reconcileWorkflowDependency(null)).toBeNull()
 		const noList = { _buildiqAutoDeps: ['procest'] }
-		expect(reconcileWorkflowDependency(noList)).toEqual({ _buildiqAutoDeps: ['procest'] })
+		expect(reconcileWorkflowDependency(noList)).toEqual({
+			_buildiqAutoDeps: ['procest'],
+		})
 		const other = { dependencies: ['procest', 'x'], _buildiqAutoDeps: ['x'] }
 		reconcileWorkflowDependency(other)
-		expect(other).toEqual({ dependencies: ['procest', 'x'], _buildiqAutoDeps: ['x'] })
-		const auto = { dependencies: ['procest', 'x'], _buildiqAutoDeps: ['procest', 'x'] }
+		expect(other).toEqual({
+			dependencies: ['procest', 'x'],
+			_buildiqAutoDeps: ['x'],
+		})
+		const auto = {
+			dependencies: ['procest', 'x'],
+			_buildiqAutoDeps: ['procest', 'x'],
+		}
 		reconcileWorkflowDependency(auto)
 		expect(auto).toEqual({ dependencies: ['x'], _buildiqAutoDeps: ['x'] })
 	})

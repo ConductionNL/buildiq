@@ -22,13 +22,15 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant', 'disabled', 'ariaLabel'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || undefined" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || undefined" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcCheckboxRadioSwitch: {
 		name: 'NcCheckboxRadioSwitch',
 		props: ['modelValue', 'type', 'disabled'],
 		emits: ['update:modelValue'],
-		template: '<label class="switch" :data-checked="String(modelValue)" :data-disabled="String(!!disabled)"><slot /></label>',
+		template:
+			'<label class="switch" :data-checked="String(modelValue)" :data-disabled="String(!!disabled)"><slot /></label>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
@@ -38,7 +40,14 @@ const stubs = {
 	},
 	NcSelect: {
 		name: 'NcSelect',
-		props: ['modelValue', 'options', 'multiple', 'disabled', 'loading', 'inputLabel'],
+		props: [
+			'modelValue',
+			'options',
+			'multiple',
+			'disabled',
+			'loading',
+			'inputLabel',
+		],
 		emits: ['update:modelValue'],
 		template: '<div class="select" :data-disabled="String(!!disabled)" />',
 	},
@@ -51,7 +60,9 @@ const stubs = {
  * @return {import('@vue/test-utils').VueWrapper} The flow select.
  */
 function flowPicker(wrapper) {
-	return wrapper.findAllComponents({ name: 'NcSelect' }).find((select) => select.props('inputLabel') === 'Flows this app is made of')
+	return wrapper
+		.findAllComponents({ name: 'NcSelect' })
+		.find((select) => select.props('inputLabel') === 'Flows this app is made of')
 }
 
 /**
@@ -61,7 +72,10 @@ function flowPicker(wrapper) {
  * @return {import('@vue/test-utils').VueWrapper}
  */
 function mountModal(props = {}) {
-	return mount(AppSettingsModal, { props: { open: true, appName: 'Permits', ...props }, global: { stubs } })
+	return mount(AppSettingsModal, {
+		props: { open: true, appName: 'Permits', ...props },
+		global: { stubs },
+	})
 }
 
 /**
@@ -72,17 +86,23 @@ function mountModal(props = {}) {
  * @return {import('@vue/test-utils').VueWrapper}
  */
 function switchLabelled(wrapper, text) {
-	return wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' }).find((s) => s.text().includes(text))
+	return wrapper
+		.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		.find((s) => s.text().includes(text))
 }
 
 describe('AppSettingsModal switches and flows', () => {
 	it('renders nothing while closed', () => {
-		expect(mountModal({ open: false }).find('.cn-dialog-stub').exists()).toBe(false)
+		expect(mountModal({ open: false }).find('.cn-dialog-stub').exists()).toBe(
+			false,
+		)
 	})
 
 	it('names the app and closes through the modal', async () => {
 		const wrapper = mountModal()
-		expect(wrapper.findComponent({ name: 'CnDialog' }).props('subtitle')).toBe('Permits')
+		expect(wrapper.findComponent({ name: 'CnDialog' }).props('subtitle')).toBe(
+			'Permits',
+		)
 		await wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
@@ -101,17 +121,33 @@ describe('AppSettingsModal switches and flows', () => {
 	})
 
 	it('disables every control while busy', () => {
-		const wrapper = mountModal({ busy: true, dataRegisters: [{ register: 'r' }] })
+		const wrapper = mountModal({
+			busy: true,
+			dataRegisters: [{ register: 'r' }],
+		})
 		// Published, per-user customisation and embedding (apps-embed-in-other-sites).
-		expect(wrapper.findAll('.switch').map((s) => s.attributes('data-disabled'))).toEqual(['true', 'true', 'true'])
-		expect(wrapper.findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+		expect(
+			wrapper.findAll('.switch').map((s) => s.attributes('data-disabled')),
+		).toEqual(['true', 'true', 'true'])
+		expect(
+			wrapper
+				.findAll('button')
+				.every((b) => b.attributes('disabled') !== undefined),
+		).toBe(true)
 		expect(wrapper.find('.select').attributes('data-disabled')).toBe('true')
 	})
 
 	it('shows stored flows by their option, or names one that no longer exists', () => {
 		const wrapper = mountModal({
-			flows: [{ flow: 'f-1' }, { flow: 'f-gone', label: 'Old intake' }, { flow: 'f-lost' }],
-			availableFlows: [{ value: 'f-1', label: 'Intake' }, { value: 'f-2', label: 'Review' }],
+			flows: [
+				{ flow: 'f-1' },
+				{ flow: 'f-gone', label: 'Old intake' },
+				{ flow: 'f-lost' },
+			],
+			availableFlows: [
+				{ value: 'f-1', label: 'Intake' },
+				{ value: 'f-2', label: 'Review' },
+			],
 		})
 		expect(flowPicker(wrapper).props('modelValue')).toEqual([
 			{ value: 'f-1', label: 'Intake' },
@@ -121,24 +157,39 @@ describe('AppSettingsModal switches and flows', () => {
 	})
 
 	it('emits the picked flows as bindings, and none when cleared', async () => {
-		const wrapper = mountModal({ availableFlows: [{ value: 'f-1', label: 'Intake' }] })
+		const wrapper = mountModal({
+			availableFlows: [{ value: 'f-1', label: 'Intake' }],
+		})
 		const select = flowPicker(wrapper)
-		await select.vm.$emit('update:modelValue', [{ value: 'f-1', label: 'Intake' }])
+		await select.vm.$emit('update:modelValue', [
+			{ value: 'f-1', label: 'Intake' },
+		])
 		await select.vm.$emit('update:modelValue', null)
-		expect(wrapper.emitted('update:flows')).toEqual([[[{ flow: 'f-1', label: 'Intake' }]], [[]]])
+		expect(wrapper.emitted('update:flows')).toEqual([
+			[[{ flow: 'f-1', label: 'Intake' }]],
+			[[]],
+		])
 	})
 
 	it('hints that no flows exist only once loading has finished', () => {
-		expect(mountModal({ loadingFlows: true }).text()).not.toContain('No flows exist on this instance yet.')
+		expect(mountModal({ loadingFlows: true }).text()).not.toContain(
+			'No flows exist on this instance yet.',
+		)
 		const empty = mountModal({ loadingFlows: false, availableFlows: [] })
-		expect(empty.text()).toContain('No flows exist on this instance yet. Create one in OpenRegister first.')
-		const some = mountModal({ availableFlows: [{ value: 'f-1', label: 'Intake' }] })
+		expect(empty.text()).toContain(
+			'No flows exist on this instance yet. Create one in OpenRegister first.',
+		)
+		const some = mountModal({
+			availableFlows: [{ value: 'f-1', label: 'Intake' }],
+		})
 		expect(some.text()).not.toContain('No flows exist on this instance yet.')
 	})
 
 	it('adds, edits and removes data-register rows from its fields and buttons', async () => {
 		const wrapper = mountModal({ dataRegisters: [{ register: 'spectr' }] })
-		const add = wrapper.findAll('button').find((b) => b.text() === 'Add data register')
+		const add = wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Add data register')
 		await add.trigger('click')
 		const fields = wrapper.findAllComponents({ name: 'NcTextField' })
 		await fields[3].vm.$emit('update:modelValue', 'Market data')
@@ -147,8 +198,13 @@ describe('AppSettingsModal switches and flows', () => {
 		await remove[0].trigger('click')
 
 		const emitted = wrapper.emitted('update:data-registers')
-		expect(emitted[emitted.length - 2][0]).toEqual([{ register: 'spectr' }, { register: 'leads', label: 'Market data' }])
-		expect(emitted[emitted.length - 1][0]).toEqual([{ register: 'leads', label: 'Market data' }])
+		expect(emitted[emitted.length - 2][0]).toEqual([
+			{ register: 'spectr' },
+			{ register: 'leads', label: 'Market data' },
+		])
+		expect(emitted[emitted.length - 1][0]).toEqual([
+			{ register: 'leads', label: 'Market data' },
+		])
 	})
 
 	it('treats a data-registers value that is not a list as no rows', () => {

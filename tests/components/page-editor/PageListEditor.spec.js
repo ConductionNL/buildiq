@@ -337,7 +337,9 @@ describe('PageListEditor — Grid choice (data-index-grid-and-saved-views T04)',
 			component: 'record-grid',
 			config: { register: '', schema: '', columns: [], editable: [] },
 		})
-		const wrapper = mountEditor([{ id: 'home', route: '/', type: 'index', config: {} }])
+		const wrapper = mountEditor([
+			{ id: 'home', route: '/', type: 'index', config: {} },
+		])
 		wrapper.vm.startAdd()
 		wrapper.vm.addingType = GRID_CHOICE
 		wrapper.vm.addingTitle = 'Stock'
@@ -359,7 +361,9 @@ describe('PageListEditor — Grid choice (data-index-grid-and-saved-views T04)',
 		const wrapper = mountEditor([])
 		wrapper.vm.startAdd()
 		await wrapper.vm.$nextTick()
-		const values = wrapper.findAll('select.page-list-editor__select option').map((o) => o.element.value)
+		const values = wrapper
+			.findAll('select.page-list-editor__select option')
+			.map((o) => o.element.value)
 		expect(values).toContain('grid')
 	})
 })

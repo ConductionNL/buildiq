@@ -16,8 +16,9 @@
  * @e2e schema-designer-ui::add-and-edit-a-field
  */
 
-import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
 import { dismissOverlays, ensureApp } from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 import { saveSchemaAndAwait } from './support/schemaSave.ts'
@@ -33,42 +34,72 @@ const NAMESPACED_SLUG = `${APP_SLUG}-production-${SCHEMA_SLUG}`
  * @param open Whether to open the schema row.
  */
 async function gotoDesigner(page: Page, open = true): Promise<void> {
-	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/schemas?_version=production`, {
-		waitUntil: 'domcontentloaded',
+	await page.goto(
+		`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/schemas?_version=production`,
+		{
+			waitUntil: 'domcontentloaded',
+		},
+	)
+	await expect(page.locator('.buildiq-schema-list')).toBeVisible({
+		timeout: 45_000,
 	})
-	await expect(page.locator('.buildiq-schema-list')).toBeVisible({ timeout: 45_000 })
 	await dismissOverlays(page)
 	if (!open) return
-	await page.locator('.buildiq-schema-list__row').filter({ hasText: NAMESPACED_SLUG }).first().click()
-	await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+	await page
+		.locator('.buildiq-schema-list__row')
+		.filter({ hasText: NAMESPACED_SLUG })
+		.first()
+		.click()
+	await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible(
+		{ timeout: 45_000 },
+	)
 	await dismissOverlays(page)
 }
 
 test.describe.serial('Buildiq schema designer sub-editors', () => {
 	test.describe.configure({ timeout: 120_000 })
 
-	test('open a schema: activating its row loads the designer detail', async ({ page }) => {
+	test('open a schema: activating its row loads the designer detail', async ({
+		page,
+	}) => {
 		await ensureApp(page, APP_SLUG, 'PW Editors')
 		await gotoDesigner(page, false)
-		await page.getByRole('button', { name: /add schema/i }).first().click()
-		const dialog = page.locator('[role="dialog"]').filter({ hasText: /add schema/i }).first()
+		await page
+			.getByRole('button', { name: /add schema/i })
+			.first()
+			.click()
+		const dialog = page
+			.locator('[role="dialog"]')
+			.filter({ hasText: /add schema/i })
+			.first()
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
 		await dialog.getByRole('textbox', { name: /schema slug/i }).fill(SCHEMA_SLUG)
 		await dialog.getByRole('textbox', { name: /^title$/i }).fill('Ticket')
 		await dialog.getByRole('button', { name: /^add schema$/i }).click()
-		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+		await expect(
+			page.getByRole('button', { name: /back to schemas/i }),
+		).toBeVisible({ timeout: 45_000 })
 
 		// Back to the list, then activate the row: the detail must load.
 		await page.getByRole('button', { name: /back to schemas/i }).click()
-		const row = page.locator('.buildiq-schema-list__row').filter({ hasText: NAMESPACED_SLUG }).first()
+		const row = page
+			.locator('.buildiq-schema-list__row')
+			.filter({ hasText: NAMESPACED_SLUG })
+			.first()
 		await expect(row).toBeVisible({ timeout: 30_000 })
 		await row.click()
-		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
-		await expect(page.getByRole('heading', { name: 'Fields', exact: true })).toBeVisible()
+		await expect(
+			page.getByRole('button', { name: /back to schemas/i }),
+		).toBeVisible({ timeout: 45_000 })
+		await expect(
+			page.getByRole('heading', { name: 'Fields', exact: true }),
+		).toBeVisible()
 		await expect(page.getByRole('button', { name: /add field/i })).toBeVisible()
 	})
 
-	test('reorder fields: moving a field up and down changes the row order', async ({ page }) => {
+	test('reorder fields: moving a field up and down changes the row order', async ({
+		page,
+	}) => {
 		await gotoDesigner(page)
 		const add = page.getByRole('button', { name: /add field/i })
 		await add.click()
@@ -76,19 +107,33 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		const rows = page.locator('.buildiq-field-editor__row')
 		await rows.nth(0).getByLabel('Name', { exact: true }).fill('alpha')
 		await rows.nth(1).getByLabel('Name', { exact: true }).fill('beta')
-		await expect(rows.nth(0).getByRole('button', { name: 'Move up' })).toBeDisabled()
-		await expect(rows.nth(1).getByRole('button', { name: 'Move down' })).toBeDisabled()
+		await expect(
+			rows.nth(0).getByRole('button', { name: 'Move up' }),
+		).toBeDisabled()
+		await expect(
+			rows.nth(1).getByRole('button', { name: 'Move down' }),
+		).toBeDisabled()
 
 		await rows.nth(1).getByRole('button', { name: 'Move up' }).click()
-		await expect(rows.nth(0).getByLabel('Name', { exact: true })).toHaveValue('beta')
-		await expect(rows.nth(1).getByLabel('Name', { exact: true })).toHaveValue('alpha')
+		await expect(rows.nth(0).getByLabel('Name', { exact: true })).toHaveValue(
+			'beta',
+		)
+		await expect(rows.nth(1).getByLabel('Name', { exact: true })).toHaveValue(
+			'alpha',
+		)
 
 		await rows.nth(0).getByRole('button', { name: 'Move down' }).click()
-		await expect(rows.nth(0).getByLabel('Name', { exact: true })).toHaveValue('alpha')
-		await expect(rows.nth(1).getByLabel('Name', { exact: true })).toHaveValue('beta')
+		await expect(rows.nth(0).getByLabel('Name', { exact: true })).toHaveValue(
+			'alpha',
+		)
+		await expect(rows.nth(1).getByLabel('Name', { exact: true })).toHaveValue(
+			'beta',
+		)
 	})
 
-	test('validation blocks save: colliding field names disable Save', async ({ page }) => {
+	test('validation blocks save: colliding field names disable Save', async ({
+		page,
+	}) => {
 		await gotoDesigner(page)
 		const save = page.getByRole('button', { name: /^save$/i })
 		const add = page.getByRole('button', { name: /add field/i })
@@ -106,7 +151,9 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		await expect(save).toBeEnabled()
 	})
 
-	test('define a state machine: marking a new initial state clears the previous one', async ({ page }) => {
+	test('define a state machine: marking a new initial state clears the previous one', async ({
+		page,
+	}) => {
 		await gotoDesigner(page)
 		const editor = page.locator('.buildiq-lifecycle-editor')
 		await editor.getByRole('button', { name: /add state/i }).click()
@@ -125,15 +172,21 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		await expect(states.nth(0).getByRole('radio')).not.toBeChecked()
 
 		await editor.getByRole('button', { name: /add transition/i }).click()
-		await expect(editor.locator('.buildiq-lifecycle-editor__transition-row')).toHaveCount(1)
+		await expect(
+			editor.locator('.buildiq-lifecycle-editor__transition-row'),
+		).toHaveCount(1)
 
 		// A schema with states but no initial state cannot be saved.
 		await states.nth(1).getByRole('button', { name: 'Remove state' }).click()
-		await expect(editor.getByText('Exactly one initial state is required.')).toBeVisible()
+		await expect(
+			editor.getByText('Exactly one initial state is required.'),
+		).toBeVisible()
 		await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled()
 	})
 
-	test('author a relation: a row takes a name, target and cardinality', async ({ page }) => {
+	test('author a relation: a row takes a name, target and cardinality', async ({
+		page,
+	}) => {
 		await gotoDesigner(page)
 		const editor = page.locator('.buildiq-relation-editor')
 		await expect(editor.getByText('No relations yet.')).toBeVisible()
@@ -151,7 +204,9 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		await expect(editor.getByText('No relations yet.')).toBeVisible()
 	})
 
-	test('invalid widget config blocks: malformed JSON shows an error and disables Save', async ({ page }) => {
+	test('invalid widget config blocks: malformed JSON shows an error and disables Save', async ({
+		page,
+	}) => {
 		await gotoDesigner(page)
 		const editor = page.locator('.buildiq-widget-editor')
 		await editor.getByRole('button', { name: /add widget/i }).click()
@@ -171,7 +226,9 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		await expect(page.getByRole('button', { name: /^save$/i })).toBeEnabled()
 	})
 
-	test('add and edit a field: type and numeric validation persist as numbers', async ({ page }) => {
+	test('add and edit a field: type and numeric validation persist as numbers', async ({
+		page,
+	}) => {
 		await gotoDesigner(page)
 		await page.getByRole('button', { name: /add field/i }).click()
 		const row = page.locator('.buildiq-field-editor__row').first()
@@ -183,7 +240,9 @@ test.describe.serial('Buildiq schema designer sub-editors', () => {
 		await saveSchemaAndAwait(page)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+		await expect(
+			page.getByRole('button', { name: /back to schemas/i }),
+		).toBeVisible({ timeout: 45_000 })
 		const saved = page.locator('.buildiq-field-editor__row').first()
 		await expect(saved.getByLabel('Name', { exact: true })).toHaveValue('price')
 		await expect(saved.getByLabel('Minimum')).toHaveValue('1')

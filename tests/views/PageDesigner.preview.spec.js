@@ -206,7 +206,9 @@ describe('PageDesigner live-preview pane (REQ-OBPD-008)', () => {
 		previewAvailableRef.value = true
 		const wrapper = mountDesigner({ pages: [], menu: [] }, 'hello-world')
 		await wrapper.vm.$nextTick()
-		expect(wrapper.vm.stubEditorProps('custom')).toEqual({ componentKeys: ['SomePage'] })
+		expect(wrapper.vm.stubEditorProps('custom')).toEqual({
+			componentKeys: ['SomePage'],
+		})
 
 		previewAvailableRef.value = false
 		await wrapper.vm.$nextTick()
@@ -310,13 +312,15 @@ describe('PageDesigner preview language switch (REQ-BQML-004)', () => {
 		axiosGetMock.mockResolvedValue({ data: { results: [] } })
 	})
 
-	it('offers the written language and the translated ones, plus the maker\'s own', async () => {
+	it("offers the written language and the translated ones, plus the maker's own", async () => {
 		const wrapper = mountDesigner(translated, 'vergunningen')
 		await wrapper.vm.$nextTick()
 
 		const options = wrapper.findAll('[data-test="preview-language"] option')
 		expect(options.map((o) => o.element.value)).toEqual(['', 'nl', 'en'])
-		expect(wrapper.findComponent({ name: 'PreviewSandbox' }).props('language')).toBe('')
+		expect(
+			wrapper.findComponent({ name: 'PreviewSandbox' }).props('language'),
+		).toBe('')
 	})
 
 	it('hands the picked language to the sandbox and leaves the designer alone', async () => {
@@ -325,7 +329,9 @@ describe('PageDesigner preview language switch (REQ-BQML-004)', () => {
 
 		await wrapper.find('[data-test="preview-language"]').setValue('en')
 
-		expect(wrapper.findComponent({ name: 'PreviewSandbox' }).props('language')).toBe('en')
+		expect(
+			wrapper.findComponent({ name: 'PreviewSandbox' }).props('language'),
+		).toBe('en')
 		expect(wrapper.emitted('update:manifest') || []).toHaveLength(0)
 	})
 
@@ -339,13 +345,18 @@ describe('PageDesigner preview language switch (REQ-BQML-004)', () => {
 	it('opens the Translations view from the toolbar and writes edits through the designer', async () => {
 		const wrapper = mountDesigner(translated, 'vergunningen')
 		await wrapper.vm.$nextTick()
-		expect(wrapper.findComponent({ name: 'TranslationsView' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'TranslationsView' }).exists()).toBe(
+			false,
+		)
 
 		await wrapper.find('[data-test="open-translations"]').trigger('click')
 		const view = wrapper.findComponent({ name: 'TranslationsView' })
 		expect(view.exists()).toBe(true)
 
-		const next = { ...translated, i18n: { ...translated.i18n, labels: { en: {} } } }
+		const next = {
+			...translated,
+			i18n: { ...translated.i18n, labels: { en: {} } },
+		}
 		view.vm.$emit('update:manifest', next)
 		expect(wrapper.emitted('update:manifest').at(-1)).toEqual([next])
 	})

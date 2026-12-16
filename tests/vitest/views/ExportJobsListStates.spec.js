@@ -14,7 +14,12 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 	generateUrl: (path) => `/index.php${path}`,
 }))
 vi.mock('../../../src/dialogs/ExportDialog.vue', () => ({
-	default: { name: 'ExportDialog', props: ['applicationSlug'], emits: ['close', 'queued'], template: '<div class="export-dialog-stub" />' },
+	default: {
+		name: 'ExportDialog',
+		props: ['applicationSlug'],
+		emits: ['close', 'queued'],
+		template: '<div class="export-dialog-stub" />',
+	},
 }))
 
 import ExportJobsList from '../../../src/views/ExportJobsList.vue'
@@ -55,13 +60,44 @@ afterEach(() => {
 
 describe('ExportJobsList job rows', () => {
 	it('offers the download, the pull request or the error for each finished job', async () => {
-		fetch.mockResolvedValueOnce(answer([
-			{ '@self': { id: 'a' }, applicationVersion: '1.0.0', target: 'zip', status: 'succeeded', downloadUrl: '/dl/a' },
-			{ '@self': { id: 'b' }, applicationVersion: '1.1.0', target: 'server', status: 'succeeded', downloadUrl: '/dl/b' },
-			{ '@self': { id: 'c' }, applicationVersion: '1.2.0', target: 'github', status: 'succeeded', githubPullRequestUrl: 'https://github.com/x/y/pull/1' },
-			{ '@self': { id: 'd' }, applicationVersion: '1.3.0', target: 'zip', status: 'failed', errorMessage: 'Disk full' },
-			{ '@self': { id: 'e' }, applicationVersion: '1.4.0', target: 'zip', status: 'succeeded' },
-		]))
+		fetch.mockResolvedValueOnce(
+			answer([
+				{
+					'@self': { id: 'a' },
+					applicationVersion: '1.0.0',
+					target: 'zip',
+					status: 'succeeded',
+					downloadUrl: '/dl/a',
+				},
+				{
+					'@self': { id: 'b' },
+					applicationVersion: '1.1.0',
+					target: 'server',
+					status: 'succeeded',
+					downloadUrl: '/dl/b',
+				},
+				{
+					'@self': { id: 'c' },
+					applicationVersion: '1.2.0',
+					target: 'github',
+					status: 'succeeded',
+					githubPullRequestUrl: 'https://github.com/x/y/pull/1',
+				},
+				{
+					'@self': { id: 'd' },
+					applicationVersion: '1.3.0',
+					target: 'zip',
+					status: 'failed',
+					errorMessage: 'Disk full',
+				},
+				{
+					'@self': { id: 'e' },
+					applicationVersion: '1.4.0',
+					target: 'zip',
+					status: 'succeeded',
+				},
+			]),
+		)
 		const wrapper = mount(ExportJobsList, { props: PROPS })
 		await settle(wrapper)
 
@@ -73,12 +109,20 @@ describe('ExportJobsList job rows', () => {
 		expect(rows[2].text()).not.toContain('Download ZIP')
 		expect(rows[3].find('.export-jobs__error').text()).toBe('Disk full')
 		expect(rows[4].text()).not.toContain('Download ZIP')
-		expect(rows.map((row) => row.findAll('td')[2].text())).toEqual(['Succeeded', 'Succeeded', 'Succeeded', 'Failed', 'Succeeded'])
+		expect(rows.map((row) => row.findAll('td')[2].text())).toEqual([
+			'Succeeded',
+			'Succeeded',
+			'Succeeded',
+			'Failed',
+			'Succeeded',
+		])
 		wrapper.unmount()
 	})
 
 	it('labels the known states and shows an unknown state as it came', () => {
-		const wrapper = mount(ExportJobsList, { props: { applicationSlug: 'spectr' } })
+		const wrapper = mount(ExportJobsList, {
+			props: { applicationSlug: 'spectr' },
+		})
 
 		expect(wrapper.vm.statusLabel('queued')).toBe('Queued')
 		expect(wrapper.vm.statusLabel('running')).toBe('Running')
@@ -87,7 +131,9 @@ describe('ExportJobsList job rows', () => {
 	})
 
 	it('fetches nothing and says there are no exports without an app uuid', async () => {
-		const wrapper = mount(ExportJobsList, { props: { applicationSlug: 'spectr' } })
+		const wrapper = mount(ExportJobsList, {
+			props: { applicationSlug: 'spectr' },
+		})
 		await settle(wrapper)
 
 		expect(fetch).not.toHaveBeenCalled()
@@ -133,7 +179,11 @@ describe('ExportJobsList polling', () => {
 	it('keeps the jobs it has and keeps polling after a refused or failed request', async () => {
 		vi.useFakeTimers()
 		fetch
-			.mockResolvedValueOnce(answer([{ status: 'queued', target: 'zip', applicationVersion: '2.0.0' }]))
+			.mockResolvedValueOnce(
+				answer([
+					{ status: 'queued', target: 'zip', applicationVersion: '2.0.0' },
+				]),
+			)
 			.mockResolvedValueOnce({ ok: false, json: async () => ({}) })
 			.mockRejectedValueOnce(new Error('offline'))
 			.mockResolvedValueOnce(answer({ not: 'a list' }))

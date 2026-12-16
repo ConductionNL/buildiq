@@ -9,7 +9,10 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/router', async (importOriginal) => ({ ...(await importOriginal()), generateUrl: (p) => '/index.php' + p }))
+vi.mock('@nextcloud/router', async (importOriginal) => ({
+	...(await importOriginal()),
+	generateUrl: (p) => '/index.php' + p,
+}))
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 
 import axios from '@nextcloud/axios'
@@ -37,9 +40,14 @@ const stubs = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['disabled'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
-	NcNoteCard: { name: 'NcNoteCard', props: ['type'], template: '<div class="note"><slot /></div>' },
+	NcNoteCard: {
+		name: 'NcNoteCard',
+		props: ['type'],
+		template: '<div class="note"><slot /></div>',
+	},
 	ApprovalTaskFormDialog: ApprovalTaskFormDialogStub,
 }
 
@@ -56,22 +64,58 @@ function row(id, withForm) {
 		uuid: `task-${id}`,
 		displayTitle: `Approve: Klacht ${id}`,
 		candidateGroups: ['teamleiders'],
-		...(withForm ? { metadata: { form: { kind: 'fields', fields: [{ field: 'bedrag', required: true }] } } } : {}),
+		...(withForm
+			? {
+					metadata: {
+						form: {
+							kind: 'fields',
+							fields: [{ field: 'bedrag', required: true }],
+						},
+					},
+				}
+			: {}),
 	}
 }
 
 const FIELDS = [
 	{ field: 'bedrag', required: true, order: 0, renderable: true, reason: null },
-	{ field: 'motivering', required: false, order: 1, renderable: true, reason: null },
+	{
+		field: 'motivering',
+		required: false,
+		order: 1,
+		renderable: true,
+		reason: null,
+	},
 ]
 
 const DETAILS = {
-	'task-1': { uuid: 'task-1', title: 'Klacht 1', form: { kind: 'fields', state: 'ready', fields: FIELDS } },
+	'task-1': {
+		uuid: 'task-1',
+		title: 'Klacht 1',
+		form: { kind: 'fields', state: 'ready', fields: FIELDS },
+	},
 	'task-2': {
 		uuid: 'task-2',
-		form: { kind: 'fields', state: 'broken', fields: [{ ...FIELDS[0], renderable: false, reason: 'Field bedrag no longer exists' }] },
+		form: {
+			kind: 'fields',
+			state: 'broken',
+			fields: [
+				{
+					...FIELDS[0],
+					renderable: false,
+					reason: 'Field bedrag no longer exists',
+				},
+			],
+		},
 	},
-	'task-3': { uuid: 'task-3', form: { kind: null, state: 'unresolvable', error: 'The schema of this form is gone' } },
+	'task-3': {
+		uuid: 'task-3',
+		form: {
+			kind: null,
+			state: 'unresolvable',
+			error: 'The schema of this form is gone',
+		},
+	},
 }
 
 /**
@@ -83,12 +127,23 @@ async function widget() {
 	axios.get.mockImplementation((url, config) => {
 		const uuid = url.split('/flow-tasks/')[1]
 		if (uuid) {
-			return DETAILS[uuid] ? Promise.resolve({ data: DETAILS[uuid] }) : Promise.reject(new Error('404'))
+			return DETAILS[uuid]
+				? Promise.resolve({ data: DETAILS[uuid] })
+				: Promise.reject(new Error('404'))
 		}
 		return Promise.resolve({
-			data: config?.params?.scope === 'pooled'
-				? { results: [row(1, true), row(2, true), row(3, true), row(4, false), row(5, true)] }
-				: { results: [] },
+			data:
+				config?.params?.scope === 'pooled'
+					? {
+							results: [
+								row(1, true),
+								row(2, true),
+								row(3, true),
+								row(4, false),
+								row(5, true),
+							],
+						}
+					: { results: [] },
 		})
 	})
 	const wrapper = mount(MyApprovalsWidget, { global: { stubs } })
@@ -106,7 +161,9 @@ async function widget() {
  * @return {object}
  */
 function rowOf(wrapper, id) {
-	return wrapper.findAll('[data-testid="my-approvals-row"]').find((r) => r.text().includes(`Klacht ${id}`))
+	return wrapper
+		.findAll('[data-testid="my-approvals-row"]')
+		.find((r) => r.text().includes(`Klacht ${id}`))
 }
 
 /**
@@ -131,7 +188,9 @@ describe('My approvals with an approval form', () => {
 	it('reads the task of every row with a form, and only those', async () => {
 		await widget()
 
-		const reads = axios.get.mock.calls.map(([url]) => url).filter((url) => url.includes('/flow-tasks/'))
+		const reads = axios.get.mock.calls
+			.map(([url]) => url)
+			.filter((url) => url.includes('/flow-tasks/'))
 		expect(reads.sort()).toEqual([
 			'/index.php/apps/openregister/api/flow-tasks/task-1',
 			'/index.php/apps/openregister/api/flow-tasks/task-2',
@@ -142,8 +201,10 @@ describe('My approvals with an approval form', () => {
 
 	it('shows each form state on its row, and offers Approve only without a form or with a ready one', async () => {
 		const wrapper = await widget()
-		const line = (id) => rowOf(wrapper, id).find('[data-testid="my-approvals-form"]')
-		const approve = (id) => rowOf(wrapper, id).find('[data-testid="approve-button"]')
+		const line = (id) =>
+			rowOf(wrapper, id).find('[data-testid="my-approvals-form"]')
+		const approve = (id) =>
+			rowOf(wrapper, id).find('[data-testid="approve-button"]')
 
 		expect(line(1).text()).toBe('{count} fields to fill in')
 		expect(approve(1).attributes('disabled')).toBeUndefined()
@@ -160,7 +221,9 @@ describe('My approvals with an approval form', () => {
 	it('opens the task form on Approve for a ready form, without completing the task itself', async () => {
 		const wrapper = await widget()
 
-		await rowOf(wrapper, 1).find('[data-testid="approve-button"]').trigger('click')
+		await rowOf(wrapper, 1)
+			.find('[data-testid="approve-button"]')
+			.trigger('click')
 		await loaded(wrapper)
 
 		const dialog = wrapper.findComponent(ApprovalTaskFormDialogStub)
@@ -172,7 +235,9 @@ describe('My approvals with an approval form', () => {
 
 	it('keeps the dialog open and the inbox as it was until the form completes, then reloads', async () => {
 		const wrapper = await widget()
-		await rowOf(wrapper, 1).find('[data-testid="approve-button"]').trigger('click')
+		await rowOf(wrapper, 1)
+			.find('[data-testid="approve-button"]')
+			.trigger('click')
 		await loaded(wrapper)
 		const readsBefore = axios.get.mock.calls.length
 
@@ -181,22 +246,30 @@ describe('My approvals with an approval form', () => {
 		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(true)
 		expect(axios.get.mock.calls.length).toBe(readsBefore)
 
-		wrapper.findComponent(ApprovalTaskFormDialogStub).vm.$emit('completed', { uuid: 'task-1' })
+		wrapper
+			.findComponent(ApprovalTaskFormDialogStub)
+			.vm.$emit('completed', { uuid: 'task-1' })
 		await flush()
 		await wrapper.vm.$nextTick()
-		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(false)
+		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(
+			false,
+		)
 		expect(axios.get.mock.calls.length).toBeGreaterThan(readsBefore)
 	})
 
 	it('closes the dialog without completing on close', async () => {
 		const wrapper = await widget()
-		await rowOf(wrapper, 1).find('[data-testid="approve-button"]').trigger('click')
+		await rowOf(wrapper, 1)
+			.find('[data-testid="approve-button"]')
+			.trigger('click')
 		await loaded(wrapper)
 
 		wrapper.findComponent(ApprovalTaskFormDialogStub).vm.$emit('close')
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(false)
+		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(
+			false,
+		)
 		expect(axios.post).not.toHaveBeenCalled()
 	})
 
@@ -204,31 +277,56 @@ describe('My approvals with an approval form', () => {
 		axios.post.mockResolvedValue({ data: {} })
 		const wrapper = await widget()
 
-		await rowOf(wrapper, 4).find('[data-testid="approve-button"]').trigger('click')
+		await rowOf(wrapper, 4)
+			.find('[data-testid="approve-button"]')
+			.trigger('click')
 		await flush()
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/flow-tasks/task-4/complete', { outcome: 'approved' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/flow-tasks/task-4/complete',
+			{ outcome: 'approved' },
+		)
 
-		await rowOf(wrapper, 1).find('[data-testid="reject-button"]').trigger('click')
+		await rowOf(wrapper, 1)
+			.find('[data-testid="reject-button"]')
+			.trigger('click')
 		await flush()
-		const [, body] = axios.post.mock.calls.find(([url]) => url.endsWith('/task-1/complete'))
-		expect(body).toEqual({ outcome: 'rejected', comment: 'Rejected from the My approvals widget.' })
-		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(false)
+		const [, body] = axios.post.mock.calls.find(([url]) =>
+			url.endsWith('/task-1/complete'),
+		)
+		expect(body).toEqual({
+			outcome: 'rejected',
+			comment: 'Rejected from the My approvals widget.',
+		})
+		expect(wrapper.findComponent(ApprovalTaskFormDialogStub).exists()).toBe(
+			false,
+		)
 	})
 
 	it('claims a pooled row before completing it, and skips the claim when the viewer already holds it', async () => {
 		axios.post.mockResolvedValue({ data: {} })
 		const wrapper = await widget()
 
-		await rowOf(wrapper, 4).find('[data-testid="approve-button"]').trigger('click')
+		await rowOf(wrapper, 4)
+			.find('[data-testid="approve-button"]')
+			.trigger('click')
 		await flush()
 		const urls = axios.post.mock.calls.map(([url]) => url)
-		expect(urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/claim')).toBeGreaterThan(-1)
-		expect(urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/claim'))
-			.toBeLessThan(urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/complete'))
+		expect(
+			urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/claim'),
+		).toBeGreaterThan(-1)
+		expect(
+			urls.indexOf('/index.php/apps/openregister/api/flow-tasks/task-4/claim'),
+		).toBeLessThan(
+			urls.indexOf(
+				'/index.php/apps/openregister/api/flow-tasks/task-4/complete',
+			),
+		)
 
 		axios.post.mockClear()
 		await wrapper.vm.decide({ ...row(9, false), assignee: 'piet' }, 'approve')
-		expect(axios.post.mock.calls.map(([url]) => url)).toEqual(['/index.php/apps/openregister/api/flow-tasks/task-9/complete'])
+		expect(axios.post.mock.calls.map(([url]) => url)).toEqual([
+			'/index.php/apps/openregister/api/flow-tasks/task-9/complete',
+		])
 	})
 })
 
@@ -241,7 +339,12 @@ describe('ApprovalTaskFormDialog', () => {
 		})
 		const inner = wrapper.findComponent(CnTaskFormDialogStub)
 
-		expect(inner.props()).toEqual({ task, taskUuid: 'task-1', outcome: 'approved', dialogTitle: 'Klacht 1' })
+		expect(inner.props()).toEqual({
+			task,
+			taskUuid: 'task-1',
+			outcome: 'approved',
+			dialogTitle: 'Klacht 1',
+		})
 		inner.vm.$emit('completed', { uuid: 'task-1' })
 		inner.vm.$emit('close')
 		expect(wrapper.emitted('completed')).toEqual([[{ uuid: 'task-1' }]])

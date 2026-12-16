@@ -134,13 +134,15 @@ describe('useProcestCase writeBack and loadDetail', () => {
 		await pc.writeBack(object, null)
 		await pc.writeBack(object, {})
 		await pc.writeBack(object, { '@self': {} })
-		await useProcestCase({ attachment: {}, client }).writeBack(object, { url: 'u' })
+		await useProcestCase({ attachment: {}, client }).writeBack(object, {
+			url: 'u',
+		})
 		await useProcestCase({ client }).writeBack(object, { url: 'u' })
 		await pc.writeBack({ '@self': { id: 'i' }, schema: 's' }, { url: 'u' })
-		await useProcestCase({ attachment: { linkProperty: 'l' }, client }).writeBack(
-			{ register: 'r', id: 'i' },
-			{ url: 'u' },
-		)
+		await useProcestCase({
+			attachment: { linkProperty: 'l' },
+			client,
+		}).writeBack({ register: 'r', id: 'i' }, { url: 'u' })
 		await pc.writeBack({ register: 'r', schema: 's' }, { url: 'u' })
 		expect(client.put).not.toHaveBeenCalled()
 	})

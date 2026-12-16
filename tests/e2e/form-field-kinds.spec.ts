@@ -28,7 +28,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
@@ -59,7 +63,9 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
 }
 
@@ -70,7 +76,10 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  * @param config The page config.
  * @return Index of the page in `manifest.pages`.
  */
-async function seedFormPage(page: Page, config: Record<string, unknown>): Promise<number> {
+async function seedFormPage(
+	page: Page,
+	config: Record<string, unknown>,
+): Promise<number> {
 	const url = `${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 	// The designer edits the production version here, and only an owner may
 	// write that (buildiq.rbac.owner_required since T27), so the seed runs as
@@ -79,10 +88,24 @@ async function seedFormPage(page: Page, config: Record<string, unknown>): Promis
 	const read = await owner.get(url, { headers: { 'OCS-APIRequest': 'true' } })
 	expect(read.ok(), 'GET manifest must succeed').toBeTruthy()
 	const manifest = await read.json()
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== FORM_PAGE_ID)
-	pages.push({ id: FORM_PAGE_ID, type: 'form', route: `/${FORM_PAGE_ID}`, title: 'Bestelling', config })
-	const write = await owner.put(url, { headers: { 'OCS-APIRequest': 'true' }, data: { manifest: { ...manifest, pages } } })
-	expect(write.ok(), `seeding the form page via the manifest API must succeed: ${write.status()}`).toBeTruthy()
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== FORM_PAGE_ID,
+	)
+	pages.push({
+		id: FORM_PAGE_ID,
+		type: 'form',
+		route: `/${FORM_PAGE_ID}`,
+		title: 'Bestelling',
+		config,
+	})
+	const write = await owner.put(url, {
+		headers: { 'OCS-APIRequest': 'true' },
+		data: { manifest: { ...manifest, pages } },
+	})
+	expect(
+		write.ok(),
+		`seeding the form page via the manifest API must succeed: ${write.status()}`,
+	).toBeTruthy()
 	await owner.dispose()
 	return pages.length - 1
 }
@@ -93,9 +116,15 @@ async function seedFormPage(page: Page, config: Record<string, unknown>): Promis
  * @param page   A logged-in page.
  * @param config The page config.
  */
-async function openFormPage(page: Page, config: Record<string, unknown>): Promise<void> {
+async function openFormPage(
+	page: Page,
+	config: Record<string, unknown>,
+): Promise<void> {
 	const index = await seedFormPage(page, config)
-	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
+	await page.goto(
+		`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
+		{ waitUntil: 'domcontentloaded' },
+	)
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page)
 	// Selecting the page is setup: dispatch the row's own click (its inputs stop
@@ -114,7 +143,8 @@ async function openFormPage(page: Page, config: Record<string, unknown>): Promis
  */
 async function stagedFields(page: Page): Promise<Array<Record<string, any>>> {
 	const manifest = await readStagedManifest(page)
-	return manifest.pages.find((p: { id: string }) => p.id === FORM_PAGE_ID).config.fields
+	return manifest.pages.find((p: { id: string }) => p.id === FORM_PAGE_ID).config
+		.fields
 }
 
 /**
@@ -131,7 +161,10 @@ async function openDetails(page: Page, index: number): Promise<void> {
 }
 
 test.describe('forms-designer-file-camera-children-and-assign: field kinds', () => {
-	test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1600, height: 1200 } })
+	test.use({
+		storageState: { cookies: [], origins: [] },
+		viewport: { width: 1600, height: 1200 },
+	})
 
 	test.beforeAll(async ({ browser }) => {
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
@@ -139,7 +172,10 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 		try {
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Form Field Kinds')
-			await grantAppRoles(page, APP_SLUG, { owners: [`user:${ADMIN_USER}`], editors: [`user:${EDITOR_USER}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				owners: [`user:${ADMIN_USER}`],
+				editors: [`user:${EDITOR_USER}`],
+			})
 		} finally {
 			await admin.close()
 		}
@@ -150,9 +186,14 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 		await loginAs(page, EDITOR_USER, EDITOR_PASS)
 	})
 
-	test('REQ-BQFK-001, REQ-BQFK-002, REQ-BQFK-005: a multi-file field with the back camera, added from the palette', async ({ page }) => {
+	test('REQ-BQFK-001, REQ-BQFK-002, REQ-BQFK-005: a multi-file field with the back camera, added from the palette', async ({
+		page,
+	}) => {
 		// @e2e form-field-kinds::receipts-as-pdf-or-image
-		await openFormPage(page, { mode: 'create', fields: [{ key: 'naam', label: 'Naam', type: 'string' }] })
+		await openFormPage(page, {
+			mode: 'create',
+			fields: [{ key: 'naam', label: 'Naam', type: 'string' }],
+		})
 
 		await page.getByTestId('palette-file').focus()
 		await page.keyboard.press('Enter')
@@ -169,13 +210,21 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 
 		const fields = await stagedFields(page)
 		expect(fields.map((field) => field.key)).toEqual(['naam', 'bonnetjes'])
-		expect(fields[1]).toMatchObject({ type: 'file', accept: '.pdf,image/*', maxSize: 10485760, multiple: true, capture: 'environment' })
+		expect(fields[1]).toMatchObject({
+			type: 'file',
+			accept: '.pdf,image/*',
+			maxSize: 10485760,
+			multiple: true,
+			capture: 'environment',
+		})
 
 		await page.getByTestId('file-capture').selectOption('')
 		expect((await stagedFields(page))[1]).not.toHaveProperty('capture')
 	})
 
-	test('REQ-BQFK-004: the currency follows the country, and a field cannot fill itself', async ({ page }) => {
+	test('REQ-BQFK-004: the currency follows the country, and a field cannot fill itself', async ({
+		page,
+	}) => {
 		// @e2e openspec/changes/archive/2026-11-24-forms-designer-file-camera-children-and-assign/specs/form-field-kinds/spec.md#requirement-a-field-is-filled-in-from-another-answer-req-bqfk-004
 		await openFormPage(page, {
 			mode: 'create',
@@ -194,13 +243,17 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 		await rule.getByTestId('assign-value-kind').selectOption('literal')
 		await rule.getByTestId('assign-value-literal').fill('EUR')
 
-		expect((await stagedFields(page))[1].assign).toEqual([{ when: { field: 'country', op: 'eq', value: 'NL' }, value: 'EUR' }])
+		expect((await stagedFields(page))[1].assign).toEqual([
+			{ when: { field: 'country', op: 'eq', value: 'NL' }, value: 'EUR' },
+		])
 
 		await rule.getByTestId('assign-when-field').selectOption('currency')
 		await expect(page.getByTestId('assign-refused')).toBeVisible()
 	})
 
-	test('REQ-BQFK-003: the built form saves an order with two lines and the currency', async ({ page }) => {
+	test('REQ-BQFK-003: the built form saves an order with two lines and the currency', async ({
+		page,
+	}) => {
 		// @e2e openspec/changes/archive/2026-11-24-forms-designer-file-camera-children-and-assign/specs/form-field-kinds/spec.md#requirement-a-maker-adds-a-table-of-child-records-req-bqfk-003
 		test.skip(
 			REGISTER === '' || ORDER_SCHEMA === '' || LINE_SCHEMA === '',
@@ -212,17 +265,57 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 			register: REGISTER,
 			schema: ORDER_SCHEMA,
 			fields: [
-				{ key: 'country', label: 'Land', type: 'string', enum: ['NL', 'BE'] },
-				{ key: 'currency', label: 'Valuta', type: 'string', assign: [{ when: { field: 'country', op: 'eq', value: 'NL' }, value: 'EUR' }] },
-				{ key: 'bonnetjes', label: 'Bonnetjes', type: 'file', multiple: true, capture: 'environment' },
-				{ key: 'lines', label: 'Regels', type: 'child-records', schema: LINE_SCHEMA, parentField: 'order', columns: ['product', 'quantity'] },
+				{
+					key: 'country',
+					label: 'Land',
+					type: 'string',
+					enum: ['NL', 'BE'],
+				},
+				{
+					key: 'currency',
+					label: 'Valuta',
+					type: 'string',
+					assign: [
+						{
+							when: { field: 'country', op: 'eq', value: 'NL' },
+							value: 'EUR',
+						},
+					],
+				},
+				{
+					key: 'bonnetjes',
+					label: 'Bonnetjes',
+					type: 'file',
+					multiple: true,
+					capture: 'environment',
+				},
+				{
+					key: 'lines',
+					label: 'Regels',
+					type: 'child-records',
+					schema: LINE_SCHEMA,
+					parentField: 'order',
+					columns: ['product', 'quantity'],
+				},
 			],
 		})
 
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${FORM_PAGE_ID}`, { waitUntil: 'domcontentloaded' })
-		const lines = page.getByRole('table').filter({ hasText: 'Regels' }).or(page.locator('[data-field="lines"]'))
-		for (const [product, quantity] of [['Koffie', '2'], ['Thee', '3']]) {
-			await page.getByRole('button', { name: /add|toevoegen/i }).first().click()
+		await page.goto(
+			`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${FORM_PAGE_ID}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
+		const lines = page
+			.getByRole('table')
+			.filter({ hasText: 'Regels' })
+			.or(page.locator('[data-field="lines"]'))
+		for (const [product, quantity] of [
+			['Koffie', '2'],
+			['Thee', '3'],
+		]) {
+			await page
+				.getByRole('button', { name: /add|toevoegen/i })
+				.first()
+				.click()
 			await lines.getByRole('textbox').nth(-2).fill(product)
 			await lines.getByRole('spinbutton').last().fill(quantity)
 		}
@@ -231,15 +324,28 @@ test.describe('forms-designer-file-camera-children-and-assign: field kinds', () 
 		await page.getByRole('button', { name: /submit|versturen|opslaan/i }).click()
 
 		let orderId = ''
-		await expect.poll(async () => {
-			const read = await page.request.get(`${BASE_URL}/index.php/apps/openregister/api/objects/${REGISTER}/${ORDER_SCHEMA}?_order[created]=desc&_limit=1`, { headers: { 'OCS-APIRequest': 'true' } })
-			const order = (await read.json()).results?.[0]
-			orderId = order?.['@self']?.id ?? order?.id ?? ''
-			return order?.currency
-		}, { timeout: 30_000 }).toBe('EUR')
+		await expect
+			.poll(
+				async () => {
+					const read = await page.request.get(
+						`${BASE_URL}/index.php/apps/openregister/api/objects/${REGISTER}/${ORDER_SCHEMA}?_order[created]=desc&_limit=1`,
+						{ headers: { 'OCS-APIRequest': 'true' } },
+					)
+					const order = (await read.json()).results?.[0]
+					orderId = order?.['@self']?.id ?? order?.id ?? ''
+					return order?.currency
+				},
+				{ timeout: 30_000 },
+			)
+			.toBe('EUR')
 
-		const read = await page.request.get(`${BASE_URL}/index.php/apps/openregister/api/objects/${REGISTER}/${LINE_SCHEMA}?order=${orderId}`, { headers: { 'OCS-APIRequest': 'true' } })
+		const read = await page.request.get(
+			`${BASE_URL}/index.php/apps/openregister/api/objects/${REGISTER}/${LINE_SCHEMA}?order=${orderId}`,
+			{ headers: { 'OCS-APIRequest': 'true' } },
+		)
 		const saved = (await read.json()).results ?? []
-		expect(saved.map((line: { product: string }) => line.product).sort()).toEqual(['Koffie', 'Thee'])
+		expect(
+			saved.map((line: { product: string }) => line.product).sort(),
+		).toEqual(['Koffie', 'Thee'])
 	})
 })

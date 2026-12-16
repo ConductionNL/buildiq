@@ -221,7 +221,9 @@ describe('ExportDialog — Mobile app project (pages-installable-offline-and-mob
 
 	it('sends no mobile project unless it is switched on', async () => {
 		const wrapper = mountDialog()
-		expect(wrapper.find('[data-test="export-mobile-bundle-id"]').exists()).toBe(false)
+		expect(wrapper.find('[data-test="export-mobile-bundle-id"]').exists()).toBe(
+			false,
+		)
 		await wrapper.vm.submit()
 		const [, payload] = axiosPostMock.mock.calls[0]
 		expect(payload).not.toHaveProperty('includeMobileProject')
@@ -232,7 +234,9 @@ describe('ExportDialog — Mobile app project (pages-installable-offline-and-mob
 		const wrapper = mountDialog()
 		wrapper.vm.form.includeMobileProject = true
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('[data-test="export-mobile-bundle-id"]').exists()).toBe(true)
+		expect(wrapper.find('[data-test="export-mobile-bundle-id"]').exists()).toBe(
+			true,
+		)
 		wrapper.vm.form.mobileBundleId = ' nl.gemeente.spectr '
 		await wrapper.vm.submit()
 		const [, payload] = axiosPostMock.mock.calls[0]
@@ -243,7 +247,11 @@ describe('ExportDialog — Mobile app project (pages-installable-offline-and-mob
 
 	it('names the default bundle id the server would take', () => {
 		const wrapper = mountDialog({ applicationSlug: '9-spectr-app' })
-		const host = window.location.hostname.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'instance'
-		expect(wrapper.vm.defaultBundleId).toBe('nl.' + (/^[a-z]/.test(host) ? host : 'a' + host) + '.a9spectrapp')
+		const host =
+			window.location.hostname.toLowerCase().replace(/[^a-z0-9]+/g, '')
+			|| 'instance'
+		expect(wrapper.vm.defaultBundleId).toBe(
+			'nl.' + (/^[a-z]/.test(host) ? host : 'a' + host) + '.a9spectrapp',
+		)
 	})
 })

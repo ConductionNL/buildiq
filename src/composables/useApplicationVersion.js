@@ -87,7 +87,9 @@ function fallbackVersion(versions, productionUuid) {
  * @return {object|undefined}
  */
 function productionVersionIn(versions, productionUuid) {
-	return productionUuid ? versions.find((v) => v.uuid === productionUuid) : undefined
+	return productionUuid
+		? versions.find((v) => v.uuid === productionUuid)
+		: undefined
 }
 
 /**

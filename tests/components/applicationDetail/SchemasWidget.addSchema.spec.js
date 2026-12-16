@@ -4,7 +4,9 @@
 import { shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(async () => ({ data: { results: [] } })) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: vi.fn(async () => ({ data: { results: [] } })) },
+}))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 
 import SchemasWidget from '../../../src/components/applicationDetail/widgets/SchemasWidget.vue'
@@ -32,7 +34,10 @@ describe('SchemasWidget addSchema', () => {
 		window.buildiq = { openAddSchemaDialog: opener }
 		const wrapper = mountWidget()
 		wrapper.vm.addSchema()
-		expect(opener).toHaveBeenCalledWith({ appSlug: 'hello', versionSlug: 'production' })
+		expect(opener).toHaveBeenCalledWith({
+			appSlug: 'hello',
+			versionSlug: 'production',
+		})
 		expect(wrapper.emitted('addSchema')).toBeUndefined()
 	})
 
@@ -46,7 +51,10 @@ describe('SchemasWidget addSchema', () => {
 			expect(debug).toHaveBeenCalledWith(
 				'buildiq: schema-create dialog not yet registered — deferred to schema-designer spec',
 			)
-			expect(wrapper.emitted('addSchema')[0][0]).toEqual({ appSlug: 'hello', versionSlug: 'production' })
+			expect(wrapper.emitted('addSchema')[0][0]).toEqual({
+				appSlug: 'hello',
+				versionSlug: 'production',
+			})
 		},
 	)
 })

@@ -4,7 +4,9 @@
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(async () => ({ data: { results: [] } })) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: vi.fn(async () => ({ data: { results: [] } })) },
+}))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 
 import SchemasWidget from '../../../src/components/applicationDetail/widgets/SchemasWidget.vue'
@@ -40,8 +42,14 @@ describe('SchemasWidget openSchema', () => {
 		vm.openSchema({ slug: 'person' })
 
 		expect(push).toHaveBeenCalledTimes(2)
-		expect(push.mock.calls[0][0].params).toEqual({ slug: 'hello', schemaId: 'abc-uuid' })
-		expect(push.mock.calls[1][0].params).toEqual({ slug: 'hello', schemaId: 'person' })
+		expect(push.mock.calls[0][0].params).toEqual({
+			slug: 'hello',
+			schemaId: 'abc-uuid',
+		})
+		expect(push.mock.calls[1][0].params).toEqual({
+			slug: 'hello',
+			schemaId: 'person',
+		})
 		expect(push.mock.calls[0][0].name).toBe('SchemaDesigner')
 	})
 })

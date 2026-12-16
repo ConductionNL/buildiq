@@ -14,8 +14,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../../src/composables/useRegisterPicker.js', () => ({
 	useRegisterPicker: () => ({
-		fetchRegisters: async () => [{ slug: 'r1', title: 'R1' }, { id: 7, slug: 'r2' }],
-		fetchSchemas: async () => [{ slug: 's1', title: 'S1' }, { id: 9, slug: 's2' }],
+		fetchRegisters: async () => [
+			{ slug: 'r1', title: 'R1' },
+			{ id: 7, slug: 'r2' },
+		],
+		fetchSchemas: async () => [
+			{ slug: 's1', title: 'S1' },
+			{ id: 9, slug: 's2' },
+		],
 		fetchSchemaProperties: async () => ({}),
 		resolveAppRegister: () => '',
 	}),
@@ -26,7 +32,12 @@ import IndexPageEditor from '../../../src/components/page-editor/IndexPageEditor
 import LogsPageEditor from '../../../src/components/page-editor/LogsPageEditor.vue'
 import SearchPageEditor from '../../../src/components/page-editor/SearchPageEditor.vue'
 
-const EDITORS = { DetailPageEditor, IndexPageEditor, LogsPageEditor, SearchPageEditor }
+const EDITORS = {
+	DetailPageEditor,
+	IndexPageEditor,
+	LogsPageEditor,
+	SearchPageEditor,
+}
 
 /**
  * @param {object} Editor the page editor.
@@ -42,9 +53,10 @@ async function mountEditor(Editor, options) {
 				pageEditorValidator: {
 					register: () => {},
 					unregister: () => {},
-					errorFor: (key) => (invalid.includes(key)
-						? { hasError: true, message: `${key} is wrong` }
-						: { hasError: false, message: '' }),
+					errorFor: (key) =>
+						invalid.includes(key)
+							? { hasError: true, message: `${key} is wrong` }
+							: { hasError: false, message: '' },
 				},
 			},
 		},
@@ -60,31 +72,45 @@ async function mountEditor(Editor, options) {
  * @return {string[]}
  */
 function pickerMarkup(wrapper) {
-	return wrapper.findAll('label')
+	return wrapper
+		.findAll('label')
 		.filter((label) => label.find('select').exists())
 		.slice(0, 2)
 		.map((label) => label.html().replace(/ data-v-[0-9a-f]+=""/g, ''))
 }
 
-describe.each(Object.entries(EDITORS))('%s register + schema picker', (_name, Editor) => {
-	it('renders both selects without errors', async () => {
-		const wrapper = await mountEditor(Editor, { config: { register: 'r1', schema: 's1' } })
-		expect(pickerMarkup(wrapper)).toMatchSnapshot()
-	})
+describe.each(Object.entries(EDITORS))(
+	'%s register + schema picker',
+	(_name, Editor) => {
+		it('renders both selects without errors', async () => {
+			const wrapper = await mountEditor(Editor, {
+				config: { register: 'r1', schema: 's1' },
+			})
+			expect(pickerMarkup(wrapper)).toMatchSnapshot()
+		})
 
-	it('renders both selects with errors and no register', async () => {
-		const wrapper = await mountEditor(Editor, { config: {}, invalid: ['register', 'schema'] })
-		expect(pickerMarkup(wrapper)).toMatchSnapshot()
-	})
+		it('renders both selects with errors and no register', async () => {
+			const wrapper = await mountEditor(Editor, {
+				config: {},
+				invalid: ['register', 'schema'],
+			})
+			expect(pickerMarkup(wrapper)).toMatchSnapshot()
+		})
 
-	it('emits update:config on a register and a schema change', async () => {
-		const wrapper = await mountEditor(Editor, { config: { register: 'r1', schema: 's1', keep: 1 } })
-		const selects = wrapper.findAll('label').filter((l) => l.find('select').exists()).slice(0, 2)
+		it('emits update:config on a register and a schema change', async () => {
+			const wrapper = await mountEditor(Editor, {
+				config: { register: 'r1', schema: 's1', keep: 1 },
+			})
+			const selects = wrapper
+				.findAll('label')
+				.filter((l) => l.find('select').exists())
+				.slice(0, 2)
 
-		await selects[0].find('select').setValue('r2')
-		await selects[1].find('select').setValue('s2')
-		await selects[0].find('select').setValue('')
+			await selects[0].find('select').setValue('r2')
+			await selects[1].find('select').setValue('s2')
+			await selects[0].find('select').setValue('')
 
-		expect(wrapper.emitted('update:config')).toMatchSnapshot()
-	})
-})
+			expect(wrapper.emitted('update:config')).toMatchSnapshot()
+		})
+	},
+)

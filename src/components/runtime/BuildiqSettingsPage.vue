@@ -29,10 +29,7 @@
 <script>
 import { CnSettingsPage } from '@conduction/nextcloud-vue'
 import { loadState } from '@nextcloud/initial-state'
-import {
-	fetchPageSettings,
-	pageSettingsUrl,
-} from '../../services/pageSettings.js'
+import { fetchPageSettings, pageSettingsUrl } from '../../services/pageSettings.js'
 
 export default {
 	name: 'BuildiqSettingsPage',
@@ -111,7 +108,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
 		 */
 		endpoint() {
-			return this.kept ? pageSettingsUrl(this.slug, this.pageId) : this.saveEndpoint
+			return this.kept
+				? pageSettingsUrl(this.slug, this.pageId)
+				: this.saveEndpoint
 		},
 
 		/**

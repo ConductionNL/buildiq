@@ -277,9 +277,10 @@ describe('filterLibraryForms edges', () => {
 			filterLibraryForms(forms, { query: '  MELD een  ' }).map((f) => f.slug),
 		).toEqual(['melding-openbare-ruimte'])
 		expect(
-			filterLibraryForms(forms, { query: null, category: 'internal-operations' }).map(
-				(f) => f.slug,
-			),
+			filterLibraryForms(forms, {
+				query: null,
+				category: 'internal-operations',
+			}).map((f) => f.slug),
 		).toEqual(['verlofaanvraag'])
 	})
 
@@ -297,13 +298,19 @@ describe('form mapping onto the target schema', () => {
 	}
 
 	it('rewrites the source schema to the mapped one', () => {
-		const pages = withLibraryFormPage([], linked, { register: 'r', schema: 'doel' })
+		const pages = withLibraryFormPage([], linked, {
+			register: 'r',
+			schema: 'doel',
+		})
 		expect(pages[0].config.fields).toEqual([{ name: 'x', schema: 'doel' }])
 		expect(linked.form.fields[0].schema).toBe('aanvraag')
 	})
 
 	it('keeps the form when the schema is the same, unnamed or the template has no source', () => {
-		const same = withLibraryFormPage([], linked, { register: 'r', schema: 'aanvraag' })
+		const same = withLibraryFormPage([], linked, {
+			register: 'r',
+			schema: 'aanvraag',
+		})
 		expect(same[0].config.fields[0].schema).toBe('aanvraag')
 		const unnamed = registrationFormFromLibrary(linked, { schema: '' })
 		expect(unnamed.fields[0].schema).toBe('aanvraag')
@@ -316,7 +323,11 @@ describe('form mapping onto the target schema', () => {
 	})
 
 	it('treats a template without a form as an empty form', () => {
-		const pages = withLibraryFormPage(null, { slug: 'x' }, { register: 'r', schema: 's' })
+		const pages = withLibraryFormPage(
+			null,
+			{ slug: 'x' },
+			{ register: 'r', schema: 's' },
+		)
 		expect(pages).toEqual([
 			{
 				id: 'x',
@@ -330,7 +341,11 @@ describe('form mapping onto the target schema', () => {
 })
 
 describe('useLibraryForm edges', () => {
-	const schema = { id: 9, slug: 'aanvraag', properties: { naam: {}, verbruikKwh: {} } }
+	const schema = {
+		id: 9,
+		slug: 'aanvraag',
+		properties: { naam: {}, verbruikKwh: {} },
+	}
 
 	it('refuses an unknown target before anything else', async () => {
 		const client = fakeClient()
@@ -342,7 +357,15 @@ describe('useLibraryForm edges', () => {
 
 	it('patches a version known by uuid, by id, or by nothing', async () => {
 		for (const [version, key] of [
-			[{ uuid: 'u 1', manifest: { pages: [{ id: 'aanvraag-energiesubsidie', route: '/x' }] } }, 'u%201'],
+			[
+				{
+					uuid: 'u 1',
+					manifest: {
+						pages: [{ id: 'aanvraag-energiesubsidie', route: '/x' }],
+					},
+				},
+				'u%201',
+			],
 			[{ id: 5 }, '5'],
 			[undefined, ''],
 		]) {
@@ -355,7 +378,9 @@ describe('useLibraryForm edges', () => {
 				`/apps/openregister/api/objects/buildiq/applicationVersion/${key}`,
 			)
 			expect(result.page.id).toBe(
-				version && version.manifest ? 'aanvraag-energiesubsidie-2' : 'aanvraag-energiesubsidie',
+				version && version.manifest
+					? 'aanvraag-energiesubsidie-2'
+					: 'aanvraag-energiesubsidie',
 			)
 			expect(Object.keys(result)).toEqual(['added', 'page'])
 		}

@@ -43,7 +43,10 @@ export async function createLeafHost(request: APIRequestContext): Promise<LeafHo
 		headers: HEADERS,
 		data: { title: 'E2E leaf host', slug: register },
 	})
-	expect(madeRegister.ok(), `create register -> ${madeRegister.status()}`).toBeTruthy()
+	expect(
+		madeRegister.ok(),
+		`create register -> ${madeRegister.status()}`,
+	).toBeTruthy()
 	const registerId = (await madeRegister.json()).id
 
 	const madeSchema = await request.post(`${OR_API}/schemas`, {
@@ -63,10 +66,13 @@ export async function createLeafHost(request: APIRequestContext): Promise<LeafHo
 	})
 	expect(attached.ok(), `attach schema -> ${attached.status()}`).toBeTruthy()
 
-	const madeObject = await request.post(`${OR_API}/objects/${register}/${schema}`, {
-		headers: HEADERS,
-		data: { title: 'Dakkapel', caseType: 'bouwvergunning' },
-	})
+	const madeObject = await request.post(
+		`${OR_API}/objects/${register}/${schema}`,
+		{
+			headers: HEADERS,
+			data: { title: 'Dakkapel', caseType: 'bouwvergunning' },
+		},
+	)
 	expect(madeObject.ok(), `create case -> ${madeObject.status()}`).toBeTruthy()
 	const objectId = (await madeObject.json()).id
 
@@ -77,9 +83,16 @@ export async function createLeafHost(request: APIRequestContext): Promise<LeafHo
 		leafPath: (leafId: string) =>
 			`${OR_API}/objects/${register}/${schema}/${objectId}/integrations/${leafId}`,
 		dispose: async () => {
-			await request.delete(`${OR_API}/objects/${register}/${schema}/${objectId}`, { headers: HEADERS })
-			await request.delete(`${OR_API}/schemas/${schemaId}`, { headers: HEADERS })
-			await request.delete(`${OR_API}/registers/${registerId}`, { headers: HEADERS })
+			await request.delete(
+				`${OR_API}/objects/${register}/${schema}/${objectId}`,
+				{ headers: HEADERS },
+			)
+			await request.delete(`${OR_API}/schemas/${schemaId}`, {
+				headers: HEADERS,
+			})
+			await request.delete(`${OR_API}/registers/${registerId}`, {
+				headers: HEADERS,
+			})
 		},
 	}
 }

@@ -109,7 +109,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		bound() {
-			return this.conversationSource === '' && this.register !== '' && this.schema !== ''
+			return (
+				this.conversationSource === ''
+				&& this.register !== ''
+				&& this.schema !== ''
+			)
 		},
 
 		/**
@@ -139,7 +143,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
 		 */
 		threadKey() {
-			return this.bound ? [this.register, this.schema, this.field].join('|') : ''
+			return this.bound
+				? [this.register, this.schema, this.field].join('|')
+				: ''
 		},
 	},
 

@@ -15,7 +15,14 @@ import {
 	parseBlockImport,
 } from '../../src/services/blockExport.js'
 
-const BLOCK = { uuid: 'u1', createdBy: 'alice', '@self': { id: 'u1' }, slug: 'hero', name: 'Hero', tree: [{ type: 'h1' }] }
+const BLOCK = {
+	uuid: 'u1',
+	createdBy: 'alice',
+	'@self': { id: 'u1' },
+	slug: 'hero',
+	name: 'Hero',
+	tree: [{ type: 'h1' }],
+}
 
 describe('exportBlockPayload', () => {
 	it('wraps the block without uuid, creator or @self', () => {
@@ -38,7 +45,9 @@ describe('downloadBlockExport', () => {
 		[BLOCK, 'hero.json'],
 		[{ name: 'No slug' }, 'component-block.json'],
 	])('downloads the envelope as JSON', async (block, filename) => {
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => {})
 		let blob
 		URL.createObjectURL = vi.fn((b) => {
 			blob = b
@@ -59,16 +68,29 @@ describe('downloadBlockExport', () => {
 
 describe('parseBlockImport', () => {
 	it('returns the block of a valid envelope without identity', () => {
-		const envelope = { schemaVersion: '1.0', kind: BLOCK_EXPORT_KIND, block: { uuid: 'x', createdBy: 'bob', slug: 'hero' } }
+		const envelope = {
+			schemaVersion: '1.0',
+			kind: BLOCK_EXPORT_KIND,
+			block: { uuid: 'x', createdBy: 'bob', slug: 'hero' },
+		}
 		expect(parseBlockImport(JSON.stringify(envelope))).toEqual({ slug: 'hero' })
 	})
 
 	it('round-trips an export', () => {
-		expect(parseBlockImport(JSON.stringify(exportBlockPayload(BLOCK)))).toEqual({ slug: 'hero', name: 'Hero', tree: [{ type: 'h1' }] })
+		expect(parseBlockImport(JSON.stringify(exportBlockPayload(BLOCK)))).toEqual({
+			slug: 'hero',
+			name: 'Hero',
+			tree: [{ type: 'h1' }],
+		})
 	})
 
 	it('refuses unparsable JSON as invalid-json', () => {
-		expect(() => parseBlockImport('{nope')).toThrow(expect.objectContaining({ name: 'BlockImportError', code: 'invalid-json' }))
+		expect(() => parseBlockImport('{nope')).toThrow(
+			expect.objectContaining({
+				name: 'BlockImportError',
+				code: 'invalid-json',
+			}),
+		)
 	})
 
 	it('refuses another kind of envelope as invalid-shape', () => {

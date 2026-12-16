@@ -28,7 +28,15 @@ beforeEach(() => {
 
 function mountStep1() {
 	return mount(Step1Basics, {
-		props: { payload: { name: '', slug: '', description: '', preset: '', versions: [] } },
+		props: {
+			payload: {
+				name: '',
+				slug: '',
+				description: '',
+				preset: '',
+				versions: [],
+			},
+		},
 	})
 }
 
@@ -38,13 +46,24 @@ function payloads(wrapper) {
 
 async function upload(wrapper, file) {
 	const input = wrapper.find('input[type="file"]')
-	Object.defineProperty(input.element, 'files', { value: file ? [file] : [], configurable: true })
+	Object.defineProperty(input.element, 'files', {
+		value: file ? [file] : [],
+		configurable: true,
+	})
 	await input.trigger('change')
-	await vi.waitFor(() => {
-		if (wrapper.vm.iconError === '' && payloads(wrapper).every((p) => !('iconValue' in p))) {
-			throw new Error('still reading')
-		}
-	}, { timeout: 1000 }).catch(() => {})
+	await vi
+		.waitFor(
+			() => {
+				if (
+					wrapper.vm.iconError === ''
+					&& payloads(wrapper).every((p) => !('iconValue' in p))
+				) {
+					throw new Error('still reading')
+				}
+			},
+			{ timeout: 1000 },
+		)
+		.catch(() => {})
 	await wrapper.vm.$nextTick()
 	return input
 }
@@ -61,7 +80,10 @@ describe('Step1Basics icon controls', () => {
 		wrapper.vm.onIconInput('mdi:folder')
 		wrapper.vm.onIconInput('')
 
-		expect(payloads(wrapper)).toEqual([{ iconValue: 'mdi:folder' }, { iconValue: null }])
+		expect(payloads(wrapper)).toEqual([
+			{ iconValue: 'mdi:folder' },
+			{ iconValue: null },
+		])
 	})
 
 	it('emits a picked dark icon, and null when it is cleared', () => {
@@ -70,7 +92,10 @@ describe('Step1Basics icon controls', () => {
 		wrapper.vm.onDarkInput('mdi:folder-outline')
 		wrapper.vm.onDarkInput(undefined)
 
-		expect(payloads(wrapper)).toEqual([{ iconDarkValue: 'mdi:folder-outline' }, { iconDarkValue: null }])
+		expect(payloads(wrapper)).toEqual([
+			{ iconDarkValue: 'mdi:folder-outline' },
+			{ iconDarkValue: null },
+		])
 	})
 
 	it('picking an icon clears an earlier upload error', async () => {
@@ -86,9 +111,13 @@ describe('Step1Basics icon controls', () => {
 
 	it('uses the trimmed text of an uploaded SVG as the icon and resets the input', async () => {
 		const wrapper = mountStep1()
-		const svg = '  <svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>\n'
+		const svg =
+			'  <svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>\n'
 
-		const input = await upload(wrapper, new File([svg], 'logo.svg', { type: 'image/svg+xml' }))
+		const input = await upload(
+			wrapper,
+			new File([svg], 'logo.svg', { type: 'image/svg+xml' }),
+		)
 
 		expect(payloads(wrapper)).toEqual([{ iconValue: svg.trim() }])
 		expect(errorText(wrapper)).toBe('')
@@ -106,7 +135,10 @@ describe('Step1Basics icon controls', () => {
 	it('refuses a file that is not an SVG, without reading it', async () => {
 		const wrapper = mountStep1()
 
-		await upload(wrapper, new File(['<svg/>'], 'logo.png', { type: 'image/png' }))
+		await upload(
+			wrapper,
+			new File(['<svg/>'], 'logo.png', { type: 'image/png' }),
+		)
 
 		expect(payloads(wrapper)).toEqual([])
 		expect(errorText(wrapper)).toBe('Only .svg files are accepted')
@@ -115,7 +147,10 @@ describe('Step1Basics icon controls', () => {
 	it('refuses an SVG file that holds no <svg> element', async () => {
 		const wrapper = mountStep1()
 
-		await upload(wrapper, new File(['<html></html>'], 'logo.svg', { type: 'image/svg+xml' }))
+		await upload(
+			wrapper,
+			new File(['<html></html>'], 'logo.svg', { type: 'image/svg+xml' }),
+		)
 
 		expect(payloads(wrapper)).toEqual([])
 		expect(errorText(wrapper)).toBe('That file does not contain an SVG')
@@ -132,7 +167,9 @@ describe('Step1Basics icon controls', () => {
 
 	it('toggles the dark override control', async () => {
 		const wrapper = mountStep1()
-		const toggle = wrapper.findAll('button.wizard-step1__advanced-toggle').find((b) => b.text() === 'Add a dark override')
+		const toggle = wrapper
+			.findAll('button.wizard-step1__advanced-toggle')
+			.find((b) => b.text() === 'Add a dark override')
 
 		await toggle.trigger('click')
 

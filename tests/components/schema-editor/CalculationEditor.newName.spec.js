@@ -21,7 +21,13 @@ const { default: CalculationEditor } =
 
 function editor(props = {}) {
 	return shallowMount(CalculationEditor, {
-		props: { calculations: null, propertyCalculations: {}, fieldNames: [], refusals: {}, ...props },
+		props: {
+			calculations: null,
+			propertyCalculations: {},
+			fieldNames: [],
+			refusals: {},
+			...props,
+		},
 		global: { mocks: { t: (app, s) => s } },
 	}).vm
 }
@@ -40,7 +46,11 @@ describe('CalculationEditor newNameError', () => {
 		['9lives', {}, SHAPE],
 		['has-dash', {}, SHAPE],
 		['age', { calculations: { age: {} } }, IN_FILE],
-		['age', { calculations: { age: {} }, propertyCalculations: { age: {} } }, IN_FILE],
+		[
+			'age',
+			{ calculations: { age: {} }, propertyCalculations: { age: {} } },
+			IN_FILE,
+		],
 		['total', { propertyCalculations: { total: {} } }, EXISTS],
 		['total', { propertyCalculations: null }, ''],
 		['toString', {}, ''],

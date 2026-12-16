@@ -32,9 +32,18 @@ describe.each([
 	})
 
 	it('selects the option of a stored value', () => {
-		expect(wrapper.vm.schemaOption('case')).toEqual({ value: 'case', label: 'case' })
+		expect(wrapper.vm.schemaOption('case')).toEqual({
+			value: 'case',
+			label: 'case',
+		})
 		expect(wrapper.vm.schemaOption('nope')).toBe(null)
-		expect(wrapper.vm.cardinalityOption('many')).toEqual({ value: 'many', label: 't:Many' })
-		expect(wrapper.vm.cardinalityOption(undefined)).toEqual({ value: 'one', label: 't:One' })
+		expect(wrapper.vm.cardinalityOption('many')).toEqual({
+			value: 'many',
+			label: 't:Many',
+		})
+		expect(wrapper.vm.cardinalityOption(undefined)).toEqual({
+			value: 'one',
+			label: 't:One',
+		})
 	})
 })

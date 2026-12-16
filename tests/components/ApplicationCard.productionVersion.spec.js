@@ -36,7 +36,10 @@ describe('ApplicationCard productionVersion', () => {
 	})
 
 	it('uses an inline version object', () => {
-		expect(versionOf({ status: 'published', semver: '1.0.0' })).toEqual({ status: 'published', semver: '1.0.0' })
+		expect(versionOf({ status: 'published', semver: '1.0.0' })).toEqual({
+			status: 'published',
+			semver: '1.0.0',
+		})
 	})
 
 	it('resolves a UUID through the version index', () => {
@@ -44,7 +47,10 @@ describe('ApplicationCard productionVersion', () => {
 		expect(versionOf('uuid-1')).toEqual({ semver: '2.0.0' })
 	})
 
-	it.each([['uuid-unknown'], [''], [null], [undefined], [42], [false]])('has no version for %j', (pv) => {
-		expect(versionOf(pv)).toBe(null)
-	})
+	it.each([['uuid-unknown'], [''], [null], [undefined], [42], [false]])(
+		'has no version for %j',
+		(pv) => {
+			expect(versionOf(pv)).toBe(null)
+		},
+	)
 })

@@ -52,7 +52,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 import { readStagedManifest } from './support/stagedManifest.ts'
@@ -72,7 +76,10 @@ const CLIP_MS = 3_000
 // stream and never shows a prompt.
 test.use({
 	launchOptions: {
-		args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+		args: [
+			'--use-fake-device-for-media-stream',
+			'--use-fake-ui-for-media-stream',
+		],
 	},
 })
 
@@ -85,15 +92,26 @@ test.use({
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -119,14 +137,31 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
  * @param config The form page config.
  * @return Index of the page in `manifest.pages`.
  */
-async function seedFormPage(page: Page, config: Record<string, unknown>): Promise<number> {
+async function seedFormPage(
+	page: Page,
+	config: Record<string, unknown>,
+): Promise<number> {
 	const read = await call(page, 'GET', MANIFEST)
 	expect(read.status, 'GET manifest').toBe(200)
 	const manifest = read.data
-	const pages = (manifest.pages || []).filter((p: { id: string; type: string }) => p.id !== FORM_PAGE_ID && p.type !== 'form')
-	pages.push({ id: FORM_PAGE_ID, type: 'form', route: `/${FORM_PAGE_ID}`, title: 'Opleveringsrapport', config })
-	const write = await call(page, 'PUT', MANIFEST, { manifest: { ...manifest, pages } })
-	expect(write.status, `seed the form page: ${JSON.stringify(write.data).slice(0, 200)}`).toBeLessThan(300)
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string; type: string }) =>
+			p.id !== FORM_PAGE_ID && p.type !== 'form',
+	)
+	pages.push({
+		id: FORM_PAGE_ID,
+		type: 'form',
+		route: `/${FORM_PAGE_ID}`,
+		title: 'Opleveringsrapport',
+		config,
+	})
+	const write = await call(page, 'PUT', MANIFEST, {
+		manifest: { ...manifest, pages },
+	})
+	expect(
+		write.status,
+		`seed the form page: ${JSON.stringify(write.data).slice(0, 200)}`,
+	).toBeLessThan(300)
 	return pages.length - 1
 }
 
@@ -170,13 +205,28 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-			const listed = await call(page, 'GET', '/index.php/apps/buildiq/api/applications')
-			const rows = Array.isArray(listed.data) ? listed.data : (listed.data?.results ?? [])
-			const app = rows.find((row: Record<string, any>) => (row?.slug ?? row?.['@self']?.slug) === APP_SLUG)
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const listed = await call(
+				page,
+				'GET',
+				'/index.php/apps/buildiq/api/applications',
+			)
+			const rows = Array.isArray(listed.data)
+				? listed.data
+				: (listed.data?.results ?? [])
+			const app = rows.find(
+				(row: Record<string, any>) =>
+					(row?.slug ?? row?.['@self']?.slug) === APP_SLUG,
+			)
 			const uuid = String(app?.uuid ?? app?.['@self']?.id ?? app?.id ?? '')
 			if (uuid !== '') {
-				await call(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${uuid}`)
+				await call(
+					page,
+					'DELETE',
+					`/index.php/apps/buildiq/api/applications/${uuid}`,
+				)
 			}
 		} finally {
 			await admin.close()
@@ -185,13 +235,23 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 	})
 
-	test('REQ-BQSA-001: a maker adds a signature field that allows drawing only', async ({ page }) => {
-		const index = await seedFormPage(page, { mode: 'create', fields: [{ key: 'naam', label: 'Naam', type: 'string' }] })
+	test('REQ-BQSA-001: a maker adds a signature field that allows drawing only', async ({
+		page,
+	}) => {
+		const index = await seedFormPage(page, {
+			mode: 'create',
+			fields: [{ key: 'naam', label: 'Naam', type: 'string' }],
+		})
 
-		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 		await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 		await dismissOverlays(page)
 		// Selecting the page is setup: dispatch the row's own click (its inputs
@@ -199,7 +259,9 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 		const pageRow = page.locator('.page-list-editor__row').nth(index)
 		await pageRow.scrollIntoViewIfNeeded()
 		await pageRow.dispatchEvent('click')
-		await expect(page.locator('.form-page-editor')).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('.form-page-editor')).toBeVisible({
+			timeout: 30_000,
+		})
 
 		await page.getByTestId('palette-signature').focus()
 		await page.keyboard.press('Enter')
@@ -217,41 +279,87 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 		await options.getByTestId('signature-allow-typed').uncheck()
 
 		const manifest = await readStagedManifest(page)
-		const fields = manifest.pages.find((p: { id: string }) => p.id === FORM_PAGE_ID).config.fields
-		expect(fields.map((field: { key: string }) => field.key)).toEqual(['naam', 'handtekening'])
-		expect(fields[1]).toMatchObject({ key: 'handtekening', type: 'signature', allowTyped: false })
+		const fields = manifest.pages.find(
+			(p: { id: string }) => p.id === FORM_PAGE_ID,
+		).config.fields
+		expect(fields.map((field: { key: string }) => field.key)).toEqual([
+			'naam',
+			'handtekening',
+		])
+		expect(fields[1]).toMatchObject({
+			key: 'handtekening',
+			type: 'signature',
+			allowTyped: false,
+		})
 		expect(fields[1].allowDrawn).not.toBe(false)
 	})
 
-	test('REQ-BQSA-004: an app with a location field and no audio field gets geolocation, not the microphone', async ({ page }) => {
+	test('REQ-BQSA-004: an app with a location field and no audio field gets geolocation, not the microphone', async ({
+		page,
+	}) => {
 		await seedFormPage(page, {
 			mode: 'create',
-			fields: [{ key: 'positie', label: 'Positie', type: 'location', latField: 'lat', lngField: 'lng' }],
+			fields: [
+				{
+					key: 'positie',
+					label: 'Positie',
+					type: 'location',
+					latField: 'lat',
+					lngField: 'lng',
+				},
+			],
 		})
 
 		// The scenario is an app user opening the app, so the app is published:
 		// the page's feature policy is read from the published app's production
 		// version, and a draft keeps Nextcloud's default policy.
-		const listed = await call(page, 'GET', '/index.php/apps/buildiq/api/applications')
-		const rows = Array.isArray(listed.data) ? listed.data : (listed.data?.results ?? [])
-		const app = rows.find((row: { slug?: string, '@self'?: { slug?: string } }) => (row.slug ?? row['@self']?.slug) === APP_SLUG)
+		const listed = await call(
+			page,
+			'GET',
+			'/index.php/apps/buildiq/api/applications',
+		)
+		const rows = Array.isArray(listed.data)
+			? listed.data
+			: (listed.data?.results ?? [])
+		const app = rows.find(
+			(row: { slug?: string; '@self'?: { slug?: string } }) =>
+				(row.slug ?? row['@self']?.slug) === APP_SLUG,
+		)
 		const appUuid = String(app?.id ?? app?.uuid ?? app?.['@self']?.id ?? '')
 		expect(appUuid, 'the fixture app is listed').not.toBe('')
-		const published = await call(page, 'POST', `/index.php/apps/buildiq/api/applications/${appUuid}/publish`)
-		expect(published.status, `publish: ${JSON.stringify(published.data).slice(0, 200)}`).toBeLessThan(300)
+		const published = await call(
+			page,
+			'POST',
+			`/index.php/apps/buildiq/api/applications/${appUuid}/publish`,
+		)
+		expect(
+			published.status,
+			`publish: ${JSON.stringify(published.data).slice(0, 200)}`,
+		).toBeLessThan(300)
 
-		const served = await page.request.get(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/`)
+		const served = await page.request.get(
+			`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/`,
+		)
 		expect(served.status(), 'the built app is served').toBeLessThan(400)
 		const headers = served.headers()
-		const header = headers['feature-policy'] ?? headers['permissions-policy'] ?? ''
+		const header =
+			headers['feature-policy'] ?? headers['permissions-policy'] ?? ''
 		expect(header, 'the page sends a feature policy').not.toBe('')
 		const policy = policyDirectives(header)
-		expect(policy.geolocation ?? '', 'geolocation is allowed for the page itself').toContain('\'self\'')
-		expect(policy.microphone ?? '', 'the microphone keeps the default refusal').not.toContain('\'self\'')
-		expect(policy.camera ?? '', 'and so does the camera').not.toContain('\'self\'')
+		expect(
+			policy.geolocation ?? '',
+			'geolocation is allowed for the page itself',
+		).toContain("'self'")
+		expect(
+			policy.microphone ?? '',
+			'the microphone keeps the default refusal',
+		).not.toContain("'self'")
+		expect(policy.camera ?? '', 'and so does the camera').not.toContain("'self'")
 	})
 
-	test('REQ-BQSA-001, REQ-BQSA-002: a signature, a clip and a position land on the record', async ({ page }) => {
+	test('REQ-BQSA-001, REQ-BQSA-002: a signature, a clip and a position land on the record', async ({
+		page,
+	}) => {
 		test.skip(
 			REGISTER === '' || SCHEMA === '',
 			'set FORM_DEVICE_REGISTER and FORM_DEVICE_SCHEMA to a schema with file properties handtekening and spraaknotitie and number properties lat and lng',
@@ -261,13 +369,33 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 			register: REGISTER,
 			schema: SCHEMA,
 			fields: [
-				{ key: 'handtekening', label: 'Handtekening', type: 'signature', allowDrawn: true, allowTyped: false },
-				{ key: 'spraaknotitie', label: 'Spraaknotitie', type: 'audio', maxSeconds: 120 },
-				{ key: 'positie', label: 'Positie', type: 'location', latField: 'lat', lngField: 'lng' },
+				{
+					key: 'handtekening',
+					label: 'Handtekening',
+					type: 'signature',
+					allowDrawn: true,
+					allowTyped: false,
+				},
+				{
+					key: 'spraaknotitie',
+					label: 'Spraaknotitie',
+					type: 'audio',
+					maxSeconds: 120,
+				},
+				{
+					key: 'positie',
+					label: 'Positie',
+					type: 'location',
+					latField: 'lat',
+					lngField: 'lng',
+				},
 			],
 		})
 
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${FORM_PAGE_ID}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${FORM_PAGE_ID}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 		await dismissOverlays(page)
 
 		// Draw a signature: drawing only, so the canvas is shown straight away.
@@ -278,7 +406,10 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 		await page.mouse.move(box!.x + 20, box!.y + box!.height / 2)
 		await page.mouse.down()
 		for (let step = 1; step <= 10; step++) {
-			await page.mouse.move(box!.x + 20 + step * 15, box!.y + box!.height / 2 + (step % 2 === 0 ? -15 : 15))
+			await page.mouse.move(
+				box!.x + 20 + step * 15,
+				box!.y + box!.height / 2 + (step % 2 === 0 ? -15 : 15),
+			)
 		}
 		await page.mouse.up()
 
@@ -288,21 +419,41 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 		await expect(audio.getByTestId('cn-audio-capture-stop')).toBeVisible()
 		await page.waitForTimeout(CLIP_MS)
 		await audio.getByTestId('cn-audio-capture-stop').click()
-		await expect(audio.getByTestId('cn-audio-capture-player'), 'the clip can be played back before submitting').toBeVisible()
+		await expect(
+			audio.getByTestId('cn-audio-capture-player'),
+			'the clip can be played back before submitting',
+		).toBeVisible()
 
 		// The granted position is taken without a prompt.
-		await expect(page.getByTestId('cn-geo-capture-line')).toContainText(/52[.,]09/, { timeout: 20_000 })
+		await expect(page.getByTestId('cn-geo-capture-line')).toContainText(
+			/52[.,]09/,
+			{ timeout: 20_000 },
+		)
 
 		const submitted = Date.now()
-		await page.getByRole('button', { name: /submit|versturen|opslaan|save/i }).first().click()
+		await page
+			.getByRole('button', { name: /submit|versturen|opslaan|save/i })
+			.first()
+			.click()
 
 		const recordsUrl = `${BASE_URL}/index.php/apps/openregister/api/objects/${REGISTER}/${SCHEMA}?_order[created]=desc&_limit=1`
 		let saved: Record<string, any> = {}
-		await expect.poll(async () => {
-			const read = await page.request.get(recordsUrl, { headers: { 'OCS-APIRequest': 'true' } })
-			saved = (await read.json()).results?.[0] ?? {}
-			return Date.parse(saved?.['@self']?.created ?? '') >= submitted - 60_000 && typeof saved.handtekening === 'string'
-		}, { timeout: 30_000, message: 'the submitted record is stored' }).toBeTruthy()
+		await expect
+			.poll(
+				async () => {
+					const read = await page.request.get(recordsUrl, {
+						headers: { 'OCS-APIRequest': 'true' },
+					})
+					saved = (await read.json()).results?.[0] ?? {}
+					return (
+						Date.parse(saved?.['@self']?.created ?? '')
+							>= submitted - 60_000
+						&& typeof saved.handtekening === 'string'
+					)
+				},
+				{ timeout: 30_000, message: 'the submitted record is stored' },
+			)
+			.toBeTruthy()
 
 		expect(String(saved.handtekening)).toMatch(/^data:image\//)
 		expect(String(saved.spraaknotitie)).toMatch(/^data:audio\//)
@@ -313,7 +464,9 @@ test.describe('forms-signature-audio-and-location: signature, audio and location
 		const playback = await page.evaluate(async (src) => {
 			const player = new Audio(src)
 			return new Promise<number>((resolve) => {
-				player.addEventListener('loadedmetadata', () => resolve(player.duration))
+				player.addEventListener('loadedmetadata', () =>
+					resolve(player.duration),
+				)
 				player.addEventListener('error', () => resolve(-1))
 			})
 		}, String(saved.spraaknotitie))

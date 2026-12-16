@@ -26,18 +26,18 @@
 			<legend>{{ t('buildiq', 'What the page shows') }}</legend>
 			<label class="custom-page-editor__mode">
 				<input
-type="radio"
+					type="radio"
 					name="custom-page-editor-mode"
 					:checked="mode === 'component'"
-					@change="setMode('component')">
+					@change="setMode('component')" />
 				{{ t('buildiq', 'Registered component') }}
 			</label>
 			<label class="custom-page-editor__mode">
 				<input
-type="radio"
+					type="radio"
 					name="custom-page-editor-mode"
 					:checked="mode === 'code'"
-					@change="setMode('code')">
+					@change="setMode('code')" />
 				{{ t('buildiq', 'Write your own') }}
 			</label>
 		</fieldset>
@@ -45,7 +45,12 @@ type="radio"
 		<fieldset v-if="mode === 'code'" class="custom-page-editor__fieldset">
 			<legend>{{ t('buildiq', 'Your code') }}</legend>
 			<p class="custom-page-editor__hint">
-				{{ t('buildiq', 'The code runs in a sandbox with no network access. Only app owners may save it, and only when an administrator allows code on pages.') }}
+				{{
+					t(
+						'buildiq',
+						'The code runs in a sandbox with no network access. Only app owners may save it, and only when an administrator allows code on pages.',
+					)
+				}}
 			</p>
 			<CodeComponentEditor
 				:modelValue="config.code || {}"
@@ -172,7 +177,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/tasks.md#t04
 		 */
 		mode() {
-			return this.config && this.config.code !== undefined ? 'code' : 'component'
+			return this.config && this.config.code !== undefined
+				? 'code'
+				: 'component'
 		},
 
 		/**

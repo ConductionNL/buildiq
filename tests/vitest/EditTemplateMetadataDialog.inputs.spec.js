@@ -49,11 +49,16 @@ const STUBS = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcTextField: field('NcTextField', 'input'),
 	NcTextArea: field('NcTextArea', 'textarea'),
-	NcSelect: { name: 'NcSelect', props: ['modelValue', 'options'], template: '<div />' },
+	NcSelect: {
+		name: 'NcSelect',
+		props: ['modelValue', 'options'],
+		template: '<div />',
+	},
 }
 
 const TEMPLATE = {
@@ -101,7 +106,9 @@ describe('EditTemplateMetadataDialog inputs', () => {
 		await byLabel(wrapper, 'Template title').setValue('  Permits 2  ')
 		await byLabel(wrapper, 'Use case (one line)').setValue('Issue permits')
 		await byLabel(wrapper, 'Description').setValue('For the front office')
-		await byLabel(wrapper, 'Source URL (optional)').setValue('https://example.org/permits')
+		await byLabel(wrapper, 'Source URL (optional)').setValue(
+			'https://example.org/permits',
+		)
 		await wrapper.findAll('button').at(1).trigger('click')
 		await new Promise((resolve) => setTimeout(resolve, 0))
 

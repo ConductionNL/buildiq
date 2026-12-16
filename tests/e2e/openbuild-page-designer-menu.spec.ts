@@ -31,7 +31,9 @@ test.describe('openbuild-page-designer: menu tree editor', () => {
 	})
 
 	// @e2e openbuild-page-designer::action-field-disables-route-and-href
-	test('setting an action disables and clears route and href and shows the rule', async ({ page }) => {
+	test('setting an action disables and clears route and href and shows the rule', async ({
+		page,
+	}) => {
 		const entries = page.locator('.menu-tree-editor__entry')
 		const before = await entries.count()
 		await page.locator('.menu-tree-editor__add').click()
@@ -44,7 +46,9 @@ test.describe('openbuild-page-designer: menu tree editor', () => {
 		await expect(route).toBeEnabled()
 		await expect(entry.locator('.menu-tree-editor__note')).toHaveCount(0)
 
-		await entry.locator('select:has(option[value="user-settings"])').selectOption('user-settings')
+		await entry
+			.locator('select:has(option[value="user-settings"])')
+			.selectOption('user-settings')
 
 		await expect(route).toBeDisabled()
 		await expect(href).toBeDisabled()
@@ -55,7 +59,9 @@ test.describe('openbuild-page-designer: menu tree editor', () => {
 		)
 
 		// Clearing the action hands the fields back.
-		await entry.locator('select:has(option[value="user-settings"])').selectOption('')
+		await entry
+			.locator('select:has(option[value="user-settings"])')
+			.selectOption('')
 		await expect(route).toBeEnabled()
 		await expect(href).toBeEnabled()
 		await expect(entry.locator('.menu-tree-editor__note')).toHaveCount(0)

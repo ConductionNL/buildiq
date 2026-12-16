@@ -112,8 +112,12 @@ describe('ApplicationDetailActions automations entry', () => {
 		await wrapper.vm.$nextTick()
 
 		const ids = wrapper.vm.actionDescriptors.map((a) => a.id)
-		expect(ids.indexOf('app-business-rules')).toBe(ids.indexOf('app-automations') + 1)
-		const entry = wrapper.vm.actionDescriptors.find((a) => a.id === 'app-business-rules')
+		expect(ids.indexOf('app-business-rules')).toBe(
+			ids.indexOf('app-automations') + 1,
+		)
+		const entry = wrapper.vm.actionDescriptors.find(
+			(a) => a.id === 'app-business-rules',
+		)
 		expect(entry.label).toBe('Business rules')
 	})
 
@@ -121,7 +125,9 @@ describe('ApplicationDetailActions automations entry', () => {
 		const wrapper = mountActions()
 		await wrapper.vm.$nextTick()
 
-		wrapper.vm.actionDescriptors.find((a) => a.id === 'app-business-rules').onSelect()
+		wrapper.vm.actionDescriptors
+			.find((a) => a.id === 'app-business-rules')
+			.onSelect()
 
 		expect(router.push).toHaveBeenCalledWith({
 			name: 'BusinessRules',

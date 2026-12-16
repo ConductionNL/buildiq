@@ -266,17 +266,25 @@ describe('CopilotGenerateDialog.vue — Add a document (ai-copilot-documents-and
 		clearCopilotHealthCache()
 	})
 
-	const mountOpen = () => mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
+	const mountOpen = () =>
+		mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
 
 	it('picks a document, shows its name under the brief, and sends only its id', async () => {
-		pickRequirementsDocument.mockResolvedValue({ id: 42, name: 'Eisen tuinvergunning.md' })
-		axiosPost.mockResolvedValueOnce({ data: { summary: 'Garden permits', steps: [], manifests: {} } })
+		pickRequirementsDocument.mockResolvedValue({
+			id: 42,
+			name: 'Eisen tuinvergunning.md',
+		})
+		axiosPost.mockResolvedValueOnce({
+			data: { summary: 'Garden permits', steps: [], manifests: {} },
+		})
 		const wrapper = mountOpen()
 
 		await wrapper.find('[data-testid="copilot-document-add"]').trigger('click')
 		await flush()
 
-		expect(wrapper.find('[data-testid="copilot-document-name"]').text()).toBe('Eisen tuinvergunning.md')
+		expect(wrapper.find('[data-testid="copilot-document-name"]').text()).toBe(
+			'Eisen tuinvergunning.md',
+		)
 		expect(wrapper.vm.canGenerate).toBe(true)
 
 		await wrapper.vm.onGenerate()
@@ -284,7 +292,13 @@ describe('CopilotGenerateDialog.vue — Add a document (ai-copilot-documents-and
 
 		const [url, body] = axiosPost.mock.calls[0]
 		expect(url).toBe('/apps/buildiq/api/copilot/plan')
-		expect(body).toEqual({ brief: '', appSlug: undefined, agentId: undefined, versionSlug: undefined, documentFileId: 42 })
+		expect(body).toEqual({
+			brief: '',
+			appSlug: undefined,
+			agentId: undefined,
+			versionSlug: undefined,
+			documentFileId: 42,
+		})
 	})
 
 	it('keeps Generate disabled with neither a brief nor a document', () => {
@@ -299,17 +313,24 @@ describe('CopilotGenerateDialog.vue — Add a document (ai-copilot-documents-and
 		await wrapper.find('[data-testid="copilot-document-add"]').trigger('click')
 		await flush()
 
-		expect(wrapper.find('[data-testid="copilot-document-name"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="copilot-document-name"]').exists()).toBe(
+			false,
+		)
 		expect(wrapper.vm.document).toBeNull()
 	})
 
 	it('removes the document, and forgets it when reopened', async () => {
 		pickRequirementsDocument.mockResolvedValue({ id: 7, name: 'Eisen.txt' })
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: true },
+			stubs,
+		})
 		await wrapper.find('[data-testid="copilot-document-add"]').trigger('click')
 		await flush()
 
-		await wrapper.find('[data-testid="copilot-document-remove"]').trigger('click')
+		await wrapper
+			.find('[data-testid="copilot-document-remove"]')
+			.trigger('click')
 		expect(wrapper.vm.document).toBeNull()
 
 		await wrapper.find('[data-testid="copilot-document-add"]').trigger('click')
@@ -322,7 +343,14 @@ describe('CopilotGenerateDialog.vue — Add a document (ai-copilot-documents-and
 	it('shows the server refusal for an unsupported or oversized document', async () => {
 		pickRequirementsDocument.mockResolvedValue({ id: 9, name: 'Eisen.pdf' })
 		axiosPost.mockRejectedValueOnce({
-			response: { status: 422, data: { error: 'unsupported_document', message: 'This document type cannot be read yet. Use a plain text (.txt) or Markdown (.md) file.' } },
+			response: {
+				status: 422,
+				data: {
+					error: 'unsupported_document',
+					message:
+						'This document type cannot be read yet. Use a plain text (.txt) or Markdown (.md) file.',
+				},
+			},
 		})
 		const wrapper = mountOpen()
 		await wrapper.find('[data-testid="copilot-document-add"]').trigger('click')
@@ -332,7 +360,9 @@ describe('CopilotGenerateDialog.vue — Add a document (ai-copilot-documents-and
 		await flush()
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('This document type cannot be read yet. Use a plain text (.txt) or Markdown (.md) file.')
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'This document type cannot be read yet. Use a plain text (.txt) or Markdown (.md) file.',
+		)
 	})
 })
 
@@ -349,44 +379,102 @@ describe('CopilotGenerateDialog.vue — User stories (ai-copilot-documents-and-c
 			data: {
 				summary: 'Garden permits',
 				stories: [
-					{ id: 's1', role: 'an applicant', goal: 'track my permit', servedBy: [1, 2, 3] },
+					{
+						id: 's1',
+						role: 'an applicant',
+						goal: 'track my permit',
+						servedBy: [1, 2, 3],
+					},
 					{ id: 's2', role: 'a reviewer', goal: '', servedBy: [] },
 				],
 				steps: [
-					{ tool: 'buildiq.createApp', arguments: { slug: 'tuin', name: 'Tuin' } },
-					{ tool: 'buildiq.upsertSchema', arguments: { slug: 'aanvraag', title: 'Aanvraag' } },
-					{ tool: 'buildiq.upsertPage', arguments: { pageId: 'mine', title: 'Mijn aanvragen', type: 'index' } },
-					{ tool: 'buildiq.upsertMenuItem', arguments: { label: 'Mijn aanvragen' } },
+					{
+						tool: 'buildiq.createApp',
+						arguments: { slug: 'tuin', name: 'Tuin' },
+					},
+					{
+						tool: 'buildiq.upsertSchema',
+						arguments: { slug: 'aanvraag', title: 'Aanvraag' },
+					},
+					{
+						tool: 'buildiq.upsertPage',
+						arguments: {
+							pageId: 'mine',
+							title: 'Mijn aanvragen',
+							type: 'index',
+						},
+					},
+					{
+						tool: 'buildiq.upsertMenuItem',
+						arguments: { label: 'Mijn aanvragen' },
+					},
 				],
 				manifests: {},
 			},
 		})
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
-		await wrapper.find('[data-testid="copilot-brief-input"]').setValue('Garden permits')
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: true },
+			stubs,
+		})
+		await wrapper
+			.find('[data-testid="copilot-brief-input"]')
+			.setValue('Garden permits')
 		await wrapper.vm.onGenerate()
 		await flush()
 		await wrapper.vm.$nextTick()
 
-		const groups = wrapper.findAll('.copilot-generate__group h3').map((h) => h.text())
+		const groups = wrapper
+			.findAll('.copilot-generate__group h3')
+			.map((h) => h.text())
 		expect(groups[0]).toBe('User stories')
 		const stories = wrapper.findAll('[data-testid="copilot-plan-story"]')
 		expect(stories).toHaveLength(1)
-		expect(wrapper.vm.stories).toEqual([{ text: 'As {role} I want to {goal}', servedBy: ['Aanvraag', 'Mijn aanvragen'] }])
-		expect(stories[0].findAll('.copilot-generate__served-by li').map((li) => li.text())).toEqual(['Aanvraag', 'Mijn aanvragen'])
+		expect(wrapper.vm.stories).toEqual([
+			{
+				text: 'As {role} I want to {goal}',
+				servedBy: ['Aanvraag', 'Mijn aanvragen'],
+			},
+		])
+		expect(
+			stories[0]
+				.findAll('.copilot-generate__served-by li')
+				.map((li) => li.text()),
+		).toEqual(['Aanvraag', 'Mijn aanvragen'])
 	})
 
 	it('shows no stories group for a plan without stories', async () => {
-		axiosPost.mockResolvedValueOnce({ data: { summary: 'x', steps: [{ tool: 'buildiq.createApp', arguments: { slug: 'x', name: 'X' } }], manifests: {} } })
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
+		axiosPost.mockResolvedValueOnce({
+			data: {
+				summary: 'x',
+				steps: [
+					{
+						tool: 'buildiq.createApp',
+						arguments: { slug: 'x', name: 'X' },
+					},
+				],
+				manifests: {},
+			},
+		})
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: true },
+			stubs,
+		})
 		await wrapper.find('[data-testid="copilot-brief-input"]').setValue('x')
 		await wrapper.vm.onGenerate()
 		await flush()
 
-		expect(wrapper.find('[data-testid="copilot-plan-stories"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="copilot-plan-stories"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('writes a story with a benefit as one sentence', () => {
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
-		expect(wrapper.vm.storySentence({ role: 'r', goal: 'g', benefit: 'b' })).toBe('As {role} I want to {goal}, so that {benefit}')
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: true },
+			stubs,
+		})
+		expect(
+			wrapper.vm.storySentence({ role: 'r', goal: 'g', benefit: 'b' }),
+		).toBe('As {role} I want to {goal}, so that {benefit}')
 	})
 })

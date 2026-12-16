@@ -74,18 +74,19 @@ describe('ExportDialog flows and closing', () => {
 
 	it('lists the app flows, each included by default', () => {
 		const wrapper = mountDialog({
-			flows: [
-				{ flow: 'flow-1', label: 'Send reminders' },
-				{ flow: 'flow-2' },
-			],
+			flows: [{ flow: 'flow-1', label: 'Send reminders' }, { flow: 'flow-2' }],
 		})
 
 		expect(wrapper.vm.flowChoices).toEqual([
 			{ flow: 'flow-1', label: 'Send reminders', include: true },
 			{ flow: 'flow-2', label: undefined, include: true },
 		])
-		expect(wrapper.find('[data-test="export-flow-flow-1"]').text()).toBe('Send reminders')
-		expect(wrapper.find('[data-test="export-flow-flow-2"]').text()).toBe('flow-2')
+		expect(wrapper.find('[data-test="export-flow-flow-1"]').text()).toBe(
+			'Send reminders',
+		)
+		expect(wrapper.find('[data-test="export-flow-flow-2"]').text()).toBe(
+			'flow-2',
+		)
 	})
 
 	it('sends only the chosen flows, by id', () => {
@@ -107,7 +108,9 @@ describe('ExportDialog flows and closing', () => {
 		expect(axiosPostMock).not.toHaveBeenCalled()
 
 		wrapper.vm.startNow('job 1')
-		expect(axiosPostMock).toHaveBeenCalledWith('/apps/buildiq/api/exports/job%201/run')
+		expect(axiosPostMock).toHaveBeenCalledWith(
+			'/apps/buildiq/api/exports/job%201/run',
+		)
 	})
 
 	it('a failing start is swallowed: cron still runs the job', async () => {
@@ -116,7 +119,9 @@ describe('ExportDialog flows and closing', () => {
 
 		expect(() => wrapper.vm.startNow('job-1')).not.toThrow()
 		await new Promise((resolve) => setTimeout(resolve, 0))
-		expect(axiosPostMock).toHaveBeenCalledWith('/apps/buildiq/api/exports/job-1/run')
+		expect(axiosPostMock).toHaveBeenCalledWith(
+			'/apps/buildiq/api/exports/job-1/run',
+		)
 		expect(wrapper.vm.errorMessage).toBeFalsy()
 	})
 

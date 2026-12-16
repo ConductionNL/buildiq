@@ -21,17 +21,25 @@ afterEach(() => {
 describe('isEditableTarget', () => {
 	it('treats form fields as editable', () => {
 		for (const tag of ['input', 'textarea', 'select']) {
-			expect(isEditableTarget({ target: document.createElement(tag) })).toBe(true)
+			expect(isEditableTarget({ target: document.createElement(tag) })).toBe(
+				true,
+			)
 		}
 		expect(isEditableTarget({ target: { tagName: 'INPUT' } })).toBe(true)
 	})
 
 	it('treats a contenteditable element as editable', () => {
-		expect(isEditableTarget({ target: { tagName: 'DIV', isContentEditable: true } })).toBe(true)
+		expect(
+			isEditableTarget({
+				target: { tagName: 'DIV', isContentEditable: true },
+			}),
+		).toBe(true)
 	})
 
 	it('does not treat other elements as editable', () => {
-		expect(isEditableTarget({ target: document.createElement('button') })).toBe(false)
+		expect(isEditableTarget({ target: document.createElement('button') })).toBe(
+			false,
+		)
 		expect(isEditableTarget({ target: { tagName: 'DIV' } })).toBe(false)
 	})
 

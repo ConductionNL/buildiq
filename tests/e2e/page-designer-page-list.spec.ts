@@ -65,9 +65,7 @@ test.describe('buildiq page designer: page list', () => {
 	}) => {
 		const rows = page.locator('.page-list-editor__row')
 		const before = await rows.count()
-		const saveButton = page
-			.locator('.page-designer__tool-btn--primary')
-			.first()
+		const saveButton = page.locator('.page-designer__tool-btn--primary').first()
 
 		for (let i = 0; i < 2; i++) {
 			await page.locator('.page-list-editor__add').click()
@@ -124,10 +122,7 @@ test.describe('buildiq page designer: page list', () => {
 		await expect(route).toBeEnabled()
 		await expect(href).toBeEnabled()
 
-		await entry
-			.locator('select')
-			.nth(1)
-			.selectOption('user-settings')
+		await entry.locator('select').nth(1).selectOption('user-settings')
 
 		await expect(route, 'route is disabled once an action is set').toBeDisabled()
 		await expect(href, 'href is disabled once an action is set').toBeDisabled()

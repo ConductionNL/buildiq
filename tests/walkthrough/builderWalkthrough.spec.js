@@ -38,7 +38,9 @@ function walkthroughIds(dir) {
 		if (statSync(path).isDirectory()) {
 			walkthroughIds(path).forEach((id) => ids.add(id))
 		} else if (name.endsWith('.vue')) {
-			for (const match of readFileSync(path, 'utf8').matchAll(/data-(?:walkthrough-id|testid)="([^"]+)"/g)) {
+			for (const match of readFileSync(path, 'utf8').matchAll(
+				/data-(?:walkthrough-id|testid)="([^"]+)"/g,
+			)) {
 				ids.add(match[1])
 			}
 		}
@@ -58,30 +60,47 @@ describe('the builder walkthrough', () => {
 
 		walkthrough.start('buildiq:getting-started')
 		const steps = walkthrough.activeTour.value.steps
-		const schemaStep = steps.findIndex((step) => step.target?.kind === 'element' && step.target.ref === 'schema-designer')
-		const pageStep = steps.findIndex((step) => step.target?.kind === 'element' && step.target.ref === 'page-designer')
+		const schemaStep = steps.findIndex(
+			(step) =>
+				step.target?.kind === 'element'
+				&& step.target.ref === 'schema-designer',
+		)
+		const pageStep = steps.findIndex(
+			(step) =>
+				step.target?.kind === 'element'
+				&& step.target.ref === 'page-designer',
+		)
 
 		expect(schemaStep).toBeGreaterThan(-1)
 		expect(pageStep).toBeGreaterThan(schemaStep)
 	})
 
 	it('does not start again for a maker who finished the current version', () => {
-		const walkthrough = useWalkthrough('buildiq', manifest, { appVersion, seenVersion: appVersion })
+		const walkthrough = useWalkthrough('buildiq', manifest, {
+			appVersion,
+			seenVersion: appVersion,
+		})
 
 		expect(walkthrough.autoStartTour.value).toBeNull()
 	})
 
 	it('remembers completion per user under its own key', () => {
 		expect(manifest.walkthrough.enabled).toBe(true)
-		expect(manifest.walkthrough.completionConfigKey).toBe('walkthrough_completed_version')
+		expect(manifest.walkthrough.completionConfigKey).toBe(
+			'walkthrough_completed_version',
+		)
 	})
 
 	it('points every element step at a spotlight target the builder or its library renders', () => {
 		const ids = new Set([
 			...walkthroughIds(join(root, 'src')),
-			...walkthroughIds(join(root, 'node_modules/@conduction/nextcloud-vue/src/components')),
+			...walkthroughIds(
+				join(root, 'node_modules/@conduction/nextcloud-vue/src/components'),
+			),
 		])
-		const tour = manifest.walkthrough.tours.find((t) => t.id === 'buildiq:getting-started')
+		const tour = manifest.walkthrough.tours.find(
+			(t) => t.id === 'buildiq:getting-started',
+		)
 		const missing = tour.steps
 			.filter((step) => step.target?.kind === 'element')
 			.map((step) => step.target.ref)

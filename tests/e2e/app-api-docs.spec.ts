@@ -41,12 +41,19 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { suppressSetupWizard, suppressSupportDialog, suppressWalkthrough } from './support/appFixture.ts'
+import {
+	suppressSetupWizard,
+	suppressSupportDialog,
+	suppressWalkthrough,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 
 /** The suite's admin session, written by global-setup. */
-const ADMIN = { baseURL: E2E_BASE_URL, storageState: path.resolve(__dirname, '.auth', 'admin.json') }
+const ADMIN = {
+	baseURL: E2E_BASE_URL,
+	storageState: path.resolve(__dirname, '.auth', 'admin.json'),
+}
 const ADMIN_USER = process.env.NC_ADMIN_USER ?? 'admin'
 const VIEWER_USER = process.env.NC_RBAC_VIEWER_USER ?? 'rbac-viewer'
 const VIEWER_PASS = process.env.NC_RBAC_VIEWER_PASS ?? 'RbacViewer-1!'
@@ -67,15 +74,26 @@ let appUuid = ''
  * @param body   The JSON body, if any.
  * @return The status and the parsed answer.
  */
-async function api(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function api(
+	page: Page,
+	method: string,
+	url: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, url, body }) => {
-			const token = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const token =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(url, {
 				method,
-				headers: { requesttoken: token, 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' },
+				headers: {
+					requesttoken: token,
+					'Content-Type': 'application/json',
+					'OCS-APIRequest': 'true',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -105,7 +123,9 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
 }
 
@@ -118,9 +138,18 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  * @return The operation.
  */
 function schemaOperation(scope: Locator, method: string): Locator {
-	return scope.locator('.cn-api-operation')
-		.filter({ has: scope.page().locator('.cn-api-operation__method', { hasText: new RegExp(`^\\s*${method}\\s*$`) }) })
-		.filter({ has: scope.page().locator('.cn-api-operation__path', { hasText: new RegExp(`/objects/[^/]+/[^/]*${SCHEMA}\\s*$`) }) })
+	return scope
+		.locator('.cn-api-operation')
+		.filter({
+			has: scope.page().locator('.cn-api-operation__method', {
+				hasText: new RegExp(`^\\s*${method}\\s*$`),
+			}),
+		})
+		.filter({
+			has: scope.page().locator('.cn-api-operation__path', {
+				hasText: new RegExp(`/objects/[^/]+/[^/]*${SCHEMA}\\s*$`),
+			}),
+		})
 		.first()
 }
 
@@ -135,18 +164,28 @@ function schemaOperation(scope: Locator, method: string): Locator {
  * @return Resolves once the tab's body is visible.
  */
 async function openApiTab(page: Page): Promise<void> {
-	await page.goto(`${E2E_BASE_URL}/apps/buildiq/applications/${appUuid}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${E2E_BASE_URL}/apps/buildiq/applications/${appUuid}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	const tab = page.getByRole('tab', { name: /^API$/ }).first()
-	const openSidebar = page.getByRole('button', { name: 'Open sidebar', exact: true })
+	const openSidebar = page.getByRole('button', {
+		name: 'Open sidebar',
+		exact: true,
+	})
 	const body = page.locator('.ob-api-tab').first()
 	await expect(async () => {
 		if (!(await tab.isVisible().catch(() => false))) {
 			await openSidebar.click({ timeout: 10_000 })
 		}
 		await tab.click({ timeout: 10_000 })
-		await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 5_000 })
+		await expect(tab).toHaveAttribute('aria-selected', 'true', {
+			timeout: 5_000,
+		})
 		await expect(body).toBeVisible({ timeout: 5_000 })
-	}, 'the API tab must open and render its body').toPass({ timeout: 60_000, intervals: [500, 1_000, 2_000] })
+	}, 'the API tab must open and render its body').toPass({
+		timeout: 60_000,
+		intervals: [500, 1_000, 2_000],
+	})
 }
 
 test.describe('operate-api-docs: the API tab of an app', () => {
@@ -155,15 +194,33 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await browser.newPage(ADMIN)
 		try {
-			await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
-			const created = await api(page, 'POST', `/index.php/apps/buildiq/api/applications/from-template/${TEMPLATE}`, {
-				name: APP_NAME,
-				slug: APP_SLUG,
+			await page.goto('/index.php/apps/buildiq/', {
+				waitUntil: 'domcontentloaded',
 			})
-			expect(created.status, JSON.stringify(created.data).slice(0, 300)).toBeLessThan(300)
-			appUuid = String(created.data?.uuid ?? created.data?.id ?? created.data?.application?.uuid ?? '')
+			const created = await api(
+				page,
+				'POST',
+				`/index.php/apps/buildiq/api/applications/from-template/${TEMPLATE}`,
+				{
+					name: APP_NAME,
+					slug: APP_SLUG,
+				},
+			)
+			expect(
+				created.status,
+				JSON.stringify(created.data).slice(0, 300),
+			).toBeLessThan(300)
+			appUuid = String(
+				created.data?.uuid
+					?? created.data?.id
+					?? created.data?.application?.uuid
+					?? '',
+			)
 			expect(appUuid, 'the cloned app has a uuid').not.toBe('')
-			await grantAppRoles(page, APP_SLUG, { owners: [`user:${ADMIN_USER}`], viewers: [`user:${VIEWER_USER}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				owners: [`user:${ADMIN_USER}`],
+				viewers: [`user:${VIEWER_USER}`],
+			})
 		} finally {
 			await page.close()
 		}
@@ -175,8 +232,15 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 		}
 		const page = await browser.newPage(ADMIN)
 		try {
-			await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
-			await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${appUuid}`, { deleteData: true })
+			await page.goto('/index.php/apps/buildiq/', {
+				waitUntil: 'domcontentloaded',
+			})
+			await api(
+				page,
+				'DELETE',
+				`/index.php/apps/buildiq/api/applications/${appUuid}`,
+				{ deleteData: true },
+			)
 		} finally {
 			await page.close()
 		}
@@ -184,7 +248,9 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 
 	// @e2e app-api-docs/requirement-an-app-has-an-api-tab-per-version-req-bqad-001/an-integrator-reads-the-permit-api
 	// @e2e app-api-docs/requirement-the-reference-stays-inside-the-instance-and-downloads-as-a-file-req-bqad-003/a-maker-downloads-the-file-for-a-supplier
-	test('the owner reads the schema\'s calls and downloads an OpenAPI 3 file, with nothing fetched from outside', async ({ page }) => {
+	test("the owner reads the schema's calls and downloads an OpenAPI 3 file, with nothing fetched from outside", async ({
+		page,
+	}) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 
@@ -207,11 +273,22 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 		// one operation per call, its path naming the clone's schema slug
 		// (`<app>-permit-application`).
 		const listCall = schemaOperation(tab, 'GET')
-		await expect(listCall, `the tab lists ${SCHEMA}'s list call`).toBeVisible({ timeout: 30_000 })
+		await expect(listCall, `the tab lists ${SCHEMA}'s list call`).toBeVisible({
+			timeout: 30_000,
+		})
 		await listCall.locator('.cn-api-operation__toggle').click()
-		await expect(listCall.locator('.cn-api-operation__body'), 'its fields are shown').toContainText('applicant')
-		await expect(tab.locator('.ob-api-tab__base'), 'the base address of this instance').toContainText(`${instance}`)
-		await expect(tab.getByText(/app password/i).first(), 'it says how to sign in with an app password').toBeVisible()
+		await expect(
+			listCall.locator('.cn-api-operation__body'),
+			'its fields are shown',
+		).toContainText('applicant')
+		await expect(
+			tab.locator('.ob-api-tab__base'),
+			'the base address of this instance',
+		).toContainText(`${instance}`)
+		await expect(
+			tab.getByText(/app password/i).first(),
+			'it says how to sign in with an app password',
+		).toBeVisible()
 
 		const [download] = await Promise.all([
 			page.waitForEvent('download'),
@@ -222,19 +299,33 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 		const document = JSON.parse(await readFile(file, 'utf8'))
 		expect(String(document.openapi), 'the file is OpenAPI 3').toMatch(/^3\./)
 		expect(document.info?.title, 'titled after the app').toBe(APP_NAME)
-		expect(String(document.info?.version ?? ''), 'it carries the version').not.toBe('')
+		expect(
+			String(document.info?.version ?? ''),
+			'it carries the version',
+		).not.toBe('')
 		const paths = Object.keys(document.paths ?? {})
-		expect(paths.some((p) => p.endsWith(SCHEMA)), 'the file holds the schema\'s list call').toBeTruthy()
+		expect(
+			paths.some((p) => p.endsWith(SCHEMA)),
+			"the file holds the schema's list call",
+		).toBeTruthy()
 
-		expect(outside, 'no request left the instance while the tab was open').toEqual([])
+		expect(
+			outside,
+			'no request left the instance while the tab was open',
+		).toEqual([])
 	})
 
 	// @e2e app-api-docs/requirement-an-app-has-an-api-tab-per-version-req-bqad-001/an-integrator-reads-the-permit-api
 	test.describe('as a viewer of the app', () => {
-		test('a viewer opens the API tab and reads the same schema', async ({ browser }) => {
+		test('a viewer opens the API tab and reads the same schema', async ({
+			browser,
+		}) => {
 			// Its own empty context: after the owner's test in this serial
 			// block the page fixture still carried the admin session.
-			const viewer = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } })
+			const viewer = await browser.newContext({
+				baseURL: E2E_BASE_URL,
+				storageState: { cookies: [], origins: [] },
+			})
 			const page = await viewer.newPage()
 			try {
 				await loginAs(page, VIEWER_USER, VIEWER_PASS)

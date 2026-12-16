@@ -18,7 +18,11 @@ vi.mock('@nextcloud/initial-state', () => ({
 	},
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({
-	CnFeaturesAndRoadmapView: { name: 'CnFeaturesAndRoadmapView', props: ['repo', 'features', 'disabled'], template: '<div />' },
+	CnFeaturesAndRoadmapView: {
+		name: 'CnFeaturesAndRoadmapView',
+		props: ['repo', 'features', 'disabled'],
+		template: '<div />',
+	},
 }))
 
 import FeaturesRoadmap from '../../../src/views/FeaturesRoadmap.vue'
@@ -30,9 +34,15 @@ beforeEach(() => {
 
 describe('FeaturesRoadmap', () => {
 	it('falls back to the buildiq repository, no features and enabled', () => {
-		const view = shallowMount(FeaturesRoadmap).findComponent({ name: 'CnFeaturesAndRoadmapView' })
+		const view = shallowMount(FeaturesRoadmap).findComponent({
+			name: 'CnFeaturesAndRoadmapView',
+		})
 
-		expect(view.props()).toEqual({ repo: 'ConductionNL/buildiq', features: [], disabled: false })
+		expect(view.props()).toEqual({
+			repo: 'ConductionNL/buildiq',
+			features: [],
+			disabled: false,
+		})
 		expect(state.calls).toEqual([
 			['buildiq', 'features_roadmap_repo'],
 			['buildiq', 'features_roadmap_features'],
@@ -47,8 +57,14 @@ describe('FeaturesRoadmap', () => {
 			features_roadmap_disabled: true,
 		}
 
-		const view = shallowMount(FeaturesRoadmap).findComponent({ name: 'CnFeaturesAndRoadmapView' })
+		const view = shallowMount(FeaturesRoadmap).findComponent({
+			name: 'CnFeaturesAndRoadmapView',
+		})
 
-		expect(view.props()).toEqual({ repo: 'ConductionNL/other', features: [{ id: 'f1', title: 'Export' }], disabled: true })
+		expect(view.props()).toEqual({
+			repo: 'ConductionNL/other',
+			features: [{ id: 'f1', title: 'Export' }],
+			disabled: true,
+		})
 	})
 })

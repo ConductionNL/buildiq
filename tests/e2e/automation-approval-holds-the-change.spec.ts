@@ -24,7 +24,11 @@
 import type { APIResponse, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
@@ -32,7 +36,10 @@ const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
 const SOURCE_APP = process.env.NC_BUILDIQ_TEST_SLUG ?? 'hello-world'
 const SCHEMA = process.env.BUILDIQ_E2E_FLOW_SCHEMA ?? 'hello-message'
 const APPROVER_GROUP = process.env.NC_HOLD_APPROVER_GROUP ?? 'payroll'
-const APPROVER = { user: process.env.NC_HOLD_APPROVER_USER ?? 'piet', pass: process.env.NC_HOLD_APPROVER_PASS ?? 'Fictief-piet-2026!' }
+const APPROVER = {
+	user: process.env.NC_HOLD_APPROVER_USER ?? 'piet',
+	pass: process.env.NC_HOLD_APPROVER_PASS ?? 'Fictief-piet-2026!',
+}
 
 const APP_SLUG = 'pw-approval-hold'
 const PAGE_ID = 'goedkeuringen'
@@ -63,7 +70,10 @@ function uuidOf(body: Record<string, any>): string {
  * @param what What was attempted.
  */
 async function expectOk(resp: APIResponse, what: string): Promise<void> {
-	expect(resp.ok(), `${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`).toBeTruthy()
+	expect(
+		resp.ok(),
+		`${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`,
+	).toBeTruthy()
 }
 
 /**
@@ -85,15 +95,26 @@ function rowsOf(data: any): Array<Record<string, any>> {
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -121,15 +142,34 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
 async function ensureApprover(page: Page): Promise<void> {
 	const ocs = '/ocs/v2.php/cloud'
 	const user = encodeURIComponent(APPROVER.user)
-	await call(page, 'POST', `${ocs}/groups?format=json`, { groupid: APPROVER_GROUP })
-	const created = await call(page, 'POST', `${ocs}/users?format=json`, { userid: APPROVER.user, password: APPROVER.pass })
+	await call(page, 'POST', `${ocs}/groups?format=json`, {
+		groupid: APPROVER_GROUP,
+	})
+	const created = await call(page, 'POST', `${ocs}/users?format=json`, {
+		userid: APPROVER.user,
+		password: APPROVER.pass,
+	})
 	if (created.status !== 200) {
 		// Already there (OCS 102): give it the spec's password.
-		const reset = await call(page, 'PUT', `${ocs}/users/${user}?format=json`, { key: 'password', value: APPROVER.pass })
-		expect(reset.status, `set the approver's password: ${JSON.stringify(reset.data).slice(0, 200)}`).toBe(200)
+		const reset = await call(page, 'PUT', `${ocs}/users/${user}?format=json`, {
+			key: 'password',
+			value: APPROVER.pass,
+		})
+		expect(
+			reset.status,
+			`set the approver's password: ${JSON.stringify(reset.data).slice(0, 200)}`,
+		).toBe(200)
 	}
-	const member = await call(page, 'POST', `${ocs}/users/${user}/groups?format=json`, { groupid: APPROVER_GROUP })
-	expect(member.status, `put the approver in ${APPROVER_GROUP}: ${JSON.stringify(member.data).slice(0, 200)}`).toBe(200)
+	const member = await call(
+		page,
+		'POST',
+		`${ocs}/users/${user}/groups?format=json`,
+		{ groupid: APPROVER_GROUP },
+	)
+	expect(
+		member.status,
+		`put the approver in ${APPROVER_GROUP}: ${JSON.stringify(member.data).slice(0, 200)}`,
+	).toBe(200)
 }
 
 /**
@@ -142,20 +182,41 @@ async function seedApprovalsPage(page: Page): Promise<void> {
 	const read = await call(page, 'GET', path)
 	expect(read.status, 'GET manifest').toBe(200)
 	const manifest = read.data
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== PAGE_ID)
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== PAGE_ID,
+	)
 	pages.push({
 		id: PAGE_ID,
 		type: 'dashboard',
 		route: `/${PAGE_ID}`,
 		title: 'Approvals',
 		config: {
-			widgets: [{ id: 'approvals', title: 'My approvals', type: 'my-approvals' }],
-			layout: [{ id: 'approvals', widgetId: 'approvals', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6 }],
+			widgets: [
+				{ id: 'approvals', title: 'My approvals', type: 'my-approvals' },
+			],
+			layout: [
+				{
+					id: 'approvals',
+					widgetId: 'approvals',
+					gridX: 0,
+					gridY: 0,
+					gridWidth: 12,
+					gridHeight: 6,
+				},
+			],
 		},
 	})
-	const menu = [...(manifest.menu || []).filter((m: { id: string }) => m.id !== PAGE_ID), { id: PAGE_ID, label: 'Approvals', route: PAGE_ID }]
-	const write = await call(page, 'PUT', path, { manifest: { ...manifest, pages, menu } })
-	expect(write.status, `seed the approvals page: ${JSON.stringify(write.data).slice(0, 200)}`).toBeLessThan(300)
+	const menu = [
+		...(manifest.menu || []).filter((m: { id: string }) => m.id !== PAGE_ID),
+		{ id: PAGE_ID, label: 'Approvals', route: PAGE_ID },
+	]
+	const write = await call(page, 'PUT', path, {
+		manifest: { ...manifest, pages, menu },
+	})
+	expect(
+		write.status,
+		`seed the approvals page: ${JSON.stringify(write.data).slice(0, 200)}`,
+	).toBeLessThan(300)
 }
 
 test.describe('automation-approval-holds-the-change: a held field waits for the second person', () => {
@@ -170,7 +231,9 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 			await ensureApprover(page)
 			await seedApprovalsPage(page)
 			// The approver opens the fixture app, so its group needs a role on it.
-			await grantAppRoles(page, APP_SLUG, { viewers: [`group:${APPROVER_GROUP}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				viewers: [`group:${APPROVER_GROUP}`],
+			})
 		} finally {
 			await admin.close()
 		}
@@ -178,21 +241,45 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 
 	test.afterAll(async ({ browser, request }) => {
 		if (state.automation !== '') {
-			await request.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/disable`, { headers: HEADERS }).catch(() => {})
-			await request.delete(`${BASE_URL}${AUTOMATIONS}/${state.automation}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/disable`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
+			await request
+				.delete(`${BASE_URL}${AUTOMATIONS}/${state.automation}`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
 		}
 		if (state.record !== '') {
-			await request.delete(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.delete(`${BASE_URL}${state.records}/${state.record}`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
 		}
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-			const listed = await call(page, 'GET', '/index.php/apps/buildiq/api/applications')
-			const app = rowsOf(listed.data).find((row) => (row?.slug ?? row?.['@self']?.slug) === APP_SLUG)
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const listed = await call(
+				page,
+				'GET',
+				'/index.php/apps/buildiq/api/applications',
+			)
+			const app = rowsOf(listed.data).find(
+				(row) => (row?.slug ?? row?.['@self']?.slug) === APP_SLUG,
+			)
 			const uuid = String(app?.uuid ?? app?.['@self']?.id ?? app?.id ?? '')
 			if (uuid !== '') {
-				await call(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${uuid}`)
+				await call(
+					page,
+					'DELETE',
+					`/index.php/apps/buildiq/api/applications/${uuid}`,
+				)
 			}
 		} finally {
 			await admin.close()
@@ -200,10 +287,18 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 	})
 
 	// @e2e automation-approval-action/requirement-a-maker-can-hold-a-change-until-it-is-approved
-	test('T06: a colleague\'s change to the held field waits; the approver approves it in My approvals', async ({ browser, request }) => {
-		const versions = await request.get(`${BASE_URL}/index.php/apps/buildiq/api/applications/${SOURCE_APP}/versions`, { headers: HEADERS })
+	test("T06: a colleague's change to the held field waits; the approver approves it in My approvals", async ({
+		browser,
+		request,
+	}) => {
+		const versions = await request.get(
+			`${BASE_URL}/index.php/apps/buildiq/api/applications/${SOURCE_APP}/versions`,
+			{ headers: HEADERS },
+		)
 		await expectOk(versions, 'list the app versions')
-		const production = rowsOf(await versions.json()).find((v) => v?.slug === 'production')
+		const production = rowsOf(await versions.json()).find(
+			(v) => v?.slug === 'production',
+		)
 		const versionUuid = uuidOf(production ?? {})
 		expect(versionUuid, `${SOURCE_APP} needs a production version`).not.toBe('')
 		const register = String(production?.register ?? `openbuild-${SOURCE_APP}`)
@@ -219,32 +314,79 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 				slug: `pw-approval-hold-${RUN_ID}`,
 				name: `PW approval hold ${RUN_ID}`,
 				trigger: { type: 'object-updated', schema: SCHEMA },
-				actions: [{ type: 'approval', assigneeGroup: APPROVER_GROUP, holdChange: { enabled: true, properties: ['body'] } }],
+				actions: [
+					{
+						type: 'approval',
+						assigneeGroup: APPROVER_GROUP,
+						holdChange: { enabled: true, properties: ['body'] },
+					},
+				],
 			},
 		})
 		await expectOk(created, 'create the holding automation')
 		state.automation = uuidOf(await created.json())
-		await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/compile`, { headers: HEADERS }), 'compile it')
-		await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${state.automation}/enable`, { headers: HEADERS }), 'enable it')
+		await expectOk(
+			await request.post(
+				`${BASE_URL}${AUTOMATIONS}/${state.automation}/compile`,
+				{ headers: HEADERS },
+			),
+			'compile it',
+		)
+		await expectOk(
+			await request.post(
+				`${BASE_URL}${AUTOMATIONS}/${state.automation}/enable`,
+				{ headers: HEADERS },
+			),
+			'enable it',
+		)
 
 		// 2. A record, then a colleague changes the held field: it waits.
-		const record = await request.post(`${BASE_URL}${state.records}`, { headers: HEADERS, data: { title: `Leverancier ${RUN_ID}`, body: OLD_IBAN } })
+		const record = await request.post(`${BASE_URL}${state.records}`, {
+			headers: HEADERS,
+			data: { title: `Leverancier ${RUN_ID}`, body: OLD_IBAN },
+		})
 		await expectOk(record, `create a ${SCHEMA} record`)
 		state.record = uuidOf(await record.json())
-		const change = await request.put(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS, data: { title: `Leverancier ${RUN_ID}`, body: NEW_IBAN } })
-		expect(change.status(), `the change is held: ${(await change.text()).slice(0, 200)}`).toBe(202)
-		const stillOld = await request.get(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS })
-		expect((await stillOld.json()).body, 'the record still shows the old value').toBe(OLD_IBAN)
-		const again = await request.put(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS, data: { title: `Leverancier ${RUN_ID}`, body: 'NL11BANK1111111111' } })
+		const change = await request.put(
+			`${BASE_URL}${state.records}/${state.record}`,
+			{
+				headers: HEADERS,
+				data: { title: `Leverancier ${RUN_ID}`, body: NEW_IBAN },
+			},
+		)
+		expect(
+			change.status(),
+			`the change is held: ${(await change.text()).slice(0, 200)}`,
+		).toBe(202)
+		const stillOld = await request.get(
+			`${BASE_URL}${state.records}/${state.record}`,
+			{ headers: HEADERS },
+		)
+		expect(
+			(await stillOld.json()).body,
+			'the record still shows the old value',
+		).toBe(OLD_IBAN)
+		const again = await request.put(
+			`${BASE_URL}${state.records}/${state.record}`,
+			{
+				headers: HEADERS,
+				data: { title: `Leverancier ${RUN_ID}`, body: 'NL11BANK1111111111' },
+			},
+		)
 		expect(again.status(), 'a second change waits behind the first').toBe(409)
 
 		// 3. The approver signs in and approves in My approvals.
 		// An empty storage state: a bare newContext() inherits the project's admin session.
-		const approver = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const approver = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
 		const page = await approver.newPage()
 		try {
 			// The login page's `load` can wait on a long-lived request; the form is there at DOM ready.
-			await page.goto(`${BASE_URL}/index.php/login`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+			await page.goto(`${BASE_URL}/index.php/login`, {
+				waitUntil: 'domcontentloaded',
+				timeout: 30_000,
+			})
 			await page.locator('input[name="user"]').fill(APPROVER.user)
 			await page.locator('input[name="password"]').fill(APPROVER.pass)
 			// The login form posts and then moves the window itself; waiting on a
@@ -252,28 +394,55 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 			// for the signed-in header and check where it landed (as the RBAC spec).
 			await page.locator('button[type="submit"]').first().click()
 			await page.waitForSelector('#header, header.header', { timeout: 30_000 })
-			expect(page.url(), 'the approver is signed in').not.toMatch(/\/login(\?|$|\/)/)
+			expect(page.url(), 'the approver is signed in').not.toMatch(
+				/\/login(\?|$|\/)/,
+			)
 			await suppressSupportDialog(page)
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`, { waitUntil: 'domcontentloaded' })
+			await page.goto(
+				`${BASE_URL}/index.php/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`,
+				{ waitUntil: 'domcontentloaded' },
+			)
 			await dismissOverlays(page)
 			// The task title names the automation, so this run's row is found among older ones.
-			const row = page.getByTestId('my-approvals-row').filter({ hasText: `pw-approval-hold-${RUN_ID}` })
+			const row = page
+				.getByTestId('my-approvals-row')
+				.filter({ hasText: `pw-approval-hold-${RUN_ID}` })
 			await expect(row).toHaveCount(1, { timeout: 30_000 })
-			const decided = page.waitForResponse((resp) => /\/flow-tasks\/[^/]+\/complete/.test(resp.url()) && resp.request().method() === 'POST', { timeout: 20_000 })
+			const decided = page.waitForResponse(
+				(resp) =>
+					/\/flow-tasks\/[^/]+\/complete/.test(resp.url())
+					&& resp.request().method() === 'POST',
+				{ timeout: 20_000 },
+			)
 			await row.getByTestId('approve-button').click()
 			const completed = await decided
-			expect(completed.ok(), `approve: ${completed.status()} ${(await completed.text()).slice(0, 200)}`).toBeTruthy()
+			expect(
+				completed.ok(),
+				`approve: ${completed.status()} ${(await completed.text()).slice(0, 200)}`,
+			).toBeTruthy()
 		} catch (error) {
-			await page.screenshot({ path: test.info().outputPath('approver.png') }).catch(() => {})
+			await page
+				.screenshot({ path: test.info().outputPath('approver.png') })
+				.catch(() => {})
 			throw error
 		} finally {
 			await approver.close()
 		}
 
 		// 4. The new value is on the record.
-		await expect.poll(async () => {
-			const resp = await request.get(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS })
-			return resp.ok() ? (await resp.json())?.body ?? null : `HTTP ${resp.status()}`
-		}, { timeout: 30_000, message: 'the approved value is on the record' }).toBe(NEW_IBAN)
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(
+						`${BASE_URL}${state.records}/${state.record}`,
+						{ headers: HEADERS },
+					)
+					return resp.ok()
+						? ((await resp.json())?.body ?? null)
+						: `HTTP ${resp.status()}`
+				},
+				{ timeout: 30_000, message: 'the approved value is on the record' },
+			)
+			.toBe(NEW_IBAN)
 	})
 })

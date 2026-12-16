@@ -13,23 +13,41 @@ describe('validateI18n', () => {
 	it('accepts a manifest without a block and a block of Nextcloud languages', () => {
 		expect(validateI18n({})).toEqual([])
 		expect(validateI18n(null)).toEqual([])
-		expect(validateI18n({
-			i18n: { sourceLanguage: 'nl', languages: ['en', 'pt_BR'], labels: { en: { A: 'B' } } },
-		})).toEqual([])
+		expect(
+			validateI18n({
+				i18n: {
+					sourceLanguage: 'nl',
+					languages: ['en', 'pt_BR'],
+					labels: { en: { A: 'B' } },
+				},
+			}),
+		).toEqual([])
 	})
 
 	it('refuses codes Nextcloud does not know', () => {
-		expect(validateI18n({
-			i18n: { sourceLanguage: 'Dutch', languages: ['en', 'english'], labels: {} },
-		})).toEqual([
+		expect(
+			validateI18n({
+				i18n: {
+					sourceLanguage: 'Dutch',
+					languages: ['en', 'english'],
+					labels: {},
+				},
+			}),
+		).toEqual([
 			'/i18n/sourceLanguage: buildiq.i18n.error.unknown-language',
 			'/i18n/languages/1: buildiq.i18n.error.unknown-language',
 		])
 	})
 
 	it('leaves an undeclared but valid label language to the library check', () => {
-		expect(validateI18n({
-			i18n: { sourceLanguage: 'nl', languages: ['en'], labels: { de: {}, 'x y': {} } },
-		})).toEqual(['/i18n/labels/x y: buildiq.i18n.error.unknown-language'])
+		expect(
+			validateI18n({
+				i18n: {
+					sourceLanguage: 'nl',
+					languages: ['en'],
+					labels: { de: {}, 'x y': {} },
+				},
+			}),
+		).toEqual(['/i18n/labels/x y: buildiq.i18n.error.unknown-language'])
 	})
 })

@@ -60,7 +60,9 @@ describe('PermissionHistoryModal', () => {
 	})
 
 	it('reads the audit trail with the permissions filter and unwraps data.data', async () => {
-		axiosMock.get.mockResolvedValue({ data: { data: [{ id: 'a', event: 'rbac.admin_bypass' }] } })
+		axiosMock.get.mockResolvedValue({
+			data: { data: [{ id: 'a', event: 'rbac.admin_bypass' }] },
+		})
 		const wrapper = mountModal()
 		await wrapper.vm.load()
 		expect(axiosMock.get).toHaveBeenCalledWith(
@@ -68,7 +70,14 @@ describe('PermissionHistoryModal', () => {
 			{ params: { filter: 'permissions,rbac.admin_bypass', limit: 50 } },
 		)
 		expect(wrapper.vm.entries).toEqual([
-			{ id: 'a', actor: '', timestamp: '', event: 'rbac.admin_bypass', before: null, after: null },
+			{
+				id: 'a',
+				actor: '',
+				timestamp: '',
+				event: 'rbac.admin_bypass',
+				before: null,
+				after: null,
+			},
 		])
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -83,25 +92,33 @@ describe('PermissionHistoryModal', () => {
 		expect(wrapper.vm.entries).toEqual([])
 	})
 
-	it.each([401, 403])('renders the empty state without a toast when the read is refused (%i)', async (status) => {
-		axiosMock.get.mockRejectedValue(httpError(status))
-		const wrapper = mountModal()
-		wrapper.vm.entries = [{ id: 'stale' }]
-		await wrapper.vm.load()
-		expect(wrapper.vm.entries).toEqual([])
-		expect(showErrorMock).not.toHaveBeenCalled()
-		expect(wrapper.vm.loading).toBe(false)
-	})
+	it.each([401, 403])(
+		'renders the empty state without a toast when the read is refused (%i)',
+		async (status) => {
+			axiosMock.get.mockRejectedValue(httpError(status))
+			const wrapper = mountModal()
+			wrapper.vm.entries = [{ id: 'stale' }]
+			await wrapper.vm.load()
+			expect(wrapper.vm.entries).toEqual([])
+			expect(showErrorMock).not.toHaveBeenCalled()
+			expect(wrapper.vm.loading).toBe(false)
+		},
+	)
 
-	it.each([500, 404, undefined])('shows the error toast and keeps the rows on any other failure (%s)', async (status) => {
-		axiosMock.get.mockRejectedValue(httpError(status))
-		const wrapper = mountModal()
-		wrapper.vm.entries = [{ id: 'stale' }]
-		await wrapper.vm.load()
-		expect(wrapper.vm.entries).toEqual([{ id: 'stale' }])
-		expect(showErrorMock).toHaveBeenCalledWith('Failed to load permission history')
-		expect(wrapper.vm.loading).toBe(false)
-	})
+	it.each([500, 404, undefined])(
+		'shows the error toast and keeps the rows on any other failure (%s)',
+		async (status) => {
+			axiosMock.get.mockRejectedValue(httpError(status))
+			const wrapper = mountModal()
+			wrapper.vm.entries = [{ id: 'stale' }]
+			await wrapper.vm.load()
+			expect(wrapper.vm.entries).toEqual([{ id: 'stale' }])
+			expect(showErrorMock).toHaveBeenCalledWith(
+				'Failed to load permission history',
+			)
+			expect(wrapper.vm.loading).toBe(false)
+		},
+	)
 
 	it('shape() prefers the first present spelling of every field', () => {
 		const wrapper = mountModal()
@@ -128,13 +145,47 @@ describe('PermissionHistoryModal', () => {
 				after: { a: 3 },
 			},
 			{ id: null, user: 'c3', created: 'd3', changes: {}, after: false },
-			{ actor: null, userId: undefined, user: 0, timestamp: null, createdAt: '' },
+			{
+				actor: null,
+				userId: undefined,
+				user: 0,
+				timestamp: null,
+				createdAt: '',
+			},
 		])
 		expect(rows).toEqual([
-			{ id: 'i', actor: 'a', timestamp: 't', event: 'e', before: { b: 1 }, after: { a: 1 } },
-			{ id: 'u2', actor: 'b2', timestamp: 'c2', event: 'x2', before: { b: 3 }, after: { a: 3 } },
-			{ id: 'idx-2', actor: 'c3', timestamp: 'd3', event: 'permissions.changed', before: null, after: false },
-			{ id: 'idx-3', actor: 0, timestamp: '', event: 'permissions.changed', before: null, after: null },
+			{
+				id: 'i',
+				actor: 'a',
+				timestamp: 't',
+				event: 'e',
+				before: { b: 1 },
+				after: { a: 1 },
+			},
+			{
+				id: 'u2',
+				actor: 'b2',
+				timestamp: 'c2',
+				event: 'x2',
+				before: { b: 3 },
+				after: { a: 3 },
+			},
+			{
+				id: 'idx-2',
+				actor: 'c3',
+				timestamp: 'd3',
+				event: 'permissions.changed',
+				before: null,
+				after: false,
+			},
+			{
+				id: 'idx-3',
+				actor: 0,
+				timestamp: '',
+				event: 'permissions.changed',
+				before: null,
+				after: null,
+			},
 		])
 	})
 })

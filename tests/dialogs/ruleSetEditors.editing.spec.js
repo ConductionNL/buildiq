@@ -9,23 +9,33 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn(), patch: vi.fn(), get: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { post: vi.fn(), put: vi.fn(), patch: vi.fn(), get: vi.fn() },
+}))
 
 import ConditionActionRuleEditor from '../../src/dialogs/ConditionActionRuleEditor.vue'
 import DecisionTableEditor from '../../src/dialogs/DecisionTableEditor.vue'
 
 const stubs = {
 	NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
-	NcButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+	NcButton: {
+		emits: ['click'],
+		template: '<button @click="$emit(\'click\')"><slot /></button>',
+	},
 	NcTextField: { template: '<input class="tf" />' },
 	NcTextArea: { template: '<textarea />' },
 	NcSelect: { template: '<div />' },
 	NcCheckboxRadioSwitch: { template: '<label><slot /></label>' },
-	NcNoteCard: { props: ['type'], template: '<div class="note" :data-type="type"><slot /></div>' },
+	NcNoteCard: {
+		props: ['type'],
+		template: '<div class="note" :data-type="type"><slot /></div>',
+	},
 	SaveCancelActions: true,
 }
 
-const mountWith = (Editor, ruleSet) => mount(Editor, { props: { ruleSet }, global: { stubs } })
+function mountWith(Editor, ruleSet) {
+	return mount(Editor, { props: { ruleSet }, global: { stubs } })
+}
 
 describe('DecisionTableEditor — editing', () => {
 	it('stages defaults for a new table', () => {
@@ -63,7 +73,11 @@ describe('DecisionTableEditor — editing', () => {
 			inputColumns: [{ name: 'a' }, { name: 'b' }],
 		})
 		wrapper.vm.addInput()
-		expect(wrapper.vm.staged.inputColumns[2]).toEqual({ name: '', type: 'string', expressionPath: '' })
+		expect(wrapper.vm.staged.inputColumns[2]).toEqual({
+			name: '',
+			type: 'string',
+			expressionPath: '',
+		})
 
 		wrapper.vm.removeInput(0)
 		expect(wrapper.vm.staged.inputColumns.map((c) => c.name)).toEqual(['b', ''])
@@ -72,7 +86,9 @@ describe('DecisionTableEditor — editing', () => {
 	it('adds an empty catch-all rule', () => {
 		const wrapper = mountWith(DecisionTableEditor, {})
 		wrapper.vm.addRule()
-		expect(wrapper.vm.staged.rules).toEqual([{ conditions: {}, values: { decision: '' }, label: '' }])
+		expect(wrapper.vm.staged.rules).toEqual([
+			{ conditions: {}, values: { decision: '' }, label: '' },
+		])
 	})
 
 	it('warns when a catch-all rule shadows later rules', async () => {
@@ -87,7 +103,10 @@ describe('DecisionTableEditor — editing', () => {
 
 	it('does not warn about a catch-all rule in last place', () => {
 		const wrapper = mountWith(DecisionTableEditor, {
-			rules: [{ conditions: { age: '> 1' }, values: {} }, { conditions: {}, values: {} }],
+			rules: [
+				{ conditions: { age: '> 1' }, values: {} },
+				{ conditions: {}, values: {} },
+			],
 		})
 		expect(wrapper.vm.warnings).toEqual([])
 		expect(wrapper.find('.note').exists()).toBe(false)
@@ -103,7 +122,9 @@ describe('DecisionTableEditor — editing', () => {
 		})
 		const cells = wrapper.findAll('input[aria-label="age"]')
 		expect(cells).toHaveLength(2)
-		expect(cells[0].classes()).not.toContain('decision-table-editor__cell--invalid')
+		expect(cells[0].classes()).not.toContain(
+			'decision-table-editor__cell--invalid',
+		)
 		expect(cells[1].classes()).toContain('decision-table-editor__cell--invalid')
 		expect(wrapper.vm.isCellValid('=')).toBe(false)
 		expect(wrapper.vm.isCellValid('> 18')).toBe(true)
@@ -122,11 +143,15 @@ describe('ConditionActionRuleEditor — editing', () => {
 			actions: [],
 			active: true,
 		})
-		expect(mountWith(ConditionActionRuleEditor, { active: false }).vm.staged.active).toBe(false)
+		expect(
+			mountWith(ConditionActionRuleEditor, { active: false }).vm.staged.active,
+		).toBe(false)
 	})
 
 	it('stages a deep copy of the actions', () => {
-		const ruleSet = { actions: [{ type: 'set-field', parameters: { field: 'a' } }] }
+		const ruleSet = {
+			actions: [{ type: 'set-field', parameters: { field: 'a' } }],
+		}
 		const wrapper = mountWith(ConditionActionRuleEditor, ruleSet)
 		wrapper.vm.staged.actions[0].parameters.field = 'b'
 		expect(ruleSet.actions[0].parameters.field).toBe('a')
@@ -137,10 +162,15 @@ describe('ConditionActionRuleEditor — editing', () => {
 			actions: [{ type: 'start-workflow', parameters: {} }],
 		})
 		wrapper.vm.addAction()
-		expect(wrapper.vm.staged.actions[1]).toEqual({ type: 'set-field', parameters: {} })
+		expect(wrapper.vm.staged.actions[1]).toEqual({
+			type: 'set-field',
+			parameters: {},
+		})
 
 		wrapper.vm.removeAction(0)
-		expect(wrapper.vm.staged.actions).toEqual([{ type: 'set-field', parameters: {} }])
+		expect(wrapper.vm.staged.actions).toEqual([
+			{ type: 'set-field', parameters: {} },
+		])
 	})
 })
 
@@ -148,12 +178,20 @@ describe('DecisionTableEditor: unreadable cells and unreachable rules', () => {
 	it('names the rule that shadows each later rule', () => {
 		const wrapper = mountWith(DecisionTableEditor, {
 			inputColumns: [{ name: 'age' }],
-			rules: [{ conditions: { age: '>= 18' }, values: {} }, { conditions: {}, values: {} }, { conditions: { age: '< 5' }, values: {} }],
+			rules: [
+				{ conditions: { age: '>= 18' }, values: {} },
+				{ conditions: {}, values: {} },
+				{ conditions: { age: '< 5' }, values: {} },
+			],
 		})
 		expect([0, 1, 2].map((i) => wrapper.vm.shadowedBy(i))).toEqual([0, 0, 2])
 		const rows = wrapper.findAll('[data-testid="decision-rule-row"]')
-		expect(rows[2].classes()).toContain('decision-table-editor__row--unreachable')
-		expect(rows[1].classes()).not.toContain('decision-table-editor__row--unreachable')
+		expect(rows[2].classes()).toContain(
+			'decision-table-editor__row--unreachable',
+		)
+		expect(rows[1].classes()).not.toContain(
+			'decision-table-editor__row--unreachable',
+		)
 		expect(rows[2].text()).toContain('This rule is unreachable')
 	})
 
@@ -165,7 +203,9 @@ describe('DecisionTableEditor: unreadable cells and unreachable rules', () => {
 			inputColumns: [{ name: 'age' }],
 			rules: [{ conditions: { age: '= 18' }, values: { decision: 'a' } }],
 		})
-		expect(wrapper.vm.cellError).toBe('Syntax error: unknown operator "=", expected "=="')
+		expect(wrapper.vm.cellError).toBe(
+			'Syntax error: unknown operator "=", expected "=="',
+		)
 		await wrapper.vm.save()
 		expect(axios.post).not.toHaveBeenCalled()
 		wrapper.vm.staged.rules[0].conditions.age = '== 18'
@@ -186,7 +226,10 @@ describe('DecisionTableEditor: unreadable cells and unreachable rules', () => {
 		})
 		await wrapper.vm.save()
 		expect(axios.post).not.toHaveBeenCalled()
-		expect(axios.patch).toHaveBeenCalledWith(expect.stringContaining('/rule-set/rs-1'), { name: 'Loan' })
+		expect(axios.patch).toHaveBeenCalledWith(
+			expect.stringContaining('/rule-set/rs-1'),
+			{ name: 'Loan' },
+		)
 		expect(axios.put).toHaveBeenCalledTimes(1)
 		expect(wrapper.emitted('saved')).toHaveLength(1)
 	})
@@ -204,11 +247,20 @@ describe('A new rule set gets its slug from its name', () => {
 		const axios = (await import('@nextcloud/axios')).default
 		axios.post.mockReset().mockResolvedValue({ data: {} })
 		axios.put.mockReset().mockResolvedValue({ data: {} })
-		const wrapper = mountWith(DecisionTableEditor, { slug: '', name: '', status: 'draft' })
+		const wrapper = mountWith(DecisionTableEditor, {
+			slug: '',
+			name: '',
+			status: 'draft',
+		})
 		wrapper.vm.staged.name = 'Loan check'
 		await wrapper.vm.save()
-		expect(axios.post.mock.calls[0][1]).toMatchObject({ slug: 'loan-check', name: 'Loan check' })
-		expect(axios.put.mock.calls[0][0]).toContain('/rules/loan-check/decision-table')
+		expect(axios.post.mock.calls[0][1]).toMatchObject({
+			slug: 'loan-check',
+			name: 'Loan check',
+		})
+		expect(axios.put.mock.calls[0][0]).toContain(
+			'/rules/loan-check/decision-table',
+		)
 	})
 
 	it('refuses to save a rule set without a name', async () => {
@@ -226,10 +278,22 @@ describe('ConditionActionRuleEditor: the rule set record', () => {
 		const axios = (await import('@nextcloud/axios')).default
 		axios.post.mockReset().mockResolvedValue({ data: {} })
 		axios.patch.mockReset().mockResolvedValue({ data: {} })
-		const wrapper = mountWith(ConditionActionRuleEditor, { id: 'rs-2', slug: 'routing', name: 'Routing', condition: 'a > 1' })
+		const wrapper = mountWith(ConditionActionRuleEditor, {
+			id: 'rs-2',
+			slug: 'routing',
+			name: 'Routing',
+			condition: 'a > 1',
+		})
 		await wrapper.vm.save()
-		expect(axios.patch).toHaveBeenCalledWith(expect.stringContaining('/rule-set/rs-2'), { name: 'Routing' })
-		expect(axios.post.mock.calls.map((call) => call[0]).some((url) => url.endsWith('/rule-set'))).toBe(false)
+		expect(axios.patch).toHaveBeenCalledWith(
+			expect.stringContaining('/rule-set/rs-2'),
+			{ name: 'Routing' },
+		)
+		expect(
+			axios.post.mock.calls
+				.map((call) => call[0])
+				.some((url) => url.endsWith('/rule-set')),
+		).toBe(false)
 	})
 
 	it('gives a new rule set a slug from its name', async () => {
@@ -238,6 +302,9 @@ describe('ConditionActionRuleEditor: the rule set record', () => {
 		const wrapper = mountWith(ConditionActionRuleEditor, { slug: '', name: '' })
 		wrapper.vm.staged.name = 'Invoice routing'
 		await wrapper.vm.save()
-		expect(axios.post.mock.calls[0][1]).toMatchObject({ slug: 'invoice-routing', ruleType: 'condition-action' })
+		expect(axios.post.mock.calls[0][1]).toMatchObject({
+			slug: 'invoice-routing',
+			ruleType: 'condition-action',
+		})
 	})
 })

@@ -392,9 +392,7 @@ function selfSlug(schema) {
  * @return {string}
  */
 function schemaOptionId(schema) {
-	return String(
-		schema.slug || selfSlug(schema) || schema.id || schema.uuid || '',
-	)
+	return String(schema.slug || selfSlug(schema) || schema.id || schema.uuid || '')
 }
 
 /**
@@ -554,9 +552,7 @@ export default {
 		 * @spec openspec/changes/archive/2026-07-07-openbuild-data-import-wizard/tasks.md#2.1
 		 */
 		schemaOptions() {
-			return (this.schemas || [])
-				.map(toSchemaOption)
-				.filter((o) => o.id)
+			return (this.schemas || []).map(toSchemaOption).filter((o) => o.id)
 		},
 
 		/**
