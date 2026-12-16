@@ -195,6 +195,9 @@ class AutomationsController extends Controller {
 	 * @return JSONResponse The created Automation, or an error envelope.
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 * @no-admin-idor-exempt The guard is in AutomationWriteService::create(), which authorises the caller against
+	 *                        the PARENT Application's permissions block (withApplication on the body's
+	 *                        applicationSlug/versionUuid) before it writes.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 30, period: 60)]
@@ -763,7 +766,8 @@ class AutomationsController extends Controller {
 			$productionUuid = (string)($productionVersion ?? '');
 		}
 
-		return $productionUuid !== '' && $productionUuid === $versionUuid;
+		// $versionUuid is non-empty here, so an equal $productionUuid is too.
+		return $productionUuid === $versionUuid;
 	}//end isProductionVersion()
 
 	/**

@@ -2482,19 +2482,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		// Reported in the retired row's shape, so every caller and every
 		// drift-comparison keeps working: `approvers` is the declared form of
 		// what used to be the chain's `steps` column.
-		$steps = [];
-		$order = 1;
-		foreach ((array)($spec['approvers'] ?? []) as $approver) {
-			$role = trim((string)($approver['role'] ?? ''));
-			if ($role !== '') {
-				$steps[] = ['order' => $order, 'role' => $role];
-				$order++;
-			}
-		}
-
 		$live = [
 			'name' => $name,
-			'steps' => $steps,
+			'steps' => self::liveApprovalSteps(spec: $spec),
 			'enabled' => (bool)($spec['enabled'] ?? true),
 		];
 		$form = self::liveApprovalForm(spec: $spec);
@@ -2510,6 +2500,27 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		return $live;
 
 	}//end fetchLiveApprovalChain()
+
+	/**
+	 * The ordered role steps of a live chain, read back from its declared approvers.
+	 *
+	 * @param array<string,mixed> $spec The live chain's spec.
+	 *
+	 * @return list<array{order: int, role: string}> The steps, numbered from 1.
+	 */
+	private static function liveApprovalSteps(array $spec): array {
+		$steps = [];
+		$order = 1;
+		foreach ((array)($spec['approvers'] ?? []) as $approver) {
+			$role = trim((string)($approver['role'] ?? ''));
+			if ($role !== '') {
+				$steps[] = ['order' => $order, 'role' => $role];
+				$order++;
+			}
+		}
+
+		return $steps;
+	}//end liveApprovalSteps()
 
 	/**
 	 * The first position's form of a live chain, read back in the compiled shape.
