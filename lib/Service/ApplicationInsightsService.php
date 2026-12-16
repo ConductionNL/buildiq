@@ -555,7 +555,7 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 		}
 
 		try {
-			$registers = $this->registerMapper->findAll(_rbac: false, _multitenancy: false);
+			$registers = $this->registerMapper->findAll(filters: [], _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				'Buildiq: resolveInstalledAppRegisters findAll failed: {message}',

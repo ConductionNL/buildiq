@@ -133,7 +133,7 @@ class SchemaReferenceResolverTest extends TestCase {
 	public function testHeldByOtherRegistersCollectsNumericAndSlugIds(): void {
 		$this->registerMapper->expects($this->once())
 			->method('findAll')
-			->with(false, false)
+			->with([], false)
 			->willReturn([
 				$this->register(['10', 'permit']),
 				$this->register(['20']),
