@@ -48,12 +48,17 @@ async function kpiRow(application, state) {
 		},
 	})
 	await wrapper.setData(state)
-	return wrapper
+	let html = wrapper
 		.find('.ob-detail-dashboard__kpis')
 		.html()
 		.replace(/ data-v-[0-9a-f]+=""/g, '')
-		.replace(/<!--(?!v-if-->)[\s\S]*?-->/g, '')
-		.replace(/>\s+</g, '><')
+	// Comments are removed until none is left, so a split marker cannot survive.
+	let previous
+	do {
+		previous = html
+		html = html.replace(/<!--(?!v-if-->)[\s\S]*?-->/g, '')
+	} while (html !== previous)
+	return html.replace(/>\s+</g, '><')
 }
 
 const PLAIN = { uuid: 'app-uuid', slug: 'hello-world', name: 'Hello World' }

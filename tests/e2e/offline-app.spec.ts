@@ -504,7 +504,9 @@ test.describe('pages-installable-offline-and-mobile: an installable app that wor
 			})
 			.toEqual([
 				expect.stringMatching(
-					new RegExp(`${RUN_PATH.replace(/[/.]/g, '\\$&')}$`),
+					new RegExp(
+						`${RUN_PATH.replace(/[/.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+					),
 				),
 			])
 
