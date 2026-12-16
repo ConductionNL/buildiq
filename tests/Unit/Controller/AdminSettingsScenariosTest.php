@@ -63,7 +63,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 */
 	public function testBuildiqRegistersAnAdminSettingsSection(): void {
-		$info = simplexml_load_file(filename: __DIR__ . '/../../../appinfo/info.xml');
+		$info = simplexml_load_string(data: (string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		self::assertSame(expected: AdminSettings::class, actual: (string)$info->settings->admin);
 		self::assertSame(expected: SettingsSection::class, actual: (string)$info->settings->{'admin-section'});
 
