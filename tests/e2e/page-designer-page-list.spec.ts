@@ -143,4 +143,30 @@ test.describe('buildiq page designer: page list', () => {
 		await expect(route).toBeEnabled()
 		await expect(href).toBeEnabled()
 	})
+	// @e2e openbuild-page-designer::setting-submithandler-clears-submitendpoint
+	test('typing a submit handler clears the submit URL typed before', async ({
+		page,
+	}) => {
+		await page.locator('.page-list-editor__add').click()
+		await page.locator('.page-list-editor__select').selectOption('form')
+		await page.getByRole('button', { name: /^confirm$/i }).click()
+		const editor = page.locator('.page-designer__centre .form-page-editor')
+		await expect(editor).toBeVisible()
+
+		const url = editor.getByPlaceholder('/api/objects/:slug/…')
+		await url.fill('/api/objects/demo/thing')
+		await expect(url).toHaveValue('/api/objects/demo/thing')
+
+		await editor.getByLabel('Custom submit handler').check()
+		const handler = editor.getByPlaceholder('customComponents registry key')
+		await expect(handler, 'the picker shows the handler branch').toBeVisible()
+		await handler.fill('MySubmitHandler')
+
+		// Going back to the register branch must show the URL gone.
+		await editor.getByLabel('Save to a register').check()
+		await expect(
+			editor.getByPlaceholder('/api/objects/:slug/…'),
+			'submitEndpoint was cleared when a handler was set',
+		).toHaveValue('')
+	})
 })
