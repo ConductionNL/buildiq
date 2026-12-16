@@ -156,9 +156,14 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 	 * @return array<string, mixed> The `{items, total, nextCursor, drafts}` envelope.
 	 *
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-006, REQ-OBRF-009)
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $schema is mandated by the
+	 *   IntegrationProvider leaf signature; forms are bound by register and type object only.
+	 *
+	 * @psalm-suppress UnusedParam $schema keeps the leaf call shape OpenRegister invokes.
 	 */
 	public function list(string $register, string $schema, string $objectId, array $filters = []): array {
-		$forms = $this->publishedFormsFor(register: $register, schema: $schema, objectId: $objectId);
+		$forms = $this->publishedFormsFor(register: $register, objectId: $objectId);
 
 		$forms = self::matchingFilters(forms: $forms, filters: $filters);
 
@@ -245,9 +250,14 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 	 * @return array<string, mixed> The served form.
 	 *
 	 * @throws RuntimeException When no such form is bound to this type.
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $schema is mandated by the
+	 *   IntegrationProvider leaf signature; forms are bound by register and type object only.
+	 *
+	 * @psalm-suppress UnusedParam $schema keeps the leaf call shape OpenRegister invokes.
 	 */
 	public function get(string $register, string $schema, string $objectId, string $entityId): array {
-		$published = $this->publishedFormsFor(register: $register, schema: $schema, objectId: $objectId);
+		$published = $this->publishedFormsFor(register: $register, objectId: $objectId);
 		foreach ($published as $form) {
 			if ((string)($form['id'] ?? '') === $entityId) {
 				return $this->presenter->serve(form: $form);
@@ -442,13 +452,12 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 	 * Every published form bound to the type this host object represents.
 	 *
 	 * @param string $register The host object's register.
-	 * @param string $schema The host object's schema; not compared, see the loop.
 	 * @param string $objectId The host object's id, read as the type value.
 	 *
 	 * @return array<int, array<string, mixed>> The forms.
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	private function publishedFormsFor(string $register, string $schema, string $objectId): array {
+	private function publishedFormsFor(string $register, string $objectId): array {
 		// No `register` filter: findAll() reads `filters.register` as the register
 		// to query, not as a property, so it would look for these rows in the
 		// host's register. The loop below matches the property instead.

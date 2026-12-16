@@ -532,8 +532,19 @@ if [ -f "${SERVER_DIR}/occ" ]; then
 	# intercepting the pointer events. That is the very overlay this block
 	# exists to remove. The apps whose seed POSTS `skip-demo-data` were never
 	# affected: that action writes both keys itself.
+	#
+	# NOT FOR THE API-ONLY RUN. The Newman job runs this seed with
+	# SEED_REQUIRE_BUNDLE=0 and shows no wizard, while
+	# buildiq-store-unconfigured.postman_collection.json asserts the store
+	# answers `not_configured` because no registry is set. The fake
+	# registry_url made it `store_unreachable` there, so it is written for
+	# the UI run only.
+	setup_keys=("demo_dataset=none" "demo_data_decided=skipped" "setup_completed_version=1")
+	if [ "${SEED_REQUIRE_BUNDLE:-1}" = "1" ]; then
+		setup_keys=("registry_url=https://example.invalid/e2e-registry" "${setup_keys[@]}")
+	fi
 	ok=1
-	for kv in "registry_url=https://example.invalid/e2e-registry" "demo_dataset=none" "demo_data_decided=skipped" "setup_completed_version=1"; do
+	for kv in "${setup_keys[@]}"; do
 		if ! (cd "${SERVER_DIR}" && php occ config:app:set buildiq "${kv%%=*}" --value="${kv#*=}"); then
 			ok=0
 		fi
