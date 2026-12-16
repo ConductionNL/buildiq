@@ -1,5 +1,12 @@
 {
     "translations": {
+        "Flow ID": "Flow ID",
+        "Held fields": "Held fields",
+        "Hold the change": "Hold the change",
+        "The fields of the trigger schema the hold guards; a write that changes none of them goes through.": "The fields of the trigger schema the hold guards; a write that changes none of them goes through.",
+        "Whether the change waits for approval.": "Whether the change waits for approval.",
+        "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.": "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.",
+        "run-flow: uuid of the OpenRegister flow the schedule runs.": "run-flow: uuid of the OpenRegister flow the schedule runs.",
         "Demo Record": "Demo Record",
         "Demo Records": "Demo Records",
         "Record UUID": "Record UUID",
@@ -3549,7 +3556,16 @@
         "_+%n more schema_::_+%n more schemas_": ["+%n more schema", "+%n more schemas"],
         "_{n} property_::_{n} properties_": ["{n} property", "{n} properties"],
         "_{n} lifecycle state_::_{n} lifecycle states_": ["{n} lifecycle state", "{n} lifecycle states"],
-        "_%n row could not be imported._::_%n rows could not be imported._": ["%n row could not be imported.", "%n rows could not be imported."]
+        "_%n row could not be imported._::_%n rows could not be imported._": ["%n row could not be imported.", "%n rows could not be imported."],
+        "Mailbox Subscription": "Mailbox Subscription",
+        "Webhook Endpoint": "Webhook Endpoint",
+        "Endpoint Rule": "Endpoint Rule",
+        "Consumer": "Consumer",
+        "Slug of the schema of the object the run acted on.": "Slug of the schema of the object the run acted on.",
+        "UUID of the object the run acted on.": "UUID of the object the run acted on.",
+        "The automation action this step ran.": "The automation action this step ran.",
+        "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.": "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.",
+        "What the step reported, shown in the run history.": "What the step reported, shown in the run history."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
