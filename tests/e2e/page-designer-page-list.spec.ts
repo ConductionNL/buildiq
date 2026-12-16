@@ -109,4 +109,38 @@ test.describe('buildiq page designer: page list', () => {
 		)
 		await expect(saveButton).toBeEnabled()
 	})
+	// @e2e openbuild-page-designer::action-field-disables-route-and-href
+	test('setting an action on a menu entry clears and disables route and href', async ({
+		page,
+	}) => {
+		const menu = page.locator('.menu-tree-editor')
+		await menu.locator('.menu-tree-editor__add').click()
+		const entry = menu.locator('.menu-tree-editor__entry').last()
+		const route = entry.getByPlaceholder('route name')
+		const href = entry.getByPlaceholder('href URL')
+
+		await route.fill('some-route')
+		await href.fill('https://example.org/x')
+		await expect(route).toBeEnabled()
+		await expect(href).toBeEnabled()
+
+		await entry
+			.locator('select')
+			.nth(1)
+			.selectOption('user-settings')
+
+		await expect(route, 'route is disabled once an action is set').toBeDisabled()
+		await expect(href, 'href is disabled once an action is set').toBeDisabled()
+		await expect(route, 'route value is cleared').toHaveValue('')
+		await expect(href, 'href value is cleared').toHaveValue('')
+		await expect(
+			entry.locator('.menu-tree-editor__note'),
+			'an inline note explains the rule',
+		).toContainText('Route and href are ignored')
+
+		// Removing the action makes both editable again.
+		await entry.locator('select').nth(1).selectOption('')
+		await expect(route).toBeEnabled()
+		await expect(href).toBeEnabled()
+	})
 })
