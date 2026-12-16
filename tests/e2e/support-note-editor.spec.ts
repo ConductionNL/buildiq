@@ -94,8 +94,10 @@ async function openActions(page: Page, slug: string): Promise<void> {
 	const actions = page.getByRole('button', { name: /^Actions$/i }).first()
 	await actions.waitFor({ state: 'visible', timeout: 30_000 })
 	// A user who never opened Buildiq gets its support dialog on mount, after the
-	// shell is up (ci-seed marks it seen for the admin only), so settle first.
-	await page.waitForLoadState('networkidle').catch(() => {})
+	// shell is up (ci-seed marks it seen for the admin only), so give it a moment
+	// to appear before dismissing. Bounded wait on the dialog itself: a network-idle
+	// never settles on Nextcloud (ADR-074 rule 4).
+	await page.locator('.modal-mask').first().waitFor({ state: 'visible', timeout: 3_000 }).catch(() => {})
 	await dismissOverlays(page)
 	await actions.click({ timeout: 30_000 })
 }
