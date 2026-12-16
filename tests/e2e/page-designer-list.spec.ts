@@ -44,7 +44,7 @@ test.describe('buildiq page list editor', () => {
 	}
 
 	// @e2e openbuild-page-designer::page-type-pick-mounts-the-matching-sub-editor
-	test('picking a type mounts that type\'s sub-editor and appends the page', async ({
+	test("picking a type mounts that type's sub-editor and appends the page", async ({
 		page,
 	}) => {
 		const row = await addPage(page, 'form')
@@ -77,9 +77,9 @@ test.describe('buildiq page list editor', () => {
 
 		await expect(first).toHaveClass(/page-list-editor__row--error/)
 		await expect(second).toHaveClass(/page-list-editor__row--error/)
-		await expect(
-			page.locator('.page-list-editor__error').first(),
-		).toContainText('dup-e2e')
+		await expect(page.locator('.page-list-editor__error').first()).toContainText(
+			'dup-e2e',
+		)
 		await expect(
 			page.getByRole('button', { name: /save & open preview/i }).first(),
 		).toBeDisabled()

@@ -97,7 +97,11 @@ async function openActions(page: Page, slug: string): Promise<void> {
 	// shell is up (ci-seed marks it seen for the admin only), so give it a moment
 	// to appear before dismissing. Bounded wait on the dialog itself: a network-idle
 	// never settles on Nextcloud (ADR-074 rule 4).
-	await page.locator('.modal-mask').first().waitFor({ state: 'visible', timeout: 3_000 }).catch(() => {})
+	await page
+		.locator('.modal-mask')
+		.first()
+		.waitFor({ state: 'visible', timeout: 3_000 })
+		.catch(() => {})
 	await dismissOverlays(page)
 	await actions.click({ timeout: 30_000 })
 }
