@@ -29,7 +29,9 @@
 					:schemas="schemasOf(entry.register)"
 					@pick="onPick(index, $event)" />
 				<FieldSelect
-					:label="t('buildiq', 'Field on this record that stores the link')"
+					:label="
+						t('buildiq', 'Field on this record that stores the link')
+					"
 					:value="entry.fkField || ''"
 					:fields="fieldsOf(hostRegister, hostSchema)"
 					:emptyText="t('buildiq', 'Select a field')"
@@ -60,10 +62,7 @@
 				✕
 			</button>
 		</div>
-		<button
-			type="button"
-			class="relation-link-builder__add"
-			@click="addEntry">
+		<button type="button" class="relation-link-builder__add" @click="addEntry">
 			+ {{ t('buildiq', 'Add link button') }}
 		</button>
 	</div>
@@ -71,7 +70,11 @@
 
 <script>
 import { entryListMixin } from '../../../mixins/entryList.js'
-import { FieldSelect, InlineFieldMark, RegisterSchemaPicker } from './entryBuilderParts.js'
+import {
+	FieldSelect,
+	InlineFieldMark,
+	RegisterSchemaPicker,
+} from './entryBuilderParts.js'
 
 export default {
 	name: 'RelationLinkBuilder',
@@ -112,13 +115,19 @@ export default {
 			if (!entry || !entry.register || !entry.schema) {
 				return {
 					hasError: true,
-					message: t('buildiq', 'Pick a register and a schema for this button.'),
+					message: t(
+						'buildiq',
+						'Pick a register and a schema for this button.',
+					),
 				}
 			}
 			if (!entry.fkField) {
 				return {
 					hasError: true,
-					message: t('buildiq', 'Pick the field on this record that stores the link.'),
+					message: t(
+						'buildiq',
+						'Pick the field on this record that stores the link.',
+					),
 				}
 			}
 			return null
@@ -131,7 +140,12 @@ export default {
 		 * @param {string} register - register slug.
 		 */
 		updateRegister(index, register) {
-			const { register: _r, schema: _s, labelField: _l, ...rest } = this.localEntries[index] || {}
+			const {
+				register: _r,
+				schema: _s,
+				labelField: _l,
+				...rest
+			} = this.localEntries[index] || {}
 			this.replace(index, register === '' ? rest : { ...rest, register })
 			this.loadSchemas(register)
 		},
@@ -143,7 +157,11 @@ export default {
 		 * @param {string} schema - schema slug.
 		 */
 		updateSchema(index, schema) {
-			const { schema: _s, labelField: _l, ...rest } = this.localEntries[index] || {}
+			const {
+				schema: _s,
+				labelField: _l,
+				...rest
+			} = this.localEntries[index] || {}
 			this.replace(index, schema === '' ? rest : { ...rest, schema })
 		},
 
@@ -162,7 +180,11 @@ export default {
 		 * Append a button on the page's own register.
 		 */
 		addEntry() {
-			this.appendEntry(this.hostRegister ? { label: '', register: this.hostRegister } : { label: '' })
+			this.appendEntry(
+				this.hostRegister
+					? { label: '', register: this.hostRegister }
+					: { label: '' },
+			)
 		},
 	},
 }

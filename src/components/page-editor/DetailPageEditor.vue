@@ -126,7 +126,12 @@
 				@update:modelValue="updateList('relatedCollections', $event)" />
 			<InlineFieldMark :error="markFor('relatedCollections')" />
 			<p class="detail-page-editor__note">
-				{{ t('buildiq', 'Buttons that link an existing record to the open record.') }}
+				{{
+					t(
+						'buildiq',
+						'Buttons that link an existing record to the open record.',
+					)
+				}}
 			</p>
 			<RelationLinkBuilder
 				:modelValue="config.relationLinks || []"
@@ -141,7 +146,12 @@
 		<fieldset class="detail-page-editor__fieldset">
 			<legend>{{ t('buildiq', 'Widgets') }}</legend>
 			<p class="detail-page-editor__note">
-				{{ t('buildiq', 'Widgets shown with the open record. A custom widget can be written by hand.') }}
+				{{
+					t(
+						'buildiq',
+						'Widgets shown with the open record. A custom widget can be written by hand.',
+					)
+				}}
 			</p>
 			<WidgetBuilder
 				:modelValue="config.widgets || []"
@@ -189,7 +199,9 @@
 			<InlineFieldMark :error="markFor('sidebarProps')" />
 		</fieldset>
 
-		<fieldset class="detail-page-editor__fieldset" data-testid="detail-page-codes">
+		<fieldset
+			class="detail-page-editor__fieldset"
+			data-testid="detail-page-codes">
 			<legend>{{ t('buildiq', 'Codes') }}</legend>
 			<CodeWidgetBuilder
 				:modelValue="config.widgets || []"
@@ -200,7 +212,12 @@
 		<fieldset class="detail-page-editor__fieldset detail-page-editor__buttons">
 			<legend>{{ t('buildiq', 'Buttons') }}</legend>
 			<p class="detail-page-editor__note">
-				{{ t('buildiq', 'Buttons in the page header that act on the open record.') }}
+				{{
+					t(
+						'buildiq',
+						'Buttons in the page header that act on the open record.',
+					)
+				}}
 			</p>
 			<ActionBuilder
 				:modelValue="config.headerActions || []"
@@ -208,18 +225,21 @@
 				:flows="flows"
 				:fieldOptions="recordFields"
 				:lifecycleFields="[statusField]"
-				@update:modelValue="update('headerActions', $event.length > 0 ? $event : '')" />
+				@update:modelValue="
+					update('headerActions', $event.length > 0 ? $event : '')
+				" />
 			<InlineFieldMark :error="markFor('headerActions')" />
 		</fieldset>
 
-		<fieldset class="detail-page-editor__fieldset detail-page-editor__status-buttons">
+		<fieldset
+			class="detail-page-editor__fieldset detail-page-editor__status-buttons">
 			<legend>{{ t('buildiq', 'Status buttons') }}</legend>
 			<label class="detail-page-editor__inline">
 				<input
 					type="checkbox"
 					class="detail-page-editor__status-toggle"
 					:checked="Boolean(config.lifecycleActions)"
-					@change="setStatusButtons($event.target.checked)">
+					@change="setStatusButtons($event.target.checked)" />
 				{{ t('buildiq', 'Show the status changes the lifecycle allows') }}
 			</label>
 			<template v-if="config.lifecycleActions">
@@ -230,12 +250,22 @@
 						type="text"
 						class="detail-page-editor__status-field"
 						:aria-label="t('buildiq', 'Status field')"
-						@input="updateLifecycle('field', $event.target.value || 'status')">
+						@input="
+							updateLifecycle('field', $event.target.value || 'status')
+						" />
 				</label>
 				<p class="detail-page-editor__note">
-					{{ transitions.length === 0
-						? t('buildiq', 'Every change the lifecycle allows from the record\'s status is offered, as OpenRegister reports it.')
-						: t('buildiq', 'Only the changes listed here are offered, and only from the status they start from.') }}
+					{{
+						transitions.length === 0
+							? t(
+									'buildiq',
+									"Every change the lifecycle allows from the record's status is offered, as OpenRegister reports it.",
+								)
+							: t(
+									'buildiq',
+									'Only the changes listed here are offered, and only from the status they start from.',
+								)
+					}}
 				</p>
 				<div
 					v-for="(transition, index) in transitions"
@@ -246,19 +276,25 @@
 						type="text"
 						:placeholder="t('buildiq', 'Transition (e.g. approve)')"
 						:aria-label="t('buildiq', 'Transition (e.g. approve)')"
-						@input="updateTransition(index, 'action', $event.target.value)">
+						@input="
+							updateTransition(index, 'action', $event.target.value)
+						" />
 					<input
 						:value="transition.label || ''"
 						type="text"
 						:placeholder="t('buildiq', 'Button label')"
 						:aria-label="t('buildiq', 'Button label')"
-						@input="updateTransition(index, 'label', $event.target.value)">
+						@input="
+							updateTransition(index, 'label', $event.target.value)
+						" />
 					<input
 						:value="transition.confirm || ''"
 						type="text"
 						:placeholder="t('buildiq', 'Confirm question (optional)')"
 						:aria-label="t('buildiq', 'Confirm question (optional)')"
-						@input="updateTransition(index, 'confirm', $event.target.value)">
+						@input="
+							updateTransition(index, 'confirm', $event.target.value)
+						" />
 					<button
 						type="button"
 						class="detail-page-editor__remove"
@@ -268,7 +304,10 @@
 						✕
 					</button>
 				</div>
-				<button type="button" class="detail-page-editor__add-transition" @click="addTransition">
+				<button
+					type="button"
+					class="detail-page-editor__add-transition"
+					@click="addTransition">
 					+ {{ t('buildiq', 'List a status button') }}
 				</button>
 			</template>
@@ -418,7 +457,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-pages-follow-the-databases-write-setting-req-bqdb-002
 		 */
 		writeActions() {
-			return [{ key: 'showEditAction', label: this.t('buildiq', 'Edit button') }]
+			return [
+				{ key: 'showEditAction', label: this.t('buildiq', 'Edit button') },
+			]
 		},
 
 		/**
@@ -457,7 +498,9 @@ export default {
 		 */
 		transitions() {
 			const config = this.config.lifecycleActions
-			return (config && Array.isArray(config.transitions)) ? config.transitions : []
+			return config && Array.isArray(config.transitions)
+				? config.transitions
+				: []
 		},
 
 		/**
@@ -467,8 +510,13 @@ export default {
 		 */
 		recordFields() {
 			const wanted = this.config.schema
-			const match = (this.schemas || []).find((entry) => entry
-				&& (entry.slug === wanted || String(entry.id) === String(wanted) || entry.uuid === wanted))
+			const match = (this.schemas || []).find(
+				(entry) =>
+					entry
+					&& (entry.slug === wanted
+						|| String(entry.id) === String(wanted)
+						|| entry.uuid === wanted),
+			)
 			const keys = Object.keys((match && match.properties) || {})
 			return keys.length > 0 ? keys : [this.statusField]
 		},
@@ -507,7 +555,10 @@ export default {
 		 */
 		historyTab() {
 			const sidebar = this.config.sidebar
-			const tabs = (sidebar && typeof sidebar === 'object' && Array.isArray(sidebar.tabs)) ? sidebar.tabs : []
+			const tabs =
+				sidebar && typeof sidebar === 'object' && Array.isArray(sidebar.tabs)
+					? sidebar.tabs
+					: []
 			return tabs.find((tab) => tab && tab.id === HISTORY_TAB_ID) || null
 		},
 
@@ -530,7 +581,9 @@ export default {
 		 */
 		allowRestore() {
 			const widget = auditWidget(this.historyTab)
-			return Boolean(widget && widget.props && widget.props.allowRestore === true)
+			return Boolean(
+				widget && widget.props && widget.props.allowRestore === true,
+			)
 		},
 
 		sidebarShape() {
@@ -643,7 +696,10 @@ export default {
 		 */
 		setShowHistory(on) {
 			const sidebar = this.config.sidebar
-			const tabs = (sidebar && typeof sidebar === 'object' && Array.isArray(sidebar.tabs)) ? sidebar.tabs : []
+			const tabs =
+				sidebar && typeof sidebar === 'object' && Array.isArray(sidebar.tabs)
+					? sidebar.tabs
+					: []
 			const others = tabs.filter((tab) => !(tab && tab.id === HISTORY_TAB_ID))
 			if (on === true) {
 				if (this.showHistory) {
@@ -676,10 +732,21 @@ export default {
 				const widgets = Array.isArray(tab.widgets) ? tab.widgets : []
 				const hasAudit = widgets.some((w) => w && w.type === 'audit')
 				const nextWidgets = hasAudit
-					? widgets.map((w) => (w && w.type === 'audit')
-						? { ...w, props: { ...(w.props || {}), allowRestore: on === true } }
-						: w)
-					: [...widgets, { type: 'audit', props: { allowRestore: on === true } }]
+					? widgets.map((w) =>
+							w && w.type === 'audit'
+								? {
+										...w,
+										props: {
+											...(w.props || {}),
+											allowRestore: on === true,
+										},
+									}
+								: w,
+						)
+					: [
+							...widgets,
+							{ type: 'audit', props: { allowRestore: on === true } },
+						]
 				return { ...tab, widgets: nextWidgets }
 			})
 			this.updateSidebarKey('tabs', tabs)
@@ -720,14 +787,15 @@ export default {
 				typeof next.sidebar === 'object' && next.sidebar
 					? next.sidebar
 					: { enabled: next.sidebar !== false }
-			const hidden = (Array.isArray(current.hiddenTabs) ? current.hiddenTabs : []).filter(
-				(tab) => tab !== 'files',
-			)
+			const hidden = (
+				Array.isArray(current.hiddenTabs) ? current.hiddenTabs : []
+			).filter((tab) => tab !== 'files')
 			if (!shown) {
 				hidden.push('files')
 			}
 			const { hiddenTabs: _h, ...rest } = current
-			next.sidebar = hidden.length === 0 ? rest : { ...rest, hiddenTabs: hidden }
+			next.sidebar =
+				hidden.length === 0 ? rest : { ...rest, hiddenTabs: hidden }
 			this.$emit('update:config', next)
 		},
 
@@ -808,7 +876,10 @@ export default {
 		 * List one more status button.
 		 */
 		addTransition() {
-			this.updateLifecycle('transitions', [...this.transitions, { action: '', label: '' }])
+			this.updateLifecycle('transitions', [
+				...this.transitions,
+				{ action: '', label: '' },
+			])
 		},
 
 		/**

@@ -34,7 +34,9 @@ async function mountDialog(props = {}) {
 	const wrapper = mount(ExportDialog, {
 		props: {
 			applicationSlug: 'hello world',
-			availableVersions: [{ label: '1.0.0', value: '1.0.0', slug: 'production' }],
+			availableVersions: [
+				{ label: '1.0.0', value: '1.0.0', slug: 'production' },
+			],
 			dataRegisters: [{ register: 'reg-a', label: 'A' }],
 			...props,
 		},
@@ -53,7 +55,11 @@ describe('ExportDialog submit', () => {
 
 	it('posts the full ZIP payload, starts the job, emits queued and close', async () => {
 		const wrapper = await mountDialog()
-		wrapper.vm.form.version = { label: '1.0.0', value: '1.0.0', slug: 'production' }
+		wrapper.vm.form.version = {
+			label: '1.0.0',
+			value: '1.0.0',
+			slug: 'production',
+		}
 		wrapper.vm.dataRegisterChoices[0].includeData = true
 		wrapper.vm.flowChoices = [
 			{ flow: 'f1', label: 'One', include: true },
@@ -80,7 +86,9 @@ describe('ExportDialog submit', () => {
 			'dataRegisters',
 			'flows',
 		])
-		expect(axios.post.mock.calls[1][0]).toBe('/apps/buildiq/api/exports/job-1/run')
+		expect(axios.post.mock.calls[1][0]).toBe(
+			'/apps/buildiq/api/exports/job-1/run',
+		)
 		expect(wrapper.emitted('queued')[0]).toEqual(['job-1'])
 		expect(wrapper.emitted('close')).toBeTruthy()
 		expect(wrapper.vm.submitting).toBe(false)
@@ -90,7 +98,9 @@ describe('ExportDialog submit', () => {
 		const wrapper = await mountDialog()
 		wrapper.vm.form.version = { label: '0.1.0', value: '0.1.0' }
 		await wrapper.vm.submit()
-		expect(axios.post.mock.calls[0][1]).not.toHaveProperty('applicationVersionSlug')
+		expect(axios.post.mock.calls[0][1]).not.toHaveProperty(
+			'applicationVersionSlug',
+		)
 	})
 
 	it('adds the server bundle flag for the own-server target only', async () => {
@@ -134,15 +144,23 @@ describe('ExportDialog submit', () => {
 		wrapper.vm.errorMessage = 'old'
 		await wrapper.vm.submit()
 		expect(axios.post).not.toHaveBeenCalled()
-		expect(wrapper.vm.errorMessage).toBe('Pick a GitHub credential to push with.')
+		expect(wrapper.vm.errorMessage).toBe(
+			'Pick a GitHub credential to push with.',
+		)
 		expect(wrapper.vm.submitting).toBe(false)
 		expect(wrapper.emitted('queued')).toBeUndefined()
 	})
 
 	it.each([
 		[{ response: { data: { error: 'Quota reached' } } }, 'Quota reached'],
-		[{ response: { data: {} } }, 'GitHub authentication failed. Please check the token scope and try again.'],
-		[new Error('down'), 'GitHub authentication failed. Please check the token scope and try again.'],
+		[
+			{ response: { data: {} } },
+			'GitHub authentication failed. Please check the token scope and try again.',
+		],
+		[
+			new Error('down'),
+			'GitHub authentication failed. Please check the token scope and try again.',
+		],
 	])('shows the failure of %j as %j', async (thrown, expected) => {
 		axios.post.mockImplementation(async () => {
 			throw thrown

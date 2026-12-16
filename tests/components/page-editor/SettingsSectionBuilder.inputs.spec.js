@@ -58,16 +58,24 @@ describe('SettingsSectionBuilder inputs', () => {
 		const [title, id] = wrapper.findAll('.settings-section-builder__head input')
 
 		await title.setValue('settings.general')
-		expect(last(wrapper)).toEqual([{ title: 'settings.general', id: 'general', fields: [] }])
+		expect(last(wrapper)).toEqual([
+			{ title: 'settings.general', id: 'general', fields: [] },
+		])
 
 		await id.setValue('')
 		expect(last(wrapper)).toEqual([{ title: 'old', fields: [] }])
 	})
 
 	it('the remove and add-section buttons drop and append a section', async () => {
-		const wrapper = mountBuilder([{ title: 'a', fields: [] }, { title: 'b', fields: [] }])
+		const wrapper = mountBuilder([
+			{ title: 'a', fields: [] },
+			{ title: 'b', fields: [] },
+		])
 
-		await wrapper.findAll('.settings-section-builder__remove').at(0).trigger('click')
+		await wrapper
+			.findAll('.settings-section-builder__remove')
+			.at(0)
+			.trigger('click')
 		expect(last(wrapper)).toEqual([{ title: 'b', fields: [] }])
 
 		const adds = wrapper.findAll('.settings-section-builder__add')
@@ -76,7 +84,9 @@ describe('SettingsSectionBuilder inputs', () => {
 	})
 
 	it('the radios switch the body kind, keeping the other keys', async () => {
-		const wrapper = mountBuilder([{ title: 't', id: 'x', widgets: [{ type: 'version-info' }] }])
+		const wrapper = mountBuilder([
+			{ title: 't', id: 'x', widgets: [{ type: 'version-info' }] },
+		])
 		const radios = wrapper.findAll('input[type="radio"]')
 
 		expect(radios.at(2).element.checked).toBe(true)
@@ -101,7 +111,9 @@ describe('SettingsSectionBuilder inputs', () => {
 	})
 
 	it('the component key and its stored props render and are written back', async () => {
-		const wrapper = mountBuilder([{ title: 't', component: 'AppSettingsPanel', props: { mode: 'full' } }])
+		const wrapper = mountBuilder([
+			{ title: 't', component: 'AppSettingsPanel', props: { mode: 'full' } },
+		])
 		const key = wrapper.find('.settings-section-builder__body input')
 		const textarea = wrapper.find('textarea')
 
@@ -113,7 +125,9 @@ describe('SettingsSectionBuilder inputs', () => {
 	})
 
 	it('a half-typed props object shows the parse error and keeps the draft', async () => {
-		const wrapper = mountBuilder([{ title: 't', component: 'X', props: { a: 1 } }])
+		const wrapper = mountBuilder([
+			{ title: 't', component: 'X', props: { a: 1 } },
+		])
 		const textarea = wrapper.find('textarea')
 
 		await textarea.setValue('{"a":')
@@ -137,12 +151,16 @@ describe('SettingsSectionBuilder inputs', () => {
 	})
 
 	it('a widget row writes its type, component name and props, and can be removed', async () => {
-		const wrapper = mountBuilder([{ title: 't', widgets: [{ type: 'component', componentName: 'A' }] }])
+		const wrapper = mountBuilder([
+			{ title: 't', widgets: [{ type: 'component', componentName: 'A' }] },
+		])
 		const row = wrapper.find('.settings-section-builder__widget')
 		const inputs = row.findAll('input')
 
 		await inputs.at(0).setValue('B')
-		expect(last(wrapper)[0].widgets).toEqual([{ type: 'component', componentName: 'B' }])
+		expect(last(wrapper)[0].widgets).toEqual([
+			{ type: 'component', componentName: 'B' },
+		])
 
 		await inputs.at(1).setValue('{"x":1}')
 		expect(last(wrapper)[0].widgets[0].props).toEqual({ x: 1 })
@@ -164,13 +182,18 @@ describe('SettingsSectionBuilder inputs', () => {
 	it('the add-widget button appends a version-info widget', async () => {
 		const wrapper = mountBuilder([{ title: 't', widgets: [] }])
 
-		await wrapper.findAll('.settings-section-builder__add').at(0).trigger('click')
+		await wrapper
+			.findAll('.settings-section-builder__add')
+			.at(0)
+			.trigger('click')
 
 		expect(last(wrapper)[0].widgets).toEqual([{ type: 'version-info' }])
 	})
 
 	it('a value that is not a list reads as no sections', () => {
-		const wrapper = mount(SettingsSectionBuilder, { props: { modelValue: null } })
+		const wrapper = mount(SettingsSectionBuilder, {
+			props: { modelValue: null },
+		})
 
 		expect(wrapper.vm.localSections).toEqual([])
 	})

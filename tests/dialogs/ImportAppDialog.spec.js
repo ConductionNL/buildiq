@@ -16,49 +16,69 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const post = vi.fn()
-vi.mock('@nextcloud/axios', () => ({ default: { post: (...args) => post(...args) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { post: (...args) => post(...args) },
+}))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => '/index.php' + url }))
 
 const stubs = {
 	CnDialog: {
 		name: 'CnDialog',
 		props: ['name', 'noClose'],
-		template: '<div class="nc-dialog-stub"><slot /><div class="nc-dialog-actions"><slot name="actions" /></div></div>',
+		template:
+			'<div class="nc-dialog-stub"><slot /><div class="nc-dialog-actions"><slot name="actions" /></div></div>',
 	},
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcCheckboxRadioSwitch: {
 		name: 'NcCheckboxRadioSwitch',
 		props: ['modelValue', 'disabled'],
 		emits: ['update:modelValue'],
-		template: '<label class="nc-checkbox-stub"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
+		template:
+			'<label class="nc-checkbox-stub"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
 		props: ['modelValue', 'label', 'disabled', 'helperText'],
 		emits: ['update:modelValue'],
-		template: '<input class="nc-text-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
+		template:
+			'<input class="nc-text-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 	},
-	NcNoteCard: { name: 'NcNoteCard', props: ['type'], template: '<div class="nc-note-stub"><slot /></div>' },
+	NcNoteCard: {
+		name: 'NcNoteCard',
+		props: ['type'],
+		template: '<div class="nc-note-stub"><slot /></div>',
+	},
 	NcLoadingIcon: { name: 'NcLoadingIcon', template: '<span />' },
 }
 
 // The suite's shared t()/n() stubs return the key untouched; this spec reads the
 // rendered text, so it fills in `{vars}` and `%n` the way Nextcloud does.
-const fill = (text, vars = {}) => Object.entries(vars).reduce((out, [key, value]) => out.replaceAll('{' + key + '}', String(value)), text)
+function fill(text, vars = {}) {
+	return Object.entries(vars).reduce(
+		(out, [key, value]) => out.replaceAll('{' + key + '}', String(value)),
+		text,
+	)
+}
 const tFill = (_app, text, vars) => fill(text, vars)
-const nFill = (_app, one, many, count, vars) => fill((count === 1 ? one : many).replace('%n', String(count)), vars)
+function nFill(_app, one, many, count, vars) {
+	return fill((count === 1 ? one : many).replace('%n', String(count)), vars)
+}
 globalThis.t = tFill
 globalThis.n = nFill
 const mocks = { t: tFill, n: nFill }
 
-const { default: ImportAppDialog, importErrorMessage } = await import('../../src/dialogs/ImportAppDialog.vue')
+const { default: ImportAppDialog, importErrorMessage } =
+	await import('../../src/dialogs/ImportAppDialog.vue')
 
-const archive = new File(['zip'], 'vergunningen-1.2.0.zip', { type: 'application/zip' })
+const archive = new File(['zip'], 'vergunningen-1.2.0.zip', {
+	type: 'application/zip',
+})
 
 /**
  * Mount the dialog closed, then open it, so it starts from a clean state.
@@ -66,7 +86,10 @@ const archive = new File(['zip'], 'vergunningen-1.2.0.zip', { type: 'application
  * @return {Promise<object>} The wrapper.
  */
 async function openDialog() {
-	const wrapper = mount(ImportAppDialog, { props: { open: false }, global: { stubs, mocks } })
+	const wrapper = mount(ImportAppDialog, {
+		props: { open: false },
+		global: { stubs, mocks },
+	})
 	await wrapper.setProps({ open: true })
 	return wrapper
 }
@@ -79,7 +102,10 @@ async function openDialog() {
  */
 async function pick(wrapper) {
 	const input = wrapper.find('[data-testid="import-app-file"]')
-	Object.defineProperty(input.element, 'files', { value: [archive], configurable: true })
+	Object.defineProperty(input.element, 'files', {
+		value: [archive],
+		configurable: true,
+	})
 	await input.trigger('change')
 	await flushPromises()
 }
@@ -94,7 +120,13 @@ function fields(call) {
 	return Object.fromEntries(post.mock.calls[call][1].entries())
 }
 
-const summary = { name: 'Vergunningen', slug: 'vergunningen', pages: 3, schemas: 2, records: 40 }
+const summary = {
+	name: 'Vergunningen',
+	slug: 'vergunningen',
+	pages: 3,
+	schemas: 2,
+	records: 40,
+}
 
 beforeEach(() => {
 	post.mockReset()
@@ -105,11 +137,15 @@ describe('ImportAppDialog', () => {
 		post.mockResolvedValueOnce({ data: summary })
 		const wrapper = await openDialog()
 
-		expect(wrapper.find('[data-testid="import-app-submit"]').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.find('[data-testid="import-app-submit"]').attributes('disabled'),
+		).toBeDefined()
 		await pick(wrapper)
 
 		expect(post).toHaveBeenCalledTimes(1)
-		expect(post.mock.calls[0][0]).toBe('/index.php/apps/buildiq/api/applications/import/preview')
+		expect(post.mock.calls[0][0]).toBe(
+			'/index.php/apps/buildiq/api/applications/import/preview',
+		)
 		expect(fields(0).archive.name).toBe('vergunningen-1.2.0.zip')
 		const text = wrapper.find('[data-testid="import-app-summary"]').text()
 		expect(text).toContain('Vergunningen')
@@ -134,8 +170,14 @@ describe('ImportAppDialog', () => {
 	})
 
 	it('imports under the chosen slug with the records when ticked, then closes', async () => {
-		const created = { uuid: 'app-1', slug: 'vergunningen-test', records: { imported: 40 } }
-		post.mockResolvedValueOnce({ data: summary }).mockResolvedValueOnce({ data: created })
+		const created = {
+			uuid: 'app-1',
+			slug: 'vergunningen-test',
+			records: { imported: 40 },
+		}
+		post.mockResolvedValueOnce({ data: summary }).mockResolvedValueOnce({
+			data: created,
+		})
 		const wrapper = await openDialog()
 		await pick(wrapper)
 
@@ -144,7 +186,9 @@ describe('ImportAppDialog', () => {
 		await wrapper.find('[data-testid="import-app-submit"]').trigger('click')
 		await flushPromises()
 
-		expect(post.mock.calls[1][0]).toBe('/index.php/apps/buildiq/api/applications/import')
+		expect(post.mock.calls[1][0]).toBe(
+			'/index.php/apps/buildiq/api/applications/import',
+		)
 		expect(fields(1)).toMatchObject({ slug: 'vergunningen-test', records: '1' })
 		expect(fields(1).archive.name).toBe('vergunningen-1.2.0.zip')
 		expect(wrapper.emitted('imported')).toEqual([[created]])
@@ -152,7 +196,9 @@ describe('ImportAppDialog', () => {
 	})
 
 	it('leaves the records behind when not ticked', async () => {
-		post.mockResolvedValueOnce({ data: summary }).mockResolvedValueOnce({ data: { uuid: 'app-1' } })
+		post.mockResolvedValueOnce({ data: summary }).mockResolvedValueOnce({
+			data: { uuid: 'app-1' },
+		})
 		const wrapper = await openDialog()
 		await pick(wrapper)
 		await wrapper.find('[data-testid="import-app-submit"]').trigger('click')
@@ -162,33 +208,55 @@ describe('ImportAppDialog', () => {
 	})
 
 	it('asks for another slug when the slug is taken, and stays open', async () => {
-		post.mockResolvedValueOnce({ data: summary })
-			.mockRejectedValueOnce({ response: { status: 409, data: { error: 'slug_collision' } } })
+		post.mockResolvedValueOnce({ data: summary }).mockRejectedValueOnce({
+			response: { status: 409, data: { error: 'slug_collision' } },
+		})
 		const wrapper = await openDialog()
 		await pick(wrapper)
 		await wrapper.find('[data-testid="import-app-submit"]').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="import-app-error"]').text())
-			.toBe('The slug "vergunningen" is already taken. Choose another slug.')
+		expect(wrapper.find('[data-testid="import-app-error"]').text()).toBe(
+			'The slug "vergunningen" is already taken. Choose another slug.',
+		)
 		expect(wrapper.emitted('imported')).toBeUndefined()
 		expect(wrapper.emitted('update:open')).toBeUndefined()
 	})
 
-	it('shows the parser\'s code and the file at fault for a refused package', async () => {
+	it("shows the parser's code and the file at fault for a refused package", async () => {
 		post.mockRejectedValueOnce({
-			response: { status: 422, data: { error: 'schema_unparseable', path: 'schemas/permit.json', detail: 'bad JSON' } },
+			response: {
+				status: 422,
+				data: {
+					error: 'schema_unparseable',
+					path: 'schemas/permit.json',
+					detail: 'bad JSON',
+				},
+			},
 		})
 		const wrapper = await openDialog()
 		await pick(wrapper)
 
-		expect(wrapper.find('[data-testid="import-app-error"]').text()).toBe('schema_unparseable in schemas/permit.json: bad JSON')
-		expect(wrapper.find('[data-testid="import-app-summary"]').exists()).toBe(false)
-		expect(wrapper.find('[data-testid="import-app-submit"]').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('[data-testid="import-app-error"]').text()).toBe(
+			'schema_unparseable in schemas/permit.json: bad JSON',
+		)
+		expect(wrapper.find('[data-testid="import-app-summary"]').exists()).toBe(
+			false,
+		)
+		expect(
+			wrapper.find('[data-testid="import-app-submit"]').attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('falls back to a plain message when the server gave no code', () => {
-		expect(importErrorMessage(new Error('network'), 'x')).toBe('The archive could not be imported.')
-		expect(importErrorMessage({ response: { status: 413, data: { error: 'archive_too_large' } } }, 'x')).toBe('archive_too_large')
+		expect(importErrorMessage(new Error('network'), 'x')).toBe(
+			'The archive could not be imported.',
+		)
+		expect(
+			importErrorMessage(
+				{ response: { status: 413, data: { error: 'archive_too_large' } } },
+				'x',
+			),
+		).toBe('archive_too_large')
 	})
 })

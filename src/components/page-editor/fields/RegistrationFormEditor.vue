@@ -24,7 +24,9 @@
 			{{ modelValue.name || t('buildiq', 'This form') }}
 		</h4>
 
-		<fieldset class="form-editor__block" data-testid="registration-form-applies-to">
+		<fieldset
+			class="form-editor__block"
+			data-testid="registration-form-applies-to">
 			<legend>{{ t('buildiq', 'Applies to') }}</legend>
 			<p class="form-editor__applies">
 				{{ appliesToTarget }}
@@ -32,11 +34,18 @@
 			<p class="form-editor__applies-hint">
 				{{
 					modelValue.typeValue
-						? t('buildiq', 'Only objects whose {property} is {value} get this form.', {
-							property: modelValue.typeProperty || '',
-							value: modelValue.typeValue,
-						})
-						: t('buildiq', 'No type is set, so this form covers every object in the schema.')
+						? t(
+								'buildiq',
+								'Only objects whose {property} is {value} get this form.',
+								{
+									property: modelValue.typeProperty || '',
+									value: modelValue.typeValue,
+								},
+							)
+						: t(
+								'buildiq',
+								'No type is set, so this form covers every object in the schema.',
+							)
 				}}
 			</p>
 		</fieldset>
@@ -227,7 +236,14 @@
 						step="0.01"
 						:value="modelValue.fee.amount ?? ''"
 						data-testid="registration-form-fee-amount"
-						@input="writeFee('amount', $event.target.value === '' ? null : Number($event.target.value))" />
+						@input="
+							writeFee(
+								'amount',
+								$event.target.value === ''
+									? null
+									: Number($event.target.value),
+							)
+						" />
 				</label>
 				<label class="form-editor__field">
 					{{ t('buildiq', 'Currency') }}
@@ -236,7 +252,12 @@
 						maxlength="3"
 						:value="modelValue.fee.currency || 'EUR'"
 						data-testid="registration-form-fee-currency"
-						@input="writeFee('currency', $event.target.value.trim().toUpperCase())" />
+						@input="
+							writeFee(
+								'currency',
+								$event.target.value.trim().toUpperCase(),
+							)
+						" />
 				</label>
 				<label class="form-editor__field">
 					{{ t('buildiq', 'Line the filer sees on the payment') }}
@@ -530,7 +551,10 @@ export default {
 		 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-010)
 		 */
 		feeNeedsSignIn() {
-			return this.hasFee && !['substantial', 'high'].includes(this.modelValue.minTrust)
+			return (
+				this.hasFee
+				&& !['substantial', 'high'].includes(this.modelValue.minTrust)
+			)
 		},
 	},
 
@@ -651,7 +675,11 @@ export default {
 		writeFeeOn(checked) {
 			const next = { ...this.modelValue }
 			if (checked) {
-				next.fee = { currency: 'EUR', description: '', ...(this.modelValue.fee || {}) }
+				next.fee = {
+					currency: 'EUR',
+					description: '',
+					...(this.modelValue.fee || {}),
+				}
 			} else {
 				delete next.fee
 			}

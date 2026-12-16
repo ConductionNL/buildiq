@@ -20,18 +20,34 @@ import axios from '@nextcloud/axios'
 import MergeVersionDialog from '../../src/dialogs/MergeVersionDialog.vue'
 
 const stubs = {
-	NcDialog: { template: '<div class="dialog"><slot /><slot name="actions" /></div>' },
-	NcButton: { props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
-	NcSelect: { props: ['modelValue', 'options'], emits: ['update:modelValue'], template: '<select data-test="merge-target" />' },
+	NcDialog: {
+		template: '<div class="dialog"><slot /><slot name="actions" /></div>',
+	},
+	NcButton: {
+		props: ['disabled'],
+		emits: ['click'],
+		template:
+			'<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+	},
+	NcSelect: {
+		props: ['modelValue', 'options'],
+		emits: ['update:modelValue'],
+		template: '<select data-test="merge-target" />',
+	},
 	NcCheckboxRadioSwitch: {
 		props: ['modelValue', 'value'],
 		emits: ['update:modelValue'],
-		template: '<label class="choice" @click="$emit(\'update:modelValue\', value === undefined ? !modelValue : value)"><slot /></label>',
+		template:
+			'<label class="choice" @click="$emit(\'update:modelValue\', value === undefined ? !modelValue : value)"><slot /></label>',
 	},
-	ManifestDiff: { props: ['fromManifest', 'toManifest'], template: '<pre class="diff" />' },
+	ManifestDiff: {
+		props: ['fromManifest', 'toManifest'],
+		template: '<pre class="diff" />',
+	},
 }
 
-const URL = '/apps/buildiq/api/applications/vergunningen/versions/permit-fees/merge/development'
+const URL =
+	'/apps/buildiq/api/applications/vergunningen/versions/permit-fees/merge/development'
 
 /**
  * Mount the dialog with `development` chosen as target.
@@ -48,7 +64,9 @@ async function mountDialog() {
 		},
 		global: { stubs },
 	})
-	wrapper.findComponent(stubs.NcSelect).vm.$emit('update:modelValue', { id: 'development', label: 'Development' })
+	wrapper
+		.findComponent(stubs.NcSelect)
+		.vm.$emit('update:modelValue', { id: 'development', label: 'Development' })
 	await flushPromises()
 	return wrapper
 }
@@ -62,7 +80,9 @@ describe('MergeVersionDialog', () => {
 
 	it('previews without writing and merges a clean branch', async () => {
 		axios.post
-			.mockResolvedValueOnce({ data: { conflicts: [], breaking: [], targetHash: 'h1' } })
+			.mockResolvedValueOnce({
+				data: { conflicts: [], breaking: [], targetHash: 'h1' },
+			})
 			.mockResolvedValueOnce({ data: { slug: 'development' } })
 		const wrapper = await mountDialog()
 
@@ -76,7 +96,11 @@ describe('MergeVersionDialog', () => {
 		await mergeButton(wrapper).trigger('click')
 		await flushPromises()
 
-		expect(axios.post).toHaveBeenLastCalledWith(URL, { choices: {}, targetHash: 'h1', acknowledgeBreaking: false })
+		expect(axios.post).toHaveBeenLastCalledWith(URL, {
+			choices: {},
+			targetHash: 'h1',
+			acknowledgeBreaking: false,
+		})
 		expect(wrapper.emitted('merged')).toEqual([[{ slug: 'development' }]])
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
@@ -85,7 +109,16 @@ describe('MergeVersionDialog', () => {
 		axios.post
 			.mockResolvedValueOnce({
 				data: {
-					conflicts: [{ unit: 'page:permits', kind: 'page', key: 'permits', base: {}, source: { columns: ['fee'] }, target: { columns: ['status'] } }],
+					conflicts: [
+						{
+							unit: 'page:permits',
+							kind: 'page',
+							key: 'permits',
+							base: {},
+							source: { columns: ['fee'] },
+							target: { columns: ['status'] },
+						},
+					],
 					breaking: [],
 					targetHash: 'h1',
 				},
@@ -98,7 +131,9 @@ describe('MergeVersionDialog', () => {
 		const conflict = wrapper.find('[data-test="merge-conflict"]')
 		expect(conflict.find('h4').text()).toMatch(/^Page/)
 		const diff = wrapper.findComponent(stubs.ManifestDiff)
-		expect(diff.props('fromManifest')).toEqual({ permits: { columns: ['status'] } })
+		expect(diff.props('fromManifest')).toEqual({
+			permits: { columns: ['status'] },
+		})
 		expect(diff.props('toManifest')).toEqual({ permits: { columns: ['fee'] } })
 		expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
 
@@ -108,11 +143,21 @@ describe('MergeVersionDialog', () => {
 
 		await mergeButton(wrapper).trigger('click')
 		await flushPromises()
-		expect(axios.post).toHaveBeenLastCalledWith(URL, { choices: { 'page:permits': 'source' }, targetHash: 'h1', acknowledgeBreaking: false })
+		expect(axios.post).toHaveBeenLastCalledWith(URL, {
+			choices: { 'page:permits': 'source' },
+			targetHash: 'h1',
+			acknowledgeBreaking: false,
+		})
 	})
 
 	it('asks to confirm a breaking schema change before merging', async () => {
-		axios.post.mockResolvedValueOnce({ data: { conflicts: [], breaking: ['The field "permit.fee" is removed.'], targetHash: 'h1' } })
+		axios.post.mockResolvedValueOnce({
+			data: {
+				conflicts: [],
+				breaking: ['The field "permit.fee" is removed.'],
+				targetHash: 'h1',
+			},
+		})
 		const wrapper = await mountDialog()
 		await wrapper.find('[data-test="merge-preview"]').trigger('click')
 		await flushPromises()
@@ -126,26 +171,45 @@ describe('MergeVersionDialog', () => {
 
 	it('offers a new preview when the target changed after the preview', async () => {
 		axios.post
-			.mockResolvedValueOnce({ data: { conflicts: [], breaking: [], targetHash: 'h1' } })
-			.mockRejectedValueOnce({ response: { status: 409, data: { error: 'target_changed', detail: 'changed' } } })
+			.mockResolvedValueOnce({
+				data: { conflicts: [], breaking: [], targetHash: 'h1' },
+			})
+			.mockRejectedValueOnce({
+				response: {
+					status: 409,
+					data: { error: 'target_changed', detail: 'changed' },
+				},
+			})
 		const wrapper = await mountDialog()
 		await wrapper.find('[data-test="merge-preview"]').trigger('click')
 		await flushPromises()
 		await mergeButton(wrapper).trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="alert"]').text()).toContain('Preview the merge again')
+		expect(wrapper.find('[role="alert"]').text()).toContain(
+			'Preview the merge again',
+		)
 		expect(wrapper.find('[data-test="merge-preview"]').text()).toBe('Preview')
 		expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
 		expect(wrapper.emitted('merged')).toBeUndefined()
 	})
 
 	it('shows the server reason when a merge is refused', async () => {
-		axios.post.mockRejectedValueOnce({ response: { status: 422, data: { error: 'target_is_production', detail: 'The production version changes through release and promotion only.' } } })
+		axios.post.mockRejectedValueOnce({
+			response: {
+				status: 422,
+				data: {
+					error: 'target_is_production',
+					detail: 'The production version changes through release and promotion only.',
+				},
+			},
+		})
 		const wrapper = await mountDialog()
 		await wrapper.find('[data-test="merge-preview"]').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('The production version changes through release and promotion only.')
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'The production version changes through release and promotion only.',
+		)
 	})
 })

@@ -178,14 +178,20 @@ describe('a schedule that runs a flow (schedules-editor-flow-migration)', () => 
 	}
 
 	it('allows both the flow and the classic synchronization action', () => {
-		expect(SCHEDULE_ACTIONS).toEqual(['openregister:flow', 'openconnector:synchronization'])
+		expect(SCHEDULE_ACTIONS).toEqual([
+			'openregister:flow',
+			'openconnector:synchronization',
+		])
 	})
 	it('accepts a flow with its id', () => {
 		expect(validateScheduleEntry(flowEntry)).toEqual([])
 	})
 	it('requires the flow id, not a synchronization id', () => {
 		expect(
-			validateScheduleEntry({ ...flowEntry, arguments: { synchronizationId: 'x' } }),
+			validateScheduleEntry({
+				...flowEntry,
+				arguments: { synchronizationId: 'x' },
+			}),
 		).toEqual(['/schedules/0: buildiq.schedule.error.flow-required'])
 		expect(
 			validateScheduleEntry({ ...flowEntry, arguments: { flowId: '  ' } }),

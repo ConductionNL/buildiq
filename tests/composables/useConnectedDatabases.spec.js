@@ -7,15 +7,28 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { databaseWriteSetting, fetchConnectedDatabases } from '../../src/composables/useConnectedDatabases.js'
+import {
+	databaseWriteSetting,
+	fetchConnectedDatabases,
+} from '../../src/composables/useConnectedDatabases.js'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 
 const SOURCES = {
 	results: [
-		{ id: 7, uuid: 'src-permits', type: 'database', authConfig: { writable: true } },
-		{ id: 8, uuid: 'src-archive', type: 'database', authConfig: { writable: false } },
+		{
+			id: 7,
+			uuid: 'src-permits',
+			type: 'database',
+			authConfig: { writable: true },
+		},
+		{
+			id: 8,
+			uuid: 'src-archive',
+			type: 'database',
+			authConfig: { writable: false },
+		},
 		{ id: 9, uuid: 'src-api', type: 'api' },
 	],
 }
@@ -50,14 +63,31 @@ describe('useConnectedDatabases', () => {
 		const databases = await fetchConnectedDatabases(client(urls))
 
 		expect(databases).toEqual([
-			{ register: 'permits-db', label: 'Permits database', source: '7', sourceId: '7', writable: true },
-			{ register: 'archive-db', label: 'archive-db', source: 'src-archive', sourceId: '8', writable: false },
+			{
+				register: 'permits-db',
+				label: 'Permits database',
+				source: '7',
+				sourceId: '7',
+				writable: true,
+			},
+			{
+				register: 'archive-db',
+				label: 'archive-db',
+				source: 'src-archive',
+				sourceId: '8',
+				writable: false,
+			},
 		])
-		expect(urls.sort()).toEqual(['/apps/openregister/api/registers', '/apps/openregister/api/sources'])
+		expect(urls.sort()).toEqual([
+			'/apps/openregister/api/registers',
+			'/apps/openregister/api/sources',
+		])
 	})
 
 	it('leaves out a register on a non-database source and one without a source', async () => {
-		const registers = (await fetchConnectedDatabases(client())).map((entry) => entry.register)
+		const registers = (await fetchConnectedDatabases(client())).map(
+			(entry) => entry.register,
+		)
 
 		expect(registers).not.toContain('publications')
 		expect(registers).not.toContain('own')
@@ -73,10 +103,16 @@ describe('useConnectedDatabases', () => {
 	})
 
 	it('answers an empty list when OpenRegister fails', async () => {
-		const failing = { get: async () => { throw new Error('503') } }
+		const failing = {
+			get: async () => {
+				throw new Error('503')
+			},
+		}
 
 		expect(await fetchConnectedDatabases(failing)).toEqual([])
-		expect(await fetchConnectedDatabases({ get: async () => ({ data: null }) })).toEqual([])
+		expect(
+			await fetchConnectedDatabases({ get: async () => ({ data: null }) }),
+		).toEqual([])
 	})
 
 	it('tells a read-only database from a writable one and from a register that is no database', () => {
@@ -85,9 +121,21 @@ describe('useConnectedDatabases', () => {
 			{ register: 'archive-db', writable: false },
 		]
 
-		expect(databaseWriteSetting(databases, 'permits-db')).toEqual({ database: true, writable: true })
-		expect(databaseWriteSetting(databases, 'archive-db')).toEqual({ database: true, writable: false })
-		expect(databaseWriteSetting(databases, 'own')).toEqual({ database: false, writable: true })
-		expect(databaseWriteSetting(undefined, 'own')).toEqual({ database: false, writable: true })
+		expect(databaseWriteSetting(databases, 'permits-db')).toEqual({
+			database: true,
+			writable: true,
+		})
+		expect(databaseWriteSetting(databases, 'archive-db')).toEqual({
+			database: true,
+			writable: false,
+		})
+		expect(databaseWriteSetting(databases, 'own')).toEqual({
+			database: false,
+			writable: true,
+		})
+		expect(databaseWriteSetting(undefined, 'own')).toEqual({
+			database: false,
+			writable: true,
+		})
 	})
 })

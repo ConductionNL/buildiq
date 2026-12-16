@@ -11,7 +11,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive, ref } from 'vue'
 
 const axiosGet = vi.fn()
-vi.mock('@nextcloud/axios', () => ({ default: { get: (...a) => axiosGet(...a), put: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: (...a) => axiosGet(...a), put: vi.fn() },
+}))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
 	generateUrl: (p) => p,
@@ -26,12 +28,23 @@ vi.mock('../../src/composables/useApplicationVersion.js', () => ({
 		return { applicationVersion: holder, loading: ref(false), error: ref(null) }
 	},
 }))
-vi.mock('../../src/components/walkthrough-editor/WalkthroughDesigner.vue', async () => {
-	const { h } = await import('vue')
-	return { default: { name: 'WalkthroughDesigner', props: ['manifest', 'appSlug', 'versionSlug'], render: () => h('div') } }
-})
+vi.mock(
+	'../../src/components/walkthrough-editor/WalkthroughDesigner.vue',
+	async () => {
+		const { h } = await import('vue')
+		return {
+			default: {
+				name: 'WalkthroughDesigner',
+				props: ['manifest', 'appSlug', 'versionSlug'],
+				render: () => h('div'),
+			},
+		}
+	},
+)
 
-const WalkthroughDesignerHost = (await import('../../src/views/WalkthroughDesignerHost.vue')).default
+const WalkthroughDesignerHost = (
+	await import('../../src/views/WalkthroughDesignerHost.vue')
+).default
 
 /**
  * Let the pending load settle.
@@ -65,14 +78,20 @@ beforeEach(() => {
 
 describe('WalkthroughDesignerHost on its route', () => {
 	it('resolves the version again and reloads when the app or the version changes', async () => {
-		const { wrapper, route } = mountOn({ params: { slug: 'petstore' }, query: {} })
+		const { wrapper, route } = mountOn({
+			params: { slug: 'petstore' },
+			query: {},
+		})
 		await flush(wrapper)
 		expect(resolved.calls).toEqual([['petstore', undefined]])
 		const loads = axiosGet.mock.calls.length
 
 		route.params.slug = 'zoo'
 		await flush(wrapper)
-		expect(resolved.calls).toEqual([['petstore', undefined], ['zoo', undefined]])
+		expect(resolved.calls).toEqual([
+			['petstore', undefined],
+			['zoo', undefined],
+		])
 		expect(axiosGet.mock.calls.length).toBeGreaterThan(loads)
 
 		route.query._version = 'v2'

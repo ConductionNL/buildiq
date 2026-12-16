@@ -15,7 +15,13 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
  * calling buildiq (design D4). On the `manual` trigger buildiq dispatches
  * every action itself, so none of them is outside it there.
  */
-const IN_OPENREGISTER = ['send-notification', 'webhook', 'object-op', 'run-flow', 'run-synchronization']
+const IN_OPENREGISTER = [
+	'send-notification',
+	'webhook',
+	'object-op',
+	'run-flow',
+	'run-synchronization',
+]
 
 /**
  * Action types OpenRegister also records an outcome for, under the key the
@@ -44,11 +50,15 @@ export const IN_OPENREGISTER_OUTCOME = 'in-openregister'
  * @spec openspec/specs/automation-designer/spec.md#requirement-a-step-that-openregister-executes-is-labelled-never-invented-req-bqrl-004
  */
 export function actionsOf(automation) {
-	const top = Array.isArray(automation?.actions) ? automation.actions.filter((a) => a && typeof a === 'object') : []
-	const branches = top.flatMap((action) => [
-		...(Array.isArray(action.onApprove) ? action.onApprove : []),
-		...(Array.isArray(action.onReject) ? action.onReject : []),
-	]).filter((a) => a && typeof a === 'object')
+	const top = Array.isArray(automation?.actions)
+		? automation.actions.filter((a) => a && typeof a === 'object')
+		: []
+	const branches = top
+		.flatMap((action) => [
+			...(Array.isArray(action.onApprove) ? action.onApprove : []),
+			...(Array.isArray(action.onReject) ? action.onReject : []),
+		])
+		.filter((a) => a && typeof a === 'object')
 	return [...top, ...branches]
 }
 
@@ -79,7 +89,10 @@ export function runsInOpenRegister(automation, action, branch = false) {
  * @spec openspec/specs/automation-designer/spec.md#scenario-a-notifications-runs-come-from-openregisters-record
  */
 export function unrecordedInOpenRegister(automation, action) {
-	return runsInOpenRegister(automation, action) && !RECORDED_IN_OPENREGISTER.includes(action?.type)
+	return (
+		runsInOpenRegister(automation, action)
+		&& !RECORDED_IN_OPENREGISTER.includes(action?.type)
+	)
 }
 
 /**
@@ -91,8 +104,13 @@ export function unrecordedInOpenRegister(automation, action) {
  * @spec openspec/specs/automation-designer/spec.md#scenario-an-automation-with-no-record-anywhere-does-not-fake-a-log
  */
 export function runsEntirelyInOpenRegister(automation) {
-	const top = Array.isArray(automation?.actions) ? automation.actions.filter((a) => a && typeof a === 'object') : []
-	return top.length > 0 && top.every((action) => unrecordedInOpenRegister(automation, action))
+	const top = Array.isArray(automation?.actions)
+		? automation.actions.filter((a) => a && typeof a === 'object')
+		: []
+	return (
+		top.length > 0
+		&& top.every((action) => unrecordedInOpenRegister(automation, action))
+	)
 }
 
 /**
@@ -106,10 +124,16 @@ export function runsEntirelyInOpenRegister(automation) {
  * @spec openspec/specs/automation-designer/spec.md#scenario-a-mixed-automation-labels-the-openregister-step
  */
 export function openRegisterSteps(automation) {
-	const top = Array.isArray(automation?.actions) ? automation.actions.filter((a) => a && typeof a === 'object') : []
+	const top = Array.isArray(automation?.actions)
+		? automation.actions.filter((a) => a && typeof a === 'object')
+		: []
 	return top
 		.filter((action) => unrecordedInOpenRegister(automation, action))
-		.map((action) => ({ action: action.type, outcome: IN_OPENREGISTER_OUTCOME, message: '' }))
+		.map((action) => ({
+			action: action.type,
+			outcome: IN_OPENREGISTER_OUTCOME,
+			message: '',
+		}))
 }
 
 /**
@@ -129,7 +153,13 @@ export function stepDetail(step) {
 		return step.message
 	}
 	if (typeof step.recipients === 'number' && step.recipients > 0) {
-		return n('buildiq', 'Sent to {count} person', 'Sent to {count} people', step.recipients, { count: step.recipients })
+		return n(
+			'buildiq',
+			'Sent to {count} person',
+			'Sent to {count} people',
+			step.recipients,
+			{ count: step.recipients },
+		)
 	}
 	return ''
 }
@@ -161,7 +191,11 @@ export function runTime(iso, locale = undefined) {
 		return ''
 	}
 	const day = date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
-	const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })
+	const time = date.toLocaleTimeString(locale, {
+		hour: '2-digit',
+		minute: '2-digit',
+		hour12: false,
+	})
 	return `${day} ${time}`
 }
 
@@ -175,18 +209,18 @@ export function runTime(iso, locale = undefined) {
  */
 export function outcomeLabel(outcome) {
 	switch (outcome) {
-	case 'succeeded':
-		return t('buildiq', 'succeeded')
-	case 'failed':
-		return t('buildiq', 'failed')
-	case 'skipped':
-		return t('buildiq', 'skipped')
-	case 'waiting':
-		return t('buildiq', 'waiting')
-	case IN_OPENREGISTER_OUTCOME:
-		return t('buildiq', 'Runs in OpenRegister. No per-run record yet.')
-	default:
-		return String(outcome || '')
+		case 'succeeded':
+			return t('buildiq', 'succeeded')
+		case 'failed':
+			return t('buildiq', 'failed')
+		case 'skipped':
+			return t('buildiq', 'skipped')
+		case 'waiting':
+			return t('buildiq', 'waiting')
+		case IN_OPENREGISTER_OUTCOME:
+			return t('buildiq', 'Runs in OpenRegister. No per-run record yet.')
+		default:
+			return String(outcome || '')
 	}
 }
 
@@ -204,7 +238,12 @@ export function lastRunText(summary, locale = undefined) {
 		return t('buildiq', 'No run in the last 90 days')
 	}
 	if (summary.lastOutcome === 'failed' && summary.lastError) {
-		return t('buildiq', 'Last run failed: {reason}', { reason: summary.lastError })
+		return t('buildiq', 'Last run failed: {reason}', {
+			reason: summary.lastError,
+		})
 	}
-	return t('buildiq', 'Last run {time}, {outcome}', { time: runTime(summary.lastRunAt, locale), outcome: outcomeLabel(summary.lastOutcome) })
+	return t('buildiq', 'Last run {time}, {outcome}', {
+		time: runTime(summary.lastRunAt, locale),
+		outcome: outcomeLabel(summary.lastOutcome),
+	})
 }

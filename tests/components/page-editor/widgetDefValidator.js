@@ -13,7 +13,10 @@ import { resolve } from 'node:path'
 
 const schema = JSON.parse(
 	readFileSync(
-		resolve(__dirname, '../../../node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest.schema.json'),
+		resolve(
+			__dirname,
+			'../../../node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest.schema.json',
+		),
 		'utf8',
 	),
 )

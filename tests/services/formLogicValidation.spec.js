@@ -254,7 +254,11 @@ describe('validateFormLogic: smart paste (REQ-BQSP-002)', () => {
 		const manifest = withFormPage({
 			mode: 'create',
 			fields,
-			smartPaste: { enabled: true, fields: ['naam', 'adres', 'telefoon'], hint: 'Paste an email' },
+			smartPaste: {
+				enabled: true,
+				fields: ['naam', 'adres', 'telefoon'],
+				hint: 'Paste an email',
+			},
 		})
 		expect(validateFormLogic(manifest)).toEqual([])
 	})
@@ -284,38 +288,91 @@ describe('validateFormLogic: smart paste (REQ-BQSP-002)', () => {
 
 	it('refuses smart paste switched on with no fields', () => {
 		expect(
-			validateFormLogic(withFormPage({ mode: 'create', fields, smartPaste: { enabled: true, fields: [] } })),
-		).toEqual(['/pages/0/config/smartPaste/fields: buildiq.formLogic.error.smart-paste-no-fields'])
+			validateFormLogic(
+				withFormPage({
+					mode: 'create',
+					fields,
+					smartPaste: { enabled: true, fields: [] },
+				}),
+			),
+		).toEqual([
+			'/pages/0/config/smartPaste/fields: buildiq.formLogic.error.smart-paste-no-fields',
+		])
 		expect(
-			validateFormLogic(withFormPage({ mode: 'create', fields, smartPaste: { enabled: true } })),
-		).toEqual(['/pages/0/config/smartPaste/fields: buildiq.formLogic.error.smart-paste-no-fields'])
+			validateFormLogic(
+				withFormPage({
+					mode: 'create',
+					fields,
+					smartPaste: { enabled: true },
+				}),
+			),
+		).toEqual([
+			'/pages/0/config/smartPaste/fields: buildiq.formLogic.error.smart-paste-no-fields',
+		])
 	})
 
 	it('refuses smart paste on a public form, and on a form without a mode, which renders public', () => {
-		const expected = ['/pages/0/config/smartPaste/enabled: buildiq.formLogic.error.smart-paste-public-form']
+		const expected = [
+			'/pages/0/config/smartPaste/enabled: buildiq.formLogic.error.smart-paste-public-form',
+		]
 		expect(
-			validateFormLogic(withFormPage({ mode: 'public', fields, smartPaste: { enabled: true, fields: ['naam'] } })),
+			validateFormLogic(
+				withFormPage({
+					mode: 'public',
+					fields,
+					smartPaste: { enabled: true, fields: ['naam'] },
+				}),
+			),
 		).toEqual(expected)
 		expect(
-			validateFormLogic(withFormPage({ fields, smartPaste: { enabled: true, fields: ['naam'] } })),
+			validateFormLogic(
+				withFormPage({
+					fields,
+					smartPaste: { enabled: true, fields: ['naam'] },
+				}),
+			),
 		).toEqual(expected)
 	})
 
 	it('lets a switched-off setting keep its fields on a public form, but still checks them', () => {
 		expect(
-			validateFormLogic(withFormPage({ mode: 'public', fields, smartPaste: { enabled: false, fields: ['naam'] } })),
+			validateFormLogic(
+				withFormPage({
+					mode: 'public',
+					fields,
+					smartPaste: { enabled: false, fields: ['naam'] },
+				}),
+			),
 		).toEqual([])
 		expect(
-			validateFormLogic(withFormPage({ mode: 'public', fields, smartPaste: { enabled: false, fields: ['ghost'] } })),
-		).toEqual(['/pages/0/config/smartPaste/fields/0: buildiq.formLogic.error.smart-paste-unknown-field(ghost)'])
+			validateFormLogic(
+				withFormPage({
+					mode: 'public',
+					fields,
+					smartPaste: { enabled: false, fields: ['ghost'] },
+				}),
+			),
+		).toEqual([
+			'/pages/0/config/smartPaste/fields/0: buildiq.formLogic.error.smart-paste-unknown-field(ghost)',
+		])
 	})
 
 	it('refuses a malformed setting', () => {
-		expect(validateFormLogic(withFormPage({ mode: 'create', fields, smartPaste: true }))).toEqual([
+		expect(
+			validateFormLogic(
+				withFormPage({ mode: 'create', fields, smartPaste: true }),
+			),
+		).toEqual([
 			'/pages/0/config/smartPaste: buildiq.formLogic.error.smart-paste-invalid-shape',
 		])
 		expect(
-			validateFormLogic(withFormPage({ mode: 'create', fields, smartPaste: { enabled: false, fields: 'naam', hint: 3 } })),
+			validateFormLogic(
+				withFormPage({
+					mode: 'create',
+					fields,
+					smartPaste: { enabled: false, fields: 'naam', hint: 3 },
+				}),
+			),
 		).toEqual([
 			'/pages/0/config/smartPaste/hint: buildiq.formLogic.error.smart-paste-hint-not-string',
 			'/pages/0/config/smartPaste/fields: buildiq.formLogic.error.smart-paste-fields-not-array',
@@ -327,22 +384,35 @@ describe('validateFormLogic: smart paste (REQ-BQSP-002)', () => {
 		expect(formMode({ mode: 'edit' })).toBe('edit')
 		expect(isSmartPasteFillable({ key: 'naam', type: 'string' })).toBe(true)
 		expect(isSmartPasteFillable({ key: 'naam' })).toBe(true)
-		expect(isSmartPasteFillable({ key: 'handtekening', type: 'signature' })).toBe(false)
+		expect(
+			isSmartPasteFillable({ key: 'handtekening', type: 'signature' }),
+		).toBe(false)
 		expect(isSmartPasteFillable('naam')).toBe(false)
 	})
 })
 
 describe('validateFormLogic device fields (forms-signature-audio-and-location, REQ-BQSA-002, REQ-BQSA-004)', () => {
-	const form = (fields, mode) => ({ pages: [{ type: 'form', config: { ...(mode ? { mode } : {}), fields } }] })
+	const form = (fields, mode) => ({
+		pages: [{ type: 'form', config: { ...(mode ? { mode } : {}), fields } }],
+	})
 
 	it('passes well-formed signature, audio and location fields on a create form', () => {
 		expect(
 			validateFormLogic(
 				form(
 					[
-						{ key: 'handtekening', type: 'signature', allowTyped: false },
+						{
+							key: 'handtekening',
+							type: 'signature',
+							allowTyped: false,
+						},
 						{ key: 'spraaknotitie', type: 'audio', maxSeconds: 120 },
-						{ key: 'plek', type: 'location', latField: 'lat', lngField: 'lng' },
+						{
+							key: 'plek',
+							type: 'location',
+							latField: 'lat',
+							lngField: 'lng',
+						},
 					],
 					'create',
 				),
@@ -370,13 +440,28 @@ describe('validateFormLogic device fields (forms-signature-audio-and-location, R
 			validateFormLogic(
 				form(
 					[
-						{ key: 'h', type: 'signature', allowTyped: false, allowDrawn: false },
+						{
+							key: 'h',
+							type: 'signature',
+							allowTyped: false,
+							allowDrawn: false,
+						},
 						{ key: 's', type: 'audio', maxSeconds: 4 },
 						{ key: 't', type: 'audio', maxSeconds: 121 },
 						{ key: 'u', type: 'audio', maxSeconds: '60' },
-						{ key: 'v', type: 'audio', maxSeconds: 60, maxSize: 100 * 1024 },
+						{
+							key: 'v',
+							type: 'audio',
+							maxSeconds: 60,
+							maxSize: 100 * 1024,
+						},
 						{ key: 'p', type: 'location', latField: 'lat' },
-						{ key: 'q', type: 'location', latField: 'x', lngField: ' x ' },
+						{
+							key: 'q',
+							type: 'location',
+							latField: 'x',
+							lngField: ' x ',
+						},
 					],
 					'edit',
 				),
@@ -392,4 +477,3 @@ describe('validateFormLogic device fields (forms-signature-audio-and-location, R
 		])
 	})
 })
-

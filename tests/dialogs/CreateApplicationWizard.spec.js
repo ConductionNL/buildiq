@@ -220,7 +220,11 @@ describe('CreateApplicationWizard', () => {
 			[{ detail: 'D' }, new Error('E'), 'D'],
 			[{}, new Error('E'), 'E'],
 			[{}, undefined, 'Failed to create the application.'],
-			[{ orphanedResources: [] }, undefined, 'Failed to create the application.'],
+			[
+				{ orphanedResources: [] },
+				undefined,
+				'Failed to create the application.',
+			],
 			[
 				{ message: 'M', orphanedResources: ['reg-a', 'schema-b'] },
 				undefined,
@@ -250,7 +254,9 @@ describe('CreateApplicationWizard', () => {
 		it('uploadIcons attaches the light and the dark icon, dark from the primary by default', async () => {
 			const w = mountWizard()
 			const attach = vi.spyOn(w.vm, 'attachIcon').mockResolvedValue()
-			resolveAppIconMock.mockImplementation((value, { dark }) => `${value}:${dark}`)
+			resolveAppIconMock.mockImplementation(
+				(value, { dark }) => `${value}:${dark}`,
+			)
 			await w.vm.uploadIcons('uuid-1', { iconValue: 'cat' })
 			expect(resolveAppIconMock).toHaveBeenCalledWith('cat', { dark: false })
 			expect(resolveAppIconMock).toHaveBeenCalledWith('cat', { dark: true })
@@ -266,7 +272,10 @@ describe('CreateApplicationWizard', () => {
 			resolveAppIconMock.mockImplementation((value, { dark }) =>
 				dark ? `${value}:dark` : '',
 			)
-			await w.vm.uploadIcons('uuid-1', { iconValue: 'cat', iconDarkValue: 'dog' })
+			await w.vm.uploadIcons('uuid-1', {
+				iconValue: 'cat',
+				iconDarkValue: 'dog',
+			})
 			expect(attach.mock.calls).toEqual([
 				['uuid-1', 'iconDark', 'app-icon-dark.svg', 'dog:dark'],
 			])
@@ -280,7 +289,10 @@ describe('CreateApplicationWizard', () => {
 			resolveAppIconMock.mockReturnValue('<svg/>')
 			await w.vm.uploadIcons('uuid-1', { iconValue: 'cat' })
 			expect(attach).toHaveBeenCalledTimes(1)
-			expect(logged).toHaveBeenCalledWith('Buildiq: failed to attach app icon', failure)
+			expect(logged).toHaveBeenCalledWith(
+				'Buildiq: failed to attach app icon',
+				failure,
+			)
 			logged.mockRestore()
 		})
 	})

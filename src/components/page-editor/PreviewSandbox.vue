@@ -102,11 +102,7 @@ function hostControls(host, target) {
  * @return {boolean} true for a keydown of any other key.
  */
 function isNonActivatingKey(event) {
-	return (
-		event.type === 'keydown'
-		&& event.key !== 'Enter'
-		&& event.key !== ' '
-	)
+	return event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' '
 }
 
 /**

@@ -61,14 +61,19 @@
 							>
 						</p>
 						<!-- lifecycle-git-branches: each version pushes to its own branch. -->
-						<div v-if="versions.length" class="github-sync__branches" data-test="github-version-branches">
+						<div
+							v-if="versions.length"
+							class="github-sync__branches"
+							data-test="github-version-branches">
 							<span class="github-sync__label">{{
 								t('buildiq', 'Branch per version')
 							}}</span>
 							<ul class="github-sync__branch-list">
 								<li v-for="version in versions" :key="version.slug">
 									{{ version.name || version.slug }}:
-									<span class="github-sync__value--mono">{{ versionBranch(version) }}</span>
+									<span class="github-sync__value--mono">{{
+										versionBranch(version)
+									}}</span>
 								</li>
 							</ul>
 						</div>
@@ -180,12 +185,7 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import LinkRepoDialog from './LinkRepoDialog.vue'
 import PublishConfirmDialog from './PublishConfirmDialog.vue'
 
@@ -209,9 +209,7 @@ function isFailedPull(data) {
  */
 function pullFailureBase(e) {
 	const data = e?.response?.data
-	return (
-		data?.detail || data?.error || e?.message || t('buildiq', 'Pull failed.')
-	)
+	return data?.detail || data?.error || e?.message || t('buildiq', 'Pull failed.')
 }
 
 /**
@@ -279,7 +277,8 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-each-version-pushes-to-its-own-branch-req-bqgb-002
 		 */
 		versionBranch() {
-			const fallback = (this.status && this.status.githubDefaultBranch) || 'main'
+			const fallback =
+				(this.status && this.status.githubDefaultBranch) || 'main'
 			const production = this.status && this.status.productionVersion
 			return (version) => {
 				const uuid = version.id || version.uuid

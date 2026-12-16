@@ -15,9 +15,35 @@ const page = { type: 'dashboard', config: {} }
 
 function placements() {
 	return [
-		{ id: 'kpi', widgetKey: 'stats-block', slot: 'body', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3, props: { title: 'Open', register: 'r' }, roles: ['admin'] },
-		{ widgetKey: 'text', slot: 'body', gridX: 6, gridY: 0, gridWidth: 6, gridHeight: 2, _note: 'why' },
-		{ id: 'side', widgetKey: 'text', slot: 'sidebar', gridX: 0, gridY: 0, gridWidth: 1, gridHeight: 2 },
+		{
+			id: 'kpi',
+			widgetKey: 'stats-block',
+			slot: 'body',
+			gridX: 0,
+			gridY: 0,
+			gridWidth: 6,
+			gridHeight: 3,
+			props: { title: 'Open', register: 'r' },
+			roles: ['admin'],
+		},
+		{
+			widgetKey: 'text',
+			slot: 'body',
+			gridX: 6,
+			gridY: 0,
+			gridWidth: 6,
+			gridHeight: 2,
+			_note: 'why',
+		},
+		{
+			id: 'side',
+			widgetKey: 'text',
+			slot: 'sidebar',
+			gridX: 0,
+			gridY: 0,
+			gridWidth: 1,
+			gridHeight: 2,
+		},
 	]
 }
 
@@ -26,7 +52,12 @@ describe('placementCanvas', () => {
 		const canvas = toCanvasPage(placements(), page)
 		expect(canvas.version).toBe(1)
 		expect(canvas.widgets.map((w) => w.id)).toEqual(['kpi', 'placement-1'])
-		expect(canvas.widgets[0]).toMatchObject({ type: 'stats-block', gridWidth: 6, customTitle: 'Open', content: { title: 'Open', register: 'r' } })
+		expect(canvas.widgets[0]).toMatchObject({
+			type: 'stats-block',
+			gridWidth: 6,
+			customTitle: 'Open',
+			content: { title: 'Open', register: 'r' },
+		})
 	})
 
 	it('an unchanged canvas gives back the same widgets', () => {
@@ -52,7 +83,11 @@ describe('placementCanvas', () => {
 		canvas.widgets[0].customTitle = 'Closed'
 		canvas.widgets[0].content = { ...canvas.widgets[0].content, schema: 's' }
 		const after = fromCanvasPage(canvas, before, page)
-		expect(after[0].props).toEqual({ title: 'Closed', register: 'r', schema: 's' })
+		expect(after[0].props).toEqual({
+			title: 'Closed',
+			register: 'r',
+			schema: 's',
+		})
 		expect(after[0].roles).toEqual(['admin'])
 	})
 
@@ -63,7 +98,12 @@ describe('placementCanvas', () => {
 		canvas.widgets.push({ ...canvas.widgets[0], id: 'widget-3', gridY: 3 })
 		const after = fromCanvasPage(canvas, before, page)
 		expect(after.map((w) => w.slot)).toEqual(['body', 'sidebar', 'body'])
-		expect(after[2]).toMatchObject({ widgetKey: 'stats-block', slot: 'body', gridY: 3, props: { title: 'Open', register: 'r' } })
+		expect(after[2]).toMatchObject({
+			widgetKey: 'stats-block',
+			slot: 'body',
+			gridY: 3,
+			props: { title: 'Open', register: 'r' },
+		})
 		expect(after[2].id).toMatch(/^stats-block-[a-z0-9]+$/)
 	})
 })

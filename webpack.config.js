@@ -200,7 +200,10 @@ webpackConfig.resolve.alias['@nextcloud/vue$'] = path.resolve(
 
 // nextcloud-vue's stylesheet is linked by templates/index.php as css/nextcloud-vue.css
 // (LibraryStylesheetCopy) instead of inserted from the main bundle as text.
-const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+const {
+	LibraryStylesheetCopy,
+	withLeanBundles,
+} = require('@conduction/nextcloud-vue/webpack')
 webpackConfig.plugins.push(new LibraryStylesheetCopy())
 
 // Shared chunks take only what every page loads; no CSS source maps inside the JavaScript.

@@ -33,15 +33,23 @@ test.describe('application-detail-ui', () => {
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await ensureVersionChain(page, SLUG, 'PW Detail UI Fixture')
 	})
 
 	// @e2e application-detail-ui::select-a-version-pill
-	test('selecting a non-production pill switches the active version and re-fetches its insights', async ({ page }) => {
+	test('selecting a non-production pill switches the active version and re-fetches its insights', async ({
+		page,
+	}) => {
 		const uuid = await appUuid(page)
-		await page.goto(`${BASE_URL}/apps/buildiq/applications/${uuid}`, { waitUntil: 'domcontentloaded' })
-		const staging = page.locator('.ob-detail-header__pill', { hasText: 'staging' })
+		await page.goto(`${BASE_URL}/apps/buildiq/applications/${uuid}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const staging = page.locator('.ob-detail-header__pill', {
+			hasText: 'staging',
+		})
 		await expect(staging).toBeVisible({ timeout: 30_000 })
 		await expect(staging).toHaveAttribute('aria-selected', 'false')
 		const insights = page.waitForRequest(
@@ -51,23 +59,30 @@ test.describe('application-detail-ui', () => {
 		await staging.click()
 		await insights
 		await expect(staging).toHaveAttribute('aria-selected', 'true')
-		await expect(page.locator('.ob-detail-header__pill', { hasText: 'production' })).toHaveAttribute(
-			'aria-selected',
-			'false',
-		)
+		await expect(
+			page.locator('.ob-detail-header__pill', { hasText: 'production' }),
+		).toHaveAttribute('aria-selected', 'false')
 		expect(page.url()).toContain('_version=staging')
 	})
 
 	// @e2e application-detail-ui::refresh-insights-window
-	test('changing the window re-fetches the version-scoped insights', async ({ page }) => {
+	test('changing the window re-fetches the version-scoped insights', async ({
+		page,
+	}) => {
 		const uuid = await appUuid(page)
-		await page.goto(`${BASE_URL}/apps/buildiq/applications/${uuid}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/applications/${uuid}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const buttons = page.locator('.ob-detail-dashboard__range button')
 		await expect(buttons.first()).toBeVisible({ timeout: 30_000 })
-		const req = page.waitForRequest(/\/versions\/[^/]+\/insights\?.*window=90d/, { timeout: 15_000 })
+		const req = page.waitForRequest(
+			/\/versions\/[^/]+\/insights\?.*window=90d/,
+			{ timeout: 15_000 },
+		)
 		await buttons.nth(2).click()
 		await req
-		await expect(page.locator('.ob-detail-dashboard__range button[aria-pressed="true"]')).toHaveText('90d')
+		await expect(
+			page.locator('.ob-detail-dashboard__range button[aria-pressed="true"]'),
+		).toHaveText('90d')
 	})
-
 })

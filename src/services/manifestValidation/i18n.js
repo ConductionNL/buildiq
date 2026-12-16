@@ -30,18 +30,25 @@ export function validateI18n(manifest) {
 		return []
 	}
 	const errors = []
-	if (block.sourceLanguage !== undefined && !isLanguageCode(block.sourceLanguage)) {
+	if (
+		block.sourceLanguage !== undefined
+		&& !isLanguageCode(block.sourceLanguage)
+	) {
 		errors.push('/i18n/sourceLanguage: buildiq.i18n.error.unknown-language')
 	}
 	if (Array.isArray(block.languages)) {
 		block.languages.forEach((code, index) => {
 			if (!isLanguageCode(code)) {
-				errors.push(`/i18n/languages/${index}: buildiq.i18n.error.unknown-language`)
+				errors.push(
+					`/i18n/languages/${index}: buildiq.i18n.error.unknown-language`,
+				)
 			}
 		})
 	}
 	if (block.labels && typeof block.labels === 'object') {
-		const declared = new Set(Array.isArray(block.languages) ? block.languages : [])
+		const declared = new Set(
+			Array.isArray(block.languages) ? block.languages : [],
+		)
 		for (const code of Object.keys(block.labels)) {
 			// An undeclared language is the library's error already; only an
 			// unknown code among the declared ones would be missed.
@@ -49,7 +56,9 @@ export function validateI18n(manifest) {
 				continue
 			}
 			if (!isLanguageCode(code)) {
-				errors.push(`/i18n/labels/${code}: buildiq.i18n.error.unknown-language`)
+				errors.push(
+					`/i18n/labels/${code}: buildiq.i18n.error.unknown-language`,
+				)
 			}
 		}
 	}

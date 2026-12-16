@@ -51,7 +51,11 @@ describe('ThemePickerDialog without a choice', () => {
 
 	it('opening takes over the stored theme as the selection', async () => {
 		const wrapper = factory({
-			theme: { tokenSet: 'amsterdam', tokenSetName: 'Gemeente Amsterdam', preview: { primaryColor: '#004699' } },
+			theme: {
+				tokenSet: 'amsterdam',
+				tokenSetName: 'Gemeente Amsterdam',
+				preview: { primaryColor: '#004699' },
+			},
 		})
 		await wrapper.setProps({ open: true })
 

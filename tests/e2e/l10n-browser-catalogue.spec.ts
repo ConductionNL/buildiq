@@ -136,7 +136,12 @@ test.describe(`l10n browser catalogue (${APP_ID})`, () => {
 				OC?: {
 					L10N?: {
 						translate?: (app: string, key: string) => string
-						translatePlural?: (app: string, singular: string, plural: string, count: number) => string
+						translatePlural?: (
+							app: string,
+							singular: string,
+							plural: string,
+							count: number,
+						) => string
 					}
 				}
 			}
@@ -151,7 +156,9 @@ test.describe(`l10n browser catalogue (${APP_ID})`, () => {
 			// plural entry: `_singular_::_plural_` holds an array, which
 			// translatePlural() returns one form of, never t().
 			const keys = Object.keys(bundle)
-			const singular = keys.find((k) => typeof bundle[k] === 'string' && bundle[k] !== k) || null
+			const singular =
+				keys.find((k) => typeof bundle[k] === 'string' && bundle[k] !== k)
+				|| null
 			if (singular !== null) {
 				const translate = w.OC?.L10N?.translate || w.t
 				return {
@@ -163,16 +170,23 @@ test.describe(`l10n browser catalogue (${APP_ID})`, () => {
 				}
 			}
 
-			const plural = keys.find((k) => Array.isArray(bundle[k]) && /^_.*_::_.*_$/.test(k)) || null
+			const plural =
+				keys.find((k) => Array.isArray(bundle[k]) && /^_.*_::_.*_$/.test(k))
+				|| null
 			const forms = plural ? (bundle[plural] as unknown as string[]) : []
-			const [one, other] = plural ? plural.slice(1, -1).split('_::_') : ['', '']
+			const [one, other] = plural
+				? plural.slice(1, -1).split('_::_')
+				: ['', '']
 			const translatePlural = w.OC?.L10N?.translatePlural
 			return {
 				registered: true as const,
 				keys: keys.length,
 				sampleKey: plural,
 				expected: plural ? forms[forms.length - 1].replace('%n', '2') : null,
-				actual: plural && translatePlural ? translatePlural(appId, one, other, 2) : null,
+				actual:
+					plural && translatePlural
+						? translatePlural(appId, one, other, 2)
+						: null,
 			}
 		}, APP_ID)
 

@@ -206,8 +206,7 @@ const ROLE_BADGES = [
  */
 function inBucket(bucket, uid) {
 	return (
-		Array.isArray(bucket)
-		&& bucket.some((p) => p === `user:${uid}` || p === uid)
+		Array.isArray(bucket) && bucket.some((p) => p === `user:${uid}` || p === uid)
 	)
 }
 
@@ -663,7 +662,10 @@ export default {
 			await axios.post(
 				generateUrl(
 					'/apps/buildiq/api/applications/{appUuid}/versions/{versionUuid}/promote',
-					{ appUuid: versionUuidOf(this.application), versionUuid: sourceUuid },
+					{
+						appUuid: versionUuidOf(this.application),
+						versionUuid: sourceUuid,
+					},
 				),
 				{ strategy },
 			)

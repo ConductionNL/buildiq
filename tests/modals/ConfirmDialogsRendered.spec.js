@@ -25,19 +25,22 @@ const STUBS = {
 		name: 'CnDialog',
 		props: ['name', 'open'],
 		emits: ['update:open'],
-		template: '<div class="dialog"><h2>{{ name }}</h2><slot /><footer><slot name="actions" /></footer><button class="close" @click="$emit(\'update:open\', false)" /></div>',
+		template:
+			'<div class="dialog"><h2>{{ name }}</h2><slot /><footer><slot name="actions" /></footer><button class="close" @click="$emit(\'update:open\', false)" /></div>',
 	},
 	NcButton: {
 		name: 'NcButton',
 		props: ['disabled', 'variant'],
 		emits: ['click'],
-		template: '<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button class="action" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
 		props: ['modelValue', 'label', 'placeholder'],
 		emits: ['update:modelValue'],
-		template: '<input class="field" :value="modelValue" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input class="field" :value="modelValue" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 	SchemaHeaderForm: {
 		name: 'SchemaHeaderForm',
@@ -68,7 +71,12 @@ function render(component, props) {
 function button(wrapper, label) {
 	const found = wrapper.findAll('button.action').find((b) => b.text() === label)
 	if (!found) {
-		throw new Error(`No button "${label}" in: ${wrapper.findAll('button.action').map((b) => b.text()).join(', ')}`)
+		throw new Error(
+			`No button "${label}" in: ${wrapper
+				.findAll('button.action')
+				.map((b) => b.text())
+				.join(', ')}`,
+		)
 	}
 	return found
 }
@@ -78,7 +86,9 @@ describe('DeleteFieldDialog, rendered', () => {
 		const wrapper = render(DeleteFieldDialog, { open: true, fieldName: 'title' })
 
 		expect(wrapper.find('h2').text()).toBe('Delete property')
-		expect(wrapper.find('p').text()).toContain('You are about to remove the property {name}')
+		expect(wrapper.find('p').text()).toContain(
+			'You are about to remove the property {name}',
+		)
 
 		await button(wrapper, 'Delete property').trigger('click')
 		expect(wrapper.emitted('confirm')).toHaveLength(1)
@@ -99,7 +109,10 @@ describe('DeleteFieldDialog, rendered', () => {
 
 describe('DeleteSchemaDialog, rendered', () => {
 	it('keeps delete disabled until the slug is typed exactly', async () => {
-		const wrapper = render(DeleteSchemaDialog, { open: true, schemaSlug: 'orders' })
+		const wrapper = render(DeleteSchemaDialog, {
+			open: true,
+			schemaSlug: 'orders',
+		})
 		const field = wrapper.find('input.field')
 
 		expect(field.attributes('placeholder')).toBe('orders')
@@ -109,7 +122,9 @@ describe('DeleteSchemaDialog, rendered', () => {
 		expect(button(wrapper, 'Delete schema').attributes('disabled')).toBeDefined()
 
 		await field.setValue('orders')
-		expect(button(wrapper, 'Delete schema').attributes('disabled')).toBeUndefined()
+		expect(
+			button(wrapper, 'Delete schema').attributes('disabled'),
+		).toBeUndefined()
 
 		await button(wrapper, 'Delete schema').trigger('click')
 		expect(wrapper.emitted('confirm')).toHaveLength(1)
@@ -117,7 +132,10 @@ describe('DeleteSchemaDialog, rendered', () => {
 	})
 
 	it('cancel clears what was typed', async () => {
-		const wrapper = render(DeleteSchemaDialog, { open: true, schemaSlug: 'orders' })
+		const wrapper = render(DeleteSchemaDialog, {
+			open: true,
+			schemaSlug: 'orders',
+		})
 
 		await wrapper.find('input.field').setValue('orders')
 		await button(wrapper, 'Cancel').trigger('click')
@@ -128,7 +146,10 @@ describe('DeleteSchemaDialog, rendered', () => {
 	})
 
 	it('closing from the parent clears what was typed', async () => {
-		const wrapper = render(DeleteSchemaDialog, { open: true, schemaSlug: 'orders' })
+		const wrapper = render(DeleteSchemaDialog, {
+			open: true,
+			schemaSlug: 'orders',
+		})
 
 		await wrapper.find('input.field').setValue('orders')
 		await wrapper.setProps({ open: false })
@@ -142,27 +163,39 @@ describe('AddSchemaDialog, rendered', () => {
 		const wrapper = render(AddSchemaDialog, { open: true, slugError: '' })
 		expect(button(wrapper, 'Add schema').attributes('disabled')).toBeDefined()
 
-		wrapper.findComponent({ name: 'SchemaHeaderForm' }).vm.$emit('input', { slug: 'orders', title: 'Orders' })
+		wrapper
+			.findComponent({ name: 'SchemaHeaderForm' })
+			.vm.$emit('input', { slug: 'orders', title: 'Orders' })
 		await wrapper.vm.$nextTick()
 		expect(button(wrapper, 'Add schema').attributes('disabled')).toBeUndefined()
 
 		await button(wrapper, 'Add schema').trigger('click')
-		expect(wrapper.emitted('confirm')).toEqual([[{ slug: 'orders', title: 'Orders', description: '', version: '0.1.0' }]])
+		expect(wrapper.emitted('confirm')).toEqual([
+			[{ slug: 'orders', title: 'Orders', description: '', version: '0.1.0' }],
+		])
 	})
 
 	it('a slug that does not start with a letter keeps add disabled', async () => {
 		const wrapper = render(AddSchemaDialog, { open: true })
 
-		wrapper.findComponent({ name: 'SchemaHeaderForm' }).vm.$emit('input', { slug: '1orders', title: 'Orders' })
+		wrapper
+			.findComponent({ name: 'SchemaHeaderForm' })
+			.vm.$emit('input', { slug: '1orders', title: 'Orders' })
 		await wrapper.vm.$nextTick()
 
 		expect(button(wrapper, 'Add schema').attributes('disabled')).toBeDefined()
 	})
 
 	it('while submitting the button says so and is disabled', async () => {
-		const wrapper = render(AddSchemaDialog, { open: true, submitting: true, slugError: 'Slug taken' })
+		const wrapper = render(AddSchemaDialog, {
+			open: true,
+			submitting: true,
+			slugError: 'Slug taken',
+		})
 
-		wrapper.findComponent({ name: 'SchemaHeaderForm' }).vm.$emit('input', { slug: 'orders', title: 'Orders' })
+		wrapper
+			.findComponent({ name: 'SchemaHeaderForm' })
+			.vm.$emit('input', { slug: 'orders', title: 'Orders' })
 		await wrapper.vm.$nextTick()
 
 		expect(button(wrapper, 'Saving…').attributes('disabled')).toBeDefined()
@@ -171,11 +204,15 @@ describe('AddSchemaDialog, rendered', () => {
 
 	it('reopening resets the form', async () => {
 		const wrapper = render(AddSchemaDialog, { open: false })
-		wrapper.findComponent({ name: 'SchemaHeaderForm' }).vm.$emit('input', { slug: 'orders', title: 'Orders' })
+		wrapper
+			.findComponent({ name: 'SchemaHeaderForm' })
+			.vm.$emit('input', { slug: 'orders', title: 'Orders' })
 
 		await wrapper.setProps({ open: true })
 
-		expect(wrapper.findComponent({ name: 'SchemaHeaderForm' }).props('value')).toEqual({ slug: '', title: '', description: '', version: '0.1.0' })
+		expect(
+			wrapper.findComponent({ name: 'SchemaHeaderForm' }).props('value'),
+		).toEqual({ slug: '', title: '', description: '', version: '0.1.0' })
 		await button(wrapper, 'Cancel').trigger('click')
 		expect(wrapper.emitted('cancel')).toHaveLength(1)
 	})
@@ -189,7 +226,10 @@ describe('RollbackConfirmModal, rendered', () => {
 		const meta = wrapper.findAll('dd').map((dd) => dd.text())
 
 		expect(wrapper.find('h2').text()).toBe('Roll back to version {version}?')
-		expect(meta).toEqual(['1.2.0', new Date('2026-10-01T10:00:00Z').toLocaleString()])
+		expect(meta).toEqual([
+			'1.2.0',
+			new Date('2026-10-01T10:00:00Z').toLocaleString(),
+		])
 	})
 
 	it('without a version there is no metadata list', () => {

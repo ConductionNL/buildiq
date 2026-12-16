@@ -16,7 +16,8 @@ const NcButtonStub = {
 	name: 'NcButton',
 	props: ['variant', 'disabled', 'title'],
 	emits: ['click'],
-	template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+	template:
+		'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 }
 
 /**
@@ -38,7 +39,11 @@ const documentStubs = {
 		['open', 'schemas', 'attachments', 'attachment', 'docudeskAvailable'],
 		['update:open', 'save'],
 	),
-	ConfirmActionDialog: dialogStub('ConfirmActionDialog', ['open', 'name', 'message', 'confirmLabel', 'destructive'], ['update:open', 'confirm']),
+	ConfirmActionDialog: dialogStub(
+		'ConfirmActionDialog',
+		['open', 'name', 'message', 'confirmLabel', 'destructive'],
+		['update:open', 'confirm'],
+	),
 }
 
 const workflowStubs = {
@@ -88,7 +93,11 @@ describe.each(cases)('$title clicks', (c) => {
 	 */
 	function factory() {
 		return mount(c.component, {
-			propsData: { manifest: { runtime: { [c.listKey]: c.entries } }, schemas: [], ...c.availability },
+			propsData: {
+				manifest: { runtime: { [c.listKey]: c.entries } },
+				schemas: [],
+				...c.availability,
+			},
 			stubs: c.stubs,
 		})
 	}
@@ -144,8 +153,12 @@ describe.each(cases)('$title clicks', (c) => {
 		expect(wrapper.emitted('update:manifest')).toBeUndefined()
 
 		await confirm.vm.$emit('confirm')
-		expect(wrapper.findComponent({ name: 'ConfirmActionDialog' }).props('open')).toBe(false)
-		expect(wrapper.emitted('update:manifest')[0][0].runtime[c.listKey]).toEqual([c.entries[0]])
+		expect(
+			wrapper.findComponent({ name: 'ConfirmActionDialog' }).props('open'),
+		).toBe(false)
+		expect(wrapper.emitted('update:manifest')[0][0].runtime[c.listKey]).toEqual([
+			c.entries[0],
+		])
 	})
 
 	it('writes nothing when the confirm dialog is dismissed', async () => {
@@ -153,7 +166,9 @@ describe.each(cases)('$title clicks', (c) => {
 		await buttons(wrapper, 'Detach')[0].trigger('click')
 		const confirm = wrapper.findComponent({ name: 'ConfirmActionDialog' })
 		await confirm.vm.$emit('update:open', false)
-		expect(wrapper.findComponent({ name: 'ConfirmActionDialog' }).props('open')).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'ConfirmActionDialog' }).props('open'),
+		).toBe(false)
 		expect(wrapper.emitted('update:manifest')).toBeUndefined()
 	})
 })

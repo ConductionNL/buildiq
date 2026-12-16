@@ -22,7 +22,19 @@ describe('CopilotProposal stepDetail', () => {
 	it.each([
 		[{ tool: 'x' }, ''],
 		[{ tool: 'x', arguments: null }, ''],
-		[{ tool: 'x', arguments: { title: 'T', label: 'L', pageId: 'p', slug: 's', appSlug: 'a' } }, 'T'],
+		[
+			{
+				tool: 'x',
+				arguments: {
+					title: 'T',
+					label: 'L',
+					pageId: 'p',
+					slug: 's',
+					appSlug: 'a',
+				},
+			},
+			'T',
+		],
 		[{ tool: 'x', arguments: { title: '', label: 'L', slug: 's' } }, 'L'],
 		[{ tool: 'x', arguments: { pageId: 'p', slug: 's' } }, 'p'],
 		[{ tool: 'x', arguments: { slug: 's', appSlug: 'a' } }, 's'],
@@ -31,7 +43,10 @@ describe('CopilotProposal stepDetail', () => {
 		[{ tool: 'x', arguments: { name: 'ignored' } }, ''],
 	])('of %j is %j', (step, expected) => {
 		const wrapper = shallowMount(CopilotProposal, {
-			propsData: { plan: { summary: '', steps: [], manifests: {} }, canApprove: false },
+			propsData: {
+				plan: { summary: '', steps: [], manifests: {} },
+				canApprove: false,
+			},
 		})
 		expect(wrapper.vm.stepDetail(step)).toBe(expected)
 	})

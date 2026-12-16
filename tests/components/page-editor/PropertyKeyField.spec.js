@@ -14,18 +14,29 @@ import PropertyKeyField from '../../../src/components/page-editor/fields/Propert
 describe('PropertyKeyField', () => {
 	it('is a select over the keys, after the empty option, once a schema is bound', () => {
 		const wrapper = mount(PropertyKeyField, {
-			props: { bound: true, keys: ['title', 'status'], value: 'status', emptyLabel: '— none —' },
+			props: {
+				bound: true,
+				keys: ['title', 'status'],
+				value: 'status',
+				emptyLabel: '— none —',
+			},
 		})
 
 		expect(wrapper.element.tagName).toBe('SELECT')
 		const options = wrapper.findAll('option')
-		expect(options.map((o) => o.attributes('value'))).toEqual(['', 'title', 'status'])
+		expect(options.map((o) => o.attributes('value'))).toEqual([
+			'',
+			'title',
+			'status',
+		])
 		expect(options[0].text()).toBe('— none —')
 		expect(wrapper.element.value).toBe('status')
 	})
 
 	it('emits the picked key on change', async () => {
-		const wrapper = mount(PropertyKeyField, { props: { bound: true, keys: ['title', 'status'] } })
+		const wrapper = mount(PropertyKeyField, {
+			props: { bound: true, keys: ['title', 'status'] },
+		})
 
 		wrapper.element.value = 'title'
 		await wrapper.trigger('change')
@@ -35,7 +46,12 @@ describe('PropertyKeyField', () => {
 
 	it('is a free-text input with the placeholder when no schema is bound', async () => {
 		const wrapper = mount(PropertyKeyField, {
-			props: { bound: false, keys: ['ignored'], value: 'owner', placeholder: 'property key' },
+			props: {
+				bound: false,
+				keys: ['ignored'],
+				value: 'owner',
+				placeholder: 'property key',
+			},
 		})
 
 		expect(wrapper.element.tagName).toBe('INPUT')

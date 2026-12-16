@@ -111,7 +111,9 @@ async function scopeReadToGroup(page: Page, group: string): Promise<void> {
 		.first()
 		.click()
 	await page.keyboard.press('Escape')
-	await expect(readRow.locator('.vs__selected').filter({ hasText: group })).toHaveCount(1)
+	await expect(
+		readRow.locator('.vs__selected').filter({ hasText: group }),
+	).toHaveCount(1)
 }
 
 test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-004/006/007)', () => {
@@ -120,7 +122,9 @@ test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-0
 	test.beforeAll(async ({ browser }) => {
 		test.setTimeout(240_000)
 		const page = await pageAs(browser, ADMIN_STATE)
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		schemas = await ensureDraftSchemaChain(page, APP_SLUG, 'PW Access Scopes')
 		await grantAppRoles(page, APP_SLUG, { editors: ['group:rbac-editors'] })
 		await page.context().close()
@@ -204,7 +208,9 @@ test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-0
 		const owner = await pageAs(browser, ADMIN_STATE)
 		await openSchemaDetail(owner, schemas.productionSchema, PRODUCTION_VERSION)
 		const ownerSection = owner.locator('.buildiq-access-editor')
-		await expect(ownerSection.getByText(/only be changed by an owner/i)).toHaveCount(0)
+		await expect(
+			ownerSection.getByText(/only be changed by an owner/i),
+		).toHaveCount(0)
 		await expect(ownerSection.getByLabel('Scope').first()).toBeEnabled()
 		await owner.context().close()
 	})

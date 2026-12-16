@@ -261,7 +261,9 @@ describe('GitHubSyncModal.vue', () => {
 				status: { ...linkedStatus, githubDefaultBranch: 'trunk' },
 			})
 			wrapper.vm.selectedCredential = { id: 'cred-1', label: 'My GitHub' }
-			axiosMock.post.mockResolvedValueOnce({ data: { outcome: 'ok', versionUuid: 'v' } })
+			axiosMock.post.mockResolvedValueOnce({
+				data: { outcome: 'ok', versionUuid: 'v' },
+			})
 			await wrapper.vm.doPull()
 			expect(axiosMock.post.mock.calls[0][1]).toEqual({
 				ref: 'trunk',
@@ -304,7 +306,10 @@ describe('GitHubSyncModal.vue', () => {
 
 		it.each([
 			[{ response: { data: { detail: 'D', error: 'E' } } }, 'D'],
-			[{ response: { data: { error: 'E', path: 'a.json' } } }, 'E (in a.json)'],
+			[
+				{ response: { data: { error: 'E', path: 'a.json' } } },
+				'E (in a.json)',
+			],
 			[{ message: 'network down' }, 'network down'],
 			[{}, 'Pull failed.'],
 		])('reports a request failure %j as %s', async (err, message) => {

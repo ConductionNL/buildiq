@@ -77,7 +77,11 @@ let indexPage = { id: '', route: '', position: 0 }
  */
 async function storedIndexPage(page: Page): Promise<Record<string, any>> {
 	const manifest = await readManifest(page, app!.slug)
-	return ((manifest.pages ?? []) as Array<Record<string, any>>).find((p) => p.id === indexPage.id) ?? {}
+	return (
+		((manifest.pages ?? []) as Array<Record<string, any>>).find(
+			(p) => p.id === indexPage.id,
+		) ?? {}
+	)
 }
 
 /**
@@ -110,14 +114,19 @@ async function resetIndexPage(page: Page): Promise<void> {
  * @return The Views section.
  */
 async function openIndexEditor(page: Page): Promise<Locator> {
-	await page.goto(`/index.php/apps/buildiq/builder/${app!.slug}/pages?_version=production`, {
-		waitUntil: 'domcontentloaded',
-	})
+	await page.goto(
+		`/index.php/apps/buildiq/builder/${app!.slug}/pages?_version=production`,
+		{
+			waitUntil: 'domcontentloaded',
+		},
+	)
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page)
 	await page.locator('.page-list-editor__row').nth(indexPage.position).click()
 	const views = page.locator('.index-view-modes')
-	await expect(views, 'the index page editor has a Views section').toBeVisible({ timeout: 30_000 })
+	await expect(views, 'the index page editor has a Views section').toBeVisible({
+		timeout: 30_000,
+	})
 	return views
 }
 
@@ -132,7 +141,11 @@ async function openIndexEditor(page: Page): Promise<Locator> {
 async function pickField(page: Page, label: RegExp, option: string): Promise<void> {
 	await page.getByRole('combobox', { name: label }).click()
 	// NcSelect's options carry no accessible name: match the option's whole text.
-	await page.getByRole('option').filter({ hasText: new RegExp(`^\\s*${option}\\s*$`) }).first().click()
+	await page
+		.getByRole('option')
+		.filter({ hasText: new RegExp(`^\\s*${option}\\s*$`) })
+		.first()
+		.click()
 }
 
 /**
@@ -142,9 +155,14 @@ async function pickField(page: Page, label: RegExp, option: string): Promise<voi
  * @return Resolves once the list has rows.
  */
 async function openBuiltIndex(page: Page): Promise<void> {
-	await page.goto(`/index.php/apps/buildiq/builder/${app!.slug}${indexPage.route}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(
+		`/index.php/apps/buildiq/builder/${app!.slug}${indexPage.route}`,
+		{ waitUntil: 'domcontentloaded' },
+	)
 	await dismissOverlays(page)
-	await expect(page.locator('[data-testid="cn-object-row"]').first()).toBeVisible({ timeout: 60_000 })
+	await expect(page.locator('[data-testid="cn-object-row"]').first()).toBeVisible({
+		timeout: 60_000,
+	})
 }
 
 /**
@@ -156,7 +174,8 @@ async function openBuiltIndex(page: Page): Promise<void> {
  * @return The control.
  */
 function viewToggle(page: Page, name: RegExp): Locator {
-	return page.getByRole('radio', { name })
+	return page
+		.getByRole('radio', { name })
 		.or(page.getByRole('tab', { name }))
 		.or(page.getByRole('button', { name }))
 		.first()
@@ -169,7 +188,11 @@ function viewToggle(page: Page, name: RegExp): Locator {
  * @return The ids.
  */
 async function rowOrder(page: Page): Promise<string[]> {
-	return page.locator('[data-testid="cn-object-row"]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-testid-row-id') ?? ''))
+	return page
+		.locator('[data-testid="cn-object-row"]')
+		.evaluateAll((rows) =>
+			rows.map((row) => row.getAttribute('data-testid-row-id') ?? ''),
+		)
 }
 
 /**
@@ -187,7 +210,9 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
 }
 
@@ -198,26 +223,50 @@ test.describe('index page views and drag order', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await adminPage(browser)
 		try {
-			app = await cloneTemplateApp(page, fixtureSlug('index-views'), `PW Index views ${RUN}`)
+			app = await cloneTemplateApp(
+				page,
+				fixtureSlug('index-views'),
+				`PW Index views ${RUN}`,
+			)
 			const manifest = await readManifest(page, app.slug)
 			const pages = (manifest.pages ?? []) as Array<Record<string, any>>
-			const position = pages.findIndex((p) => p.type === 'index' && p.config?.schema === app!.schema)
-			expect(position, 'the template has an index page on its schema').toBeGreaterThanOrEqual(0)
-			indexPage = { id: String(pages[position].id), route: String(pages[position].route), position }
+			const position = pages.findIndex(
+				(p) => p.type === 'index' && p.config?.schema === app!.schema,
+			)
+			expect(
+				position,
+				'the template has an index page on its schema',
+			).toBeGreaterThanOrEqual(0)
+			indexPage = {
+				id: String(pages[position].id),
+				route: String(pages[position].route),
+				position,
+			}
 
-			await grantAppRoles(page, app.slug, { owners: [`user:${ADMIN_USER}`], viewers: [`user:${VIEWER_USER}`] })
+			await grantAppRoles(page, app.slug, {
+				owners: [`user:${ADMIN_USER}`],
+				viewers: [`user:${VIEWER_USER}`],
+			})
 
 			const today = new Date().toISOString()
 			for (const location of LOCATIONS) {
-				const created = await api(page, 'POST', `/index.php/apps/openregister/api/objects/${app.register}/${app.schema}`, {
-					reportedBy: 'e2e',
-					incidentType: 'inspection',
-					severity: 'low',
-					status: 'new',
-					reportedAt: today,
-					location,
-				})
-				expect(created.status, JSON.stringify(created.json).slice(0, 300)).toBeLessThan(300)
+				const created = await api(
+					page,
+					'POST',
+					`/index.php/apps/openregister/api/objects/${app.register}/${app.schema}`,
+					{
+						reportedBy: 'e2e',
+						incidentType: 'inspection',
+						severity: 'low',
+						status: 'new',
+						reportedAt: today,
+						location,
+					},
+				)
+				expect(
+					created.status,
+					JSON.stringify(created.json).slice(0, 300),
+				).toBeLessThan(300)
 				expect(idOf(created.json)).not.toBe('')
 			}
 		} finally {
@@ -236,21 +285,29 @@ test.describe('index page views and drag order', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
-		await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/apps/buildiq/', {
+			waitUntil: 'domcontentloaded',
+		})
 	})
 
-	test('REQ-PEC-008: a calendar without a date field is a finding', async ({ page }) => {
+	test('REQ-PEC-008: a calendar without a date field is a finding', async ({
+		page,
+	}) => {
 		await resetIndexPage(page)
 		const views = await openIndexEditor(page)
 
 		await views.locator('input[data-mode="calendar"]').check()
 		await expect(
-			views.getByRole('alert').filter({ hasText: 'The calendar needs a date field.' }),
+			views
+				.getByRole('alert')
+				.filter({ hasText: 'The calendar needs a date field.' }),
 			'the designer lists the missing date field where it is missing',
 		).toBeVisible()
 	})
 
-	test('REQ-PEC-008 + REQ-PEC-009: the maker turns on the calendar and drag order, and the built app shows each record on its date', async ({ page }) => {
+	test('REQ-PEC-008 + REQ-PEC-009: the maker turns on the calendar and drag order, and the built app shows each record on its date', async ({
+		page,
+	}) => {
 		await resetIndexPage(page)
 		const views = await openIndexEditor(page)
 
@@ -262,62 +319,112 @@ test.describe('index page views and drag order', () => {
 		await page.getByRole('button', { name: /save pages/i }).click()
 
 		await expect
-			.poll(async () => {
-				const stored = await storedIndexPage(page)
-				return {
-					viewModes: stored.config?.viewModes ?? [],
-					dateField: stored.config?.calendar?.dateField ?? null,
-					manualOrder: stored.manualOrder ?? null,
-				}
-			}, { timeout: 30_000, message: 'the views and the drag order must reach the stored manifest' })
-			.toEqual({ viewModes: ['table', 'calendar'], dateField: 'reportedAt', manualOrder: true })
+			.poll(
+				async () => {
+					const stored = await storedIndexPage(page)
+					return {
+						viewModes: stored.config?.viewModes ?? [],
+						dateField: stored.config?.calendar?.dateField ?? null,
+						manualOrder: stored.manualOrder ?? null,
+					}
+				},
+				{
+					timeout: 30_000,
+					message:
+						'the views and the drag order must reach the stored manifest',
+				},
+			)
+			.toEqual({
+				viewModes: ['table', 'calendar'],
+				dateField: 'reportedAt',
+				manualOrder: true,
+			})
 
 		// manualOrder sits on the page, not in its config.
-		expect((await storedIndexPage(page)).config).not.toHaveProperty('manualOrder')
+		expect((await storedIndexPage(page)).config).not.toHaveProperty(
+			'manualOrder',
+		)
 
 		await openBuiltIndex(page)
 		await viewToggle(page, /calendar/i).click()
 		for (const location of LOCATIONS) {
-			await expect(page.getByText(location, { exact: false }).first(), `${location} is on the calendar on its date`).toBeVisible({ timeout: 30_000 })
+			await expect(
+				page.getByText(location, { exact: false }).first(),
+				`${location} is on the calendar on its date`,
+			).toBeVisible({ timeout: 30_000 })
 		}
 	})
 
-	test('REQ-PEC-009: a user drags a row to the top, keeps it after a reload, and another user keeps the default order', async ({ page, browser }) => {
+	test('REQ-PEC-009: a user drags a row to the top, keeps it after a reload, and another user keeps the default order', async ({
+		page,
+		browser,
+	}) => {
 		const stored = await storedIndexPage(page)
-		test.skip(stored.manualOrder !== true, 'the previous test did not store manualOrder, so there is no drag order to test')
+		test.skip(
+			stored.manualOrder !== true,
+			'the previous test did not store manualOrder, so there is no drag order to test',
+		)
 
 		await openBuiltIndex(page)
-		await viewToggle(page, /table/i).click().catch(() => undefined)
+		await viewToggle(page, /table/i)
+			.click()
+			.catch(() => undefined)
 		const before = await rowOrder(page)
-		expect(before.length, 'the list shows the seeded incidents').toBeGreaterThanOrEqual(LOCATIONS.length)
+		expect(
+			before.length,
+			'the list shows the seeded incidents',
+		).toBeGreaterThanOrEqual(LOCATIONS.length)
 		const moved = before[before.length - 1]
 
 		const rows = page.locator('[data-testid="cn-object-row"]')
 		await rows.last().dragTo(rows.first())
-		await expect.poll(async () => (await rowOrder(page))[0], { message: 'the dragged row is on top' }).toBe(moved)
+		await expect
+			.poll(async () => (await rowOrder(page))[0], {
+				message: 'the dragged row is on top',
+			})
+			.toBe(moved)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
 		await expect(rows.first()).toBeVisible({ timeout: 60_000 })
-		await viewToggle(page, /table/i).click().catch(() => undefined)
-		await expect.poll(async () => (await rowOrder(page))[0], { timeout: 30_000, message: 'the order survives a reload' }).toBe(moved)
+		await viewToggle(page, /table/i)
+			.click()
+			.catch(() => undefined)
+		await expect
+			.poll(async () => (await rowOrder(page))[0], {
+				timeout: 30_000,
+				message: 'the order survives a reload',
+			})
+			.toBe(moved)
 
 		// The order is this user's, never the record's: a colleague still
 		// sees the list as it loads.
-		const context = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({
+			baseURL: E2E_BASE_URL,
+			storageState: { cookies: [], origins: [] },
+		})
 		const colleague = await context.newPage()
 		try {
 			await suppressSupportDialog(colleague)
 			await loginAs(colleague, VIEWER_USER, VIEWER_PASS)
 			await openBuiltIndex(colleague)
-			await viewToggle(colleague, /table/i).click().catch(() => undefined)
-			await expect.poll(async () => rowOrder(colleague), { timeout: 30_000, message: 'another user sees the default order' }).toEqual(before)
+			await viewToggle(colleague, /table/i)
+				.click()
+				.catch(() => undefined)
+			await expect
+				.poll(async () => rowOrder(colleague), {
+					timeout: 30_000,
+					message: 'another user sees the default order',
+				})
+				.toEqual(before)
 		} finally {
 			await context.close()
 		}
 	})
 
-	test('REQ-PEC-010: a user switches the list to Board and moves a card', async ({ page }) => {
+	test('REQ-PEC-010: a user switches the list to Board and moves a card', async ({
+		page,
+	}) => {
 		await resetIndexPage(page)
 		const views = await openIndexEditor(page)
 		await views.locator('input[data-mode="board"]').check()
@@ -325,15 +432,22 @@ test.describe('index page views and drag order', () => {
 		await page.getByRole('button', { name: /save pages/i }).click()
 
 		await expect
-			.poll(async () => {
-				const stored = await storedIndexPage(page)
-				return {
-					viewModes: stored.config?.viewModes ?? [],
-					statusField: stored.config?.board?.statusField ?? null,
-					moveHandler: stored.config?.board?.moveHandler ?? null,
-				}
-			}, { timeout: 30_000 })
-			.toEqual({ viewModes: ['table', 'board'], statusField: 'status', moveHandler: 'board-move' })
+			.poll(
+				async () => {
+					const stored = await storedIndexPage(page)
+					return {
+						viewModes: stored.config?.viewModes ?? [],
+						statusField: stored.config?.board?.statusField ?? null,
+						moveHandler: stored.config?.board?.moveHandler ?? null,
+					}
+				},
+				{ timeout: 30_000 },
+			)
+			.toEqual({
+				viewModes: ['table', 'board'],
+				statusField: 'status',
+				moveHandler: 'board-move',
+			})
 
 		await openBuiltIndex(page)
 		await viewToggle(page, /board/i).click()
@@ -341,16 +455,30 @@ test.describe('index page views and drag order', () => {
 		// One column per state of the status enum. The library's board draws
 		// each column as a list item (data-column), not as a region.
 		for (const state of ['new', 'triaged', 'resolved']) {
-			await expect(page.locator(`[data-testid="cn-board-column"][data-column="${state}"]`)).toBeVisible()
+			await expect(
+				page.locator(
+					`[data-testid="cn-board-column"][data-column="${state}"]`,
+				),
+			).toBeVisible()
 		}
 
 		// The schema names no title field, so a card reads its record id: find
 		// the card by the id of the record with this location.
-		const seeded = await api(page, 'GET', `/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`)
-		const record = ((seeded.json?.results ?? []) as Array<Record<string, any>>).find((r) => r?.location === LOCATIONS[0])
+		const seeded = await api(
+			page,
+			'GET',
+			`/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`,
+		)
+		const record = (
+			(seeded.json?.results ?? []) as Array<Record<string, any>>
+		).find((r) => r?.location === LOCATIONS[0])
 		expect(record?.id, 'the seeded incident is listed').toBeTruthy()
-		const card = page.locator(`[data-testid="cn-board-card"][data-card-id="${record!.id}"]`)
-		const target = page.locator('[data-testid="cn-board-column"][data-column="triaged"]')
+		const card = page.locator(
+			`[data-testid="cn-board-card"][data-card-id="${record!.id}"]`,
+		)
+		const target = page.locator(
+			'[data-testid="cn-board-column"][data-column="triaged"]',
+		)
 		// The board listens to HTML5 drag events; dragTo's synthesized mouse
 		// drag does not reach them here, so the events go to the card and the
 		// column with one shared DataTransfer, as a browser drag sends them.
@@ -361,10 +489,22 @@ test.describe('index page views and drag order', () => {
 		await target.dispatchEvent('drop', { dataTransfer })
 		await card.dispatchEvent('dragend', { dataTransfer })
 		await expect
-			.poll(async () => {
-				const list = await api(page, 'GET', `/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`)
-				return ((list.json?.results ?? []) as Array<Record<string, any>>).find((r) => r?.location === LOCATIONS[0])?.status
-			}, { timeout: 30_000, message: 'moving the card changes the record\'s status' })
+			.poll(
+				async () => {
+					const list = await api(
+						page,
+						'GET',
+						`/index.php/apps/openregister/api/objects/${app!.register}/${app!.schema}?_limit=200`,
+					)
+					return (
+						(list.json?.results ?? []) as Array<Record<string, any>>
+					).find((r) => r?.location === LOCATIONS[0])?.status
+				},
+				{
+					timeout: 30_000,
+					message: "moving the card changes the record's status",
+				},
+			)
 			.toBe('triaged')
 	})
 })

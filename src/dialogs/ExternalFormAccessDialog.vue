@@ -125,13 +125,13 @@
 					}}
 				</p>
 				<p v-else>
-					<strong>{{ t('buildiq', 'Raw public submit URL') }}</strong
-					><br />
+					<strong>{{
+						t('buildiq', 'Raw public submit URL')
+					}}</strong><br />
 					<code>{{ rawSubmitUrl }}</code>
 				</p>
 				<p v-if="portalUrl">
-					<strong>{{ t('buildiq', 'Portaliq page') }}</strong
-					><br />
+					<strong>{{ t('buildiq', 'Portaliq page') }}</strong><br />
 					<code>{{ portalUrl }}</code>
 				</p>
 			</div>
@@ -507,8 +507,7 @@ export default {
 		 */
 		async revokeAnonymousGrant() {
 			const grantedBefore =
-				this.hadEnabledEntry
-				&& !SIGN_IN_LEVELS.includes(this.entry.minTrust)
+				this.hadEnabledEntry && !SIGN_IN_LEVELS.includes(this.entry.minTrust)
 			if (grantedBefore) {
 				await revokePublicCreate({
 					schema: this.schema,
@@ -547,9 +546,7 @@ export default {
 				register: this.register,
 				schema: this.schema,
 				objectId: this.linkedPortalObjectId() || null,
-				...(this.minTrustChanged
-					? { minTrust: this.minTrust || null }
-					: {}),
+				...(this.minTrustChanged ? { minTrust: this.minTrust || null } : {}),
 			}
 		},
 
@@ -560,9 +557,9 @@ export default {
 		 * @spec openspec/specs/external-form-provisioning/spec.md#req-efp-004
 		 */
 		linkedPortalObjectId() {
-			return this.entry
-				&& this.entry.portalPage
-				&& this.entry.portalPage.objectId
+			return (
+				this.entry && this.entry.portalPage && this.entry.portalPage.objectId
+			)
 		},
 
 		/**

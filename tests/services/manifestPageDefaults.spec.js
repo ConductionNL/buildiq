@@ -20,7 +20,13 @@ describe('normalizeManifestPages', () => {
 			],
 		}
 		normalizeManifestPages(manifest)
-		expect(manifest.pages.map((p) => p.config)).toEqual([{}, {}, {}, {}, { a: 1 }])
+		expect(manifest.pages.map((p) => p.config)).toEqual([
+			{},
+			{},
+			{},
+			{},
+			{ a: 1 },
+		])
 	})
 
 	it('defaults data pages to a visible title and keeps an explicit one', () => {

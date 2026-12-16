@@ -13,7 +13,11 @@ import AggregationEditor from '../../../src/components/schema-editor/Aggregation
 import NotificationEditor from '../../../src/components/schema-editor/NotificationEditor.vue'
 
 const stubs = {
-	NcNoteCard: { name: 'NcNoteCard', props: ['type'], template: '<div class="note" :data-type="type"><slot /></div>' },
+	NcNoteCard: {
+		name: 'NcNoteCard',
+		props: ['type'],
+		template: '<div class="note" :data-type="type"><slot /></div>',
+	},
 }
 
 const cases = [
@@ -45,21 +49,32 @@ describe.each(cases)('$component.name', ({ component, prop, base, note, empty })
 
 	it('pretty-prints an existing block', () => {
 		const block = { total: { field: 'amount', op: 'sum' } }
-		const wrapper = mount(component, { props: { [prop]: block }, global: { stubs } })
+		const wrapper = mount(component, {
+			props: { [prop]: block },
+			global: { stubs },
+		})
 
-		expect(wrapper.find(`.${base}__readonly`).text()).toBe(JSON.stringify(block, null, 2))
+		expect(wrapper.find(`.${base}__readonly`).text()).toBe(
+			JSON.stringify(block, null, 2),
+		)
 		expect(wrapper.find(`.${base}__empty`).exists()).toBe(false)
 	})
 
 	it('prints an array block too', () => {
-		const wrapper = mount(component, { props: { [prop]: [{ on: 'create' }] }, global: { stubs } })
+		const wrapper = mount(component, {
+			props: { [prop]: [{ on: 'create' }] },
+			global: { stubs },
+		})
 
 		expect(wrapper.vm.formatted).toBe('[\n  {\n    "on": "create"\n  }\n]')
 	})
 
 	it('falls back to an empty string for a block JSON cannot print', () => {
 		const block = { n: 1n }
-		const wrapper = mount(component, { props: { [prop]: block }, global: { stubs } })
+		const wrapper = mount(component, {
+			props: { [prop]: block },
+			global: { stubs },
+		})
 
 		expect(wrapper.vm.formatted).toBe('')
 		expect(wrapper.find(`.${base}__readonly`).text()).toBe('')

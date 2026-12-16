@@ -54,8 +54,16 @@ describe('applicationVersionsMixin.refreshApplication', () => {
 		let resolveFirst
 		let rejectSecond
 		fetchApplicationRecord
-			.mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve }))
-			.mockReturnValueOnce(new Promise((resolve, reject) => { rejectSecond = reject }))
+			.mockReturnValueOnce(
+				new Promise((resolve) => {
+					resolveFirst = resolve
+				}),
+			)
+			.mockReturnValueOnce(
+				new Promise((resolve, reject) => {
+					rejectSecond = reject
+				}),
+			)
 			.mockResolvedValueOnce({ uuid: 'latest' })
 		const c = vm({ objectId: 'a' })
 		const first = refreshApplication.call(c)
@@ -74,7 +82,9 @@ describe('applicationVersionsMixin.refreshApplication', () => {
 
 	it('keeps an Error and wraps anything else', async () => {
 		const boom = new Error('boom')
-		fetchApplicationRecord.mockRejectedValueOnce(boom).mockRejectedValueOnce('plain')
+		fetchApplicationRecord
+			.mockRejectedValueOnce(boom)
+			.mockRejectedValueOnce('plain')
 		const a = vm({ objectId: 'a', _appReqSeq: 4 })
 		await refreshApplication.call(a)
 		expect(a.error).toBe(boom)

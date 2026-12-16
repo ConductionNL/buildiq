@@ -74,7 +74,10 @@ import { resolveAppIcon } from '../utils/iconCatalogues.js'
  * without an entry always advance.
  */
 const STEP_CHECKS = new Map([
-	['basics', ['_step1Valid', () => t('buildiq', 'Enter a name and a valid slug.')]],
+	[
+		'basics',
+		['_step1Valid', () => t('buildiq', 'Enter a name and a valid slug.')],
+	],
 	['preset', ['_step2Valid', () => t('buildiq', 'Choose a version preset.')]],
 	[
 		'custom',

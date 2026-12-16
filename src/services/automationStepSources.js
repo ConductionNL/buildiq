@@ -57,7 +57,10 @@ export async function fetchIntegriqSources() {
 	)
 
 	return rowsOf(data)
-		.map((row) => ({ id: referenceOf(row), label: String(row.name || row.title || referenceOf(row)) }))
+		.map((row) => ({
+			id: referenceOf(row),
+			label: String(row.name || row.title || referenceOf(row)),
+		}))
 		.filter((option) => option.id !== '')
 }
 
@@ -75,7 +78,13 @@ export async function fetchDecisionRuleSets() {
 	)
 
 	return rowsOf(data)
-		.filter((row) => row && row.ruleType === 'decision-table' && typeof row.slug === 'string' && row.slug !== '')
+		.filter(
+			(row) =>
+				row
+				&& row.ruleType === 'decision-table'
+				&& typeof row.slug === 'string'
+				&& row.slug !== '',
+		)
 		.map((row) => ({ id: row.slug, label: String(row.name || row.slug) }))
 }
 

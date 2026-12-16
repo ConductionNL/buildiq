@@ -11,7 +11,8 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 
-const { applicationVersionsMixin } = await import('../../src/mixins/applicationVersions.js')
+const { applicationVersionsMixin } =
+	await import('../../src/mixins/applicationVersions.js')
 
 const onVersionQuery = applicationVersionsMixin.watch['$route.query._version']
 
@@ -28,11 +29,14 @@ function vm(fields) {
 }
 
 describe('applicationVersionsMixin $route.query._version watcher', () => {
-	it.each([[''], [undefined], [null]])('falls back to the production version when the query is %j', (slug) => {
-		const c = vm({ productionVersionUuid: 'u-prod' })
-		onVersionQuery.call(c, slug)
-		expect(c.selectedVersionUuid).toBe('u-prod')
-	})
+	it.each([[''], [undefined], [null]])(
+		'falls back to the production version when the query is %j',
+		(slug) => {
+			const c = vm({ productionVersionUuid: 'u-prod' })
+			onVersionQuery.call(c, slug)
+			expect(c.selectedVersionUuid).toBe('u-prod')
+		},
+	)
 
 	it('keeps the selection when the query empties and there is no production version', () => {
 		const c = vm()

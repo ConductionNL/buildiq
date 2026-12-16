@@ -23,14 +23,23 @@ const PreviewSandbox = (
 const MANIFEST = {
 	pages: [
 		{ id: 'dashboard', type: 'dashboard', route: '/' },
-		{ id: 'pets', type: 'index', route: '/pets', config: { register: 'r', schema: 's' } },
+		{
+			id: 'pets',
+			type: 'index',
+			route: '/pets',
+			config: { register: 'r', schema: 's' },
+		},
 	],
 	menu: [],
 }
 
 function mountSandbox(props = {}) {
 	return mount(PreviewSandbox, {
-		propsData: { appId: 'openbuild-preview-pet-store', manifest: MANIFEST, ...props },
+		propsData: {
+			appId: 'openbuild-preview-pet-store',
+			manifest: MANIFEST,
+			...props,
+		},
 		attachTo: document.body,
 	})
 }
@@ -38,7 +47,13 @@ function mountSandbox(props = {}) {
 function key(target, name) {
 	const seen = vi.fn()
 	target.addEventListener('keydown', seen)
-	target.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
+	target.dispatchEvent(
+		new window.KeyboardEvent('keydown', {
+			key: name,
+			bubbles: true,
+			cancelable: true,
+		}),
+	)
 	return seen.mock.calls.length > 0
 }
 
@@ -55,8 +70,19 @@ describe('PreviewSandbox render-error report', () => {
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 		wrapper.vm._sandboxApp.config.errorHandler(error, instance)
 		const report = diagnostics.mock.calls[0][0]
-		expect(Object.keys(report)).toEqual(['kind', 'at', 'pageId', 'component', 'message'])
-		expect(report).toMatchObject({ kind: 'render-error', pageId: 'dashboard', component, message })
+		expect(Object.keys(report)).toEqual([
+			'kind',
+			'at',
+			'pageId',
+			'component',
+			'message',
+		])
+		expect(report).toMatchObject({
+			kind: 'render-error',
+			pageId: 'dashboard',
+			component,
+			message,
+		})
 		expect(typeof report.at).toBe('number')
 		expect(consoleError).toHaveBeenCalledWith(error)
 		consoleError.mockRestore()
@@ -89,7 +115,10 @@ describe('PreviewSandbox sandbox lifecycle', () => {
 		await flushPromises()
 		await wrapper.vm._sandboxRouter.push('/pets')
 		await wrapper.setProps({
-			manifest: { ...MANIFEST, pages: [...MANIFEST.pages, { id: 'more', route: '/more' }] },
+			manifest: {
+				...MANIFEST,
+				pages: [...MANIFEST.pages, { id: 'more', route: '/more' }],
+			},
 		})
 		await flushPromises()
 		expect(wrapper.vm._sandboxRouter.currentRoute.value.fullPath).toBe('/pets')
@@ -100,12 +129,16 @@ describe('PreviewSandbox sandbox lifecycle', () => {
 		const wrapper = mountSandbox()
 		const first = wrapper.vm._sandboxApp
 		const pages = MANIFEST.pages.map((p) =>
-			p.id === 'pets' ? { ...p, config: { ...p.config, dataSource: { kind: 'x' } } } : p,
+			p.id === 'pets'
+				? { ...p, config: { ...p.config, dataSource: { kind: 'x' } } }
+				: p,
 		)
 		await wrapper.setProps({ manifest: { ...MANIFEST, pages } })
 		expect(wrapper.vm._sandboxApp).not.toBe(first)
 		const again = wrapper.vm._sandboxApp
-		await wrapper.setProps({ manifest: { ...MANIFEST, pages: pages.map((p) => ({ ...p })) } })
+		await wrapper.setProps({
+			manifest: { ...MANIFEST, pages: pages.map((p) => ({ ...p })) },
+		})
 		expect(wrapper.vm._sandboxApp).toBe(again)
 		wrapper.unmount()
 	})
@@ -114,7 +147,10 @@ describe('PreviewSandbox sandbox lifecycle', () => {
 		const circular = {}
 		circular.self = circular
 		const wrapper = mountSandbox({
-			manifest: { pages: [{ id: 'a', route: '/', config: { dataSource: circular } }], menu: [] },
+			manifest: {
+				pages: [{ id: 'a', route: '/', config: { dataSource: circular } }],
+				menu: [],
+			},
 		})
 		expect(wrapper.vm.routeSignature).toBe('a@/@')
 		wrapper.unmount()
@@ -160,14 +196,26 @@ describe('PreviewSandbox activation keys and ownership', () => {
 		link.setAttribute('href', 'https://example.test')
 		link.setAttribute('target', '_BLANK')
 		wrapper.element.appendChild(link)
-		const newTab = { defaultPrevented: false, target: link, preventDefault: vi.fn() }
+		const newTab = {
+			defaultPrevented: false,
+			target: link,
+			preventDefault: vi.fn(),
+		}
 		wrapper.vm.blockAnchorNavigation(newTab)
 		expect(newTab.preventDefault).not.toHaveBeenCalled()
 		link.setAttribute('target', '_self')
-		const sameTab = { defaultPrevented: false, target: link, preventDefault: vi.fn() }
+		const sameTab = {
+			defaultPrevented: false,
+			target: link,
+			preventDefault: vi.fn(),
+		}
 		wrapper.vm.blockAnchorNavigation(sameTab)
 		expect(sameTab.preventDefault).toHaveBeenCalledTimes(1)
-		const claimed = { defaultPrevented: true, target: link, preventDefault: vi.fn() }
+		const claimed = {
+			defaultPrevented: true,
+			target: link,
+			preventDefault: vi.fn(),
+		}
 		wrapper.vm.blockAnchorNavigation(claimed)
 		expect(claimed.preventDefault).not.toHaveBeenCalled()
 		wrapper.unmount()

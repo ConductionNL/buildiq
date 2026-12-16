@@ -32,7 +32,8 @@ export const SCHEDULE_ACTIONS = Object.freeze(Object.keys(SCHEDULE_ACTION_ARGUME
 /** The error code for an action whose target argument is missing. */
 const TARGET_REQUIRED = Object.freeze({
 	[SCHEDULE_ACTION_FLOW]: 'buildiq.schedule.error.flow-required',
-	[SCHEDULE_ACTION_SYNCHRONIZATION]: 'buildiq.schedule.error.synchronization-required',
+	[SCHEDULE_ACTION_SYNCHRONIZATION]:
+		'buildiq.schedule.error.synchronization-required',
 })
 
 /** The only keys a schedule entry may carry. */

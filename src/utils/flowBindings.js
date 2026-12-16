@@ -27,10 +27,12 @@ export const FROM_RECORD = 'from-record'
  * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-a-binding-runs-the-flow-on-the-apps-records-req-bqsf-002
  */
 export function isWrapperBinding(binding) {
-	return !!binding
+	return (
+		!!binding
 		&& typeof binding.label === 'string'
 		&& binding.label.startsWith(WRAPPER_PREFIX)
 		&& !!binding.sourceUuid
+	)
 }
 
 /**
@@ -77,7 +79,9 @@ export function runOnEntry(schema, when) {
 export function withPickedFlows(bindings, picked) {
 	const list = Array.isArray(bindings) ? bindings : []
 	const bound = (picked || []).map((option) => {
-		const existing = list.find((binding) => !isWrapperBinding(binding) && binding.flow === option.value)
+		const existing = list.find(
+			(binding) => !isWrapperBinding(binding) && binding.flow === option.value,
+		)
 		return existing || { flow: option.value, label: option.label }
 	})
 	return [...bound, ...list.filter(isWrapperBinding)]
@@ -93,9 +97,9 @@ export function withPickedFlows(bindings, picked) {
  * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-a-bound-flow-declares-where-it-runs-req-bqsf-001
  */
 export function withRunOn(bindings, flow, runOn) {
-	return (Array.isArray(bindings) ? bindings : []).map((binding) => (
+	return (Array.isArray(bindings) ? bindings : []).map((binding) =>
 		!isWrapperBinding(binding) && binding.flow === flow
 			? { ...binding, runOn }
-			: binding
-	))
+			: binding,
+	)
 }

@@ -156,7 +156,9 @@ export function columnProperties(columns) {
 	const known = ['string', 'integer', 'number', 'boolean']
 	const properties = {}
 	for (const column of columns) {
-		properties[column.name] = { type: known.includes(column.type) ? column.type : 'string' }
+		properties[column.name] = {
+			type: known.includes(column.type) ? column.type : 'string',
+		}
 	}
 	return properties
 }
@@ -164,7 +166,14 @@ export function columnProperties(columns) {
 export default {
 	name: 'SqlQueryDialog',
 
-	components: { CnDataTable, NcButton, CnDialog, NcNoteCard, NcSelect, NcTextField },
+	components: {
+		CnDataTable,
+		NcButton,
+		CnDialog,
+		NcNoteCard,
+		NcSelect,
+		NcTextField,
+	},
 
 	props: {
 		/** Whether the dialog is shown. */
@@ -207,10 +216,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-only-a-safe-query-from-an-administrator-runs-req-bqdb-006
 		 */
 		canSave() {
-			return !this.busy
+			return (
+				!this.busy
 				&& this.preview !== null
 				&& this.previewedQuery === this.query
 				&& this.name.trim() !== ''
+			)
 		},
 
 		/**
@@ -220,7 +231,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-an-administrator-saves-a-sql-query-as-a-table-req-bqdb-005
 		 */
 		previewColumns() {
-			return (this.preview?.columns || []).map((column) => ({ key: column.name, label: column.name }))
+			return (this.preview?.columns || []).map((column) => ({
+				key: column.name,
+				label: column.name,
+			}))
 		},
 
 		/**
@@ -273,9 +287,14 @@ export default {
 			this.error = ''
 			this.preview = null
 			try {
-				const url = generateUrl(`/apps/openregister/api/sources/${this.database.sourceId}/query-preview`)
+				const url = generateUrl(
+					`/apps/openregister/api/sources/${this.database.sourceId}/query-preview`,
+				)
 				const { data } = await axios.post(url, { query })
-				this.preview = { columns: Array.isArray(data?.columns) ? data.columns : [], rows: Array.isArray(data?.rows) ? data.rows : [] }
+				this.preview = {
+					columns: Array.isArray(data?.columns) ? data.columns : [],
+					rows: Array.isArray(data?.rows) ? data.rows : [],
+				}
 				this.previewedQuery = query
 			} catch (err) {
 				this.error = refusalMessage(err?.response)
@@ -295,23 +314,39 @@ export default {
 			this.error = ''
 			try {
 				const title = this.name.trim()
-				const { data: schema } = await axios.post(generateUrl('/apps/openregister/api/schemas'), {
-					title,
-					slug: toKebabCase(title),
-					properties: columnProperties(this.preview.columns),
-					configuration: {
-						'x-openregister-object-source': {
-							provider: 'dbal-source',
-							readOnly: true,
-							config: { sourceId: this.database.sourceId, query: this.previewedQuery },
+				const { data: schema } = await axios.post(
+					generateUrl('/apps/openregister/api/schemas'),
+					{
+						title,
+						slug: toKebabCase(title),
+						properties: columnProperties(this.preview.columns),
+						configuration: {
+							'x-openregister-object-source': {
+								provider: 'dbal-source',
+								readOnly: true,
+								config: {
+									sourceId: this.database.sourceId,
+									query: this.previewedQuery,
+								},
+							},
 						},
 					},
-				})
+				)
 				const register = this.database.register
-				const { data: current } = await axios.get(generateUrl(`/apps/openregister/api/registers/${register}`))
-				const schemas = Array.isArray(current?.schemas) ? current.schemas.map((entry) => entry?.id ?? entry) : []
-				await axios.patch(generateUrl(`/apps/openregister/api/registers/${register}`), { schemas: [...schemas, schema.id] })
-				this.$emit('saved', { register, schema: schema.slug || toKebabCase(title) })
+				const { data: current } = await axios.get(
+					generateUrl(`/apps/openregister/api/registers/${register}`),
+				)
+				const schemas = Array.isArray(current?.schemas)
+					? current.schemas.map((entry) => entry?.id ?? entry)
+					: []
+				await axios.patch(
+					generateUrl(`/apps/openregister/api/registers/${register}`),
+					{ schemas: [...schemas, schema.id] },
+				)
+				this.$emit('saved', {
+					register,
+					schema: schema.slug || toKebabCase(title),
+				})
 				this.$emit('update:open', false)
 			} catch (err) {
 				this.error = refusalMessage(err?.response)

@@ -32,7 +32,13 @@ function triggerOf(flow) {
 		return flow.trigger
 	}
 	const nodes = Array.isArray(flow.nodes) ? flow.nodes : []
-	const node = nodes.find((n) => n && (n.type === 'trigger' || CREATED.includes(n.event) || CREATED.includes(n.type)))
+	const node = nodes.find(
+		(n) =>
+			n
+			&& (n.type === 'trigger'
+				|| CREATED.includes(n.event)
+				|| CREATED.includes(n.type)),
+	)
 	return node ? { ...(node.config || {}), ...node } : null
 }
 
@@ -45,7 +51,12 @@ function triggerOf(flow) {
  * @return {boolean}
  */
 function names(value, wanted) {
-	return value === undefined || value === null || value === '' || String(value) === String(wanted)
+	return (
+		value === undefined
+		|| value === null
+		|| value === ''
+		|| String(value) === String(wanted)
+	)
 }
 
 /**
@@ -63,10 +74,17 @@ export function creationFlowsFor(flows, target) {
 	}
 	return (Array.isArray(flows) ? flows : []).filter((flow) => {
 		const trigger = triggerOf(flow)
-		if (!trigger || !CREATED.includes(String(trigger.event || trigger.type || ''))) {
+		if (
+			!trigger
+			|| !CREATED.includes(String(trigger.event || trigger.type || ''))
+		) {
 			return false
 		}
-		return trigger.schema !== undefined && names(trigger.schema, schema) && names(trigger.register, String(target.register || ''))
+		return (
+			trigger.schema !== undefined
+			&& names(trigger.schema, schema)
+			&& names(trigger.register, String(target.register || ''))
+		)
 	})
 }
 

@@ -28,7 +28,9 @@ const last = (wrapper) => wrapper.emitted('update:modelValue').at(-1)[0]
 
 describe('SavedViewsBuilder', () => {
 	it('adds an empty view with a slug no other view has', async () => {
-		const wrapper = mountBuilder([{ slug: 'view-2', name: 'A', filters: {}, sort: [] }])
+		const wrapper = mountBuilder([
+			{ slug: 'view-2', name: 'A', filters: {}, sort: [] },
+		])
 		await wrapper.find('.saved-views-builder__add').trigger('click')
 		expect(last(wrapper)).toEqual([
 			{ slug: 'view-2', name: 'A', filters: {}, sort: [] },
@@ -37,13 +39,18 @@ describe('SavedViewsBuilder', () => {
 	})
 
 	it('builds the "Open requests" view: a name, a filter and a newest-first sort', async () => {
-		const wrapper = mountBuilder([{ slug: 'view-1', name: '', filters: {}, sort: [] }])
+		const wrapper = mountBuilder([
+			{ slug: 'view-1', name: '', filters: {}, sort: [] },
+		])
 		await wrapper.find('input[type="text"]').setValue('Open requests')
 		expect(last(wrapper)[0].name).toBe('Open requests')
 		expect(last(wrapper)[0].slug).toBe('view-1')
 
 		await wrapper.setProps({ modelValue: last(wrapper) })
-		await wrapper.findAll('button').find((b) => b.text().includes('Add filter')).trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text().includes('Add filter'))
+			.trigger('click')
 		expect(last(wrapper)[0].filters).toEqual({ status: '' })
 
 		await wrapper.setProps({ modelValue: last(wrapper) })
@@ -59,12 +66,24 @@ describe('SavedViewsBuilder', () => {
 		await wrapper.setProps({ modelValue: last(wrapper) })
 		await wrapper.findAll('select')[2].setValue('desc')
 		expect(last(wrapper)).toEqual([
-			{ slug: 'view-1', name: 'Open requests', filters: { status: 'open' }, sort: [{ key: 'date', order: 'desc' }] },
+			{
+				slug: 'view-1',
+				name: 'Open requests',
+				filters: { status: 'open' },
+				sort: [{ key: 'date', order: 'desc' }],
+			},
 		])
 	})
 
 	it('moves a filter to another property keeping its value and place', async () => {
-		const wrapper = mountBuilder([{ slug: 'v', name: 'X', filters: { status: 'open', date: '2026' }, sort: [] }])
+		const wrapper = mountBuilder([
+			{
+				slug: 'v',
+				name: 'X',
+				filters: { status: 'open', date: '2026' },
+				sort: [],
+			},
+		])
 		const fieldSelect = wrapper.findAll('select')[0]
 		await fieldSelect.setValue('date')
 		// `date` already had a filter; the moved one replaces it.
@@ -72,13 +91,24 @@ describe('SavedViewsBuilder', () => {
 	})
 
 	it('offers no new filter once every property is filtered on', () => {
-		const wrapper = mountBuilder([{ slug: 'v', name: 'X', filters: { status: 'a', date: 'b' }, sort: [] }])
-		const add = wrapper.findAll('button').find((b) => b.text().includes('Add filter'))
+		const wrapper = mountBuilder([
+			{ slug: 'v', name: 'X', filters: { status: 'a', date: 'b' }, sort: [] },
+		])
+		const add = wrapper
+			.findAll('button')
+			.find((b) => b.text().includes('Add filter'))
 		expect(add.attributes('disabled')).toBeDefined()
 	})
 
 	it('removes a filter, clears the sort and removes a view', async () => {
-		const views = [{ slug: 'v', name: 'X', filters: { status: 'a' }, sort: [{ key: 'date', order: 'desc' }] }]
+		const views = [
+			{
+				slug: 'v',
+				name: 'X',
+				filters: { status: 'a' },
+				sort: [{ key: 'date', order: 'desc' }],
+			},
+		]
 		const wrapper = mountBuilder(views)
 		await wrapper.find('button[aria-label="Remove filter"]').trigger('click')
 		expect(last(wrapper)[0].filters).toEqual({})
@@ -91,8 +121,19 @@ describe('SavedViewsBuilder', () => {
 	})
 
 	it('offers the schema properties and the record dates to sort on', () => {
-		const wrapper = mountBuilder([{ slug: 'v', name: 'X', filters: {}, sort: [] }])
-		const sortOptions = wrapper.findAll('select')[0].findAll('option').map((o) => o.element.value)
-		expect(sortOptions).toEqual(['', 'status', 'date', '@self.created', '@self.updated'])
+		const wrapper = mountBuilder([
+			{ slug: 'v', name: 'X', filters: {}, sort: [] },
+		])
+		const sortOptions = wrapper
+			.findAll('select')[0]
+			.findAll('option')
+			.map((o) => o.element.value)
+		expect(sortOptions).toEqual([
+			'',
+			'status',
+			'date',
+			'@self.created',
+			'@self.updated',
+		])
 	})
 })

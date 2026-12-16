@@ -40,14 +40,27 @@ describe('useConnectorDataSource edges', () => {
 	it('strips leading slashes from the endpoint and passes the query as params', async () => {
 		const client = { get: vi.fn().mockResolvedValue({ data: [{ a: 1 }] }) }
 
-		await source({ endpointPath: '//kvk/search', query: { q: 'acme', page: 2 }, fields: { a: 'a' } }, client).load()
+		await source(
+			{
+				endpointPath: '//kvk/search',
+				query: { q: 'acme', page: 2 },
+				fields: { a: 'a' },
+			},
+			client,
+		).load()
 
-		expect(client.get).toHaveBeenCalledWith('/apps/integriq/api/endpoint/kvk/search', { params: { q: 'acme', page: 2 } })
+		expect(client.get).toHaveBeenCalledWith(
+			'/apps/integriq/api/endpoint/kvk/search',
+			{ params: { q: 'acme', page: 2 } },
+		)
 	})
 
 	it('uses the response itself, as one item, when it carries no data member', async () => {
 		const client = { get: vi.fn().mockResolvedValue({ naam: 'Acme' }) }
-		const { load, data } = source({ endpointPath: 'kvk', fields: { name: 'naam' } }, client)
+		const { load, data } = source(
+			{ endpointPath: 'kvk', fields: { name: 'naam' } },
+			client,
+		)
 
 		await load()
 
@@ -70,9 +83,21 @@ describe('useConnectorDataSource edges', () => {
 	it('keeps the cache per app and per query', async () => {
 		const client = { get: vi.fn().mockResolvedValue({ data: [] }) }
 
-		await source({ endpointPath: 'kvk', query: { q: 'a' } }, client, 'app1').load()
-		await source({ endpointPath: 'kvk', query: { q: 'b' } }, client, 'app1').load()
-		await source({ endpointPath: 'kvk', query: { q: 'a' } }, client, 'app2').load()
+		await source(
+			{ endpointPath: 'kvk', query: { q: 'a' } },
+			client,
+			'app1',
+		).load()
+		await source(
+			{ endpointPath: 'kvk', query: { q: 'b' } },
+			client,
+			'app1',
+		).load()
+		await source(
+			{ endpointPath: 'kvk', query: { q: 'a' } },
+			client,
+			'app2',
+		).load()
 
 		expect(client.get).toHaveBeenCalledTimes(3)
 	})
@@ -81,7 +106,8 @@ describe('useConnectorDataSource edges', () => {
 		vi.useFakeTimers()
 		vi.setSystemTime(new Date('2026-01-01T10:00:00Z'))
 		const client = {
-			get: vi.fn()
+			get: vi
+				.fn()
 				.mockResolvedValueOnce({ data: { n: 1 } })
 				.mockRejectedValueOnce(new Error('endpoint down')),
 		}
@@ -100,7 +126,10 @@ describe('useConnectorDataSource edges', () => {
 
 	it('turns a rejection that is not an Error into one, and clears the data', async () => {
 		const client = { get: vi.fn().mockRejectedValue('gateway timeout') }
-		const { load, error, data, isStale, loading } = source({ endpointPath: 'kvk', cacheTtl: 0 }, client)
+		const { load, error, data, isStale, loading } = source(
+			{ endpointPath: 'kvk', cacheTtl: 0 },
+			client,
+		)
 
 		await load()
 

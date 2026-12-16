@@ -82,7 +82,6 @@ async function mountDialog(props = {}) {
 	return wrapper
 }
 
-
 const LINKED = { repo: { owner: 'conduction', name: 'petstore', branch: 'main' } }
 
 describe('PublishConfirmDialog submit()', () => {
@@ -120,7 +119,10 @@ describe('PublishConfirmDialog submit()', () => {
 		const wrapper = await mountDialog(LINKED)
 		wrapper.vm.selectedVersion = 'beta'
 		await wrapper.vm.submit()
-		expect(axiosMock.post.mock.calls[0][1]).toEqual({ credentialId: 'cred-1', versionSlug: 'beta' })
+		expect(axiosMock.post.mock.calls[0][1]).toEqual({
+			credentialId: 'cred-1',
+			versionSlug: 'beta',
+		})
 	})
 
 	it('sends no version without a selection', async () => {
@@ -133,7 +135,10 @@ describe('PublishConfirmDialog submit()', () => {
 	it('emits published with the answer, then close, on success', async () => {
 		const wrapper = await mountDialog(LINKED)
 		await wrapper.vm.submit()
-		expect(wrapper.emitted('published')[0][0]).toEqual({ outcome: 'ok', commitSha: 'abc1234' })
+		expect(wrapper.emitted('published')[0][0]).toEqual({
+			outcome: 'ok',
+			commitSha: 'abc1234',
+		})
 		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.vm.error).toBe('')
 	})
@@ -146,17 +151,23 @@ describe('PublishConfirmDialog submit()', () => {
 	})
 
 	it('says what a refused outcome means and stays open', async () => {
-		axiosMock.post.mockResolvedValue({ data: { outcome: 'github_rate_limited' } })
+		axiosMock.post.mockResolvedValue({
+			data: { outcome: 'github_rate_limited' },
+		})
 		const wrapper = await mountDialog(LINKED)
 		await wrapper.vm.submit()
-		expect(wrapper.vm.error).toBe(wrapper.vm.outcomeMessage('github_rate_limited'))
+		expect(wrapper.vm.error).toBe(
+			wrapper.vm.outcomeMessage('github_rate_limited'),
+		)
 		expect(wrapper.vm.submitting).toBe(false)
 		expect(wrapper.emitted('published')).toBeUndefined()
 		expect(wrapper.emitted('close')).toBeUndefined()
 	})
 
 	it('still counts a non-ok outcome that carries a commit as published', async () => {
-		axiosMock.post.mockResolvedValue({ data: { outcome: 'push_conflict', commitSha: 'def5678' } })
+		axiosMock.post.mockResolvedValue({
+			data: { outcome: 'push_conflict', commitSha: 'def5678' },
+		})
 		const wrapper = await mountDialog(LINKED)
 		await wrapper.vm.submit()
 		expect(wrapper.emitted('published')).toHaveLength(1)
@@ -164,16 +175,43 @@ describe('PublishConfirmDialog submit()', () => {
 	})
 
 	it.each([
-		['the outcome', { response: { data: { outcome: 'github_rate_limited', detail: 'd', error: 'e' } }, message: 'm' }, 'OUTCOME'],
-		['the detail', { response: { data: { detail: 'Detail sentence.', error: 'e' } }, message: 'm' }, 'Detail sentence.'],
-		['the error', { response: { data: { error: 'error_code' } }, message: 'm' }, 'error_code'],
+		[
+			'the outcome',
+			{
+				response: {
+					data: {
+						outcome: 'github_rate_limited',
+						detail: 'd',
+						error: 'e',
+					},
+				},
+				message: 'm',
+			},
+			'OUTCOME',
+		],
+		[
+			'the detail',
+			{
+				response: { data: { detail: 'Detail sentence.', error: 'e' } },
+				message: 'm',
+			},
+			'Detail sentence.',
+		],
+		[
+			'the error',
+			{ response: { data: { error: 'error_code' } }, message: 'm' },
+			'error_code',
+		],
 		['the exception message', { message: 'Network Error' }, 'Network Error'],
 		['the fallback', {}, 'Publishing failed.'],
 	])('takes a failure sentence from %s', async (_label, failure, expected) => {
 		axiosMock.post.mockRejectedValue(failure)
 		const wrapper = await mountDialog(LINKED)
 		await wrapper.vm.submit()
-		const sentence = expected === 'OUTCOME' ? wrapper.vm.outcomeMessage('github_rate_limited') : expected
+		const sentence =
+			expected === 'OUTCOME'
+				? wrapper.vm.outcomeMessage('github_rate_limited')
+				: expected
 		expect(wrapper.vm.error).toBe(sentence)
 		expect(wrapper.vm.submitting).toBe(false)
 		expect(wrapper.emitted('published')).toBeUndefined()

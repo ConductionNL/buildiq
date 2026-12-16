@@ -160,9 +160,7 @@ test.describe('form library', () => {
 			page.locator('.bq-form-library__notice[role="status"]'),
 		).toContainText(imported.name, { timeout: 30_000 })
 
-		await page
-			.getByTestId('form-library-search')
-			.fill(`Geimporteerd ${suffix}`)
+		await page.getByTestId('form-library-search').fill(`Geimporteerd ${suffix}`)
 		const card = page.getByTestId('library-form-card').first()
 		await expect(card).toContainText('Gemeente Ander')
 		await expect(card).toContainText('Citizen engagement')

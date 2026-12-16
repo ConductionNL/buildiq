@@ -7,11 +7,19 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { collectManifestLabels, translatableTexts } from '../../src/services/manifestLabels.js'
+import {
+	collectManifestLabels,
+	translatableTexts,
+} from '../../src/services/manifestLabels.js'
 
 const manifest = {
 	menu: [
-		{ id: 'permits', label: 'Vergunningen', route: 'permits', children: [{ label: 'Nieuw', route: 'new' }] },
+		{
+			id: 'permits',
+			label: 'Vergunningen',
+			route: 'permits',
+			children: [{ label: 'Nieuw', route: 'new' }],
+		},
 	],
 	pages: [
 		{
@@ -21,7 +29,11 @@ const manifest = {
 			config: {
 				register: 'vth',
 				schema: 'permit',
-				columns: ['status', { key: 'kadaster', label: 'Kadastraal perceel' }, { key: 'owner' }],
+				columns: [
+					'status',
+					{ key: 'kadaster', label: 'Kadastraal perceel' },
+					{ key: 'owner' },
+				],
 				actions: [{ id: 'approve', label: 'Goedkeuren' }],
 				emptyText: 'Geen vergunningen',
 				filters: { title: 'not a label' },
@@ -33,7 +45,14 @@ const manifest = {
 			type: 'form',
 			title: 'Nieuw',
 			config: {
-				fields: [{ key: 'name', label: 'Naam', placeholder: 'Uw naam', help: 'Zoals in het paspoort' }],
+				fields: [
+					{
+						key: 'name',
+						label: 'Naam',
+						placeholder: 'Uw naam',
+						help: 'Zoals in het paspoort',
+					},
+				],
 			},
 		},
 	],
@@ -41,7 +60,9 @@ const manifest = {
 
 describe('collectManifestLabels', () => {
 	it('collects menu, page titles, columns, actions, form fields, widget titles and empty states', () => {
-		const texts = collectManifestLabels(manifest).filter((l) => !l.fromSchema).map((l) => l.text)
+		const texts = collectManifestLabels(manifest)
+			.filter((l) => !l.fromSchema)
+			.map((l) => l.text)
 
 		expect(texts).toEqual([
 			'Vergunningen',
@@ -57,10 +78,14 @@ describe('collectManifestLabels', () => {
 	})
 
 	it('collects a duplicate text once, with every place it is used at', () => {
-		const label = collectManifestLabels(manifest).find((l) => l.text === 'Vergunningen')
+		const label = collectManifestLabels(manifest).find(
+			(l) => l.text === 'Vergunningen',
+		)
 
 		expect(label.places).toEqual(['/menu/0/label', '/pages/0/title'])
-		expect(collectManifestLabels(manifest).filter((l) => l.text === 'Nieuw')).toHaveLength(1)
+		expect(
+			collectManifestLabels(manifest).filter((l) => l.text === 'Nieuw'),
+		).toHaveLength(1)
 	})
 
 	it('lists columns without an own label as coming from the schema, last', () => {
@@ -87,7 +112,7 @@ describe('collectManifestLabels', () => {
 		expect(collectManifestLabels({ pages: [{ title: '  ' }] })).toEqual([])
 	})
 
-	it('translatableTexts holds the app\'s own texts only', () => {
+	it("translatableTexts holds the app's own texts only", () => {
 		const texts = translatableTexts(manifest)
 
 		expect(texts.has('Kadastraal perceel')).toBe(true)

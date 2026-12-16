@@ -117,7 +117,11 @@ describe('productionVersions reloads', () => {
 
 	it('reloads once for a uuid missing after the last load, never for a known or empty one', async () => {
 		get.mockResolvedValue({
-			data: { results: [{ productionVersion: 'v-1', productionVersionDetail: DETAIL }] },
+			data: {
+				results: [
+					{ productionVersion: 'v-1', productionVersionDetail: DETAIL },
+				],
+			},
 		})
 		await ensureProductionVersionsLoaded('v-9')
 		expect(get).toHaveBeenCalledTimes(1)
@@ -136,7 +140,11 @@ describe('productionVersions reloads', () => {
 
 	it('does not reload while the first load is still in flight', async () => {
 		let release
-		get.mockReturnValue(new Promise((resolve) => { release = resolve }))
+		get.mockReturnValue(
+			new Promise((resolve) => {
+				release = resolve
+			}),
+		)
 		const first = ensureProductionVersionsLoaded('v-9')
 		const second = ensureProductionVersionsLoaded('v-9')
 		expect(second).toBe(first)
@@ -147,9 +155,13 @@ describe('productionVersions reloads', () => {
 
 	it('tries again after a failure and resolves to the shared map', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		get.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ data: null })
+		get.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({
+			data: null,
+		})
 		await ensureProductionVersionsLoaded()
-		await expect(ensureProductionVersionsLoaded()).resolves.toBe(productionVersions)
+		await expect(ensureProductionVersionsLoaded()).resolves.toBe(
+			productionVersions,
+		)
 		expect(get).toHaveBeenCalledTimes(2)
 		warn.mockRestore()
 	})

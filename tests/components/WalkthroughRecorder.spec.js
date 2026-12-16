@@ -46,7 +46,10 @@ function click(doc, id) {
 }
 
 function clickElement(el) {
-	const event = new el.ownerDocument.defaultView.MouseEvent('click', { bubbles: true, cancelable: true })
+	const event = new el.ownerDocument.defaultView.MouseEvent('click', {
+		bubbles: true,
+		cancelable: true,
+	})
 	el.dispatchEvent(event)
 	return event
 }
@@ -57,15 +60,20 @@ afterEach(() => {
 
 describe('WalkthroughRecorder — click-to-record surface', () => {
 	it('embeds the app runtime, with the version when one is given', () => {
-		expect(factory().find('iframe').attributes('src')).toBe('/index.php/apps/buildiq/builder/pet-store')
-		expect(factory({ versionSlug: 'v 2' }).find('iframe').attributes('src')).toBe(
-			'/index.php/apps/buildiq/builder/pet-store?_version=v%202',
+		expect(factory().find('iframe').attributes('src')).toBe(
+			'/index.php/apps/buildiq/builder/pet-store',
 		)
+		expect(
+			factory({ versionSlug: 'v 2' }).find('iframe').attributes('src'),
+		).toBe('/index.php/apps/buildiq/builder/pet-store?_version=v%202')
 	})
 
 	it('while recording, a click in the app is swallowed and emitted as the resolved target', async () => {
 		const w = factory()
-		const doc = frameDocument(w, '<button data-walkthrough-id="save-pet"><span id="label">Save</span></button>')
+		const doc = frameDocument(
+			w,
+			'<button data-walkthrough-id="save-pet"><span id="label">Save</span></button>',
+		)
 		w.vm.onIframeLoad()
 
 		const event = click(doc, 'label')
@@ -74,12 +82,17 @@ describe('WalkthroughRecorder — click-to-record surface', () => {
 		expect(w.emitted('pick')).toEqual([[{ kind: 'element', ref: 'save-pet' }]])
 		await w.vm.$nextTick()
 		expect(w.find('.wt-recorder__last').text()).toContain('element · save-pet')
-		expect(w.find('.wt-recorder__frame-wrap').classes()).toContain('wt-recorder__frame-wrap--armed')
+		expect(w.find('.wt-recorder__frame-wrap').classes()).toContain(
+			'wt-recorder__frame-wrap--armed',
+		)
 	})
 
 	it('while paused, a click reaches the app and nothing is picked', async () => {
 		const w = factory()
-		const doc = frameDocument(w, '<button id="nav" data-walkthrough-id="save-pet">Save</button>')
+		const doc = frameDocument(
+			w,
+			'<button id="nav" data-walkthrough-id="save-pet">Save</button>',
+		)
 		w.vm.onIframeLoad()
 		w.vm.setRecording(false)
 		await w.vm.$nextTick()
@@ -89,7 +102,9 @@ describe('WalkthroughRecorder — click-to-record surface', () => {
 		expect(event.defaultPrevented).toBe(false)
 		expect(w.emitted('pick')).toBeUndefined()
 		expect(w.find('.wt-recorder__last').exists()).toBe(false)
-		expect(w.find('.wt-recorder__frame-wrap').classes()).not.toContain('wt-recorder__frame-wrap--armed')
+		expect(w.find('.wt-recorder__frame-wrap').classes()).not.toContain(
+			'wt-recorder__frame-wrap--armed',
+		)
 	})
 
 	it('a target without a stable id is picked as a selector and shown without a ref', async () => {
@@ -99,7 +114,10 @@ describe('WalkthroughRecorder — click-to-record surface', () => {
 
 		click(doc, 'plain')
 
-		expect(w.emitted('pick')[0][0]).toEqual({ kind: 'selector', selector: '#plain' })
+		expect(w.emitted('pick')[0][0]).toEqual({
+			kind: 'selector',
+			selector: '#plain',
+		})
 		await w.vm.$nextTick()
 		expect(w.find('.wt-recorder__last code').text()).toBe('selector')
 	})
@@ -134,7 +152,9 @@ describe('WalkthroughRecorder — click-to-record surface', () => {
 
 	it('a frame without a readable document binds nothing', () => {
 		const w = factory()
-		Object.defineProperty(w.find('iframe').element, 'contentWindow', { value: null })
+		Object.defineProperty(w.find('iframe').element, 'contentWindow', {
+			value: null,
+		})
 
 		w.vm.onIframeLoad()
 

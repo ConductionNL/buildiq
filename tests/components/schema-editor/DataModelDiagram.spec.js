@@ -21,29 +21,99 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant'],
 		emits: ['click'],
-		template: '<button type="button" class="nc-button" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button type="button" class="nc-button" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcEmptyContent: {
 		name: 'NcEmptyContent',
 		props: ['name', 'description'],
 		template: '<div class="empty-stub">{{ name }}</div>',
 	},
-	NcLoadingIcon: { name: 'NcLoadingIcon', template: '<div class="loading-stub" />' },
-	NcNoteCard: { name: 'NcNoteCard', props: ['type'], template: '<div class="note-stub"><slot /></div>' },
+	NcLoadingIcon: {
+		name: 'NcLoadingIcon',
+		template: '<div class="loading-stub" />',
+	},
+	NcNoteCard: {
+		name: 'NcNoteCard',
+		props: ['type'],
+		template: '<div class="note-stub"><slot /></div>',
+	},
 }
 
 const MODEL = {
 	nodes: [
-		{ id: '1', slug: 'permit', title: 'Permit', external: false, readable: true, properties: [{ name: 'subject', type: 'string' }] },
-		{ id: '2', slug: 'applicant', title: 'Applicant', external: false, readable: true, properties: [{ name: 'name', type: 'string' }] },
-		{ id: '3', slug: 'document', title: 'Document', external: false, readable: true, properties: [{ name: 'file', type: 'string' }] },
-		{ id: '4', slug: 'note', title: 'Note', external: false, readable: true, properties: [] },
-		{ id: '99', slug: null, title: null, external: true, readable: false, properties: [] },
+		{
+			id: '1',
+			slug: 'permit',
+			title: 'Permit',
+			external: false,
+			readable: true,
+			properties: [{ name: 'subject', type: 'string' }],
+		},
+		{
+			id: '2',
+			slug: 'applicant',
+			title: 'Applicant',
+			external: false,
+			readable: true,
+			properties: [{ name: 'name', type: 'string' }],
+		},
+		{
+			id: '3',
+			slug: 'document',
+			title: 'Document',
+			external: false,
+			readable: true,
+			properties: [{ name: 'file', type: 'string' }],
+		},
+		{
+			id: '4',
+			slug: 'note',
+			title: 'Note',
+			external: false,
+			readable: true,
+			properties: [],
+		},
+		{
+			id: '99',
+			slug: null,
+			title: null,
+			external: true,
+			readable: false,
+			properties: [],
+		},
 	],
 	edges: [
-		{ from: '1', to: '2', property: 'applicant', cardinality: 'one', inverse: null, source: 'declared', target: 'applicant', dangling: false },
-		{ from: '1', to: '3', property: 'documents', cardinality: 'many', inverse: null, source: 'property', target: 'document', dangling: false },
-		{ from: '1', to: '99', property: 'owner', cardinality: 'one', inverse: null, source: 'property', target: 'x', dangling: false },
+		{
+			from: '1',
+			to: '2',
+			property: 'applicant',
+			cardinality: 'one',
+			inverse: null,
+			source: 'declared',
+			target: 'applicant',
+			dangling: false,
+		},
+		{
+			from: '1',
+			to: '3',
+			property: 'documents',
+			cardinality: 'many',
+			inverse: null,
+			source: 'property',
+			target: 'document',
+			dangling: false,
+		},
+		{
+			from: '1',
+			to: '99',
+			property: 'owner',
+			cardinality: 'one',
+			inverse: null,
+			source: 'property',
+			target: 'x',
+			dangling: false,
+		},
 	],
 }
 
@@ -87,26 +157,49 @@ describe('DataModelDiagram', () => {
 	})
 
 	it('names each box by the text it shows, so the name holds the visible label (WCAG 2.5.3)', () => {
-		const properties = Array.from({ length: 13 }, (_, i) => ({ name: `f${i}`, type: i === 0 ? '' : 'string' }))
+		const properties = Array.from({ length: 13 }, (_, i) => ({
+			name: `f${i}`,
+			type: i === 0 ? '' : 'string',
+		}))
 		const wrapper = mountDiagram({
 			model: {
 				nodes: [
 					...MODEL.nodes,
-					{ id: '5', slug: 'wide', title: 'Wide', readable: true, properties },
-					{ id: '6', slug: 'elsewhere', title: 'Elsewhere', external: true, readable: true, properties: [] },
+					{
+						id: '5',
+						slug: 'wide',
+						title: 'Wide',
+						readable: true,
+						properties,
+					},
+					{
+						id: '6',
+						slug: 'elsewhere',
+						title: 'Elsewhere',
+						external: true,
+						readable: true,
+						properties: [],
+					},
 				],
 				edges: MODEL.edges,
 			},
 		})
 		const names = Object.fromEntries(
-			wrapper.findComponent({ name: 'CnGraphCanvas' }).props('nodes').map((n) => [n.id, n.data.ariaLabel]),
+			wrapper
+				.findComponent({ name: 'CnGraphCanvas' })
+				.props('nodes')
+				.map((n) => [n.id, n.data.ariaLabel]),
 		)
 
 		expect(names['1']).toBe('Permit, subject string')
 		expect(names['4']).toBe('Note')
 		expect(names['99']).toBe('Schema you may not read')
 		expect(names['6']).toBe('Elsewhere, Other register')
-		expect(names['5']).toBe('Wide, f0, ' + Array.from({ length: 11 }, (_, i) => `f${i + 1} string`).join(', ') + ', and {count} more')
+		expect(names['5']).toBe(
+			'Wide, f0, '
+				+ Array.from({ length: 11 }, (_, i) => `f${i + 1} string`).join(', ')
+				+ ', and {count} more',
+		)
 		wrapper.unmount()
 	})
 
@@ -119,13 +212,29 @@ describe('DataModelDiagram', () => {
 	})
 
 	it('says how many fields a box leaves out after twelve', () => {
-		const properties = Array.from({ length: 15 }, (_, i) => ({ name: `f${i}`, type: 'string' }))
+		const properties = Array.from({ length: 15 }, (_, i) => ({
+			name: `f${i}`,
+			type: 'string',
+		}))
 		const wrapper = mountDiagram({
-			model: { nodes: [{ id: '1', slug: 'wide', title: 'Wide', readable: true, properties }], edges: [] },
+			model: {
+				nodes: [
+					{
+						id: '1',
+						slug: 'wide',
+						title: 'Wide',
+						readable: true,
+						properties,
+					},
+				],
+				edges: [],
+			},
 		})
 
 		expect(wrapper.findAll('[data-testid="data-model-field"]')).toHaveLength(12)
-		expect(wrapper.find('[data-testid="data-model-more"]').text()).toBe('and {count} more')
+		expect(wrapper.find('[data-testid="data-model-more"]').text()).toBe(
+			'and {count} more',
+		)
 		wrapper.unmount()
 	})
 
@@ -134,12 +243,16 @@ describe('DataModelDiagram', () => {
 
 		expect(wrapper.find('.note-stub').exists()).toBe(true)
 		expect(wrapper.findAll('[data-testid="data-model-field"]')).toHaveLength(0)
-		expect(wrapper.findAll('[data-testid="data-model-relation-row"]')).toHaveLength(3)
+		expect(
+			wrapper.findAll('[data-testid="data-model-relation-row"]'),
+		).toHaveLength(3)
 		wrapper.unmount()
 
 		const unfolded = mountDiagram({ foldThreshold: 4 })
 		expect(unfolded.find('.note-stub').exists()).toBe(false)
-		expect(unfolded.findAll('[data-testid="data-model-field"]').length).toBeGreaterThan(0)
+		expect(
+			unfolded.findAll('[data-testid="data-model-field"]').length,
+		).toBeGreaterThan(0)
 		unfolded.unmount()
 	})
 
@@ -173,9 +286,14 @@ describe('DataModelDiagram', () => {
 
 	it('lists every relation and every unlinked schema as a table row', () => {
 		const wrapper = mountDiagram()
-		const rows = wrapper.findAll('[data-testid="data-model-relation-row"]').map((row) =>
-			row.findAll('td').slice(0, 4).map((cell) => cell.text()),
-		)
+		const rows = wrapper
+			.findAll('[data-testid="data-model-relation-row"]')
+			.map((row) =>
+				row
+					.findAll('td')
+					.slice(0, 4)
+					.map((cell) => cell.text()),
+			)
 
 		expect(rows).toEqual([
 			['Permit', 'applicant', 'Applicant', 'one'],
@@ -190,7 +308,9 @@ describe('DataModelDiagram', () => {
 
 	it('gives every row an Open button reachable by Tab that opens the schema', async () => {
 		const wrapper = mountDiagram()
-		const rows = wrapper.findAll('[data-testid="data-model-relation-row"], [data-testid="data-model-unlinked-row"]')
+		const rows = wrapper.findAll(
+			'[data-testid="data-model-relation-row"], [data-testid="data-model-unlinked-row"]',
+		)
 
 		for (const row of rows) {
 			const button = row.find('button')
@@ -207,7 +327,9 @@ describe('DataModelDiagram', () => {
 	it('shows the empty state for a register without schemas', () => {
 		const wrapper = mountDiagram({ model: { nodes: [], edges: [] } })
 
-		expect(wrapper.find('.empty-stub').text()).toBe('This register has no schemas yet')
+		expect(wrapper.find('.empty-stub').text()).toBe(
+			'This register has no schemas yet',
+		)
 		expect(wrapper.findComponent({ name: 'CnGraphCanvas' }).exists()).toBe(false)
 		wrapper.unmount()
 	})
@@ -215,7 +337,9 @@ describe('DataModelDiagram', () => {
 	it('shows the error instead of the canvas when the model failed to load', () => {
 		const wrapper = mountDiagram({ model: null, error: 'Register not found' })
 
-		expect(wrapper.find('.empty-stub').text()).toBe('The data model could not be loaded')
+		expect(wrapper.find('.empty-stub').text()).toBe(
+			'The data model could not be loaded',
+		)
 		wrapper.unmount()
 	})
 })

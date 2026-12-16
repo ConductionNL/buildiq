@@ -22,7 +22,8 @@ const { axiosMock } = vi.hoisted(() => ({ axiosMock: { post: vi.fn() } }))
 
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 
@@ -67,11 +68,16 @@ describe('LinkRepoDialog submit', () => {
 		const wrapper = await filledDialog()
 		wrapper.vm.error = 'old'
 		await wrapper.vm.submit()
-		expect(axiosMock.post).toHaveBeenCalledWith('/apps/buildiq/api/applications/shop/github/link', {
-			owner: 'ConductionNL',
-			name: 'shop-repo',
+		expect(axiosMock.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/shop/github/link',
+			{
+				owner: 'ConductionNL',
+				name: 'shop-repo',
+			},
+		)
+		expect(wrapper.emitted('linked')[0][0]).toEqual({
+			githubDefaultBranch: 'main',
 		})
-		expect(wrapper.emitted('linked')[0][0]).toEqual({ githubDefaultBranch: 'main' })
 		expect(wrapper.emitted('close')).toBeTruthy()
 		expect(wrapper.vm.error).toBe('')
 		expect(wrapper.vm.submitting).toBe(true)

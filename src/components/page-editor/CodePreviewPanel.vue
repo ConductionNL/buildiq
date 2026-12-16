@@ -19,10 +19,20 @@
 			{{ t('buildiq', 'Code preview') }}
 		</h4>
 		<p class="code-preview-panel__hint">
-			{{ t('buildiq', 'Code runs here in the same sandbox as in the app, with sample inputs: an empty record and no rows.') }}
+			{{
+				t(
+					'buildiq',
+					'Code runs here in the same sandbox as in the app, with sample inputs: an empty record and no rows.',
+				)
+			}}
 		</p>
 		<p v-if="disabled" class="code-preview-panel__notice" role="status">
-			{{ t('buildiq', 'Code on pages is switched off for this Nextcloud: code components show a placeholder and expressions are skipped.') }}
+			{{
+				t(
+					'buildiq',
+					'Code on pages is switched off for this Nextcloud: code components show a placeholder and expressions are skipped.',
+				)
+			}}
 		</p>
 
 		<div
@@ -58,10 +68,22 @@
 				:src="evaluatorUrl"
 				:title="t('buildiq', 'Expression evaluator')"
 				@load="evaluatorLoaded" />
-			<p v-if="expressionErrors.length === 0 && evaluated" class="code-preview-panel__ok">
-				{{ n('buildiq', '%n expression runs without errors', '%n expressions run without errors', expressions.length) }}
+			<p
+				v-if="expressionErrors.length === 0 && evaluated"
+				class="code-preview-panel__ok">
+				{{
+					n(
+						'buildiq',
+						'%n expression runs without errors',
+						'%n expressions run without errors',
+						expressions.length,
+					)
+				}}
 			</p>
-			<ul v-if="expressionErrors.length > 0" class="code-preview-panel__errors" role="alert">
+			<ul
+				v-if="expressionErrors.length > 0"
+				class="code-preview-panel__errors"
+				role="alert">
 				<li v-for="item in expressionErrors" :key="item.key">
 					<code>{{ item.expression }}</code>: {{ item.error }}
 				</li>
@@ -138,7 +160,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/tasks.md#t07
 		 */
 		codeSignature() {
-			return JSON.stringify(this.components.map((item) => [item.key, item.code]))
+			return JSON.stringify(
+				this.components.map((item) => [item.key, item.code]),
+			)
 		},
 
 		/**
@@ -159,8 +183,15 @@ export default {
 		 */
 		expressionErrors() {
 			return this.expressions
-				.filter((item) => this.results[item.key] && this.results[item.key].error !== undefined)
-				.map((item) => ({ ...item, error: this.errorText(this.results[item.key].error) }))
+				.filter(
+					(item) =>
+						this.results[item.key]
+						&& this.results[item.key].error !== undefined,
+				)
+				.map((item) => ({
+					...item,
+					error: this.errorText(this.results[item.key].error),
+				}))
 		},
 
 		/**
@@ -201,7 +232,9 @@ export default {
 		this._frames = new Map()
 		this._codeTimer = null
 		this._expressionTimer = null
-		this._client = createEvaluatorClient(() => this.$refs.evaluator?.contentWindow || null)
+		this._client = createEvaluatorClient(
+			() => this.$refs.evaluator?.contentWindow || null,
+		)
 	},
 
 	mounted() {
@@ -258,7 +291,14 @@ export default {
 				return
 			}
 			this._frames.set(target, item.key)
-			target.postMessage({ type: 'render', code: item.code, inputs: previewInputs(item.code, this.currentUser()) }, '*')
+			target.postMessage(
+				{
+					type: 'render',
+					code: item.code,
+					inputs: previewInputs(item.code, this.currentUser()),
+				},
+				'*',
+			)
 		},
 
 		/**
@@ -275,7 +315,10 @@ export default {
 				return
 			}
 			const list = this.errors[key] || []
-			this.errors = { ...this.errors, [key]: [...list, String(message.message || '')] }
+			this.errors = {
+				...this.errors,
+				[key]: [...list, String(message.message || '')],
+			}
 		},
 
 		/** Evaluate once the evaluator frame has loaded. */
@@ -293,10 +336,17 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/tasks.md#t07
 		 */
 		async evaluateAll() {
-			const scope = { row: {}, values: {}, user: this.currentUser(), route: {} }
+			const scope = {
+				row: {},
+				values: {},
+				user: this.currentUser(),
+				route: {},
+			}
 			const results = await this._client.evaluate(this.expressions, scope)
 			this.results = results
-			this.evaluatorDisabled = Object.values(results).some((result) => result && result.disabled === true)
+			this.evaluatorDisabled = Object.values(results).some(
+				(result) => result && result.disabled === true,
+			)
 			this.evaluated = true
 		},
 

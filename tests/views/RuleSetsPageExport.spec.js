@@ -49,7 +49,13 @@ const RULE_SET = {
 const EXPORTED = {
 	format: 'buildiq.rule-set-export.v1',
 	ruleSet: RULE_SET,
-	decisionTables: [{ hitPolicy: 'first', inputColumns: [{ name: 'Income' }], rules: [{ conditions: {}, values: { ok: true } }] }],
+	decisionTables: [
+		{
+			hitPolicy: 'first',
+			inputColumns: [{ name: 'Income' }],
+			rules: [{ conditions: {}, values: { ok: true } }],
+		},
+	],
 	conditionActionRules: [],
 	testCases: [
 		{ ruleSetId: 'loan-eligibility', name: 'High income passes' },
@@ -64,7 +70,9 @@ beforeEach(() => {
 
 describe('REQ-BQCV-017 a rule set can be exported as a file', () => {
 	it('A maker exports a rule set: the browser downloads one JSON file named after the slug with the table and both test cases', async () => {
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => {})
 		const blobs = []
 		URL.createObjectURL = vi.fn((blob) => {
 			blobs.push(blob)
@@ -72,15 +80,21 @@ describe('REQ-BQCV-017 a rule set can be exported as a file', () => {
 		})
 		URL.revokeObjectURL = vi.fn()
 		axios.get.mockResolvedValueOnce({ data: { results: [RULE_SET] } })
-		const wrapper = mount(RuleSetsPage, { global: { stubs, mocks: { $route: { query: {} } } } })
+		const wrapper = mount(RuleSetsPage, {
+			global: { stubs, mocks: { $route: { query: {} } } },
+		})
 		await flushPromises()
 
 		axios.get.mockResolvedValueOnce({ data: EXPORTED })
-		const exportButton = wrapper.findAll('[data-testid="rule-set-row"] button').find((b) => b.text() === 'Export')
+		const exportButton = wrapper
+			.findAll('[data-testid="rule-set-row"] button')
+			.find((b) => b.text() === 'Export')
 		await exportButton.trigger('click')
 		await flushPromises()
 
-		expect(axios.get).toHaveBeenLastCalledWith('/apps/buildiq/api/rules/loan-eligibility/export')
+		expect(axios.get).toHaveBeenLastCalledWith(
+			'/apps/buildiq/api/rules/loan-eligibility/export',
+		)
 		expect(click).toHaveBeenCalledTimes(1)
 		expect(click.mock.contexts[0].download).toBe('loan-eligibility.json')
 		expect(blobs).toHaveLength(1)
@@ -89,7 +103,10 @@ describe('REQ-BQCV-017 a rule set can be exported as a file', () => {
 		const file = JSON.parse(await blobs[0].text())
 		expect(file.ruleSet.slug).toBe('loan-eligibility')
 		expect(file.decisionTables).toHaveLength(1)
-		expect(file.testCases.map((c) => c.name)).toEqual(['High income passes', 'Low income fails'])
+		expect(file.testCases.map((c) => c.name)).toEqual([
+			'High income passes',
+			'Low income fails',
+		])
 		expect(Object.keys(file).filter((key) => /log/i.test(key))).toEqual([])
 	})
 })

@@ -17,10 +17,14 @@ const { axiosMock, showErrorMock, showSuccessMock } = vi.hoisted(() => ({
 	showSuccessMock: vi.fn(),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
-vi.mock('@nextcloud/dialogs', () => ({ showError: showErrorMock, showSuccess: showSuccessMock }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showError: showErrorMock,
+	showSuccess: showSuccessMock,
+}))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
 }))
 
 import VersionHistory from '../../../src/views/VersionHistory.vue'
@@ -58,13 +62,18 @@ describe('VersionHistory refresh', () => {
 		axiosMock.get.mockResolvedValue({ data })
 		await wrapper.setProps({ appSlug: 'my-app' })
 		await wrapper.vm.refresh()
-		expect(axiosMock.get).toHaveBeenLastCalledWith('/apps/buildiq/api/applications/my-app/versions')
+		expect(axiosMock.get).toHaveBeenLastCalledWith(
+			'/apps/buildiq/api/applications/my-app/versions',
+		)
 		expect(wrapper.vm.versions.map((r) => r.id)).toEqual(ids)
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
 	it('drops other parents and archived rows, then puts production first and the newest next', async () => {
-		const wrapper = mountPanel({ applicationUuid: 'app-1', currentVersionUuid: 'prod' })
+		const wrapper = mountPanel({
+			applicationUuid: 'app-1',
+			currentVersionUuid: 'prod',
+		})
 		axiosMock.get.mockResolvedValue({
 			data: [
 				{ id: 'old', publishedAt: '2026-01-01' },
@@ -79,12 +88,20 @@ describe('VersionHistory refresh', () => {
 		})
 		await wrapper.setProps({ appSlug: 'my-app' })
 		await wrapper.vm.refresh()
-		expect(wrapper.vm.versions.map((r) => r.id)).toEqual(['prod', 'mine', 'same', 'old', 'undated'])
+		expect(wrapper.vm.versions.map((r) => r.id)).toEqual([
+			'prod',
+			'mine',
+			'same',
+			'old',
+			'undated',
+		])
 	})
 
 	it('keeps every row, null included, without a parent uuid', async () => {
 		const wrapper = mountPanel()
-		axiosMock.get.mockResolvedValue({ data: [{ id: 'a', application: 'x' }, { id: 'b' }] })
+		axiosMock.get.mockResolvedValue({
+			data: [{ id: 'a', application: 'x' }, { id: 'b' }],
+		})
 		await wrapper.setProps({ appSlug: 'my-app' })
 		await wrapper.vm.refresh()
 		expect(wrapper.vm.versions.map((r) => r.id).sort()).toEqual(['a', 'b'])
@@ -145,17 +162,30 @@ describe('VersionHistory release', () => {
 			return {}
 		})
 		await wrapper.vm.release({ id: 'uuid-1', slug: 'v1', name: 'One' })
-		expect(axiosMock.post).toHaveBeenCalledWith('/apps/buildiq/api/applications/my-app/versions/v1/release', {})
+		expect(axiosMock.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/my-app/versions/v1/release',
+			{},
+		)
 		expect(releasingDuringPost).toBe('uuid-1')
-		expect(showSuccessMock).toHaveBeenCalledWith('“{name}” is now the production version.')
+		expect(showSuccessMock).toHaveBeenCalledWith(
+			'“{name}” is now the production version.',
+		)
 		expect(wrapper.emitted('released')).toHaveLength(1)
 		expect(axiosMock.get).toHaveBeenCalledTimes(1)
 		expect(wrapper.vm.releasing).toBe('')
 	})
 
 	it.each([
-		['the server detail', { response: { data: { detail: 'Not owner' } }, message: 'M' }, 'Release failed: Not owner'],
-		['the request message', { response: { data: {} }, message: 'Network Error' }, 'Release failed: Network Error'],
+		[
+			'the server detail',
+			{ response: { data: { detail: 'Not owner' } }, message: 'M' },
+			'Release failed: Not owner',
+		],
+		[
+			'the request message',
+			{ response: { data: {} }, message: 'Network Error' },
+			'Release failed: Network Error',
+		],
 		['no detail', {}, 'Release failed'],
 		['a thrown null', null, 'Release failed'],
 	])('shows %s on failure', async (label, thrown, expected) => {

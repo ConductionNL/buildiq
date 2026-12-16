@@ -16,10 +16,14 @@ const { axiosMock, showErrorMock, showSuccessMock } = vi.hoisted(() => ({
 	showSuccessMock: vi.fn(),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
-vi.mock('@nextcloud/dialogs', () => ({ showError: showErrorMock, showSuccess: showSuccessMock }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showError: showErrorMock,
+	showSuccess: showSuccessMock,
+}))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
 }))
 
 import VersionHistory from '../../../src/views/VersionHistory.vue'
@@ -27,7 +31,12 @@ import VersionHistory from '../../../src/views/VersionHistory.vue'
 const ROWS = [
 	{ id: 'prod', slug: 'production', status: 'published' },
 	{ id: 'dev', slug: 'development', status: 'draft' },
-	{ id: 'fees', slug: 'permit-fees', status: 'draft', githubBranch: 'permit-fees' },
+	{
+		id: 'fees',
+		slug: 'permit-fees',
+		status: 'draft',
+		githubBranch: 'permit-fees',
+	},
 	{ id: 'old', slug: 'staging', status: 'published' },
 ]
 
@@ -59,14 +68,20 @@ describe('VersionHistory branches', () => {
 		const wrapper = await mountPanel()
 		const fees = ROWS[2]
 
-		expect(wrapper.vm.mergeTargets(fees).map((r) => r.slug)).toEqual(['development'])
-		expect(wrapper.vm.mergeTargets(ROWS[1]).map((r) => r.slug)).toEqual(['permit-fees'])
+		expect(wrapper.vm.mergeTargets(fees).map((r) => r.slug)).toEqual([
+			'development',
+		])
+		expect(wrapper.vm.mergeTargets(ROWS[1]).map((r) => r.slug)).toEqual([
+			'permit-fees',
+		])
 	})
 
 	it('shows the actions only to an editor, and each row its Git branch', async () => {
 		const editor = await mountPanel(true)
 		expect(editor.findAll('[data-test="version-branch"]')).toHaveLength(4)
-		expect(editor.findAll('[data-test="version-merge"]').length).toBeGreaterThan(0)
+		expect(editor.findAll('[data-test="version-merge"]').length).toBeGreaterThan(
+			0,
+		)
 		expect(editor.text()).toContain('Git branch')
 
 		const viewer = await mountPanel(false)
@@ -82,7 +97,10 @@ describe('VersionHistory branches', () => {
 		wrapper.vm.askBranch(ROWS[1])
 		await wrapper.vm.startBranch('  more-fees ')
 
-		expect(axiosMock.post).toHaveBeenCalledWith('/apps/buildiq/api/applications/vergunningen/versions/development/branch', { name: 'more-fees' })
+		expect(axiosMock.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/vergunningen/versions/development/branch',
+			{ name: 'more-fees' },
+		)
 		expect(showSuccessMock).toHaveBeenCalledTimes(1)
 		expect(axiosMock.get.mock.calls.length).toBe(readsBefore + 1)
 		expect(wrapper.vm.branchSource).toBe(null)
@@ -90,11 +108,17 @@ describe('VersionHistory branches', () => {
 
 	it('shows the server reason when a branch is refused', async () => {
 		const wrapper = await mountPanel()
-		axiosMock.post.mockRejectedValue({ response: { data: { detail: 'A version named "permit-fees" already exists.' } } })
+		axiosMock.post.mockRejectedValue({
+			response: {
+				data: { detail: 'A version named "permit-fees" already exists.' },
+			},
+		})
 
 		wrapper.vm.askBranch(ROWS[1])
 		await wrapper.vm.startBranch('permit-fees')
 
-		expect(showErrorMock).toHaveBeenCalledWith('A version named "permit-fees" already exists.')
+		expect(showErrorMock).toHaveBeenCalledWith(
+			'A version named "permit-fees" already exists.',
+		)
 	})
 })

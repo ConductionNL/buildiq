@@ -25,7 +25,11 @@ vi.mock('../../src/views/settings/AdminRoot.vue', () => ({
 	default: {
 		name: 'SpecAdminRoot',
 		render() {
-			return h('p', { class: 'spec-admin-root' }, this.t('buildiq', 'Settings'))
+			return h(
+				'p',
+				{ class: 'spec-admin-root' },
+				this.t('buildiq', 'Settings'),
+			)
 		},
 	},
 }))
@@ -45,16 +49,20 @@ describe('settings entry', () => {
 		document.body.innerHTML = ''
 	})
 
-	it('mounts the admin root once the buildiq translations have loaded', async () => {
-		await import('../../src/settings.js')
+	it(
+		'mounts the admin root once the buildiq translations have loaded',
+		async () => {
+			await import('../../src/settings.js')
 
-		expect(entry.loaded?.app).toBe('buildiq')
-		expect(document.querySelector('.spec-admin-root')).toBeNull()
+			expect(entry.loaded?.app).toBe('buildiq')
+			expect(document.querySelector('.spec-admin-root')).toBeNull()
 
-		entry.loaded.callback()
+			entry.loaded.callback()
 
-		const root = document.querySelector('#buildiq-settings .spec-admin-root')
-		expect(root).not.toBeNull()
-		expect(root.textContent).toBe('Settings')
-	}, IMPORT_TIMEOUT)
+			const root = document.querySelector('#buildiq-settings .spec-admin-root')
+			expect(root).not.toBeNull()
+			expect(root.textContent).toBe('Settings')
+		},
+		IMPORT_TIMEOUT,
+	)
 })

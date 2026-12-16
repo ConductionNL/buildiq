@@ -21,7 +21,8 @@ const stubs = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled', 'ariaLabel'],
-		template: '<button :aria-label="ariaLabel" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button :aria-label="ariaLabel" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
@@ -42,26 +43,26 @@ const stubs = {
 	DeleteIcon: true,
 }
 
-function states () {
-  return [
-	{ _key: 's1', name: 'draft', label: 'Draft', initial: true },
-	{ _key: 's2', name: 'published', label: 'Published', initial: false },
-]
+function states() {
+	return [
+		{ _key: 's1', name: 'draft', label: 'Draft', initial: true },
+		{ _key: 's2', name: 'published', label: 'Published', initial: false },
+	]
 }
 
-function transitions () {
-  return [
-	{
-		_key: 't1',
-		from: 'draft',
-		to: 'published',
-		label: 'Publish',
-		actions: [
-			{ _key: 'a1', type: 'audit-event-emit', payload: 'published' },
-			{ _key: 'a2', type: 'audit-event-emit', payload: 'second' },
-		],
-	},
-]
+function transitions() {
+	return [
+		{
+			_key: 't1',
+			from: 'draft',
+			to: 'published',
+			label: 'Publish',
+			actions: [
+				{ _key: 'a1', type: 'audit-event-emit', payload: 'published' },
+				{ _key: 'a2', type: 'audit-event-emit', payload: 'second' },
+			],
+		},
+	]
 }
 
 /**
@@ -87,16 +88,30 @@ function mountEditor() {
  * @return {object} The component wrapper.
  */
 function byLabel(wrapper, kind, label, at = 0) {
-	const prop = kind === 'NcSelect' ? 'inputLabel' : (kind === 'NcButton' ? 'ariaLabel' : 'label')
-	return wrapper.findAllComponents({ name: kind }).filter((c) => c.props(prop) === label).at(at)
+	const prop =
+		kind === 'NcSelect'
+			? 'inputLabel'
+			: kind === 'NcButton'
+				? 'ariaLabel'
+				: 'label'
+	return wrapper
+		.findAllComponents({ name: kind })
+		.filter((c) => c.props(prop) === label)
+		.at(at)
 }
 
 describe('LifecycleEditor rows', () => {
 	it('editing a state slug and label emits the updated row only', () => {
 		const wrapper = mountEditor()
 
-		byLabel(wrapper, 'NcTextField', 'State slug', 1).vm.$emit('update:modelValue', 'live')
-		byLabel(wrapper, 'NcTextField', 'Label', 0).vm.$emit('update:modelValue', 'Concept')
+		byLabel(wrapper, 'NcTextField', 'State slug', 1).vm.$emit(
+			'update:modelValue',
+			'live',
+		)
+		byLabel(wrapper, 'NcTextField', 'Label', 0).vm.$emit(
+			'update:modelValue',
+			'Concept',
+		)
 
 		const [renamed] = wrapper.emitted('update:states')[0]
 		expect(renamed.map((s) => s.name)).toEqual(['draft', 'live'])
@@ -110,7 +125,10 @@ describe('LifecycleEditor rows', () => {
 	it('the initial radio marks only the clicked state', () => {
 		const wrapper = mountEditor()
 
-		wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' }).at(1).vm.$emit('update:modelValue', 's2')
+		wrapper
+			.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+			.at(1)
+			.vm.$emit('update:modelValue', 's2')
 
 		const [next] = wrapper.emitted('update:states')[0]
 		expect(next.map((s) => s.initial)).toEqual([false, true])
@@ -128,11 +146,19 @@ describe('LifecycleEditor rows', () => {
 	it('changing from / to stores the option value, and a cleared select stores an empty string', () => {
 		const wrapper = mountEditor()
 
-		byLabel(wrapper, 'NcSelect', 'From').vm.$emit('update:modelValue', { value: 'published', label: 'Published' })
+		byLabel(wrapper, 'NcSelect', 'From').vm.$emit('update:modelValue', {
+			value: 'published',
+			label: 'Published',
+		})
 		byLabel(wrapper, 'NcSelect', 'To').vm.$emit('update:modelValue', null)
-		byLabel(wrapper, 'NcTextField', 'Label (optional)').vm.$emit('update:modelValue', 'Go live')
+		byLabel(wrapper, 'NcTextField', 'Label (optional)').vm.$emit(
+			'update:modelValue',
+			'Go live',
+		)
 
-		const emitted = wrapper.emitted('update:transitions').map(([next]) => next[0])
+		const emitted = wrapper
+			.emitted('update:transitions')
+			.map(([next]) => next[0])
 		expect(emitted[0].from).toBe('published')
 		expect(emitted[0].to).toBe('published')
 		expect(emitted[1].to).toBe('')
@@ -152,11 +178,22 @@ describe('LifecycleEditor rows', () => {
 	it('editing an action type and payload touches only that action', () => {
 		const wrapper = mountEditor()
 
-		byLabel(wrapper, 'NcSelect', 'Action type', 1).vm.$emit('update:modelValue', { value: 'notification-send' })
-		byLabel(wrapper, 'NcSelect', 'Action type', 0).vm.$emit('update:modelValue', null)
-		byLabel(wrapper, 'NcTextField', 'Payload key (declarative)', 0).vm.$emit('update:modelValue', 'evt')
+		byLabel(wrapper, 'NcSelect', 'Action type', 1).vm.$emit(
+			'update:modelValue',
+			{ value: 'notification-send' },
+		)
+		byLabel(wrapper, 'NcSelect', 'Action type', 0).vm.$emit(
+			'update:modelValue',
+			null,
+		)
+		byLabel(wrapper, 'NcTextField', 'Payload key (declarative)', 0).vm.$emit(
+			'update:modelValue',
+			'evt',
+		)
 
-		const emitted = wrapper.emitted('update:transitions').map(([next]) => next[0].actions)
+		const emitted = wrapper
+			.emitted('update:transitions')
+			.map(([next]) => next[0].actions)
 		expect(emitted[0][1].type).toBe('notification-send')
 		expect(emitted[0][0]).toEqual(transitions()[0].actions[0])
 		expect(emitted[1][0].type).toBe('audit-event-emit')
@@ -176,7 +213,10 @@ describe('LifecycleEditor rows', () => {
 
 	it('adding an action to a transition without actions starts a list', () => {
 		const wrapper = mount(LifecycleEditor, {
-			propsData: { states: states(), transitions: [{ _key: 't', from: 'draft', to: 'published' }] },
+			propsData: {
+				states: states(),
+				transitions: [{ _key: 't', from: 'draft', to: 'published' }],
+			},
 			stubs,
 			mocks: { t: (app, text) => text },
 		})
@@ -202,11 +242,25 @@ describe('LifecycleEditor helpers', () => {
 			initial: 'open',
 			states: ['open', { name: 'closed' }],
 			transitions: [
-				{ from: 'open', actions: [{ event: 'e1' }, { type: 'webhook', url: 'u' }, { template: 'tpl' }, {}] },
+				{
+					from: 'open',
+					actions: [
+						{ event: 'e1' },
+						{ type: 'webhook', url: 'u' },
+						{ template: 'tpl' },
+						{},
+					],
+				},
 			],
 		})
 
-		expect(model.states.map(({ name, label, initial }) => ({ name, label, initial }))).toEqual([
+		expect(
+			model.states.map(({ name, label, initial }) => ({
+				name,
+				label,
+				initial,
+			})),
+		).toEqual([
 			{ name: 'open', label: 'open', initial: true },
 			{ name: 'closed', label: 'closed', initial: false },
 		])

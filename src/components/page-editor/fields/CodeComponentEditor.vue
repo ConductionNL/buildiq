@@ -10,7 +10,7 @@
 <template>
 	<div class="code-component-editor">
 		<div
-v-for="part in parts"
+			v-for="part in parts"
 			:key="part.key"
 			class="code-component-editor__part">
 			<span class="code-component-editor__label">{{ part.label }}</span>
@@ -25,13 +25,13 @@ v-for="part in parts"
 		<fieldset class="code-component-editor__inputs">
 			<legend>{{ t('buildiq', 'What the page hands in') }}</legend>
 			<label
-v-for="input in inputOptions"
+				v-for="input in inputOptions"
 				:key="input.key"
 				class="code-component-editor__input">
 				<input
-type="checkbox"
+					type="checkbox"
 					:checked="hasInput(input.key)"
-					@change="toggleInput(input.key, $event.target.checked)">
+					@change="toggleInput(input.key, $event.target.checked)" />
 				{{ input.label }}
 			</label>
 		</fieldset>
@@ -80,7 +80,11 @@ export default {
 		inputOptions() {
 			const labels = {
 				object: t('buildiq', 'The current record (detail pages)'),
-				rows: t('buildiq', 'The rows of the page’s register and schema, with its filters'),
+				rows: t(
+					'buildiq',
+					'The rows of the page’s register and schema, with its filters',
+				),
+
 				route: t('buildiq', 'The route parameters'),
 				user: t('buildiq', 'The signed-in user’s id and name'),
 			}
@@ -126,7 +130,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/tasks.md#t04
 		 */
 		hasInput(key) {
-			const inputs = this.modelValue && Array.isArray(this.modelValue.inputs) ? this.modelValue.inputs : []
+			const inputs =
+				this.modelValue && Array.isArray(this.modelValue.inputs)
+					? this.modelValue.inputs
+					: []
 			return inputs.includes(key)
 		},
 
@@ -139,7 +146,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/tasks.md#t04
 		 */
 		toggleInput(key, on) {
-			const current = this.modelValue && Array.isArray(this.modelValue.inputs) ? this.modelValue.inputs : []
+			const current =
+				this.modelValue && Array.isArray(this.modelValue.inputs)
+					? this.modelValue.inputs
+					: []
 			const wanted = new Set(current.filter((input) => input !== key))
 			if (on) {
 				wanted.add(key)

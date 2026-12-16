@@ -14,19 +14,34 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { axiosMock } = vi.hoisted(() => ({ axiosMock: { get: vi.fn(), post: vi.fn() } }))
+const { axiosMock } = vi.hoisted(() => ({
+	axiosMock: { get: vi.fn(), post: vi.fn() },
+}))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
 }))
 
 import VersionHistory from '../../../src/views/VersionHistory.vue'
 
 const ROWS = [
-	{ id: 'v120', slug: 'production', application: 'app-1', semver: '1.2.0', status: 'published' },
-	{ id: 'v130', slug: 'draft-130', application: 'app-1', semver: '1.3.0', status: 'draft' },
+	{
+		id: 'v120',
+		slug: 'production',
+		application: 'app-1',
+		semver: '1.2.0',
+		status: 'published',
+	},
+	{
+		id: 'v130',
+		slug: 'draft-130',
+		application: 'app-1',
+		semver: '1.3.0',
+		status: 'draft',
+	},
 ]
 
 /**
@@ -38,7 +53,12 @@ const ROWS = [
 async function historyFor(role) {
 	axiosMock.get.mockResolvedValue({ data: ROWS })
 	const wrapper = mount(VersionHistory, {
-		propsData: { appSlug: 'permits', applicationUuid: 'app-1', currentVersionUuid: 'v120', ...role },
+		propsData: {
+			appSlug: 'permits',
+			applicationUuid: 'app-1',
+			currentVersionUuid: 'v120',
+			...role,
+		},
 		global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
 	})
 	await vi.waitFor(() => expect(wrapper.vm.versions).toHaveLength(2))

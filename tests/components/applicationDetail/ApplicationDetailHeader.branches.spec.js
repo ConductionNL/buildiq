@@ -56,11 +56,19 @@ const application = {
 	},
 }
 const versions = [
-	{ id: 'dev-uuid', slug: 'development', name: 'Development', promotesTo: 'prod-uuid' },
+	{
+		id: 'dev-uuid',
+		slug: 'development',
+		name: 'Development',
+		promotesTo: 'prod-uuid',
+	},
 	{ id: 'prod-uuid', slug: 'production', name: 'Production', promotesTo: null },
 ]
 
-function mountHeader(props = { object: application, objectId: 'app-uuid' }, mocks = {}) {
+function mountHeader(
+	props = { object: application, objectId: 'app-uuid' },
+	mocks = {},
+) {
 	return shallowMount(ApplicationDetailHeader, {
 		props,
 		global: {
@@ -100,7 +108,11 @@ describe('callerRole', () => {
 		const wrapper = mountHeader({
 			object: {
 				...application,
-				permissions: { owners: 'alice', editors: ['alice'], viewers: ['alice'] },
+				permissions: {
+					owners: 'alice',
+					editors: ['alice'],
+					viewers: ['alice'],
+				},
 			},
 			objectId: 'app-uuid',
 		})
@@ -180,7 +192,10 @@ describe('onPromoteConfirm', () => {
 		axios.post.mockResolvedValue({ data: {} })
 		const wrapper = mountHeader()
 		await flushPromises()
-		openPromoteDialog({ sourceVersion: { id: 'x-uuid', slug: 'x' }, application })
+		openPromoteDialog({
+			sourceVersion: { id: 'x-uuid', slug: 'x' },
+			application,
+		})
 		await wrapper.vm.onPromoteConfirm({ strategy: 's' })
 		expect(axios.post).toHaveBeenCalledWith(
 			'/apps/buildiq/api/applications/app-uuid/versions/x-uuid/promote',
@@ -194,7 +209,11 @@ describe('onPromoteConfirm', () => {
 
 	it('shows the in-flight notice and closes the dialog before the request settles', async () => {
 		let settle
-		axios.post.mockReturnValue(new Promise((resolve) => { settle = resolve }))
+		axios.post.mockReturnValue(
+			new Promise((resolve) => {
+				settle = resolve
+			}),
+		)
 		const wrapper = mountHeader()
 		await flushPromises()
 		openPromoteDialog({ sourceVersion: wrapper.vm.versions[0], application })
@@ -204,7 +223,9 @@ describe('onPromoteConfirm', () => {
 		expect(wrapper.vm.promoteNotice).toBe('Promoting Development to Production…')
 		settle({ data: {} })
 		await run
-		expect(wrapper.vm.promoteNotice).toBe('Development is promoted to Production.')
+		expect(wrapper.vm.promoteNotice).toBe(
+			'Development is promoted to Production.',
+		)
 	})
 
 	it.each([
@@ -218,7 +239,9 @@ describe('onPromoteConfirm', () => {
 		await flushPromises()
 		openPromoteDialog({ sourceVersion: wrapper.vm.versions[0], application })
 		await wrapper.vm.onPromoteConfirm({ strategy: 's' })
-		expect(wrapper.vm.promoteNotice).toBe(`Could not promote Development: ${reason}`)
+		expect(wrapper.vm.promoteNotice).toBe(
+			`Could not promote Development: ${reason}`,
+		)
 		expect(wrapper.vm.promoteFailed).toBe(true)
 		expect(wrapper.vm.promoting).toBe(false)
 	})

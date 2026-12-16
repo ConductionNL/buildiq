@@ -54,7 +54,12 @@ function mountPanel(props = {}) {
 }
 
 function fileEvent(text) {
-	return { target: { value: 'C:\\fakepath\\block.json', files: text === null ? [] : [{ text: async () => text }] } }
+	return {
+		target: {
+			value: 'C:\\fakepath\\block.json',
+			files: text === null ? [] : [{ text: async () => text }],
+		},
+	}
 }
 
 function exportOf(block) {
@@ -101,9 +106,13 @@ describe('BlockLibraryPanel', () => {
 
 	it('labels a section by its widget count and a widget by its key', () => {
 		const wrapper = mountPanel()
-		expect(wrapper.vm.previewLabel(SECTION_BLOCK)).toBe('{count} widgets in this section')
+		expect(wrapper.vm.previewLabel(SECTION_BLOCK)).toBe(
+			'{count} widgets in this section',
+		)
 		expect(wrapper.vm.previewLabel(WIDGET_BLOCK)).toBe('table')
-		expect(wrapper.vm.previewLabel({ fragment: { id: 'x' } })).toBe('Single widget')
+		expect(wrapper.vm.previewLabel({ fragment: { id: 'x' } })).toBe(
+			'Single widget',
+		)
 		expect(wrapper.vm.previewLabel(null)).toBe('Single widget')
 	})
 
@@ -125,7 +134,9 @@ describe('BlockLibraryPanel', () => {
 	it('imports a valid export without its uuid and re-reads the library', async () => {
 		axios.post.mockResolvedValue({ data: {} })
 		const wrapper = mountPanel({ targetSchemaSlugs: ['case'] })
-		const event = fileEvent(exportOf({ ...WIDGET_BLOCK, uuid: 'old', createdBy: 'alice' }))
+		const event = fileEvent(
+			exportOf({ ...WIDGET_BLOCK, uuid: 'old', createdBy: 'alice' }),
+		)
 		await wrapper.vm.onImportFile(event)
 		await flushPromises()
 
@@ -149,7 +160,10 @@ describe('BlockLibraryPanel', () => {
 		expect(wrapper.vm.remapOpen).toBe(true)
 		expect(wrapper.vm.pendingRemap.mode).toBe('import')
 
-		await wrapper.vm.onRemapResolved({ remapMap: { case: 'dossier' }, unresolvedDependencies: [] })
+		await wrapper.vm.onRemapResolved({
+			remapMap: { case: 'dossier' },
+			unresolvedDependencies: [],
+		})
 		const [, record] = axios.post.mock.calls[0]
 		expect(record.schemaDependencies).toEqual(['dossier'])
 		expect(record.fragment.schema).toBe('dossier')
@@ -174,17 +188,32 @@ describe('BlockLibraryPanel', () => {
 
 	it('reports a file that cannot be read', async () => {
 		const wrapper = mountPanel()
-		await wrapper.vm.onImportFile({ target: { value: 'x', files: [{ text: async () => { throw new Error('disk') } }] } })
+		await wrapper.vm.onImportFile({
+			target: {
+				value: 'x',
+				files: [
+					{
+						text: async () => {
+							throw new Error('disk')
+						},
+					},
+				],
+			},
+		})
 		expect(wrapper.vm.importError).toBe('Import failed: {message}')
 	})
 
 	it('shows the server reason when creating the block fails', async () => {
 		const wrapper = mountPanel()
-		axios.post.mockRejectedValueOnce({ response: { data: { detail: 'Slug already taken' } } })
+		axios.post.mockRejectedValueOnce({
+			response: { data: { detail: 'Slug already taken' } },
+		})
 		await wrapper.vm.createBlock({ slug: 'x' })
 		expect(wrapper.vm.importError).toBe('Slug already taken')
 
-		axios.post.mockRejectedValueOnce({ response: { data: { error: 'Forbidden' } } })
+		axios.post.mockRejectedValueOnce({
+			response: { data: { error: 'Forbidden' } },
+		})
 		await wrapper.vm.createBlock({ slug: 'x' })
 		expect(wrapper.vm.importError).toBe('Forbidden')
 

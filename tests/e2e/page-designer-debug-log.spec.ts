@@ -64,7 +64,10 @@ let app: TemplateApp | null = null
  * @param config The index page's config, over the app's register and schema.
  * @return Resolves once stored.
  */
-async function seedIndexPage(page: Page, config: Record<string, unknown>): Promise<void> {
+async function seedIndexPage(
+	page: Page,
+	config: Record<string, unknown>,
+): Promise<void> {
 	const manifest = await readManifest(page, app!.slug)
 	const others = ((manifest.pages ?? []) as Array<Record<string, any>>)
 		.filter((p) => p.id !== PAGE_ID)
@@ -77,7 +80,12 @@ async function seedIndexPage(page: Page, config: Record<string, unknown>): Promi
 				type: 'index',
 				route: '/',
 				title: 'Permits',
-				config: { register: app!.register, schema: app!.schema, columns: ['location', 'status'], ...config },
+				config: {
+					register: app!.register,
+					schema: app!.schema,
+					columns: ['location', 'status'],
+					...config,
+				},
 			},
 			...others,
 		],
@@ -91,13 +99,18 @@ async function seedIndexPage(page: Page, config: Record<string, unknown>): Promi
  * @return The log.
  */
 async function openDesigner(page: Page) {
-	await page.goto(`/index.php/apps/buildiq/builder/${app!.slug}/pages?_version=production`, {
-		waitUntil: 'domcontentloaded',
-	})
+	await page.goto(
+		`/index.php/apps/buildiq/builder/${app!.slug}/pages?_version=production`,
+		{
+			waitUntil: 'domcontentloaded',
+		},
+	)
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page)
 	const log = page.locator('[data-testid="debug-log"]')
-	await expect(log, 'the error log sits under the live preview').toBeVisible({ timeout: 60_000 })
+	await expect(log, 'the error log sits under the live preview').toBeVisible({
+		timeout: 60_000,
+	})
 	return log
 }
 
@@ -109,7 +122,11 @@ test.describe('page designer error log', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await adminPage(browser)
 		try {
-			app = await cloneTemplateApp(page, fixtureSlug('debug-log'), 'PW Debug log')
+			app = await cloneTemplateApp(
+				page,
+				fixtureSlug('debug-log'),
+				'PW Debug log',
+			)
 		} finally {
 			await page.close()
 		}
@@ -126,23 +143,38 @@ test.describe('page designer error log', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
-		await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/apps/buildiq/', {
+			waitUntil: 'domcontentloaded',
+		})
 	})
 
-	test('REQ-BQDM-001: a failed list request is logged with its path, status and duration', async ({ page }) => {
+	test('REQ-BQDM-001: a failed list request is logged with its path, status and duration', async ({
+		page,
+	}) => {
 		await seedIndexPage(page, {})
 		// OpenRegister serves objects under `/api/v1/objects/...` as well as the
 		// older `/api/objects/...`; the preview uses the first, so match both.
 		const tail = `objects/${app!.register}/${app!.schema}`
-		const listPath = new RegExp(`/apps/openregister/api/(v1/)?${tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+		const listPath = new RegExp(
+			`/apps/openregister/api/(v1/)?${tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+		)
 		await page.route(
 			(url) => listPath.test(url.pathname) && url.pathname.endsWith(tail),
-			(route) => route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"Forbidden"}' }),
+			(route) =>
+				route.fulfill({
+					status: 403,
+					contentType: 'application/json',
+					body: '{"message":"Forbidden"}',
+				}),
 		)
 
 		const log = await openDesigner(page)
-		const row = log.locator('[data-testid="debug-log-row"]').filter({ hasText: /answered 403/i })
-		await expect(row, 'the refused list request is one entry').toHaveCount(1, { timeout: 30_000 })
+		const row = log
+			.locator('[data-testid="debug-log-row"]')
+			.filter({ hasText: /answered 403/i })
+		await expect(row, 'the refused list request is one entry').toHaveCount(1, {
+			timeout: 30_000,
+		})
 		await expect(row).toContainText('Permits')
 		await expect(row).toContainText(listPath)
 
@@ -153,23 +185,40 @@ test.describe('page designer error log', () => {
 		// "Failed requests" keeps it; "Broken bindings" does not.
 		const filter = log.locator('[data-testid="debug-log-filter"]')
 		await filter.selectOption('request')
-		await expect(log.locator('[data-testid="debug-log-row"]').filter({ hasText: /answered 403/i })).toHaveCount(1)
+		await expect(
+			log
+				.locator('[data-testid="debug-log-row"]')
+				.filter({ hasText: /answered 403/i }),
+		).toHaveCount(1)
 		await filter.selectOption('binding')
-		await expect(log.locator('[data-testid="debug-log-row"]').filter({ hasText: /answered 403/i })).toHaveCount(0)
+		await expect(
+			log
+				.locator('[data-testid="debug-log-row"]')
+				.filter({ hasText: /answered 403/i }),
+		).toHaveCount(0)
 
 		// The designer's own calls to buildiq's API are never logged.
 		await filter.selectOption('all')
-		await expect(log.locator('[data-testid="debug-log-row"]').filter({ hasText: '/apps/buildiq/api/' })).toHaveCount(0)
+		await expect(
+			log
+				.locator('[data-testid="debug-log-row"]')
+				.filter({ hasText: '/apps/buildiq/api/' }),
+		).toHaveCount(0)
 	})
 
-	test('REQ-BQDM-002: a column the schema lacks is a binding entry that leads to its page', async ({ page }) => {
+	test('REQ-BQDM-002: a column the schema lacks is a binding entry that leads to its page', async ({
+		page,
+	}) => {
 		await seedIndexPage(page, { columns: ['location', GONE] })
 
 		const log = await openDesigner(page)
 		const row = log.locator('[data-testid="debug-log-row"]').filter({
 			hasText: new RegExp(`${GONE} is not a field of schema`),
 		})
-		await expect(row, `the log names ${GONE} as a broken binding`).toHaveCount(1, { timeout: 30_000 })
+		await expect(row, `the log names ${GONE} as a broken binding`).toHaveCount(
+			1,
+			{ timeout: 30_000 },
+		)
 		await expect(row).toContainText(app!.schema)
 
 		await log.locator('[data-testid="debug-log-filter"]').selectOption('binding')
@@ -185,30 +234,42 @@ test.describe('page designer error log', () => {
 		).toHaveClass(/page-list-editor__row--selected/)
 	})
 
-	test('REQ-BQDM-002: a schema the preview cannot find is logged', async ({ page }) => {
+	test('REQ-BQDM-002: a schema the preview cannot find is logged', async ({
+		page,
+	}) => {
 		await seedIndexPage(page, { schema: MISSING_SCHEMA })
 
 		const log = await openDesigner(page)
 		// Either the binding entry for the missing schema, or the 404 of the
 		// request that looked for it: both name the page and the problem.
 		const row = log.locator('[data-testid="debug-log-row"]').filter({
-			hasText: new RegExp(`Schema ${MISSING_SCHEMA} does not exist|answered 404`),
+			hasText: new RegExp(
+				`Schema ${MISSING_SCHEMA} does not exist|answered 404`,
+			),
 		})
-		await expect(row.first(), 'the missing schema is in the log').toBeVisible({ timeout: 30_000 })
+		await expect(row.first(), 'the missing schema is in the log').toBeVisible({
+			timeout: 30_000,
+		})
 		await expect(row.first()).toContainText('Permits')
 	})
 
-	test('REQ-BQDM-003: a reload starts a clean log, and no entry ever leaves the browser', async ({ page }) => {
+	test('REQ-BQDM-003: a reload starts a clean log, and no entry ever leaves the browser', async ({
+		page,
+	}) => {
 		await seedIndexPage(page, { columns: ['location', GONE] })
 
 		// Every request the designer makes from here on, with its body.
 		const sent: string[] = []
 		page.on('request', (request) => {
-			sent.push(`${request.method()} ${request.url()} ${request.postData() ?? ''}`)
+			sent.push(
+				`${request.method()} ${request.url()} ${request.postData() ?? ''}`,
+			)
 		})
 
 		const log = await openDesigner(page)
-		await expect(log.locator('[data-testid="debug-log-row"]').first()).toBeVisible({ timeout: 30_000 })
+		await expect(
+			log.locator('[data-testid="debug-log-row"]').first(),
+		).toBeVisible({ timeout: 30_000 })
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
@@ -219,7 +280,10 @@ test.describe('page designer error log', () => {
 		// one entry with a count of one, not the old entry carried over.
 		const rows = fresh.locator('[data-testid="debug-log-row"]')
 		const count = await rows.count()
-		expect(count, 'the reloaded log holds no more than the reloaded preview reported').toBeLessThanOrEqual(1)
+		expect(
+			count,
+			'the reloaded log holds no more than the reloaded preview reported',
+		).toBeLessThanOrEqual(1)
 		if (count === 1) {
 			await expect(rows.first()).not.toContainText(/times/)
 		}
@@ -228,8 +292,12 @@ test.describe('page designer error log', () => {
 		await fresh.locator('[data-testid="debug-log-clear"]').click()
 		await expect(fresh.locator('[data-testid="debug-log-empty"]')).toBeVisible()
 
-		const carried = sent.filter((line) => /^(POST|PUT|PATCH) /.test(line)
-			&& (line.includes(`${GONE} is not a field`) || line.includes('missing-property')))
+		const carried = sent.filter(
+			(line) =>
+				/^(POST|PUT|PATCH) /.test(line)
+				&& (line.includes(`${GONE} is not a field`)
+					|| line.includes('missing-property')),
+		)
 		expect(carried, 'no request carried a log entry to the server').toEqual([])
 	})
 })

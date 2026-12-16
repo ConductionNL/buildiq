@@ -14,11 +14,19 @@
 			<h3>{{ t('buildiq', 'AI fields') }}</h3>
 		</header>
 
-		<NcNoteCard v-if="nodeChecked && !nodeAvailable" type="info" data-testid="ai-field-no-node">
+		<NcNoteCard
+			v-if="nodeChecked && !nodeAvailable"
+			type="info"
+			data-testid="ai-field-no-node">
 			{{ noNodeReason }}
 		</NcNoteCard>
 		<p v-else class="buildiq-ai-field-editor__hint">
-			{{ t('buildiq', 'The AI fills these fields when a record is created and again when one of their source fields changes. Only the source fields are sent to the AI.') }}
+			{{
+				t(
+					'buildiq',
+					'The AI fills these fields when a record is created and again when one of their source fields changes. Only the source fields are sent to the AI.',
+				)
+			}}
 		</p>
 
 		<ul class="buildiq-ai-field-editor__list">
@@ -36,7 +44,11 @@
 				</span>
 				<NcButton
 					variant="tertiary"
-					:ariaLabel="t('buildiq', 'Remove the AI field {name}', { name: row.field })"
+					:ariaLabel="
+						t('buildiq', 'Remove the AI field {name}', {
+							name: row.field,
+						})
+					"
 					data-testid="ai-field-remove"
 					@click="removeRow(row)">
 					{{ t('buildiq', 'Remove') }}
@@ -44,28 +56,42 @@
 			</li>
 		</ul>
 
-		<div v-if="draft" class="buildiq-ai-field-editor__draft" data-testid="ai-field-draft">
+		<div
+			v-if="draft"
+			class="buildiq-ai-field-editor__draft"
+			data-testid="ai-field-draft">
 			<NcTextField
 				:modelValue="draft.field"
 				:label="t('buildiq', 'Field name')"
 				data-testid="ai-field-name"
 				@update:modelValue="setDraft('field', $event)" />
 			<NcSelect
-				:modelValue="operationOptions.find((o) => o.value === draft.operation)"
+				:modelValue="
+					operationOptions.find((o) => o.value === draft.operation)
+				"
 				:inputLabel="t('buildiq', 'What the AI does')"
 				:options="operationOptions"
 				:clearable="false"
 				label="label"
 				data-testid="ai-field-operation"
-				@update:modelValue="setDraft('operation', $event ? $event.value : 'summarise')" />
+				@update:modelValue="
+					setDraft('operation', $event ? $event.value : 'summarise')
+				" />
 			<NcSelect
-				:modelValue="sourceOptions.filter((o) => draft.sourceFields.includes(o.value))"
+				:modelValue="
+					sourceOptions.filter((o) => draft.sourceFields.includes(o.value))
+				"
 				:inputLabel="t('buildiq', 'Fields the AI reads')"
 				:options="sourceOptions"
 				:multiple="true"
 				label="label"
 				data-testid="ai-field-sources"
-				@update:modelValue="setDraft('sourceFields', namesOf(($event || []).map((o) => o.value)))" />
+				@update:modelValue="
+					setDraft(
+						'sourceFields',
+						namesOf(($event || []).map((o) => o.value)),
+					)
+				" />
 			<NcSelect
 				v-if="agentOptions.length > 0"
 				:modelValue="agentOptions.find((o) => o.id === draft.agent) || null"
@@ -91,14 +117,20 @@
 				:modelValue="draft.labels.join(', ')"
 				:label="t('buildiq', 'Labels, separated by commas')"
 				data-testid="ai-field-labels"
-				@update:modelValue="setDraft('labels', namesOf(String($event || '').split(',')))" />
+				@update:modelValue="
+					setDraft('labels', namesOf(String($event || '').split(',')))
+				" />
 			<NcTextArea
 				v-if="draft.operation === 'prompt'"
 				:modelValue="draft.prompt"
 				:label="t('buildiq', 'Instruction')"
 				data-testid="ai-field-prompt"
 				@update:modelValue="setDraft('prompt', $event)" />
-			<p v-if="draftProblem" role="alert" class="buildiq-ai-field-editor__refusal" data-testid="ai-field-problem">
+			<p
+				v-if="draftProblem"
+				role="alert"
+				class="buildiq-ai-field-editor__refusal"
+				data-testid="ai-field-problem">
 				{{ draftProblem }}
 			</p>
 			<div class="buildiq-ai-field-editor__actions">
@@ -123,7 +155,11 @@
 			{{ t('buildiq', 'Add an AI field') }}
 		</NcButton>
 
-		<p v-if="errorMessage" role="alert" class="buildiq-ai-field-editor__refusal" data-testid="ai-field-error">
+		<p
+			v-if="errorMessage"
+			role="alert"
+			class="buildiq-ai-field-editor__refusal"
+			data-testid="ai-field-error">
 			{{ errorMessage }}
 		</p>
 	</section>
@@ -133,7 +169,13 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcNoteCard,
+	NcSelect,
+	NcTextArea,
+	NcTextField,
+} from '@nextcloud/vue'
 import {
 	aiFieldIncomplete,
 	aiFieldProperty,
@@ -228,7 +270,11 @@ export default {
 		sourceOptions() {
 			const aiFields = this.visibleRows.map((row) => row.field)
 			return namesOf(this.fieldNames)
-				.filter((name) => !aiFields.includes(name) && (!this.draft || name !== this.draft.field))
+				.filter(
+					(name) =>
+						!aiFields.includes(name)
+						&& (!this.draft || name !== this.draft.field),
+				)
 				.map((name) => ({ value: name, label: name }))
 		},
 
@@ -242,10 +288,13 @@ export default {
 			if (!this.draft) {
 				return ''
 			}
-			const taken = namesOf(this.fieldNames).includes(this.draft.field)
+			const taken =
+				namesOf(this.fieldNames).includes(this.draft.field)
 				|| this.visibleRows.some((row) => row.field === this.draft.field)
 			if (taken) {
-				return t('buildiq', 'This schema already has a field {name}.', { name: this.draft.field })
+				return t('buildiq', 'This schema already has a field {name}.', {
+					name: this.draft.field,
+				})
 			}
 			return aiFieldIncomplete(this.draft)
 		},
@@ -311,13 +360,31 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/objects/buildiq/automation'), {
-					params: { _limit: 200, applicationSlug: this.applicationSlug, versionUuid: this.versionUuid, origin: 'ai-field' },
-				})
-				const list = Array.isArray(data && data.results) ? data.results : (Array.isArray(data) ? data : [])
+				const { data } = await axios.get(
+					generateUrl('/apps/openregister/api/objects/buildiq/automation'),
+					{
+						params: {
+							_limit: 200,
+							applicationSlug: this.applicationSlug,
+							versionUuid: this.versionUuid,
+							origin: 'ai-field',
+						},
+					},
+				)
+				const list = Array.isArray(data && data.results)
+					? data.results
+					: Array.isArray(data)
+						? data
+						: []
 				this.rows = list
-					.filter((a) => a && a.origin === 'ai-field' && a.versionUuid === this.versionUuid
-						&& a.trigger && a.trigger.schema === this.schemaSlug)
+					.filter(
+						(a) =>
+							a
+							&& a.origin === 'ai-field'
+							&& a.versionUuid === this.versionUuid
+							&& a.trigger
+							&& a.trigger.schema === this.schemaSlug,
+					)
 					.map((a) => this.rowOf(a))
 					.filter((row) => row !== null)
 			} catch {
@@ -333,13 +400,20 @@ export default {
 		 * @return {?object}
 		 */
 		rowOf(automation) {
-			const step = (automation.actions || []).find((a) => a && a.type === 'ai-step')
+			const step = (automation.actions || []).find(
+				(a) => a && a.type === 'ai-step',
+			)
 			if (!step) {
 				return null
 			}
 			return {
 				key: nextRowKey(),
-				uuid: automation.id || automation.uuid || (automation['@self'] && automation['@self'].id) || '',
+				uuid:
+					automation.id
+					|| automation.uuid
+					|| (automation['@self'] && automation['@self'].id)
+					|| '',
+
 				field: step.targetField || namesOf(step.fields)[0] || '',
 				operation: operationOfStep(step),
 				sourceFields: namesOf(step.sourceFields),
@@ -350,7 +424,15 @@ export default {
 
 		/** @return {void} */
 		startDraft() {
-			this.draft = { field: '', operation: 'summarise', sourceFields: [], agent: '', language: '', labels: [], prompt: '' }
+			this.draft = {
+				field: '',
+				operation: 'summarise',
+				sourceFields: [],
+				agent: '',
+				language: '',
+				labels: [],
+				prompt: '',
+			}
 		},
 
 		/**
@@ -359,7 +441,10 @@ export default {
 		 * @return {void}
 		 */
 		setDraft(key, value) {
-			this.draft = { ...this.draft, [key]: key === 'field' ? String(value || '').trim() : value }
+			this.draft = {
+				...this.draft,
+				[key]: key === 'field' ? String(value || '').trim() : value,
+			}
 		},
 
 		/**
@@ -373,7 +458,10 @@ export default {
 				return
 			}
 			const step = aiFieldStep(this.draft)
-			this.$emit('declare', { name: this.draft.field, property: aiFieldProperty(this.draft) })
+			this.$emit('declare', {
+				name: this.draft.field,
+				property: aiFieldProperty(this.draft),
+			})
 			this.rows.push({
 				key: nextRowKey(),
 				uuid: '',
@@ -424,8 +512,11 @@ export default {
 				} catch (error) {
 					ok = false
 					const response = error && error.response
-					this.errorMessage = (response && response.data && response.data.detail)
-						|| t('buildiq', 'Could not save the AI field {name}.', { name: row.field })
+					this.errorMessage =
+						(response && response.data && response.data.detail)
+						|| t('buildiq', 'Could not save the AI field {name}.', {
+							name: row.field,
+						})
 				}
 			}
 			return ok
@@ -440,7 +531,9 @@ export default {
 		 */
 		async createAutomation(base, row) {
 			const { data } = await axios.post(base, {
-				slug: slugify(`ai-field-${this.schemaSlug}-${row.field}`).slice(0, 64).replace(/-+$/, ''),
+				slug: slugify(`ai-field-${this.schemaSlug}-${row.field}`)
+					.slice(0, 64)
+					.replace(/-+$/, ''),
 				name: t('buildiq', 'AI field {name}', { name: row.field }),
 				applicationSlug: this.applicationSlug,
 				versionUuid: this.versionUuid,
@@ -450,7 +543,10 @@ export default {
 				condition: null,
 				actions: [row.step],
 			})
-			const uuid = (data && (data.id || data.uuid || (data['@self'] && data['@self'].id))) || ''
+			const uuid =
+				(data
+					&& (data.id || data.uuid || (data['@self'] && data['@self'].id)))
+				|| ''
 			if (uuid) {
 				await axios.post(`${base}/${uuid}/compile`, {})
 			}

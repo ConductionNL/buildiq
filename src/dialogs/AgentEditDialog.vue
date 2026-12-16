@@ -73,11 +73,16 @@
 				data-testid="agent-max-actions-field"
 				@update:modelValue="onMaxActionsInput" />
 
-			<section class="agent-edit__knowledge" data-testid="agent-knowledge-section">
+			<section
+				class="agent-edit__knowledge"
+				data-testid="agent-knowledge-section">
 				<h3 class="agent-edit__subtitle">
 					{{ t('buildiq', 'Knowledge') }}
 				</h3>
-				<p v-if="knowledgeRetrieval" class="agent-edit__hint" data-testid="agent-knowledge-retrieval">
+				<p
+					v-if="knowledgeRetrieval"
+					class="agent-edit__hint"
+					data-testid="agent-knowledge-retrieval">
 					{{
 						t(
 							'buildiq',
@@ -100,17 +105,29 @@
 						:key="file.fileName"
 						class="agent-edit__knowledge-item"
 						data-testid="agent-knowledge-item">
-						<span class="agent-edit__knowledge-name">{{ file.fileName }}</span>
+						<span class="agent-edit__knowledge-name">{{
+							file.fileName
+						}}</span>
 						<span class="agent-edit__hint">
 							{{
-								n('buildiq', '{count} character', '{count} characters', file.characters || 0, {
-									count: formatCount(file.characters || 0),
-								})
+								n(
+									'buildiq',
+									'{count} character',
+									'{count} characters',
+									file.characters || 0,
+									{
+										count: formatCount(file.characters || 0),
+									},
+								)
 							}}
 						</span>
 						<NcButton
 							variant="tertiary"
-							:aria-label="t('buildiq', 'Remove {file}', { file: file.fileName })"
+							:aria-label="
+								t('buildiq', 'Remove {file}', {
+									file: file.fileName,
+								})
+							"
 							data-testid="agent-knowledge-remove"
 							@click="removeKnowledge(file.fileName)">
 							{{ t('buildiq', 'Remove') }}
@@ -123,7 +140,7 @@
 						type="file"
 						:accept="knowledgeAccept"
 						data-testid="agent-knowledge-input"
-						@change="onKnowledgePick">
+						@change="onKnowledgePick" />
 				</label>
 				<p
 					v-if="knowledgeError"
@@ -207,7 +224,10 @@ const KNOWLEDGE_EXTENSIONS = ['txt', 'md', 'markdown']
  */
 function isKnowledgeType(fileName) {
 	const dot = fileName.lastIndexOf('.')
-	return dot > 0 && KNOWLEDGE_EXTENSIONS.includes(fileName.slice(dot + 1).toLowerCase())
+	return (
+		dot > 0
+		&& KNOWLEDGE_EXTENSIONS.includes(fileName.slice(dot + 1).toLowerCase())
+	)
 }
 
 /**
@@ -231,7 +251,10 @@ function knowledgeOf(agent) {
 		return []
 	}
 	return agent.knowledge
-		.filter((entry) => entry && typeof entry.fileName === 'string' && entry.fileName !== '')
+		.filter(
+			(entry) =>
+				entry && typeof entry.fileName === 'string' && entry.fileName !== '',
+		)
 		.map((entry) => ({ ...entry }))
 }
 
@@ -248,7 +271,14 @@ function actionLimitOf(agent) {
 export default {
 	name: 'AgentEditDialog',
 
-	components: { NcButton, CnDialog, NcNoteCard, NcSelect, NcTextArea, NcTextField },
+	components: {
+		NcButton,
+		CnDialog,
+		NcNoteCard,
+		NcSelect,
+		NcTextArea,
+		NcTextField,
+	},
 
 	props: {
 		open: { type: Boolean, default: false },
@@ -346,7 +376,8 @@ export default {
 		 */
 		knowledgeRoom() {
 			const used = this.knowledge.reduce(
-				(sum, file) => sum + (Number.isFinite(file.characters) ? file.characters : 0),
+				(sum, file) =>
+					sum + (Number.isFinite(file.characters) ? file.characters : 0),
 				0,
 			)
 			return Math.max(0, KNOWLEDGE_BUDGET - used)
@@ -497,10 +528,15 @@ export default {
 		 */
 		async addKnowledgeFile(file) {
 			if (!isKnowledgeType(file.name)) {
-				return t('buildiq', 'Only text (.txt) and Markdown (.md) files can be added as knowledge.')
+				return t(
+					'buildiq',
+					'Only text (.txt) and Markdown (.md) files can be added as knowledge.',
+				)
 			}
 			if (this.knowledge.some((entry) => entry.fileName === file.name)) {
-				return t('buildiq', '{file} is already in this agent\'s knowledge.', { file: file.name })
+				return t('buildiq', "{file} is already in this agent's knowledge.", {
+					file: file.name,
+				})
 			}
 			const text = await file.text()
 			const characters = characterCount(text)
@@ -522,7 +558,9 @@ export default {
 				characters,
 			})
 			this.pendingKnowledge = { ...this.pendingKnowledge, [file.name]: text }
-			this.removedKnowledge = this.removedKnowledge.filter((name) => name !== file.name)
+			this.removedKnowledge = this.removedKnowledge.filter(
+				(name) => name !== file.name,
+			)
 			return ''
 		},
 
@@ -535,7 +573,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-ai-agents-knowledge-and-run-trace/specs/agent-knowledge-base/spec.md#requirement-a-maker-attaches-knowledge-files-to-an-agent-req-bqag-001
 		 */
 		removeKnowledge(fileName) {
-			this.knowledge = this.knowledge.filter((entry) => entry.fileName !== fileName)
+			this.knowledge = this.knowledge.filter(
+				(entry) => entry.fileName !== fileName,
+			)
 			this.knowledgeError = ''
 			if (fileName in this.pendingKnowledge) {
 				const pending = { ...this.pendingKnowledge }
@@ -673,7 +713,9 @@ export default {
 			const listed = await axios.get(filesUrl)
 			const attachments = listed?.data?.results || []
 			for (const name of this.removedKnowledge) {
-				const attachment = attachments.find((f) => f?.title === name || f?.name === name)
+				const attachment = attachments.find(
+					(f) => f?.title === name || f?.name === name,
+				)
 				if (attachment?.id) {
 					await axios.delete(`${filesUrl}/${attachment.id}`)
 				}

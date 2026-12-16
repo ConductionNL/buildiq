@@ -62,10 +62,28 @@ const TYPE_PROPERTY = 'incidentType'
 const TYPE_VALUE = 'vergunning'
 
 const TABS = [
-	{ id: 'gegevens', kind: 'fieldGroup', label: 'Gegevens', order: 0, fields: ['location', 'description'] },
-	{ id: 'behandeling', kind: 'fieldGroup', label: 'Behandeling', order: 1, fields: ['status', 'severity'] },
+	{
+		id: 'gegevens',
+		kind: 'fieldGroup',
+		label: 'Gegevens',
+		order: 0,
+		fields: ['location', 'description'],
+	},
+	{
+		id: 'behandeling',
+		kind: 'fieldGroup',
+		label: 'Behandeling',
+		order: 1,
+		fields: ['status', 'severity'],
+	},
 	{ id: 'documenten', kind: 'leaf', label: 'Documenten', order: 2, ref: 'files' },
-	{ id: 'historie', kind: 'leaf', label: 'Historie', order: 3, ref: 'audit-trail' },
+	{
+		id: 'historie',
+		kind: 'leaf',
+		label: 'Historie',
+		order: 3,
+		ref: 'audit-trail',
+	},
 ]
 
 /** The three screens of the scenario: handler, front office and portal. */
@@ -89,7 +107,13 @@ const SCREENS = [
 		name: `Portal screen ${RUN}`,
 		audience: { kind: 'portal', ref: 'burgerportaal' },
 		label: 'Portal visitors',
-		layoutDelta: { tabs: { behandeling: { $op: 'remove' }, historie: { $op: 'remove' }, gegevens: { label: 'Uw aanvraag' } } },
+		layoutDelta: {
+			tabs: {
+				behandeling: { $op: 'remove' },
+				historie: { $op: 'remove' },
+				gegevens: { label: 'Uw aanvraag' },
+			},
+		},
 	},
 ]
 
@@ -115,7 +139,10 @@ function scope(): Record<string, string> {
  * @param layout The layout.
  * @return The status and the answer.
  */
-async function saveLayout(page: Page, layout: Record<string, unknown>): Promise<{ status: number; json: any }> {
+async function saveLayout(
+	page: Page,
+	layout: Record<string, unknown>,
+): Promise<{ status: number; json: any }> {
 	const saved = await api(page, 'PUT', LAYOUTS, layout)
 	if (saved.status === 200) {
 		written.push(String(layout.id))
@@ -130,7 +157,11 @@ async function saveLayout(page: Page, layout: Record<string, unknown>): Promise<
  * @return The layouts.
  */
 async function listedLayouts(page: Page): Promise<Array<Record<string, any>>> {
-	const listed = await api(page, 'GET', `${LAYOUTS}?register=${encodeURIComponent(app!.register)}&schema=${encodeURIComponent(app!.schema)}`)
+	const listed = await api(
+		page,
+		'GET',
+		`${LAYOUTS}?register=${encodeURIComponent(app!.register)}&schema=${encodeURIComponent(app!.schema)}`,
+	)
 	expect(listed.status, JSON.stringify(listed.json).slice(0, 300)).toBe(200)
 	return (listed.json?.items ?? []) as Array<Record<string, any>>
 }
@@ -141,17 +172,28 @@ test.describe('screen override editor', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await adminPage(browser)
 		try {
-			app = await cloneTemplateApp(page, fixtureSlug('screen-overrides'), `PW Screen overrides ${RUN}`)
+			app = await cloneTemplateApp(
+				page,
+				fixtureSlug('screen-overrides'),
+				`PW Screen overrides ${RUN}`,
+			)
 
 			// Bind the detail page to the app's own register: the template ships
 			// it with an unresolved `{{register}}`.
 			const manifest = await readManifest(page, app.slug)
 			const pages = (manifest.pages ?? []) as Array<Record<string, any>>
 			detailPosition = pages.findIndex((p) => p.type === 'detail')
-			expect(detailPosition, 'the template has a detail page').toBeGreaterThanOrEqual(0)
+			expect(
+				detailPosition,
+				'the template has a detail page',
+			).toBeGreaterThanOrEqual(0)
 			pages[detailPosition] = {
 				...pages[detailPosition],
-				config: { ...pages[detailPosition].config, register: app.register, schema: app.schema },
+				config: {
+					...pages[detailPosition].config,
+					register: app.register,
+					schema: app.schema,
+				},
 			}
 			await writeManifest(page, app.slug, { ...manifest, pages })
 
@@ -164,7 +206,10 @@ test.describe('screen override editor', () => {
 				status: 'published',
 				tabs: TABS,
 			})
-			expect(base.status, `the base: ${JSON.stringify(base.json).slice(0, 300)}`).toBe(200)
+			expect(
+				base.status,
+				`the base: ${JSON.stringify(base.json).slice(0, 300)}`,
+			).toBe(200)
 
 			const typed = await saveLayout(page, {
 				...scope(),
@@ -175,7 +220,10 @@ test.describe('screen override editor', () => {
 				status: 'published',
 				tabs: TABS,
 			})
-			expect(typed.status, `the type layout: ${JSON.stringify(typed.json).slice(0, 300)}`).toBe(200)
+			expect(
+				typed.status,
+				`the type layout: ${JSON.stringify(typed.json).slice(0, 300)}`,
+			).toBe(200)
 		} finally {
 			await page.close()
 		}
@@ -186,7 +234,9 @@ test.describe('screen override editor', () => {
 		try {
 			// Overrides first, so no base is ever removed from under a patch.
 			for (const id of [...written].reverse()) {
-				await api(page, 'DELETE', `${LAYOUT_OBJECTS}/${id}`).catch(() => undefined)
+				await api(page, 'DELETE', `${LAYOUT_OBJECTS}/${id}`).catch(
+					() => undefined,
+				)
 			}
 			await deleteApp(page, app?.uuid ?? '')
 		} finally {
@@ -194,8 +244,12 @@ test.describe('screen override editor', () => {
 		}
 	})
 
-	test('REQ-OBSO-004: a team, a group and a portal override exist side by side on one base', async ({ page }) => {
-		await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
+	test('REQ-OBSO-004: a team, a group and a portal override exist side by side on one base', async ({
+		page,
+	}) => {
+		await page.goto('/index.php/apps/buildiq/', {
+			waitUntil: 'domcontentloaded',
+		})
 
 		for (const screen of SCREENS) {
 			const saved = await saveLayout(page, {
@@ -210,13 +264,21 @@ test.describe('screen override editor', () => {
 			})
 			// A refusal here is the point of failure worth reading: the audience
 			// not being part of the identity makes the second one collide.
-			expect(saved.status, `${screen.name}: ${JSON.stringify(saved.json).slice(0, 300)}`).toBe(200)
-			expect(saved.json?.layout?.baseFingerprint, `${screen.name} is pinned to the base it was cut against`).toBeTruthy()
+			expect(
+				saved.status,
+				`${screen.name}: ${JSON.stringify(saved.json).slice(0, 300)}`,
+			).toBe(200)
+			expect(
+				saved.json?.layout?.baseFingerprint,
+				`${screen.name} is pinned to the base it was cut against`,
+			).toBeTruthy()
 		}
 
 		const items = await listedLayouts(page)
 		for (const screen of SCREENS) {
-			const listed = items.find((item) => item.id === `pw-${RUN}-${screen.key}`)
+			const listed = items.find(
+				(item) => item.id === `pw-${RUN}-${screen.key}`,
+			)
 			expect(listed, `${screen.name} is listed`).toBeTruthy()
 			expect(listed).toMatchObject({
 				name: screen.name,
@@ -232,31 +294,51 @@ test.describe('screen override editor', () => {
 
 		// The base they share is untouched by any of them.
 		const base = items.find((item) => item.id === `pw-${RUN}-base`)
-		expect(base!.tabs.map((tab: Record<string, unknown>) => tab.id)).toEqual(TABS.map((tab) => tab.id))
+		expect(base!.tabs.map((tab: Record<string, unknown>) => tab.id)).toEqual(
+			TABS.map((tab) => tab.id),
+		)
 	})
 
-	test('REQ-OBSO-004: the detail page editor lists the three screens with who each is for', async ({ page }) => {
-		await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
+	test('REQ-OBSO-004: the detail page editor lists the three screens with who each is for', async ({
+		page,
+	}) => {
+		await page.goto('/index.php/apps/buildiq/', {
+			waitUntil: 'domcontentloaded',
+		})
 		const items = await listedLayouts(page)
 		test.skip(
-			!SCREENS.every((screen) => items.some((item) => item.id === `pw-${RUN}-${screen.key}`)),
+			!SCREENS.every((screen) =>
+				items.some((item) => item.id === `pw-${RUN}-${screen.key}`),
+			),
 			'the three overrides were not stored by the previous test',
 		)
 
 		await suppressSupportDialog(page)
-		await page.goto(`/index.php/apps/buildiq/builder/${app!.slug}/pages?_version=production`, {
-			waitUntil: 'domcontentloaded',
-		})
+		await page.goto(
+			`/index.php/apps/buildiq/builder/${app!.slug}/pages?_version=production`,
+			{
+				waitUntil: 'domcontentloaded',
+			},
+		)
 		await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 		await dismissOverlays(page)
 		await page.locator('.page-list-editor__row').nth(detailPosition).click()
 
 		const list = page.locator('.override-list')
-		await expect(list, 'the detail page editor shows the screens for its schema').toBeVisible({ timeout: 30_000 })
+		await expect(
+			list,
+			'the detail page editor shows the screens for its schema',
+		).toBeVisible({ timeout: 30_000 })
 		for (const screen of SCREENS) {
-			const row = list.locator('.override-list__item').filter({ hasText: screen.name })
-			await expect(row, `${screen.name} is listed`).toHaveCount(1, { timeout: 30_000 })
-			await expect(row.locator('.override-list__audience')).toHaveText(screen.label)
+			const row = list
+				.locator('.override-list__item')
+				.filter({ hasText: screen.name })
+			await expect(row, `${screen.name} is listed`).toHaveCount(1, {
+				timeout: 30_000,
+			})
+			await expect(row.locator('.override-list__audience')).toHaveText(
+				screen.label,
+			)
 			await expect(row.locator('.override-list__state')).toHaveText('Applies')
 		}
 	})

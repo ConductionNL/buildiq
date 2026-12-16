@@ -13,21 +13,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const showSuccess = vi.fn()
 const showWarning = vi.fn()
-vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (...a) => showSuccess(...a), showWarning: (...a) => showWarning(...a) }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showSuccess: (...a) => showSuccess(...a),
+	showWarning: (...a) => showWarning(...a),
+}))
 
-function nFill (_app, one, many, count, vars = {}) {
-  return Object.entries(vars)
-	.reduce((out, [key, value]) => out.replaceAll('{' + key + '}', String(value)), (count === 1 ? one : many).replace('%n', String(count)))
+function nFill(_app, one, many, count, vars = {}) {
+	return Object.entries(vars).reduce(
+		(out, [key, value]) => out.replaceAll('{' + key + '}', String(value)),
+		(count === 1 ? one : many).replace('%n', String(count)),
+	)
 }
 globalThis.n = nFill
 
-const { default: VirtualAppsActions } = await import('../../src/components/VirtualAppsActions.vue')
+const { default: VirtualAppsActions } =
+	await import('../../src/components/VirtualAppsActions.vue')
 
 const NcButtonStub = {
 	name: 'NcButton',
 	props: ['variant'],
 	emits: ['click'],
-	template: '<button :data-testid="$attrs[\'data-testid\']" @click="$emit(\'click\')"><slot /></button>',
+	template:
+		'<button :data-testid="$attrs[\'data-testid\']" @click="$emit(\'click\')"><slot /></button>',
 }
 const DialogStub = {
 	name: 'ImportAppDialog',
@@ -46,7 +53,11 @@ function mountWith(router) {
 	return mount(VirtualAppsActions, {
 		global: {
 			mocks: { $route: { query: {} }, $router: router, n: nFill },
-			stubs: { NcButton: NcButtonStub, CreateApplicationWizard: true, ImportAppDialog: DialogStub },
+			stubs: {
+				NcButton: NcButtonStub,
+				CreateApplicationWizard: true,
+				ImportAppDialog: DialogStub,
+			},
 		},
 	})
 }
@@ -68,7 +79,7 @@ describe('VirtualAppsActions import', () => {
 		expect(wrapper.find('.import-stub').attributes('data-open')).toBe('yes')
 	})
 
-	it('reports each schema\'s records and opens the imported app', async () => {
+	it("reports each schema's records and opens the imported app", async () => {
 		const router = { push: vi.fn(() => Promise.resolve()) }
 		const wrapper = mountWith(router)
 
@@ -77,14 +88,22 @@ describe('VirtualAppsActions import', () => {
 			records: {
 				schemas: [
 					{ schema: 'permit', imported: 40, failed: 0 },
-					{ schema: 'zaak', imported: 0, failed: 3, error: 'import_failed' },
+					{
+						schema: 'zaak',
+						imported: 0,
+						failed: 3,
+						error: 'import_failed',
+					},
 				],
 			},
 		})
 
 		expect(showSuccess.mock.calls).toEqual([['40 permit records imported']])
 		expect(showWarning.mock.calls).toEqual([['3 zaak records failed to import']])
-		expect(router.push).toHaveBeenCalledWith({ name: 'VirtualAppDetail', params: { objectId: 'app-1' } })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'VirtualAppDetail',
+			params: { objectId: 'app-1' },
+		})
 	})
 
 	it('opens the imported app without a word about records when none were asked', () => {
@@ -95,6 +114,9 @@ describe('VirtualAppsActions import', () => {
 
 		expect(showSuccess).not.toHaveBeenCalled()
 		expect(showWarning).not.toHaveBeenCalled()
-		expect(router.push).toHaveBeenCalledWith({ name: 'VirtualAppDetail', params: { objectId: 'app-2' } })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'VirtualAppDetail',
+			params: { objectId: 'app-2' },
+		})
 	})
 })

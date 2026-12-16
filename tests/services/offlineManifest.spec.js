@@ -18,25 +18,44 @@ import {
 	withSyncQueuePage,
 } from '../../src/services/offlineManifest.js'
 
-function manifest () {
-  return {
-	menu: [{ id: 'inspections', label: 'Inspections', route: 'inspections', order: 20 }],
-	pages: [
-		{ id: 'inspections', type: 'index', route: '/inspections' },
-		{ id: 'report', type: 'form', route: '/report' },
-	],
-}
+function manifest() {
+	return {
+		menu: [
+			{
+				id: 'inspections',
+				label: 'Inspections',
+				route: 'inspections',
+				order: 20,
+			},
+		],
+		pages: [
+			{ id: 'inspections', type: 'index', route: '/inspections' },
+			{ id: 'report', type: 'form', route: '/report' },
+		],
+	}
 }
 
 describe('normaliseTakeAlong', () => {
 	it('caps the limit at 500 and the lifetime at 72 hours', () => {
-		expect(normaliseTakeAlong({ schema: ' inspection ', filter: { a: 1 }, limit: 900, ttlHours: 100 }))
-			.toEqual({ schema: 'inspection', filter: { a: 1 }, limit: 500, ttlHours: 72 })
+		expect(
+			normaliseTakeAlong({
+				schema: ' inspection ',
+				filter: { a: 1 },
+				limit: 900,
+				ttlHours: 100,
+			}),
+		).toEqual({
+			schema: 'inspection',
+			filter: { a: 1 },
+			limit: 500,
+			ttlHours: 72,
+		})
 	})
 
 	it('uses the defaults for values that are not numbers, and at least 1', () => {
-		expect(normaliseTakeAlong({ schema: 's', limit: 'x', ttlHours: 0 }))
-			.toEqual({ schema: 's', filter: {}, limit: 50, ttlHours: 1 })
+		expect(normaliseTakeAlong({ schema: 's', limit: 'x', ttlHours: 0 })).toEqual(
+			{ schema: 's', filter: {}, limit: 50, ttlHours: 1 },
+		)
 	})
 
 	it('drops an entry without a schema, and a filter that is not an object', () => {
@@ -48,18 +67,24 @@ describe('normaliseTakeAlong', () => {
 describe('normaliseOffline', () => {
 	it('is null when nothing is declared', () => {
 		expect(normaliseOffline(null)).toBeNull()
-		expect(normaliseOffline({ takeAlong: [{ schema: '' }], forms: [] })).toBeNull()
+		expect(
+			normaliseOffline({ takeAlong: [{ schema: '' }], forms: [] }),
+		).toBeNull()
 	})
 
 	it('drops duplicate and empty form ids', () => {
-		expect(normaliseOffline({ forms: ['report', '', 'report', ' other '] }))
-			.toEqual({ takeAlong: [], forms: ['report', 'other'] })
+		expect(
+			normaliseOffline({ forms: ['report', '', 'report', ' other '] }),
+		).toEqual({ takeAlong: [], forms: ['report', 'other'] })
 	})
 })
 
 describe('withSyncQueuePage', () => {
 	it('adds the page and a last menu entry when a form works offline', () => {
-		const next = withSyncQueuePage({ ...manifest(), offline: { takeAlong: [], forms: ['report'] } })
+		const next = withSyncQueuePage({
+			...manifest(),
+			offline: { takeAlong: [], forms: ['report'] },
+		})
 		const page = next.pages.find((p) => p.id === SYNC_QUEUE_PAGE_ID)
 		expect(page).toEqual({
 			id: SYNC_QUEUE_PAGE_ID,
@@ -69,11 +94,20 @@ describe('withSyncQueuePage', () => {
 			component: SYNC_QUEUE_COMPONENT,
 			config: {},
 		})
-		expect(next.menu.at(-1)).toEqual({ id: SYNC_QUEUE_PAGE_ID, label: 'Waiting to sync', icon: 'CloudSyncOutline', route: SYNC_QUEUE_PAGE_ID, order: 30 })
+		expect(next.menu.at(-1)).toEqual({
+			id: SYNC_QUEUE_PAGE_ID,
+			label: 'Waiting to sync',
+			icon: 'CloudSyncOutline',
+			route: SYNC_QUEUE_PAGE_ID,
+			order: 30,
+		})
 	})
 
 	it('removes only the generated page when no form works offline', () => {
-		const withPage = withSyncQueuePage({ ...manifest(), offline: { forms: ['report'] } })
+		const withPage = withSyncQueuePage({
+			...manifest(),
+			offline: { forms: ['report'] },
+		})
 		const without = withSyncQueuePage({ ...withPage, offline: undefined })
 		expect(without.pages.map((p) => p.id)).toEqual(['inspections', 'report'])
 		expect(without.menu.map((m) => m.id)).toEqual(['inspections'])
@@ -99,9 +133,17 @@ describe('withOffline and withFormOffline', () => {
 	})
 
 	it('keeps the take-along when a form is switched off', () => {
-		const start = withOffline(manifest(), { takeAlong: [{ schema: 'inspection' }], forms: ['report'] })
+		const start = withOffline(manifest(), {
+			takeAlong: [{ schema: 'inspection' }],
+			forms: ['report'],
+		})
 		const off = withFormOffline(start, 'report', false)
-		expect(off.offline).toEqual({ takeAlong: [{ schema: 'inspection', filter: {}, limit: 50, ttlHours: 24 }], forms: [] })
+		expect(off.offline).toEqual({
+			takeAlong: [
+				{ schema: 'inspection', filter: {}, limit: 50, ttlHours: 24 },
+			],
+			forms: [],
+		})
 	})
 
 	it('does not change the manifest it was given', () => {

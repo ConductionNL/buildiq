@@ -13,7 +13,10 @@
   @spec openspec/changes/archive/2026-11-24-openbuild-mcp-adoption/specs/openbuild-mcp-surface/spec.md#requirement-a-builder-tool-shall-write-only-under-a-plan-a-person-approved
 -->
 <template>
-	<section data-testid="agent-plan-review" class="agent-plan-review" :aria-label="t('buildiq', 'Plans from outside agents')">
+	<section
+		data-testid="agent-plan-review"
+		class="agent-plan-review"
+		:aria-label="t('buildiq', 'Plans from outside agents')">
 		<h4 class="agent-plan-review__heading">
 			{{ t('buildiq', 'Plans from outside agents') }}
 		</h4>
@@ -23,10 +26,7 @@
 				data-testid="agent-plan-id"
 				:label="t('buildiq', 'Plan id')"
 				:disabled="busy" />
-			<NcButton
-				type="submit"
-				variant="secondary"
-				:disabled="busy || !validId">
+			<NcButton type="submit" variant="secondary" :disabled="busy || !validId">
 				{{ t('buildiq', 'Open plan') }}
 			</NcButton>
 		</form>
@@ -47,7 +47,9 @@
 					:key="index"
 					class="agent-plan-review__step">
 					<code>{{ step.tool }}</code>
-					<pre class="agent-plan-review__arguments">{{ formatArguments(step.arguments) }}</pre>
+					<pre class="agent-plan-review__arguments">{{
+						formatArguments(step.arguments)
+					}}</pre>
 				</li>
 			</ol>
 			<div v-if="plan.status === 'pending'" class="agent-plan-review__actions">
@@ -167,12 +169,21 @@ export default {
 			this.busy = true
 			this.notice = null
 			try {
-				const { data } = await axios.post(this.planUrl(this.plan.planId) + (approve ? '/approve' : '/reject'))
+				const { data } = await axios.post(
+					this.planUrl(this.plan.planId)
+						+ (approve ? '/approve' : '/reject'),
+				)
 				this.plan = { ...this.plan, status: data.status }
 				this.notice = {
 					text: approve
-						? this.t('buildiq', 'The plan is approved. The agent can now make these changes.')
-						: this.t('buildiq', 'The plan is rejected. Nothing was changed.'),
+						? this.t(
+								'buildiq',
+								'The plan is approved. The agent can now make these changes.',
+							)
+						: this.t(
+								'buildiq',
+								'The plan is rejected. Nothing was changed.',
+							),
 
 					failed: false,
 				}
@@ -192,7 +203,9 @@ export default {
 		 * @return {string}
 		 */
 		planUrl(id) {
-			return generateUrl(`/apps/buildiq/api/agent-plans/${encodeURIComponent(id)}`)
+			return generateUrl(
+				`/apps/buildiq/api/agent-plans/${encodeURIComponent(id)}`,
+			)
 		},
 
 		/**
@@ -204,15 +217,24 @@ export default {
 		failureText(error) {
 			const code = error?.response?.data?.error
 			if (code === 'forbidden') {
-				return this.t('buildiq', 'Only an owner or editor of this app can see and decide its plans.')
+				return this.t(
+					'buildiq',
+					'Only an owner or editor of this app can see and decide its plans.',
+				)
 			}
 			if (code === 'not_found') {
 				return this.t('buildiq', 'There is no plan with this id.')
 			}
 			if (code === 'plan_decided') {
-				return this.t('buildiq', 'This plan was already approved or rejected.')
+				return this.t(
+					'buildiq',
+					'This plan was already approved or rejected.',
+				)
 			}
-			return this.t('buildiq', 'The plan could not be loaded or saved. Try again.')
+			return this.t(
+				'buildiq',
+				'The plan could not be loaded or saved. Try again.',
+			)
 		},
 
 		/**

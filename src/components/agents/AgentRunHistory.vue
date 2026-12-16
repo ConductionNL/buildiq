@@ -223,11 +223,22 @@ export default {
 		 */
 		stepLabel(step) {
 			const statuses = {
-				'repair-needed': t('buildiq', 'Attempt {attempt}, repair needed', { attempt: step.attempt }),
-				failed: t('buildiq', 'Attempt {attempt}, no usable answer', { attempt: step.attempt }),
-				error: t('buildiq', 'Attempt {attempt}, the model did not answer', { attempt: step.attempt }),
+				'repair-needed': t('buildiq', 'Attempt {attempt}, repair needed', {
+					attempt: step.attempt,
+				}),
+
+				failed: t('buildiq', 'Attempt {attempt}, no usable answer', {
+					attempt: step.attempt,
+				}),
+
+				error: t('buildiq', 'Attempt {attempt}, the model did not answer', {
+					attempt: step.attempt,
+				}),
 			}
-			return statuses[step.status] || t('buildiq', 'Attempt {attempt}', { attempt: step.attempt })
+			return (
+				statuses[step.status]
+				|| t('buildiq', 'Attempt {attempt}', { attempt: step.attempt })
+			)
 		},
 
 		/**
@@ -249,7 +260,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-ai-agents-knowledge-and-run-trace/specs/agent-workspace/spec.md#requirement-the-run-history-shows-the-model-steps-req-bqag-005
 		 */
 		knowledgeLabel(run) {
-			return t('buildiq', 'Knowledge used: {files}', { files: (run.knowledgeUsed || []).join(', ') })
+			return t('buildiq', 'Knowledge used: {files}', {
+				files: (run.knowledgeUsed || []).join(', '),
+			})
 		},
 
 		/**

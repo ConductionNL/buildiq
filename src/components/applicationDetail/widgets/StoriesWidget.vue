@@ -23,9 +23,15 @@
 				<p class="ob-stories-widget__sentence">
 					{{ row.sentence }}
 				</p>
-				<ul v-if="row.servedBy.length > 0" class="ob-stories-widget__served-by">
-					<li v-for="(ref, refIndex) in row.servedBy" :key="ref.kind + ':' + ref.id + '-' + refIndex">
-						<span class="ob-stories-widget__kind">{{ ref.kindLabel }}</span>
+				<ul
+					v-if="row.servedBy.length > 0"
+					class="ob-stories-widget__served-by">
+					<li
+						v-for="(ref, refIndex) in row.servedBy"
+						:key="ref.kind + ':' + ref.id + '-' + refIndex">
+						<span class="ob-stories-widget__kind">{{
+							ref.kindLabel
+						}}</span>
 						{{ ref.title }}
 					</li>
 				</ul>
@@ -60,12 +66,20 @@ export default {
 					key: String(story.id || story.goal),
 					sentence: this.sentence(story),
 					servedBy: (Array.isArray(story.servedBy) ? story.servedBy : [])
-						.filter((ref) => ref && (ref.kind === 'page' || ref.kind === 'schema') && ref.id)
+						.filter(
+							(ref) =>
+								ref
+								&& (ref.kind === 'page' || ref.kind === 'schema')
+								&& ref.id,
+						)
 						.map((ref) => ({
 							kind: ref.kind,
 							id: ref.id,
 							title: ref.title || ref.id,
-							kindLabel: ref.kind === 'page' ? t('buildiq', 'Page') : t('buildiq', 'Schema'),
+							kindLabel:
+								ref.kind === 'page'
+									? t('buildiq', 'Page')
+									: t('buildiq', 'Schema'),
 						})),
 				}))
 		},
@@ -82,9 +96,16 @@ export default {
 		 */
 		sentence(story) {
 			if (story.benefit) {
-				return t('buildiq', 'As {role} I want to {goal}, so that {benefit}', { role: story.role, goal: story.goal, benefit: story.benefit })
+				return t(
+					'buildiq',
+					'As {role} I want to {goal}, so that {benefit}',
+					{ role: story.role, goal: story.goal, benefit: story.benefit },
+				)
 			}
-			return t('buildiq', 'As {role} I want to {goal}', { role: story.role, goal: story.goal })
+			return t('buildiq', 'As {role} I want to {goal}', {
+				role: story.role,
+				goal: story.goal,
+			})
 		},
 	},
 }

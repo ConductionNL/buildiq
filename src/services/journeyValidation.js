@@ -38,7 +38,9 @@ export const JOURNEY_STEP_TYPES = Object.freeze(['form', 'review', 'confirmation
  * @type {ReadonlyArray<string>}
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-branch-rules-must-be-authored-only-from-the-shared-operator-set
  */
-export const BRANCH_OPERATORS = Object.freeze([...manifestSchema.$defs.visibleWhen.properties.op.enum])
+export const BRANCH_OPERATORS = Object.freeze([
+	...manifestSchema.$defs.visibleWhen.properties.op.enum,
+])
 
 /**
  * The steps with the one at `from` moved to `to`; every step is the same
@@ -115,16 +117,20 @@ function fieldKeysOf(form) {
  */
 export function fieldsAskedBy(journey, forms, index) {
 	const keys = []
-	journeySteps(journey).slice(0, index + 1).forEach((step) => {
-		if (step.type !== 'form') {
-			return
-		}
-		for (const key of fieldKeysOf(forms && forms[String(step.formId || '')])) {
-			if (!keys.includes(key)) {
-				keys.push(key)
+	journeySteps(journey)
+		.slice(0, index + 1)
+		.forEach((step) => {
+			if (step.type !== 'form') {
+				return
 			}
-		}
-	})
+			for (const key of fieldKeysOf(
+				forms && forms[String(step.formId || '')],
+			)) {
+				if (!keys.includes(key)) {
+					keys.push(key)
+				}
+			}
+		})
 	return keys
 }
 
@@ -141,21 +147,33 @@ export function fieldsAskedBy(journey, forms, index) {
  */
 export function listFieldsAskedBy(journey, forms, index) {
 	const lists = []
-	journeySteps(journey).slice(0, index + 1).forEach((step) => {
-		if (step.type !== 'form') {
-			return
-		}
-		for (const field of fieldsOf(forms && forms[String(step.formId || '')])) {
-			const key = String(field.key || field.name || '')
-			if (key === '' || !isListField(field) || lists.some((list) => list.key === key)) {
-				continue
+	journeySteps(journey)
+		.slice(0, index + 1)
+		.forEach((step) => {
+			if (step.type !== 'form') {
+				return
 			}
-			const columns = Array.isArray(field.columns)
-				? field.columns.map((col) => String((col && (col.key || col.name)) || '')).filter((col) => col !== '')
-				: Object.keys((field.items && field.items.properties) || {})
-			lists.push({ key, columns })
-		}
-	})
+			for (const field of fieldsOf(
+				forms && forms[String(step.formId || '')],
+			)) {
+				const key = String(field.key || field.name || '')
+				if (
+					key === ''
+					|| !isListField(field)
+					|| lists.some((list) => list.key === key)
+				) {
+					continue
+				}
+				const columns = Array.isArray(field.columns)
+					? field.columns
+							.map((col) =>
+								String((col && (col.key || col.name)) || ''),
+							)
+							.filter((col) => col !== '')
+					: Object.keys((field.items && field.items.properties) || {})
+				lists.push({ key, columns })
+			}
+		})
 	return lists
 }
 
@@ -175,11 +193,18 @@ export function stepFindings(journey, forms) {
 	for (const step of journeySteps(journey)) {
 		const id = String(step.id || '')
 		if (id === '' || seen.has(id)) {
-			findings.push({ step: id, code: id === '' ? 'step-id-missing' : 'step-id-duplicate' })
+			findings.push({
+				step: id,
+				code: id === '' ? 'step-id-missing' : 'step-id-duplicate',
+			})
 		}
 		seen.add(id)
 		if (!JOURNEY_STEP_TYPES.includes(step.type)) {
-			findings.push({ step: id, code: 'step-type-unknown', type: String(step.type) })
+			findings.push({
+				step: id,
+				code: 'step-type-unknown',
+				type: String(step.type),
+			})
 			continue
 		}
 		if (step.type !== 'form') {
@@ -210,12 +235,19 @@ function conditionParts(cond, out = []) {
 	if (!cond || typeof cond !== 'object') {
 		return out
 	}
-	const parts = Array.isArray(cond.all) ? cond.all : (Array.isArray(cond.any) ? cond.any : null)
+	const parts = Array.isArray(cond.all)
+		? cond.all
+		: Array.isArray(cond.any)
+			? cond.any
+			: null
 	if (parts !== null) {
 		parts.forEach((part) => conditionParts(part, out))
 		return out
 	}
-	out.push({ field: cond.field ? String(cond.field).split('.')[0] : null, op: cond.op === undefined ? 'eq' : String(cond.op) })
+	out.push({
+		field: cond.field ? String(cond.field).split('.')[0] : null,
+		op: cond.op === undefined ? 'eq' : String(cond.op),
+	})
 	return out
 }
 
@@ -254,16 +286,29 @@ export function branchFindings(journey, forms) {
 			}
 			for (const part of conditionParts(rule && rule.when)) {
 				if (!BRANCH_OPERATORS.includes(part.op)) {
-					findings.push({ step: id, code: 'branch-operator-unknown', operator: part.op })
+					findings.push({
+						step: id,
+						code: 'branch-operator-unknown',
+						operator: part.op,
+					})
 				}
 				if (part.field === null) {
 					continue
 				}
 				const asked = firstAsked[part.field]
 				if (asked === undefined) {
-					findings.push({ step: id, code: 'branch-field-unknown', field: part.field })
+					findings.push({
+						step: id,
+						code: 'branch-field-unknown',
+						field: part.field,
+					})
 				} else if (asked > index) {
-					findings.push({ step: id, code: 'branch-field-later', field: part.field, askedAt: String(steps[asked].id) })
+					findings.push({
+						step: id,
+						code: 'branch-field-later',
+						field: part.field,
+						askedAt: String(steps[asked].id),
+					})
 				}
 			}
 		}
@@ -289,8 +334,18 @@ export function writeOrderFindings(journey) {
 		for (const write of Array.isArray(step.writes) ? step.writes : []) {
 			const fixed = (write && write.mapping && write.mapping.fixed) || {}
 			for (const [property, value] of Object.entries(fixed)) {
-				if (value && typeof value === 'object' && typeof value.$write === 'string' && !made.has(value.$write)) {
-					findings.push({ step: id, code: 'write-unknown', write: value.$write, property })
+				if (
+					value
+					&& typeof value === 'object'
+					&& typeof value.$write === 'string'
+					&& !made.has(value.$write)
+				) {
+					findings.push({
+						step: id,
+						code: 'write-unknown',
+						write: value.$write,
+						property,
+					})
 				}
 			}
 			const as = String((write && write.as) || '')
@@ -342,13 +397,22 @@ function isListField(field) {
  * @return {Array<string>|null} The values.
  */
 function itemValuesOf(field, itemField) {
-	const property = field.items && field.items.properties && field.items.properties[itemField]
+	const property =
+		field.items && field.items.properties && field.items.properties[itemField]
 	if (property && Array.isArray(property.enum)) {
 		return property.enum.map(String)
 	}
-	const column = (Array.isArray(field.columns) ? field.columns : []).find((col) => col && (col.key || col.name) === itemField)
+	const column = (Array.isArray(field.columns) ? field.columns : []).find(
+		(col) => col && (col.key || col.name) === itemField,
+	)
 	if (column && Array.isArray(column.options)) {
-		return column.options.map((option) => String(option && typeof option === 'object' ? option.value ?? option.id : option))
+		return column.options.map((option) =>
+			String(
+				option && typeof option === 'object'
+					? (option.value ?? option.id)
+					: option,
+			),
+		)
 	}
 	return null
 }
@@ -370,7 +434,8 @@ export function repeatFindings(journey, forms) {
 	const steps = journeySteps(journey)
 	const askedAt = new Map()
 	steps.forEach((step, index) => {
-		const form = step.type === 'form' && forms ? forms[String(step.formId || '')] : null
+		const form =
+			step.type === 'form' && forms ? forms[String(step.formId || '')] : null
 		for (const field of fieldsOf(form)) {
 			const key = String(field.key || field.name || '')
 			if (key !== '' && !askedAt.has(key)) {
@@ -387,11 +452,17 @@ export function repeatFindings(journey, forms) {
 				continue
 			}
 			const as = String(write.as || '')
-			const forEach = typeof write.forEach === 'string' ? write.forEach.trim() : ''
-			const hasTargets = write.targets !== undefined || write.targetBy !== undefined
+			const forEach =
+				typeof write.forEach === 'string' ? write.forEach.trim() : ''
+			const hasTargets =
+				write.targets !== undefined || write.targetBy !== undefined
 			if (forEach === '') {
 				if (hasTargets) {
-					findings.push({ step: id, write: as, code: 'write-targets-without-foreach' })
+					findings.push({
+						step: id,
+						write: as,
+						code: 'write-targets-without-foreach',
+					})
 				}
 				continue
 			}
@@ -400,14 +471,29 @@ export function repeatFindings(journey, forms) {
 			}
 			const asked = askedAt.get(forEach)
 			if (!asked) {
-				findings.push({ step: id, write: as, code: 'write-foreach-unknown', answer: forEach })
+				findings.push({
+					step: id,
+					write: as,
+					code: 'write-foreach-unknown',
+					answer: forEach,
+				})
 				continue
 			}
 			if (asked.index > index) {
-				findings.push({ step: id, write: as, code: 'write-foreach-later', answer: forEach })
+				findings.push({
+					step: id,
+					write: as,
+					code: 'write-foreach-later',
+					answer: forEach,
+				})
 			}
 			if (!isListField(asked.field)) {
-				findings.push({ step: id, write: as, code: 'write-foreach-not-list', answer: forEach })
+				findings.push({
+					step: id,
+					write: as,
+					code: 'write-foreach-not-list',
+					answer: forEach,
+				})
 				continue
 			}
 			if (write.targets === undefined) {
@@ -415,13 +501,27 @@ export function repeatFindings(journey, forms) {
 			}
 			const targetBy = String(write.targetBy || '')
 			if (targetBy === '') {
-				findings.push({ step: id, write: as, code: 'write-target-by-missing' })
+				findings.push({
+					step: id,
+					write: as,
+					code: 'write-target-by-missing',
+				})
 				continue
 			}
-			const targets = write.targets && typeof write.targets === 'object' && !Array.isArray(write.targets) ? write.targets : {}
+			const targets =
+				write.targets
+				&& typeof write.targets === 'object'
+				&& !Array.isArray(write.targets)
+					? write.targets
+					: {}
 			for (const value of itemValuesOf(asked.field, targetBy) || []) {
 				if (!targets[value]) {
-					findings.push({ step: id, write: as, code: 'write-target-missing', product: value })
+					findings.push({
+						step: id,
+						write: as,
+						code: 'write-target-missing',
+						product: value,
+					})
 				}
 			}
 		}
@@ -456,7 +556,10 @@ export function journeyFindings(journey, forms) {
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-write-mappings-must-be-validated-against-the-target-schema-at-author-time
  */
 export async function checkJourneyWrites(journey, client = axios) {
-	const { data } = await client.post(generateUrl('/apps/buildiq/api/journeys/check'), { journey })
+	const { data } = await client.post(
+		generateUrl('/apps/buildiq/api/journeys/check'),
+		{ journey },
+	)
 	const findings = data && Array.isArray(data.findings) ? data.findings : []
 	return { accepted: findings.length === 0, findings }
 }
@@ -468,5 +571,7 @@ export async function checkJourneyWrites(journey, client = axios) {
  * @return {Array<object>} The steps.
  */
 function journeySteps(journey) {
-	return Array.isArray(journey && journey.steps) ? journey.steps.filter((step) => step && typeof step === 'object') : []
+	return Array.isArray(journey && journey.steps)
+		? journey.steps.filter((step) => step && typeof step === 'object')
+		: []
 }

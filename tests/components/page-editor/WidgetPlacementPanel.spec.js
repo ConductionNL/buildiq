@@ -302,8 +302,12 @@ describe('WidgetPlacementPanel', () => {
 			expect(editors[0].props('editing')).toBe(true)
 			expect(editors[0].props('embedded')).toBe(true)
 			expect(editors[0].props('hostAdds')).toBe(true)
-			expect(editors[0].props('page').widgets.map((w) => w.id)).toEqual(['first'])
-			expect(wrapper.findAllComponents({ name: 'CnWidgetGrid' })).toHaveLength(0)
+			expect(editors[0].props('page').widgets.map((w) => w.id)).toEqual([
+				'first',
+			])
+			expect(wrapper.findAllComponents({ name: 'CnWidgetGrid' })).toHaveLength(
+				0,
+			)
 		})
 
 		it('stores the geometry a drag produced and leaves the sidebar alone', async () => {
@@ -319,7 +323,12 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(page)
 			const editor = wrapper.findComponent({ name: 'CnPageEditor' })
 			const changed = JSON.parse(JSON.stringify(editor.props('page')))
-			Object.assign(changed.widgets[0], { gridX: 3, gridY: 2, gridWidth: 4, gridHeight: 5 })
+			Object.assign(changed.widgets[0], {
+				gridX: 3,
+				gridY: 2,
+				gridWidth: 4,
+				gridHeight: 5,
+			})
 			editor.vm.$emit('change', changed)
 			await wrapper.vm.$nextTick()
 
@@ -335,7 +344,12 @@ describe('WidgetPlacementPanel', () => {
 		})
 
 		it('a widget removed on the canvas leaves widgets[]', async () => {
-			const wrapper = mountPanel(dashboardPage([bodyWidget({ id: 'one' }), bodyWidget({ id: 'two' })]))
+			const wrapper = mountPanel(
+				dashboardPage([
+					bodyWidget({ id: 'one' }),
+					bodyWidget({ id: 'two' }),
+				]),
+			)
 			const editor = wrapper.findComponent({ name: 'CnPageEditor' })
 			const changed = JSON.parse(JSON.stringify(editor.props('page')))
 			changed.widgets.shift()
@@ -348,7 +362,10 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			wrapper.vm.pendingSlot = 'sidebar'
 			const editor = wrapper.findComponent({ name: 'CnPageEditor' })
-			editor.vm.$emit('add', { card: { type: 'text', kind: 'content' }, spot: { x: 0, y: 0, w: 4, h: 3 } })
+			editor.vm.$emit('add', {
+				card: { type: 'text', kind: 'content' },
+				spot: { x: 0, y: 0, w: 4, h: 3 },
+			})
 			await wrapper.vm.$nextTick()
 			expect(wrapper.vm.pendingSlot).toBe('body')
 			expect(wrapper.vm.preselectedType).toBe('text')
@@ -368,7 +385,9 @@ describe('WidgetPlacementPanel', () => {
 		it('names the page over the set-up window, as the picker does (board BqAddWidget kicker)', () => {
 			const page = { ...dashboardPage([]), title: 'Overzicht' }
 			const wrapper = mountPanel(page)
-			expect(wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('kicker')).toBe('Overzicht')
+			expect(
+				wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('kicker'),
+			).toBe('Overzicht')
 		})
 
 		it('asks for the detail surface on a detail page, and passes its object context', () => {
@@ -400,7 +419,9 @@ describe('WidgetPlacementPanel', () => {
 				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			expect(wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('show')).toBe(false)
+			expect(
+				wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('show'),
+			).toBe(false)
 			const settings = wrapper.findComponent({ name: 'CnWidgetSettingsModal' })
 			expect(settings.props('open')).toBe(true)
 			expect(settings.props('widget')).toMatchObject({
@@ -414,12 +435,16 @@ describe('WidgetPlacementPanel', () => {
 				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			saveSettings(wrapper, { label: 'current' }, {
-				customTitle: 'Open cases',
-				showTitle: true,
-				customIcon: 'Briefcase',
-				styleConfig: { backgroundColor: '#fff', borderColor: null },
-			})
+			saveSettings(
+				wrapper,
+				{ label: 'current' },
+				{
+					customTitle: 'Open cases',
+					showTitle: true,
+					customIcon: 'Briefcase',
+					styleConfig: { backgroundColor: '#fff', borderColor: null },
+				},
+			)
 			await wrapper.vm.$nextTick()
 			expect(emittedWidgets(wrapper)[0].props).toEqual({
 				label: 'current',
@@ -428,7 +453,9 @@ describe('WidgetPlacementPanel', () => {
 				icon: 'Briefcase',
 				styleConfig: { backgroundColor: '#fff' },
 			})
-			expect(wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).exists()).toBe(false)
+			expect(
+				wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).exists(),
+			).toBe(false)
 		})
 
 		it('removes the placement on Delete in the settings window', async () => {
@@ -436,7 +463,9 @@ describe('WidgetPlacementPanel', () => {
 				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).vm.$emit('delete')
+			wrapper
+				.findComponent({ name: 'CnWidgetSettingsModal' })
+				.vm.$emit('delete')
 			await wrapper.vm.$nextTick()
 			expect(emittedWidgets(wrapper)).toEqual([])
 		})
@@ -446,10 +475,14 @@ describe('WidgetPlacementPanel', () => {
 				dashboardPage([bodyWidget({ props: { label: 'current' } })]),
 			)
 			await wrapper.find('[data-testid="placement-edit"]').trigger('click')
-			wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).vm.$emit('close')
+			wrapper
+				.findComponent({ name: 'CnWidgetSettingsModal' })
+				.vm.$emit('close')
 			await wrapper.vm.$nextTick()
 			expect(wrapper.emitted('update:widgets')).toBeFalsy()
-			expect(wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).exists()).toBe(false)
+			expect(
+				wrapper.findComponent({ name: 'CnWidgetSettingsModal' }).exists(),
+			).toBe(false)
 		})
 	})
 
@@ -680,14 +713,19 @@ describe('WidgetPlacementPanel', () => {
 
 	describe('promoting to the Nextcloud dashboard (publish-widgets-to-nc-dashboard 8.1)', () => {
 		it('is off for every existing widget, and a page left alone emits nothing', () => {
-			const page = dashboardPage([bodyWidget(), bodyWidget({ id: 'second', gridX: 6 })])
+			const page = dashboardPage([
+				bodyWidget(),
+				bodyWidget({ id: 'second', gridX: 6 }),
+			])
 			const before = JSON.stringify(page)
 			const wrapper = mountPanel(page)
 
 			const toggles = wrapper.findAll('[data-testid="placement-promote"]')
 			expect(toggles).toHaveLength(2)
 			toggles.forEach((toggle) => expect(toggle.element.checked).toBe(false))
-			expect(wrapper.find('[data-testid="placement-panel-title"]').exists()).toBe(false)
+			expect(
+				wrapper.find('[data-testid="placement-panel-title"]').exists(),
+			).toBe(false)
 			expect(wrapper.emitted('update:widgets')).toBeFalsy()
 			expect(JSON.stringify(page)).toBe(before)
 		})
@@ -701,13 +739,19 @@ describe('WidgetPlacementPanel', () => {
 			const [promoted] = emittedWidgets(wrapper)
 
 			expect(promoted.ncDashboard).toEqual({})
-			expect(promoted.id).toMatch(new RegExp('^' + ANY_SURFACE_TYPE + '-[a-z0-9]+$'))
+			expect(promoted.id).toMatch(
+				new RegExp('^' + ANY_SURFACE_TYPE + '-[a-z0-9]+$'),
+			)
 			expect(promoted.widgetKey).toBe(ANY_SURFACE_TYPE)
 			expect(promoted.gridWidth).toBe(6)
 
 			await wrapper.setProps({ page: dashboardPage([promoted]) })
-			expect(wrapper.find('[data-testid="placement-panel-title"]').exists()).toBe(true)
-			expect(wrapper.find('[data-testid="placement-panel-icon"]').exists()).toBe(true)
+			expect(
+				wrapper.find('[data-testid="placement-panel-title"]').exists(),
+			).toBe(true)
+			expect(
+				wrapper.find('[data-testid="placement-panel-icon"]').exists(),
+			).toBe(true)
 		})
 
 		it('promoting keeps an id the placement already has', async () => {
@@ -718,15 +762,27 @@ describe('WidgetPlacementPanel', () => {
 		})
 
 		it('writes the panel title and only an icon from the shared set', async () => {
-			const wrapper = mountPanel(dashboardPage([bodyWidget({ ncDashboard: {} })]))
+			const wrapper = mountPanel(
+				dashboardPage([bodyWidget({ ncDashboard: {} })]),
+			)
 
-			await wrapper.find('[data-testid="placement-panel-title"]').setValue('Open requests')
-			expect(emittedWidgets(wrapper)[0].ncDashboard).toEqual({ title: 'Open requests' })
+			await wrapper
+				.find('[data-testid="placement-panel-title"]')
+				.setValue('Open requests')
+			expect(emittedWidgets(wrapper)[0].ncDashboard).toEqual({
+				title: 'Open requests',
+			})
 
-			const icons = wrapper.findAll('[data-testid="placement-panel-icon"] option').map((option) => option.element.value)
+			const icons = wrapper
+				.findAll('[data-testid="placement-panel-icon"] option')
+				.map((option) => option.element.value)
 			expect(icons).toEqual(['', 'ViewDashboard', 'ChartBar', 'Calendar'])
-			await wrapper.find('[data-testid="placement-panel-icon"]').setValue('ChartBar')
-			expect(emittedWidgets(wrapper)[0].ncDashboard).toEqual({ icon: 'ChartBar' })
+			await wrapper
+				.find('[data-testid="placement-panel-icon"]')
+				.setValue('ChartBar')
+			expect(emittedWidgets(wrapper)[0].ncDashboard).toEqual({
+				icon: 'ChartBar',
+			})
 
 			const count = wrapper.emitted('update:widgets').length
 			wrapper.vm.updatePanel(0, 'icon', 'NotAnIcon')
@@ -734,7 +790,14 @@ describe('WidgetPlacementPanel', () => {
 		})
 
 		it('demoting removes ncDashboard and keeps the id, so promoting again gives the same id', async () => {
-			const wrapper = mountPanel(dashboardPage([bodyWidget({ id: 'open-requests-ab12cd', ncDashboard: { title: 'Open requests' } })]))
+			const wrapper = mountPanel(
+				dashboardPage([
+					bodyWidget({
+						id: 'open-requests-ab12cd',
+						ncDashboard: { title: 'Open requests' },
+					}),
+				]),
+			)
 
 			await wrapper.find('[data-testid="placement-promote"]').setValue(false)
 			const [demoted] = emittedWidgets(wrapper)
@@ -743,34 +806,50 @@ describe('WidgetPlacementPanel', () => {
 
 			await wrapper.setProps({ page: dashboardPage([demoted]) })
 			await wrapper.find('[data-testid="placement-promote"]').setValue(true)
-			expect(emittedWidgets(wrapper)[0]).toMatchObject({ id: 'open-requests-ab12cd', ncDashboard: {} })
+			expect(emittedWidgets(wrapper)[0]).toMatchObject({
+				id: 'open-requests-ab12cd',
+				ncDashboard: {},
+			})
 		})
 	})
 
 	// hydra shared-page-editor-kit 3.1: Add widget opens the kit's one add-widget window first.
-	describe('the kit\'s add-widget window', () => {
+	describe("the kit's add-widget window", () => {
 		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
-		const modal = (wrapper) => wrapper.findComponent({ name: 'CnAddWidgetModal' })
+		const modal = (wrapper) =>
+			wrapper.findComponent({ name: 'CnAddWidgetModal' })
 
-		it('opens the window for the page\'s surface, not the form', async () => {
+		it("opens the window for the page's surface, not the form", async () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			expect(picker(wrapper).props('open')).toBe(true)
-			expect(picker(wrapper).props('catalogue').some((card) => card.type === ANY_SURFACE_TYPE)).toBe(true)
+			expect(
+				picker(wrapper)
+					.props('catalogue')
+					.some((card) => card.type === ANY_SURFACE_TYPE),
+			).toBe(true)
 			expect(modal(wrapper).props('show')).toBe(false)
 		})
 
-		it('opens the chosen type\'s form, preselected, and places it', async () => {
+		it("opens the chosen type's form, preselected, and places it", async () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
-			picker(wrapper).vm.$emit('add', { card: { type: ANY_SURFACE_TYPE, size: { w: 4, h: 2 } }, spot: { x: 0, y: 0, w: 4, h: 2, makeRoom: false } })
+			picker(wrapper).vm.$emit('add', {
+				card: { type: ANY_SURFACE_TYPE, size: { w: 4, h: 2 } },
+				spot: { x: 0, y: 0, w: 4, h: 2, makeRoom: false },
+			})
 			await wrapper.vm.$nextTick()
 			expect(picker(wrapper).props('open')).toBe(false)
 			expect(modal(wrapper).props('show')).toBe(true)
 			expect(modal(wrapper).props('preselectedType')).toBe(ANY_SURFACE_TYPE)
-			modal(wrapper).vm.$emit('submit', { type: ANY_SURFACE_TYPE, content: {} })
+			modal(wrapper).vm.$emit('submit', {
+				type: ANY_SURFACE_TYPE,
+				content: {},
+			})
 			await wrapper.vm.$nextTick()
-			expect(emittedWidgets(wrapper)[0]).toMatchObject({ widgetKey: ANY_SURFACE_TYPE })
+			expect(emittedWidgets(wrapper)[0]).toMatchObject({
+				widgetKey: ANY_SURFACE_TYPE,
+			})
 			expect(modal(wrapper).props('preselectedType')).toBeNull()
 		})
 
@@ -788,8 +867,12 @@ describe('WidgetPlacementPanel', () => {
 	// hydra shared-page-editor-kit 3.1: saved blocks are the window's kind Blocks.
 	describe('blocks in the add-widget window', () => {
 		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
-		const remap = (wrapper) => wrapper.findComponent({ name: 'BlockRemapDialog' })
-		const blockCards = (wrapper) => picker(wrapper).props('catalogue').filter((card) => card.kind === 'blocks')
+		const remap = (wrapper) =>
+			wrapper.findComponent({ name: 'BlockRemapDialog' })
+		const blockCards = (wrapper) =>
+			picker(wrapper)
+				.props('catalogue')
+				.filter((card) => card.kind === 'blocks')
 		const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 		const block = (slug, schemaDependencies = []) => ({
 			slug,
@@ -797,7 +880,14 @@ describe('WidgetPlacementPanel', () => {
 			description: 'A list of open requests',
 			category: 'lists',
 			schemaDependencies,
-			fragment: { widgetKey: ANY_SURFACE_TYPE, widgetEntry: { id: 'open-requests', type: ANY_SURFACE_TYPE, widgetKey: ANY_SURFACE_TYPE } },
+			fragment: {
+				widgetKey: ANY_SURFACE_TYPE,
+				widgetEntry: {
+					id: 'open-requests',
+					type: ANY_SURFACE_TYPE,
+					widgetKey: ANY_SURFACE_TYPE,
+				},
+			},
 		})
 
 		it('lists each saved block as an item of kind blocks', async () => {
@@ -807,7 +897,12 @@ describe('WidgetPlacementPanel', () => {
 			await flush()
 			const items = blockCards(wrapper)
 			expect(items).toHaveLength(1)
-			expect(items[0]).toMatchObject({ type: 'block:open-requests', title: 'Open requests', kind: 'blocks', synonyms: ['lists'] })
+			expect(items[0]).toMatchObject({
+				type: 'block:open-requests',
+				title: 'Open requests',
+				kind: 'blocks',
+				synonyms: ['lists'],
+			})
 		})
 
 		it('inserts a chosen block as widgets, not through the form', async () => {
@@ -815,12 +910,17 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			await flush()
-			picker(wrapper).vm.$emit('add', { card: blockCards(wrapper)[0], spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false } })
+			picker(wrapper).vm.$emit('add', {
+				card: blockCards(wrapper)[0],
+				spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false },
+			})
 			await wrapper.vm.$nextTick()
 			const inserted = wrapper.emitted('insertWidgets')
 			expect(inserted).toHaveLength(1)
 			expect(Array.isArray(inserted[0][0])).toBe(true)
-			expect(wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('show')).toBe(false)
+			expect(
+				wrapper.findComponent({ name: 'CnAddWidgetModal' }).props('show'),
+			).toBe(false)
 		})
 
 		it('asks to map missing schemas first, then inserts', async () => {
@@ -828,11 +928,17 @@ describe('WidgetPlacementPanel', () => {
 			const wrapper = mountPanel(dashboardPage([]))
 			await wrapper.find('[data-testid="placement-add"]').trigger('click')
 			await flush()
-			picker(wrapper).vm.$emit('add', { card: blockCards(wrapper)[0], spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false } })
+			picker(wrapper).vm.$emit('add', {
+				card: blockCards(wrapper)[0],
+				spot: { x: 0, y: 0, w: 4, h: 3, makeRoom: false },
+			})
 			await wrapper.vm.$nextTick()
 			expect(remap(wrapper).props('open')).toBe(true)
 			expect(wrapper.emitted('insertWidgets')).toBeFalsy()
-			remap(wrapper).vm.$emit('resolved', { remapMap: {}, unresolvedDependencies: ['case'] })
+			remap(wrapper).vm.$emit('resolved', {
+				remapMap: {},
+				unresolvedDependencies: ['case'],
+			})
 			await wrapper.vm.$nextTick()
 			expect(wrapper.emitted('insertWidgets')).toHaveLength(1)
 		})

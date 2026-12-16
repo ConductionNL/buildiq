@@ -148,15 +148,14 @@ function errorsAt(widget, path) {
 	validateWidget(widget)
 	const pointer = '/' + path.join('/')
 	return (validateWidget.errors || []).filter(
-		(e) => e.instancePath === pointer || e.instancePath.startsWith(pointer + '/'),
+		(e) =>
+			e.instancePath === pointer || e.instancePath.startsWith(pointer + '/'),
 	)
 }
 
 describe('endpoint-binding matrix (REQ-CWR-002)', () => {
 	it('the schema declares an endpointSource for exactly the normative widget keys', () => {
-		expect([...schemaMatrix().keys()].sort()).toEqual(
-			Object.keys(MATRIX).sort(),
-		)
+		expect([...schemaMatrix().keys()].sort()).toEqual(Object.keys(MATRIX).sort())
 	})
 
 	it.each(Object.entries(MATRIX))(
@@ -201,30 +200,48 @@ describe('stats-block entries take an endpoint only through the library mapping 
 	})
 
 	it('accepts an entry that reads an endpoint, without register and schema', () => {
-		const widget = widgetWith('stats-block', ['props', 'entries'], [
-			{ register: 'r', schema: 's', title: 'Stored' },
-			{ title: 'Open', endpointSource: { url: '/apps/example/api/kpi' }, valueField: 'open' },
-		])
+		const widget = widgetWith(
+			'stats-block',
+			['props', 'entries'],
+			[
+				{ register: 'r', schema: 's', title: 'Stored' },
+				{
+					title: 'Open',
+					endpointSource: { url: '/apps/example/api/kpi' },
+					valueField: 'open',
+				},
+			],
+		)
 		expect(errorsAt(widget, ['props', 'entries'])).toEqual([])
 	})
 
 	it('rejects an unknown key on an entry, naming the offending entry', () => {
-		const widget = widgetWith('stats-block', ['props', 'entries'], [
-			{ register: 'r', schema: 's', title: 'Fine' },
-			{ register: 'r', schema: 's', endpoint: '/apps/example/api/kpi' },
-		])
+		const widget = widgetWith(
+			'stats-block',
+			['props', 'entries'],
+			[
+				{ register: 'r', schema: 's', title: 'Fine' },
+				{ register: 'r', schema: 's', endpoint: '/apps/example/api/kpi' },
+			],
+		)
 		expect(validateWidget(widget)).toBe(false)
-		const offending = validateWidget.errors.filter((e) => e.keyword === 'additionalProperties')
+		const offending = validateWidget.errors.filter(
+			(e) => e.keyword === 'additionalProperties',
+		)
 		expect(offending).toHaveLength(1)
 		expect(offending[0].instancePath).toBe('/props/entries/1')
 		expect(offending[0].params.additionalProperty).toBe('endpoint')
 	})
 
 	it('rejects an entry with no source at all', () => {
-		const widget = widgetWith('stats-block', ['props', 'entries'], [
-			{ title: 'Nothing to count' },
-		])
+		const widget = widgetWith(
+			'stats-block',
+			['props', 'entries'],
+			[{ title: 'Nothing to count' }],
+		)
 		expect(validateWidget(widget)).toBe(false)
-		expect(validateWidget.errors.some((e) => e.instancePath === '/props/entries/0')).toBe(true)
+		expect(
+			validateWidget.errors.some((e) => e.instancePath === '/props/entries/0'),
+		).toBe(true)
 	})
 })
