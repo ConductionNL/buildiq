@@ -74,7 +74,7 @@ final class AppInfoPropertiesTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAppIsLicensedUnderTheEupl(): void {
-		$info = simplexml_load_file(self::ROOT . '/appinfo/info.xml');
+		$info = simplexml_load_string((string)file_get_contents(self::ROOT . '/appinfo/info.xml'));
 		self::assertNotFalse($info);
 		self::assertSame('EUPL-1.2', (string)$info->licence);
 
@@ -104,7 +104,7 @@ final class AppInfoPropertiesTest extends TestCase {
 		$manifest = json_decode((string)file_get_contents(self::ROOT . '/src/manifest.json'), true);
 		self::assertSame(['openregister'], $manifest['dependencies']);
 
-		$info = simplexml_load_file(self::ROOT . '/appinfo/info.xml');
+		$info = simplexml_load_string((string)file_get_contents(self::ROOT . '/appinfo/info.xml'));
 		self::assertNotFalse($info);
 		self::assertCount(0, $info->dependencies->app);
 	}//end testOpenRegisterIsTheOnlyRequiredApp()
