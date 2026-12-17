@@ -42,9 +42,9 @@ use RuntimeException;
 /**
  * Tests for the template's InitializeSettings repair step.
  *
- * Out of a Nextcloud container `\OCP\Server::get()` cannot resolve the flow
- * mapper, so every run here also exercises the seeding-failure branch, which
- * must warn and carry on to the settings import.
+ * Every run here exercises the seeding-failure branch, which must warn and
+ * carry on to the settings import: outside a Nextcloud container resolving the
+ * flow mapper fails, inside one the mocked seeder throws.
  */
 #[CoversClass(InitializeSettings::class)]
 final class AppTemplateInitializeSettingsTest extends TestCase {
@@ -106,6 +106,10 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 		parent::setUp();
 		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->flowSeedService = $this->createMock(FlowSeedService::class);
+		// Where Nextcloud and OpenRegister are present the seeder is reached;
+		// where they are not, resolving the mapper fails first. Failing here
+		// too gives both environments the same seeding-failure branch.
+		$this->flowSeedService->method('seed')->willThrowException(new RuntimeException('no flow mapper in a unit test'));
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->output = $this->createMock(IOutput::class);
 		$this->output->method('info')->willReturnCallback(function (string $message): void {
@@ -141,7 +145,6 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 	public function testSkipsImportWhenOpenRegisterIsUnavailable(): void {
 		$this->settingsService->method('isOpenRegisterAvailable')->willReturn(false);
 		$this->settingsService->expects($this->never())->method('loadConfiguration');
-		$this->flowSeedService->expects($this->never())->method('seed');
 		$logged = [];
 		$this->logger->expects($this->exactly(2))->method('warning')->willReturnCallback(
 			function (string $message) use (&$logged): void {

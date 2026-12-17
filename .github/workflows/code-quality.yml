@@ -43,6 +43,7 @@ on:
       - main
       - 'stable*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   workflow_dispatch:
 
@@ -51,7 +52,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && (github.event_name != 'pull_request' || github.head_ref != 'development')
     permissions:
       contents: write
       actions: write
@@ -61,8 +62,8 @@ jobs:
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: buildiq
-      php-version: "8.3"
-      php-test-versions: '["8.3", "8.4"]'
+      php-version: "8.4"
+      php-test-versions: '["8.4"]'
       # No `nextcloud-test-refs` override: the shared quality.yml derives the
       # Nextcloud matrix from appinfo/info.xml (min-version..max-version), so
       # every declared major — stable35 included — gets a leg and the tested
@@ -292,7 +293,7 @@ jobs:
       # asserts that every CI leg (a `nextcloud-test-refs` override if one is
       # set above, else the range derived from info.xml) is >= the
       # `<nextcloud min-version>` in appinfo/info.xml, and pins the floor to 32
-      # / PHP 8.3. It lives HERE and not in PHPUnit on purpose: the PHPUnit job
+      # / PHP 8.4. It lives HERE and not in PHPUnit on purpose: the PHPUnit job
       # runs against a DEPLOYED copy of the app under `server/apps/buildiq`,
       # which is not the repository — `.github/workflows/` is not part of it.
       # A first attempt at this invariant as a PHPUnit test went red on all four

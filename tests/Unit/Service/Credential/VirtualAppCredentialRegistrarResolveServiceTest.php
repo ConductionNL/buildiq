@@ -36,6 +36,7 @@ use RuntimeException;
  * build is logged and treated as absent.
  *
  * @covers \OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar
+ * @uses \OCA\Buildiq\AppInfo\OpenRegisterAutoloader
  */
 class VirtualAppCredentialRegistrarResolveServiceTest extends TestCase {
 	/**

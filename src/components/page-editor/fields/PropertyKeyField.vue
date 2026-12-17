@@ -24,6 +24,7 @@
 		type="text"
 		:value="value"
 		:placeholder="placeholder"
+		:aria-label="t('buildiq', 'Pick a property')"
 		@input="$emit('update', $event.target.value)" />
 </template>
 
