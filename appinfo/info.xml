@@ -50,10 +50,10 @@ Vrij en open source onder de EUPL-1.2-licentie.
         anything at install time. src/manifest.json is where the requirement is
         declared machine-readably.
         -->
-        <php min-version="8.3"/>
+        <php min-version="8.4"/>
         <!--
         min-version is 32 by product decision: the fleet standardises on
-        Nextcloud 32 so it can require PHP 8.3, which `<php min-version>` above
+        Nextcloud 32 so it can require PHP 8.4, which `<php min-version>` above
         already declares. opencatalogi, openconnector and docudesk are already
         at 32; this brings Buildiq in line.
 
