@@ -43,7 +43,9 @@ test.describe('openbuild-page-designer: column picker', () => {
 			async ({ url, route }) => {
 				const tok =
 					window.OC?.requestToken
-					|| document.querySelector('head')?.getAttribute('data-requesttoken')
+					|| document
+						.querySelector('head')
+						?.getAttribute('data-requesttoken')
 					|| ''
 				const headers = {
 					requesttoken: tok,

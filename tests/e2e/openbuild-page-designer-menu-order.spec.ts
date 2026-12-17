@@ -58,7 +58,9 @@ test.describe('openbuild-page-designer: menu tree order and depth', () => {
 	test('dragging the third entry to the top renumbers order 0, 1, 2 in the saved manifest', async ({
 		page,
 	}) => {
-		const entries = page.locator('.menu-tree-editor__list > .menu-tree-editor__entry')
+		const entries = page.locator(
+			'.menu-tree-editor__list > .menu-tree-editor__entry',
+		)
 		for (const id of ['first', 'second', 'third']) {
 			await page.locator('.menu-tree-editor__add').click()
 			const row = entries.last()
@@ -73,9 +75,9 @@ test.describe('openbuild-page-designer: menu tree order and depth', () => {
 			.first()
 			.dragTo(entries.nth(0).locator('.menu-tree-editor__drag-handle').first())
 
-		await expect(
-			entries.nth(0).getByPlaceholder('id').first(),
-		).toHaveValue('third')
+		await expect(entries.nth(0).getByPlaceholder('id').first()).toHaveValue(
+			'third',
+		)
 
 		await page.getByRole('button', { name: /save pages/i }).click()
 		await expect
