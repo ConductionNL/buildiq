@@ -7,7 +7,9 @@
  * version and property count.
  */
 
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
 import {
 	dismissOverlays,
 	ensureApp,
@@ -26,7 +28,11 @@ const OTHER_APP = 'pw-sd-other'
  * @param slug Virtual app slug.
  * @param title Virtual app title.
  */
-async function ensureAppRetry(page: Page, slug: string, title: string): Promise<void> {
+async function ensureAppRetry(
+	page: Page,
+	slug: string,
+	title: string,
+): Promise<void> {
 	for (let attempt = 1; ; attempt++) {
 		try {
 			await ensureApp(page, slug, title)
@@ -65,7 +71,10 @@ async function openSchemas(page: Page, slug: string): Promise<void> {
  * @param title Schema title.
  */
 async function addSchema(page: Page, slug: string, title: string): Promise<void> {
-	await page.getByRole('button', { name: /add schema/i }).first().click()
+	await page
+		.getByRole('button', { name: /add schema/i })
+		.first()
+		.click()
 	const dialog = page
 		.locator('[role="dialog"]')
 		.filter({ hasText: /add schema/i })
@@ -86,7 +95,7 @@ test.describe('openbuild-schema-designer: schema list', () => {
 
 	// @e2e openbuild-schema-designer::designer-lists-the-schemas-of-the-current-virtual-app
 	// @e2e openbuild-schema-designer::schemas-from-other-virtual-apps-are-not-listed
-	test('the list shows this app\'s schema row and hides another app\'s schema', async ({
+	test("the list shows this app's schema row and hides another app's schema", async ({
 		page,
 	}) => {
 		await ensureAppRetry(page, LIST_APP, 'PW SD List')
@@ -94,7 +103,9 @@ test.describe('openbuild-schema-designer: schema list', () => {
 
 		await openSchemas(page, OTHER_APP)
 		const otherRows = page.locator('.buildiq-schema-list__row')
-		if ((await otherRows.filter({ hasText: 'pw-other-customer' }).count()) === 0) {
+		if (
+			(await otherRows.filter({ hasText: 'pw-other-customer' }).count()) === 0
+		) {
 			await addSchema(page, 'pw-other-customer', 'Other Customer')
 			await expect(
 				page.getByRole('button', { name: /back to schemas/i }),
@@ -117,7 +128,9 @@ test.describe('openbuild-schema-designer: schema list', () => {
 			'Listed Row',
 		)
 		const meta = row.locator('.buildiq-schema-list__row-meta')
-		await expect(meta.locator('code')).toContainText(`${LIST_APP}-production-pw-list-listed`)
+		await expect(meta.locator('code')).toContainText(
+			`${LIST_APP}-production-pw-list-listed`,
+		)
 		await expect(meta).toContainText(/v\S+/)
 		await expect(meta).toContainText(/0 properties/)
 

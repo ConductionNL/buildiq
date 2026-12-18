@@ -36,7 +36,9 @@ test.describe('openbuild-page-designer: save is gated by the validator', () => {
 	test('a duplicate page id disables Save and lists the error until it is fixed', async ({
 		page,
 	}) => {
-		const save = page.getByRole('button', { name: /save & open preview/i }).first()
+		const save = page
+			.getByRole('button', { name: /save & open preview/i })
+			.first()
 		const rows = page.locator('.page-list-editor__row')
 		await expect(page.locator('.page-designer__ok')).toBeVisible()
 		await expect(save).toBeEnabled()
@@ -47,8 +49,14 @@ test.describe('openbuild-page-designer: save is gated by the validator', () => {
 			await page.getByRole('button', { name: /^confirm$/i }).click()
 		}
 		const count = await rows.count()
-		await rows.nth(count - 2).getByPlaceholder('page id').fill('blocked-dup')
-		await rows.nth(count - 1).getByPlaceholder('page id').fill('blocked-dup')
+		await rows
+			.nth(count - 2)
+			.getByPlaceholder('page id')
+			.fill('blocked-dup')
+		await rows
+			.nth(count - 1)
+			.getByPlaceholder('page id')
+			.fill('blocked-dup')
 
 		await expect(page.locator('.page-designer__error-row').first()).toBeVisible({
 			timeout: 15_000,
@@ -56,7 +64,10 @@ test.describe('openbuild-page-designer: save is gated by the validator', () => {
 		await expect(page.locator('.page-designer__ok')).toHaveCount(0)
 		await expect(save).toBeDisabled()
 
-		await rows.nth(count - 1).getByPlaceholder('page id').fill('blocked-dup-two')
+		await rows
+			.nth(count - 1)
+			.getByPlaceholder('page id')
+			.fill('blocked-dup-two')
 		await expect(page.locator('.page-designer__error-row')).toHaveCount(0, {
 			timeout: 15_000,
 		})

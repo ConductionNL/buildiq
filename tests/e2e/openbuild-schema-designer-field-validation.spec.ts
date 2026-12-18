@@ -7,7 +7,9 @@
  * set on a field persist on the stored schema.
  */
 
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
 import {
 	dismissOverlays,
 	ensureApp,
@@ -100,7 +102,10 @@ test.describe('openbuild-schema-designer: field validation settings', () => {
 		})
 		await dismissOverlays(page)
 
-		await page.getByRole('button', { name: /add schema/i }).first().click()
+		await page
+			.getByRole('button', { name: /add schema/i })
+			.first()
+			.click()
 		const dialog = page
 			.locator('[role="dialog"]')
 			.filter({ hasText: /add schema/i })
