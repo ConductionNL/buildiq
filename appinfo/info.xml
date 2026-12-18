@@ -94,7 +94,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
         frontend-checks matrix) enforces the value; only the prose can drift.
 
         The floor is enforced at INSTALL time, so it must not exceed what this
-        repo's own CI installs on. `.github/workflows/code-quality.yml` runs
+        repo's own CI installs on. `.github/workflow-sync.yml` runs
         `nextcloud-test-refs: ["stable32", "stable33"]` — stable31 was already
         removed — so no CI leg targets NC < 32.
 
