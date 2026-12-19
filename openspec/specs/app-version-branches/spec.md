@@ -69,6 +69,8 @@ changed after the preview. A refused merge SHALL write nothing.
 
 #### Scenario: Production cannot take a merge
 
+@e2e exclude covered by tests/Unit/Controller/VersionMergeControllerTest.php::testProductionIsRefused (phpunit)
+
 - **GIVEN** the production version of `vergunningen`
 - **WHEN** a maker tries to merge `permit-fees` into it
 - **THEN** the merge is refused with a message that production changes through release and promotion only
