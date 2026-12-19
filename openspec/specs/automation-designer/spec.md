@@ -756,11 +756,15 @@ object cell SHALL link to the object.
 
 #### Scenario: The run detail reads like a test result
 
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'lists the runs and expands one into the action and outcome table with its duration' (vitest)
+
 - **WHEN** a maker opens "Runs" on an automation and expands a run
 - **THEN** a table with the columns "Action" and "Outcome" lists each action of that run
 - **AND** the run's duration shows under the table
 
 #### Scenario: An automation that never ran says so
+
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'says there was no run, with no empty table' (vitest)
 
 - **GIVEN** an automation with no run record
 - **WHEN** a maker opens its runs dialog
@@ -791,6 +795,8 @@ in integriq.
 
 #### Scenario: A notification's runs come from OpenRegister's record
 
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'shows what OpenRegister sent for a notification-only automation, with no invented duration or label' (vitest)
+
 - **GIVEN** an automation on object creation whose only action is "Send notification"
 - **AND** OpenRegister recorded that notification as sent to 2 people for object `T-7`
 - **WHEN** a maker opens its runs dialog
@@ -799,6 +805,8 @@ in integriq.
 - **AND** the last-run line on the Automations page counts that run
 
 #### Scenario: An automation with no record anywhere does not fake a log
+
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'says an automation with no record anywhere runs entirely in OpenRegister and reads nothing' (vitest)
 
 - **GIVEN** an automation on object creation whose only action is a webhook
 - **WHEN** a maker opens its runs dialog

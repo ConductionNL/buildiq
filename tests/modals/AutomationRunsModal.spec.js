@@ -8,6 +8,11 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/specs/automation-designer/spec.md
+ *
+ * @spec openspec/specs/automation-designer/spec.md#the-run-detail-reads-like-a-test-result
+ * @spec openspec/specs/automation-designer/spec.md#an-automation-that-never-ran-says-so
+ * @spec openspec/specs/automation-designer/spec.md#a-notifications-runs-come-from-openregisters-record
+ * @spec openspec/specs/automation-designer/spec.md#an-automation-with-no-record-anywhere-does-not-fake-a-log
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
