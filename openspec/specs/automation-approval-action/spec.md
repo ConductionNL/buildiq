@@ -80,11 +80,15 @@ leave the approval exactly as it is without a form.
 
 #### Scenario: A maker asks the approver for two fields
 
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testTheChainFormKeepsTheDeclaredOrder (phpunit)
+
 - **GIVEN** an automation "Klacht ter goedkeuring" on schema `klacht` with a "Require approval" action
 - **WHEN** the maker adds `bedrag` (required) and `motivering` (not required) to "Fields the approver fills in" and saves
 - **THEN** the action stores `form.fields` as `bedrag` required and `motivering` not required, in that order
 
 #### Scenario: A read-only field is refused at save
+
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testAReadOnlyFieldIsRefusedByName (phpunit)
 
 - **GIVEN** the property `zaaknummer` of `klacht` is `readOnly`
 - **WHEN** the maker adds `zaaknummer` to the list and saves
