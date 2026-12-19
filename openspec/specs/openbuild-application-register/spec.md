@@ -48,6 +48,8 @@ Application record with no `appType` SHALL be treated as `virtual` on read.
 
 #### Scenario: Schema is available after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheApplicationSchemaIsListedWithTheVersionedModel (phpunit)
+
 - **WHEN** the Buildiq app is installed and its repair step runs
 - **THEN** OpenRegister exposes the `buildiq` register containing the
   `Application` schema with the versioned-model property set above including
@@ -65,6 +67,8 @@ Application record with no `appType` SHALL be treated as `virtual` on read.
   `currentVersion` field
 
 #### Scenario: appType defaults to virtual when omitted
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testAppTypeDefaultsToVirtual (phpunit)
 
 - **WHEN** an Application is created without an `appType` field
 - **THEN** the persisted/read object SHALL be treated as `appType: "virtual"`
@@ -303,6 +307,8 @@ SHALL be rejected with a 422 response.
 
 #### Scenario: Schema declares productionVersion as an optional relation
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testProductionVersionIsAnOptionalRelation (phpunit)
+
 - **WHEN** the Buildiq repair step runs and imports the Application schema
 - **THEN** the imported schema exposes `productionVersion` as a relation property
   referencing `applicationVersion`
@@ -329,6 +335,8 @@ Application — there is no legacy `AppOverride` read path.
 **ID:** REQ-OBA-009
 
 #### Scenario: AppOverride schema is absent after migration
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheRegisterHasNoAppOverrideSchema and tests/Unit/Service/AppOverrideServiceTest.php::testFindByAppIdReturnsVersionDelta (phpunit)
 
 - **WHEN** the Buildiq register is imported after this change and the migration has run
 - **THEN** the `buildiq` register SHALL NOT contain an `AppOverride` schema
@@ -497,6 +505,8 @@ that omits both SHALL be valid, and the existing `manifest` blob property SHALL 
 on the schema for legacy and standalone apps.
 
 #### Scenario: The two properties carry the delta contract's shape
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheDeltaPropertiesCarryTheContractShape (phpunit)
 
 - **WHEN** the manifest-carrying schema in `lib/Settings/openbuild_register.json` is read
 - **THEN** `baseRef` SHALL be a structured reference identifying what the design extends (an OpenBuilt template, another OpenBuilt app, or a fleet app's bundled manifest), with an optional pin to a specific base version

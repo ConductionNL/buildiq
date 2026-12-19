@@ -322,6 +322,8 @@ class AppOverrideServiceTest extends TestCase {
 	 * findByAppId returns the production version's manifestDelta for a hybrid app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#appoverride-schema-is-absent-after-migration
 	 */
 	public function testFindByAppIdReturnsVersionDelta(): void {
 		$app = $this->mockEntity(

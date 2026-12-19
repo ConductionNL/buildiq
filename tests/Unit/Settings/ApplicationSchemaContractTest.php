@@ -271,4 +271,103 @@ class ApplicationSchemaContractTest extends TestCase {
 
 		$this->assertSame([], self::errors(name: 'Application', object: ['slug' => 'hello-world', 'name' => 'Hello world']));
 	}//end testTheOptionalApplicationPropertiesAreDeclared()
+
+	/**
+	 * The buildiq register lists the Application schema with the versioned
+	 * model's properties, appType and baseRef among them, and no manifest blob
+	 * of its own (that lives on the version).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-is-available-after-install
+	 */
+	public function testTheApplicationSchemaIsListedWithTheVersionedModel(): void {
+		$schema = self::schema('Application');
+
+		$this->assertContains($schema['slug'], self::config()['components']['registers']['buildiq']['schemas']);
+		foreach (['slug', 'name', 'appType', 'baseRef', 'productionVersion', 'permissions'] as $property) {
+			$this->assertArrayHasKey($property, $schema['properties'], $property);
+		}
+
+		foreach (['manifest', 'version', 'currentVersion'] as $property) {
+			$this->assertArrayNotHasKey($property, $schema['properties'], $property . ' belongs to ApplicationVersion');
+		}
+	}//end testTheApplicationSchemaIsListedWithTheVersionedModel()
+
+	/**
+	 * An Application created without appType reads as virtual: the schema
+	 * defaults it, and the readers fall back to it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#apptype-defaults-to-virtual-when-omitted
+	 */
+	public function testAppTypeDefaultsToVirtual(): void {
+		$appType = self::schema('Application')['properties']['appType'];
+
+		$this->assertSame('virtual', $appType['default']);
+		$this->assertSame(['virtual', 'hybrid'], $appType['enum']);
+		$this->assertNotContains('appType', self::schema('Application')['required']);
+	}//end testAppTypeDefaultsToVirtual()
+
+	/**
+	 * productionVersion is an optional relation to an ApplicationVersion of
+	 * the same Application.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-declares-productionversion-as-an-optional-relation
+	 */
+	public function testProductionVersionIsAnOptionalRelation(): void {
+		$schema   = self::schema('Application');
+		$property = $schema['properties']['productionVersion'];
+
+		$this->assertSame('ApplicationVersion', $property['$ref']);
+		$this->assertSame('uuid', $property['format']);
+		$this->assertSame(['application' => '@objectId'], $property['x-relation-filter']);
+		$this->assertNotContains('productionVersion', $schema['required']);
+	}//end testProductionVersionIsAnOptionalRelation()
+
+	/**
+	 * The register no longer carries an AppOverride schema: overrides are
+	 * hybrid Applications.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#appoverride-schema-is-absent-after-migration
+	 */
+	public function testTheRegisterHasNoAppOverrideSchema(): void {
+		$config = self::config();
+
+		$this->assertArrayNotHasKey('AppOverride', $config['components']['schemas']);
+		foreach ($config['components']['registers']['buildiq']['schemas'] as $slug) {
+			$this->assertNotSame('app-override', strtolower((string)preg_replace('/(?<!^)[A-Z]/', '-$0', (string)$slug)));
+		}
+
+		$this->assertContains('hybrid', self::schema('Application')['properties']['appType']['enum']);
+	}//end testTheRegisterHasNoAppOverrideSchema()
+
+	/**
+	 * On the version, baseRef names what the delta extends (a template,
+	 * another Buildiq app or a fleet app) with an optional version pin, and
+	 * manifestDelta is an open object for the keyed delta.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#the-two-properties-carry-the-delta-contracts-shape
+	 */
+	public function testTheDeltaPropertiesCarryTheContractShape(): void {
+		$properties = self::schema('ApplicationVersion')['properties'];
+
+		$this->assertSame('object', $properties['baseRef']['type']);
+		foreach (['template', 'buildiq-app', 'fleet-app'] as $kind) {
+			$this->assertContains($kind, $properties['baseRef']['properties']['kind']['enum']);
+		}
+
+		$this->assertSame('string', $properties['baseRef']['properties']['id']['type']);
+		$this->assertArrayHasKey('manifestVersion', $properties['baseRef']['properties'], 'the optional pin to a base version');
+		$this->assertSame('object', $properties['manifestDelta']['type']);
+		$this->assertTrue($properties['manifestDelta']['additionalProperties']);
+		$this->assertArrayHasKey('manifest', $properties, 'the blob stays for legacy and standalone apps');
+	}//end testTheDeltaPropertiesCarryTheContractShape()
 }//end class
