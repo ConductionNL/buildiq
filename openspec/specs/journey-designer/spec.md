@@ -56,6 +56,8 @@ offering only the operators the canonical schema accepts.
 
 #### Scenario: A rule referencing an unanswered-by-then field is refused
 
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'does not send a journey the local checks refuse' (vitest)
+
 - **GIVEN** a rule on step two referencing a field first asked on step three
 - **WHEN** the journey is saved
 - **THEN** it is refused, naming the field and the step ordering
