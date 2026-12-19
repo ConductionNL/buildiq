@@ -515,6 +515,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * archives the previous production (REQ-OBV-110): three saves, correct result.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#owner-releases-a-draft-to-production
 	 */
 	public function testReleaseVersionPublishesPointsAndArchivesPrevious(): void {
 		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
@@ -549,6 +551,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * rejected by the productionVersion guard (REQ-OBV-110 — 422 at the caller).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#release-of-a-foreign-version-is-rejected
 	 */
 	public function testReleaseVersionRejectsForeignVersion(): void {
 		$foreign = $this->mockVersion(application: 'uuid-other-app', uuid: 'uuid-v');

@@ -1048,6 +1048,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Release is for owners only: an editor is refused, an owner group passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#non-owner-is-rejected
 	 */
 	public function testReleaseIsOwnerOnly(): void {
 		$this->signIn(uid: 'ed');
@@ -1059,9 +1061,30 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testReleaseIsOwnerOnly()
 
 	/**
+	 * A Nextcloud admin who is not an owner of the app is refused: admin power
+	 * does not grant release.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#nextcloud-admin-without-owner-role-is-rejected
+	 */
+	public function testANextcloudAdminWhoIsNoOwnerCannotRelease(): void {
+		$this->signIn(uid: 'root', groups: ['admin']);
+		$this->versionService->expects($this->never())->method('releaseVersion');
+
+		$response = $this->controller()->release('shop', 'v1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'buildiq.rbac.not_owner'], $response->getData());
+
+	}//end testANextcloudAdminWhoIsNoOwnerCannotRelease()
+
+	/**
 	 * An owner by group releases; an unknown version is 404; a refusal is 422.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#release-of-a-foreign-version-is-rejected
 	 */
 	public function testReleaseOutcomesForAnOwnerGroup(): void {
 		$this->signIn(uid: 'someone', groups: ['owners-grp']);

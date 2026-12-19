@@ -415,6 +415,8 @@ register row untouched.
 
 #### Scenario: Owner releases a draft to production
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionPublishesPointsAndArchivesPrevious and tests/Unit/Controller/ApplicationVersionsControllerTest.php::testReleaseOwnerReturns200 (phpunit)
+
 - **GIVEN** an Application X with `productionVersion = V_old` (`V_old.status: published`)
   and a draft `V_new` whose `application` points at X
 - **WHEN** an owner calls the release endpoint for `V_new`
@@ -424,6 +426,8 @@ register row untouched.
 - **AND** `V_old.status` is `archived`
 
 #### Scenario: Releasing when the previous production is an unpublished draft
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceEdgeCoverageTest.php::testAPreviousProductionThatIsMissingOrDraftIsNotArchived (phpunit)
 
 - **GIVEN** an Application X whose `productionVersion = V_old` and `V_old.status: draft`
   (an unpublished version serving as production — the seed state) and a draft `V_new`
@@ -435,6 +439,8 @@ register row untouched.
 
 #### Scenario: Release of a foreign version is rejected
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionRejectsForeignVersion and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testReleaseOutcomesForAnOwnerGroup (phpunit)
+
 - **GIVEN** a version `V_foreign` whose `application` points at a different Application Y
 - **WHEN** an owner of X calls the release endpoint for `V_foreign`
 - **THEN** the response is `422` citing the back-reference mismatch
@@ -442,12 +448,16 @@ register row untouched.
 
 #### Scenario: Non-owner is rejected
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testReleaseIsOwnerOnly (phpunit)
+
 - **GIVEN** a caller listed in `permissions.editors` (not `owners`) on Application X
 - **WHEN** the caller calls the release endpoint
 - **THEN** the response is `403`
 - **AND** no version status or production pointer is changed
 
 #### Scenario: Nextcloud admin without owner role is rejected
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testANextcloudAdminWhoIsNoOwnerCannotRelease (phpunit)
 
 - **GIVEN** a Nextcloud admin who is NOT in X's `permissions.owners`
 - **WHEN** the admin calls the release endpoint
