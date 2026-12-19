@@ -334,6 +334,8 @@ Strategy-branching logic lives in
 
 #### Scenario: delete-now drops the register and the version row
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionDeleteNowDropsRegister and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyDeletesWithTheStrategy (phpunit)
+
 - **GIVEN** an ApplicationVersion `V` whose `register` is `buildiq-<slug>-staging`
   and at least one object inside that register
 - **WHEN** an authenticated owner sends `DELETE …/versions/staging?strategy=delete-now`
@@ -342,6 +344,8 @@ Strategy-branching logic lives in
 - **AND** the response is `204`
 
 #### Scenario: orphan-grace flags the register and drops the version row
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionOrphanGraceStampsRegisterConfiguration and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyDeletesWithTheStrategy (phpunit)
 
 - **WHEN** an authenticated owner sends
   `DELETE …/versions/staging?strategy=orphan-grace`
@@ -352,6 +356,8 @@ Strategy-branching logic lives in
 
 #### Scenario: keep-register drops only the version row
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionKeepRegisterDoesNotDropRegister and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyDeletesWithTheStrategy (phpunit)
+
 - **WHEN** an authenticated owner sends
   `DELETE …/versions/staging?strategy=keep-register`
 - **THEN** the per-version register and its objects remain untouched
@@ -359,12 +365,16 @@ Strategy-branching logic lives in
 
 #### Scenario: Deleting the production version is rejected
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionRefusesProductionVersion and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyRefusalsMapToTheirCodes (phpunit)
+
 - **GIVEN** an Application X with `productionVersion = V_prod`
 - **WHEN** a client sends `DELETE …/versions/<V_prod's slug>?strategy=delete-now`
 - **THEN** the response is `422` citing the production-version constraint
 - **AND** neither `V_prod` nor its register is modified
 
 #### Scenario: Missing or unknown strategy is rejected
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyWithoutAStrategyIs400 and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyRefusalsMapToTheirCodes (phpunit)
 
 - **WHEN** a client sends `DELETE …/versions/staging` without a `strategy` query
   param (or with an unknown value)

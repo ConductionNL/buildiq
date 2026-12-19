@@ -376,6 +376,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * deleteVersion refuses to delete an Application's production version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#deleting-the-production-version-is-rejected
 	 */
 	public function testDeleteVersionRefusesProductionVersion(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-v');
@@ -390,6 +392,10 @@ class ApplicationVersionServiceTest extends TestCase {
 				};
 			});
 
+		$this->registerService->expects(self::never())->method('delete');
+		$this->registerMapper->expects(self::never())->method('update');
+		$this->objectService->expects(self::never())->method('deleteObject');
+
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessageMatches('/production version/');
 		$this->service->deleteVersion(
@@ -402,6 +408,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * delete-now drops the per-version register via RegisterService.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
 	 */
 	public function testDeleteVersionDeleteNowDropsRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -436,6 +444,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * keep-register leaves the register untouched (no delete call).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#keep-register-drops-only-the-version-row
 	 */
 	public function testDeleteVersionKeepRegisterDoesNotDropRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -465,6 +475,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * orphan-grace stamps `orphanedAt` into the register's configuration and keeps the register.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#orphan-grace-flags-the-register-and-drops-the-version-row
 	 */
 	public function testDeleteVersionOrphanGraceStampsRegisterConfiguration(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -484,6 +496,9 @@ class ApplicationVersionServiceTest extends TestCase {
 		$this->registerMapper->method('find')->with('openbuild-foo-staging')->willReturn($register);
 		$this->registerMapper->expects(self::once())->method('update')->with($register);
 		$this->registerService->expects(self::never())->method('delete');
+		$this->objectService->expects(self::once())->method('deleteObject')->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [
+				'uuid' => 'uuid-v',
+			]));
 
 		$this->service->deleteVersion(
 			versionUuid: 'uuid-v',
