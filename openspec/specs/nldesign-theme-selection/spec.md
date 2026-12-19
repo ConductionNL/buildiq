@@ -112,6 +112,8 @@ same applies to any other `CnAppRoot` mount Buildiq hosts.
 
 #### Scenario: Themed app renders via CnAppRoot's own applier, no Buildiq composable involved
 
+@e2e exclude covered by tests/composables/nextcloud-vue-useScopedTheme.spec.js > 'apply() fetches, rewrites, and injects exactly one scoped style element' and tests/scripts/themeOwnership.spec.js > 'ships no theme composable and never applies or tears down a theme itself' (vitest)
+
 - **GIVEN** a published virtual app whose manifest declares `tokenSet: "amsterdam"`
 - **WHEN** an end user opens the app (mounted through `BuilderHost.vue`'s nested `CnAppRoot`)
 - **THEN** a single `<style data-nldesign-theme="...">` element exists, scoped by `[data-nldesign-theme-scope="..."]`
@@ -119,6 +121,8 @@ same applies to any other `CnAppRoot` mount Buildiq hosts.
 - **AND** no `useAppTheme.js` file, no `data-buildiq-theme-scope` attribute, and no `data-buildiq-theme` style element exist anywhere
 
 #### Scenario: Leaving the app removes the injected style (via CnAppRoot's own teardown)
+
+@e2e exclude covered by tests/composables/nextcloud-vue-useScopedTheme.spec.js > 'teardown() removes the managed element' and tests/scripts/themeOwnership.spec.js > 'ships no theme composable and never applies or tears down a theme itself' (vitest)
 
 - **GIVEN** the themed app is open
 - **WHEN** the user navigates away and `CnAppRoot` tears down
