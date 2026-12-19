@@ -173,6 +173,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Metadata-only edit leaves semver + manifestHash untouched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#metadata-only-change-does-not-bump
 	 */
 	public function testOnSaveMetadataOnlyEditDoesNotBump(): void {
 		$manifest = ['version' => '1.0.0', 'menu' => [], 'pages' => []];
@@ -191,6 +193,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Manifest content change patch-bumps semver.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#manifest-content-change-bumps-patch
 	 */
 	public function testOnSaveManifestChangeBumpsPatch(): void {
 		$oldManifest = ['version' => '1.0.0', 'menu' => [], 'pages' => []];
@@ -206,6 +210,25 @@ class ApplicationVersionServiceTest extends TestCase {
 		self::assertNotSame($oldHash, $result['manifestHash']);
 		self::assertSame($this->service->hashManifest(manifest: $newManifest), $result['manifestHash']);
 	}//end testOnSaveManifestChangeBumpsPatch()
+
+	/**
+	 * A manifest saved with its keys in another order hashes the same, so the
+	 * semver stays where it was.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#whitespace-only-manifest-change-does-not-bump
+	 */
+	public function testOnSaveReorderedManifestDoesNotBump(): void {
+		$stored = ['version' => '1.0.0', 'menu' => [['id' => 'm', 'label' => 'Home']], 'pages' => [['id' => 'Home', 'type' => 'index']]];
+		$reordered = ['pages' => [['type' => 'index', 'id' => 'Home']], 'menu' => [['label' => 'Home', 'id' => 'm']], 'version' => '1.0.0'];
+		$current = ['semver' => '0.1.5', 'manifestHash' => $this->service->hashManifest(manifest: $stored), 'manifest' => $stored];
+
+		$result = $this->service->onSave(current: $current, next: ['semver' => '0.1.5', 'manifest' => $reordered]);
+
+		self::assertSame('0.1.5', $result['semver']);
+		self::assertSame($current['manifestHash'], $result['manifestHash']);
+	}//end testOnSaveReorderedManifestDoesNotBump()
 
 	/**
 	 * Cycle guard rejects an explicit self-loop.
@@ -292,6 +315,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Chain: A → B; saving B.promotesTo = C (which has no promotesTo) is fine.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#valid-linear-extension-succeeds
 	 */
 	public function testGuardNoCycleAcceptsLinearExtension(): void {
 		$cEntity = $this->mockVersion(promotesTo: null);
