@@ -526,6 +526,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * slug of its own records the new slug as its origin.
 	 *
 	 * @return void
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testTheStoredApplicationRecordsNameOwnerAndOrigin(): void {
 		$withSlug = $this->templateRecord(self::TEMPLATE_SLUG);
@@ -748,6 +749,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * Test 4 — Manifest schema-refs are rewritten with the new-slug prefix.
 	 *
 	 * @return void
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testManifestSchemaRefsRewrittenWithNewSlugPrefix(): void {
 		$this->authenticateAs('alice');

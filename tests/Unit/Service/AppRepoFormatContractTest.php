@@ -275,6 +275,7 @@ class AppRepoFormatContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/github-app-repo-format/spec.md#templateorigin-records-the-github-source
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testTemplateOriginRecordsTheGitHubSource(): void {
 		[$application, $version] = $this->app();

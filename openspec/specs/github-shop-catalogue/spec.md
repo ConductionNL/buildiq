@@ -198,6 +198,8 @@ path, and SHALL create nothing locally.
 
 #### Scenario: Installing a conforming GitHub app creates a local Application
 
+@e2e exclude covered by the install chain (phpunit): tests/Unit/Controller/ShopInstallSeamTest.php::testGithubInstallHandsTheSeamTheTemplateOwnerAndSource (owner from the session, repo source handed on), tests/Unit/Controller/CreateFromTemplateTest.php::testTheStoredApplicationRecordsNameOwnerAndOrigin (status draft, owner), tests/Unit/Controller/CreateFromTemplateTest.php::testManifestSchemaRefsRewrittenWithNewSlugPrefix (schemas namespaced under the new slug), tests/Unit/Service/AppRepoFormatContractTest.php::testTemplateOriginRecordsTheGitHubSource (templateOrigin source github)
+
 - **WHEN** an authenticated user installs a resolvable conforming
   `topic:buildiq-app` repo with a valid new `name` + `slug`
 - **THEN** a new local `Application` exists with `status: draft`, owned by the
