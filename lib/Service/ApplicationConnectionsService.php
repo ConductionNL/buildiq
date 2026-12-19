@@ -171,6 +171,33 @@ class ApplicationConnectionsService {
 			return [];
 		}
 
+		$targets = $this->apiTargets(register: $register);
+		$sources = $this->sourcesByKey(register: $register);
+		$rows = [];
+		foreach ($paths as $path) {
+			$source = ($sources[($targets[$path] ?? '')] ?? null);
+			$uuid = self::sourceUuid(source: $source);
+			$key = $source === null ? $path : $uuid;
+			$rows[$key] = self::row(
+				kind: 'source',
+				id: $key,
+				name: (string)($source['name'] ?? $path),
+				health: self::healthOf(uuid: $uuid, integrations: $integrations),
+				linkId: $source === null ? null : $uuid
+			);
+		}
+
+		return array_values($rows);
+	}//end sources()
+
+	/**
+	 * The integriq source id each API endpoint path targets.
+	 *
+	 * @param string $register The integriq register.
+	 *
+	 * @return array<string, string> Endpoint path => target source id.
+	 */
+	private function apiTargets(string $register): array {
 		$targets = [];
 		foreach ($this->read(register: $register, schema: 'endpoint', filters: []) as $endpoint) {
 			$path = trim((string)($endpoint['endpoint'] ?? ''), '/');
@@ -179,36 +206,54 @@ class ApplicationConnectionsService {
 			}
 		}
 
+		return $targets;
+	}//end apiTargets()
+
+	/**
+	 * The integriq sources, reachable by their uuid, id and slug.
+	 *
+	 * @param string $register The integriq register.
+	 *
+	 * @return array<string, array<string, mixed>> Key => source.
+	 */
+	private function sourcesByKey(string $register): array {
 		$sources = [];
 		foreach ($this->read(register: $register, schema: 'source', filters: []) as $source) {
 			foreach (['uuid', 'id', 'slug'] as $key) {
-				$value = ($source[$key] ?? null);
-				if ((is_string($value) === true && $value !== '') || is_int($value) === true) {
-					$sources[(string)$value] = $source;
+				if (self::isKey(value: ($source[$key] ?? null)) === true) {
+					$sources[(string)$source[$key]] = $source;
 				}
 			}
 		}
 
-		$rows = [];
-		foreach ($paths as $path) {
-			$source = ($sources[($targets[$path] ?? '')] ?? null);
-			if ($source === null) {
-				$rows[$path] = self::row(kind: 'source', id: $path, name: $path, health: [], linkId: null);
-				continue;
-			}
+		return $sources;
+	}//end sourcesByKey()
 
-			$uuid = (string)(ObjectRecord::uuid(record: $source) ?? ($source['uuid'] ?? $source['id'] ?? ''));
-			$rows[$uuid] = self::row(
-				kind: 'source',
-				id: $uuid,
-				name: (string)($source['name'] ?? $path),
-				health: self::healthOf(uuid: $uuid, integrations: $integrations),
-				linkId: $uuid
-			);
+	/**
+	 * Whether a value can key a source: a non-empty string or an integer.
+	 *
+	 * @param mixed $value The uuid, id or slug.
+	 *
+	 * @return bool
+	 */
+	private static function isKey(mixed $value): bool {
+		return (is_string($value) === true && $value !== '') || is_int($value) === true;
+	}//end isKey()
+
+	/**
+	 * The uuid of a resolved source, or '' when the path resolved to none.
+	 *
+	 * @param array<string, mixed>|null $source The source.
+	 *
+	 * @return string
+	 */
+	private static function sourceUuid(?array $source): string {
+		if ($source === null) {
+			return '';
 		}
 
-		return array_values($rows);
-	}//end sources()
+		return (string)(ObjectRecord::uuid(record: $source) ?? ($source['uuid'] ?? $source['id'] ?? ''));
+	}//end sourceUuid()
 
 	/**
 	 * The health integriq recorded for a source on one of this app's connection rows, if any.
