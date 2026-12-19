@@ -19,12 +19,16 @@ and Discard SHALL revert it.
 **ID:** REQ-OBDSA-001
 
 #### Scenario: Author restricts read access to a group
+
+@e2e exclude covered by tests/components/schema-editor/AccessEditor.spec.js > 'REQ-OBDSA-001 scenario 1: group scope round-trips authorization.read = ["vets"]' (vitest)
 - GIVEN a schema open in the Schema Designer
 - WHEN the author sets the `read` scope to *specific groups* with group `vets`
 - THEN the Save button enables (staged-dirty)
 - AND after Save the persisted schema body contains `authorization.read = ["vets"]`
 
 #### Scenario: Per-operation scopes are independent
+
+@e2e exclude covered by tests/components/schema-editor/AccessEditor.spec.js > 'REQ-OBDSA-001 scenario 2: independent per-operation scopes round-trip exactly' (vitest)
 - GIVEN a schema whose `read` scope is group `vets`
 - WHEN the author sets the `delete` scope to group `admin` and leaves `create`/`update` as *everyone*
 - THEN the persisted `authorization` block contains exactly the `read` and `delete` keys
@@ -45,11 +49,15 @@ as managed outside the designer.
 **ID:** REQ-OBDSA-002
 
 #### Scenario: Persisted scopes survive an unrelated designer save
+
+@e2e exclude covered by tests/views/SchemaDesigner.access.spec.js > 'REQ-OBDSA-002: an unrelated field-title edit + save preserves the persisted authorization block (strip-bug regression)' (vitest)
 - GIVEN a schema whose persisted body contains `authorization.read = ["vets"]` set outside the designer
 - WHEN the author edits an unrelated field title and saves
 - THEN the persisted body still contains `authorization.read = ["vets"]` unchanged
 
 #### Scenario: Unrepresentable entries render read-only and are never dropped
+
+@e2e exclude covered by tests/components/schema-editor/AccessEditor.spec.js > 'an unrepresentable "@creator" entry (capability not advertised) is preserved byte-identical after an unrelated save' (vitest)
 - GIVEN a persisted `authorization` block containing an entry the editor cannot represent (e.g. `"@creator"` while the connected OR does not advertise the `creator` capability)
 - WHEN the schema is opened, edited elsewhere, and saved
 - THEN the unrepresentable entry is shown as read-only in the Access sub-editor
@@ -69,6 +77,8 @@ enforce.
 **ID:** REQ-OBDSA-003
 
 #### Scenario: Baseline OR offers only everyone and groups
+
+@e2e exclude covered by tests/components/schema-editor/AccessEditor.spec.js > 'baseline capabilities (only "group") hide own/condition kind options' (vitest)
 - GIVEN a connected OpenRegister that does not advertise `openregister.authorization.scopes`
 - WHEN the author opens a scope-kind picker in the Access sub-editor
 - THEN the options are exactly *everyone with app access* and *specific NC groups*
@@ -93,12 +103,16 @@ enabled. Own-records and condition scopes SHALL NOT trigger the warning.
 **ID:** REQ-OBDSA-004
 
 #### Scenario: Non-admin author scoping themself out sees a warning
+
+@e2e exclude covered by tests/views/SchemaDesigner.access.spec.js > 'non-admin non-member sees the lock-out warning when read is scoped to a group they are not in' (vitest)
 - GIVEN a non-admin author who is not a member of group `vets`
 - WHEN they set the `read` scope to *specific groups* with only `vets`
 - THEN a warning note states the schema's records will become invisible to them
 - AND the Save button remains enabled
 
 #### Scenario: No warning when the author remains covered
+
+@e2e exclude covered by tests/views/SchemaDesigner.access.spec.js > 'a member of the scoped group sees no lock-out warning' (vitest)
 - GIVEN a non-admin author who is a member of group `vets`
 - WHEN they set the `read` scope to *specific groups* with `vets`
 - THEN no lock-out warning is shown
@@ -148,12 +162,16 @@ manage-permission.
 **ID:** REQ-OBDSA-007
 
 #### Scenario: Editor sees a read-only Access sub-editor on production
+
+@e2e exclude covered by tests/views/SchemaDesigner.access.spec.js > 'production version + editor role → read-only' (vitest)
 - GIVEN a caller whose role on the Application is `editor`
 - WHEN they open a schema of the production version in the Schema Designer
 - THEN the Access sub-editor's controls are disabled
 - AND a note explains that only an owner can change production access scopes
 
 #### Scenario: Owner can edit production scopes
+
+@e2e exclude covered by tests/views/SchemaDesigner.access.spec.js > 'production version + owner role → editable' (vitest)
 - GIVEN a caller whose role on the Application is `owner`
 - WHEN they open the same production-version schema
 - THEN the Access sub-editor is editable
