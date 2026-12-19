@@ -125,6 +125,8 @@ The system SHALL provide `DocumentActions.vue`, registered as `docudesk-document
 
 #### Scenario: Two attachments render two ordered buttons
 
+@e2e exclude covered by tests/components/DocumentActions.spec.js > 'renders one button per attachment for the object schema, in declared order' and tests/components/DocumentActions.generate.spec.js > 'shows a busy, disabled button for the attachment being generated' (vitest)
+
 - **GIVEN** schema `kapaanvraag` with attachments labelled "Generate confirmation letter" then "Generate besluit"
 - **WHEN** the user opens an object's detail page with the document actions surface configured
 - **THEN** both buttons render in declared order
