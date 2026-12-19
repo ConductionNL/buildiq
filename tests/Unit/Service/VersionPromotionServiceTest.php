@@ -558,6 +558,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-mid-chain-promotion
 	 *
 	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-wipes-target-rows-and-copies-from-source
+	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-success-continues-the-strategy-step
 	 */
 	public function testStartWithSourceDataWipesAndCopies(): void {
 		$source = [
@@ -1288,6 +1289,9 @@ class VersionPromotionServiceTest extends TestCase {
 	 * and the production schema was never touched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#promotion-carries-a-new-field-to-the-target-versions-schema
+	 * @spec openspec/specs/version-promotion/spec.md#promotion-rewires-the-target-manifest-to-the-target-register
 	 */
 	public function testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas(): void {
 		$source = [
@@ -1392,6 +1396,74 @@ class VersionPromotionServiceTest extends TestCase {
 		);
 		self::assertSame('openbuild-shop-development', $source['manifest']['pages'][0]['config']['register'], 'the source stays as it was');
 	}//end testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas()
+
+	/**
+	 * REQ-OBVP-005: when OpenRegister refuses to create the target schema, the
+	 * promotion fails, the target is archived and the lock is released.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-failure-triggers-on-failure-flow
+	 */
+	public function testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget(): void {
+		$source = [
+			'application' => 'u-app',
+			'id' => 'u-dev',
+			'register' => 'openbuild-shop-development',
+			'semver' => '0.2.0',
+			'promotesTo' => 'u-prod',
+			'manifest' => ['pages' => []],
+		];
+		$target = [
+			'id' => 'u-prod',
+			'register' => 'openbuild-shop-production',
+			'semver' => '0.1.0',
+			'status' => 'published',
+			'manifest' => ['pages' => []],
+		];
+
+		$this->objectService->method('find')->willReturn($this->buildObjectEntity(uuid: 'u-prod', payload: $target));
+		$devRegister = $this->buildRegister(id: 1, slug: 'openbuild-shop-development', schemas: [11]);
+		$prodRegister = $this->buildRegister(id: 2, slug: 'openbuild-shop-production', schemas: []);
+		$this->registerMapper->method('find')->willReturnCallback(
+			static fn (string $slug): mixed => $slug === 'openbuild-shop-development' ? $devRegister : $prodRegister
+		);
+
+		$devSchema = $this->buildSchema(id: 11, slug: 'shop-development-order', fields: ['title' => 'Order', 'properties' => [], 'required' => []]);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static function (string|int $id) use ($devSchema): Schema {
+				if ((string)$id === '11') {
+					return $devSchema;
+				}
+
+				throw new RuntimeException('not found: ' . $id);
+			}
+		);
+		$this->schemaMapper->method('createFromArray')->willThrowException(new RuntimeException('OR refused the schema'));
+		$this->registerMapper->expects(self::never())->method('update');
+
+		// The only save is the archived flip: no row copy, no manifest write.
+		$saves = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options) use (&$saves): ObjectEntity {
+				$saves[] = ['object' => $object, 'options' => $options];
+				return $this->buildObjectEntity(uuid: 'u-prod', payload: $object);
+			}
+		);
+		$this->objectService->expects(self::never())->method('deleteObject');
+		$this->objectService->expects(self::once())->method('unlockObject');
+
+		try {
+			$this->service->promote(source: $source, strategy: VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA);
+			self::fail(message: 'Expected PromotionFailedException');
+		} catch (PromotionFailedException $e) {
+			self::assertSame(VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA, $e->getStrategy());
+		}
+
+		self::assertCount(1, $saves);
+		self::assertSame('u-prod', $saves[0]['options']->uuid);
+		self::assertSame('archived', $saves[0]['object']['status']);
+	}//end testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget()
 
 	/**
 	 * A schema that exists only in the source version is created in the target
