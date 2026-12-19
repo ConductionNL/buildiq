@@ -10,10 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-	dryRunDashboards,
-	findDashboardPages,
-} from '../../src/services/cnPageDryRun.js'
+import { dryRunDashboards, findDashboardPages } from '../../scripts/cnPageDryRun.mjs'
 
 function manifest() {
 	return JSON.parse(
