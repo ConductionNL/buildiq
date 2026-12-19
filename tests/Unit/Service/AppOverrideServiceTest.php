@@ -203,9 +203,79 @@ class AppOverrideServiceTest extends TestCase {
 	}//end testUpsertUpdatesExistingHybridVersionInPlace()
 
 	/**
+	 * The first save of an appId creates exactly one hybrid Application keyed
+	 * by that appId and one delta-only version carrying the supplied delta.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#saving-an-override-persists-a-single-hybrid-application-keyed-by-appid
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#authenticated-save-creates-or-updates-the-hybrid-application
+	 */
+	public function testFirstSaveCreatesOneHybridApplicationAndADeltaVersion(): void {
+		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
+		$this->appManager->method('getAppInfo')->willReturn(['name' => 'OpenCatalogi']);
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return $this->mockEntity(['id' => count($saved) === 2 ? 'ver-1' : 'app-1']);
+			}
+		);
+		$delta = ['pages' => [['id' => 'home', 'title' => 'Start']]];
+
+		$this->service->upsert(appId: 'opencatalogi', delta: $delta, baseRef: null, updatedBy: 'alice');
+
+		self::assertCount(3, $saved, 'create the Application, create its version, link the version');
+		self::assertSame('hybrid', $saved[0]['appType']);
+		self::assertSame('opencatalogi', $saved[0]['slug']);
+		self::assertSame('opencatalogi', $saved[0]['baseRef']['id']);
+		self::assertSame($delta, $saved[1]['manifestDelta']);
+		self::assertSame('app-1', $saved[1]['application']);
+		self::assertSame('app-1', $saved[2]['id'], 'the third save updates the same Application');
+		self::assertSame('ver-1', $saved[2]['productionVersion']);
+	}//end testFirstSaveCreatesOneHybridApplicationAndADeltaVersion()
+
+	/**
+	 * Re-saving an appId that has a hybrid Application writes the new delta
+	 * onto its production version and creates nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#re-saving-the-same-appid-updates-the-existing-hybrid-application
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#authenticated-save-creates-or-updates-the-hybrid-application
+	 */
+	public function testResaveWritesTheDeltaOntoTheProductionVersion(): void {
+		$existingApp = $this->mockEntity(
+			['id' => 'app-1', 'slug' => 'pipelinq', 'appType' => 'hybrid', 'productionVersion' => 'ver-1']
+		);
+		$this->objectService->method('searchObjectsBySlug')->willReturn([$existingApp]);
+		$existingVersion = $this->mockEntity(['id' => 'ver-1', 'manifestDelta' => ['menu' => []]]);
+		$this->objectService->method('find')->willReturn($existingVersion);
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			static function (array $object) use (&$saved, $existingVersion): ObjectEntity {
+				$saved[] = $object;
+				return $existingVersion;
+			}
+		);
+		$delta = ['menu' => [['id' => 'a', 'label' => 'A']]];
+
+		$result = $this->service->upsert(appId: 'pipelinq', delta: $delta, baseRef: null, updatedBy: 'bob');
+
+		self::assertCount(1, $saved);
+		self::assertSame('ver-1', $saved[0]['id']);
+		self::assertSame($delta, $saved[0]['manifestDelta']);
+		self::assertSame('app-1', $result['applicationUuid']);
+	}//end testResaveWritesTheDeltaOntoTheProductionVersion()
+
+	/**
 	 * Delete with no existing hybrid app is idempotent (no deleteObject call).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#delete-of-a-non-existent-override-is-idempotent
 	 */
 	public function testDeleteIsIdempotentWhenNoRecord(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
@@ -221,6 +291,8 @@ class AppOverrideServiceTest extends TestCase {
 	 * Delete removes both the hybrid Application and its production version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#delete-clears-the-hybrid-application-override
 	 */
 	public function testDeleteRemovesHybridAppAndVersion(): void {
 		$existingApp = $this->mockEntity(
@@ -272,6 +344,8 @@ class AppOverrideServiceTest extends TestCase {
 	 * findByAppId returns null when no hybrid app exists for the appId.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#delete-clears-the-hybrid-application-override
 	 */
 	public function testFindByAppIdReturnsNullWhenNone(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
@@ -337,6 +411,8 @@ class AppOverrideServiceTest extends TestCase {
 	 * A delta that removes every page and leaves an empty menu blanks the app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#app-blanking-delta-is-rejected
 	 */
 	public function testWouldBlankAppTrueWhenAllPagesRemovedAndMenuEmptied(): void {
 		$delta = [
