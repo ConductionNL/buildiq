@@ -22,6 +22,8 @@ the Application, and return the stored linkage.
 
 #### Scenario: Owner links an app to a repo
 
+@e2e exclude covered by tests/modals/LinkRepoDialog.spec.js > 'posts the owner and name it was given' (vitest)
+
 - **WHEN** an owner calls `POST /api/applications/permit-tracker/github/link` with
   `{ owner: "conduction", name: "permit-tracker" }`
 - **THEN** the Application's `githubRepo` is `{ owner: "conduction", name: "permit-tracker" }`
