@@ -914,6 +914,8 @@ The form page editor SHALL let a maker choose which properties of the bound sche
 
 #### Scenario: A maker builds a form from chosen fields
 
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.fieldOrder.spec.js > 'adds name, email and note, moves note above email, and saves them in that order without phone' (vitest)
+
 - **GIVEN** a form page bound to a schema with the properties name, email, phone and note
 - **WHEN** the maker adds name, email and note, moves note above email, and saves
 - **THEN** the form shows the fields name, note and email in that order

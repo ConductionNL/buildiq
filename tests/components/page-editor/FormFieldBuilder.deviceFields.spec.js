@@ -7,6 +7,8 @@
  * REQ-BQSA-004).
  *
  * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-forms-offer-signature-audio-and-location-fields-req-bqsa-001
+ * @spec form-device-fields#a-clip-that-is-too-long-is-refused
+ * @spec form-device-fields#a-public-form-cannot-ask-for-a-position
  */
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
