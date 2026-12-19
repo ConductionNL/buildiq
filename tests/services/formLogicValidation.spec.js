@@ -5,6 +5,11 @@
  * Vitest spec for app-side manifest-form-logic validation (REQ-OBFEL-005),
  * plus the save-time `assignUnassignedFieldsToFinalStep` normalisation
  * helper (REQ-OBFEL-001).
+ *
+ * @spec openspec/specs/form-editor-logic/spec.md#dangling-and-duplicate-step-references-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#disallowed-op-and-dangling-condition-field-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#incoherent-validation-objects-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#a-clean-manifest-passes
  */
 import { describe, expect, it } from 'vitest'
 import {

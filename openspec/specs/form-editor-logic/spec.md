@@ -210,6 +210,8 @@ field carrying both a `validation` object and legacy flat
 
 #### Scenario: Dangling and duplicate step references are errors
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'reports a dangling step field reference and a duplicate assignment as two errors' (vitest)
+
 - **WHEN** `validateFormLogic` runs on a form page whose step lists a
   key absent from `config.fields[].key` and whose two steps both list
   the same key
@@ -219,6 +221,8 @@ field carrying both a `validation` object and legacy flat
 
 #### Scenario: Disallowed op and dangling condition field are errors
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'reports an unknown condition field and an off-allow-list op as two errors' (vitest)
+
 - **WHEN** a field's `visibleWhen` is `{ "field": "ghost", "op":
   "contains", "value": "x" }` and no field is keyed `ghost`
 - **THEN** validation reports the unknown field reference and the
@@ -226,12 +230,16 @@ field carrying both a `validation` object and legacy flat
 
 #### Scenario: Incoherent validation objects are errors
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'reports min-greater-than-max and a non-compiling pattern as separate errors' (vitest)
+
 - **WHEN** a field's `validation` has `min: 10, max: 3` and another
   field's `validation.pattern` is `[a-`
 - **THEN** validation reports the min-greater-than-max error and the
   non-compiling pattern error
 
 #### Scenario: A clean manifest passes
+
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'passes a clean manifest with well-formed steps, conditions and validation' (vitest)
 
 - **WHEN** `validateFormLogic` runs on a form page with well-formed
   steps, conditions and validation objects (and on a manifest with no
