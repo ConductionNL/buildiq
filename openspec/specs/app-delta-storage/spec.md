@@ -131,6 +131,8 @@ delta)`, so the preview equals what the server later resolves.
 
 #### Scenario: Editing one field stores only the delta
 
+@e2e exclude covered by tests/services/deltaEditing.spec.js > 'saves only what an edit changed, and base plus that delta is the edited manifest' (vitest)
+
 - **WHEN** a developer changes one field of one page in a delta-mode app and saves
 - **THEN** the persisted `manifestDelta` SHALL contain only the changed entry keyed
   by its id, not the whole `pages[]` array
