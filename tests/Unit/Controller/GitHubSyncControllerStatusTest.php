@@ -172,6 +172,8 @@ class GitHubSyncControllerStatusTest extends TestCase {
 	 * an unavailable broker turns publishing off.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#status-reports-publish-unavailable-when-the-broker-rules-are-missing
 	 */
 	public function testStatusReportsNullsForAnUnlinkedAppAndNoBroker(): void {
 		$this->authenticate(uid: 'alice');

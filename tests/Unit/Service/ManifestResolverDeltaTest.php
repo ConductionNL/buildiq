@@ -153,6 +153,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-plus-delta-resolves-to-a-merged-manifest
 	 */
 	public function testTheProductionVersionServesItsDeltaOverItsBase(): void {
 		$service = $this->service(
@@ -328,6 +329,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
+	 * @spec openspec/specs/app-delta-storage/spec.md#pre-existing-blob-app-serves-verbatim
 	 */
 	public function testTheServingPathLeavesAStoredBlobAlone(): void {
 		$legacy = $this->service(application: ['uuid' => 'app-1', 'slug' => 'crm', 'productionVersion' => [
