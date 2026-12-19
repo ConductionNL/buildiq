@@ -40,6 +40,12 @@ use InvalidArgumentException;
 final class FeelLexer {
 
 	/**
+	 * Characters that open and close a string literal: FEEL's double quote,
+	 * plus the single quote existing rules use.
+	 */
+	private const QUOTES = ["'", '"'];
+
+	/**
 	 * Operators spelled with two characters.
 	 */
 	private const TWO_CHAR_OPERATORS = ['==', '!=', '<=', '>='];
@@ -125,7 +131,7 @@ final class FeelLexer {
 			return null;
 		}
 
-		if ($ch === "'" || $ch === '"') {
+		if (in_array($ch, self::QUOTES, true) === true) {
 			return $this->lexString(quote: $ch);
 		}
 
