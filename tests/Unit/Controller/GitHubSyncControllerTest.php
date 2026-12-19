@@ -178,6 +178,26 @@ class GitHubSyncControllerTest extends TestCase {
 	}//end testLinkForbidsNonOwner()
 
 	/**
+	 * link: an editor (not an owner) is refused with 403 and the linkage is never written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#non-owner-link-is-rejected
+	 */
+	public function testLinkForbidsAnEditor(): void {
+		$this->authenticate(uid: 'sanne');
+		$this->syncService->method('loadApplicationBySlug')->willReturn(
+			['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice'], 'editors' => ['user:sanne']]]
+		);
+		$this->syncService->expects(self::never())->method('link');
+
+		$response = $this->controller()->link(slug: 'permit-tracker');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+
+	}//end testLinkForbidsAnEditor()
+
+	/**
 	 * link: an owner supplying a malformed owner/name is a 400, and no
 	 * outbound call is made.
 	 *

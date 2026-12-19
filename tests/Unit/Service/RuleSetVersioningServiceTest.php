@@ -161,6 +161,8 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 * with the version just activated (logic-automation-actions-that-run REQ-BQAR-005).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-new-rule-version-reaches-the-flow
 	 */
 	public function testPromotionRecompilesTheAutomationsThatUseTheRuleSet(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(
