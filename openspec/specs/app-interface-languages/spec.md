@@ -35,6 +35,8 @@ and SHALL NOT be editable here. Saving SHALL be undoable like any designer edit.
 
 #### Scenario: A maker finds what is left to translate
 
+@e2e exclude covered by tests/views/TranslationsView.spec.js > 'shows how many labels each language is missing' and 'filters to missing labels only, leaving schema labels out' (vitest)
+
 - **GIVEN** `vergunningen` with 64 label texts, 60 of them translated into English
 - **WHEN** a maker opens the Translations view and chooses "Missing only"
 - **THEN** the view shows 4 rows and "English: 4 missing"
