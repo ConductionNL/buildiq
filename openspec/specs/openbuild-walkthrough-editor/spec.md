@@ -18,6 +18,8 @@ widgetKey, `action` id, `page` route), then an injected `data-walkthrough-id`
 
 #### Scenario: Clicking a menu item records a stable nav-item target
 
+@e2e exclude covered by tests/components/recorderTargetResolver.spec.js > 'resolves a nav item via data-cn-route' (vitest)
+
 - **GIVEN** the owner is in Edit walkthrough mode
 - **WHEN** they click the Products menu item
 - **THEN** a step SHALL be created with `target: { kind: "nav-item", ref: "products-index" }`, not a CSS selector
