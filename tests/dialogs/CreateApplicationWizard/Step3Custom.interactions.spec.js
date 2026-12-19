@@ -6,6 +6,9 @@
  * src/dialogs/CreateApplicationWizard/Step3Custom.vue that the method-level
  * spec does not drive: pointer drag-and-drop reordering, the Advanced slug
  * panel, the ↑/↓ buttons and the inline validation messages.
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#slug-with-invalid-characters-is-rejected
+ * @spec openspec/specs/application-creation-wizard/spec.md#client-side-duplicate-slug-error
  */
 
 import { mount } from '@vue/test-utils'

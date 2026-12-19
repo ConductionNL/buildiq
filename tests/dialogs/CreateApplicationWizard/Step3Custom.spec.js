@@ -16,6 +16,8 @@
  *   - isValid false when a row slug is invalid
  *   - isValid true when all rows are valid and unique
  *   - _step3Valid + versions emitted on every change
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#composer-cannot-have-zero-rows
  */
 
 import { mount } from '@vue/test-utils'

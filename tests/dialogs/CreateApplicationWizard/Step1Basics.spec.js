@@ -15,6 +15,8 @@
  *   - isValid change emits update:payload with _step1Valid
  *   - Advanced toggle shows/hides slug input
  *   - description input emits update:payload
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#slug-auto-derives-from-app-name
  */
 
 import { mount } from '@vue/test-utils'
