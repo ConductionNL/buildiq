@@ -888,11 +888,15 @@ An automation whose trigger is a lifecycle transition SHALL run when a record of
 
 #### Scenario: A record moves to the status the automation listens for
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAStatusChangeAutomationListensToItsTransitionOnly (phpunit)
+
 - **GIVEN** an automation on the schema `request` with the trigger "transition submitted to in review" and the action "send a notification to the group reviewers"
 - **WHEN** a request moves from submitted to in review
 - **THEN** the automation runs once and the reviewers get the notification
 
 #### Scenario: Another transition does not start it
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAStatusChangeAutomationListensToItsTransitionOnly (phpunit)
 
 - **WHEN** a request moves from in review to closed
 - **THEN** the automation does not run
