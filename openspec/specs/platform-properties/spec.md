@@ -48,6 +48,9 @@ Every builder and built-app route SHALL require a Nextcloud session, so the sign
 - THEN Nextcloud sends the user through the SAML login and then shows the built app
 
 #### Scenario: A new public method without an allow-list entry
+
+@e2e exclude covered by tests/Unit/Platform/RouteProtectionTest.php::testOnlyAllowListedMethodsArePublic (phpunit)
+
 - GIVEN a developer adds `#[PublicPage]` to a buildiq controller method
 - WHEN the unit tests run
 - THEN the route protection test fails and names the method
@@ -57,6 +60,9 @@ Every builder and built-app route SHALL require a Nextcloud session, so the sign
 buildiq SHALL keep the Nextcloud CSRF check on every state-changing route: `#[NoCSRFRequired]` SHALL appear only on methods routed with verb GET. Vue templates SHALL render user and manifest content through text interpolation; a `v-html` binding SHALL only render output of `DOMPurify.sanitize`.
 
 #### Scenario: A forged save
+
+@e2e exclude covered by tests/Unit/Platform/RouteProtectionTest.php::testNoCsrfRequiredOnlyOnGet (phpunit)
+
 - GIVEN a signed-in maker visits a third-party page that posts to `/apps/buildiq/api/applications/{slug}/manifest`
 - WHEN the request arrives without the Nextcloud request token
 - THEN Nextcloud rejects it and the manifest is unchanged
@@ -112,11 +118,17 @@ A built app SHALL be stored as records in buildiq's OpenRegister register and re
 buildiq SHALL be licensed under the EUPL-1.2, declared in `LICENSE` and in `appinfo/info.xml`. It SHALL NOT count users, limit their number, or check a licence key, subscription or seat allowance before a maker builds or a user works in a built app.
 
 #### Scenario: The licence is declared consistently
+
+@e2e exclude covered by tests/Unit/Platform/AppInfoPropertiesTest.php::testTheAppIsLicensedUnderTheEupl (phpunit)
+
 - GIVEN the repository at any release tag
 - WHEN `LICENSE` and `appinfo/info.xml` are read
 - THEN both name the EUPL-1.2
 
 #### Scenario: More users
+
+@e2e exclude covered by tests/Unit/Platform/AppInfoPropertiesTest.php::testNoSeatOrLicenceKeyCheck (phpunit)
+
 - GIVEN 200 users work in built apps
 - WHEN an administrator adds a 201st user to a group with access
 - THEN that user can open the apps, and no screen or log mentions a seat limit
