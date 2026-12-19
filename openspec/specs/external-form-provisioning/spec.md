@@ -190,12 +190,16 @@ schema's `runtime.externalForms` entry has `trackLinkAction.enabled: true`.
 
 #### Scenario: Staff member mints a track-link for a submitted object
 
+@e2e exclude covered by tests/composables/useTrackLinkAction.spec.js > 'POSTs the shares integration route with type: public-token' and 'builds the public case-token URL from the token when no url is returned', and tests/components/runtime/TrackLinkAction.spec.js > 'mints a track-link and shows the resulting URL' (vitest)
+
 - **GIVEN** an authenticated Buildiq session viewing an object of a schema whose external-form entry has `trackLinkAction.enabled: true`
 - **WHEN** the staff member clicks "Mint track-link"
 - **THEN** `POST /api/objects/{register}/{schema}/{id}/integrations/shares` is called with `{type: "public-token"}`
 - **AND** the returned public `GET /api/public/case-tokens/{token}` URL is shown for the staff member to copy/relay
 
 #### Scenario: Track-link action absent when not enabled
+
+@e2e exclude covered by tests/components/runtime/TrackLinkAction.spec.js > 'renders nothing for this schema when its entry has trackLinkAction.enabled false' (vitest)
 
 - **GIVEN** an external-form entry with `trackLinkAction.enabled: false`
 - **WHEN** the staff member views a submitted object of that schema
