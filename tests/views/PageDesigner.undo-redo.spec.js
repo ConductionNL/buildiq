@@ -24,6 +24,17 @@
  *    `<input>`/`<textarea>`/contenteditable element; `metaKey` (Cmd)
  *    chords behave identically to `ctrlKey` ones outside editable
  *    fields (the Vitest side of the Cmd scenario's `@e2e exclude`).
+ *
+ * @spec openspec/specs/builder-undo-redo/spec.md#undo-restores-the-previous-draft-state
+ * @spec openspec/specs/builder-undo-redo/spec.md#redo-re-applies-an-undone-edit
+ * @spec openspec/specs/builder-undo-redo/spec.md#a-new-edit-after-undo-truncates-the-redo-tail
+ * @spec openspec/specs/builder-undo-redo/spec.md#both-buttons-disabled-in-a-fresh-session
+ * @spec openspec/specs/builder-undo-redo/spec.md#buttons-enable-and-disable-as-the-stack-moves
+ * @spec openspec/specs/builder-undo-redo/spec.md#ctrl-z-ctrl-shift-z-drive-undo-and-redo-outside-fields
+ * @spec openspec/specs/builder-undo-redo/spec.md#ctrl-z-inside-a-text-field-leaves-draft-history-untouched
+ * @spec openspec/specs/builder-undo-redo/spec.md#cmd-equivalents-work-on-macos
+ * @spec openspec/specs/builder-undo-redo/spec.md#history-survives-a-sub-editor-switch
+ * @spec openspec/specs/builder-undo-redo/spec.md#version-switch-resets-the-session-history
  */
 
 import { mount } from '@vue/test-utils'
