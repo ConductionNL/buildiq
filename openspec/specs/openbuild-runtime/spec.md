@@ -673,6 +673,8 @@ disambiguate from `REQ-OBR-009a` (Rollback action, from
 
 #### Scenario: Frontend sees the caller's groups
 
+@e2e exclude covered by tests/vitest/composables/useRole.spec.js > 'returns the loadState array when set' (vitest)
+
 - **WHEN** the Buildiq shell boots for user `bob` (in groups
   `team-alpha`, `qa-shared`)
 - **THEN** `loadState('buildiq', 'currentUserGroups')` returns

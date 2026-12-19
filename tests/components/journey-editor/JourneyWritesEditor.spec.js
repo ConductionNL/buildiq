@@ -8,6 +8,9 @@
  * server's findings show on the write they name.
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-write-mappings-must-be-validated-against-the-target-schema-at-author-time
+ *
+ * @spec openspec/specs/journey-designer/spec.md#a-dependent-write-is-authorable
+ * @spec openspec/specs/journey-designer/spec.md#a-maker-repeats-the-request-write-per-product
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

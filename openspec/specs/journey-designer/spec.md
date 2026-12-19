@@ -17,12 +17,16 @@ authoring SHALL remain in the form editor.
 
 #### Scenario: A form step references rather than duplicates
 
+@e2e exclude covered by tests/components/journey-editor/JourneyStepsManager.spec.js > 'stores a picked form as a reference and drops pasted fields' (vitest)
+
 - **GIVEN** a journey step referencing a form object
 - **WHEN** the journey is saved
 - **THEN** it stores the reference, and no field definition is copied into the
   journey
 
 #### Scenario: Reordering steps reorders the journey
+
+@e2e exclude covered by tests/components/journey-editor/JourneyStepsManager.spec.js > 'moves the second step first and leaves every step unchanged' (vitest)
 
 - **GIVEN** three steps
 - **WHEN** the second is moved first
@@ -43,6 +47,8 @@ The branch editor SHALL author `next` rules as `visibleWhen` predicates,
 offering only the operators the canonical schema accepts.
 
 #### Scenario: Only schema operators are offered
+
+@e2e exclude covered by tests/components/journey-editor/JourneyBranchEditor.spec.js > 'offers exactly the operators of the canonical visibleWhen schema' (vitest)
 
 - **GIVEN** the branch editor
 - **WHEN** the operator list is inspected
@@ -76,6 +82,8 @@ SHALL use the same validator the run path uses.
   source of false confidence rather than a safety net
 
 #### Scenario: A dependent write is authorable
+
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'sets a fixed property to the id of an earlier write and back to a value' (vitest)
 
 - **GIVEN** a step writing an organisation and then a contact referencing it
 - **WHEN** the mapping references the preceding write's id
@@ -121,6 +129,8 @@ the item's own fields and the other answers. The designer SHALL refuse a
 the write's step.
 
 #### Scenario: A maker repeats the request write per product
+
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'repeats a write over a list answer and maps the item's own fields' (vitest)
 
 - **GIVEN** a maker in the journey designer with a step that asks the product list `producten`
 - **WHEN** they mark the write on the last step as repeating over `producten` and map `item.toelichting` to `omschrijving`
