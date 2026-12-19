@@ -43,9 +43,9 @@
  * every outside call goes to integriq's address, which the composer shows.
  *
  * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md
- * @e2e automation-inbound-triggers/requirement-mail-starts-the-automations-flow-req-bqtr-002/a-report-by-mail-becomes-a-record
- * @e2e automation-inbound-triggers/requirement-a-webhook-starts-the-automations-flow-req-bqtr-003/the-planning-system-reports-a-finished-job
- * @e2e automation-inbound-triggers/requirement-a-webhook-starts-the-automations-flow-req-bqtr-003/a-call-without-the-key-does-nothing
+ * @e2e automation-inbound-triggers::a-report-by-mail-becomes-a-record
+ * @e2e automation-inbound-triggers::the-planning-system-reports-a-finished-job
+ * @e2e automation-inbound-triggers::a-call-without-the-key-does-nothing
  */
 
 import type { Page } from '@playwright/test'
