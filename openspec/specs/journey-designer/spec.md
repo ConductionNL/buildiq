@@ -118,11 +118,15 @@ saving.
 
 #### Scenario: The preview is the renderer, not an approximation
 
+@e2e exclude covered by tests/services/journeyPreview.spec.js > 'mounts the real CnJourney with the rendered journey and its own store' (vitest)
+
 - **GIVEN** a journey previewed in the designer and rendered in the portal
 - **WHEN** the two are compared
 - **THEN** the step sequence, fields, validation and branch behaviour match
 
 #### Scenario: Previewing writes nothing
+
+@e2e exclude covered by tests/services/journeyPreview.spec.js > 'advances through a step with writes without any request' (vitest)
 
 - **GIVEN** a preview of a journey whose step declares `writes[]`
 - **WHEN** the preview is advanced through that step
