@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
  * @covers \OCA\Buildiq\Service\FeelLexer
+ * @uses \OCA\Buildiq\Service\FeelParser
  */
 class FeelLexerTest extends TestCase {
 
