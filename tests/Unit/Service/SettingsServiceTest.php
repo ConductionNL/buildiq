@@ -106,6 +106,8 @@ final class SettingsServiceTest extends TestCase {
 	 * REQ-OBS-001 — getSettings() returns CONFIG_KEYS values plus metadata.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#authenticated-read
 	 */
 	public function testGetSettingsReturnsConfigKeysAndMetadata(): void {
 		$this->appConfig->method('getValueString')->willReturn('my-register');
@@ -183,6 +185,8 @@ final class SettingsServiceTest extends TestCase {
 	 * REQ-OBS-002 — updateSettings() persists only CONFIG_KEYS (whitelisted).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#persist-a-known-key
 	 */
 	public function testUpdateSettingsPersistsOnlyWhitelistedKeys(): void {
 		$this->appConfig->expects(self::once())
@@ -202,6 +206,8 @@ final class SettingsServiceTest extends TestCase {
 	 * REQ-OBS-002 — updateSettings() ignores keys not in CONFIG_KEYS.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#unknown-key-ignored
 	 */
 	public function testUpdateSettingsIgnoresUnknownKeys(): void {
 		$this->appConfig->expects(self::never())->method('setValueString');
@@ -217,9 +223,12 @@ final class SettingsServiceTest extends TestCase {
 	 * REQ-OBS-003 — loadConfiguration() returns failure when OpenRegister absent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#openregister-absent
 	 */
 	public function testLoadConfigurationFailsWhenOpenRegisterAbsent(): void {
 		$this->appManager->method('isInstalled')->willReturn(false);
+		$this->container->expects(self::never())->method('get');
 
 		$result = $this->sut()->loadConfiguration();
 
@@ -231,6 +240,8 @@ final class SettingsServiceTest extends TestCase {
 	 * REQ-OBS-003 — reloadConfiguration() calls importFromApp with force:true.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#forced-reload
 	 */
 	public function testReloadConfigurationCallsImportWithForceTrue(): void {
 		$this->appManager->method('isInstalled')->willReturn(true);
@@ -263,14 +274,9 @@ final class SettingsServiceTest extends TestCase {
 
 		$result = $this->sut()->reloadConfiguration();
 
-		// The config file must exist in the repo for force:true to reach importFromApp.
-		if (isset($result['success']) && $result['success'] === true) {
-			self::assertNotEmpty($calls, 'importFromApp must be called');
-			self::assertTrue($calls[0], 'reloadConfiguration must pass force:true');
-		} else {
-			// Config file absent in test environment — failure path is acceptable.
-			self::assertFalse($result['success']);
-		}
+		// The bundled register file ships with the app, so the import runs.
+		self::assertTrue($result['success']);
+		self::assertSame([true], $calls, 'reloadConfiguration must pass force:true');
 	}//end testReloadConfigurationCallsImportWithForceTrue()
 
 	/**

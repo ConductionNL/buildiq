@@ -188,6 +188,8 @@ class SettingsControllerWriteTest extends TestCase {
 	 * real write — not an empty success — is load-bearing (ADR-029).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#persist-a-known-key
 	 */
 	public function testCreateDelegatesToUpdateAndStillWrites(): void {
 		$submitted = ['register' => 'buildiq'];
@@ -254,6 +256,42 @@ class SettingsControllerWriteTest extends TestCase {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
 		$this->assertSame(['error' => 'Unauthenticated.'], $response->getData());
 	}//end testUpdateRejectsAnUnauthenticatedCallerAndWritesNothing()
+
+	/**
+	 * A signed-in user reads the settings: the register value plus the
+	 * openregisters and isAdmin flags, with 200.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#authenticated-read
+	 */
+	public function testIndexReturnsTheSettingsToASignedInUser(): void {
+		$this->signIn(uid: 'alice');
+		$settings = ['register' => 'buildiq', 'openregisters' => true, 'isAdmin' => false];
+		$this->settingsService->expects($this->once())->method('getSettings')->willReturn($settings);
+
+		$response = $this->controller()->index();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame($settings, $response->getData());
+	}//end testIndexReturnsTheSettingsToASignedInUser()
+
+	/**
+	 * An unauthenticated read is refused with 401 and reads nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#unauthenticated-read
+	 */
+	public function testIndexRefusesAnUnauthenticatedCaller(): void {
+		$this->userSession->method('getUser')->willReturn(null);
+		$this->settingsService->expects($this->never())->method('getSettings');
+
+		$response = $this->controller()->index();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Unauthenticated.'], $response->getData());
+	}//end testIndexRefusesAnUnauthenticatedCaller()
 
 	/**
 	 * The legacy POST alias must inherit the same guard through delegation.

@@ -38,12 +38,16 @@ callers with HTTP 401.
 
 #### Scenario: Authenticated read
 
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexReturnsTheSettingsToASignedInUser and tests/Unit/Service/SettingsServiceTest.php::testGetSettingsReturnsConfigKeysAndMetadata (phpunit)
+
 - **WHEN** a signed-in user calls the settings index endpoint
 - **THEN** the response contains the `register` config value plus
   `openregisters` and `isAdmin` booleans
 - **AND** the HTTP status is 200
 
 #### Scenario: Unauthenticated read
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexRefusesAnUnauthenticatedCaller (phpunit)
 
 - **WHEN** an unauthenticated request hits the settings index endpoint
 - **THEN** the response is `{"error":"Unauthenticated."}` with HTTP 401
@@ -60,11 +64,15 @@ rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Persist a known key
 
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testUpdateSettingsPersistsOnlyWhitelistedKeys and tests/Unit/Controller/SettingsControllerWriteTest.php::testCreateDelegatesToUpdateAndStillWrites (phpunit)
+
 - **WHEN** an authenticated caller POSTs `{"register":"buildiq"}`
 - **THEN** the `register` app-config value is set to `buildiq`
 - **AND** the response echoes `success:true` and the updated config
 
 #### Scenario: Unknown key ignored
+
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testUpdateSettingsIgnoresUnknownKeys (phpunit)
 
 - **WHEN** the payload contains a key not in `CONFIG_KEYS`
 - **THEN** that key is not written to app config
@@ -88,6 +96,8 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: First import succeeds
 
+@e2e exclude covered by tests/Unit/Service/SettingsServiceConfigurationImportTest.php::testSuccessfulImportPassesMergedRegisterAndSignedVersion (phpunit)
+
 - **WHEN** `loadConfiguration()` runs with OpenRegister installed and a
   valid config file
 - **THEN** `importFromApp` is called with `force:false`
@@ -95,11 +105,15 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: OpenRegister absent
 
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testLoadConfigurationFailsWhenOpenRegisterAbsent (phpunit)
+
 - **WHEN** the import runs and OpenRegister is not installed
 - **THEN** the result is `{success:false}` with an explanatory message
 - **AND** no import is attempted
 
 #### Scenario: Forced reload
+
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testReloadConfigurationCallsImportWithForceTrue (phpunit)
 
 - **WHEN** an admin triggers the reload endpoint
 - **THEN** `importFromApp` is called with `force:true`
@@ -117,6 +131,8 @@ through the repair output / logger.
 @e2e exclude pure-backend repair-step: PHPUnit tests verify IRepairStep invokes reloadConfiguration(); no Playwright-testable UI surface for OCC install/upgrade hooks
 
 #### Scenario: Install triggers import
+
+@e2e exclude covered by tests/Unit/Repair/InitializeSettingsTest.php::testRunCallsReloadConfigurationOnSuccess (phpunit)
 
 - **WHEN** the Buildiq app is installed or upgraded
 - **THEN** the `InitializeSettings` repair step runs
@@ -273,11 +289,15 @@ Buildiq SHALL register a section in the Nextcloud admin settings. On it an admin
 
 #### Scenario: An administrator changes a builder setting
 
+@e2e exclude covered by tests/Unit/Controller/AdminSettingsScenariosTest.php::testAnAdministratorChangesABuilderSetting (phpunit)
+
 - **GIVEN** an administrator on the Buildiq section of the admin settings
 - **WHEN** they change the register the builder uses and save
 - **THEN** the new value is stored in the app configuration and the page shows it after a reload
 
 #### Scenario: A user who is not an administrator cannot change them
+
+@e2e exclude covered by tests/Unit/Controller/AdminSettingsScenariosTest.php::testAUserWhoIsNotAnAdministratorCannotChangeThem (phpunit)
 
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they send a settings update to the builder
