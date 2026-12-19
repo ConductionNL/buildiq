@@ -9,6 +9,7 @@
  * refused outcome of the owner/editor guards it passes through.
  *
  * @spec openspec/specs/app-flow-bindings/spec.md#a-second-app-attaches-a-shared-automation
+ * @spec openspec/specs/application-detail-ui/spec.md#publish-a-draft
  */
 
 import { shallowMount } from '@vue/test-utils'

@@ -102,6 +102,8 @@ to wizard completion (`onWizardCreated`).
 
 #### Scenario: Publish a draft
 
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsBranches.spec.js > 'lets an owner set published=%s' (vitest)
+
 - **WHEN** the maintainer triggers publish and the gate is met
 - **THEN** the action bar publishes the active version
 
