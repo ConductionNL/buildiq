@@ -153,6 +153,8 @@ values itself.
 
 #### Scenario: An approval without a form is unchanged
 
+@e2e exclude covered by tests/components/runtime/MyApprovalsWidget.spec.js > 'approves a row without a form directly, and rejects a row with a form without data' (vitest)
+
 - **GIVEN** an approval task with no form
 - **WHEN** the team lead clicks "Approve"
 - **THEN** the task completes at once with outcome `approved`

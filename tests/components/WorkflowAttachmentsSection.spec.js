@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for WorkflowAttachmentsSection.vue.
  *
  * Spec: procest-workflow-attachments (REQ-PWA-001, REQ-PWA-002).
+ *
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#attaching-a-case-type-writes-the-manifest-entry
  */
 import { describe, expect, it } from 'vitest'
 import WorkflowAttachmentsSection from '../../src/components/WorkflowAttachmentsSection.vue'
