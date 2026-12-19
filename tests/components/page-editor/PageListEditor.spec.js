@@ -20,6 +20,9 @@
  *
  * @spec openspec/specs/page-editor-coverage/spec.md#add-page-lists-the-four-new-types
  * @spec openspec/specs/page-editor-coverage/spec.md#adding-a-map-page-seeds-the-map-shaped-default-config
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#add-and-reorder-a-row
+ * @spec openspec/specs/page-designer-ui/spec.md#reject-duplicate-page-ids
  */
 
 import { mount } from '@vue/test-utils'

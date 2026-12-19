@@ -35,6 +35,8 @@
  * @spec openspec/specs/builder-undo-redo/spec.md#cmd-equivalents-work-on-macos
  * @spec openspec/specs/builder-undo-redo/spec.md#history-survives-a-sub-editor-switch
  * @spec openspec/specs/builder-undo-redo/spec.md#version-switch-resets-the-session-history
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#undo-a-change
  */
 
 import { mount } from '@vue/test-utils'

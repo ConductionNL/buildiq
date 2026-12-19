@@ -24,6 +24,10 @@
  *
  * @spec openspec/specs/page-editor-coverage/spec.md#selecting-a-wiki-page-mounts-the-wiki-sub-editor-not-the-stub
  * @spec openspec/specs/page-editor-coverage/spec.md#unknown-page-type-still-falls-back-to-the-stub-with-its-props-bound
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#edit-a-pages-config
+ * @spec openspec/specs/page-designer-ui/spec.md#inline-validation-mark
+ * @spec openspec/specs/page-designer-ui/spec.md#depth-limit-guard
  */
 
 import { mount } from '@vue/test-utils'
