@@ -65,6 +65,8 @@ The wizard SHALL stamp `completionConfigKey` with the manifest `setup.version` w
 
 #### Scenario: Healthy instance is pre-satisfied on upgrade
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerReportTest.php::testTheFirstReadStampsCompletion (phpunit)
+
 - **GIVEN** an instance upgraded to a setup-aware version whose templates are already seeded
 - **WHEN** Buildiq first boots after the upgrade
 - **THEN** completion SHALL be stamped silently and no wizard SHALL appear
