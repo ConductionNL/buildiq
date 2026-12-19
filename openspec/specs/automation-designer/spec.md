@@ -821,6 +821,8 @@ in integriq.
 
 #### Scenario: Another automation's outcomes are not shown
 
+@e2e exclude covered by tests/Unit/Service/AutomationOutcomeKeysTest.php::testOnlyTheAutomationsOwnKeysMatch (phpunit)
+
 - **GIVEN** two automations whose uuids start with the same characters
 - **WHEN** a maker opens the runs of one of them
 - **THEN** no outcome recorded under the other automation's key is shown
