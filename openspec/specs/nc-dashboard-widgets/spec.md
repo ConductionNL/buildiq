@@ -289,6 +289,8 @@ translations once.
 
 #### Scenario: The first buildiq widget is drawn
 
+@e2e exclude covered by tests/vitest/ncDashboardFirstWidget.spec.js > 'loads the widgets module once for two widgets and mounts each in its panel' (vitest)
+
 - **GIVEN** two promoted buildiq widgets on the user's Dashboard layout
 - **WHEN** the Dashboard draws them
 - **THEN** the widgets module loads once
