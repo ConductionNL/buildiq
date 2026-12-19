@@ -112,6 +112,8 @@ declarative calc vocabulary).
 
 #### Scenario: Manifest content change bumps patch
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveManifestChangeBumpsPatch (phpunit)
+
 - **GIVEN** an ApplicationVersion with `semver: 0.1.0` and a stored `manifestHash`
 - **WHEN** a client saves the same row with a manifest whose canonical-JSON hash
   differs from the stored hash
@@ -120,6 +122,8 @@ declarative calc vocabulary).
 
 #### Scenario: Metadata-only change does not bump
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveMetadataOnlyEditDoesNotBump (phpunit)
+
 - **GIVEN** an ApplicationVersion with `semver: 0.2.3` and an unchanged manifest
 - **WHEN** a client saves the row with only `name` and `description` modified (the
   `manifest` blob is byte-identical to the previously-saved one)
@@ -127,6 +131,8 @@ declarative calc vocabulary).
 - **AND** the persisted `manifestHash` is unchanged
 
 #### Scenario: Whitespace-only manifest change does not bump
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveReorderedManifestDoesNotBump (phpunit)
 
 - **GIVEN** an ApplicationVersion with `semver: 0.1.5`
 - **WHEN** a client saves the row with a manifest that re-orders keys but has
@@ -163,6 +169,8 @@ cross-row validation).
 - **AND** no row is updated
 
 #### Scenario: Valid linear extension succeeds
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardNoCycleAcceptsLinearExtension (phpunit)
 
 - **GIVEN** three ApplicationVersion rows A, B, C where A and B already form
   `A → B` and C has no `promotesTo`
