@@ -27,6 +27,8 @@ report.
 
 #### Scenario: The Reports page offers both reports
 
+@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'the Reports navigation entry opens a page with the Applications and Versions and exports cards' (vitest)
+
 - **GIVEN** a buildiq administrator
 - **WHEN** they choose "Reports" in the navigation
 - **THEN** the page shows the cards "Applications" and "Versions and exports"
@@ -43,11 +45,15 @@ the columns App, Type and Status and a link "View all apps".
 
 #### Scenario: Counts follow the app statuses
 
+@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'counts published, draft and archived apps by their status' (vitest)
+
 - **GIVEN** five published apps, two draft apps and one archived app
 - **WHEN** an administrator opens the Applications report
 - **THEN** the counts read Published 5, Draft 2, Archived 1
 
 #### Scenario: An empty instance says so
+
+@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'says "No apps yet" in both donuts and the table on an empty instance' (vitest)
 
 - **GIVEN** no app exists
 - **WHEN** an administrator opens the Applications report
@@ -63,6 +69,8 @@ by target" (`target`), and a table "Most recent exports" of the eight newest
 export jobs with When, Target and Status.
 
 #### Scenario: A failed export is counted
+
+@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'counts succeeded and failed exports apart and lists the newest exports with their status' (vitest)
 
 - **GIVEN** eleven succeeded export jobs and one failed export job
 - **WHEN** an administrator opens Versions and exports
