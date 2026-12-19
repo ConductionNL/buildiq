@@ -27,12 +27,11 @@ report.
 
 #### Scenario: The Reports page offers both reports
 
-@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'the Reports navigation entry opens a page with the Applications and Versions and exports cards' (vitest)
-
 - **GIVEN** a buildiq administrator
 - **WHEN** they choose "Reports" in the navigation
 - **THEN** the page shows the cards "Applications" and "Versions and exports"
 - **AND** choosing "Applications" opens `/reports/applications`
+- @e2e exclude covered by tests/vitest/ReportsManifestScenarios.spec.js > 'The Reports page offers both reports: the menu opens Reports, its cards are Applications and Versions and exports, and Applications opens /reports/applications' (vitest)
 
 ### Requirement: The Applications report counts apps across the instance (REQ-BQREP-002)
 
@@ -45,19 +44,17 @@ the columns App, Type and Status and a link "View all apps".
 
 #### Scenario: Counts follow the app statuses
 
-@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'counts published, draft and archived apps by their status' (vitest)
-
 - **GIVEN** five published apps, two draft apps and one archived app
 - **WHEN** an administrator opens the Applications report
 - **THEN** the counts read Published 5, Draft 2, Archived 1
+- @e2e exclude covered by tests/vitest/ReportsManifestScenarios.spec.js > 'Counts follow the app statuses: Published, Draft and Archived each count built-app by its own status' (vitest)
 
 #### Scenario: An empty instance says so
-
-@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'says "No apps yet" in both donuts and the table on an empty instance' (vitest)
 
 - **GIVEN** no app exists
 - **WHEN** an administrator opens the Applications report
 - **THEN** the donuts and the table show "No apps yet"
+- @e2e exclude covered by tests/vitest/ReportsManifestScenarios.spec.js > 'An empty instance says so: both app donuts and the Most recent table show "No apps yet"' (vitest)
 
 ### Requirement: The Versions and exports report shows delivery (REQ-BQREP-003)
 
@@ -70,12 +67,11 @@ export jobs with When, Target and Status.
 
 #### Scenario: A failed export is counted
 
-@e2e exclude covered by tests/scripts/reportsManifest.spec.js > 'counts succeeded and failed exports apart and lists the newest exports with their status' (vitest)
-
 - **GIVEN** eleven succeeded export jobs and one failed export job
 - **WHEN** an administrator opens Versions and exports
 - **THEN** "Exports succeeded" reads 11 and "Exports failed" reads 1
 - **AND** the failed job is in "Most recent exports" with status failed
+- @e2e exclude covered by tests/vitest/ReportsManifestScenarios.spec.js > 'A failed export is counted: succeeded and failed count export-job by status, and Most recent exports lists every job with its Status' (vitest)
 
 ### Requirement: A report can be downloaded as CSV (REQ-BQREP-004)
 

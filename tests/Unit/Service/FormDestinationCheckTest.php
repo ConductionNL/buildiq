@@ -43,8 +43,6 @@ final class FormDestinationCheckTest extends TestCase {
 	/**
 	 * A form with no register or schema has nowhere to save into.
 	 *
-	 * @spec openspec/specs/form-destination-authoring/spec.md#a-check-that-did-not-run-is-a-finding
-	 *
 	 * @return void
 	 */
 	public function testAFormWithoutADestinationIsRefused(): void {
@@ -61,8 +59,6 @@ final class FormDestinationCheckTest extends TestCase {
 
 	/**
 	 * A schema that cannot be read refuses: a check that did not run is not a pass.
-	 *
-	 * @spec openspec/specs/form-destination-authoring/spec.md#a-check-that-did-not-run-is-a-finding
 	 *
 	 * @return void
 	 */
@@ -106,8 +102,6 @@ final class FormDestinationCheckTest extends TestCase {
 
 	/**
 	 * An OpenRegister without the validator refuses rather than passing silently.
-	 *
-	 * @spec openspec/specs/form-destination-authoring/spec.md#a-check-that-did-not-run-is-a-finding
 	 *
 	 * @return void
 	 */

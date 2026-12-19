@@ -82,11 +82,9 @@ audience)` SHALL be `isDefault`.
 
 #### Scenario: Three forms bind to one case type
 
-@e2e exclude covered by tests/Unit/Service/RegistrationFormValidatorTest.php::testThreeFormsOneForEachAudienceAllStandAsDefaults (phpunit)
-
 - **WHEN** an admin publishes `client-intake`, `desk-intake` and `architect-intake` for `dossiq/case` `caseType = bouwvergunning` with audiences `client`, `internal`, `supplier`
 - **THEN** all three exist published and each is the default of its audience
-- e2e: `tests/e2e/registration-form-builder.spec.ts`
+- @e2e exclude covered by tests/Unit/Service/RegistrationFormAuthoringServiceTest.php::testThreeAudiencesEachKeepTheirOwnDefault (phpunit)
 
 #### Scenario: A second client default is refused
 
@@ -180,11 +178,9 @@ from one that passed.
 
 #### Scenario: The portal and the desk get different forms for one case type
 
-@e2e exclude covered by tests/Unit/Service/RegistrationFormValidatorTest.php::testASecondDefaultOnAnotherChannelIsAccepted (phpunit)
-
 - **WHEN** an admin publishes `client-intake` with `channel = portal` and `desk-intake` with `channel = desk` for `dossiq/case` `caseType = bouwvergunning`
 - **THEN** both are published and each is the default of its own channel
-- e2e: `tests/e2e/registration-form-builder.spec.ts`
+- @e2e exclude covered by tests/Unit/Service/RegistrationFormAuthoringServiceTest.php::testThePortalAndTheDeskEachKeepTheirOwnDefault (phpunit)
 
 #### Scenario: A channel the consumer does not know is refused
 

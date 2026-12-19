@@ -151,11 +151,10 @@ parser code + offending file path and SHALL create nothing.
 
 #### Scenario: Public repo pull works without a credential
 
-@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testAPullWithoutACredentialReadsAnonymouslyAndCreatesTheDraft (phpunit)
-
 - **GIVEN** a linked public repo and a pull request with no `credentialId`
 - **WHEN** an owner pulls a ref
 - **THEN** the repo is fetched anonymously and a draft version is created
+- @e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testAPullWithoutACredentialFetchesAnonymouslyAndCreatesTheDraft and tests/Unit/Service/GitHubCatalogServiceTest.php::testFetchRepoFilesIncludesFlowsAndAgentsChannels (no credential: the anonymous client fetches) (phpunit)
 
 ### Requirement: GitHub sync status reports linkage, provenance, and feature availability
 
@@ -209,8 +208,7 @@ falling back to any token-bearing path.
 
 #### Scenario: Broker denial surfaces as a hint, not a token fallback
 
-@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden and tests/Unit/Controller/GitHubSyncControllerStatusTest.php::testAPushOutcomeMapsToItsStatus (phpunit)
-
 - **WHEN** the broker denies a push (rules missing or credential not allowed)
 - **THEN** the response is a generic hint-bearing failure
 - **AND** Buildiq does not attempt any token-bearing GitHub call
+- @e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerTest.php::testABrokerDenialIsAGenericForbiddenAnswer and tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (the 'throws' cases end at the denied broker call with broker_denied; no recorded call carries a token) (phpunit)

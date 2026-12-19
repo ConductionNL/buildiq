@@ -224,8 +224,6 @@ class ApplicationPublishControllerTest extends TestCase {
 	 * Decision 179/189: publish is refused with every finding while the live
 	 * manifest's form pages have destination findings; nothing is written.
 	 *
-	 * @spec openspec/specs/form-destination-authoring/spec.md#a-check-that-did-not-run-is-a-finding
-	 *
 	 * @return void
 	 */
 	public function testPublishIsRefusedWhileAFormPageHasFindings(): void {

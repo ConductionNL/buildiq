@@ -269,6 +269,32 @@ class GitHubSyncControllerTest extends TestCase {
 	}//end testPushActsAsTheSessionUserWithTheRequestedCredential()
 
 	/**
+	 * push: a broker that denies the push answers a generic 403 naming only the
+	 * outcome, so the screen can show its hint; no repository detail or token
+	 * reaches the caller.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-broker-denial-surfaces-as-a-hint-not-a-token-fallback
+	 */
+	public function testABrokerDenialIsAGenericForbiddenAnswer(): void {
+		$this->authenticate(uid: 'alice');
+		$this->syncService->method('loadApplicationBySlug')->willReturn(
+			['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice']]]
+		);
+		$this->request->method('getParam')->willReturnCallback(
+			static fn (string $key, mixed $default = null): mixed => ['credentialId' => '11111111-1111-4111-8111-111111111111'][$key] ?? $default
+		);
+		$this->syncService->expects(self::once())->method('push')
+			->willReturn(['outcome' => GitHubAppSyncService::OUTCOME_BROKER_DENIED, 'detail' => 'ghp_secret']);
+
+		$response = $this->controller()->push(slug: 'permit-tracker');
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame(['error' => GitHubAppSyncService::OUTCOME_BROKER_DENIED], $response->getData());
+	}//end testABrokerDenialIsAGenericForbiddenAnswer()
+
+	/**
 	 * push: without a `repo` param nothing is created, whatever `visibility` says,
 	 * and without a visibility a new repo is public.
 	 *

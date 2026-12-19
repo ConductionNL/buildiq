@@ -547,7 +547,6 @@ class GitHubAppSyncCredentialRoutingGoldenTest extends TestCase {
 	 * @spec openspec/specs/github-app-sync/spec.md#owner-overrides-created-repo-visibility-to-private
 	 * @spec openspec/specs/github-app-sync/spec.md#push-is-non-destructive
 	 * @spec openspec/specs/github-app-sync/spec.md#no-token-appears-in-buildiq-during-a-push
-	 * @spec openspec/specs/github-app-sync/spec.md#broker-denial-surfaces-as-a-hint-not-a-token-fallback
 	 */
 	public function testCredentialRoutingMatchesGolden(): void {
 		$actual = [];

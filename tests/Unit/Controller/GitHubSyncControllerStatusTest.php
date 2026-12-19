@@ -377,8 +377,6 @@ class GitHubSyncControllerStatusTest extends TestCase {
 	 *
 	 * @dataProvider pushOutcomes
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#broker-denial-surfaces-as-a-hint-not-a-token-fallback
-	 *
 	 * @return void
 	 */
 	public function testAPushOutcomeMapsToItsStatus(string $outcome, int $expected): void {
