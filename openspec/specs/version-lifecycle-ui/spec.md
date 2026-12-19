@@ -127,6 +127,8 @@ mint a per-version register — see `application-versions` delta and design.md D
 
 #### Scenario: New draft is offered to editors and owners only
 
+@e2e exclude covered by tests/views/ManifestLayersDetail.spec.js > 'offers New draft to an editor and an owner, and not to a viewer' (vitest)
+
 - **WHEN** the surface renders for a caller whose role is viewer
 - **THEN** the New draft action is not shown
 
