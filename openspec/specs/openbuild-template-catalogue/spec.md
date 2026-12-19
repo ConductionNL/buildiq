@@ -358,6 +358,8 @@ flow lives in a separate change.
 
 #### Scenario: Gallery hides edit controls on a seeded template
 
+@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'offers no edit or delete control on a card: the clone or install action is the only one' (vitest)
+
 - **WHEN** a user views a card in the gallery
 - **THEN** no "Edit template" or "Delete template" control is
   rendered
