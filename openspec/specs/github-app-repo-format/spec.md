@@ -318,6 +318,8 @@ The system MUST emit, in addition to the v1 files, one entry per bound data regi
 @e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testBoundDataRegistersExportTheirSchemaDefinitions (phpunit)
 
 #### Scenario: Channel counts are recorded so an empty export is visible
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testEmptyChannelsAreRecordedNotHidden (phpunit)
 - GIVEN an application with no companion schemas of its own
 - WHEN it is serialised
 - THEN the descriptor MUST record `schemas: 0`

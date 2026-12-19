@@ -205,12 +205,16 @@ template can be authored by one user and previewed in another user's
 authenticated session, it is a cross-user (stored) XSS sink.
 
 #### Scenario: Injected script in a preview is neutralized
+
+@e2e exclude covered by tests/dialogs/DocumentTemplateAttachmentDialog.spec.js > 'strips a <script> element from the rendered preview' (vitest)
 - **WHEN** a document-template preview contains `<script>` or an inline event
   handler (e.g. `onerror=`)
 - **THEN** the rendered output contains no executable script — the markup is
   stripped/neutralized by sanitization before render
 
 #### Scenario: Benign preview markup renders unchanged
+
+@e2e exclude covered by tests/dialogs/DocumentTemplateAttachmentDialog.spec.js > 'preserves benign formatting markup' (vitest)
 - **WHEN** a preview contains ordinary formatting markup (headings, lists,
   emphasis)
 - **THEN** the sanitized output preserves that formatting
