@@ -45,6 +45,8 @@ path and forgotten in the other.
 - **THEN** the install succeeds exactly as before
 - **AND** the `channels` report records zero declared items for every channel
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testV1TemplateAppliesNothingAndBalances (phpunit)
+
 ### Requirement: Connector identity is preserved on apply
 
 A published connector carries the UUID it had on the source instance, and the source
@@ -60,6 +62,8 @@ reporting success.
 - **THEN** the object is created with that exact UUID
 - **AND** the application binding for that UUID resolves to it
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testConnectorIsWrittenAtItsPublishedUuidAndNeverOverwrites (phpunit)
+
 ### Requirement: An existing connector is skipped and never overwritten
 
 Connectors are shared infrastructure: one source may serve several applications. Installing
@@ -73,6 +77,8 @@ untouched and record the item as skipped with reason `already-exists`.
 - **THEN** the existing object is not modified in any field
 - **AND** the report records that item as skipped with reason `already-exists`
 - **AND** the install still succeeds
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testCollidingConnectorIsSkippedNotOverwritten (phpunit)
 
 ### Requirement: An existing register or schema is never mutated
 
@@ -116,11 +122,15 @@ lookup SHALL NOT be treated as a scope gap.
 - **AND** the report's top-level `warnings` list gains an entry naming the channel and the
   declared skill count
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testSkillsAreSkippedWithASpecificReasonWhenTheCredentialLacksHermiqScope (phpunit)
+
 #### Scenario: An inconclusive credential-scope lookup does not block the delegation
 - **WHEN** a template declares skills, a credential id is supplied, and the credential
   lookup used to check its `allowedApps` throws or finds nothing
 - **THEN** the applier delegates to hermiq exactly as it would with no scope check at all
 - **AND** no `credential-missing-hermiq-scope` warning is recorded
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testInconclusiveScopeLookupFallsThroughToTheDelegate (phpunit)
 
 ### Requirement: An absent optional dependency degrades with a stated reason
 
@@ -137,10 +147,14 @@ declared items when items were in fact declared.
 - **AND** the declared count still reflects the number of connectors in the template
 - **AND** the data-registers channel is still applied
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testConnectorsDegradeWhenOpenConnectorIsAbsent (phpunit)
+
 #### Scenario: Skills are skipped when hermiq is absent
 - **WHEN** a template declares 94 skills and `hermiq` is not enabled
 - **THEN** the skills channel reports `skipped` with reason `hermiq-unavailable` and a
   declared count of 94
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testSkillsDegradeWhenHermiqIsAbsent (phpunit)
 
 ### Requirement: Application is best effort with a complete per-item outcome report
 
@@ -201,6 +215,8 @@ that needs it.
 - **THEN** the report lists `doffin` under `needsCredentials` together with that connector
 - **AND** the install still reports the connector as created
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testUnresolvableCredentialIsReported (phpunit)
+
 ### Requirement: Published flows are created and rebound onto the local application
 
 A parsed v2 app repo template's `flows` channel carries every flow the
@@ -227,11 +243,15 @@ skipped and recorded with reason `already-exists`, never duplicated.
   the newly minted local uuid and whose `sourceUuid` is the published uuid
 - **AND** the report records the item as `created`
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testAFlowIsCreatedAndReboundOntoTheLocalApplication (phpunit)
+
 #### Scenario: A repeat apply of the same flow is skipped, not duplicated
 - **WHEN** a template declares a flow whose published uuid already appears
   as a `sourceUuid` on the local application's `flows[]`
 - **THEN** no new `Flow` entity is created
 - **AND** the report records the item as `skipped` with reason `already-exists`
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testARepeatApplyOfTheSamePublishedFlowIsSkipped (phpunit)
 
 #### Scenario: Flows degrade without a local application context
 - **WHEN** a template declares flows and the caller supplies no local
@@ -239,6 +259,8 @@ skipped and recorded with reason `already-exists`, never duplicated.
 - **THEN** the flows channel reports `skipped` with reason
   `no-local-application-context`
 - **AND** the declared count still reflects the number of flows in the template
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testFlowsAndAgentsDegradeWithoutLocalApplicationContext (phpunit)
 
 ### Requirement: Published agents are tagged with the local application's slug
 
@@ -255,10 +277,14 @@ writing — never the value published in the blob.
 - **THEN** the agent object is created at its published uuid
 - **AND** its stored `applicationSlug` is `local-app`, never `source-app`
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testAgentIsTaggedWithTheLocalApplicationSlugNotTheSourceSlug (phpunit)
+
 #### Scenario: A colliding agent uuid is skipped, never overwritten
 - **WHEN** a declared agent uuid already exists locally
 - **THEN** the existing object is not modified in any field
 - **AND** the report records that item as skipped with reason `already-exists`
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testCollidingAgentIsSkippedNotOverwritten (phpunit)
 
 #### Scenario: Agents degrade without a local application context
 - **WHEN** a template declares agents and the caller supplies no local
@@ -266,6 +292,8 @@ writing — never the value published in the blob.
 - **THEN** the agents channel reports `skipped` with reason
   `no-local-application-context`
 - **AND** the declared count still reflects the number of agents in the template
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testFlowsAndAgentsDegradeWithoutLocalApplicationContext (phpunit)
 
 ### Requirement: A published schedule flow carries its cron onto its trigger node
 

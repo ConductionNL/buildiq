@@ -185,6 +185,8 @@ final class FeelParserTest extends TestCase {
 	 * before tokenising.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#over-length-expression-is-rejected-before-parsing
 	 */
 	public function testRejectsOverLengthExpression(): void {
 		$this->expectException(InvalidArgumentException::class);
@@ -198,6 +200,8 @@ final class FeelParserTest extends TestCase {
 	 * before the PHP call stack is exhausted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#over-deep-expression-is-rejected-during-parsing
 	 */
 	public function testRejectsOverDeepNesting(): void {
 		$deep = str_repeat('(', 200) . '1' . str_repeat(')', 200);

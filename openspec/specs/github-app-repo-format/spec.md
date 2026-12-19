@@ -238,12 +238,16 @@ bad file.
 - **THEN** the parse fails with the `format_version_unsupported` error naming the
   version
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testUnknownFormatMajorIsRefused (phpunit)
+
 #### Scenario: Duplicate schema slugs are rejected
 
 - **WHEN** the parser reads a repo where two `schemas/*.json` files resolve to the
   same schema slug
 - **THEN** the parse fails with the `schema_slug_duplicate` error naming the
   colliding files
+
+@e2e exclude covered by tests/Unit/Service/AppRepoParserRejectionTest.php::testRefusesTwoSchemasWithOneSlug (phpunit)
 
 ### Requirement: Credentials declaration in the descriptor
 
@@ -282,6 +286,8 @@ The system MUST emit, in addition to the v1 files, one entry per bound data regi
 - THEN the repository MUST contain `data-registers/spectr-live.json`
 - AND that file MUST carry the register's schema definitions
 - AND it MUST NOT carry register objects
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testBoundDataRegistersExportTheirSchemaDefinitions (phpunit)
 
 #### Scenario: Channel counts are recorded so an empty export is visible
 - GIVEN an application with no companion schemas of its own
@@ -336,11 +342,15 @@ The system MUST validate each slug and kind against its pattern before using it 
 - THEN that entry MUST be rejected
 - AND no file MUST be written outside `connectors/`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testCraftedBindingSlugIsRejected (phpunit)
+
 #### Scenario: The parser does not trust the repository
 - GIVEN a repository containing `connectors/source/../../evil.json`
 - WHEN it is parsed
 - THEN that entry MUST be ignored
 - AND parsing MUST NOT fail the whole repository on account of it
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testChannelsRoundTripThroughTheParser (phpunit)
 
 #### Scenario: A non-UUID flow filename is ignored on parse
 - GIVEN a repository containing `flows/not-a-uuid.json`
@@ -348,11 +358,15 @@ The system MUST validate each slug and kind against its pattern before using it 
 - THEN that entry MUST be ignored
 - AND parsing MUST NOT fail the whole repository on account of it
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testFlowsAndAgentsChannelsRoundTripThroughTheParser (phpunit)
+
 #### Scenario: A traversal attempt in the agents channel is ignored on parse
 - GIVEN a repository containing `agents/../../evil.json`
 - WHEN it is parsed
 - THEN that entry MUST be ignored
 - AND no file outside `agents/` MUST be treated as an agent
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testFlowsAndAgentsChannelsRoundTripThroughTheParser (phpunit)
 
 ### Requirement: A published repository carries the app's bound flows and agents
 The system MUST emit, in addition to the v2 channels above, one entry per
@@ -371,6 +385,8 @@ agents by `applicationSlug`, never a second binding. Export reuses
 - AND that file MUST carry the flow's uuid, name, nodes and edges
 - AND the descriptor MUST record it under `channels.flows.exported`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testABoundFlowIsEmittedAtItsChannelPath (phpunit)
+
 #### Scenario: An agent pointing at the application is exported at its channel path
 - GIVEN an agent whose `applicationSlug` matches the application
 - WHEN the application is serialised
@@ -378,11 +394,15 @@ agents by `applicationSlug`, never a second binding. Export reuses
 - AND that file MUST NOT carry the OpenRegister `@self` envelope
 - AND the descriptor MUST record it under `channels.agents`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testAnAgentIsEmittedAtItsChannelPathWithoutTheOrEnvelope (phpunit)
+
 #### Scenario: A dangling flow binding is reported, not silently dropped
 - GIVEN an application whose `flows[]` binds a UUID that resolves to no `Flow` entity
 - WHEN it is serialised
 - THEN no `flows/<uuid>.json` file is written for that binding
 - AND the descriptor's `channels.flows.skipped` count MUST include it
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testADanglingFlowBindingIsCountedAsSkippedInTheDescriptor (phpunit)
 
 #### Scenario: The flows and agents channels degrade to empty without a collector
 - GIVEN a serializer constructed without a flow/agent collector (the v1 construction shape)
@@ -390,6 +410,8 @@ agents by `applicationSlug`, never a second binding. Export reuses
 - THEN no `flows/` or `agents/` file is written
 - AND the descriptor MUST still record `channels.flows.exported` as `0`
 - AND serialisation MUST NOT throw
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testChannelsDegradeToEmptyWithoutABundlerInjected (phpunit)
 
 ## Non-Functional Requirements
 

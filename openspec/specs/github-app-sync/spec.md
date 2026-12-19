@@ -124,12 +124,16 @@ parser code + offending file path and SHALL create nothing.
 - **AND** `Application.productionVersion` is unchanged
 - **AND** no published version is modified
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testPullCreatesOneDraftVersionAndLeavesTheApplicationAlone (phpunit)
+
 #### Scenario: Pull of a malformed repo creates nothing
 
 - **WHEN** an owner pulls a ref whose repo fails the strict `AppRepoParser` parse
 - **THEN** the response is a generic-but-actionable error carrying the parser code
   and offending file path
 - **AND** no ApplicationVersion is created
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testAParseFailurePropagatesAndCreatesNothing (phpunit)
 
 #### Scenario: Public repo pull works without a credential
 
@@ -161,6 +165,8 @@ remain owner-only.
 - **WHEN** the broker is absent or its widened `github` write allowRules are not
   present
 - **THEN** the status response has `publishAvailable: false`
+
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerStatusTest.php::testStatusReportsNullsForAnUnlinkedAppAndNoBroker (phpunit)
 
 ### Requirement: Every GitHub write is broker-routed with the token never in Buildiq
 

@@ -115,6 +115,8 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 	 * A pull creates one draft version stamped with ref and commit, and never saves the Application.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#pull-creates-a-draft-version-stamped-with-provenance
 	 */
 	public function testPullCreatesOneDraftVersionAndLeavesTheApplicationAlone(): void {
 		$this->catalog->method('fetchRepoFiles')->willReturn(['manifest.json' => '{}']);
@@ -209,6 +211,8 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 	 * A strict-parse failure reaches the caller with its code and file, and nothing is created.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#pull-of-a-malformed-repo-creates-nothing
 	 */
 	public function testAParseFailurePropagatesAndCreatesNothing(): void {
 		$this->catalog->method('fetchRepoFiles')->willReturn(['manifest.json' => 'not json']);

@@ -56,6 +56,8 @@ manifest to the caller. No consumer SHALL be required to perform a merge itself.
   and respond `200 application/json` with the merged manifest
 - **AND** the response body SHALL NOT contain the raw `baseRef` or `manifestDelta`
 
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheProductionVersionServesItsDeltaOverItsBase (phpunit)
+
 #### Scenario: Server merge matches the JS contract
 
 - **WHEN** the server resolves a `base` and `delta` pair
@@ -63,6 +65,8 @@ manifest to the caller. No consumer SHALL be required to perform a merge itself.
   `mergeManifestDelta(base, delta)` for the same inputs (page/widget keyed merge,
   `$op:"remove"` deletion, `__order` reordering, plain-object recursion)
 - **AND** the two outputs SHALL be bit-identical
+
+@e2e exclude covered by tests/Unit/Service/ManifestDeltaMergerTest.php::testItMatchesTheJsUtil (phpunit)
 
 #### Scenario: Every consumer receives a complete manifest
 
@@ -105,6 +109,8 @@ serve their blob byte-for-byte as it did before this change.
   created before this change (blob present, no `baseRef`)
 - **THEN** the endpoint SHALL return the stored `manifest` blob unchanged
 - **AND** SHALL NOT attempt any base resolution or delta merge
+
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheServingPathLeavesAStoredBlobAlone (phpunit)
 
 ### Requirement: Editor save persists a minimal delta
 
