@@ -136,10 +136,12 @@ final class FeelParserTest extends TestCase {
 	 * A lone `=` is rejected with a positional message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#invalid-syntax-rejected
 	 */
 	public function testRejectsSingleEquals(): void {
 		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('use "==" for equality');
+		$this->expectExceptionMessage('Syntax error at position 4: unknown operator "=" (use "==" for equality).');
 		$this->parser->parse('age = 18');
 
 	}//end testRejectsSingleEquals()

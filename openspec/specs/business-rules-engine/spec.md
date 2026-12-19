@@ -122,9 +122,11 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 
 #### Scenario: Promotion to active blocked if tests fail
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromoteBlockedByFailingTest (phpunit)
+
 - **GIVEN** a RuleSet in `test` status with one failing TestCase
 - **WHEN** the analyst clicks "Activate version"
-- **THEN** the system shows an error: "Cannot activate: 1 test case(s) failing. Fix the test cases first."
+- **THEN** the activation is refused with the error "Cannot activate RuleSet — failing test cases: <names of the failing cases>"
 - **AND** the RuleSet remains in `test` status
 
 ---
@@ -261,9 +263,11 @@ The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `
 
 #### Scenario: Invalid syntax rejected
 
+@e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsSingleEquals (phpunit)
+
 - **GIVEN** expression `age = 18` (single `=` instead of `==`)
 - **WHEN** the parser processes it
-- **THEN** it raises an exception: "Syntax error at position 5: unknown operator `=`, expected `==`"
+- **THEN** it raises an exception: `Syntax error at position 4: unknown operator "=" (use "==" for equality).` (the position counts from 0)
 
 ---
 
@@ -398,6 +402,8 @@ enforced.
 @e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testOutOfScopeRuleSetResolvesNotFound (phpunit)
 
 #### Scenario: schema and test-all resolution are equally scoped
+
+@e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testSchemaOfAnotherOrganisationsRuleSetIsNotFound and ::testTestAllOnAnotherOrganisationsRuleSetIsNotFound (phpunit)
 - **WHEN** the same caller requests `/api/rules/{slug}/schema` or
   `/api/rules/{slug}/test-all` for an out-of-scope rule-set
 - **THEN** both resolve to not-found via the same authorization-scoped path

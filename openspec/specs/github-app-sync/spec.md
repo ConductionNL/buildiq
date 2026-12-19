@@ -72,6 +72,8 @@ parented on the current branch head (push adds a commit, never a force overwrite
 
 #### Scenario: Owner pushes a version through the broker
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
+
 - **GIVEN** a linked Application whose owner has an allowed broker `github`
   credential
 - **WHEN** the owner calls the push endpoint with that `credentialId`
@@ -83,6 +85,8 @@ parented on the current branch head (push adds a commit, never a force overwrite
 
 #### Scenario: Push of an unlinked app creates the repo and sets the topic
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
+
 - **GIVEN** an Application with no `githubRepo` and a push request naming a new repo
 - **WHEN** an owner pushes
 - **THEN** a GitHub repository is created via the broker
@@ -92,12 +96,16 @@ parented on the current branch head (push adds a commit, never a force overwrite
 
 #### Scenario: Owner overrides created-repo visibility to private
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden and tests/Unit/Service/GitHub/SyncRequestParamsTest.php::testAnyOtherVisibilityIsPublic (phpunit)
+
 - **GIVEN** an Application with no `githubRepo` and a push request naming a new repo
 - **WHEN** an owner pushes with `visibility: 'private'`
 - **THEN** the repository is created PRIVATE (`"private": true`)
 - **AND** absent an explicit `visibility`, the repository defaults to PUBLIC
 
 #### Scenario: Push is non-destructive
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
 
 - **WHEN** an owner pushes to a linked repo
 - **THEN** the push adds a new commit parented on the current head
@@ -190,6 +198,8 @@ falling back to any token-bearing path.
 **ID:** REQ-GHAS-005
 
 #### Scenario: No token appears in Buildiq during a push
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
 
 - **WHEN** an owner pushes through the broker
 - **THEN** no GitHub token is present in Buildiq's process, logs, or response
