@@ -89,6 +89,8 @@ ones untouched, recording them as skipped. Applying an app must never rewrite th
 data that is already on the instance.
 
 #### Scenario: An existing register is not reshaped
+
+@e2e exclude covered by tests/Unit/Service/DataRegisterProvisionerTest.php::testSkipsAnExistingRegister (phpunit)
 - **WHEN** a declared data register slug already exists locally
 - **THEN** the existing register and its schemas are unchanged
 - **AND** the report records the register as skipped with reason `already-exists`

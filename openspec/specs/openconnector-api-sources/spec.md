@@ -57,6 +57,8 @@ The page designer SHALL extend the index-page and dashboard-widget data-binding 
 
 #### Scenario: Toggling back to OpenRegister clears the binding after confirmation
 
+@e2e exclude covered by tests/components/DataSourceOriginToggle.spec.js > 'switching back to OpenRegister with a mapping asks first and clears on accept' (vitest)
+
 - **GIVEN** an index page with a complete connector binding including three mapped fields
 - **WHEN** the builder flips the origin toggle to `OpenRegister`
 - **THEN** a confirm dialog warns that the connector mapping will be discarded
