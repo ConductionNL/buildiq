@@ -39,6 +39,7 @@ use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\IUser;
 use OCP\IUserSession;
 
 /**
@@ -100,6 +101,20 @@ class PageBootReadsListener implements IEventListener {
 			return;
 		}
 
+		$this->provideBootReads(user: $user);
+	}//end handle()
+
+	/**
+	 * Provide the boot reads of this user as initial state.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 * @spec openspec/specs/frontend-foundation/spec.md
+	 */
+	private function provideBootReads(IUser $user): void {
 		$this->initialState->provideInitialState(
 			key: 'walkthrough_preferences',
 			data: $this->bootReads->walkthroughPreferences(user: $user)
@@ -112,5 +127,5 @@ class PageBootReadsListener implements IEventListener {
 		if ($status !== null) {
 			$this->initialState->provideInitialState(key: 'setup_status', data: $status);
 		}
-	}//end handle()
+	}//end provideBootReads()
 }//end class
