@@ -469,16 +469,8 @@ class CopilotService implements CopilotServiceInterface {
 			];
 		}
 
-		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
-		$instructionsPrefix = null;
-		if ($agent !== null) {
-			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
-			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
-			$instructionsPrefix = (string)($agent['instructions'] ?? '');
-			// REQ-BQAG-002: read only after the caller's role on the agent's app is confirmed above.
-			// T08: with OpenRegister's vector facade, the passages that match the brief.
-			$this->knowledge = $this->knowledgeReader->read(agent: $agent, query: $brief);
-		}
+		// REQ-BQAG-002: the agent's knowledge is read only after the caller's role on its app is confirmed above.
+		[$effectiveDescriptors, $instructionsPrefix] = $this->agentScope(agent: $agent, brief: $brief);
 
 		$plan = $this->requestPlanFromLlm(
 			brief: $brief,
@@ -492,16 +484,7 @@ class CopilotService implements CopilotServiceInterface {
 		$plan = $this->applyTargetVersion(plan: $plan, versionSlug: $versionSlug);
 		$plan = $this->normalisePlan(plan: $plan);
 
-		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
-		if ($violations !== []) {
-			throw new CopilotException(
-				errorCode: 'plan_invalid',
-				message: (string)($violations[0]['message'] ?? 'The generated plan is invalid.'),
-				httpStatus: 422,
-				context: ['violations' => $violations]
-			);
-		}
-
+		$this->assertPlanValid(plan: $plan, toolDescriptors: $effectiveDescriptors);
 		if ($agent !== null) {
 			$this->assertWithinMaxActionsPerRun(agent: $agent, plan: $plan);
 		}
@@ -516,6 +499,55 @@ class CopilotService implements CopilotServiceInterface {
 			'manifests' => $manifests,
 		];
 	}//end planWithinContext()
+
+	/**
+	 * The tool descriptors and instructions prefix a plan request runs with: every
+	 * tool and no prefix for the bare copilot; for an agent its enabled tools and
+	 * its instructions, and its knowledge passages matching the brief (T08, with
+	 * OpenRegister's vector facade) are loaded.
+	 *
+	 * @param array<string, mixed>|null $agent The resolved `Agent` record, or null.
+	 * @param string                    $brief The user's brief.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: string|null}
+	 */
+	private function agentScope(?array $agent, string $brief): array {
+		$descriptors = $this->toolProvider->getToolDescriptors();
+		if ($agent === null) {
+			return [$descriptors, null];
+		}
+
+		$this->knowledge = $this->knowledgeReader->read(agent: $agent, query: $brief);
+
+		return [
+			$this->narrowDescriptors(descriptors: $descriptors, enabledTools: (array)($agent['enabledTools'] ?? [])),
+			(string)($agent['instructions'] ?? ''),
+		];
+	}//end agentScope()
+
+	/**
+	 * Refuse a plan the validator finds violations in, naming the first.
+	 *
+	 * @param array<string, mixed>             $plan            The normalised plan.
+	 * @param array<int, array<string, mixed>> $toolDescriptors The tools the plan may use.
+	 *
+	 * @return void
+	 *
+	 * @throws CopilotException With `plan_invalid` (422) and every violation.
+	 */
+	private function assertPlanValid(array $plan, array $toolDescriptors): void {
+		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $toolDescriptors);
+		if ($violations === []) {
+			return;
+		}
+
+		throw new CopilotException(
+			errorCode: 'plan_invalid',
+			message: (string)($violations[0]['message'] ?? 'The generated plan is invalid.'),
+			httpStatus: 422,
+			context: ['violations' => $violations]
+		);
+	}//end assertPlanValid()
 
 	/**
 	 * Give the plan's `buildiq.createApp` step the plan's stories, with each
