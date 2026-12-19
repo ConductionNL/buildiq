@@ -21,10 +21,15 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-BQDM-005, REQ-BQDM-006: samples only from someone who may open the version, health only for insight readers.
- *
+ */
+final class AppHealthControllerTest extends TestCase {
+	/**
+	 * A caller who may not open the version gets the unknown-app answer and nothing is stored.
+	 *
+	 * @return void
+	 *
 	 * @spec openspec/specs/built-app-health-monitoring/spec.md#a-user-without-access-cannot-post
 	 */
-final class AppHealthControllerTest extends TestCase {
 	public function testACallerWhoMayNotOpenTheVersionStoresNothing(): void {
 		$resolver = $this->createMock(ManifestResolverService::class);
 		$resolver->method('resolveVersionForCaller')->willReturn(null);

@@ -21,10 +21,15 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 
 /**
  * REQ-BQDM-005: samples older than the retention window are deleted, newer ones stay.
- *
+ */
+final class AppHealthSampleCleanupTest extends TestCase {
+	/**
+	 * Samples older than the retention window are deleted and newer ones stay.
+	 *
+	 * @return void
+	 *
 	 * @spec openspec/specs/built-app-health-monitoring/spec.md#old-samples-are-removed
 	 */
-final class AppHealthSampleCleanupTest extends TestCase {
 	public function testOldSamplesAreRemoved(): void {
 		$deleted = [];
 		$objects = $this->createMock(ObjectServiceInterface::class);
