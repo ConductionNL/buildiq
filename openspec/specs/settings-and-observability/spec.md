@@ -271,6 +271,9 @@ enforcing CSRF breaks no legitimate caller.
 - **THEN** the request is rejected by CSRF middleware before the controller runs
 
 #### Scenario: Settings write from the SPA succeeds
+
+@e2e exclude covered by tests/vitest/store/settingsStore.spec.js > 'saveSettings POSTs the settings as JSON and caches what the server echoes' (vitest)
+
 - **WHEN** the Buildiq SPA posts settings with the request token attached
 - **THEN** the request is accepted and processed as before
 

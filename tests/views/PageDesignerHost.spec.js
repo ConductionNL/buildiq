@@ -22,6 +22,7 @@ import { mount } from '@vue/test-utils'
  * @spec openspec/specs/openconnector-api-sources/spec.md#dependency-auto-added-on-save
  *
  * @spec openspec/specs/page-designer-ui/spec.md#unknown-version
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#schedules-survive-the-manifest-round-trip
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -468,6 +469,42 @@ describe('PageDesignerHost', () => {
 			expect(deps.filter((d) => d === 'openconnector')).toHaveLength(1)
 		}
 		expect(axiosPatchMock).toHaveBeenCalledTimes(2)
+	})
+
+	it('save() carries a schedule added in the Schedules section and leaves the other manifest keys alone (REQ-OBSA-007)', async () => {
+		const manifest = {
+			pages: [{ id: 'home', type: 'index' }],
+			theme: { source: 'nldesign', token: 'utrecht' },
+			workflows: [{ id: 'wf-1' }],
+			documents: [{ id: 'doc-1' }],
+		}
+		const version = {
+			'@self': { id: 'ver-uuid' },
+			manifest: JSON.parse(JSON.stringify(manifest)),
+		}
+		const wrapper = mountHost({
+			version,
+			appList: [{ slug: 'petstore', '@self': { id: 'app-1' } }],
+		})
+		await flush(wrapper)
+		const entry = {
+			id: 'nightly-sync',
+			interval: 86400,
+			action: { type: 'flow', flow: 'sync' },
+		}
+		const section = wrapper.findComponent({ name: 'SchedulesSection' })
+		expect(section.exists()).toBe(true)
+		section.vm.onDialogSave(entry)
+		await flush(wrapper)
+		axiosPatchMock.mockResolvedValueOnce({
+			data: { '@self': { id: 'ver-uuid' } },
+		})
+		await wrapper.vm.save()
+		const sent = axiosPatchMock.mock.calls.at(-1)[1].manifest
+		expect(sent.schedules).toEqual([entry])
+		for (const key of ['pages', 'theme', 'workflows', 'documents']) {
+			expect(sent[key]).toEqual(manifest[key])
+		}
 	})
 
 	it('save() keeps the pages as a draft and hands the destination findings to the designer (decision 189)', async () => {

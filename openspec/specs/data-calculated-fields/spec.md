@@ -30,6 +30,8 @@ unchanged.
 
 #### Scenario: A calculation from the register file is not editable
 
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'REQ-BQCF-001: lists a register file calculation read-only, without edit controls' and 'REQ-BQCF-001: a save never writes the register file block' (vitest)
+
 - **GIVEN** a schema whose `x-openregister-calculations` block declares `age`
 - **WHEN** a maker opens its Calculations section
 - **THEN** `age` is listed without edit or remove controls, with the note that it comes from the register file, and a save leaves the block unchanged

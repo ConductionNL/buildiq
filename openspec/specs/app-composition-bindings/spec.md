@@ -81,6 +81,8 @@ A second edge for the same relationship, pointing the other way, is two facts th
 - **THEN** both MUST be arrays of objects
 - **AND** each MUST carry a `label` plus exactly one reference field
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testFlowsIsShapedLikeDataRegisters (phpunit)
+
 ### Requirement: A dangling binding MUST be reportable rather than fatal
 
 A bound UUID that resolves to nothing MUST be a recoverable, reportable state — not a validation failure that makes the application unsaveable.

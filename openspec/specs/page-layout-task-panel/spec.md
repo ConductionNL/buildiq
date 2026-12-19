@@ -55,6 +55,8 @@ and SHALL NOT fall through.
 
 #### Scenario: A case type hides the task list
 
+@e2e exclude covered by tests/Unit/Service/PageLayoutTaskPanelTest.php::testThePanelIsServedAsDeclared (phpunit)
+
 - **GIVEN** a schema-wide layout with a side panel, and a type layout for `melding` whose panel placement is `none`
 - **WHEN** dossiq asks the leaf for a `melding` case
 - **THEN** the response carries `placement` `none` and not the schema-wide side panel

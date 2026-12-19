@@ -5,6 +5,7 @@
  * The settings store: what `fetchSettings` and `saveSettings` send to the
  * settings endpoint, what they cache, and that a failure resolves to `null`
  * instead of throwing. Only `fetch` and the Nextcloud globals are mocked.
+ * @spec openspec/specs/settings-and-observability/spec.md#settings-write-from-the-spa-succeeds
  */
 
 import { createPinia, setActivePinia } from 'pinia'

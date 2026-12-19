@@ -230,16 +230,19 @@ sync action, or a duplicate/empty id.
 ### Requirement: Edits persist via the existing ApplicationVersion save (REQ-OBSA-007)
 
 The system SHALL persist schedule edits through the page designer's existing
-save path — `PageDesignerHost.save()` PUTs the whole ApplicationVersion
-manifest, and `schedules[]` rides along as a top-level manifest key. This
+save path — `PageDesignerHost.save()` writes the whole ApplicationVersion
+manifest (a PATCH of `manifest`, since a full-object PUT trips the reserved
+`register` property), and `schedules[]` rides along as a top-level manifest key. This
 change SHALL NOT add a new endpoint, store, or save method for schedules.
 
 **ID:** REQ-OBSA-007
 
 #### Scenario: Schedules survive the manifest round-trip
 
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'save() carries a schedule added in the Schedules section and leaves the other manifest keys alone (REQ-OBSA-007)' (vitest)
+
 - **WHEN** the developer adds a schedule and triggers the page designer save
-- **THEN** the ApplicationVersion PUT payload's `manifest.schedules` contains
+- **THEN** the ApplicationVersion save payload's `manifest.schedules` contains
   the new entry
 - **AND** every other top-level manifest key (pages, theme, workflows,
   documents) is unchanged by the schedules edit
