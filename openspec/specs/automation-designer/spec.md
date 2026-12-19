@@ -659,6 +659,8 @@ that page SHALL list the rule sets owned by the app and the global ones.
 
 #### Scenario: A maker finds the app's rule sets
 
+@e2e exclude covered by tests/components/ApplicationDetailActionsAutomations.spec.js > 'opens the business rules page with this app preselected' and tests/components/RuleSetsPage.spec.js > 'lists the rule sets the app owns and the global ones' (vitest)
+
 - **GIVEN** a maker on the detail page of app `permits`
 - **WHEN** they choose "Business rules" in the actions menu
 - **THEN** the business rules page lists the rule sets owned by `permits` and the global rule sets

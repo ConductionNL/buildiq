@@ -488,6 +488,8 @@ final class CopilotAssistServiceTest extends TestCase {
 	/**
 	 * A caller without write access gets the 403 from the role check and no text task runs.
 	 *
+	 * @spec openspec/specs/ai-builder-assist/spec.md#a-viewer-cannot-use-the-assist
+	 *
 	 * @return void
 	 */
 	public function testAViewerIsRefusedBeforeTheModel(): void {
