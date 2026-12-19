@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
+/**
+ * ApplicationCard rendering: icon, status pill and the absent Live chip.
+ *
+ * @spec openspec/specs/openbuild-runtime/spec.md#published-app-card-shows-icon-before-the-title
+ * @spec openspec/specs/openbuild-runtime/spec.md#live-chip-is-absent-from-all-applicationcards
+ */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import ApplicationCard from '../../src/components/ApplicationCard.vue'
