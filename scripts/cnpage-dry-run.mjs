@@ -15,7 +15,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dryRunDashboards, findDashboardPages } from './cnPageDryRun.mjs'
+import { dryRunDashboards, findDashboardPages } from './lib/cnPageDryRun.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const templates = join(root, 'lib', 'Settings', 'templates')

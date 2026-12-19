@@ -453,6 +453,7 @@
         "Edit": "Bewerken",
         "Editor": "Bewerker",
         "Editor or owner role required to save the manifest.": "Bewerker- of eigenaar-rol vereist om het manifest op te slaan.",
+        "Owner role required to publish or unpublish this app.": "Eigenaar-rol vereist om deze app te publiceren of de publicatie in te trekken.",
         "Editors (can save drafts)": "Bewerkers (kunnen concepten opslaan)",
         "Empty start (destructive)": "Lege start (destructief)",
         "Empty start will permanently delete every row in the target's register. Type \"{slug}\" to confirm.": "Lege start verwijdert permanent elke rij in het register van het doel. Typ \"{slug}\" ter bevestiging.",

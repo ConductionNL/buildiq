@@ -305,6 +305,7 @@ export default {
 	gap: 16px;
 }
 
+/* intentional: simulated light-glyph canvas for icon preview (dark background) — must NOT track the theme */
 .wizard-step4__icon-preview {
 	display: flex;
 	flex-direction: column;
@@ -339,6 +340,7 @@ export default {
 	height: 100%;
 }
 
+/* intentional: caption inside the simulated light-glyph icon-preview canvas — must NOT track the theme */
 .wizard-step4__icon-preview figcaption {
 	font-size: 0.75rem;
 	color: #ccc;
