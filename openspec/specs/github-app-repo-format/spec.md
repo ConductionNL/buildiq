@@ -106,6 +106,8 @@ silently skipped).
 
 #### Scenario: The topic is the declared discovery key
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testTheTopicIsTheDeclaredDiscoveryKey (phpunit)
+
 - **WHEN** the format's discovery contract is consulted
 - **THEN** it names the GitHub topic `buildiq-app` as the search key AND a root
   `openbuild-app.json` as the parse target
@@ -214,6 +216,8 @@ no network I/O and no OpenRegister writes — it is a pure function of the file 
 **ID:** REQ-GARF-007
 
 #### Scenario: Parse output matches the clone-seam input shape
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testParseOutputMatchesTheCloneSeamInputShape (phpunit)
 
 - **WHEN** `AppRepoParser::parse` runs on a conforming repo file map
 - **THEN** it returns an array carrying `slug`, `title`, `description`,

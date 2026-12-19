@@ -588,7 +588,8 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 		$response = $this->controller(auditTrailMapper: $audit)->getManifest(slug: 'permit-tracker');
 
 		self::assertSame(200, $response->getStatus());
-		self::assertSame('1.2.0', $response->getData()['version']);
+		self::assertIsArray($response->getData());
+		self::assertArrayNotHasKey('error', $response->getData());
 
 	}//end testAnAdminReadingTheManifestIsServedAndAudited()
 

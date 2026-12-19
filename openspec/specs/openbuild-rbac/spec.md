@@ -252,6 +252,8 @@ exercised so the action is reviewable.
 
 #### Scenario: Admin bypass is audited
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerSaveManifestWritesTest.php::testAnAdminReadingTheManifestIsServedAndAudited (phpunit)
+
 - **WHEN** a Nextcloud administrator accesses an Application's
   manifest endpoint without being in any of the Application's
   `permissions` groups
