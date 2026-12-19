@@ -63,6 +63,8 @@ The system SHALL provide `WorkflowAttachmentDialog.vue` (standalone dialog in `s
 
 #### Scenario: Detach leaves existing data intact
 
+@e2e exclude covered by tests/components/WorkflowAttachmentsSection.spec.js > 'detaching edits only the manifest: no request is sent, so no case or object changes' (vitest)
+
 - **GIVEN** an attachment with five objects already linked to cases
 - **WHEN** the builder detaches it and confirms the warning
 - **THEN** the `workflows[]` entry is removed from the manifest

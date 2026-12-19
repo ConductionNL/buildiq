@@ -8,8 +8,9 @@ import { mount } from '@vue/test-utils'
  * Spec: procest-workflow-attachments (REQ-PWA-001, REQ-PWA-002).
  *
  * @spec openspec/specs/procest-workflow-attachments/spec.md#attaching-a-case-type-writes-the-manifest-entry
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#detach-leaves-existing-data-intact
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import WorkflowAttachmentsSection from '../../src/components/WorkflowAttachmentsSection.vue'
 
 const NcButtonStub = {
@@ -78,6 +79,28 @@ describe('WorkflowAttachmentsSection', () => {
 		wrapper.vm.onConfirmDetach()
 		const emitted = wrapper.emitted()['update:manifest'][0][0]
 		expect(emitted.runtime).toBeUndefined() // runtime dropped when empty
+	})
+
+	it('detaching edits only the manifest: no request is sent, so no case or object changes', () => {
+		const fetchSpy = vi.fn()
+		const xhrOpen = vi.spyOn(XMLHttpRequest.prototype, 'open')
+		vi.stubGlobal('fetch', fetchSpy)
+		try {
+			const other = { ...entry, id: 'wf-2', schema: 'melding' }
+			const wrapper = factory({ runtime: { workflows: [entry, other] } })
+			wrapper.vm.detach(entry)
+			wrapper.vm.onConfirmDetach()
+
+			expect(Object.keys(wrapper.emitted())).toEqual(['update:manifest'])
+			expect(
+				wrapper.emitted()['update:manifest'][0][0].runtime.workflows,
+			).toEqual([other])
+			expect(fetchSpy).not.toHaveBeenCalled()
+			expect(xhrOpen).not.toHaveBeenCalled()
+		} finally {
+			xhrOpen.mockRestore()
+			vi.unstubAllGlobals()
+		}
 	})
 
 	it('injects a procest-case-status tab into a matching detail page when toggled', () => {
