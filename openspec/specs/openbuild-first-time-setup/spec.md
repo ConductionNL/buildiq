@@ -35,11 +35,15 @@ The system SHALL expose `POST /apps/buildiq/api/setup/seed-templates`, restricte
 - **THEN** the response SHALL be 200 with `seeded` equal to the bundled fixture count
 - **AND** a second identical POST SHALL return 200 with `seeded: 0` and `skipped` equal to that count
 
+@e2e exclude covered by tests/Unit/Service/TemplateSeedServiceTest.php::testSeedOnEmptyCreatesAll and ::testReRunSkipsAll, with tests/Unit/Controller/SetupControllerSeedActionTest.php::testACleanSeedReportsItsCounts for the 200 and the counts (phpunit)
+
 #### Scenario: Non-admin is rejected
 
 - **WHEN** an authenticated non-admin user POSTs to `/api/setup/seed-templates`
 - **THEN** the request SHALL be rejected with 403
 - **AND** no template SHALL be created
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerSeedActionTest.php::testNonAdminsAre403 (phpunit)
 
 #### Scenario: Existing templates are never overwritten
 
