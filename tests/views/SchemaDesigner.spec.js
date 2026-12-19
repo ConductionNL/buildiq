@@ -32,6 +32,8 @@
  * @spec openspec/specs/openbuild-schema-designer/spec.md#valid-add-schema-submission-persists-and-routes-to-the-schema
  * @spec openspec/specs/openbuild-schema-designer/spec.md#duplicate-slug-is-rejected-before-route-change
  * @spec openspec/specs/openbuild-schema-designer/spec.md#successful-save-round-trips-through-the-runtime-endpoint
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#save-a-valid-edit
  */
 
 import { mount } from '@vue/test-utils'

@@ -14,6 +14,8 @@
  * Sub-editors are stubbed (each has its own spec) so the mount is cheap.
  *
  * @spec openspec/specs/openbuild-schema-designer/spec.md#invalid-staged-state-disables-save-until-corrected
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#validation-blocks-save
  */
 
 import { mount } from '@vue/test-utils'

@@ -8,6 +8,8 @@
  * next array on `update:widgets`. The config field is validated as JSON on
  * every keystroke; an invalid row is kept in the editor but dropped when the
  * block is serialised.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#invalid-widget-config-blocks
  */
 
 import { mount } from '@vue/test-utils'
