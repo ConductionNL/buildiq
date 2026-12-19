@@ -103,6 +103,8 @@ final class ExportServiceTest extends TestCase {
 	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-maker-exports-the-permit-app-to-run-on-its-own-server
 	 *
 	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-server-without-a-database-password-refuses-to-start
+	 *
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#the-bundle-names-the-openregister-version
 	 */
 	public function testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn(): void {
 		$appManager = $this->createMock(IAppManager::class);
@@ -118,6 +120,7 @@ final class ExportServiceTest extends TestCase {
 		}
 
 		self::assertStringContainsString('OPENREGISTER_VERSION=1.14.2', $entries['deploy/.env.example']);
+		self::assertStringContainsString('The app was built on OpenRegister 1.14.2.', $entries['deploy/README.md']);
 		self::assertStringContainsString('name: demo-app', $entries['deploy/compose.yaml']);
 		self::assertStringContainsString('${POSTGRES_PASSWORD:?', $entries['deploy/compose.yaml']);
 		self::assertStringContainsString('${NEXTCLOUD_ADMIN_PASSWORD:?', $entries['deploy/compose.yaml']);
@@ -192,6 +195,8 @@ final class ExportServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-plain-zip-export-carries-no-server-bundle
+	 *
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#other-exports-carry-no-server-bundle-either
 	 */
 	public function testExportWithoutTheServerBundleHasNoDeployFolder(): void {
 		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter($this->createMock(IAppManager::class)));
