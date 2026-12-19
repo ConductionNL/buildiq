@@ -17,6 +17,8 @@
  *   - description input emits update:payload
  *
  * @spec openspec/specs/application-creation-wizard/spec.md#slug-auto-derives-from-app-name
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#reject-a-bad-slug
  */
 
 import { mount } from '@vue/test-utils'

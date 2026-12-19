@@ -9,6 +9,8 @@
  *
  * @spec openspec/specs/application-creation-wizard/spec.md#slug-with-invalid-characters-is-rejected
  * @spec openspec/specs/application-creation-wizard/spec.md#client-side-duplicate-slug-error
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#reorder-schema-rows
  */
 
 import { mount } from '@vue/test-utils'

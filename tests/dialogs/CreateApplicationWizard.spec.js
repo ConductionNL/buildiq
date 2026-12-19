@@ -14,6 +14,9 @@
  *   - validateStep maps the per-step validity flags to true / error string
  *   - onSubmit posts, emits created + closes on success, calls setError on failure
  *   - onClose emits update:show and resets state
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#block-invalid-step
+ * @spec openspec/specs/creation-wizard-ui/spec.md#submit-the-chain
  */
 
 import axios from '@nextcloud/axios'

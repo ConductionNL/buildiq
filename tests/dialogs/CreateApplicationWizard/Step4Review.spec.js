@@ -13,6 +13,8 @@
  *   - icon previews absent when not provided
  *   - empty versions renders '—' chain display
  *   - emits no events itself (the parent wizard Create button calls onSubmit)
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#preview-the-chain
  */
 
 import { mount } from '@vue/test-utils'

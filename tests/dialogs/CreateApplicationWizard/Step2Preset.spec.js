@@ -14,6 +14,8 @@
  *   - selected card gets --selected class
  *   - isValid false until a preset is selected; true after
  *   - _step2Valid is emitted via watcher when isValid transitions
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#choose-a-preset
  */
 
 import { mount } from '@vue/test-utils'

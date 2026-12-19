@@ -18,6 +18,8 @@
  *   - _step3Valid + versions emitted on every change
  *
  * @spec openspec/specs/application-creation-wizard/spec.md#composer-cannot-have-zero-rows
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#reject-duplicate-slugs
  */
 
 import { mount } from '@vue/test-utils'
