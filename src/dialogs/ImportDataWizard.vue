@@ -960,7 +960,7 @@ export default {
 
 .ob-import-wizard__step--done .ob-import-wizard__step-n {
 	background: var(--color-success, #2d7d46);
-	color: #fff;
+	color: var(--color-success-text);
 }
 
 .ob-import-wizard__panel {

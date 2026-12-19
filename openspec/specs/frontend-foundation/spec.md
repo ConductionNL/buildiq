@@ -174,6 +174,8 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 
 #### Scenario: Badges are readable in dark mode
 
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every badge and role chip colour resolves through a Nextcloud variable' (vitest)
+
 - **GIVEN** the application-detail header status/role/semver/type badges and the groups-widget role chips
 - **WHEN** the instance switches to the dark theme
 - **THEN** badge text and background SHALL both resolve through NC variables to theme-correct values
@@ -187,6 +189,8 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 - **THEN** its text color SHALL be the paired `-text` variable (`--color-primary-element-text`, `--color-success-text`), not a literal `#fff`
 
 #### Scenario: Theme-simulation canvases are exempt and documented
+
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every literal colour in an icon preview carries an intentional comment' (vitest)
 
 - **WHEN** the icon upload/review previews render their fixed light and dark canvases
 - **THEN** those canvases MAY use literal colors that do not track the active theme
