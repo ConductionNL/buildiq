@@ -6,7 +6,8 @@
 	answers only to whoever may see the version's insights.
 -->
 <template>
-	<section class="ob-health" data-testid="app-health">
+	<!-- A caller who may not see the version's insights gets no section at all. -->
+	<section v-if="state !== 'forbidden'" class="ob-health" data-testid="app-health">
 		<header class="ob-health__header">
 			<h3>{{ t('buildiq', 'Performance and errors') }}</h3>
 			<p class="ob-health__hint">
@@ -209,9 +210,12 @@ export default {
 			try {
 				this.health = healthOf(await this.readHealth())
 				this.state = 'done'
-			} catch {
+			} catch (error) {
 				this.health = null
-				this.state = 'error'
+				// The health endpoint answers 403/404 to whoever may not see the
+				// version's insights: that is not a failure to show, it is no section.
+				const status = error?.response?.status
+				this.state = status === 403 || status === 404 ? 'forbidden' : 'error'
 			}
 		},
 
