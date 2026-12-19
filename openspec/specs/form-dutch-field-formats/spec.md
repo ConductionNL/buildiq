@@ -11,6 +11,9 @@ A maker picks a Dutch format for a form field, and the form checks it the same w
 The form designer's "Controle" block SHALL offer a "Formaat" select with the eight Dutch formats and SHALL write the chosen one to the published form field as `format`, named `bsn`, `iban`, `nl-licence-plate`, `phone-nl`, `phone-international`, `postcode`, `kvk` or `kvk-branch`. A field with a format SHALL NOT accept a pattern. The schema field editor's "Formaat" SHALL offer the same entries, and a form field on a schema property with a Dutch format SHALL show that format and SHALL NOT drop it.
 
 #### Scenario: the eight formats are offered
+
+@e2e exclude covered by tests/components/page-editor/FieldValidationBuilder.dutchFormat.spec.js > 'offers the eight Dutch formats after "None"' (vitest)
+
 - **WHEN** a maker opens "Formaat" on a form field
 - **THEN** it offers BSN, IBAN, Kenteken, Telefoonnummer (Nederlands), Telefoonnummer (internationaal), Postcode, KvK-nummer and Vestigingsnummer
 

@@ -223,6 +223,8 @@ why, and neither has the administrator who is asked about it.
 
 #### Scenario: Two organisations each get their own screen, and a team narrows one
 
+@e2e exclude covered by tests/Unit/Integration/ScreenOverrideResolutionTest.php::testEachOrganisationGetsItsOwnScreenAndATeamNarrowsOne (phpunit)
+
 - **GIVEN** one case type with an override for organisation `Gemeente A`, an override for organisation `Gemeente B`, and a team override for the team `Vergunningen` in `Gemeente A`
 - **WHEN** a handler of `Gemeente B` opens a case of that type
 - **THEN** they get the base patched by the `Gemeente B` override, and `appliedLayers` names it

@@ -115,6 +115,8 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * A form with a sign-in level declares minTrust and the level; a draft form gives a draft journey.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-form-with-a-sign-in-level
 	 */
 	public function testAFormWithASignInLevel(): void {
 		$form = ['isPublic' => false, 'minTrust' => 'substantial', 'status' => 'draft'] + $this->form();

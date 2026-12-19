@@ -77,6 +77,9 @@ buildiq SHALL keep the Nextcloud CSRF check on every state-changing route: `#[No
 Built apps SHALL render through the nextcloud-vue components, which carry the fleet's accessibility baseline (labelled controls, focus order, contrast through Nextcloud theme variables). buildiq SHALL warn the maker in the page designer when an action, widget or form field has an empty label, because the renderer cannot give an unlabelled control an accessible name.
 
 #### Scenario: An action without a label
+
+@e2e exclude covered by tests/services/labelsValidation.spec.js > 'names an action on an index page whose label is left empty' (vitest)
+
 - GIVEN a maker adds an action button to an index page and leaves its label empty
 - WHEN the page designer validates the draft
 - THEN a warning names the action and says it needs a label for screen reader users

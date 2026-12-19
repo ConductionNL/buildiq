@@ -68,11 +68,15 @@ SHALL use the same validator the run path uses.
 
 #### Scenario: An unknown target property is caught before publish
 
+@e2e exclude covered by tests/Unit/Service/JourneyWritesCheckTest.php::testAnUnknownTargetPropertyIsRefusedByName (phpunit)
+
 - **GIVEN** a mapping naming a property absent from the target schema
 - **WHEN** the journey is saved
 - **THEN** it is refused, naming the property and the schema
 
 #### Scenario: Author-time and submit-time validation cannot diverge
+
+@e2e exclude covered by tests/Unit/Service/JourneyWritesCheckTest.php::testAuthorTimeAndSubmitTimeRejectAMappingIdentically (phpunit)
 
 - **GIVEN** one invalid mapping
 - **WHEN** it is validated by the designer and by the run path
@@ -95,6 +99,8 @@ Creating or editing a journey SHALL require its own authorisation, distinct
 from general page-designer access.
 
 #### Scenario: A page-designer user cannot author writes
+
+@e2e exclude covered by tests/Unit/Controller/JourneyDesignerControllerTest.php::testSavingIsRefusedToAPageDesignerUserWhoIsNoAdmin (phpunit)
 
 - **GIVEN** a user permitted to use the Page Designer but not to author
   journeys
@@ -199,6 +205,9 @@ buildiq SHALL author, for one registration form, a journey OpenRegister's journe
 - **AND** its one step writes onto `dossiq`/`case` with fields `omschrijving` and `locatie` and the fixed value `caseType: melding`
 
 #### Scenario: A form with a sign-in level
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAFormWithASignInLevel (phpunit)
+
 - **GIVEN** a registration form with `minTrust: substantial`
 - **WHEN** its journey is authored
 - **THEN** the journey declares `access: minTrust` and `minTrust: substantial`

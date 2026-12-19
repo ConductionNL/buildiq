@@ -32,6 +32,8 @@ on every save path, not only in the editor.
 
 #### Scenario: A removed tab is caught on save
 
+@e2e exclude covered by tests/Unit/Service/PageLayoutTaskPanelTest.php::testTheSavePathRefusesARemovedTab (phpunit)
+
 - **GIVEN** a layout whose task panel shows on tab `besluiten`
 - **WHEN** an administrator removes the `besluiten` tab and saves
 - **THEN** the save fails and the editor says the task panel names a tab that no longer exists: `besluiten`

@@ -695,6 +695,8 @@ NOT abort the automation.
 
 #### Scenario: An approval run waits and is completed by the decision
 
+@e2e exclude covered by tests/Unit/Service/AutomationRunRecorderTest.php::testAWaitingRunIsCompletedByTheDecision (phpunit)
+
 - **GIVEN** an automation "Klacht ter goedkeuring" with an approval action and a document action on approve
 - **WHEN** complaint C-2026-0412 takes the transition `indienen`
 - **THEN** a run is recorded with outcome `waiting` and the step "approval requested"

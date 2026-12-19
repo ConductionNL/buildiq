@@ -283,6 +283,7 @@ final class ScreenOverrideResolutionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/screen-overrides-as-a-patch-with-fall-through/specs/screen-override-layers/spec.md#requirement-an-override-can-be-bound-to-an-organisation-req-obso-007
+	 * @spec openspec/specs/screen-override-layers/spec.md#two-organisations-each-get-their-own-screen-and-a-team-narrows-one
 	 */
 	public function testEachOrganisationGetsItsOwnScreenAndATeamNarrowsOne(): void {
 		$layouts = [
