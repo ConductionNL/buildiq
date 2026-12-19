@@ -18,10 +18,14 @@ Rows: `ai-external-agent-builds` (buildiq matrix).
 - WHEN it lists the tools for app id `buildiq`
 - THEN the eight builder tools are in the catalog next to the derived read tools
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetToolsCatalogue (phpunit)
+
 #### Scenario: An agent's write runs the Copilot's handler
 - GIVEN an approved plan with an `upsertPage` step whose route is `javascript:alert(1)`
 - WHEN the agent calls `buildiq.upsertPage` for that step
 - THEN `UpsertPageHandler`'s route guard refuses it, as it does for the Copilot
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderPlanGateTest.php::testAnAuthorisedStepRunsTheSameHandler (phpunit)
 
 ### Requirement: A builder tool SHALL write only for a caller the app's roles allow
 Every write tool SHALL require the calling user to hold an owners or editors role on the target Application, as `AbstractToolHandler::requireWriteRole` does for the Copilot. `buildiq.createApp` SHALL require the right to create apps. An admin bypass SHALL be logged.
@@ -31,6 +35,8 @@ Every write tool SHALL require the calling user to hold an owners or editors rol
 - WHEN their agent calls `buildiq.addWidget` on it with an approved plan
 - THEN the call is refused for lack of a write role and the manifest is unchanged
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testAViewersAgentCannotChangeTheApp (phpunit)
+
 ### Requirement: A builder tool SHALL write only under a plan a person approved
 An outside agent SHALL first submit its intended steps as a plan, which writes nothing and returns the predicted manifest. A person with a write role on the app SHALL approve or reject the plan in buildiq. Each write tool call SHALL name an approved plan and match one of its steps; a call without an approved plan, or one that differs from the approved step, SHALL be refused. `buildiq.promoteVersion` SHALL follow the same rule, so an agent cannot promote what it wrote without approval.
 
@@ -38,6 +44,8 @@ An outside agent SHALL first submit its intended steps as a plan, which writes n
 - GIVEN an agent with every grant OpenRegister can issue for app id `buildiq`
 - WHEN it calls `buildiq.upsertPage` without naming an approved plan
 - THEN the call is refused and the manifest is unchanged
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderPlanGateTest.php::testAWriteWithoutPlanIdBecomesAPendingPlan and ::testWithoutAPlanStoreEveryWriteIsRefused (phpunit)
 
 #### Scenario: A person approves the agent's plan and it is built
 - GIVEN an agent submitted a plan that adds a page and a menu item
@@ -48,6 +56,8 @@ An outside agent SHALL first submit its intended steps as a plan, which writes n
 - GIVEN an approved plan that adds the page `Overview`
 - WHEN the agent calls `buildiq.upsertPage` for a page `Admin` instead
 - THEN the call is refused
+
+@e2e exclude covered by tests/Unit/Service/AgentPlanServiceTest.php::testACallThatDiffersFromTheStepIsRefused (phpunit)
 
 ### Requirement: A curated read-only dialect on five schemas
 The system MUST declare `x-openregister-mcp` with the `search` and `get` verbs on exactly `Application`, `ApplicationVersion`, `ApplicationTemplate`, `exportJob` and `Automation`, each with `scope: 'read'` and `readOnlyHint: true`.
@@ -63,8 +73,12 @@ import otherwise. The dialect MUST NOT be declared on `RuleSet`, `DecisionTable`
 - THEN it MUST emit ten tools — `search` and `get` for each of `Application`, `ApplicationVersion`, `ApplicationTemplate`, `exportJob` and `Automation`
 - AND a user MUST be able to ask which apps exist and whether an export job failed, and get an answer
 
+@e2e exclude covered by tests/Unit/Settings/McpReadDialectTest.php::testTheDerivedCatalogueHasTenReadTools and ::testFiveSchemasDeclareAReadOnlyDialect (status filters on Application and exportJob) (phpunit)
+
 #### Scenario: Declared filters survive the register.d union merge
 - GIVEN `register.d/20-data-registers.json` and `register.d/31-export-job-broker-credential.json` re-declare `Application` and `exportJob` to add properties
 - WHEN the register is imported and the overlays are union-merged
 - THEN the `x-openregister-mcp` block MUST still be present on both schemas
 - AND `McpAnnotationValidator` MUST accept every declared filter as a real property
+
+@e2e exclude covered by tests/Unit/Settings/McpReadDialectTest.php::testTheOverlaysKeepTheDialect and ::testFiveSchemasDeclareAReadOnlyDialect (every filter is a declared property after the merge) (phpunit)
