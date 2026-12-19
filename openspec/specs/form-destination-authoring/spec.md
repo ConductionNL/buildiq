@@ -28,6 +28,9 @@ Saving a form page, a registration form, an external form or a journey SHALL cal
 - @e2e exclude needs a destination with a free-text required property and a preset; covered by PHPUnit against the real validator (`RegistrationFormTargetWarningsTest::testTheSpecScenariosAgainstTheRealValidator`)
 
 #### Scenario: A check that did not run is a finding
+
+@e2e exclude covered by tests/Unit/Service/FormDestinationCheckTest.php::testAFormWithoutADestinationIsRefused and tests/Unit/Service/FormDestinationCheckTest.php::testAnUnreadableSchemaRefuses and tests/Unit/Service/FormDestinationCheckTest.php::testAnOpenRegisterWithoutTheValidatorRefuses and tests/Unit/Controller/ApplicationPublishControllerTest.php::testPublishIsRefusedWhileAFormPageHasFindings (phpunit)
+
 - **GIVEN** a form that names no destination, or whose destination cannot be read, or an OpenRegister without the form destination validator
 - **WHEN** it is saved
 - **THEN** the answer carries `destination-missing` or `destination-unchecked`
