@@ -6,6 +6,17 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for AutomationEditDialog.vue.
  *
  * Spec: automation-designer (REQ-AUTD-002, REQ-AUTD-003).
+ *
+ * @spec openspec/specs/automation-designer/spec.md#compose-an-event-triggered-notification
+ * @spec openspec/specs/automation-designer/spec.md#compose-a-manual-automation-with-a-condition
+ * @spec openspec/specs/automation-designer/spec.md#compose-an-approval-action-with-on-approve-and-on-reject-follow-ups
+ * @spec openspec/specs/automation-designer/spec.md#compose-a-document-generation-action
+ * @spec openspec/specs/automation-designer/spec.md#document-generation-action-is-disabled-without-docudesk
+ * @spec openspec/specs/automation-designer/spec.md#unsupported-action-for-an-event-trigger-is-blocked-in-the-editor
+ * @spec openspec/specs/automation-designer/spec.md#condition-on-a-schedule-trigger-is-blocked
+ * @spec openspec/specs/automation-designer/spec.md#approval-action-on-a-schedule-trigger-is-blocked
+ * @spec openspec/specs/automation-designer/spec.md#approval-action-on-an-event-trigger-is-accepted
+ * @spec openspec/specs/automation-designer/spec.md#generatedocument-action-on-a-schedule-trigger-is-blocked
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

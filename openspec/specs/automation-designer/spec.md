@@ -69,6 +69,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose an event-triggered notification
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-002 scenario 1: composes an event-triggered notification' (vitest)
+
 - **WHEN** the editor creates an automation with trigger "object created" on
   schema `permit` and a `send-notification` action with a subject and
   recipients, and saves
@@ -90,6 +92,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a manual automation with a condition
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-002 scenario 3: composes a manual automation with a condition + object-op' (vitest)
+
 - **WHEN** the editor creates an automation with trigger "manual", condition
   `payload.amount > 1000` (FEEL subset), and an `object-op` create action on a
   schema with a field mapping, and saves
@@ -97,6 +101,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
   `object-op` action
 
 #### Scenario: Compose an approval action with on-approve and on-reject follow-ups
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-approval-steps: composes an approval action with on-approve and on-reject follow-ups' (vitest)
 
 - **WHEN** the editor creates an automation with trigger "object created" on
   schema `permit-application`, an `approval` action assigned to NC group
@@ -107,6 +113,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a document-generation action
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-document-action REQ-AUTD-002 scenario 4: composes a document-generation action' (vitest)
+
 - **WHEN** the editor creates an automation with trigger "lifecycle
   transition" on schema `permit-application` transition `approve`, a
   `generateDocument` action with a picked template and `output: "attach"`,
@@ -115,6 +123,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
   action with `templateId` and `output: "attach"`
 
 #### Scenario: Document-generation action is disabled without Docudesk
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-document-action REQ-AUTD-002: generateDocument action is disabled without Docudesk' (vitest)
 
 - **GIVEN** Docudesk is not installed
 - **WHEN** the editor opens the action-type picker
@@ -140,6 +150,8 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Unsupported action for an event trigger is blocked in the editor
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-003: blocks an unsupported action for an event trigger and prevents save' (vitest)
+
 - **WHEN** the editor selects trigger "object created" and then attempts to
   add a `run-flow` action (a `webhook` action on an object event runs as an
   OpenRegister flow since `logic-automation-actions-that-run`, so it is no
@@ -150,11 +162,15 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Condition on a schedule trigger is blocked
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-003: blocks a condition on a schedule trigger' (vitest)
+
 - **WHEN** the editor selects trigger "schedule" and enters a FEEL condition
 - **THEN** validation reports that conditions are only supported on manual
   triggers in v1 and the automation cannot be saved with the condition
 
 #### Scenario: Approval action on a schedule trigger is blocked
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-approval-steps REQ-AUTD-003: approval action on a schedule trigger is blocked' (vitest)
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add an
   `approval` action
@@ -164,11 +180,15 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on an event trigger is accepted
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-approval-steps: composes an approval action with on-approve and on-reject follow-ups' (vitest)
+
 - **WHEN** the editor selects trigger "object created" and adds an `approval`
   action with an assignee group
 - **THEN** the editor accepts the combination and the automation can be saved
 
 #### Scenario: generateDocument action on a schedule trigger is blocked
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-document-action REQ-AUTD-002/003: generateDocument on a schedule trigger is blocked' (vitest)
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add a
   `generateDocument` action
