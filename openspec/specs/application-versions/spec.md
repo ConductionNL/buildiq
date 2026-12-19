@@ -57,6 +57,8 @@ via `ConfigurationService::importFromApp()` in the existing repair step.
 
 #### Scenario: Schema is available after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionSchemaDeclarationTest.php::testTheSchemaIsListedInTheBuildiqRegisterWithItsProperties (phpunit)
+
 - **WHEN** the Buildiq repair step runs on a fresh install
 - **THEN** OpenRegister exposes the `buildiq/applicationVersion` schema with the
   declared properties
@@ -159,12 +161,16 @@ cross-row validation).
 
 #### Scenario: Self-loop is rejected
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardNoCycleRejectsSelfLoop and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testACyclicPromotesToIsRefusedBeforeAnySave (phpunit)
+
 - **WHEN** a client saves an ApplicationVersion with `promotesTo` pointing at its
   own `uuid`
 - **THEN** the save fails with 422 citing the self-reference
 - **AND** no row is updated
 
 #### Scenario: Indirect cycle is rejected
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardNoCycleDetectsIndirectCycle and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testACyclicPromotesToIsRefusedBeforeAnySave (phpunit)
 
 - **GIVEN** three ApplicationVersion rows A, B, C with `A → B → C` (chain via
   `promotesTo`)
@@ -545,6 +551,8 @@ caller (cross-user rows are never returned).
 
 #### Scenario: User-scoped row requires an owner
 
+@e2e exclude covered by tests/Unit/Settings/RegisterValidationsTest.php::testConditionsNameTheViolation (phpunit)
+
 - **WHEN** a client POSTs an `ApplicationVersion` with `scope: user` and no
   `owner`
 - **THEN** the create is rejected by the `user-scope-requires-owner` validation
@@ -583,12 +591,16 @@ bump per the OpenRegister version-gate rule.
 
 #### Scenario: Schema declares the provenance fields after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionSchemaDeclarationTest.php::testTheProvenanceFieldsAreOptionalStrings (phpunit)
+
 - **WHEN** the Buildiq repair step runs (fresh install or upgrade)
 - **THEN** the `ApplicationVersion` schema exposes optional `commitSha` and
   `sourceRef` properties
 - **AND** an ApplicationVersion object that omits both remains schema-valid
 
 #### Scenario: Saving provenance fields round-trips without bumping semver
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveProvenanceOnlyEditKeepsSemver (phpunit)
 
 - **GIVEN** an ApplicationVersion with `semver: 0.3.0` and an unchanged `manifest`
 - **WHEN** a client saves the row with only `commitSha` and `sourceRef` set (the
@@ -598,6 +610,8 @@ bump per the OpenRegister version-gate rule.
   trigger the manifest auto-bump)
 
 #### Scenario: Legacy ApplicationVersion without provenance stays valid
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionSchemaDeclarationTest.php::testTheProvenanceFieldsAreOptionalStrings (phpunit)
 
 - **GIVEN** an existing ApplicationVersion with no `commitSha` or `sourceRef`
 - **WHEN** this change's repair step re-imports the schema
@@ -610,12 +624,16 @@ The version history SHALL offer a rollback on each earlier saved state of a vers
 
 #### Scenario: A maker undoes a broken page change
 
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'A maker undoes a broken page change: confirming writes the earlier manifest, with permits, through the manifest endpoint' (vitest)
+
 - **GIVEN** a development version whose latest save removed the page `permits`
 - **WHEN** a maker opens the version history, picks the save before it and confirms the rollback
 - **THEN** the version's manifest again holds the page `permits`
 - **AND** the version history lists the rollback as the newest save
 
 #### Scenario: Cancelling changes nothing
+
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
 
 - **GIVEN** the same version
 - **WHEN** the maker opens the rollback confirmation and cancels

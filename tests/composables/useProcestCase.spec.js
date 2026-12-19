@@ -5,6 +5,12 @@
  * Vitest spec for the Procest case runtime integration.
  *
  * Spec: procest-workflow-attachments (REQ-PWA-003, REQ-PWA-004).
+ *
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#create-flow-starts-a-case-and-links-both-ways
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#case-start-failure-preserves-the-object-and-offers-retry
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#retry-reconciles-a-half-completed-start-instead-of-duplicating
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#already-linked-object-never-starts-a-duplicate
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#403-renders-a-no-access-state-not-an-error
  */
 import { describe, expect, it, vi } from 'vitest'
 

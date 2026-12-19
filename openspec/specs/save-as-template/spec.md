@@ -9,6 +9,8 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Saving captures the app as an org-local template
 
+@e2e exclude covered by tests/vitest/SaveAsTemplateDialog.spec.js > 'prefills metadata from the app and allows a valid create save' (vitest)
+
 - **GIVEN** a virtual app "My permits" (slug `my-permits`) with two schemas and a valid manifest
 - **WHEN** the owner opens "Save as template", accepts the suggested metadata, picks category `government-services`, and saves
 - **THEN** an `ApplicationTemplate` record exists with `isSeeded: false`, the captured manifest, two `companionSchemas` entries, and `version` equal to the app's current version
@@ -25,6 +27,8 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Viewer cannot save a template
 
+@e2e exclude covered by tests/vitest/SaveAsTemplateAction.spec.js > 'hides the action from viewers' (vitest)
+
 - **GIVEN** a user with only viewer rights on the Application
 - **WHEN** they open the application-detail surface
 - **THEN** the "Save as template" action is not offered
@@ -34,6 +38,8 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 When capturing, the system SHALL strip the leading `<sourceAppSlug>-` prefix from every companion schema slug and rewrite every manifest reference (page `config`, data sources, and any `runtime.*` block references) to the de-namespaced slug — the exact inverse of clone-time REQ-OBTC-005 — so that save→clone composes to a clean rename without prefix stacking. A schema slug that does not carry the source app's prefix SHALL be captured unchanged and flagged in the dialog's capture summary as a shared schema (clones will receive an independent prefixed copy). If two captured schemas would de-namespace to the same canonical slug, the save SHALL be hard-blocked with the error `buildiq.templates.saveAs.error.slug-collision` naming both schemas.
 
 #### Scenario: Round-trip is a clean rename
+
+@e2e exclude covered by tests/vitest/templateCapture.spec.js > 'round-trip: capture then clone composes to a clean rename (no prefix stacking)' (vitest)
 
 - **GIVEN** app `my-permits` whose schema `my-permits-permit-application` is referenced by its index and form pages
 - **WHEN** the app is saved as template `permit-pack` and a user clones `permit-pack` into a new app `vggm-permits`
@@ -64,6 +70,8 @@ Before allowing Save, the dialog SHALL validate the **captured, de-namespaced** 
 
 #### Scenario: Invalid manifest blocks publication
 
+@e2e exclude covered by tests/vitest/SaveAsTemplateDialog.spec.js > 'disables Save when the captured manifest is invalid (REQ-SAT-003)' (vitest)
+
 - **GIVEN** an app whose manifest currently fails canonical validation
 - **WHEN** the builder opens "Save as template"
 - **THEN** Save is disabled and the validation errors are displayed
@@ -83,6 +91,8 @@ Before allowing Save, the dialog SHALL validate the **captured, de-namespaced** 
 When the chosen slug matches an existing `ApplicationTemplate` in the caller's organisation: if the record has `isSeeded: true`, the save SHALL be rejected with `buildiq.templates.saveAs.error.seeded-slug` (curated slugs are never overwritable). If the record has `isSeeded: false` and OR reports the caller may write it, the dialog SHALL offer **Update template** — replacing `manifest` and `companionSchemas`, refreshing metadata from the form, and bumping `version` (minor) — or picking a new slug. If the caller may not write the existing record, the slug is rejected as taken. Updating a template SHALL NOT modify any Application previously cloned from it (REQ-OBTC-007's one-shot semantics hold in both directions).
 
 #### Scenario: Update-in-place bumps the version
+
+@e2e exclude covered by tests/vitest/SaveAsTemplateDialog.spec.js > 'updates-in-place against an own org-local slug, bumping the version (REQ-SAT-004)' (vitest)
 
 - **GIVEN** the user previously published template `permit-pack` at version `1.0.0` from their app
 - **WHEN** they save the improved app onto slug `permit-pack` and confirm "Update template"

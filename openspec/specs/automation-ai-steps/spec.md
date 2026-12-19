@@ -18,6 +18,8 @@ fields the step sends to the model before the maker saves.
 
 #### Scenario: A maker classifies incoming requests
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-BQLS-001: a maker classifies incoming requests and sees which fields are sent' (vitest)
+
 - **GIVEN** a maker composing an automation on schema `melding` with trigger "Object created"
 - **WHEN** they add "Ask AI", pick classify, choose source field `omschrijving`, target field `categorie` and labels `afval`, `verlichting`, `overig`, then save
 - **THEN** the automation saves, and the step summary reads "Sends omschrijving to the AI"
@@ -57,11 +59,15 @@ created, and removing the field SHALL remove that automation and its flow.
 
 #### Scenario: A maker adds an English summary field
 
+@e2e exclude covered by tests/components/schema-editor/AiFieldEditor.spec.js > 'REQ-BQLS-004: a translate field is declared read-only and its automation is written after the save' (vitest)
+
 - **GIVEN** a maker in the schema designer of `bezwaar`
 - **WHEN** they add an AI field `summary_en` with operation translate, source `toelichting` and language English, then save the schema
 - **THEN** `summary_en` shows as read-only in the form, and a new `bezwaar` gets an English summary shortly after it is created
 
 #### Scenario: A maker adds a category field
+
+@e2e exclude covered by tests/components/schema-editor/AiFieldEditor.spec.js > 'REQ-BQLS-004: categorise, clean and sentiment map onto their presets' (vitest)
 
 - **GIVEN** a maker in the schema designer of `melding` with the choice list `openbare ruimte, verkeer, afval`
 - **WHEN** they add an AI field `categorie` with operation categorise, source `omschrijving` and that choice list, then save the schema
@@ -69,11 +75,15 @@ created, and removing the field SHALL remove that automation and its flow.
 
 #### Scenario: A maker adds a cleaned text field
 
+@e2e exclude covered by tests/components/schema-editor/AiFieldEditor.spec.js > 'REQ-BQLS-004: categorise, clean and sentiment map onto their presets' (vitest)
+
 - **GIVEN** the same schema designer
 - **WHEN** they add an AI field `omschrijving_schoon` with operation clean and source `omschrijving`, then save
 - **THEN** a new `melding` gets `omschrijving_schoon` filled with the source text cleaned by the fixed clean instruction (spelling and layout corrected, meaning kept), while `omschrijving` itself is unchanged
 
 #### Scenario: A maker adds a sentiment field
+
+@e2e exclude covered by tests/components/schema-editor/AiFieldEditor.spec.js > 'REQ-BQLS-004: categorise, clean and sentiment map onto their presets' (vitest)
 
 - **GIVEN** the same schema designer
 - **WHEN** they add an AI field `toon` with operation sentiment and source `omschrijving`, then save
@@ -87,6 +97,8 @@ to use AI steps.", and applying an automation that holds an AI step SHALL fail
 without creating a flow.
 
 #### Scenario: No Hermiq, no AI step
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-BQLS-005: without Hermiq the kind is disabled with its reason and cannot be saved' (vitest)
 
 - **GIVEN** an instance without Hermiq
 - **WHEN** a maker opens the action kind list in the composer

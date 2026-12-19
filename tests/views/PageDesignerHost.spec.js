@@ -16,6 +16,10 @@ import { mount } from '@vue/test-utils'
  *  - onThemePreview retargets the in-flight manifest (no Buildiq-owned
  *    applier, theme-picker-consumes-nldesign REQ-NTS-002/003) and
  *    livePreviewAvailable gates the toggle (design.md OQ-1, task 3.3).
+ *
+ * @spec openspec/specs/builder-undo-redo/spec.md#save-resets-the-session-history
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#unknown-version
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'

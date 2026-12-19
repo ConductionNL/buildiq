@@ -42,10 +42,14 @@ every page/menu/config change (`emitManifest`, `onPagesUpdate`, `onMenuUpdate`,
 
 #### Scenario: Edit a page's config
 
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'onConfigUpdate mutates the correct pages[i].config and re-emits manifest' (vitest)
+
 - **WHEN** the active sub-editor emits a config slice
 - **THEN** `PageDesigner` merges it into the manifest and emits `update:manifest`
 
 #### Scenario: Undo a change
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'undo re-emits the previous manifest and enables redo' (vitest)
 
 - **WHEN** the user triggers undo with available history
 - **THEN** the manifest reverts to the previous snapshot and `canRedo` becomes true
@@ -63,6 +67,8 @@ A builder deep-link URL SHALL be derived (`builderUrl`).
 
 
 #### Scenario: Unknown version
+
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'versionNotFound reflects the version-fetch error state' (vitest)
 
 - **WHEN** the resolved `?_version=` slug is unknown or unauthorised
 - **THEN** the host renders the version-not-found state instead of the designer
@@ -92,11 +98,15 @@ SHALL manage their transport/submit/source shape (`submitShape`, `sourceShape`,
 
 #### Scenario: Edit a config field
 
+@e2e exclude covered by tests/components/page-editor/IndexPageEditor.spec.js > 'column add via ColumnBuilder forwards through update:config' (vitest)
+
 - **WHEN** the user edits a config field in a sub-editor
 - **THEN** the editor emits the updated config slice and recomputes
   `validatedConfigKeys`
 
 #### Scenario: Populate register/schema pickers
+
+@e2e exclude covered by tests/components/page-editor/IndexPageEditor.spec.js > 'calls fetchRegisters on mount' (vitest)
 
 - **WHEN** a register/schema-backed sub-editor mounts
 - **THEN** it fetches the register, schema, and property option lists
@@ -127,10 +137,15 @@ editor SHALL validate uniqueness and route patterns (`duplicateIds`,
 
 #### Scenario: Add and reorder a row
 
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'vuedraggable @input forwards re-ordered array' (vitest)
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd appends a new page with the right DEFAULT_CONFIGS shape' (vitest)
+
 - **WHEN** the user adds a row and moves it up or down
 - **THEN** the builder updates its local list and emits the reordered list
 
 #### Scenario: Reject duplicate page ids
+
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'flags duplicate ids and surfaces the error paragraph' (vitest)
 
 - **WHEN** the user adds a page whose id duplicates an existing one
 - **THEN** the page-list editor flags the error and blocks confirmation
@@ -150,10 +165,14 @@ customComponents registry keys (`registryKeys`, `otherKeys`,
 
 #### Scenario: Inline validation mark
 
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'renders validator errors in the right side panel' (vitest)
+
 - **WHEN** a registered config field fails validation
 - **THEN** the field shows its error and it is aggregated into `validatorErrors`
 
 #### Scenario: Depth-limit guard
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'onDepthViolation surfaces the warning paragraph' (vitest)
 
 - **WHEN** a menu edit would exceed the two-level nesting limit
 - **THEN** the designer rejects it via `onDepthViolation`
@@ -184,6 +203,8 @@ buildiq-page-designer Playwright tests
 
 #### Scenario: A bound data register is labelled in the picker
 
+@e2e exclude covered by tests/composables/useRegisterPicker.spec.js > 'labels a matching entry with binding.label when set' (vitest)
+
 - **GIVEN** an Application with
   `dataRegisters: [{ "register": "spectr", "label": "Spectr market intelligence data" }]`
 - **WHEN** `IndexPageEditor` mounts and calls `fetchRegisters()`
@@ -191,6 +212,8 @@ buildiq-page-designer Playwright tests
   `label: "Spectr market intelligence data"`
 
 #### Scenario: A bound data register without a label falls back to its slug
+
+@e2e exclude covered by tests/composables/useRegisterPicker.spec.js > 'falls back to the raw slug when binding.label is absent' (vitest)
 
 - **GIVEN** an Application with `dataRegisters: [{ "register": "spectr" }]`
   (no `label`)
@@ -210,6 +233,8 @@ buildiq-page-designer Playwright tests
 The register and schema pickers in the page editors SHALL list every register and schema in the instance the maker may read, not only the app's own. A page bound to another app's schema SHALL read and write that app's records in place. Binding SHALL NOT copy the schema into the app's register or change the other app's schema.
 
 #### Scenario: A maker builds a page on another app's object type
+
+@e2e exclude covered by tests/components/page-editor/IndexPageEditor.foreignSchema.spec.js > 'picks klantbeeld's register and the person schema and saves only the binding' (vitest)
 
 - **GIVEN** a maker editing an index page in the app `vergunningen`, and the app `klantbeeld` owns the schema `person`
 - **WHEN** they pick the register of `klantbeeld` and the schema `person` in the page editor and save

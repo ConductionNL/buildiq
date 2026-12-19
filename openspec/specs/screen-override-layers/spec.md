@@ -104,6 +104,8 @@ somebody is told and the answer says so, not that a user meets an error page.
 
 #### Scenario: The stored patch survives the drift
 
+@e2e exclude covered by tests/Unit/Integration/ScreenOverrideResolutionTest.php::testTheStoredPatchSurvivesTheDrift (phpunit)
+
 - **GIVEN** an override in `needs-review`
 - **WHEN** the maintainer opens it
 - **THEN** the delta is still stored and offered for re-cutting against the new base
@@ -220,6 +222,8 @@ why, and neither has the administrator who is asked about it.
 `audience.kind` SHALL also accept `organisation`, with `ref` naming an OpenRegister organisation. An organisation override SHALL sit between the type layout and the group and team overrides, so a team override patches the organisation's screen and the organisation's screen patches the base. A caller SHALL get the organisation override of their own active organisation only.
 
 #### Scenario: Two organisations each get their own screen, and a team narrows one
+
+@e2e exclude covered by tests/Unit/Integration/ScreenOverrideResolutionTest.php::testEachOrganisationGetsItsOwnScreenAndATeamNarrowsOne (phpunit)
 
 - **GIVEN** one case type with an override for organisation `Gemeente A`, an override for organisation `Gemeente B`, and a team override for the team `Vergunningen` in `Gemeente A`
 - **WHEN** a handler of `Gemeente B` opens a case of that type

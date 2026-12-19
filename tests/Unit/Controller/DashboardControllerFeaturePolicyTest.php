@@ -47,6 +47,8 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 	 * An app whose forms use a location field and no audio field allows the position and still refuses the microphone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/form-device-fields/spec.md#an-app-without-audio-does-not-get-the-microphone
 	 */
 	public function testAnAppWithoutAudioDoesNotGetTheMicrophone(): void {
 		$apps = [

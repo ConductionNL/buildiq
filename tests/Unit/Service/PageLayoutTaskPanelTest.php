@@ -130,6 +130,8 @@ class PageLayoutTaskPanelTest extends TestCase {
 	 * The validator every save goes through runs the panel check.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/page-layout-task-panel/spec.md#a-removed-tab-is-caught-on-save
 	 */
 	public function testTheSavePathRefusesARemovedTab(): void {
 		$this->expectException(InvalidArgumentException::class);

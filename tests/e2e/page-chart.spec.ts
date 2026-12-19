@@ -25,9 +25,9 @@
  * the same (register, schema, group-by field), and the expected bar count is
  * read from the register rather than seeded.
  *
- * @e2e page-chart-authoring/requirement-a-chart-widget-is-configured-with-the-librarys-chart-form-req-bqcw-001/a-maker-configures-a-bar-chart-by-category
- * @e2e page-chart-authoring/requirement-a-new-chart-is-placed-on-the-page-req-bqcw-003/a-new-chart-appears-without-a-separate-layout-step
- * @e2e page-chart-authoring/requirement-the-chart-is-saved-in-the-shape-the-manifest-schema-allows-req-bqcw-002/the-saved-chart-validates-and-draws-after-publishing
+ * @e2e page-chart-authoring::a-maker-configures-a-bar-chart-by-category
+ * @e2e page-chart-authoring::a-new-chart-appears-without-a-separate-layout-step
+ * @e2e page-chart-authoring::the-saved-chart-validates-and-draws-after-publishing
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -165,8 +165,8 @@ test.describe('a chart on a dashboard page', () => {
 		})
 	})
 
-	// @e2e page-chart-authoring/requirement-a-chart-widget-is-configured-with-the-librarys-chart-form-req-bqcw-001/a-maker-configures-a-bar-chart-by-category
-	// @e2e page-chart-authoring/requirement-a-new-chart-is-placed-on-the-page-req-bqcw-003/a-new-chart-appears-without-a-separate-layout-step
+	// @e2e page-chart-authoring::a-maker-configures-a-bar-chart-by-category
+	// @e2e page-chart-authoring::a-new-chart-appears-without-a-separate-layout-step
 	test('a maker adds a bar chart by category and it is stored with its layout item', async ({
 		page,
 	}) => {
@@ -249,7 +249,7 @@ test.describe('a chart on a dashboard page', () => {
 		).toBeUndefined()
 	})
 
-	// @e2e page-chart-authoring/requirement-the-chart-is-saved-in-the-shape-the-manifest-schema-allows-req-bqcw-002/the-saved-chart-validates-and-draws-after-publishing
+	// @e2e page-chart-authoring::the-saved-chart-validates-and-draws-after-publishing
 	test('the published page draws one bar per category', async ({ page }) => {
 		test.setTimeout(180_000)
 		const chart = ((await storedConfig(page)).widgets || []).find(

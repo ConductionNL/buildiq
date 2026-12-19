@@ -224,12 +224,16 @@ A maker SHALL be able to set a sign-in level of low, substantial or high on a re
 
 #### Scenario: A form that needs a substantial sign-in
 
+@e2e exclude covered by tests/services/externalFormSignInScenarios.spec.js > 'a substantial form reaches the portal page as substantial, never anonymous, and touches no schema grant' (vitest)
+
 - **GIVEN** a registration form with sign-in level substantial served on a portal
 - **WHEN** a visitor who is not signed in opens the form
 - **THEN** the portal asks them to sign in at substantial level before the form shows
 - **AND** no anonymous create is granted on the form's schema
 
 #### Scenario: A public form cannot carry a level
+
+@e2e exclude covered by tests/Unit/Service/RegistrationFormSignInScenariosTest.php::testAPublicFormCannotCarryALevel (phpunit)
 
 - **GIVEN** a registration form marked public
 - **WHEN** the maker sets the sign-in level to high and saves

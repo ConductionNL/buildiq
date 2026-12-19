@@ -165,6 +165,8 @@ rather than an empty panel, so the failure is visible instead of silent.
 
 #### Scenario: An unresolvable widget key is visible as unknown
 
+@e2e exclude covered by tests/vitest/ncDashboardWidget.spec.js > 'shows the unknown-widget state naming an unresolvable key' (vitest)
+
 - **WHEN** a descriptor names a widget key the runtime registry does not hold
 - **THEN** the panel shows the unknown-widget state naming the key
 - **AND** the panel is not blank
@@ -289,6 +291,8 @@ translations once.
 - **AND** each widget mounts in the Nextcloud panel chrome
 
 #### Scenario: The widgets module fails to load
+
+@e2e exclude covered by tests/vitest/ncDashboardBoot.spec.js > 'logs a widgets module that fails to load, naming the widget' (vitest)
 
 - **GIVEN** the widgets chunk cannot be fetched
 - **WHEN** the Dashboard draws a buildiq widget

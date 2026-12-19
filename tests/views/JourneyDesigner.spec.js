@@ -8,6 +8,9 @@
  * that route's refusal (which names journey authoring) and its findings.
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md
+ *
+ * @spec openspec/specs/journey-designer/spec.md#a-referenced-form-that-no-longer-exists-is-reported
+ * @spec openspec/specs/journey-designer/spec.md#a-non-administrator
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'

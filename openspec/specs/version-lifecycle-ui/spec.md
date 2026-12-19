@@ -51,11 +51,15 @@ param (canonical production URL).
 
 #### Scenario: Click a non-production version opens it scoped
 
+@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
+
 - **GIVEN** a version list with a non-production version whose slug is `draft-2`
 - **WHEN** the user activates that row
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`
 
 #### Scenario: Click the production version opens the canonical URL
+
+@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
 
 - **GIVEN** the production version row
 - **WHEN** the user activates it
@@ -149,6 +153,8 @@ the production role. After a successful release exactly one version is productio
 
 #### Scenario: Release is owner-only in the UI
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an editor sees no release action on the draft' (vitest)
+
 - **WHEN** the surface renders for a caller whose role is editor (not owner)
 - **THEN** the Release action is not shown
 
@@ -218,6 +224,8 @@ Editors SHALL make changes on a draft version. A draft SHALL reach the app's use
 
 #### Scenario: An editor's change waits for the owner
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an editor sees no release action on the draft' (vitest)
+
 - **GIVEN** an editor who changed a page on the draft version 1.3.0 of an app whose production version is 1.2.0
 - **WHEN** they open the version history
 - **THEN** no release action is shown to them
@@ -225,11 +233,15 @@ Editors SHALL make changes on a draft version. A draft SHALL reach the app's use
 
 #### Scenario: The owner releases the draft
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an owner releases 1.3.0 through the release endpoint' (vitest)
+
 - **GIVEN** the same draft
 - **WHEN** an owner releases 1.3.0
 - **THEN** 1.3.0 becomes the production version and users see the changed page
 
 #### Scenario: A release by someone else is refused
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionReleaseScenariosTest.php::testAReleaseBySomeoneElseIsRefused (phpunit)
 
 - **WHEN** an editor calls the release endpoint for 1.3.0 directly
 - **THEN** the call is refused and 1.2.0 stays in production

@@ -5,6 +5,10 @@
  * Vitest spec for app-side workflow-attachment validation.
  *
  * Spec: procest-workflow-attachments (REQ-PWA-001).
+ *
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#valid-attachment-passes-validation
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#second-attachment-on-the-same-schema-is-rejected
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#missing-linkproperty-is-rejected
  */
 import { describe, expect, it } from 'vitest'
 import { validateWorkflowAttachments } from '../../src/services/manifestValidation/workflowAttachments.js'

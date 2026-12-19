@@ -952,6 +952,37 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testAFailedSaveReleasesTheLockAndIs422()
 
 	/**
+	 * A promotesTo that closes a cycle (to itself, or back through the chain)
+	 * is refused with 422 citing the guard's reason, before any lock or save,
+	 * so no row is updated.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#self-loop-is-rejected
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#indirect-cycle-is-rejected
+	 */
+	public function testACyclicPromotesToIsRefusedBeforeAnySave(): void {
+		$this->signIn(uid: 'ed');
+		$this->versions = [['id' => 'v-c', 'slug' => 'vc', 'application' => 'app-uuid', 'status' => 'draft']];
+		$this->body(params: ['promotesTo' => 'v-a']);
+
+		$reason = 'promotesTo cycle: setting promotesTo on v-c would loop back through v-a.';
+		$this->versionService->expects($this->once())->method('guardNoCycle')
+			->with('v-c', 'v-a')
+			->willThrowException(new RuntimeException($reason));
+		$this->versionService->expects($this->never())->method('onSave');
+		$this->objectService->expects($this->never())->method('lockObject');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$response = $this->controller()->update('shop', 'vc');
+
+		$this->assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $response->getStatus());
+		$this->assertSame(['error' => 'update_failed', 'detail' => $reason], $response->getData());
+
+	}//end testACyclicPromotesToIsRefusedBeforeAnySave()
+
+	/**
 	 * A version without an id is saved without locking.
 	 *
 	 * @return void

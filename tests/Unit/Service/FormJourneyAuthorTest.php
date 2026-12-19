@@ -86,6 +86,8 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * A published public form becomes a published anonymous journey writing its fields, type and presets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-public-form-becomes-an-anonymous-journey
 	 */
 	public function testAPublicFormBecomesAnAnonymousJourney(): void {
 		$journey = $this->author->journeyOf(form: $this->form(), formId: 'f-1');
@@ -113,6 +115,8 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * A form with a sign-in level declares minTrust and the level; a draft form gives a draft journey.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-form-with-a-sign-in-level
 	 */
 	public function testAFormWithASignInLevel(): void {
 		$form = ['isPublic' => false, 'minTrust' => 'substantial', 'status' => 'draft'] + $this->form();
@@ -152,6 +156,8 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * A destination of the caller's own renames fields, adds fixed values and keys a journey of its own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-binding-with-its-own-destination
 	 */
 	public function testABindingWithItsOwnDestination(): void {
 		$own   = $this->author->journeyOf(form: $this->form(), formId: 'f-1');
@@ -221,6 +227,8 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * A refused write stores nothing and hands the findings back.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-refused-write-is-not-stored
 	 */
 	public function testARefusedWriteIsNotStored(): void {
 		$finding = ['step' => 'form', 'property' => 'locatie', 'code' => 'property-unknown', 'message' => 'No such property.'];

@@ -5,6 +5,11 @@
  * The Store lists Buildiq's built-in templates again
  * (store-shows-built-in-templates). Before, the Templates tab listed only
  * GitHub repositories, and the four seeded templates appeared nowhere.
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-templates-tab-lists-the-built-in-templates-above-the-github-search
+ * @spec openspec/specs/template-catalogue-ui/spec.md#seeded-templates-come-before-organisation-templates
+ * @spec openspec/specs/template-catalogue-ui/spec.md#no-built-in-template-is-seeded
+ * @spec openspec/specs/template-catalogue-ui/spec.md#use-this-template-creates-a-draft-application
  */
 
 import { mount } from '@vue/test-utils'

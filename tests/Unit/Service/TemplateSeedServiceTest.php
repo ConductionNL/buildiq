@@ -396,6 +396,8 @@ class TemplateSeedServiceTest extends TestCase {
 	 * A fixture at the same version as the stored seeded row is left untouched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#existing-templates-are-never-overwritten
 	 */
 	public function testSameVersionSkipsUpdate(): void {
 		$this->seedAllFixturesAtVersion('1.0.0');

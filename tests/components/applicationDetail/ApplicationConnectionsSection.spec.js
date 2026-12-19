@@ -4,6 +4,9 @@
  * ApplicationConnectionsSection — an app's sources and integrations with their
  * health (built-app-connections-page REQ-BIQ-CONN-005, task 3.2: the status
  * labels in English and Dutch).
+ *
+ * @spec openspec/specs/app-connections/spec.md#the-page-lists-the-apps-sources-and-integrations
+ * @spec openspec/specs/app-connections/spec.md#without-integriq-the-sources-are-listed-without-health
  */
 import { mount } from '@vue/test-utils'
 import * as fs from 'fs'

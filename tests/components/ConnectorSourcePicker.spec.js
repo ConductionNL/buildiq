@@ -6,6 +6,9 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for ConnectorSourcePicker.vue.
  *
  * Spec: openconnector-api-sources (REQ-OCAS-002, REQ-OCAS-004, REQ-OCAS-005).
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#designer-never-displays-credentials
+ * @spec openspec/specs/openconnector-api-sources/spec.md#designer-degrades-when-openconnector-is-missing
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

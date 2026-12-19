@@ -324,6 +324,9 @@ The system MUST emit, in addition to the v1 files, one entry per bound data regi
 - AND the publish MUST NOT present itself as complete when every channel is empty
 
 #### Scenario: A v1 repository still parses
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testV1RepositoryStillParses (phpunit)
+
 - GIVEN a repository stamped `formatVersion` `1.0` containing only the four v1 file kinds
 - WHEN it is parsed
 - THEN parsing MUST succeed

@@ -143,6 +143,7 @@ class AppRepoFormatV2Test extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-v1-repository-still-parses
 	 */
 	public function testV1RepositoryStillParses(): void {
 		$files = [

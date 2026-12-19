@@ -41,6 +41,8 @@ any upstream coupling with `@conduction/nextcloud-vue`.
 
 #### Scenario: Application with top-level icon fields validates successfully
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application carrying
   `"icon": { "ref": "app-icon.svg" }` and `"iconDark": { "ref": "app-icon-dark.svg" }` at
   the top level (sibling to `manifest`)
@@ -48,10 +50,14 @@ any upstream coupling with `@conduction/nextcloud-vue`.
 
 #### Scenario: Application without icon fields validates successfully
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application that omits both `icon` and `iconDark`
 - **THEN** OR accepts the object and persists the record without validation errors
 
 #### Scenario: Icon field with missing ref key is rejected
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaRefusesTheObject (phpunit)
 
 - **WHEN** a client saves an Application carrying `"icon": {}` (empty object, missing the
   `ref` key)
@@ -92,6 +98,8 @@ The system SHALL expose `GET /index.php/apps/buildiq/icons/{slug}.svg` backed by
 
 #### Scenario: Unauthenticated request is rejected
 
+@e2e exclude covered by tests/Unit/Controller/IconControllerTest.php::testIconLightReturns401WhenNoSession (phpunit)
+
 - **WHEN** a request arrives at `/icons/{slug}.svg` with no NC session cookie or token
 - **THEN** the response is `401`
 
@@ -120,6 +128,8 @@ Cache and auth posture SHALL be identical to REQ-OBICON-002.
 - **THEN** the response is `200 image/svg+xml` containing the dark SVG bytes
 
 #### Scenario: Dark icon falls back to light icon when dark ref absent
+
+@e2e exclude covered by tests/Unit/Service/IconServiceTest.php::testGetIconStreamDarkFallsBackToLightRef (phpunit)
 
 - **WHEN** an authenticated user requests `/icons/light-only-app-dark.svg`
 - **AND** the Application has `icon.ref = "app-icon.svg"` at the top level but no `iconDark`
@@ -168,6 +178,8 @@ goes through OR's existing files-attached-to-object endpoint (ADR-001).
 
 #### Scenario: Non-SVG file is rejected client-side
 
+@e2e exclude covered by tests/dialogs/IconUploadSection.inputs.spec.js > 'accepts only files ending in .svg, case-insensitively' (vitest)
+
 - **WHEN** a user attempts to upload a file with a non-`.svg` extension in either icon slot
 - **THEN** the uploader displays an inline error message and does not submit the file to OR
 
@@ -191,12 +203,16 @@ exception.
 
 #### Scenario: UUID lifted from @self.id
 
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
+
 - **GIVEN** an Application array of shape
   `{ '@self': { id: 'abc-123' }, ... }`
 - **WHEN** `IconService::extractUuid` is called
 - **THEN** the returned UUID is `'abc-123'`
 
 #### Scenario: UUID lifted from @self.uuid when @self.id is missing
+
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
 
 - **GIVEN** an Application array of shape
   `{ '@self': { uuid: 'def-456' }, ... }` (no `@self.id`)
@@ -205,12 +221,16 @@ exception.
 
 #### Scenario: UUID lifted from top-level uuid when @self is absent
 
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
+
 - **GIVEN** an Application array of shape
   `{ uuid: 'ghi-789' }` (no `@self`)
 - **WHEN** `extractUuid` is called
 - **THEN** the returned UUID is `'ghi-789'`
 
 #### Scenario: Empty string candidates are skipped
+
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
 
 - **GIVEN** an Application array of shape
   `{ '@self': { id: '' }, uuid: 'fallback-uuid' }`
@@ -219,6 +239,8 @@ exception.
   `'fallback-uuid'`
 
 #### Scenario: No usable UUID returns null
+
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
 
 - **GIVEN** an Application array of shape `{ name: 'x' }` (no UUID
   anywhere)

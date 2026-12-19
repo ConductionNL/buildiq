@@ -40,6 +40,8 @@ with direct DB reads.
 
 #### Scenario: Designer lists the schemas of the current virtual app
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-001: list-mount reads the version register schema set' (vitest)
+
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
 - **AND** the virtual app's register namespace contains a
@@ -48,6 +50,8 @@ with direct DB reads.
 - **AND** the row shows the slug, title, version, and property count
 
 #### Scenario: Schemas from other virtual apps are not listed
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-001: scopes the list to the resolved version register, not the route' (vitest)
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
@@ -80,6 +84,8 @@ field.
 
 #### Scenario: Valid Add Schema submission persists and routes to the schema
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-002: addSchema POSTs via store.saveObject and routes to the new detail page' (vitest)
+
 - **WHEN** the user submits the Add Schema form with
   `slug: customer`, `title: "Customer"`, `version: 0.1.0`
 - **AND** no `customer` schema exists in the virtual app's register
@@ -88,6 +94,8 @@ field.
   `/builder/{slug}/schemas/customer`
 
 #### Scenario: Duplicate slug is rejected before route change
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-002: addSchema surfaces a duplicate-slug error (409) as a thrown Error' (vitest)
 
 - **WHEN** the user submits the Add Schema form with a slug that
   already exists in the namespace
@@ -127,6 +135,8 @@ user activates **Save** (REQ-OBSD-006). Live validation feedback
 **ID:** REQ-OBSD-003
 
 #### Scenario: Adding a string property with a regex validation
+
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.rows.spec.js > 'string inputs set format and pattern, parse lengths as integers, and blank removes the rule' (vitest)
 
 - **WHEN** the user adds a new property `email` of type `string`
 - **AND** sets `format: email` and `required: true`
@@ -186,6 +196,8 @@ declarative engine on schema reload (chain spec
   reference
 
 #### Scenario: Removing the only initial-state designation surfaces a validation error
+
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
 
 - **WHEN** the user removes the only state marked `initial`
 - **THEN** the editor surfaces "exactly one initial state is required"
@@ -279,11 +291,15 @@ duplicate that work.
 
 #### Scenario: Invalid staged state disables Save until corrected
 
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
+
 - **WHEN** the user removes the only `initial` lifecycle state
 - **THEN** the designer's live validator surfaces the error inline
 - **AND** the **Save** button is disabled
 
 #### Scenario: Successful save round-trips through the runtime endpoint
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-006: save() composes a JSON-Schema body and calls store.saveObject with id' (vitest)
 
 - **WHEN** the user clicks Save with a valid staged schema
 - **THEN** the designer PUTs the composed JSON Schema body to OR's
@@ -390,6 +406,8 @@ Every `NcButton` in the schema designer's sub-editors (`LifecycleEditor.vue`, `W
 The schema designer SHALL let a maker give a field the relation type, pick the target schema and choose one or many. The saved schema SHALL carry the relation on that property, and the Relations section SHALL list it with its target and cardinality. OpenRegister SHALL resolve the relation when the record is read, so a built app shows the linked record.
 
 #### Scenario: A request points at the person who made it
+
+@e2e exclude covered by tests/vitest/SchemaRelationField.spec.js > 'a request points at the person who made it: applicant is a relation to person with cardinality one' (vitest)
 
 - **GIVEN** an app with the schemas request and person
 - **WHEN** a maker adds the field applicant to request with type relation, target person and cardinality one, and saves

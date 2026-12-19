@@ -104,6 +104,8 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * register, then the record step, linked in order, named aut-<slug>.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-new-permit-creates-an-inspection-record
 	 */
 	public function testANewPermitCreatesAnInspectionRecord(): void {
 		$flow = $this->builder()->build(self::input(['type' => 'object-created', 'schema' => 'permit'], [self::createStep()]), 'buildiq-permits-v1', ['permit', 'inspectie']);

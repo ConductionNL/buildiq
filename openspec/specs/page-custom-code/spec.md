@@ -73,6 +73,8 @@ SHALL NOT run.
 
 #### Scenario: An editor cannot add code
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerSaveManifestCodeTest.php::testAnEditorCannotAddCode (phpunit)
+
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they save a page with a new code component
 - **THEN** the save is refused with "Only app owners can add code to a page." and the stored manifest is unchanged

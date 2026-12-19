@@ -651,6 +651,7 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#schema-and-test-all-resolution-are-equally-scoped
 	 */
 	public function testSchemaOfAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();
@@ -669,6 +670,7 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#schema-and-test-all-resolution-are-equally-scoped
 	 */
 	public function testTestAllOnAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();

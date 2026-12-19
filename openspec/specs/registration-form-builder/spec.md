@@ -39,6 +39,8 @@ schema and warn on an unknown field.
 
 #### Scenario: An admin builds a two-phase registration form
 
+@e2e exclude covered by tests/components/RegistrationFormEditor.steps.spec.js > 'writes two steps with their phase labels and keeps the rest of the form' (vitest)
+
 - **WHEN** an admin binds a form to `dossiq/case` `caseType = bouwvergunning`, adds steps "Aanvrager" and "Bouwwerk", a rule and publishes
 - **THEN** one published `registrationForm` exists with two steps carrying those phase labels
 - e2e: `tests/e2e/registration-form-builder.spec.ts`
@@ -105,6 +107,8 @@ buildiq SHALL NOT write the target object.
 **ID:** REQ-OBRF-005
 
 #### Scenario: The citizen never sees the channel field
+
+@e2e exclude covered by tests/Unit/Service/RegistrationFormSeedTest.php::testTheCitizenNeverSeesTheChannelField (phpunit)
 
 - **WHEN** `client-intake` presets `intakeChannel = portal` as hidden and dossiq's journey asks the leaf for the `client` default
 - **THEN** the served `fields[]` has no `intakeChannel` and `presets[]` carries it, so the journey writes `portal` on submit
@@ -248,12 +252,16 @@ A registration form SHALL accept an optional `fee` with `amount` (greater than z
 **ID:** REQ-OBRF-010
 
 #### Scenario: A permit with a fee
+
+@e2e exclude covered by tests/components/RegistrationFormEditorFee.spec.js > 'writes the amount as a number, the currency in capitals and the line' (vitest)
 - **GIVEN** a registration form "Evenementenvergunning" with sign-in level `substantial`
 - **WHEN** the maker sets a fee of 25 EUR with the line "Leges evenementenvergunning" and saves
 - **THEN** the form is saved with the fee
 - **AND** the served form carries `fee: { amount: 25, currency: "EUR", description: "Leges evenementenvergunning" }`
 
 #### Scenario: A fee on an anonymous form
+
+@e2e exclude covered by tests/components/RegistrationFormEditorFee.spec.js > 'says why a fee below sign-in level substantial cannot be saved' (vitest)
 - **GIVEN** a registration form without a sign-in level
 - **WHEN** the maker sets a fee and saves
 - **THEN** the save is refused with the reason that a form with a fee needs sign-in at level substantial

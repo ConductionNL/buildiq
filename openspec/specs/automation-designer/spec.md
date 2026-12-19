@@ -69,6 +69,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose an event-triggered notification
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-002 scenario 1: composes an event-triggered notification' (vitest)
+
 - **WHEN** the editor creates an automation with trigger "object created" on
   schema `permit` and a `send-notification` action with a subject and
   recipients, and saves
@@ -90,6 +92,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a manual automation with a condition
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-002 scenario 3: composes a manual automation with a condition + object-op' (vitest)
+
 - **WHEN** the editor creates an automation with trigger "manual", condition
   `payload.amount > 1000` (FEEL subset), and an `object-op` create action on a
   schema with a field mapping, and saves
@@ -97,6 +101,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
   `object-op` action
 
 #### Scenario: Compose an approval action with on-approve and on-reject follow-ups
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-approval-steps: composes an approval action with on-approve and on-reject follow-ups' (vitest)
 
 - **WHEN** the editor creates an automation with trigger "object created" on
   schema `permit-application`, an `approval` action assigned to NC group
@@ -107,6 +113,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a document-generation action
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-document-action REQ-AUTD-002 scenario 4: composes a document-generation action' (vitest)
+
 - **WHEN** the editor creates an automation with trigger "lifecycle
   transition" on schema `permit-application` transition `approve`, a
   `generateDocument` action with a picked template and `output: "attach"`,
@@ -115,6 +123,8 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
   action with `templateId` and `output: "attach"`
 
 #### Scenario: Document-generation action is disabled without Docudesk
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-document-action REQ-AUTD-002: generateDocument action is disabled without Docudesk' (vitest)
 
 - **GIVEN** Docudesk is not installed
 - **WHEN** the editor opens the action-type picker
@@ -140,6 +150,8 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Unsupported action for an event trigger is blocked in the editor
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-003: blocks an unsupported action for an event trigger and prevents save' (vitest)
+
 - **WHEN** the editor selects trigger "object created" and then attempts to
   add a `run-flow` action (a `webhook` action on an object event runs as an
   OpenRegister flow since `logic-automation-actions-that-run`, so it is no
@@ -150,11 +162,15 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Condition on a schedule trigger is blocked
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-AUTD-003: blocks a condition on a schedule trigger' (vitest)
+
 - **WHEN** the editor selects trigger "schedule" and enters a FEEL condition
 - **THEN** validation reports that conditions are only supported on manual
   triggers in v1 and the automation cannot be saved with the condition
 
 #### Scenario: Approval action on a schedule trigger is blocked
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-approval-steps REQ-AUTD-003: approval action on a schedule trigger is blocked' (vitest)
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add an
   `approval` action
@@ -164,11 +180,15 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on an event trigger is accepted
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-approval-steps: composes an approval action with on-approve and on-reject follow-ups' (vitest)
+
 - **WHEN** the editor selects trigger "object created" and adds an `approval`
   action with an assignee group
 - **THEN** the editor accepts the combination and the automation can be saved
 
 #### Scenario: generateDocument action on a schedule trigger is blocked
+
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'automation-document-action REQ-AUTD-002/003: generateDocument on a schedule trigger is blocked' (vitest)
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add a
   `generateDocument` action
@@ -273,6 +293,8 @@ step, and SHALL NOT modify any compiled artifact.
 - **AND** no `ApprovalStep` is created in OpenRegister
 
 #### Scenario: Status reports the live approval state
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testApprovalStateReportsTheNewestSequenceStatus (phpunit)
 
 - **WHEN** an automation's compiled `approval` action has an in-flight
   `pending` `ApprovalStep` for the most recently triggered object
@@ -530,6 +552,8 @@ it SHALL be refused at compile.
 
 #### Scenario: A new permit creates an inspection record
 
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testANewPermitCreatesAnInspectionRecord (phpunit)
+
 - **GIVEN** a maker's automation on `vergunning` with trigger "Object created" and a record step that creates an `inspectie` with `vergunning` set to the new record's id
 - **WHEN** an app user creates a `vergunning`
 - **THEN** an `inspectie` record exists that points at it, and the flow's run log shows the write
@@ -671,6 +695,8 @@ NOT abort the automation.
 
 #### Scenario: An approval run waits and is completed by the decision
 
+@e2e exclude covered by tests/Unit/Service/AutomationRunRecorderTest.php::testAWaitingRunIsCompletedByTheDecision (phpunit)
+
 - **GIVEN** an automation "Klacht ter goedkeuring" with an approval action and a document action on approve
 - **WHEN** complaint C-2026-0412 takes the transition `indienen`
 - **THEN** a run is recorded with outcome `waiting` and the step "approval requested"
@@ -736,11 +762,15 @@ object cell SHALL link to the object.
 
 #### Scenario: The run detail reads like a test result
 
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'lists the runs and expands one into the action and outcome table with its duration' (vitest)
+
 - **WHEN** a maker opens "Runs" on an automation and expands a run
 - **THEN** a table with the columns "Action" and "Outcome" lists each action of that run
 - **AND** the run's duration shows under the table
 
 #### Scenario: An automation that never ran says so
+
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'says there was no run, with no empty table' (vitest)
 
 - **GIVEN** an automation with no run record
 - **WHEN** a maker opens its runs dialog
@@ -771,6 +801,8 @@ in integriq.
 
 #### Scenario: A notification's runs come from OpenRegister's record
 
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'shows what OpenRegister sent for a notification-only automation, with no invented duration or label' (vitest)
+
 - **GIVEN** an automation on object creation whose only action is "Send notification"
 - **AND** OpenRegister recorded that notification as sent to 2 people for object `T-7`
 - **WHEN** a maker opens its runs dialog
@@ -779,6 +811,8 @@ in integriq.
 - **AND** the last-run line on the Automations page counts that run
 
 #### Scenario: An automation with no record anywhere does not fake a log
+
+@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'says an automation with no record anywhere runs entirely in OpenRegister and reads nothing' (vitest)
 
 - **GIVEN** an automation on object creation whose only action is a webhook
 - **WHEN** a maker opens its runs dialog
@@ -792,6 +826,8 @@ in integriq.
 - **THEN** no outcome recorded under the other automation's key is shown
 
 #### Scenario: A mixed automation labels the OpenRegister step
+
+@e2e exclude covered by tests/utils/automationRuns.spec.js > 'labels the OpenRegister steps of a mixed automation, never with a success' (vitest)
 
 - **GIVEN** an approval automation that also calls a webhook OpenRegister executes
 - **WHEN** a maker expands a run
@@ -823,12 +859,16 @@ A flow bound to an app SHALL NOT be edited in place once published. Editing it S
 
 #### Scenario: A changed flow does not move a running case
 
+@e2e exclude covered by tests/vitest/flowVersionKeepsRunningCases.spec.js > 'A changed flow does not move a running case: draft, change, publish make version 4 the one new runs start on' (vitest)
+
 - **GIVEN** a published flow at version 3 with one run in progress
 - **WHEN** a maker opens the flow from the automations page, creates a draft, changes a step and publishes it
 - **THEN** the flow's current version is 4 and a new run starts on version 4
 - **AND** the run that was in progress continues on version 3
 
 #### Scenario: A published flow is not edited in place
+
+@e2e exclude covered by tests/vitest/flowVersionKeepsRunningCases.spec.js > 'A published flow is not edited in place: the edit is refused and a draft version is offered' (vitest)
 
 - **GIVEN** a published flow
 - **WHEN** a maker opens it in the flow editor

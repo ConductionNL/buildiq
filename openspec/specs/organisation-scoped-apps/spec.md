@@ -63,6 +63,8 @@ without naming that organisation.
 
 #### Scenario: A taken slug says nothing about who took it
 
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationOrganisationScopeTest.php::testATakenSlugSaysNothingAboutWhoTookIt (phpunit)
+
 - **GIVEN** the scoped app `toezicht` of "Omgevingsdienst Noord"
 - **WHEN** a maker of "Gemeente Zuid" creates an app with the slug `toezicht`
 - **THEN** the wizard says "This slug is taken. Choose another." and names no organisation

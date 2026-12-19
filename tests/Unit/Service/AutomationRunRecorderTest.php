@@ -193,6 +193,8 @@ final class AutomationRunRecorderTest extends TestCase {
 	 * A waiting run is completed: its steps are added, its outcome set, the same record replaced.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#an-approval-run-waits-and-is-completed-by-the-decision
 	 */
 	public function testAWaitingRunIsCompletedByTheDecision(): void {
 		$found = [];

@@ -19,6 +19,8 @@ Buildiq's manifest validation layer SHALL reject: duplicate `id`s, more than one
 
 #### Scenario: Valid attachment passes validation
 
+@e2e exclude covered by tests/services/workflowAttachmentsValidation.spec.js > 'passes a valid attachment' (vitest)
+
 - **GIVEN** a virtual app with schema `kapaanvraag` declaring a string property `zaakUrl`
 - **WHEN** the manifest declares `runtime.workflows: [{ id: "kap-handling", schema: "kapaanvraag", caseTypeUuid: "<uuid>", caseTypeName: "Kapvergunning", trigger: "on-create", linkProperty: "zaakUrl" }]`
 - **THEN** the validator pass reports no errors
@@ -26,11 +28,15 @@ Buildiq's manifest validation layer SHALL reject: duplicate `id`s, more than one
 
 #### Scenario: Second attachment on the same schema is rejected
 
+@e2e exclude covered by tests/services/workflowAttachmentsValidation.spec.js > 'rejects a second attachment on the same schema' (vitest)
+
 - **WHEN** a second `workflows[]` entry targets `schema: "kapaanvraag"`
 - **THEN** the validator marks both entries with the error `buildiq.workflow.error.duplicate-schema-attachment`
 - **AND** the Save button is disabled
 
 #### Scenario: Missing linkProperty is rejected
+
+@e2e exclude covered by tests/services/workflowAttachmentsValidation.spec.js > 'rejects a missing linkProperty on the schema' (vitest)
 
 - **WHEN** an attachment names `linkProperty: "zaakUrl"` but the `kapaanvraag` schema declares no such property
 - **THEN** the validator reports `buildiq.workflow.error.link-property-missing` with a click-to-focus link to the attachment entry
@@ -40,6 +46,8 @@ Buildiq's manifest validation layer SHALL reject: duplicate `id`s, more than one
 The system SHALL provide `WorkflowAttachmentDialog.vue` (standalone dialog in `src/dialogs/` per the modal-isolation rule), opened from a "Workflows" section on the application-detail/designer surface that lists existing attachments with add, edit, and detach actions. The dialog SHALL expose: (a) a **case-type picker** populated from `GET /apps/procest/api/zgw/catalogi/v1/zaaktypen` (published case types, showing name + identification); (b) a **schema picker** listing the virtual app's own schemas, excluding those already attached; (c) a **link-property picker** listing the chosen schema's string-typed properties, with a one-click "create `zaakUrl` property" affordance that delegates to the existing schema-designer property-add flow; (d) an optional **description template** input with placeholder hints; and (e) an optional "add a case-status tab to this schema's detail page" toggle that injects a `procest-case-status` tab into the matching detail page's `sidebarProps.tabs`. Detaching an attachment SHALL warn that existing linked cases are not affected (links on objects remain; no cases are deleted).
 
 #### Scenario: Attaching a case type writes the manifest entry
+
+@e2e exclude covered by tests/components/WorkflowAttachmentsSection.spec.js > 'adding an attachment emits an updated manifest with runtime.workflows' (vitest)
 
 - **GIVEN** Procest is installed with a published zaaktype "Kapvergunning"
 - **WHEN** the builder opens the Workflows section, clicks Add, picks "Kapvergunning", picks schema `kapaanvraag`, picks property `zaakUrl`, and saves
@@ -66,6 +74,8 @@ When an object of an attached schema is created through the virtual app's UI (fo
 
 #### Scenario: Create flow starts a case and links both ways
 
+@e2e exclude covered by tests/composables/useProcestCase.spec.js > 'starts a case and writes the reference back onto the object' (vitest)
+
 - **GIVEN** schema `kapaanvraag` attached to case type "Kapvergunning" with `linkProperty: "zaakUrl"`
 - **WHEN** an end user submits the app's create form and the OR object is created with UUID `abc-123`
 - **THEN** a case is created in Procest with the Kapvergunning zaaktype and a kenmerk `abc-123` (bron `buildiq:...`)
@@ -73,6 +83,8 @@ When an object of an attached schema is created through the virtual app's UI (fo
 - **AND** the user lands on the normal post-create surface with no extra confirmation step
 
 #### Scenario: Case-start failure preserves the object and offers retry
+
+@e2e exclude covered by tests/composables/useProcestCase.spec.js > 'preserves the object and surfaces startError on failure' (vitest)
 
 - **GIVEN** the same attachment, with Procest returning 500 on the ZRC create
 - **WHEN** the user submits the form
@@ -82,12 +94,16 @@ When an object of an attached schema is created through the virtual app's UI (fo
 
 #### Scenario: Retry reconciles a half-completed start instead of duplicating
 
+@e2e exclude covered by tests/composables/useProcestCase.spec.js > 'reconcileOrStart adopts an existing case found by kenmerk' (vitest)
+
 - **GIVEN** a previous attempt created the case but failed before writing `zaakUrl` back to the object
 - **WHEN** the user clicks "Start case"
 - **THEN** the runtime finds the existing case via `_zoek` on the kenmerk `abc-123`
 - **AND** re-links it to the object's `zaakUrl` without creating a second case
 
 #### Scenario: Already-linked object never starts a duplicate
+
+@e2e exclude covered by tests/composables/useProcestCase.spec.js > 'reconcileOrStart adopts an already-linked case without duplicating' (vitest)
 
 - **GIVEN** an object whose `linkProperty` already holds a case URL
 - **WHEN** any code path evaluates the on-create trigger for that object (e.g. a re-submit or refresh race)
@@ -99,11 +115,16 @@ The system SHALL provide `ProcestCaseStatusPanel.vue`, registered as `procest-ca
 
 #### Scenario: Status panel renders a linked case
 
+@e2e exclude covered by tests/components/runtime/ProcestCaseStatusPanel.states.spec.js > 'renders the linked case with identification, timeline and deep link' (vitest)
+
 - **GIVEN** an object linked to a case currently in status "In behandeling" with two prior statuses
 - **WHEN** the user opens the object's detail page and its "Case" tab
 - **THEN** the panel shows the case identification, "In behandeling" with its statustype description, and a three-entry timeline in chronological order
 
 #### Scenario: 403 renders a no-access state, not an error
+
+@e2e exclude covered by tests/components/runtime/ProcestCaseStatusPanel.states.spec.js > 'shows a no-access state instead of an error on 403' (vitest)
+@e2e exclude covered by tests/composables/useProcestCase.spec.js > 'loadDetail renders a no-access state on 403, not an error' (vitest)
 
 - **GIVEN** an object linked to a case the viewing user may not read in Procest
 - **WHEN** the panel fetches the case and receives 403
@@ -123,6 +144,8 @@ The system SHALL provide `ProcestCaseStatusPanel.vue`, registered as `procest-ca
 The system SHALL provide a single shared helper `buildProcestCaseUrl(zaakUuid)` that produces the Procest frontend URL for a case, and an "Open in Procest" action on the ProcestCaseStatusPanel (and on the attachment's object rows where row actions are configured) that opens that URL in a new tab. All Procest deep links in buildiq MUST be built through this helper — no inline URL construction — so a Procest route change is a single-point fix. The helper SHALL be verified against the deployed Procest during apply; if Procest publishes no stable case route, that is recorded on the flagged Procest dependency issue and the helper targets the best-known route with a code comment referencing the issue.
 
 #### Scenario: Deep link opens the case in Procest
+
+@e2e exclude covered by tests/services/procestLinks.spec.js > 'builds a case URL by UUID on the current id' (vitest)
 
 - **GIVEN** a linked case with UUID `zaak-9`
 - **WHEN** the user clicks "Open in Procest" on the status panel

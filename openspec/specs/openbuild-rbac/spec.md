@@ -331,6 +331,8 @@ and a `scope: user` write whose `owner` is not the caller SHALL be rejected.
 
 #### Scenario: Owner is authorised on their own user delta
 
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testOwnerAllowedWhenFlagOn and tests/Unit/Service/PermissionResolverUserScopeTest.php::testOwnerIsMatched (phpunit)
+
 - **GIVEN** an Application with `allowUserOverrides: true` and a `scope: user`
   delta owned by user A
 - **WHEN** user A reads, edits, or rolls back that delta
@@ -338,12 +340,16 @@ and a `scope: user` write whose `owner` is not the caller SHALL be rejected.
 
 #### Scenario: Foreign user is denied on another's user delta
 
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testForeignUserDenied and tests/Unit/Service/PermissionResolverUserScopeTest.php::testForeignUserDenied and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testGetUserDeltaReturnsOnlyTheCallersRow (phpunit)
+
 - **WHEN** user B requests a `scope: user` delta owned by user A
 - **THEN** the guard denies the operation (403) or the row is filtered out of B's
   list
 - **AND** none of user A's delta content is leaked
 
 #### Scenario: User-scope write is denied when the flag is false
+
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testOwnerDeniedWhenFlagOff and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testUpsertUserDeltaRefusesWhenTheAppDisallowsIt (phpunit)
 
 - **GIVEN** an Application with `allowUserOverrides: false`
 - **WHEN** any user attempts to write a `scope: user` delta for it

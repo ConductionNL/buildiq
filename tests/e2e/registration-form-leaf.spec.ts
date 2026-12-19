@@ -23,10 +23,10 @@
  * suite only.
  *
  * @spec openspec/specs/registration-form-builder/spec.md
- * @e2e registration-form-builder/requirement-the-leaf-serves-by-audience-and-by-name-req-obrf-006/dossiq-asks-for-the-desk-default
- * @e2e registration-form-builder/requirement-a-form-presets-fields-hidden-or-visible-req-obrf-005/the-citizen-never-sees-the-channel-field
- * @e2e registration-form-builder/requirement-the-form-owns-field-order-and-grouping-req-obrf-008/the-citizens-form-asks-four-fields-in-the-order-the-admin-set
- * @e2e registration-form-builder/requirement-the-leaf-serves-by-channel-and-the-channel-comes-back-with-the-form-req-obrf-009/dossiq-writes-the-channel-the-form-declared
+ * @e2e registration-form-builder::dossiq-asks-for-the-desk-default
+ * @e2e registration-form-builder::the-citizen-never-sees-the-channel-field
+ * @e2e registration-form-builder::the-citizens-form-asks-four-fields-in-the-order-the-admin-set
+ * @e2e registration-form-builder::dossiq-writes-the-channel-the-form-declared
  */
 import { expect, test } from '@playwright/test'
 import { anonymousContext } from './support/anonymous.ts'

@@ -125,6 +125,8 @@ Buildiq SHALL render an `index` page at `/settings/integrations` over `integriq/
 Buildiq SHALL show, for every application built in it, a Connections page on the application detail. The page SHALL list the app's sources (the integriq sources its manifest binds as data sources) and its integrations (integriq `app_connection` rows whose `app` is the application's slug), one row each, with the kind, the name, a health status and the time the status was last checked. The status SHALL use integriq's connection statuses (`configured`, `limited`, `unconfigured`, `simulated`, `disabled`, `unavailable`, `error`), and SHALL read Not checked when integriq holds no result for that row. The page SHALL list only that application's connections. Only users who may edit the application, and admins, SHALL reach the page; the server SHALL check this before it reads any connection.
 
 #### Scenario: The page lists the app's sources and integrations
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationConnectionsSection.spec.js > 'REQ-BIQ-CONN-005: lists the sources and the integration with status, message, check time and link' (vitest)
 - **GIVEN** an app "Vergunningen" built in buildiq whose manifest binds two integriq sources, and integriq holds one `app_connection` row with `app` equal to the app's slug
 - **WHEN** a maker of the app opens its Connections page
 - **THEN** the page SHALL list three rows: two sources and one integration
@@ -146,11 +148,16 @@ Buildiq SHALL show, for every application built in it, a Connections page on the
 - **THEN** no row of the second app SHALL be listed
 
 #### Scenario: A user who may not edit the app is refused
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationConnectionsControllerTest.php::testAUserWhoMayNotEditTheAppIsRefusedBeforeAnyRead (phpunit)
+
 - **GIVEN** a user who is neither an admin nor allowed to edit the app
 - **WHEN** the user requests the app's connections
 - **THEN** the server SHALL answer 403 before it reads any connection
 
 #### Scenario: Without integriq the sources are listed without health
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationConnectionsSection.spec.js > 'REQ-BIQ-CONN-005: without integriq it lists the sources and says health needs integriq' (vitest)
 - **GIVEN** integriq is not installed
 - **WHEN** a maker opens the Connections page
 - **THEN** the page SHALL list the sources the manifest names with the status Not checked

@@ -17,11 +17,15 @@ Otherwise the kind SHALL be disabled with the reason.
 
 #### Scenario: An owner adds a script step
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-BQSS-001: an owner adds a script step and it is stored with its code, time limit and note' (vitest)
+
 - **GIVEN** an app owner composing an automation, with script steps allowed and the code runner installed
 - **WHEN** they add "Run a script", write code that joins `voornaam` and `achternaam` into `naam`, and save
 - **THEN** the automation saves with a script step holding that code
 
 #### Scenario: No runner, no script step
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAScriptStepIsRefusedWithoutTheCodeRunner (phpunit)
 
 - **GIVEN** an instance without OpenRegister's code runner
 - **WHEN** a maker opens the action kind list
@@ -36,6 +40,8 @@ change with "Only app owners can change a script step."
 
 #### Scenario: An editor cannot change the code
 
+@e2e exclude covered by tests/components/ScriptStepForm.spec.js > 'REQ-BQSS-002: an editor reads the script but cannot change it' (vitest)
+
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they change the code of a script step and save
 - **THEN** the save is refused with "Only app owners can change a script step." and the stored code is unchanged
@@ -49,6 +55,8 @@ steps" off SHALL disable every automation holding a script step with the reason
 recorded.
 
 #### Scenario: The dry run does not execute the script
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testTheDryRunDoesNotCarryTheScript (phpunit)
 
 - **GIVEN** an automation with a record step and a script step
 - **WHEN** a maker runs the dry run

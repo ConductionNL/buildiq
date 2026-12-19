@@ -161,6 +161,8 @@ final class JourneyDesignerControllerTest extends TestCase {
 	 * A Page Designer editor who is no administrator cannot save a journey, and the refusal names journey authoring.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-page-designer-user-cannot-author-writes
 	 */
 	public function testSavingIsRefusedToAPageDesignerUserWhoIsNoAdmin(): void {
 		$controller = $this->controller(uid: 'editor', admin: false, journey: ['title' => 'J', 'steps' => []]);

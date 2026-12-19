@@ -33,6 +33,8 @@ knowledge SHALL be refused with a message that names the room left.
 
 #### Scenario: Knowledge over the budget is refused
 
+@e2e exclude covered by tests/dialogs/AgentEditDialog.spec.js > 'refuses a file over the budget and names the room left' (vitest)
+
 - **GIVEN** an agent with 38,000 characters of knowledge
 - **WHEN** the maker adds a 5,000 character file
 - **THEN** the dialog refuses it and says 2,000 characters of room are left

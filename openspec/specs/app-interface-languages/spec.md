@@ -19,6 +19,8 @@ translations.
 
 #### Scenario: A maker adds English to a Dutch app
 
+@e2e exclude covered by tests/services/appLanguages.spec.js > 'adds English to a Dutch app (scenario: a maker adds English)' (vitest)
+
 - **GIVEN** the app `vergunningen`, written in Dutch
 - **WHEN** a maker adds English in the app settings and saves
 - **THEN** the version's manifest lists Dutch as the written language and English as an extra language

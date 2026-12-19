@@ -29,11 +29,15 @@ per-type end-to-end flows are covered under REQ-PEC-003..006 by
 
 #### Scenario: Selecting a wiki page mounts the wiki sub-editor, not the stub
 
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'selecting a wiki page mounts the wiki sub-editor, not the stub' (vitest)
+
 - **WHEN** the user selects a `type: wiki` page in the page list
 - **THEN** the centre pane mounts `WikiPageEditor.vue`
 - **AND** no raw-JSON `StubPageEditor` textarea is rendered
 
 #### Scenario: Unknown page type still falls back to the stub with its props bound
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'unknown page type still falls back to the stub with its title/message props bound' (vitest)
 
 - **WHEN** the selected page carries a `type` value outside
   `SUB_EDITOR_MAP` (e.g. a future `"timeline"` type)
@@ -60,11 +64,15 @@ SHALL apply to the new types unchanged.
 
 #### Scenario: Add page lists the four new types
 
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'exports the canonical PAGE_TYPES enum (13 entries, incl. REQ-PEC-002 additions)' (vitest)
+
 - **WHEN** the user clicks "Add page" in the Page Designer's page list
 - **THEN** the page-type select offers `map`, `roadmap`, `search` and
   `wiki` alongside the nine existing types
 
 #### Scenario: Adding a map page seeds the map-shaped default config
+
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd for map-type seeds the pinned map-shaped default config (REQ-PEC-002)' (vitest)
 
 - **WHEN** the user adds a page and picks type `map`
 - **THEN** the new page's `config` equals
@@ -223,6 +231,8 @@ flows
 
 #### Scenario: Unsurfaced config keys survive a form edit
 
+@e2e exclude covered by tests/components/page-editor/MapPageEditor.spec.js > 'editing zoom emits update:config preserving an unsurfaced key' (vitest)
+
 - **WHEN** a `map` page's config carries an externally-authored key the
   editor does not surface (e.g. `attributionPosition: "bottomleft"`)
 - **AND** the user changes the zoom field
@@ -230,6 +240,8 @@ flows
 - **AND** `attributionPosition` is preserved byte-identically
 
 #### Scenario: Map marker-source branches are mutually exclusive
+
+@e2e exclude covered by tests/components/page-editor/MapPageEditor.spec.js > 'switching the marker branch to register+schema clears dataSource.url and shows the reserved-shape hint' (vitest)
 
 - **WHEN** the user has set a marker source URL on a `map` page and
   switches the marker-source radio to "Register + schema" and binds
@@ -240,11 +252,16 @@ flows
 
 #### Scenario: Wiki register and schema are marked invalid when empty
 
+@e2e exclude covered by tests/components/page-editor/WikiPageEditor.spec.js > 'empty register and schema render invalid marks with aria-invalid' (vitest)
+
 - **WHEN** a `wiki` page's config has no `register` or `schema` value
 - **THEN** both dropdowns render an `InlineFieldMark` error state with
   `aria-invalid` set
 
 #### Scenario: Wiki field mappings offer schema properties once bound
+
+@e2e exclude covered by tests/components/page-editor/WikiPageEditor.spec.js > 'binding a register + schema whose schema declares body/title/children lists them in the field-mapping dropdowns' (vitest)
+@e2e exclude covered by tests/components/page-editor/WikiPageEditor.spec.js > 'an untouched mount emits no field-mapping keys' (vitest)
 
 - **WHEN** the user binds a register and schema on a `wiki` page and
   the schema declares properties `body`, `title` and `children`
@@ -266,6 +283,9 @@ The index page editor SHALL let the maker choose the view modes the page offers 
 - **AND** in the built app the index page offers a Calendar view showing each inspection on its date
 
 #### Scenario: Calendar without a date field
+
+@e2e exclude covered by tests/components/page-editor/IndexViewModesBuilder.spec.js > 'a calendar without a date field shows the finding' (vitest)
+@e2e exclude covered by tests/services/indexViewsValidation.spec.js > 'finds a calendar without a date field' (vitest)
 - **WHEN** the maker ticks Calendar and picks no date field
 - **THEN** the designer lists a finding that the calendar needs a date field
 
@@ -299,5 +319,7 @@ The index page editor SHALL offer `board` and `dateAxis` next to the other view 
 - **AND** in the built app each hearing shows as a bar in its handler's lane
 
 #### Scenario: A board without a status field
+
+@e2e exclude covered by tests/services/indexViewsValidation.spec.js > 'finds a board without a status field and a date axis without its dates' (vitest)
 - **WHEN** the maker ticks Board and picks no status field
 - **THEN** the designer lists a finding that the board needs a status field

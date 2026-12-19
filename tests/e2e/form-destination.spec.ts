@@ -22,10 +22,10 @@
  * which needs a schema an e2e run may change.
  *
  * @spec openspec/changes/forms-are-valid-against-their-destination/specs/form-destination-authoring/spec.md
- * @e2e form-destination-authoring/requirement-every-buildiq-form-must-be-valid-against-its-destination-before-it-is-published/a-registration-form-missing-a-required-property-cannot-be-published
- * @e2e form-destination-authoring/requirement-every-buildiq-form-must-be-valid-against-its-destination-before-it-is-published/every-finding-is-shown-when-the-publish-is-refused
- * @e2e form-destination-authoring/requirement-a-draft-form-saves-with-its-findings/a-half-built-registration-form-is-saved-as-a-draft
- * @e2e form-destination-authoring/requirement-a-draft-form-saves-with-its-findings/a-page-designer-save-keeps-its-findings-visible
+ * @e2e form-destination-authoring::a-registration-form-missing-a-required-property-cannot-be-published
+ * @e2e form-destination-authoring::every-finding-is-shown-when-the-publish-is-refused
+ * @e2e form-destination-authoring::a-half-built-registration-form-is-saved-as-a-draft
+ * @e2e form-destination-authoring::a-page-designer-save-keeps-its-findings-visible
  */
 import { expect, test } from '@playwright/test'
 
