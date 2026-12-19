@@ -43,11 +43,16 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting a canned preset skips the custom step
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'lists basics → preset → review by default (no Custom step)' (vitest)
+
 - **WHEN** the admin selects the `dev-prod` preset in step 2 and clicks Next
 - **THEN** the wizard advances directly to step 4 (Review)
 - **AND** step 3 (Custom chain) is not visible at any point
 
 #### Scenario: Selecting Custom shows the custom-chain composer
+
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'inserts the Custom step only for the custom preset' (vitest)
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step2Preset.spec.js > 'clicking custom with empty versions seeds a Production default row' (vitest)
 
 - **WHEN** the admin selects the `custom` preset in step 2 and clicks Next
 - **THEN** the wizard advances to step 3 (Custom chain)
