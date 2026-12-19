@@ -158,16 +158,33 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * onSave on a CREATE defaults semver to 0.1.0 and stamps manifestHash.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#fresh-applicationversion-defaults-to-010
 	 */
 	public function testOnSaveCreateDefaultsSemverAndStampsHash(): void {
 		$next = ['manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];
 
 		$result = $this->service->onSave(current: null, next: $next);
 
-		self::assertSame(ApplicationVersionService::INITIAL_SEMVER, $result['semver']);
+		self::assertSame('0.1.0', $result['semver']);
 		self::assertArrayHasKey('manifestHash', $result);
 		self::assertSame(64, strlen($result['manifestHash']));
 	}//end testOnSaveCreateDefaultsSemverAndStampsHash()
+
+	/**
+	 * A semver supplied at creation is kept: the default never overrides it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#explicit-semver-at-creation-is-honoured
+	 */
+	public function testOnSaveCreateKeepsAnExplicitSemver(): void {
+		$next = ['semver' => '2.5.0', 'manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];
+
+		$result = $this->service->onSave(current: null, next: $next);
+
+		self::assertSame('2.5.0', $result['semver']);
+	}//end testOnSaveCreateKeepsAnExplicitSemver()
 
 	/**
 	 * Metadata-only edit leaves semver + manifestHash untouched.
