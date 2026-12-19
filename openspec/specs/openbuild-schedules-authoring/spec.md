@@ -65,6 +65,8 @@ entry SHALL carry exactly one of `interval` or `cron`, never both.
 
 #### Scenario: Switching cadence enforces the one-of invariant
 
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'switching a cron entry to Weekly writes the interval and drops the cron' (vitest)
+
 - **WHEN** the developer changes an entry that had a `cron` back to the
   "Weekly" preset
 - **THEN** the written entry has `interval: 604800` and the previous `cron`

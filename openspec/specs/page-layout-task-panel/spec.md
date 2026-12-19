@@ -20,6 +20,8 @@ layout's own tabs.
 
 #### Scenario: An administrator puts the task panel beside two tabs
 
+@e2e exclude covered by tests/components/PageLayoutBodyEditor.taskPanel.spec.js > 'ticking two tabs stores their ids in the layout order, not the click order' (vitest)
+
 - **GIVEN** an administrator editing the `bouwvergunning` case layout in the detail-page editor, with tabs `overzicht`, `documenten` and `besluiten`
 - **WHEN** they pick "Beside the tabs" and tick `overzicht` and `documenten`, then save
 - **THEN** the saved layout carries `taskList.panel` with `placement` `side` and `tabs` `overzicht` and `documenten`
