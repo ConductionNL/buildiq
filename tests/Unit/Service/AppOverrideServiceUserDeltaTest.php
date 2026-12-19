@@ -162,6 +162,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
 	 *
 	 * @spec openspec/specs/app-override-persistence/spec.md#another-users-delta-is-never-returned
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#foreign-user-is-denied-on-anothers-user-delta
 	 */
 	public function testGetUserDeltaReturnsOnlyTheCallersRow(): void {
 		$this->arrangeSearch(
@@ -278,6 +280,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
 	 *
 	 * @spec openspec/specs/app-override-persistence/spec.md#user-delta-write-rejected-when-overrides-disabled
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#user-scope-write-is-denied-when-the-flag-is-false
 	 */
 	public function testUpsertUserDeltaRefusesWhenTheAppDisallowsIt(): void {
 		$this->arrangeSearch(application: $this->application(allowUserOverrides: false));
