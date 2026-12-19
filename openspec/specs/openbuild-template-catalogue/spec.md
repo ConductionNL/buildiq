@@ -425,7 +425,11 @@ an unthrottled register/schema-sprawl amplification vector.
   permits within the window
 - **THEN** the excess requests are rejected by the rate-limit middleware
 
+@e2e exclude covered by tests/Unit/Controller/CreateFromTemplateTest.php::testCreateFromTemplateHasRateLimit (phpunit)
+
 #### Scenario: An unauthorized caller cannot instantiate a template
 - **WHEN** a caller who does not meet the wizard's authorization gate invokes
   `createFromTemplate`
 - **THEN** the request is rejected with 403, consistent with the wizard
+
+@e2e exclude covered by tests/Unit/Controller/CreateFromTemplateTest.php::testNonAdminIsForbidden (phpunit)
