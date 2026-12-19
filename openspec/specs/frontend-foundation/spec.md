@@ -179,6 +179,8 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 
 #### Scenario: New English string ships without its Dutch translation
 
+@e2e exclude covered by tests/l10n/parityBlocksMissingKey.spec.js > 'fails when a new English key has no Dutch value' (vitest)
+
 - **GIVEN** a PR that adds a new `t('buildiq', '...')` call with a new English source key
 - **WHEN** the PR does not add the corresponding key to `l10n/nl.json`
 - **THEN** the `check-l10n-parity` CI step SHALL fail, blocking merge
