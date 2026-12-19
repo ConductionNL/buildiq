@@ -133,16 +133,22 @@ Buildiq SHALL show, for every application built in it, a Connections page on the
 - **AND** each row SHALL show its status and the time it was last checked
 
 #### Scenario: A source in error reads Error
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationConnectionsSection.spec.js > 'REQ-BIQ-CONN-005: lists the sources and the integration with status, message, check time and link' (vitest)
 - **GIVEN** integriq last checked one of the app's sources and recorded the status `error` with the message "401 Unauthorized"
 - **WHEN** the maker opens the Connections page
 - **THEN** that row SHALL read Error with the message and the time of the check
 
 #### Scenario: A row without a check reads Not checked
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationConnectionsSection.spec.js > '3.2: the eight status labels read in English, and in Dutch from the Dutch catalogue' (vitest)
 - **GIVEN** a source the app binds that integriq has never checked
 - **WHEN** the page renders it
 - **THEN** the status cell SHALL read Not checked, or Niet gecontroleerd on a Dutch instance
 
 #### Scenario: Another app's connections stay off the page
+
+@e2e exclude covered by tests/Unit/Service/ApplicationConnectionsServiceTest.php::testRowsOfAnotherAppAreNeverReturned (phpunit)
 - **GIVEN** two apps built in buildiq, each with its own sources
 - **WHEN** a maker opens the Connections page of the first app
 - **THEN** no row of the second app SHALL be listed
