@@ -174,16 +174,22 @@ It SHALL refuse when both slugs exist and when the old slug is duplicated.
 - **WHEN** the repair step runs
 - **THEN** the row keeps its schema id, and so its shard table and objects.
 
+@e2e exclude covered by tests/Unit/Repair/RenameAgentSchemaSlugTest.php::testRenamesTheSlugInPlace (phpunit)
+
 #### Scenario: hermiq's row is not touched
 
 - **WHEN** the step looks for rows to rename
 - **THEN** the query is filtered on this app's application ids.
+
+@e2e exclude covered by tests/Unit/Repair/RenameAgentSchemaSlugTest.php::testTheLookupIsScopedToThisAppsRows (phpunit)
 
 #### Scenario: An ambiguous install is refused
 
 - **GIVEN** both `agent` and `buildAgent` exist under this app
 - **WHEN** the step runs
 - **THEN** it warns and renames neither.
+
+@e2e exclude covered by tests/Unit/Repair/RenameAgentSchemaSlugTest.php::testRefusesWhenBothSlugsExist (phpunit)
 
 ### Requirement: The app detail page leads to its agents (REQ-BQAG-003)
 
@@ -219,6 +225,8 @@ only attach to a run of the same agent and the same user.
 - **GIVEN** a plan whose cached trace expired before the maker applied it
 - **WHEN** the run is saved
 - **THEN** it carries `traceMissing: true` and an empty `modelSteps`, and its tool calls as before
+
+@e2e exclude covered by tests/Unit/Service/AgentRunLoggerTraceTest.php::testAnExpiredTraceIsRecordedAsLost (phpunit)
 
 ### Requirement: The run history shows the model steps (REQ-BQAG-005)
 
