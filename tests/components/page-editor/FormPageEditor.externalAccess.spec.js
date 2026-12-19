@@ -7,6 +7,8 @@ import { mount } from '@vue/test-utils'
  * (external-form-provisioning REQ-EFP-002).
  *
  * @spec openspec/specs/external-form-provisioning/spec.md#section-is-disabled-for-handler-shaped-forms
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#builder-enables-external-access-from-the-form-page-editor
  */
 import { describe, expect, it, vi } from 'vitest'
 

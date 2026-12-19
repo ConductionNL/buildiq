@@ -75,6 +75,8 @@ with nl translations.
 
 #### Scenario: Builder enables external access from the Form page editor
 
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.externalAccess.spec.js > 'resolves register/schema from an OR-shaped submitEndpoint', 'opens the dialog on Configure click' and 'onExternalFormSave appends a new entry when none exists for this page', and tests/dialogs/ExternalFormAccessDialog.spec.js > 'enabling provisions OR authorization + a portalPage and emits the resolved entry' (vitest)
+
 - **GIVEN** a Form page whose `submitEndpoint` is `/api/objects/intake/report`
 - **WHEN** the builder opens the "External access" section and clicks "Configure"
 - **THEN** `ExternalFormAccessDialog` opens showing the resolved `register: "intake"`, `schema: "report"`

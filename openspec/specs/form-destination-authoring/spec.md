@@ -63,6 +63,8 @@ A form in draft SHALL save while it has findings, and the save SHALL return ever
 Publishing a form for an anonymous audience SHALL require the destination schema to grant public create and SHALL add a honeypot field. The portaliq page SHALL be created only after the form validates with zero findings.
 
 #### Scenario: A clean external form gets its portal page
+
+@e2e exclude covered by tests/dialogs/ExternalFormAccessDialog.spec.js > 'a clean anonymous form is provisioned with a honeypot' and 'enabling provisions OR authorization + a portalPage and emits the resolved entry' (vitest)
 - **GIVEN** a form with zero findings and External access switched on
 - **WHEN** it is provisioned
 - **THEN** the schema grants public create, the form carries a honeypot, and the portaliq page exists
