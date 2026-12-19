@@ -15,6 +15,8 @@
  *  - Delete fires `update:pages` minus the row and emits `select(-1)` when
  *    the deleted row was selected.
  *  - vuedraggable @input forwards a re-ordered array.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#drag-reorder-updates-the-manifest-in-order
  */
 
 import { mount } from '@vue/test-utils'

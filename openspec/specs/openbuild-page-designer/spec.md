@@ -39,6 +39,8 @@ disabled-with-tooltip state on those fields.
 
 #### Scenario: Drag-reorder updates the manifest in order
 
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'vuedraggable @input forwards re-ordered array' (vitest)
+
 - **WHEN** the editor lists three menu entries and the user drags the
   third entry to the first position
 - **THEN** the in-flight manifest's `menu[]` array reflects the new
@@ -88,6 +90,8 @@ following invariants before allowing a save:
 - **AND** the parent editor's Save button is disabled
 
 #### Scenario: Page-type pick mounts the matching sub-editor
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'dispatcher picks FormPageEditor for type=form' (vitest)
 
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
@@ -293,6 +297,9 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Preview pane renders the in-flight manifest
 
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'keys the sandbox mount by the manifest content hash for clean re-mounts' (vitest)
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'rendering the preview never emits a manifest write (no PUT/save path)' (vitest)
+
 - **WHEN** chain spec #2's in-memory manifest loader is available
 - **AND** the user edits a page's `title` field
 - **THEN** the right-hand pane re-renders the preview with the new
@@ -301,11 +308,15 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Fallback when in-memory loader is unavailable
 
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'renders the degraded fallback when preview is unavailable' (vitest)
+
 - **WHEN** chain spec #2's in-memory manifest loader is NOT detected
 - **THEN** the right-hand pane displays a "Save & open preview" button
   and no sandboxed `CnAppRoot` is mounted
 
 #### Scenario: Preview pane is not left blank when the loader IS detected
+
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'mounts the preview sandbox when preview is available' (vitest)
 
 - **WHEN** chain spec #2's in-memory manifest loader IS detected
   (`previewAvailable` is `true`)
@@ -337,6 +348,8 @@ manifest writes (ADR-022).
 - **AND** the editor's "dirty" indicator clears
 
 #### Scenario: Save is blocked when validator reports errors
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'canSaveAndPreview is false when validator reports errors' (vitest)
 
 - **WHEN** the validator has at least one open error in the
   side-panel error list

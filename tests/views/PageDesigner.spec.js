@@ -18,6 +18,9 @@
  *    update:config is still wired.
  *  - Tabs / pane structure: aside.page-designer__left + section
  *    page-designer__centre + aside.page-designer__right all present.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#page-type-pick-mounts-the-matching-sub-editor
+ * @spec openspec/specs/openbuild-page-designer/spec.md#save-is-blocked-when-validator-reports-errors
  */
 
 import { mount } from '@vue/test-utils'
