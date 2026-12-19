@@ -489,6 +489,7 @@
         "editor": "editor",
         "Editor": "Editor",
         "Editor or owner role required to save the manifest.": "Editor or owner role required to save the manifest.",
+        "Owner role required to publish or unpublish this app.": "Owner role required to publish or unpublish this app.",
         "Editors (can save drafts)": "Editors (can save drafts)",
         "Empty start (destructive)": "Empty start (destructive)",
         "Text": "Text",
