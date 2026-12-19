@@ -562,6 +562,10 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
+	 *
+	 * @spec openspec/specs/rules-evaluation-for-other-apps/spec.md#a-maker-lets-the-portal-use-the-parking-rule
+	 *
+	 * @spec openspec/specs/rules-evaluation-for-other-apps/spec.md#an-existing-rule-set-stays-private
 	 */
 	public function testTheCallableListHoldsOnlyTheRuleSetsThatListTheApp(): void {
 		$this->authenticate();
