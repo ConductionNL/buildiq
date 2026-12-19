@@ -18,6 +18,8 @@ import { mount } from '@vue/test-utils'
  *    livePreviewAvailable gates the toggle (design.md OQ-1, task 3.3).
  *
  * @spec openspec/specs/builder-undo-redo/spec.md#save-resets-the-session-history
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#dependency-auto-added-on-save
+ * @spec openspec/specs/openconnector-api-sources/spec.md#dependency-auto-added-on-save
  *
  * @spec openspec/specs/page-designer-ui/spec.md#unknown-version
  */
@@ -432,6 +434,40 @@ describe('PageDesignerHost', () => {
 		)
 		expect(axiosPutMock).not.toHaveBeenCalled()
 		expect(wrapper.vm.toast).toBe('Pages saved.')
+	})
+
+	it('save() adds procest and openconnector to the dependencies once, also on a second save', async () => {
+		const version = { '@self': { id: 'ver-uuid' }, manifest: {} }
+		const wrapper = mountHost({
+			version,
+			appList: [{ slug: 'petstore', '@self': { id: 'app-1' } }],
+		})
+		await flush(wrapper)
+		wrapper.vm.manifest = {
+			version: '1.0.0',
+			dependencies: [],
+			pages: [
+				{
+					id: 'kvk',
+					type: 'index',
+					config: {
+						dataSource: { connector: { endpointPath: 'kvk/companies' } },
+					},
+				},
+			],
+			runtime: { workflows: [{ id: 'wf-1', schema: 'kapaanvraag' }] },
+		}
+		axiosPatchMock.mockResolvedValue({ data: { '@self': { id: 'ver-uuid' } } })
+
+		await wrapper.vm.save()
+		await wrapper.vm.save()
+
+		for (const call of axiosPatchMock.mock.calls) {
+			const deps = call[1].manifest.dependencies
+			expect(deps.filter((d) => d === 'procest')).toHaveLength(1)
+			expect(deps.filter((d) => d === 'openconnector')).toHaveLength(1)
+		}
+		expect(axiosPatchMock).toHaveBeenCalledTimes(2)
 	})
 
 	it('save() keeps the pages as a draft and hands the destination findings to the designer (decision 189)', async () => {

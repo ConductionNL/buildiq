@@ -112,6 +112,8 @@ When a virtual app contains at least one connector binding, the system SHALL ens
 
 #### Scenario: Dependency auto-added on save
 
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'save() adds procest and openconnector to the dependencies once, also on a second save' (vitest)
+
 - **WHEN** the builder saves a manifest whose only connector binding was just added
 - **THEN** the persisted manifest's `dependencies` array contains `"openconnector"` exactly once
 
