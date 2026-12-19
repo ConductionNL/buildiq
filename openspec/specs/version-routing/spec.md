@@ -227,6 +227,8 @@ Vue Router already preserves across in-app navigation and on page reload.
 
 #### Scenario: SchemaDesignerView reads `?_version=staging` from the URL
 
+@e2e exclude covered by tests/views/SchemaDesigner.registrySource.spec.js > 'reads ?_version=staging from the URL and scopes the schema list to that version register' (vitest)
+
 - **GIVEN** the admin navigates to
   `/builder/hello-world/schemas?_version=staging`
 - **WHEN** `SchemaDesigner.vue` is mounted
