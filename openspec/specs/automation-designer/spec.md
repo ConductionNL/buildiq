@@ -589,6 +589,8 @@ result, so the actions run only when the rule set says so.
 
 #### Scenario: Only large claims start the step
 
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testAFeelConditionGatesTheSteps (phpunit)
+
 - **GIVEN** a manual automation with condition `bedrag > 1000` and a record step
 - **WHEN** an app user runs it on a claim of 500
 - **THEN** the run stops at the filter and no record is written

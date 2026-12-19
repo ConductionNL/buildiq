@@ -242,6 +242,8 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * Only large claims start the step: the FEEL condition becomes a filter
 	 * between the trigger and the step; an untranslatable one is refused.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#only-large-claims-start-the-step
+	 *
 	 * @return void
 	 */
 	public function testAFeelConditionGatesTheSteps(): void {
