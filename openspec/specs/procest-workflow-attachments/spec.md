@@ -154,6 +154,8 @@ The system SHALL provide a single shared helper `buildProcestCaseUrl(zaakUuid)` 
 
 #### Scenario: No inline deep-link construction
 
+@e2e exclude covered by tests/scripts/procestDeepLinks.spec.js > 'builds a case URL only in the helper' (vitest)
+
 - **WHEN** the buildiq source tree is scanned for Procest frontend URLs
 - **THEN** every occurrence outside `buildProcestCaseUrl` and its tests resolves through the helper
 
