@@ -25,6 +25,8 @@ named type that matches it.
 
 #### Scenario: An existing date field opens as a date
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.namedTypes.spec.js > 'an existing date field opens as a date, not a string with a free-text format' (vitest)
+
 - **GIVEN** a schema whose property `startsOn` is `type: string, format: date`
 - **WHEN** the maker opens it in the schema designer
 - **THEN** the field shows the type "Date", not "string" with a free-text format

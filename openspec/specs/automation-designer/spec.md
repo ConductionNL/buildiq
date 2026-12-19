@@ -851,12 +851,16 @@ A flow bound to an app SHALL NOT be edited in place once published. Editing it S
 
 #### Scenario: A changed flow does not move a running case
 
+@e2e exclude covered by tests/vitest/flowVersionKeepsRunningCases.spec.js > 'A changed flow does not move a running case: draft, change, publish make version 4 the one new runs start on' (vitest)
+
 - **GIVEN** a published flow at version 3 with one run in progress
 - **WHEN** a maker opens the flow from the automations page, creates a draft, changes a step and publishes it
 - **THEN** the flow's current version is 4 and a new run starts on version 4
 - **AND** the run that was in progress continues on version 3
 
 #### Scenario: A published flow is not edited in place
+
+@e2e exclude covered by tests/vitest/flowVersionKeepsRunningCases.spec.js > 'A published flow is not edited in place: the edit is refused and a draft version is offered' (vitest)
 
 - **GIVEN** a published flow
 - **WHEN** a maker opens it in the flow editor

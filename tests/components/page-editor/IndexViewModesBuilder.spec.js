@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for IndexViewModesBuilder (REQ-PEC-008, REQ-PEC-010).
+ *
+ * @spec openspec/specs/page-editor-coverage/spec.md#calendar-without-a-date-field
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

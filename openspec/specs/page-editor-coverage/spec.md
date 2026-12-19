@@ -283,6 +283,9 @@ The index page editor SHALL let the maker choose the view modes the page offers 
 - **AND** in the built app the index page offers a Calendar view showing each inspection on its date
 
 #### Scenario: Calendar without a date field
+
+@e2e exclude covered by tests/components/page-editor/IndexViewModesBuilder.spec.js > 'a calendar without a date field shows the finding' (vitest)
+@e2e exclude covered by tests/services/indexViewsValidation.spec.js > 'finds a calendar without a date field' (vitest)
 - **WHEN** the maker ticks Calendar and picks no date field
 - **THEN** the designer lists a finding that the calendar needs a date field
 
@@ -316,5 +319,7 @@ The index page editor SHALL offer `board` and `dateAxis` next to the other view 
 - **AND** in the built app each hearing shows as a bar in its handler's lane
 
 #### Scenario: A board without a status field
+
+@e2e exclude covered by tests/services/indexViewsValidation.spec.js > 'finds a board without a status field and a date axis without its dates' (vitest)
 - **WHEN** the maker ticks Board and picks no status field
 - **THEN** the designer lists a finding that the board needs a status field

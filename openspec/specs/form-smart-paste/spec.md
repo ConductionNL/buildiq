@@ -37,6 +37,8 @@ SHALL mark the "Fill from pasted text" fieldset inline.
 
 #### Scenario: A removed field is caught
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'names a field key the form does not have, so a removed field is caught' (vitest)
+
 - **GIVEN** a form with smart paste allowed on `telefoon`
 - **WHEN** the maker deletes the `telefoon` field and saves
 - **THEN** validation marks the fieldset with an unknown field `telefoon`

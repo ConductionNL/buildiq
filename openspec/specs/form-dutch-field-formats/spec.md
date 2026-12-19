@@ -23,6 +23,8 @@ The form designer's "Controle" block SHALL offer a "Formaat" select with the eig
 - **THEN** "Patroon (regex)" is disabled with "Het formaat controleert dit veld al."
 
 #### Scenario: a format from the schema
+
+@e2e exclude covered by tests/components/page-editor/FieldValidationBuilder.dutchFormat.spec.js > 'shows a format from the schema, disabled, and never changes it' (vitest)
 - **WHEN** a schema property `bsn` has format BSN and a maker adds it to a form
 - **THEN** the form field shows BSN, disabled, with "Komt uit het schema"
 

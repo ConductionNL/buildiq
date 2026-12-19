@@ -768,6 +768,8 @@ A list page in a built app SHALL offer an Export action in its actions menu, on 
 
 #### Scenario: A maker switches export off
 
+@e2e exclude covered by tests/vitest/IndexPageEditorExport.spec.js > 'a maker switches export off: the saved page carries allowExport false and keeps its other keys' (vitest)
+
 - **GIVEN** the same list page
 - **WHEN** a maker turns the export action off and saves
 - **THEN** the published page shows no Export action
@@ -794,6 +796,8 @@ A maker SHALL be able to add a list page, bind it to a register and schema and p
 
 #### Scenario: A maker adds a list of permits
 
+@e2e exclude covered by tests/vitest/IndexPageListTable.spec.js > 'a maker adds a list of permits with the columns title, status and created' (vitest)
+
 - **GIVEN** an app with the schema permit holding 60 records
 - **WHEN** a maker adds a list page bound to permit with the columns title, status and created, and saves
 - **THEN** the built app shows a table with those three columns and the first page of permits
@@ -811,6 +815,8 @@ The page designer SHALL let a maker add a page of type dashboard and, in its edi
 
 #### Scenario: A maker adds a dashboard page
 
+@e2e exclude covered by tests/vitest/DashboardPageCountAndChart.spec.js > 'a maker adds a dashboard page' (vitest)
+
 - **GIVEN** an app with the schema permit
 - **WHEN** a maker adds a dashboard page with a count widget of open permits and a chart widget, places both on the layout and saves
 - **THEN** the built app's dashboard page shows the count tile and the chart in the placed positions
@@ -821,6 +827,8 @@ The page designer SHALL let a maker add a page of type files and set in its edit
 
 #### Scenario: A maker adds a files page
 
+@e2e exclude covered by tests/vitest/FilesPageEditorFolder.spec.js > 'a maker adds a files page, sets the app folder, and the saved page browses it' (vitest)
+
 - **GIVEN** an app with documents stored for it in Files
 - **WHEN** a maker adds a files page, picks the app's folder and saves
 - **THEN** the built app shows a files page that lists the files and folders in that folder
@@ -830,6 +838,9 @@ The page designer SHALL let a maker add a page of type files and set in its edit
 The page designer SHALL let a maker add a page of type chat and set in its editor where the conversation comes from and where new messages go. The built app SHALL render the page as a conversation that shows the messages and lets the user post one.
 
 #### Scenario: A maker adds a chat page
+
+@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'adds a page of type chat with an empty conversation source' (vitest)
+@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'writes the conversation source the maker sets into config.conversationSource' (vitest)
 
 - **GIVEN** an app with a messages source
 - **WHEN** a maker adds a chat page, sets its conversation source and saves
@@ -842,6 +853,8 @@ The page designer SHALL let a maker add a page of type logs and set in its edito
 
 #### Scenario: A maker adds a log page
 
+@e2e exclude covered by tests/vitest/LogsPageScenarios.spec.js > 'binds the page to the register and the schema permit' (vitest)
+
 - **GIVEN** an app with the schema permit and recent changes to permits
 - **WHEN** a maker adds a logs page bound to permit and saves
 - **THEN** the built app shows a list of the recent changes to permits, newest first
@@ -851,6 +864,8 @@ The page designer SHALL let a maker add a page of type logs and set in its edito
 The page designer SHALL let a maker add a page of type settings and define its sections and options in its editor. The built app SHALL render the page so its users can change those options, and a saved change SHALL be kept for the next visit.
 
 #### Scenario: A maker adds a settings page
+
+@e2e exclude covered by tests/vitest/SettingsPageScenarios.spec.js > 'writes a section holding the option reply period into config.sections' (vitest)
 
 - **GIVEN** an app that needs a default reply period option
 - **WHEN** a maker adds a settings page with a section holding the option reply period and saves
@@ -862,6 +877,8 @@ The page designer SHALL let a maker add a page of type settings and define its s
 The form-page sub-editor and the registration form editor SHALL let a maker enter a confirmation text (`config.successMessage` on a form page, `confirmationText` on a registration form). After a successful submit the built form SHALL show that text to the person who submitted it, and in public mode it SHALL replace the form.
 
 #### Scenario: A visitor sees the confirmation after submitting
+
+@e2e exclude covered by tests/vitest/FormConfirmationScenarios.spec.js > 'hands the success message and the public mode on to CnFormPage' (vitest)
 
 - **GIVEN** a public form page whose success message is "Thank you, we received your request."
 - **WHEN** a visitor fills in the required fields and submits

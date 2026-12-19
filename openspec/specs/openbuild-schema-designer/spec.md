@@ -407,6 +407,8 @@ The schema designer SHALL let a maker give a field the relation type, pick the t
 
 #### Scenario: A request points at the person who made it
 
+@e2e exclude covered by tests/vitest/SchemaRelationField.spec.js > 'a request points at the person who made it: applicant is a relation to person with cardinality one' (vitest)
+
 - **GIVEN** an app with the schemas request and person
 - **WHEN** a maker adds the field applicant to request with type relation, target person and cardinality one, and saves
 - **THEN** the saved request schema marks applicant as a relation to person with cardinality one
