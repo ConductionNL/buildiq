@@ -22,6 +22,8 @@ The form designer SHALL offer field type `file`. A file field SHALL have setting
 A file field SHALL have a camera setting with the values off, back camera (`capture: "environment"`) and front camera (`capture: "user"`). Off SHALL remove `capture` from the field.
 
 #### Scenario: A photo of the damage
+
+@e2e exclude covered by tests/components/page-editor/FileFieldSettings.spec.js > 'sets the back camera as capture environment and the front as user' (vitest)
 - **GIVEN** a file field "Foto van de schade"
 - **WHEN** the maker sets the camera to back camera
 - **THEN** the field carries `capture: "environment"`, and on a phone the built form opens the camera
@@ -31,11 +33,15 @@ A file field SHALL have a camera setting with the values off, back camera (`capt
 The form designer SHALL offer field type `child-records` with the child schema, the child field that references the parent (`parentField`) and the columns shown. A child schema without a property referencing the form's schema SHALL be marked as unusable and SHALL NOT be saved as the field's schema.
 
 #### Scenario: Order lines in the order form
+
+@e2e exclude covered by tests/components/page-editor/ChildRecordsFieldSettings.spec.js > 'writes the picked columns in the child schema's order' (vitest)
 - **GIVEN** an Order form and an OrderLine schema with a reference `order`
 - **WHEN** the maker adds a child records field on OrderLine with parent field `order` and columns product and quantity
 - **THEN** the field carries `type: "child-records"`, `schema`, `parentField: "order"` and the two columns
 
 #### Scenario: A schema that does not point back
+
+@e2e exclude covered by tests/components/page-editor/ChildRecordsFieldSettings.spec.js > 'names a schema without a reference to the order as unusable and does not save it' (vitest)
 - **WHEN** the maker picks a child schema with no reference to Order
 - **THEN** the designer says the schema has no field pointing at the order, and the field is not saved with it
 

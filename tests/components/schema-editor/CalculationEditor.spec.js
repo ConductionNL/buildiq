@@ -4,6 +4,9 @@
  *
  * Vitest unit tests for CalculationEditor.vue and ExpressionNodeEditor.vue
  * (change data-calculated-field-authoring, REQ-BQCF-001 to REQ-BQCF-004).
+ *
+ * @spec openspec/specs/data-calculated-fields/spec.md#trying-a-total
+ * @spec openspec/specs/data-calculated-fields/spec.md#only-catalogue-operators-are-offered
  */
 
 import { mount } from '@vue/test-utils'

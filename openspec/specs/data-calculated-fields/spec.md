@@ -42,6 +42,8 @@ free-text formula.
 
 #### Scenario: Only catalogue operators are offered
 
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'REQ-BQCF-002: passes the published operators to the expression builder' (vitest)
+
 - **GIVEN** OpenRegister publishes an operator catalogue
 - **WHEN** a maker adds a node to an expression
 - **THEN** the operator list holds exactly the catalogue's operators and the field list holds exactly the schema's properties
@@ -52,6 +54,8 @@ The editor SHALL evaluate an unsaved calculation against a sample record through
 OpenRegister's evaluate endpoint and show the result or the refusal.
 
 #### Scenario: Trying a total
+
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'REQ-BQCF-003: tries a calculation with the sample values and shows the result' (vitest)
 
 - **GIVEN** the unsaved calculation `total` from the first scenario
 - **WHEN** the maker enters quantity 2 and unit price 4 and chooses "Try"
