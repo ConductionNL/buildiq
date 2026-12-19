@@ -140,6 +140,8 @@ delta)`, so the preview equals what the server later resolves.
 
 #### Scenario: Preview equals served result
 
+@e2e exclude covered by tests/Unit/Service/ManifestDeltaMergerTest.php::testItMatchesTheJsUtil (phpunit) and tests/utils/manifestDeltaMergeFixtures.spec.js > '%s' (vitest), both pinned to tests/fixtures/manifest-delta-merge.json
+
 - **WHEN** the editor previews a delta-mode app via `mergeManifestDelta`
 - **THEN** the previewed manifest SHALL equal the manifest the server resolves for
   the same `baseRef` and `manifestDelta`
