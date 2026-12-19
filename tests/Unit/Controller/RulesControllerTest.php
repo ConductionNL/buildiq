@@ -300,6 +300,8 @@ final class RulesControllerTest extends TestCase {
 	 * with 413 before it reaches the engine or the audit log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#oversized-payload-is-rejected-before-logging
 	 */
 	public function testEvaluateRejectsOversizedPayload(): void {
 		$this->authenticate();

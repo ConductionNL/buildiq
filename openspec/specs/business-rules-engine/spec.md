@@ -484,6 +484,8 @@ unbounded log rows and a secondary recursion vector.
 - **THEN** the request is rejected (413/422) and no `RuleExecutionLog` row is
   written
 
+@e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testEvaluateRejectsOversizedPayload (phpunit; the engine, which writes the log, is never reached)
+
 ### Requirement: A rule set's decision table is held in OpenRegister's decision-tables register
 
 A rule set's decision table SHALL be stored in OpenRegister's `decision-tables`
