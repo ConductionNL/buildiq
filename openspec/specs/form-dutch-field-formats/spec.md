@@ -33,6 +33,9 @@ The form designer's "Controle" block SHALL offer a "Formaat" select with the eig
 A form published as a buildiq app page SHALL check a field with a Dutch format on the server when it is saved, with the rules portaliq uses, and SHALL refuse a value that fails with the format's message in the user's language. A licence plate SHALL be stored without dashes in capitals and a postcode without a space in capitals.
 
 #### Scenario: a wrong IBAN is refused
+
+@e2e exclude covered by tests/Unit/Listener/FormDutchFormatsOnSaveTest.php::testAWrongIbanIsRefusedWithItsMessage (phpunit)
+
 - **WHEN** a colleague saves the form with IBAN NL91ABNA0417164301
 - **THEN** the save is refused with "Dit IBAN klopt niet. Controleer de cijfers."
 

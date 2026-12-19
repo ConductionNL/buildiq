@@ -449,6 +449,8 @@ final class ScreenOverrideResolutionTest extends TestCase {
 	 * than write it again from nothing (REQ-OBSO-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/screen-override-layers/spec.md#the-stored-patch-survives-the-drift
 	 */
 	public function testTheStoredPatchSurvivesTheDrift(): void {
 		$drifted = $this->override('team', 'behandelaars', ['baseFingerprint' => 'stale']);

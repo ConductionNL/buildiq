@@ -294,6 +294,8 @@ step, and SHALL NOT modify any compiled artifact.
 
 #### Scenario: Status reports the live approval state
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testApprovalStateReportsTheNewestSequenceStatus (phpunit)
+
 - **WHEN** an automation's compiled `approval` action has an in-flight
   `pending` `ApprovalStep` for the most recently triggered object
 - **THEN** `AutomationsController::status()` reports `approvalState:
@@ -549,6 +551,8 @@ SHALL be one of the schemas of the automation's app version, and a target outsid
 it SHALL be refused at compile.
 
 #### Scenario: A new permit creates an inspection record
+
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testANewPermitCreatesAnInspectionRecord (phpunit)
 
 - **GIVEN** a maker's automation on `vergunning` with trigger "Object created" and a record step that creates an `inspectie` with `vergunning` set to the new record's id
 - **WHEN** an app user creates a `vergunning`

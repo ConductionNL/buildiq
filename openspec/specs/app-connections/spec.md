@@ -148,6 +148,9 @@ Buildiq SHALL show, for every application built in it, a Connections page on the
 - **THEN** no row of the second app SHALL be listed
 
 #### Scenario: A user who may not edit the app is refused
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationConnectionsControllerTest.php::testAUserWhoMayNotEditTheAppIsRefusedBeforeAnyRead (phpunit)
+
 - **GIVEN** a user who is neither an admin nor allowed to edit the app
 - **WHEN** the user requests the app's connections
 - **THEN** the server SHALL answer 403 before it reads any connection

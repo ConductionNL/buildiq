@@ -233,6 +233,8 @@ A maker SHALL be able to set a sign-in level of low, substantial or high on a re
 
 #### Scenario: A public form cannot carry a level
 
+@e2e exclude covered by tests/Unit/Service/RegistrationFormSignInScenariosTest.php::testAPublicFormCannotCarryALevel (phpunit)
+
 - **GIVEN** a registration form marked public
 - **WHEN** the maker sets the sign-in level to high and saves
 - **THEN** the save is refused with a message that a public form cannot require sign-in

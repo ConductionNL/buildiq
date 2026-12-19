@@ -241,5 +241,7 @@ Editors SHALL make changes on a draft version. A draft SHALL reach the app's use
 
 #### Scenario: A release by someone else is refused
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionReleaseScenariosTest.php::testAReleaseBySomeoneElseIsRefused (phpunit)
+
 - **WHEN** an editor calls the release endpoint for 1.3.0 directly
 - **THEN** the call is refused and 1.2.0 stays in production

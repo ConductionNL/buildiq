@@ -108,6 +108,8 @@ buildiq SHALL NOT write the target object.
 
 #### Scenario: The citizen never sees the channel field
 
+@e2e exclude covered by tests/Unit/Service/RegistrationFormSeedTest.php::testTheCitizenNeverSeesTheChannelField (phpunit)
+
 - **WHEN** `client-intake` presets `intakeChannel = portal` as hidden and dossiq's journey asks the leaf for the `client` default
 - **THEN** the served `fields[]` has no `intakeChannel` and `presets[]` carries it, so the journey writes `portal` on submit
 - e2e: `tests/e2e/registration-form-leaf.spec.ts`

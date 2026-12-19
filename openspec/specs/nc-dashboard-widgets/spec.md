@@ -292,6 +292,8 @@ translations once.
 
 #### Scenario: The widgets module fails to load
 
+@e2e exclude covered by tests/vitest/ncDashboardBoot.spec.js > 'logs a widgets module that fails to load, naming the widget' (vitest)
+
 - **GIVEN** the widgets chunk cannot be fetched
 - **WHEN** the Dashboard draws a buildiq widget
 - **THEN** the failure is logged with the widget id

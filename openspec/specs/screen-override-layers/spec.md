@@ -104,6 +104,8 @@ somebody is told and the answer says so, not that a user meets an error page.
 
 #### Scenario: The stored patch survives the drift
 
+@e2e exclude covered by tests/Unit/Integration/ScreenOverrideResolutionTest.php::testTheStoredPatchSurvivesTheDrift (phpunit)
+
 - **GIVEN** an override in `needs-review`
 - **WHEN** the maintainer opens it
 - **THEN** the delta is still stored and offered for re-cutting against the new base

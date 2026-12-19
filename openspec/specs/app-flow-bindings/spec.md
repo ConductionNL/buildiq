@@ -49,6 +49,8 @@ of the source app. Other apps' flow pickers SHALL list shared automations under
 
 #### Scenario: An editor cannot share
 
+@e2e exclude covered by tests/Unit/Service/AutomationWriteServiceTest.php::testAnEditorCannotShareOrUnshare (phpunit)
+
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they try to mark an automation shared
 - **THEN** the save is refused and the automation stays unshared

@@ -14,6 +14,7 @@
  * load is logged with the widget id.
  *
  * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#the-widgets-module-fails-to-load
  */
 
 import { readFileSync } from 'node:fs'

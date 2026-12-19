@@ -25,6 +25,8 @@ Otherwise the kind SHALL be disabled with the reason.
 
 #### Scenario: No runner, no script step
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAScriptStepIsRefusedWithoutTheCodeRunner (phpunit)
+
 - **GIVEN** an instance without OpenRegister's code runner
 - **WHEN** a maker opens the action kind list
 - **THEN** "Run a script" is disabled and says the code runner is not installed
@@ -53,6 +55,8 @@ steps" off SHALL disable every automation holding a script step with the reason
 recorded.
 
 #### Scenario: The dry run does not execute the script
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testTheDryRunDoesNotCarryTheScript (phpunit)
 
 - **GIVEN** an automation with a record step and a script step
 - **WHEN** a maker runs the dry run

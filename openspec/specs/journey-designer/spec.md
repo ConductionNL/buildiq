@@ -152,6 +152,8 @@ designer SHALL use the run's own validator.
 
 #### Scenario: A field missing on one target is named
 
+@e2e exclude covered by tests/Unit/Service/JourneyRepeatingWritesCheckTest.php::testAFieldMissingOnOneTargetIsNamedWithItsProduct (phpunit)
+
 - **GIVEN** a mapping that writes `kenteken` and a target schema for `afvalcontainer` without that field
 - **WHEN** the maker saves
 - **THEN** the save is refused with "afvalcontainer: kenteken does not exist on the target schema."
@@ -188,6 +190,9 @@ buildiq SHALL author, for one registration form, a journey OpenRegister's journe
 **ID:** REQ-BQFJ-001
 
 #### Scenario: A public form becomes an anonymous journey
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAPublicFormBecomesAnAnonymousJourney (phpunit)
+
 - **GIVEN** a published public registration form `melding-openbare-ruimte` on `dossiq`/`case` with fields `omschrijving` and `locatie`, type property `caseType` and type value `melding`
 - **WHEN** an administrator authors its journey
 - **THEN** the journey is `published` with `access: anonymous`
@@ -199,6 +204,9 @@ buildiq SHALL author, for one registration form, a journey OpenRegister's journe
 - **THEN** the journey declares `access: minTrust` and `minTrust: substantial`
 
 #### Scenario: A refused write is not stored
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testARefusedWriteIsNotStored (phpunit)
+
 - **GIVEN** a form whose destination refuses one of its fields
 - **WHEN** its journey is authored
 - **THEN** nothing is stored and the answer is 422 with the destination's findings
@@ -223,6 +231,9 @@ A form's journey SHALL be keyed by the form and the destination it writes to. Au
 - **THEN** the answer names `j-1` and the journey asks the new field
 
 #### Scenario: A binding with its own destination
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testABindingWithItsOwnDestination (phpunit)
+
 - **GIVEN** a form on `dossiq`/`case`
 - **WHEN** its journey is authored with destination `dossiq`/`request` and the rename `locatie` to `adres`
 - **THEN** the journey writes `locatie` into `adres` on `dossiq`/`request`

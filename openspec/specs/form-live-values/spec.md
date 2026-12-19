@@ -71,6 +71,8 @@ that fails on the server SHALL refuse the save with its explanation.
 
 #### Scenario: A fee changed in the browser is corrected
 
+@e2e exclude covered by tests/Unit/Listener/FormLiveValuesListenerTest.php::testAFeeChangedInTheBrowserIsCorrected (phpunit)
+
 - **GIVEN** a submitted permit whose `fee` was altered in the browser to 0
 - **WHEN** the record is saved
 - **THEN** the stored `fee` is the amount the rule set gives for the submitted attendees, and the evaluation is logged
