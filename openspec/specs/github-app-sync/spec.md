@@ -151,6 +151,8 @@ parser code + offending file path and SHALL create nothing.
 
 #### Scenario: Public repo pull works without a credential
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testAPullWithoutACredentialReadsAnonymouslyAndCreatesTheDraft (phpunit)
+
 - **GIVEN** a linked public repo and a pull request with no `credentialId`
 - **WHEN** an owner pulls a ref
 - **THEN** the repo is fetched anonymously and a draft version is created
@@ -206,6 +208,8 @@ falling back to any token-bearing path.
 - **AND** each GitHub call is performed by the broker with the stored credential
 
 #### Scenario: Broker denial surfaces as a hint, not a token fallback
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden and tests/Unit/Controller/GitHubSyncControllerStatusTest.php::testAPushOutcomeMapsToItsStatus (phpunit)
 
 - **WHEN** the broker denies a push (rules missing or credential not allowed)
 - **THEN** the response is a generic hint-bearing failure
