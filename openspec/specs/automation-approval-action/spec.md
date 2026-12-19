@@ -152,6 +152,8 @@ values itself.
 
 #### Scenario: A broken form cannot be approved
 
+@e2e exclude covered by tests/components/runtime/MyApprovalsWidget.spec.js > 'shows each form state on its row, and offers Approve only without a form or with a ready one' (vitest)
+
 - **GIVEN** the schema `klacht` dropped `bedrag` after the task was opened
 - **WHEN** the team lead opens "My approvals"
 - **THEN** the row shows the reason that `bedrag` no longer exists

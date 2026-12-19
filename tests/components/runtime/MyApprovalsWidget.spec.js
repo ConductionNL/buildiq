@@ -7,6 +7,7 @@
  * Reject without data, and a refused completion that keeps the dialog open.
  *
  * @spec openspec/specs/automation-approval-action/spec.md#an-approval-without-a-form-is-unchanged
+ * @spec openspec/specs/automation-approval-action/spec.md#a-broken-form-cannot-be-approved
  */
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
