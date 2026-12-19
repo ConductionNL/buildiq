@@ -432,12 +432,16 @@ by spec B) is responsible for the network call.
 
 #### Scenario: Dialog mounts with chain-position default
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'defaults to migrate-existing-data when target IS the production version' (vitest)
+
 - **GIVEN** a source ApplicationVersion whose `promotesTo` points at the Application's
   `productionVersion`
 - **WHEN** the dialog is mounted with `sourceVersion` and that target
 - **THEN** the radio group's default selection is `migrate-existing-data`
 
 #### Scenario: Mid-chain target defaults to start-with-source-data
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'defaults to start-with-source-data when target is a mid-chain version' (vitest)
 
 - **GIVEN** a source whose `promotesTo` target is NOT the Application's
   `productionVersion`
@@ -446,10 +450,14 @@ by spec B) is responsible for the network call.
 
 #### Scenario: empty-start is never the mounted default
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'never defaults to empty-start (spec REQ-OBVP-011 — empty-start is always user-initiated)' (vitest)
+
 - **WHEN** the dialog is mounted with any source/target pairing
 - **THEN** the radio group's default selection is NOT `empty-start`
 
 #### Scenario: Destructive-confirmation gate blocks Confirm until slug matches
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'Confirm button is disabled when empty-start selected and typedSlug is empty' (vitest)
 
 - **GIVEN** the admin selects `empty-start` in a mounted dialog for Application
   `hello-world`
@@ -459,6 +467,8 @@ by spec B) is responsible for the network call.
 
 #### Scenario: Destructive-confirmation gate enables Confirm on slug match
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'Confirm button enables when empty-start selected and exact slug typed' (vitest)
+
 - **GIVEN** the admin selects `empty-start` for Application `hello-world`
 - **WHEN** the admin types `hello-world` into the destructive-confirmation input
 - **THEN** the Confirm button is enabled
@@ -466,11 +476,15 @@ by spec B) is responsible for the network call.
 
 #### Scenario: Non-destructive strategy has Confirm enabled by default
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'Confirm button is enabled by default for non-destructive strategies' (vitest)
+
 - **GIVEN** the dialog is mounted with the default strategy selected
 - **WHEN** the strategy is `start-with-source-data` or `migrate-existing-data`
 - **THEN** the Confirm button is enabled (no destructive-confirmation gate applies)
 
 #### Scenario: Cancel emits cancel and closes the dialog
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'emits cancel when Cancel button is clicked' (vitest)
 
 - **WHEN** the admin clicks Cancel
 - **THEN** the dialog emits `cancel` with no payload
