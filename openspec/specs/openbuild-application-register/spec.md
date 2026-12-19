@@ -89,6 +89,8 @@ spec does not touch `app-manifest.schema.json` and carries no upstream coupling.
 
 #### Scenario: Application with valid top-level icon fields is accepted
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application carrying
   `"icon": { "ref": "app-icon.svg" }` and `"iconDark": { "ref": "app-icon-dark.svg" }` at the
   top level (sibling to `manifest`)
@@ -96,16 +98,22 @@ spec does not touch `app-manifest.schema.json` and carries no upstream coupling.
 
 #### Scenario: Application without icon fields is still accepted
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application that omits both `icon` and `iconDark`
 - **THEN** OR persists the object and returns 2xx — the fields are optional
 
 #### Scenario: Top-level `icon` field with wrong shape is rejected
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaRefusesTheObject (phpunit)
 
 - **WHEN** a client saves an Application carrying `"icon": "inline-data-url"`
   (a string instead of `{ ref: ... }`)
 - **THEN** OR returns a 4xx validation error identifying `icon` as the failing path
 
 #### Scenario: `icon` inside the manifest object is ignored
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
 
 - **WHEN** a client saves an Application whose `manifest` blob contains an `icon` key
   (e.g. `"manifest": { "version": "1.0.0", "menu": [...], "pages": [...], "icon": {...} }`)
@@ -221,6 +229,8 @@ schema is introduced; the `permissions` property is a declarative
 addition to `Application` per ADR-031 (no service class).
 
 #### Scenario: Schema declares the permissions property after install
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheOptionalApplicationPropertiesAreDeclared (phpunit)
 
 - **WHEN** the Buildiq app is installed (or upgraded) and its
   repair step runs
@@ -366,6 +376,8 @@ requirement and land in the follower spec `data-registers-runtime`.
 
 #### Scenario: Schema declares dataRegisters after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheOptionalApplicationPropertiesAreDeclared (phpunit)
+
 - **WHEN** the Buildiq app is installed (or upgraded) and its repair step
   runs
 - **THEN** the `Application` schema in the `buildiq` register exposes the
@@ -390,11 +402,15 @@ requirement and land in the follower spec `data-registers-runtime`.
 
 #### Scenario: Application without dataRegisters is still accepted
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application that omits `dataRegisters` entirely
 - **THEN** OR persists the object and returns 2xx — the property is optional
   and defaults to an empty array on read
 
 #### Scenario: Binding missing the required register slug is rejected
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaRefusesTheObject (phpunit)
 
 - **WHEN** a client PUTs an Application with
   `dataRegisters = [{ "label": "No slug given" }]` (missing the required
@@ -404,6 +420,8 @@ requirement and land in the follower spec `data-registers-runtime`.
 
 #### Scenario: Binding with an unrecognised sub-property is rejected
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaRefusesTheObject (phpunit)
+
 - **WHEN** a client PUTs an Application with
   `dataRegisters = [{ "register": "spectr", "readOnly": true }]` (note the
   unknown `readOnly` key)
@@ -411,6 +429,8 @@ requirement and land in the follower spec `data-registers-runtime`.
   the failing `dataRegisters` array entry
 
 #### Scenario: Register slug pattern is enforced
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaRefusesTheObject (phpunit)
 
 - **WHEN** a client PUTs an Application with
   `dataRegisters = [{ "register": "Not_A-Valid-Slug!" }]`
@@ -443,6 +463,8 @@ bump per the OpenRegister version-gate rule.
 
 #### Scenario: Schema declares the GitHub linkage fields after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheOptionalApplicationPropertiesAreDeclared (phpunit)
+
 - **WHEN** the Buildiq repair step runs (fresh install or upgrade)
 - **THEN** the `Application` schema in the `buildiq` register exposes optional
   `githubRepo` (`{ owner, name }`) and `githubDefaultBranch` properties
@@ -457,6 +479,8 @@ bump per the OpenRegister version-gate rule.
   `githubRepo` and `githubDefaultBranch` values
 
 #### Scenario: Legacy Application without linkage fields stays valid
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheOptionalApplicationPropertiesAreDeclared (phpunit)
 
 - **GIVEN** an existing Application (e.g. the seeded `hello-world`) with no
   `githubRepo` or `githubDefaultBranch`
@@ -480,11 +504,15 @@ on the schema for legacy and standalone apps.
 
 #### Scenario: Object with baseRef and manifestDelta is accepted
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves a manifest-carrying object with a `baseRef` and a
   `manifestDelta` (and no whole-manifest blob)
 - **THEN** OR persists the object and returns 2xx with no validation error
 
 #### Scenario: Object without delta fields is still accepted
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
 
 - **WHEN** a client saves a manifest-carrying object that omits both `baseRef` and
   `manifestDelta` and carries only a `manifest` blob
