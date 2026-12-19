@@ -236,6 +236,8 @@ Vue Router already preserves across in-app navigation and on page reload.
 
 #### Scenario: BuilderHostView with no `?_version=` falls back to most-upstream non-production version
 
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'with no ?_version= it asks useApplicationVersion for the default version' (vitest)
+
 - **GIVEN** an Application `hello-world` with versions `development → staging → production`
 - **WHEN** the admin navigates to `/builder/hello-world` (no `?_version=`)
 - **THEN** the component calls `useApplicationVersion('hello-world', undefined)`
@@ -243,6 +245,8 @@ Vue Router already preserves across in-app navigation and on page reload.
   non-production, with no predecessor in the chain)
 
 #### Scenario: BuilderHostView with no `?_version=` falls back to production when no non-production version exists
+
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'with no ?_version= and only a production version it still asks for the default' (vitest)
 
 - **GIVEN** an Application `hello-world` with only one ApplicationVersion: `production`
 - **WHEN** the admin navigates to `/builder/hello-world` (no `?_version=`)
@@ -414,6 +418,8 @@ for its error display.
 **ID:** REQ-OBVR-009
 
 #### Scenario: CnAppRoot shows version-not-found on 404
+
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'shows version-not-found, and no manifest, when the version 404s' (vitest)
 
 - **GIVEN** `useApplicationVersion('hello-world', 'nonexistent')` resolves to a 404
 - **WHEN** `BuilderHostView` renders
