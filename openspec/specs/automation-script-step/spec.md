@@ -64,6 +64,8 @@ recorded.
 
 #### Scenario: An administrator turns scripts off
 
+@e2e exclude covered by tests/Unit/Service/SettingsServiceScriptStepTest.php::testTurningScriptsOffRunsTheSweep and tests/Unit/Service/Automation/ScriptStepSweepTest.php::testItDisablesEveryEnabledAutomationWithAScript (phpunit), and tests/components/AutomationsPage.spec.js > 'REQ-BQAR-007: a disabled automation says why it was disabled' (vitest)
+
 - **GIVEN** two enabled automations with script steps
 - **WHEN** an administrator turns "Allow script steps" off
 - **THEN** both automations are disabled, and the automations page says script steps are turned off for this instance
