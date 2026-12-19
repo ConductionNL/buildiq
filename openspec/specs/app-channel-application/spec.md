@@ -200,6 +200,8 @@ programme has already hit once.
 - **AND** the report records a non-zero `truncated` count for that channel
 - **AND** the truncation is written to the log with the channel name and both counts
 
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierBoundsCoverageTest.php::testConnectorsBeyondTheBoundAreTruncated (phpunit)
+
 ### Requirement: Unresolvable credential references are reported
 
 Publishing blanks secret values while preserving `credentialRef`. An applied connector
@@ -309,9 +311,13 @@ config has none before saving it. A node that states its own cron SHALL keep it.
 - **THEN** the flow is saved with that cron in the trigger node's config
 - **AND** the report records the item as `created`
 
+@e2e exclude covered by tests/Unit/Service/FlowChannelProvisionerTest.php::testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode (phpunit)
+
 #### Scenario: A trigger node's own cron wins
 - **WHEN** the schedule trigger node already carries a cron
 - **THEN** the node keeps its own cron and the flow-level cron is not copied over it
+
+@e2e exclude covered by tests/Unit/Service/FlowChannelProvisionerTest.php::testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode (phpunit)
 
 ### Requirement: A published schedule flow without a runAs is imported switched off
 
@@ -329,9 +335,13 @@ save is reported `failed` and not listed under `needsRunAs`.
 - **THEN** the flow is saved with `enabled: false`
 - **AND** the report records the item as `created` and lists it under `needsRunAs`
 
+@e2e exclude covered by tests/Unit/Service/FlowChannelProvisionerTest.php::testAScheduleFlowWithoutRunAsIsImportedSwitchedOff (phpunit)
+
 #### Scenario: A schedule flow that names its runAs is imported as published
 - **WHEN** every schedule trigger node of the flow names a `runAs`
 - **THEN** the flow keeps its published `enabled` state and is not listed under `needsRunAs`
+
+@e2e exclude covered by tests/Unit/Service/FlowChannelProvisionerTest.php::testAScheduleFlowWithoutRunAsIsImportedSwitchedOff (phpunit)
 
 ## Notes
 
