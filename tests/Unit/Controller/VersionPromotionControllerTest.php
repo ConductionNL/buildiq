@@ -349,6 +349,8 @@ class VersionPromotionControllerTest extends TestCase {
 	 * 200 happy-path: editor (not owner) also succeeds.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#editor-succeeds
 	 */
 	public function testReturns200ForEditor(): void {
 		$this->wireUser(uid: 'editor-eve');
