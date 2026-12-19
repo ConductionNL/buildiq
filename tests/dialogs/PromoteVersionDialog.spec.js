@@ -21,6 +21,7 @@
  * @spec openspec/specs/version-promotion/spec.md#destructive-confirmation-gate-enables-confirm-on-slug-match
  * @spec openspec/specs/version-promotion/spec.md#non-destructive-strategy-has-confirm-enabled-by-default
  * @spec openspec/specs/version-promotion/spec.md#cancel-emits-cancel-and-closes-the-dialog
+ * @spec openspec/specs/version-routing-ui/spec.md#gate-a-destructive-promotion
  */
 
 import { mount } from '@vue/test-utils'
