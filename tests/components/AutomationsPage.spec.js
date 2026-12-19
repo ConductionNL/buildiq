@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for AutomationsPage.vue.
  *
  * Spec: automation-designer (REQ-AUTD-001, REQ-AUTD-006).
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-transition-webhook-is-disabled-and-says-why
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

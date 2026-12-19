@@ -647,6 +647,8 @@ with the reason recorded and shown on the automations page.
 
 #### Scenario: A transition webhook is disabled and says why
 
+@e2e exclude covered by tests/Unit/Repair/MoveStuckAutomationsToFlowsTest.php::testMovesDisablesAndLeavesAlone (phpunit) and tests/components/AutomationsPage.spec.js > 'REQ-BQAR-007: a disabled automation says why it was disabled' (vitest)
+
 - **GIVEN** an automation compiled before this change with a lifecycle transition trigger and a webhook step
 - **WHEN** the app upgrades
 - **THEN** its lifecycle record is gone, the automation is disabled, and the automations page says "Record and webhook steps cannot run on a lifecycle transition yet."
