@@ -908,7 +908,7 @@ export default {
 
 .page-designer-host__toast {
 	background: var(--color-success);
-	color: var(--color-primary-text);
+	color: var(--color-success-text);
 	border-radius: var(--border-radius);
 	padding: 6px 12px;
 	width: fit-content;

@@ -181,6 +181,8 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 
 #### Scenario: Text on brand-colored surfaces uses the paired text variable
 
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every style block in src/ pairs its text with its background' (vitest)
+
 - **WHEN** a label sits on `var(--color-primary-element)` or `var(--color-success)` background
 - **THEN** its text color SHALL be the paired `-text` variable (`--color-primary-element-text`, `--color-success-text`), not a literal `#fff`
 
