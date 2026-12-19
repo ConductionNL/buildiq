@@ -10,6 +10,8 @@
  * @spec openspec/changes/archive/2026-11-24-data-field-types-and-choice-lists/specs/schema-designer-field-types/spec.md#requirement-a-user-field-points-at-a-nextcloud-user-req-bqft-003
  *
  * @spec openspec/specs/schema-designer-field-types/spec.md#an-existing-date-field-opens-as-a-date
+ *
+ * @spec openspec/specs/schema-designer-field-types/spec.md#a-maker-adds-a-date-field
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

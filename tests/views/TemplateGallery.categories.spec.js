@@ -12,6 +12,8 @@
  * @spec openspec/specs/template-catalogue-ui/spec.md#the-category-filter-narrows-the-catalogue
  * @spec openspec/specs/template-catalogue-ui/spec.md#an-admin-sees-the-setup-hint
  * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-does-not-see-the-setup-hint
+ *
+ * @spec openspec/specs/form-library/spec.md#a-maker-finds-a-form-by-name
  */
 
 import { mount } from '@vue/test-utils'

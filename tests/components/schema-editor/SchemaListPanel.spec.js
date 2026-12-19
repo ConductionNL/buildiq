@@ -19,6 +19,8 @@
  *
  * @spec openspec/specs/schema-designer-ui/spec.md#open-a-schema
  * @spec openspec/specs/schema-designer-ui/spec.md#guarded-delete
+ *
+ * @spec openspec/specs/data-scopes-authoring/spec.md#scoped-schema-shows-a-badge-in-the-list
  */
 
 import { mount } from '@vue/test-utils'

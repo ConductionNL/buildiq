@@ -341,12 +341,16 @@ The create-app wizard and the app's detail page SHALL offer to fill the app with
 
 #### Scenario: A maker tries a new app with demo records
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.demoRecords.spec.js > 'fills the new app with demo records when the maker asked, before it closes' (vitest)
+
 - **GIVEN** a maker who created the app `meldingen` with the schema `report`
 - **WHEN** they choose "Fill with demo records"
 - **THEN** the app's register holds report records that validate against the schema, marked as demo data
 - **AND** the app's list page shows them
 
 #### Scenario: The maker removes the demo records
+
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsDemoRecords.spec.js > 'removes the demo records' (vitest)
 
 - **WHEN** the maker chooses "Remove demo records"
 - **THEN** the demo records are deleted and records the maker created are kept

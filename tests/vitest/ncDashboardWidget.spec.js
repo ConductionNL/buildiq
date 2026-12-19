@@ -8,6 +8,8 @@
  * widget key the runtime registry does not hold must be visible as UNKNOWN,
  * naming the key. A blank panel reads as "this widget has nothing to show" and
  * sends nobody looking for the key that is missing.
+ *
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#an-unresolvable-widget-key-is-visible-as-unknown
  */
 
 import { registerDashboardWidget } from '@conduction/nextcloud-vue'

@@ -20,6 +20,8 @@ import { mount } from '@vue/test-utils'
  *
  * @spec openspec/specs/automation-ai-steps/spec.md#a-maker-classifies-incoming-requests
  * @spec openspec/specs/automation-ai-steps/spec.md#no-hermiq-no-ai-step
+ *
+ * @spec openspec/specs/automation-script-step/spec.md#an-owner-adds-a-script-step
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

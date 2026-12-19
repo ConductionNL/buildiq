@@ -821,6 +821,8 @@ in integriq.
 
 #### Scenario: A mixed automation labels the OpenRegister step
 
+@e2e exclude covered by tests/utils/automationRuns.spec.js > 'labels the OpenRegister steps of a mixed automation, never with a success' (vitest)
+
 - **GIVEN** an approval automation that also calls a webhook OpenRegister executes
 - **WHEN** a maker expands a run
 - **THEN** the webhook step shows "Runs in OpenRegister. No per-run record yet."

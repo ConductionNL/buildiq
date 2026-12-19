@@ -128,6 +128,8 @@ a pure exported helper so it is unit-testable.
 **ID:** REQ-OBDSA-005
 
 #### Scenario: Scoped schema shows a badge in the list
+
+@e2e exclude covered by tests/components/schema-editor/SchemaListPanel.spec.js > 'shows a "Restricted" badge for a scoped schema and none for an unscoped one' (vitest)
 - GIVEN one schema with `authorization.read = ["vets"]` and one schema with no `authorization` block
 - WHEN the author opens the Schema Designer list
 - THEN the scoped schema's row shows a "Restricted" badge whose title includes `read: vets`

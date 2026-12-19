@@ -17,6 +17,8 @@ Otherwise the kind SHALL be disabled with the reason.
 
 #### Scenario: An owner adds a script step
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-BQSS-001: an owner adds a script step and it is stored with its code, time limit and note' (vitest)
+
 - **GIVEN** an app owner composing an automation, with script steps allowed and the code runner installed
 - **WHEN** they add "Run a script", write code that joins `voornaam` and `achternaam` into `naam`, and save
 - **THEN** the automation saves with a script step holding that code
@@ -35,6 +37,8 @@ compile route. An editor SHALL be able to read the code and SHALL be refused a
 change with "Only app owners can change a script step."
 
 #### Scenario: An editor cannot change the code
+
+@e2e exclude covered by tests/components/ScriptStepForm.spec.js > 'REQ-BQSS-002: an editor reads the script but cannot change it' (vitest)
 
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they change the code of a script step and save

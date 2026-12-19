@@ -20,6 +20,8 @@
  * @spec openspec/specs/data-scopes-authoring/spec.md#no-warning-when-the-author-remains-covered
  * @spec openspec/specs/data-scopes-authoring/spec.md#editor-sees-a-read-only-access-sub-editor-on-production
  * @spec openspec/specs/data-scopes-authoring/spec.md#owner-can-edit-production-scopes
+ *
+ * @spec openspec/specs/schema-designer-field-types/spec.md#an-imported-enum-survives-a-save
  */
 
 import { mount } from '@vue/test-utils'
