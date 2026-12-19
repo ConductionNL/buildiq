@@ -118,6 +118,8 @@ whose name matches the selected page's `type` field.
 
 #### Scenario: Switching page type swaps the sub-editor
 
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'switching selectedIndex updates the rendered sub-editor' (vitest)
+
 - **WHEN** the user edits an existing `type: index` page and changes
   its type to `dashboard`
 - **THEN** the centre pane unmounts `IndexPageEditor.vue` and mounts
@@ -249,6 +251,8 @@ expects".
 
 #### Scenario: Registry-backed picker lists known components
 
+@e2e exclude covered by tests/components/page-editor/CustomPageEditor.registry.spec.js > 'offers the keys PageDesigner passes from its live preview' (vitest)
+
 - **WHEN** the live-preview pane is active and the registry exposes
   three custom-component keys
 - **THEN** the picker dropdown lists exactly those three keys
@@ -256,6 +260,8 @@ expects".
 - **AND** the free-form JSON editor opens with an empty `config: {}`
 
 #### Scenario: Free-text fallback when preview is unavailable
+
+@e2e exclude covered by tests/components/page-editor/CustomPageEditor.registry.spec.js > 'offers no suggestions and shows the free-form hint without a registry' (vitest)
 
 - **WHEN** the live-preview pane is unavailable (in-memory manifest
   loader from chain spec #2 not detected)
@@ -726,12 +732,16 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 **ID:** REQ-OBPD-012
 
 #### Scenario: A maker moves and widens a widget
+
+@e2e exclude covered by tests/components/page-editor/WidgetPlacementPanel.spec.js > 'stores the geometry a drag produced and leaves the sidebar alone' (vitest)
 - **GIVEN** a published app with a dashboard page holding three widgets
 - **WHEN** the maker switches to Edit with Buildiq, drags the first widget one column to the right, widens it by one column and saves
 - **THEN** the manifest stores the widget's new `x` and `w`
 - **AND** after a reload the dashboard shows the widget in its new place and size
 
 #### Scenario: A keyboard user moves a widget
+
+@e2e exclude covered by tests/components/page-editor/WidgetPlacementPanel.spec.js > 'reorders a placement without a pointer drag' (vitest)
 - **GIVEN** the same dashboard in edit mode
 - **WHEN** the maker focuses the second widget's handle, presses the right arrow key and saves
 - **THEN** the widget moves one column to the right and the manifest stores the new position

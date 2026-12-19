@@ -16,6 +16,8 @@
  * @spec openspec/specs/openbuild-schema-designer/spec.md#invalid-staged-state-disables-save-until-corrected
  *
  * @spec openspec/specs/schema-designer-ui/spec.md#validation-blocks-save
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#removing-the-only-initial-state-designation-surfaces-a-validation-error
  */
 
 import { mount } from '@vue/test-utils'

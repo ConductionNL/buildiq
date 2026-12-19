@@ -136,6 +136,8 @@ user activates **Save** (REQ-OBSD-006). Live validation feedback
 
 #### Scenario: Adding a string property with a regex validation
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.rows.spec.js > 'string inputs set format and pattern, parse lengths as integers, and blank removes the rule' (vitest)
+
 - **WHEN** the user adds a new property `email` of type `string`
 - **AND** sets `format: email` and `required: true`
 - **AND** clicks Save
@@ -194,6 +196,8 @@ declarative engine on schema reload (chain spec
   reference
 
 #### Scenario: Removing the only initial-state designation surfaces a validation error
+
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
 
 - **WHEN** the user removes the only state marked `initial`
 - **THEN** the editor surfaces "exactly one initial state is required"

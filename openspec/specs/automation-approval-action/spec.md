@@ -45,6 +45,8 @@ intermediate pass-through controller for these calls.
 
 #### Scenario: Empty state when no steps are assigned
 
+@e2e exclude covered by tests/components/MyApprovalsWidget.spec.js > 'renders an empty state when no task is waiting for the viewer' (vitest)
+
 - **WHEN** the viewer's groups match no pending `ApprovalStep`
 - **THEN** the widget renders an empty state and no approve/reject controls
 

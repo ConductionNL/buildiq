@@ -28,6 +28,8 @@
  * @spec openspec/specs/page-designer-ui/spec.md#edit-a-pages-config
  * @spec openspec/specs/page-designer-ui/spec.md#inline-validation-mark
  * @spec openspec/specs/page-designer-ui/spec.md#depth-limit-guard
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#switching-page-type-swaps-the-sub-editor
  */
 
 import { mount } from '@vue/test-utils'
