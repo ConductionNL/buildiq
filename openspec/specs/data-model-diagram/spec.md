@@ -39,6 +39,8 @@ same line).
 
 #### Scenario: A relation from the relation editor appears
 
+@e2e exclude covered by tests/components/schema-editor/DataModelDiagram.spec.js > 'labels a line with the relation name and its marker' (vitest)
+
 - **GIVEN** a maker added the relation `applicant` from `permit` to `applicant` with cardinality one in the relation editor and saved
 - **WHEN** they open the diagram
 - **THEN** a line labelled `applicant` joins the two boxes, marked `1`
