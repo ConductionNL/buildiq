@@ -17,6 +17,9 @@ import { mount } from '@vue/test-utils'
  * @spec openspec/specs/automation-designer/spec.md#approval-action-on-a-schedule-trigger-is-blocked
  * @spec openspec/specs/automation-designer/spec.md#approval-action-on-an-event-trigger-is-accepted
  * @spec openspec/specs/automation-designer/spec.md#generatedocument-action-on-a-schedule-trigger-is-blocked
+ *
+ * @spec openspec/specs/automation-ai-steps/spec.md#a-maker-classifies-incoming-requests
+ * @spec openspec/specs/automation-ai-steps/spec.md#no-hermiq-no-ai-step
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
