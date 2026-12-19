@@ -177,13 +177,19 @@ class ApplicationConnectionsService {
 		foreach ($paths as $path) {
 			$source = ($sources[($targets[$path] ?? '')] ?? null);
 			$uuid = self::sourceUuid(source: $source);
-			$key = $source === null ? $path : $uuid;
+			$key = $path;
+			$linkId = null;
+			if ($source !== null) {
+				$key = $uuid;
+				$linkId = $uuid;
+			}
+
 			$rows[$key] = self::row(
 				kind: 'source',
 				id: $key,
 				name: (string)($source['name'] ?? $path),
 				health: self::healthOf(uuid: $uuid, integrations: $integrations),
-				linkId: $source === null ? null : $uuid
+				linkId: $linkId
 			);
 		}
 
