@@ -43,6 +43,8 @@ of the source app. Other apps' flow pickers SHALL list shared automations under
 
 #### Scenario: A second app attaches a shared automation
 
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsBranches.spec.js > 'lists the shared automations of other apps after the flows, under a heading' (vitest)
+
 - **GIVEN** app `permits` with a shared automation "Stuur bevestiging"
 - **WHEN** a maker of app `subsidies` opens the flow picker
 - **THEN** "Stuur bevestiging (permits)" is listed under "Shared automations" and can be bound with a "Run on" entry

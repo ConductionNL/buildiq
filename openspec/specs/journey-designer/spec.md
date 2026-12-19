@@ -185,6 +185,8 @@ on creation of a record in that target's register and schema, and SHALL warn
 
 #### Scenario: A product without a process is flagged
 
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'says which product starts no process' (vitest)
+
 - **GIVEN** targets where only `parkeervergunning` has a flow on record creation
 - **WHEN** the maker opens the writes editor
 - **THEN** `afvalcontainer` shows "This product starts no process."
