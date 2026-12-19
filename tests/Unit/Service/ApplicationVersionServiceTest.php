@@ -366,6 +366,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * productionVersion guard accepts a back-referencing version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#setting-productionversion-to-a-valid-version-succeeds
 	 */
 	public function testGuardProductionVersionOwnershipAcceptsValidVersion(): void {
 		$validVersion = $this->mockVersion(application: 'uuid-this-app');
@@ -427,6 +429,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-on-a-version-with-its-own-register-still-drops-it
 	 */
 	public function testDeleteVersionDeleteNowDropsRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -662,6 +665,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * the register (REQ-OBV-111) — it is downgraded to keep-register semantics.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-on-a-production-shared-draft-does-not-drop-the-register
 	 */
 	public function testDeleteNowOnProductionSharedRegisterDoesNotDrop(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-v');

@@ -199,6 +199,8 @@ Application pre-save path (per ADR-031 §Exceptions(1) — cross-row).
 
 #### Scenario: Setting productionVersion to a valid version succeeds
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardProductionVersionOwnershipAcceptsValidVersion (phpunit)
+
 - **GIVEN** an Application X and an ApplicationVersion V whose `application` points
   at X
 - **WHEN** a client sets `X.productionVersion = V`
@@ -483,6 +485,8 @@ the shared-register constraint. The production version itself remains undeletabl
 
 #### Scenario: delete-now on a production-shared draft does not drop the register
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteNowOnProductionSharedRegisterDoesNotDrop (phpunit)
+
 - **GIVEN** a draft `V_draft` whose `register` equals the production version's `register`
 - **WHEN** an owner sends `DELETE …/versions/<V_draft slug>?strategy=delete-now`
 - **THEN** the shared register and its objects remain intact
@@ -490,6 +494,8 @@ the shared-register constraint. The production version itself remains undeletabl
   shared-register constraint, with nothing deleted)
 
 #### Scenario: delete-now on a version with its own register still drops it
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionDeleteNowDropsRegister (phpunit)
 
 - **GIVEN** a version whose `register` is NOT shared with production
 - **WHEN** an owner sends `DELETE …/versions/<slug>?strategy=delete-now`
