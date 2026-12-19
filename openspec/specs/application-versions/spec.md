@@ -624,12 +624,16 @@ The version history SHALL offer a rollback on each earlier saved state of a vers
 
 #### Scenario: A maker undoes a broken page change
 
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'A maker undoes a broken page change: confirming writes the earlier manifest, with permits, through the manifest endpoint' (vitest)
+
 - **GIVEN** a development version whose latest save removed the page `permits`
 - **WHEN** a maker opens the version history, picks the save before it and confirms the rollback
 - **THEN** the version's manifest again holds the page `permits`
 - **AND** the version history lists the rollback as the newest save
 
 #### Scenario: Cancelling changes nothing
+
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
 
 - **GIVEN** the same version
 - **WHEN** the maker opens the rollback confirmation and cancels
