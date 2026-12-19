@@ -18,6 +18,11 @@
  *     GitHub repo identity
  *   - a rate-limited search shows the degraded hint and points to a credential
  *     when none is present
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#no-local-or-registry-template-source-is-offered
+ * @spec openspec/specs/template-catalogue-ui/spec.md#github-search-renders-result-cards
+ * @spec openspec/specs/template-catalogue-ui/spec.md#install-opens-the-clone-dialog-seeded-with-the-github-app
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-credential-pointer-is-shown-when-it-would-help
  */
 
 import { mount } from '@vue/test-utils'

@@ -5,6 +5,13 @@
  * Vitest: the app store's Templates view by category (REQ-BQGL-001).
  *
  * @spec openspec/changes/reuse-gallery-categories-and-form-library/specs/template-catalogue-ui/spec.md#requirement-templates-can-be-filtered-and-browsed-by-category-req-bqgl-001
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#filter-by-category
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-shared-link-opens-the-same-view
+ * @spec openspec/specs/template-catalogue-ui/spec.md#no-catalogue-configured
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-category-filter-narrows-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#an-admin-sees-the-setup-hint
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-does-not-see-the-setup-hint
  */
 
 import { mount } from '@vue/test-utils'
