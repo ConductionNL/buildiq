@@ -966,6 +966,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Destroy demands a strategy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#missing-or-unknown-strategy-is-rejected
 	 */
 	public function testDestroyWithoutAStrategyIs400(): void {
 		$this->signIn(uid: 'ed');
@@ -983,6 +985,10 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Destroy hands the version uuid and strategy to the service and answers 204.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#orphan-grace-flags-the-register-and-drops-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#keep-register-drops-only-the-version-row
 	 */
 	public function testDestroyDeletesWithTheStrategy(): void {
 		$this->signIn(uid: 'olga');
@@ -1015,6 +1021,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * An unknown strategy is a 400 invalid_strategy; any other refusal is 422.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#deleting-the-production-version-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#missing-or-unknown-strategy-is-rejected
 	 */
 	public function testDestroyRefusalsMapToTheirCodes(): void {
 		$this->signIn(uid: 'olga');
