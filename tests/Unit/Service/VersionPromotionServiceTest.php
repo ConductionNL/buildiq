@@ -243,9 +243,12 @@ class VersionPromotionServiceTest extends TestCase {
 	}//end testPromoteRaises409WhenLockHeld()
 
 	/**
-	 * REQ-OBVP-006: the 409 carries the holder and expiry from the target's `@self.locked`.
+	 * REQ-OBVP-006: the 409 carries the holder and expiry from the target's `@self.locked`,
+	 * and nothing is written to the target on contention.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#409-returned-on-lock-contention
 	 */
 	public function testPromoteLockedExceptionCarriesHolderFromStoredLock(): void {
 		$source = [
@@ -268,6 +271,7 @@ class VersionPromotionServiceTest extends TestCase {
 
 		$this->objectService->method('find')->willReturn($targetEntity);
 		$this->objectService->method('lockObject')->willThrowException(new RuntimeException('locked'));
+		$this->objectService->expects($this->never())->method('saveObject');
 
 		try {
 			$this->service->promote(source: $source, strategy: VersionPromotionService::STRATEGY_MIGRATE_EXISTING_DATA);

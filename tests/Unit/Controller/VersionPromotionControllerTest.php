@@ -276,6 +276,8 @@ class VersionPromotionControllerTest extends TestCase {
 	 * 409 on VersionLockedException with lockedBy + expiresAt forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#409-returned-on-lock-contention
 	 */
 	public function testReturns409OnVersionLocked(): void {
 		$this->wirePromoteCall(uid: 'alice');
