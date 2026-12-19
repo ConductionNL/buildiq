@@ -561,6 +561,38 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	}//end testAnAdminBypassIsRecordedInTheAuditTrail()
 
 	/**
+	 * An administrator outside every permissions group reads the manifest:
+	 * it is served (200) and the bypass lands in OR's audit trail naming the
+	 * actor, the slug and the time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#admin-bypass-is-audited
+	 */
+	public function testAnAdminReadingTheManifestIsServedAndAudited(): void {
+		$this->isAdmin = true;
+		$application = $this->givenApplication(['permissions' => ['owners' => ['user:alice']], 'manifest' => self::MANIFEST]);
+		$this->asUserSending(uid: 'root', manifest: null);
+
+		$audit = $this->createMock(AuditTrailMapper::class);
+		$audit->expects(self::once())->method('recordObjectEvent')->with(
+			self::callback(
+				static fn (ObjectAuditEvent $event): bool => $event->object === $application
+					&& $event->action === 'rbac.admin_bypass'
+					&& $event->context['actor'] === 'root'
+					&& $event->context['slug'] === 'permit-tracker'
+					&& \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $event->context['timestamp']) !== false
+			)
+		);
+
+		$response = $this->controller(auditTrailMapper: $audit)->getManifest(slug: 'permit-tracker');
+
+		self::assertSame(200, $response->getStatus());
+		self::assertSame('1.2.0', $response->getData()['version']);
+
+	}//end testAnAdminReadingTheManifestIsServedAndAudited()
+
+	/**
 	 * When the audit trail write fails the bypass is reported as critical and
 	 * still logged, and the write goes ahead.
 	 *

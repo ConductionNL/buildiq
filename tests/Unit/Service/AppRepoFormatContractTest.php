@@ -183,6 +183,57 @@ class AppRepoFormatContractTest extends TestCase {
 	}//end testSerialisingIsByteStableAndParsesBack()
 
 	/**
+	 * The parse result is the template array the clone seam reads: the
+	 * descriptor's fields, the manifest object and the companion schemas,
+	 * with nothing for the caller to reshape.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#parse-output-matches-the-clone-seam-input-shape
+	 */
+	public function testParseOutputMatchesTheCloneSeamInputShape(): void {
+		[$application, $version] = $this->app();
+		$files = $this->serializer()->serialize(application: $application, version: $version);
+
+		$payload = (new AppRepoParser())->parse(files: $files);
+
+		foreach (['slug', 'title', 'description', 'category', 'version', 'manifest', 'companionSchemas'] as $key) {
+			self::assertArrayHasKey($key, $payload, $key);
+		}
+
+		self::assertSame('case-desk', $payload['slug']);
+		self::assertSame('cases', $payload['category']);
+		// installFromTemplateArray reads `manifest` as the manifest object and
+		// `companionSchemas` as a list of schema objects, each with its slug.
+		self::assertEquals($version['manifest'], $payload['manifest']);
+		self::assertTrue(array_is_list($payload['companionSchemas']));
+		foreach ($payload['companionSchemas'] as $schema) {
+			self::assertIsArray($schema);
+			self::assertIsString($schema['slug']);
+		}
+
+	}//end testParseOutputMatchesTheCloneSeamInputShape()
+
+	/**
+	 * Discovery searches the `buildiq-app` topic and parses the root
+	 * `openbuild-app.json`; a serialised app puts its descriptor there.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-topic-is-the-declared-discovery-key
+	 */
+	public function testTheTopicIsTheDeclaredDiscoveryKey(): void {
+		$topics = (new \ReflectionClassConstant(\OCA\Buildiq\Service\GitHubCatalogService::class, 'DISCOVERY_TOPICS'))->getValue();
+		self::assertSame('topic:buildiq-app', $topics[0]);
+
+		self::assertSame('openbuild-app.json', AppRepoParser::DESCRIPTOR_FILE);
+		[$application, $version] = $this->app();
+		$files = $this->serializer()->serialize(application: $application, version: $version);
+		self::assertArrayHasKey(AppRepoParser::DESCRIPTOR_FILE, $files);
+
+	}//end testTheTopicIsTheDeclaredDiscoveryKey()
+
+	/**
 	 * Hostile input is refused with a stable code, blamed on the right file.
 	 *
 	 * @return void
