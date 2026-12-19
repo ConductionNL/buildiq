@@ -7,6 +7,14 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: schedules-editor / buildiq-schedules-authoring
  * (REQ-OBSA-002, REQ-OBSA-003, REQ-OBSA-004, REQ-OBSA-006).
+ *
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#selecting-a-non-custom-preset-writes-interval
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#custom-writes-a-validated-cron-and-clears-interval
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#choosing-a-flow-writes-both-fields
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#a-stored-synchronization-schedule-stays-and-can-move-to-a-flow
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#target-picker-degrades-to-free-text-when-the-list-cant-load
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#enabled-defaults-on-and-toggles-off
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#id-is-a-unique-slug
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -18,6 +18,8 @@ via `@update:manifest`; it never calls a save API of its own.
 
 #### Scenario: Existing schedules render as a list
 
+@e2e exclude covered by tests/components/SchedulesSection.spec.js > 'lists existing schedules with id + cadence summary' (vitest)
+
 - **WHEN** the page designer opens an app whose `manifest.schedules` contains
   one or more entries
 - **THEN** the Schedules section lists each entry with its id, cadence summary,
@@ -26,6 +28,8 @@ via `@update:manifest`; it never calls a save API of its own.
   Schedules section with an "add" affordance and no error
 
 #### Scenario: Add opens the edit dialog
+
+@e2e exclude covered by tests/components/SchedulesSection.actions.spec.js > 'Add opens the dialog for a new task, and its save appends it' (vitest)
 
 - **WHEN** the developer activates "Add schedule"
 - **THEN** the standalone `ScheduleEditDialog` (an `NcModal` in
@@ -44,12 +48,16 @@ entry SHALL carry exactly one of `interval` or `cron`, never both.
 
 #### Scenario: Selecting a non-custom preset writes interval
 
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'a non-custom preset writes an interval and no cron' (vitest)
+
 - **WHEN** the developer selects the "Daily" cadence preset and saves the
   entry
 - **THEN** the entry written to `manifest.schedules` has `interval: 86400` and
   no `cron` key
 
 #### Scenario: Custom writes a validated cron and clears interval
+
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'custom cron writes a validated cron and no interval' (vitest)
 
 - **WHEN** the developer selects "Custom" and enters a valid 5-field cron
   (e.g. `0 2 * * *`) and saves
@@ -80,6 +88,8 @@ and no new schedule adopts it. The action-to-argument map lives in one module
 
 #### Scenario: Choosing a flow writes both fields
 
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'a new schedule runs a flow: action + arguments.flowId' (vitest)
+
 - **WHEN** the developer adds a scheduled task, keeps "Run a flow", picks a
   flow and saves
 - **THEN** the entry has `action: "openregister:flow"` and `arguments.flowId`
@@ -87,6 +97,8 @@ and no new schedule adopts it. The action-to-argument map lives in one module
 - **AND** "Run a synchronization" is not among the action options
 
 #### Scenario: A stored synchronization schedule stays and can move to a flow
+
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'an entry on the classic synchronization keeps it and may move to a flow' (vitest)
 
 - **WHEN** the developer edits an entry with `action:
   "openconnector:synchronization"`
@@ -98,6 +110,8 @@ and no new schedule adopts it. The action-to-argument map lives in one module
   `arguments.flowId`
 
 #### Scenario: Target picker degrades to free text when the list can't load
+
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'degrades to a free-text flow id field when the list cannot load' (vitest)
 
 - **WHEN** the flow (or synchronization) list cannot be fetched (OpenRegister
   absent, route 404, or network error)
@@ -115,11 +129,15 @@ id field) that is unique within `manifest.schedules[]`.
 
 #### Scenario: Enabled defaults on and toggles off
 
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'enabled defaults on and toggles off' (vitest)
+
 - **WHEN** a new entry is created and left untouched
 - **THEN** it is written with `enabled: true`
 - **AND** toggling the switch off writes `enabled: false`
 
 #### Scenario: id is a unique slug
+
+@e2e exclude covered by tests/components/ScheduleEditDialog.spec.js > 'enforces id uniqueness against other entries' (vitest)
 
 - **WHEN** the developer names a new schedule "Nightly BRP sync"
 - **THEN** the entry id is derived as a kebab-case slug (e.g. `nightly-brp-sync`)
@@ -137,12 +155,16 @@ preserving its `id`) and remove an entry (deleting it from
 
 #### Scenario: Edit updates the same entry in place
 
+@e2e exclude covered by tests/components/SchedulesSection.actions.spec.js > 'Edit opens the dialog on that task, and its save replaces it in place' (vitest)
+
 - **WHEN** the developer opens an existing schedule, changes its cadence from
   Daily to Weekly, and saves
 - **THEN** the same array entry is updated (`interval: 604800`) with its `id`
   unchanged and no duplicate entry is added
 
 #### Scenario: Remove deletes the entry
+
+@e2e exclude covered by tests/components/SchedulesSection.actions.spec.js > 'Remove asks first; confirming drops only that task' (vitest)
 
 - **WHEN** the developer removes a schedule entry
 - **THEN** that entry is deleted from `manifest.schedules[]` and the section
@@ -162,17 +184,23 @@ sync action, or a duplicate/empty id.
 
 #### Scenario: Both interval and cron is rejected
 
+@e2e exclude covered by tests/services/schedulesValidation.spec.js > 'rejects both interval and cron (one-of)' (vitest)
+
 - **WHEN** an entry would carry both an `interval` and a `cron`
 - **THEN** validation reports the one-of violation and the entry cannot be
   saved
 
 #### Scenario: Neither interval nor cron is rejected
 
+@e2e exclude covered by tests/services/schedulesValidation.spec.js > 'rejects neither interval nor cron' (vitest)
+
 - **WHEN** an entry has neither `interval` nor `cron`
 - **THEN** validation reports that a cadence is required and the entry cannot
   be saved
 
 #### Scenario: Malformed cron is rejected
+
+@e2e exclude covered by tests/services/schedulesValidation.spec.js > 'rejects a malformed cron' (vitest)
 
 - **WHEN** the developer enters a cron that is not a well-formed 5-field
   expression (e.g. `0 2 * *`)
@@ -181,12 +209,16 @@ sync action, or a duplicate/empty id.
 
 #### Scenario: Missing synchronization for the sync action is rejected
 
+@e2e exclude covered by tests/services/schedulesValidation.spec.js > 'rejects a missing synchronization id for the sync action' (vitest)
+
 - **WHEN** the action is `openconnector:synchronization` and
   `arguments.synchronizationId` is empty
 - **THEN** validation reports the missing synchronization and the entry cannot
   be saved
 
 #### Scenario: A flow without its id is rejected
+
+@e2e exclude covered by tests/services/schedulesValidation.spec.js > 'requires the flow id, not a synchronization id' (vitest)
 
 - **WHEN** an entry has `action: "openregister:flow"` and no non-blank
   `arguments.flowId` (a `synchronizationId` does not count)
