@@ -33,7 +33,7 @@ where `{versionUuid}` identifies the **source** ApplicationVersion. The endpoint
 accept a JSON request body `{"strategy": "start-with-source-data" | "migrate-existing-data"
 | "empty-start"}`. The endpoint SHALL resolve the target as exactly
 `sourceVersion.promotesTo`. If `promotesTo` is null, the endpoint SHALL return
-`422 Unprocessable Entity` with body `{"code": "no_promote_target"}` and SHALL NOT
+`422 Unprocessable Entity` with body `{"error": "no_promote_target"}` and SHALL NOT
 modify any data. The endpoint SHALL be registered in `appinfo/routes.php` and SHALL
 carry `#[NoAdminRequired]`.
 
@@ -59,7 +59,7 @@ carry `#[NoAdminRequired]`.
 - **GIVEN** an ApplicationVersion with `promotesTo: null`
 - **WHEN** a client POSTs `{"strategy": "start-with-source-data"}` to the source's
   promote endpoint
-- **THEN** the response is `422` with body containing `"code": "no_promote_target"`
+- **THEN** the response is `422` with body containing `"error": "no_promote_target"`
 - **AND** no ApplicationVersion row is modified
 
 #### Scenario: Missing or unknown strategy is rejected
@@ -69,7 +69,7 @@ carry `#[NoAdminRequired]`.
 - **WHEN** a client POSTs a body with no `strategy` field, or with `strategy:
   "unknown-mode"`, to a valid source's promote endpoint
 - **THEN** the response is `400 Bad Request` with body containing
-  `"code": "invalid_strategy"`
+  `"error": "invalid_strategy"`
 - **AND** no ApplicationVersion row is modified
 
 ### Requirement: `start-with-source-data` replaces target rows + imports source schema set
@@ -233,7 +233,7 @@ The promotion endpoint SHALL acquire OR's object lock on the **target**
 ApplicationVersion row before performing any schema-import, data-copy, or manifest
 write. The lock SHALL be released in a `finally` block — both on success and on
 failure. If the lock is already held by another caller, the endpoint SHALL return
-`409 Conflict` with body `{"code": "version_locked", "lockedBy": "<uid>",
+`409 Conflict` with body `{"error": "version_locked", "lockedBy": "<uid>",
 "expiresAt": "<ISO-8601 timestamp>"}` where `lockedBy` and `expiresAt` come from OR's
 lock metadata. The endpoint SHALL NOT modify any data on contention.
 
@@ -241,11 +241,13 @@ lock metadata. The endpoint SHALL NOT modify any data on contention.
 
 #### Scenario: 409 returned on lock contention
 
+@e2e exclude covered by tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns409OnVersionLocked and tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteLockedExceptionCarriesHolderFromStoredLock (phpunit)
+
 - **GIVEN** the target ApplicationVersion row is locked by user `<uid>` with the lock
   expiring at `<ISO-8601>`
 - **WHEN** a different authorised owner POSTs a valid promote request
 - **THEN** the response is `409 Conflict`
-- **AND** the response body matches `{"code": "version_locked", "lockedBy": "<uid>",
+- **AND** the response body matches `{"error": "version_locked", "lockedBy": "<uid>",
   "expiresAt": "<ISO-8601>"}`
 - **AND** the target ApplicationVersion row is unmodified
 
@@ -269,7 +271,7 @@ lock metadata. The endpoint SHALL NOT modify any data on contention.
 The promotion endpoint SHALL resolve the caller's role against the parent
 Application's `permissions.{owners, editors}` blocks. If the caller is neither an
 owner nor an editor, the endpoint SHALL return `403 Forbidden` with body
-`{"code": "insufficient_permission"}` and SHALL NOT modify any data. Nextcloud admins
+`{"error": "insufficient_permission"}` and SHALL NOT modify any data. Nextcloud admins
 SHALL NOT be auto-granted promotion permission — this is a deliberate constraint;
 an admin who is not in `permissions.owners` or `permissions.editors` on the specific
 Application SHALL be rejected with `403`.
@@ -284,7 +286,7 @@ Application SHALL be rejected with `403`.
   `permissions.owners` or `permissions.editors`
 - **WHEN** the user POSTs a valid promote request
 - **THEN** the response is `403 Forbidden` with body containing
-  `"code": "insufficient_permission"`
+  `"error": "insufficient_permission"`
 
 #### Scenario: Non-member is rejected
 
@@ -352,7 +354,7 @@ performing the following steps in order before returning a `500` response:
 3. The service SHALL save the target row.
 4. The service SHALL release the OR object lock (in the `finally` block).
 5. The endpoint SHALL return `500 Internal Server Error` with body
-   `{"code": "promotion_failed", "strategy": "<chosen strategy>", "message":
+   `{"error": "promotion_failed", "strategy": "<chosen strategy>", "message":
    "<captured error message>"}`.
 
 The source register SHALL NOT be modified by failure handling — it is read-only
@@ -371,7 +373,7 @@ target via the spec-C deletion endpoint with `?strategy=delete-now`.
 - **AND** the target ApplicationVersion carries `_self.promotionFailedAt` with an
   ISO-8601 timestamp
 - **AND** the OR object lock on the target is released
-- **AND** the response is `500` with body containing `"code": "promotion_failed"` and
+- **AND** the response is `500` with body containing `"error": "promotion_failed"` and
   `"strategy": "start-with-source-data"`
 - **AND** the source register is unmodified
 
