@@ -111,6 +111,10 @@ class RegisterValidationsTest extends TestCase {
 	 * @param array<int,string> $violated The validations expected to refuse it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#user-scoped-version-without-owner-is-rejected
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#user-scoped-version-with-owner-persists
 	 */
 	#[DataProvider('samples')]
 	public function testConditionsNameTheViolation(string $schema, array $object, array $violated): void {

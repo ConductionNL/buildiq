@@ -158,6 +158,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * The caller's own row is returned with its uuid; another owner's row is ignored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
 	 */
 	public function testGetUserDeltaReturnsOnlyTheCallersRow(): void {
 		$this->arrangeSearch(
@@ -270,6 +272,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * Writing a user delta is refused when the app does not allow user overrides.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
 	 */
 	public function testUpsertUserDeltaRefusesWhenTheAppDisallowsIt(): void {
 		$this->arrangeSearch(application: $this->application(allowUserOverrides: false));
@@ -346,6 +350,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * A second write updates the caller's existing row in place.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#owner-edits-their-own-user-delta
 	 */
 	public function testUpsertUserDeltaUpdatesTheExistingRow(): void {
 		$this->arrangeSearch(
