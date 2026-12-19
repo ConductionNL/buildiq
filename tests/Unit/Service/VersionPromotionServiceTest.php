@@ -635,6 +635,83 @@ class VersionPromotionServiceTest extends TestCase {
 	}//end testStartWithSourceDataWipesAndCopies()
 
 	/**
+	 * REQ-OBVP-009: a failed row copy under start-with-source-data archives the
+	 * target, stamps promotionFailedAt, releases the lock and writes nothing to
+	 * the source register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
+	 */
+	public function testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone(): void {
+		$source = [
+			'application' => 'u-app',
+			'id' => 'u-src',
+			'register' => 'openbuild-app-staging',
+			'manifest' => ['version' => '2.0.0'],
+			'semver' => '2.0.0',
+			'promotesTo' => 'u-tgt',
+		];
+		$target = [
+			'id' => 'u-tgt',
+			'register' => 'openbuild-app-production',
+			'manifest' => ['version' => '1.0.0'],
+			'semver' => '1.0.0',
+			'status' => 'published',
+		];
+
+		$this->objectService->method('find')->willReturn($this->buildObjectEntity(uuid: 'u-tgt', payload: $target));
+		$this->registerMapper->method('find')->willReturn($this->buildRegister(id: 7, slug: 'openbuild-app-staging', schemas: ['s1']));
+
+		// The wipe finds no target rows; the copy reads one source row.
+		$sourceRow = $this->buildObjectEntity(uuid: 'r-src-1', payload: ['id' => 'r-src-1', 'foo' => 'bar']);
+		$searchCall = 0;
+		$this->objectService->method('searchObjects')->willReturnCallback(
+			static function () use (&$searchCall, $sourceRow): array {
+				$searchCall++;
+				return $searchCall === 1 ? [] : [$sourceRow];
+			}
+		);
+
+		// The first save is the row copy and fails; the second is the archived flip.
+		$saves = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options) use (&$saves): ObjectEntity {
+				$saves[] = ['object' => $object, 'options' => $options];
+				if (count($saves) === 1) {
+					throw new RuntimeException('OR copy boom');
+				}
+
+				return $this->buildObjectEntity(uuid: 'u-tgt', payload: $object);
+			}
+		);
+		$this->objectService->expects(self::never())->method('deleteObject');
+		$this->objectService
+			->expects(self::once())
+			->method('unlockObject')
+			->with(self::callback(static fn ($request): bool => $request->identifier === 'u-tgt'));
+
+		try {
+			$this->service->promote(source: $source, strategy: VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA);
+			self::fail(message: 'Expected PromotionFailedException');
+		} catch (PromotionFailedException $e) {
+			self::assertSame(VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA, $e->getStrategy());
+		}
+
+		self::assertCount(2, $saves);
+		self::assertSame('openbuild-app-production', $saves[0]['options']->target->register);
+		self::assertSame('u-tgt', $saves[1]['options']->uuid);
+		self::assertSame('archived', $saves[1]['object']['status']);
+		self::assertMatchesRegularExpression(
+			'/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/',
+			$saves[1]['object']['_self']['promotionFailedAt']
+		);
+		foreach ($saves as $save) {
+			self::assertNotSame('openbuild-app-staging', $save['options']->target->register);
+		}
+	}//end testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone()
+
+	/**
 	 * REQ-OBVP-004: empty-start wipes target and does NOT copy source rows.
 	 *
 	 * @return void
