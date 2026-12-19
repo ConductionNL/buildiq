@@ -166,6 +166,8 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 
 #### Scenario: No unused runtime dependency ships in package.json
 
+@e2e exclude covered by tests/scripts/runtimeDependencies.spec.js > 'lists no dependency that nothing imports and nothing explains' (vitest)
+
 - **WHEN** auditing `package.json` `dependencies` against actual imports under `src/`
 - **THEN** every listed dependency SHALL have at least one importing file, OR be justified in a code comment (e.g. a peer dependency required transitively by a declared dependency)
 
