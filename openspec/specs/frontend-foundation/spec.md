@@ -181,6 +181,8 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 
 #### Scenario: nl.json is at full parity today
 
+@e2e exclude covered by tests/l10n/nlParity.spec.js > 'reports no missing keys and no empty values for nl' (vitest)
+
 - **WHEN** `node tests/l10n/check-l10n-parity.js` (or its CI-scoped invocation) runs against `l10n/nl.json`
 - **THEN** it SHALL report 0 missing keys and 0 empty values for the `nl` locale
 
