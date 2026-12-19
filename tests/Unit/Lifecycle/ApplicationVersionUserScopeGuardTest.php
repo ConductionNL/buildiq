@@ -131,6 +131,8 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * The owner may transition their own user delta when the flag is on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#owner-edits-their-own-user-delta
 	 */
 	public function testOwnerAllowedWhenFlagOn(): void {
 		$this->arrangeCaller(uid: 'alice', isAdmin: false);
@@ -146,6 +148,8 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * A foreign (non-owner, non-admin) caller is denied (no-admin-idor).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
 	 */
 	public function testForeignUserDenied(): void {
 		$this->arrangeCaller(uid: 'bob', isAdmin: false);
@@ -162,6 +166,8 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * The owner is denied when the parent app no longer allows user overrides.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
 	 */
 	public function testOwnerDeniedWhenFlagOff(): void {
 		$this->arrangeCaller(uid: 'alice', isAdmin: false);

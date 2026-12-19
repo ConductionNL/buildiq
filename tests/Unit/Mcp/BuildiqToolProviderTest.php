@@ -132,6 +132,8 @@ class BuildiqToolProviderTest extends TestCase {
 	 * getTools() returns four well-formed descriptors with buildiq.* ids.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#an-outside-agent-lists-the-builder-tools
 	 */
 	public function testGetToolsCatalogue(): void {
 		$tools = $this->provider->getTools();
@@ -509,6 +511,37 @@ class BuildiqToolProviderTest extends TestCase {
 		$this->assertSame('forbidden', $result['error']);
 
 	}//end testAddWidgetForbiddenForNonOwner()
+
+	/**
+	 * A user who only holds the viewers role cannot have an agent add a widget: refused, nothing saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-viewers-agent-cannot-change-the-app
+	 */
+	public function testAViewersAgentCannotChangeTheApp(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('vera');
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->groupManager->method('isAdmin')->with('vera')->willReturn(false);
+		$this->groupManager->method('getUserGroups')->willReturn([]);
+
+		$this->objectService->method('searchObjectsBySlug')->willReturn([
+			['uuid' => 'app-uuid-1', 'slug' => 'my-app', 'permissions' => ['owners' => ['user:alice'], 'editors' => [], 'viewers' => ['user:vera']]],
+		]);
+		$this->objectService->expects($this->never())->method('saveObject');
+		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($this->objectService);
+
+		$result = $this->provider->invokeApprovedTool('buildiq.addWidget', [
+			'appSlug' => 'my-app',
+			'pageId' => 'home',
+			'widgetType' => 'stats-block',
+		]);
+
+		$this->assertTrue($result['isError']);
+		$this->assertSame('forbidden', $result['error']);
+
+	}//end testAViewersAgentCannotChangeTheApp()
 
 	/**
 	 * upsertMenuItem returns forbidden for a non-owner (C1 gate).
