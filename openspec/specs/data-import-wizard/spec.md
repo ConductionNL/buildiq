@@ -71,11 +71,15 @@ The create-app wizard SHALL offer to start from an uploaded spreadsheet (CSV, XL
 - **THEN** the new app has a schema with the fields name, address and status and 40 records
 - **AND** the app opens on a list page that shows the 40 records, and each row opens a detail page
 
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationFromFileTest.php::aMakerStartsAnAppFromASpreadsheet (phpunit)
+
 #### Scenario: A file that cannot be read creates nothing
 
 - **GIVEN** the same wizard
 - **WHEN** the maker uploads a file that OpenRegister cannot import
 - **THEN** the wizard shows the import error and no app, schema or record is created
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationFromFileTest.php::unusableFilesAreRefusedBeforeAnythingIsSaved and ::aFileOpenRegisterCannotImportCreatesNothing (phpunit)
 
 ### Requirement: A maker undoes an import from its summary (REQ-BQCV-022)
 
