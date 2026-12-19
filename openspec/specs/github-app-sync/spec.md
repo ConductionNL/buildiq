@@ -35,11 +35,15 @@ the Application, and return the stored linkage.
 - **THEN** the response is 403
 - **AND** the Application's `githubRepo` is unchanged
 
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerTest.php::testLinkForbidsAnEditor (phpunit)
+
 #### Scenario: Nextcloud admin without owner role is rejected
 
 - **GIVEN** a Nextcloud admin not in the Application's `permissions.owners`
 - **WHEN** the admin calls the link endpoint
 - **THEN** the response is 403 (admin power does not auto-grant a GitHub write)
+
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerAdminTest.php::testAnAdminWhoIsNotAnOwnerIsRefusedEveryWrite (phpunit)
 
 ### Requirement: Push serializes via the repo format and routes every call through the broker
 
