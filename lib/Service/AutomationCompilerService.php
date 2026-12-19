@@ -733,6 +733,33 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 */
 	#[\Override]
 	public function remove(array $automation, array $provenance): void {
+		$this->removeDeclared(automation: $automation, provenance: $provenance);
+
+		$ruleSetSlug = self::nonEmptyString(value: $provenance['ruleSetSlug'] ?? null);
+		if ($ruleSetSlug !== null) {
+			$this->removeRuleSet(ruleSetSlug: $ruleSetSlug);
+		}
+
+		$approvalChainName = self::nonEmptyString(value: $provenance['approvalChainName'] ?? null);
+		if ($approvalChainName !== null) {
+			$this->removeApprovalChain(
+				name: $approvalChainName,
+				schemaSlug: (string)($automation['trigger']['schema'] ?? '')
+			);
+		}
+
+		$this->removeRuntime(automation: $automation, provenance: $provenance);
+	}//end remove()
+
+	/**
+	 * Remove the notifications, lifecycle actions and schedules the provenance lists.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return void
+	 */
+	private function removeDeclared(array $automation, array $provenance): void {
 		$this->applyNotifications(planned: [], priorKeys: $this->orArray(value: $provenance['notificationKeys'] ?? null));
 		$this->applyLifecycleActions(
 			slug: (string)($automation['slug'] ?? ''),
@@ -744,31 +771,42 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			plannedEntries: [],
 			priorScheduleIds: $this->orArray(value: $provenance['scheduleIds'] ?? null)
 		);
+	}//end removeDeclared()
 
-		$ruleSetSlug = ($provenance['ruleSetSlug'] ?? null);
-		if (is_string($ruleSetSlug) === true && $ruleSetSlug !== '') {
-			$this->removeRuleSet(ruleSetSlug: $ruleSetSlug);
-		}
-
-		$approvalChainName = ($provenance['approvalChainName'] ?? null);
-		if (is_string($approvalChainName) === true && $approvalChainName !== '') {
-			$this->removeApprovalChain(
-				name: $approvalChainName,
-				schemaSlug: (string)($automation['trigger']['schema'] ?? '')
-			);
-		}
-
+	/**
+	 * Remove the inbound triggers and the flow the provenance lists.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return void
+	 */
+	private function removeRuntime(array $automation, array $provenance): void {
 		$inbound = $this->orArray(value: $provenance['inbound'] ?? null);
 		if ($inbound !== []) {
 			$this->inbound()->remove(prior: $inbound);
 		}
 
-		$flowUuid = ($provenance['flowUuid'] ?? null);
-		if (is_string($flowUuid) === true && $flowUuid !== '') {
+		$flowUuid = self::nonEmptyString(value: $provenance['flowUuid'] ?? null);
+		if ($flowUuid !== null) {
 			$this->flowBackend()->remove(flowUuid: $flowUuid, versionUuid: (string)($automation['versionUuid'] ?? ''));
 		}
+	}//end removeRuntime()
 
-	}//end remove()
+	/**
+	 * The value when it is a non-empty string, else null.
+	 *
+	 * @param mixed $value A provenance entry.
+	 *
+	 * @return string|null
+	 */
+	private static function nonEmptyString(mixed $value): ?string {
+		if (is_string($value) === true && $value !== '') {
+			return $value;
+		}
+
+		return null;
+	}//end nonEmptyString()
 
 	/**
 	 * Save, enable or disable and bind the planned flow, removing the prior one
