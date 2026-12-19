@@ -305,6 +305,7 @@ class VersionPromotionControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
+	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-failure-triggers-on-failure-flow
 	 */
 	public function testReturns500OnPromotionFailed(): void {
 		$this->wirePromoteCall(uid: 'alice');

@@ -195,6 +195,8 @@ promotion failure (REQ-OBVP-009) and the on-failure status flip applies.
 
 #### Scenario: Promotion carries a new field to the target version's schema
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas (phpunit)
+
 - **GIVEN** an app with versions development and production, each with its own
   `{app}-{version}-order` schema
 - **AND** a field `priority` was added to the development schema
@@ -205,6 +207,8 @@ promotion failure (REQ-OBVP-009) and the on-failure status flip applies.
 
 #### Scenario: Promotion rewires the target manifest to the target register
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas (phpunit)
+
 - **GIVEN** a development manifest whose pages read `openbuild-{app}-development`
   and `{app}-development-order`
 - **WHEN** an owner promotes development to production
@@ -214,12 +218,16 @@ promotion failure (REQ-OBVP-009) and the on-failure status flip applies.
 
 #### Scenario: OR's schema-import success continues the strategy step
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testStartWithSourceDataWipesAndCopies (phpunit)
+
 - **GIVEN** OR accepts every target schema update or create
 - **WHEN** the promotion endpoint carries the schema set over
 - **THEN** the strategy step continues (delete / copy / no-op per strategy)
 - **AND** the manifest + semver writes proceed
 
 #### Scenario: OR's schema-import failure triggers on-failure flow
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget and tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns500OnPromotionFailed (phpunit)
 
 - **GIVEN** OR fails to update or create the target schema
 - **WHEN** the promotion endpoint carries the schema set over
