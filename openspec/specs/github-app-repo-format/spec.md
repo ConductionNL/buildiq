@@ -339,12 +339,16 @@ The system MUST select connectors from the application's own `connectors[]` bind
 - THEN exactly those two entries MUST be exported as declared
 - AND another application's connectors MUST NOT appear
 
+@e2e exclude covered by tests/Unit/Service/AppRepoConnectorExportTest.php::testDeclaredConnectorsExportWithTheirDirectReferences (phpunit)
+
 #### Scenario: A declared synchronization brings its source
 - GIVEN a declared `synchronization` referencing a source and a mapping
 - WHEN it is serialised
 - THEN that source and mapping MUST be exported alongside it
 - AND the descriptor MUST report them as resolved rather than declared
 - AND resolution MUST NOT continue beyond one level
+
+@e2e exclude covered by tests/Unit/Service/AppRepoConnectorExportTest.php::testDeclaredConnectorsExportWithTheirDirectReferences (phpunit)
 
 ### Requirement: Credential values never leave the instance
 The system MUST emit connector configuration with credential references only. The system MUST strip any inline secret-bearing value before it reaches the repository, and MUST record that a strip occurred.
@@ -355,11 +359,15 @@ The system MUST emit connector configuration with credential references only. Th
 - THEN the emitted file MUST NOT contain that value
 - AND the descriptor MUST record that a strip occurred for that entry
 
+@e2e exclude covered by tests/Unit/Service/AppRepoConnectorExportTest.php::testDeclaredConnectorsExportWithTheirDirectReferences (phpunit)
+
 #### Scenario: A credential reference survives
 - GIVEN a source authenticating through `configuration.authentication.credentialRef`
 - WHEN it is serialised
 - THEN the reference MUST be preserved
 - AND no credential value MUST be resolved or emitted
+
+@e2e exclude covered by tests/Unit/Service/AppRepoPayloadSafetyTest.php::testACredentialReferenceSurvivesTheStrip (phpunit)
 
 ### Requirement: Every channel path is validated before use
 The system MUST validate each slug and kind against its pattern before using it as a path component, on BOTH emit and parse. The system MUST reject an entry whose path would escape its channel prefix rather than rewriting it. Flow and agent channel entries are additionally UUID-keyed rather than slug-keyed (`Flow` and `agent` objects carry no slug the way a data register, connector or automation does); the parser re-validates every flow/agent filename against the UUID pattern before use, on the same posture.
