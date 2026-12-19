@@ -78,7 +78,8 @@ async function registerIds(page: Page, slug: string): Promise<string[]> {
 		const rows = Array.isArray(d) ? d : (d?.results ?? [])
 		return rows
 			.filter((x: Record<string, unknown>) =>
-				String(x?.slug ?? '').includes(s))
+				String(x?.slug ?? '').includes(s),
+			)
 			.map((x: Record<string, unknown>) => String(x.id ?? x.uuid))
 	}, slug)
 }
@@ -92,8 +93,9 @@ async function registerIds(page: Page, slug: string): Promise<string[]> {
  */
 async function removeRegisters(page: Page, ids: string[]): Promise<void> {
 	await page.evaluate(async (list) => {
-		const tok = (window as unknown as { OC?: { requestToken?: string } }).OC
-			?.requestToken || ''
+		const tok =
+			(window as unknown as { OC?: { requestToken?: string } }).OC
+				?.requestToken || ''
 		for (const id of list) {
 			await fetch(`/index.php/apps/openregister/api/registers/${id}`, {
 				method: 'DELETE',
@@ -147,7 +149,10 @@ async function deleteFromIndex(
 	await page.getByRole('button', { name: 'Table' }).click()
 	const row = page.locator('tr', { hasText: name })
 	await expect(row).toBeVisible({ timeout: 15_000 })
-	await row.getByRole('button', { name: /actions/i }).first().click()
+	await row
+		.getByRole('button', { name: /actions/i })
+		.first()
+		.click()
 	await page.getByRole('menuitem', { name: 'Delete' }).click()
 	const confirm = page.getByRole('dialog', { name: 'Delete app', exact: true })
 	await expect(confirm).toContainText(`Delete "${name}" and all of its versions?`)
@@ -170,7 +175,9 @@ test('an owner renames a virtual app and the detail page shows the new name and 
 	const dialog = await openEditForm(page, app.uuid)
 	await dialog.locator('[data-cn-field="name"] input').fill('PW Renamed App')
 	await dialog
-		.locator('[data-cn-field="description"] input, [data-cn-field="description"] textarea')
+		.locator(
+			'[data-cn-field="description"] input, [data-cn-field="description"] textarea',
+		)
 		.first()
 		.fill('Renamed by the e2e suite')
 	await dialog.getByRole('button', { name: 'Save' }).click()
