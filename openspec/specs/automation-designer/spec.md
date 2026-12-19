@@ -711,6 +711,8 @@ NOT abort the automation.
 
 #### Scenario: A recorder failure does not stop the automation
 
+@e2e exclude covered by tests/Unit/Service/Automation/ManualAutomationRunCoverageTest.php::testARecorderThatCannotWriteDoesNotStopTheRun and tests/Unit/Service/AutomationRunRecorderTest.php::testAFailingWriteDoesNotThrow (phpunit)
+
 - **GIVEN** the `automation-run` schema cannot be written
 - **WHEN** an automation runs
 - **THEN** its actions still run
