@@ -44,6 +44,7 @@ const route = {
  *
  * @spec openspec/specs/application-detail-overview/spec.md#pill-strip-renders-chain-order
  * @spec openspec/specs/application-detail-overview/spec.md#non-authorised-version-is-hidden-from-the-strip
+ * @spec openspec/specs/application-detail-overview/spec.md#hero-icon-comes-from-the-application-record
  */
 describe('ApplicationDetailHeader', () => {
 	// The window selection is a process-wide singleton shared with the body
@@ -77,6 +78,30 @@ describe('ApplicationDetailHeader', () => {
 		// The insights time-range toggle moved out of the header into the body
 		// dashboard's KPI strip — the header no longer renders it.
 		expect(wrapper.findAll('.ob-detail-header__window-btn').length).toBe(0)
+	})
+
+	it("shows the Application's own icon, the same for every selected version", async () => {
+		const icons = []
+		for (const version of [undefined, 'staging', 'production']) {
+			const wrapper = shallowMount(ApplicationDetailHeader, {
+				propsData: { object: application, objectId: 'app-uuid' },
+				mocks: {
+					t,
+					$router: router,
+					$route: {
+						...route,
+						query: version ? { _version: version } : {},
+					},
+				},
+			})
+			await flushPromises()
+			icons.push(wrapper.find('.ob-detail-header__icon').attributes('src'))
+		}
+		expect(icons).toEqual([
+			'/apps/buildiq/icons/hello-world.svg',
+			'/apps/buildiq/icons/hello-world.svg',
+			'/apps/buildiq/icons/hello-world.svg',
+		])
 	})
 
 	it('renders pill tabs for each version in chain order, with production starred', async () => {
