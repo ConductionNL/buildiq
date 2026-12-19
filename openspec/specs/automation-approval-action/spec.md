@@ -179,6 +179,8 @@ An approval action in an automation SHALL stop the run at that step and put a pe
 
 #### Scenario: A rejection takes the other path
 
+@e2e exclude covered by tests/Unit/Listener/ApprovalOutcomeListenerTest.php::testRejectedDispatchesOnRejectFollowUps (phpunit)
+
 - **WHEN** a manager rejects the pending approval
 - **THEN** the on-reject actions run and the on-approve actions do not
 
@@ -193,6 +195,8 @@ the trigger is a lifecycle transition or a delete.
 @e2e tests/e2e/automation-approval-holds-the-change.spec.ts
 
 #### Scenario: A maker holds a supplier's bank account
+
+@e2e exclude covered by tests/dialogs/approvalHold.spec.js > 'stores the hold on the approval action while it is on' and tests/dialogs/approvalHold.spec.js > 'turns the hold on and picks the fields' (vitest)
 
 - **GIVEN** an automation "Bankrekening wijzigen" on schema `leverancier` with the trigger "record updated" and a "Require approval" action for group `financieel-beheer`
 - **WHEN** the maker turns on "Hold the change until it is approved", picks `iban` and saves
