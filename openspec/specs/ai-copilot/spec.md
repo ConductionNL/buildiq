@@ -163,12 +163,18 @@ falsely claimed.
 
 #### Scenario: Review shows the operations and a manifest diff
 
+@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'renders the summary and every step' (vitest)
+@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'mounts one ManifestDiff per touched version' (vitest)
+
 - **WHEN** a plan targeting an existing app returns with a predicted
   manifest
 - **THEN** the review UI lists every proposed step (tool + key arguments)
   and renders a before/after manifest diff
 
 #### Scenario: A v2-invalid predicted manifest blocks approval
+
+@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'Approve is disabled while canApprove is false' (vitest)
+@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'shows the validation-failed hint when canApprove is false' (vitest)
 
 - **WHEN** the predicted manifest fails the canonical manifest v2 validator
 - **THEN** the Approve action is disabled and the validation errors are
@@ -370,6 +376,8 @@ it.
 
 #### Scenario: A maker generates an app from a requirements file
 
+@e2e exclude covered by tests/dialogs/CopilotGenerateDialog.spec.js > 'picks a document, shows its name under the brief, and sends only its id' (vitest)
+
 - **GIVEN** a maker with `Eisen tuinvergunning.md` in their Files
 - **WHEN** they open "Generate with AI", click "Add a document", pick the file and click Generate
 - **THEN** the review shows schemas and pages drawn from the document, and the file name under the brief
@@ -408,6 +416,8 @@ schema or page step. The review SHALL list the stories before the schemas, each
 with the names of the schemas and pages that serve it.
 
 #### Scenario: The review shows stories first
+
+@e2e exclude covered by tests/dialogs/CopilotGenerateDialog.spec.js > 'lists the stories first, each with the schemas and pages that serve it' (vitest)
 
 - **GIVEN** a maker who generated a plan from a requirements document
 - **WHEN** the review opens
