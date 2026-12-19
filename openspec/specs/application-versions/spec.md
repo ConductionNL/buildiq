@@ -282,6 +282,8 @@ read). All endpoints SHALL be registered in `appinfo/routes.php`.
 
 #### Scenario: List endpoint returns versions for one app
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsRowsTest.php::testIndexListsOnlyThisApplicationsVersions (phpunit)
+
 - **WHEN** an authenticated user with viewer access GETs
   `/api/applications/hello-world/versions`
 - **THEN** the response is `200 application/json` with an array of ApplicationVersion
@@ -289,17 +291,23 @@ read). All endpoints SHALL be registered in `appinfo/routes.php`.
 
 #### Scenario: Cross-app slug returns no versions
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testAnUnknownApplicationIs404 (phpunit)
+
 - **WHEN** an authenticated user GETs `/api/applications/<slug>/versions` for a
   slug that has no Application
 - **THEN** the response is `404`
 
 #### Scenario: Create returns 201 with auto-defaulted semver
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testCreateBindsTheApplicationAndAnswers201 and tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveCreateDefaultsSemverAndStampsHash (phpunit)
+
 - **WHEN** an authenticated owner POSTs a valid ApplicationVersion payload omitting
   `semver`
 - **THEN** the response is `201` and the returned row has `semver: "0.1.0"`
 
 #### Scenario: Create without a register inherits the production register
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testCreateInheritsTheInlineProductionRegister (phpunit)
 
 - **GIVEN** an Application `hello-world` whose production version's `register` is
   `buildiq-hello-world-production`
@@ -309,6 +317,8 @@ read). All endpoints SHALL be registered in `appinfo/routes.php`.
 - **AND** no new register is provisioned
 
 #### Scenario: Create with an explicit register honours the supplied value
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testCreateBindsTheApplicationAndAnswers201 (phpunit)
 
 - **WHEN** an authenticated owner POSTs a create payload carrying
   `register: "buildiq-hello-world-staging"`

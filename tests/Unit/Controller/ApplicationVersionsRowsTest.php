@@ -77,6 +77,8 @@ class ApplicationVersionsRowsTest extends TestCase {
 	 * index() answers this Application's versions only, in stored order.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#list-endpoint-returns-versions-for-one-app
 	 */
 	public function testIndexListsOnlyThisApplicationsVersions(): void {
 		$this->schemas(missing: '');

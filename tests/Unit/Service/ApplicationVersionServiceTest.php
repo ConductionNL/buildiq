@@ -160,6 +160,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/application-versions/spec.md#fresh-applicationversion-defaults-to-010
+	 * @spec openspec/specs/application-versions/spec.md#create-returns-201-with-auto-defaulted-semver
 	 */
 	public function testOnSaveCreateDefaultsSemverAndStampsHash(): void {
 		$next = ['manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];

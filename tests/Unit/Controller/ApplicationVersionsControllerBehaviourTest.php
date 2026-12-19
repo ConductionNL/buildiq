@@ -303,6 +303,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * An unknown application answers 404 before any role check.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#cross-app-slug-returns-no-versions
 	 */
 	public function testAnUnknownApplicationIs404(): void {
 		$this->signIn(uid: 'olga');
@@ -573,6 +575,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * register, guards the promotion target and answers 201.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#create-returns-201-with-auto-defaulted-semver
+	 * @spec openspec/specs/application-versions/spec.md#create-with-an-explicit-register-honours-the-supplied-value
 	 */
 	public function testCreateBindsTheApplicationAndAnswers201(): void {
 		$this->signIn(uid: 'ed');
@@ -641,6 +646,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Without a register, create inherits the production version's register (inline row).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#create-without-a-register-inherits-the-production-register
 	 */
 	public function testCreateInheritsTheInlineProductionRegister(): void {
 		$this->signIn(uid: 'ed');
