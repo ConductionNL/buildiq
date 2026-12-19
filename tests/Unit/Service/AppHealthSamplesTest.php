@@ -37,6 +37,8 @@ final class AppHealthSamplesTest extends TestCase {
 	/**
 	 * REQ-BQDM-007: the request failure metric sums one field, so the server
 	 * derives `failures` from the 4xx and 5xx counts and ignores a posted one.
+	 *
+	 * @spec openspec/specs/built-app-health-monitoring/spec.md#a-maker-finds-the-slow-page
 	 */
 	public function testFailuresAreDerivedNeverPosted(): void {
 		$kept = (new AppHealthSamples())->sanitise(pages: [
