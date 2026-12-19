@@ -66,6 +66,8 @@ SHALL be visible to exactly the users who may see that version's insights.
 
 #### Scenario: The section shows the app's totals
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationHealthSection.spec.js > "shows the app's totals: average load, loads over 3 s, failed requests with their share, requests over 1 s" (vitest)
+
 - **GIVEN** the production version of `vergunningen` with samples in the selected window
 - **WHEN** a maker who may see that version's insights opens the app detail page
 - **THEN** the section shows the average page load time, the share of page loads over 3 s, the failed requests with their share of all requests, and the share of requests over 1 s
