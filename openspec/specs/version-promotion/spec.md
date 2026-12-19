@@ -366,6 +366,8 @@ target via the spec-C deletion endpoint with `?strategy=delete-now`.
 
 #### Scenario: Failure during data copy archives the target
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone and tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns500OnPromotionFailed (phpunit)
+
 - **GIVEN** an OR-side error occurs while copying rows from source to target during
   a `start-with-source-data` promotion
 - **WHEN** the error is thrown

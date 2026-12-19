@@ -303,6 +303,8 @@ class VersionPromotionControllerTest extends TestCase {
 	 * 500 on PromotionFailedException with strategy + message forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
 	 */
 	public function testReturns500OnPromotionFailed(): void {
 		$this->wirePromoteCall(uid: 'alice');
