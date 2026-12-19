@@ -47,6 +47,8 @@ The system SHALL expose `POST /apps/buildiq/api/setup/seed-templates`, restricte
 
 #### Scenario: Existing templates are never overwritten
 
+@e2e exclude covered by tests/Unit/Service/TemplateSeedServiceTest.php::testSameVersionSkipsUpdate (phpunit)
+
 - **GIVEN** an admin has edited a seeded template's metadata
 - **WHEN** the seed action runs again
 - **THEN** the edited template SHALL be left byte-identical and counted in `skipped`
