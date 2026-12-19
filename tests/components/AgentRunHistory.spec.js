@@ -6,6 +6,9 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for AgentRunHistory.vue.
  *
  * Spec: agent-workspace ("Every agent run is transparently logged and reviewable").
+ *
+ * @spec openspec/specs/agent-workspace/spec.md#run-history-shows-every-tool-calls-arguments-and-result
+ * @spec openspec/specs/agent-workspace/spec.md#a-repaired-plan-shows-both-attempts
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -34,6 +34,8 @@ surface exercises it distinctly from any other schema-validated save.
 
 #### Scenario: Agent with a valid tool subset saves
 
+@e2e exclude covered by tests/dialogs/AgentEditDialog.spec.js > 'saving a new agent posts to the generic OpenRegister agent endpoint' (vitest)
+
 - **WHEN** an editor creates an `Agent` with
   `enabledTools: ["buildiq.upsertPage", "buildiq.addWidget"]`
 - **THEN** the `Agent` record is created
@@ -87,6 +89,8 @@ nothing" e2e scenario already exercises.
   empty `toolCalls[]`
 
 #### Scenario: Run history shows every tool call's arguments and result
+
+@e2e exclude covered by tests/components/AgentRunHistory.spec.js > 'renders each run with outcome badge, prompt, and tool-call detail' (vitest)
 
 - **WHEN** a developer opens the run-history list for an agent with a
   previously applied run
@@ -200,6 +204,8 @@ the app named in `app` when the caller can see it.
 
 #### Scenario: A maker opens the agents of an app
 
+@e2e exclude covered by tests/components/AgentsPage.spec.js > 'preselects the app named in ?app= and lists its agents (REQ-BQAG-003)' (vitest)
+
 - **GIVEN** a maker on the detail page of app `permits`
 - **WHEN** they open the actions menu and choose "Agents"
 - **THEN** the Agents page opens with `permits` selected and its agents listed
@@ -215,6 +221,8 @@ run SHALL be saved with empty `modelSteps` and `traceMissing: true`. Steps SHALL
 only attach to a run of the same agent and the same user.
 
 #### Scenario: A repaired plan shows both attempts
+
+@e2e exclude covered by tests/components/AgentRunHistory.spec.js > 'lists a repaired run's model steps above its tool calls, with the refusal and knowledge used (REQ-BQAG-005)' (vitest)
 
 - **GIVEN** an agent whose first model answer was not valid JSON and whose repair succeeded
 - **WHEN** the maker applies the plan
