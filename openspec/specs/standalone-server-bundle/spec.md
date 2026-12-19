@@ -26,6 +26,8 @@ SHALL carry a `deploy/` folder.
 - **THEN** the package is delivered as a ZIP download whose archive holds `deploy/Dockerfile`, `deploy/compose.yaml`, `deploy/.env.example` and `deploy/README.md`, with the app id `vergunningen` filled in
 - **AND** the app's `README.md` points to `deploy/README.md`
 
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn (phpunit)
+
 #### Scenario: The dialog says what the server needs
 
 - **GIVEN** a builder instance running OpenRegister 1.14.2 and an app template that needs Nextcloud 32 and PHP 8.3
@@ -38,6 +40,8 @@ SHALL carry a `deploy/` folder.
 - **GIVEN** a maker exporting with the target "ZIP download"
 - **WHEN** the export finishes
 - **THEN** the archive has no `deploy/` folder
+
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testExportWithoutTheServerBundleHasNoDeployFolder (phpunit)
 
 #### Scenario: Other exports carry no server bundle either
 
@@ -71,6 +75,8 @@ variable when either is unset. `.env.example` SHALL list them empty. No file in
 - **GIVEN** the `deploy/` folder with `NEXTCLOUD_ADMIN_PASSWORD` set and `POSTGRES_PASSWORD` unset
 - **WHEN** the administrator runs `docker compose up`
 - **THEN** compose stops before any container starts and names `POSTGRES_PASSWORD`
+
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn (phpunit)
 
 ### Requirement: OpenRegister matches the builder's version (REQ-BQSD-004)
 

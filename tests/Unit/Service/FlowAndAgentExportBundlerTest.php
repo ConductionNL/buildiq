@@ -216,6 +216,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/app-export-completeness/spec.md#the-entity-is-the-source-not-the-mirror
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#resolution-reads-the-entity
 	 */
 	public function testTheEntityIsTheSourceWhenTheMirrorDisagrees(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
@@ -289,6 +291,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/app-export-completeness/spec.md#a-dangling-flow-binding-is-named-in-the-result
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#a-bound-flow-that-no-longer-exists-does-not-make-the-app-invalid
 	 */
 	public function testADanglingBindingIsReturnedAsASkip(): void {
 		$missing = '00000000-0000-0000-0000-000000000000';
@@ -318,6 +322,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/app-export-completeness/spec.md#an-apps-agents-are-resolved-without-a-binding
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#an-apps-agents-are-found-without-a-binding
 	 */
 	public function testAgentsAreResolvedByApplicationSlugRatherThanABinding(): void {
 		$captured = [];

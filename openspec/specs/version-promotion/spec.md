@@ -103,6 +103,8 @@ ApplicationVersion.
 - **AND** the target ApplicationVersion's `manifest` equals the source's `manifest`
 - **AND** the target ApplicationVersion's `semver` equals the source's `semver`
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testStartWithSourceDataWipesAndCopies (phpunit)
+
 ### Requirement: `migrate-existing-data` keeps target rows + imports source schema set
 
 The system SHALL, when invoked with `strategy: "migrate-existing-data"`:
@@ -252,11 +254,15 @@ lock metadata. The endpoint SHALL NOT modify any data on contention.
 - **WHEN** a promotion completes successfully
 - **THEN** the OR object lock on the target ApplicationVersion is no longer held
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks (phpunit)
+
 #### Scenario: Lock is released after failed promotion
 
 - **WHEN** a promotion fails mid-strategy (e.g. OR schema-import returns failure)
 - **THEN** the OR object lock on the target ApplicationVersion is no longer held
 - **AND** the target's `status` is `archived` per REQ-OBVP-009
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteFailureArchivesTargetAndReleasesLock (phpunit)
 
 ### Requirement: Permission: editor or owner on parent Application required
 
@@ -304,6 +310,8 @@ Application SHALL be rejected with `403`.
 - **WHEN** the user POSTs a valid promote request (with no lock contention)
 - **THEN** the response is `200 application/json` with the updated target
 
+@e2e exclude covered by tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns200ForEditor (phpunit)
+
 ### Requirement: Semver: target inherits source's value uniformly
 
 The promotion endpoint SHALL set `targetVersion.semver` to `sourceVersion.semver` at
@@ -321,12 +329,16 @@ spec-C semver auto-bump (REQ-OBV-103); this spec adds no new bump rule.
 - **WHEN** an owner promotes with any strategy
 - **THEN** the target's `semver` is `1.5.0` after the promotion
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks (phpunit)
+
 #### Scenario: Target inherits source semver on mid-chain promotion
 
 - **GIVEN** a source with `semver: 0.3.4` and a target that is NOT the Application's
   `productionVersion`
 - **WHEN** an owner promotes with any strategy
 - **THEN** the target's `semver` is `0.3.4` after the promotion
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testStartWithSourceDataWipesAndCopies (phpunit)
 
 ### Requirement: On-failure target flips to archived and endpoint returns 500
 
@@ -475,6 +487,8 @@ SHALL be unit-tested.
 - **WHEN** `defaultStrategyFor(X, target)` is called
 - **THEN** the return value is `"migrate-existing-data"`
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testDefaultStrategyForProductionTargetReturnsMigrateExistingData (phpunit)
+
 #### Scenario: Mid-chain target returns start-with-source-data
 
 - **GIVEN** an Application Y with `productionVersion.uuid = u-prod` and a target
@@ -482,10 +496,14 @@ SHALL be unit-tested.
 - **WHEN** `defaultStrategyFor(Y, target)` is called
 - **THEN** the return value is `"start-with-source-data"`
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testDefaultStrategyForMidChainTargetReturnsStartWithSourceData (phpunit)
+
 #### Scenario: empty-start is never returned
 
 - **WHEN** `defaultStrategyFor` is called with any valid `(Application, target)` pair
 - **THEN** the return value is never `"empty-start"`
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testDefaultStrategyNeverReturnsEmptyStart (phpunit)
 
 ### Requirement: Promotion never reads or writes Application.dataRegisters
 
@@ -513,6 +531,8 @@ to the app is invisible to the promotion flow in both directions.
 - **AND** no read, write, lock, or delete operation is issued against the
   `spectr` register at any point during the promotion
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionNeverReferencesBoundDataRegisterUnderStartWithSourceData (phpunit)
+
 #### Scenario: migrate-existing-data leaves a bound data register untouched
 
 - **GIVEN** the same Application as above, promoting with
@@ -521,6 +541,8 @@ to the app is invisible to the promotion flow in both directions.
 - **THEN** the target's per-version register schema set is aligned with the
   source's, exactly as REQ-OBVP-003 already specifies
 - **AND** no operation of any kind touches the `spectr` register
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionNeverReferencesBoundDataRegisterUnderMigrateExistingData (phpunit)
 
 #### Scenario: empty-start leaves a bound data register untouched
 
@@ -531,6 +553,8 @@ to the app is invisible to the promotion flow in both directions.
   exactly as REQ-OBVP-004 already specifies
 - **AND** no operation of any kind touches the `spectr` register
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionNeverReferencesBoundDataRegisterUnderEmptyStart (phpunit)
+
 #### Scenario: A promotion failure does not archive or otherwise modify a bound data register
 
 - **GIVEN** an Application with a `dataRegisters` binding, whose promotion
@@ -539,3 +563,5 @@ to the app is invisible to the promotion flow in both directions.
   `status` to `archived`
 - **THEN** only the target ApplicationVersion row is modified
 - **AND** the bound data register (and every object inside it) is unmodified
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionFailureDoesNotReferenceBoundDataRegister (phpunit)

@@ -116,6 +116,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-011: production target → migrate-existing-data.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#production-target-returns-migrate-existing-data
 	 */
 	public function testDefaultStrategyForProductionTargetReturnsMigrateExistingData(): void {
 		$application = ['productionVersion' => 'u-prod', 'slug' => 'hello'];
@@ -131,6 +133,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-011: mid-chain target → start-with-source-data.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#mid-chain-target-returns-start-with-source-data
 	 */
 	public function testDefaultStrategyForMidChainTargetReturnsStartWithSourceData(): void {
 		$application = ['productionVersion' => 'u-prod', 'slug' => 'hello'];
@@ -146,6 +150,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-011: never returns empty-start.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#empty-start-is-never-returned
 	 */
 	public function testDefaultStrategyNeverReturnsEmptyStart(): void {
 		foreach (
@@ -276,6 +282,10 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-003 + REQ-OBVP-008: migrate-existing-data writes source manifest+semver and unlocks.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#lock-is-released-after-successful-promotion
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-promotion-to-production
 	 */
 	public function testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks(): void {
 		$source = [
@@ -363,6 +373,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-009: failure during save flips target to archived, unlocks, and throws 500.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#lock-is-released-after-failed-promotion
 	 */
 	public function testPromoteFailureArchivesTargetAndReleasesLock(): void {
 		$source = [
@@ -538,6 +550,10 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-002: start-with-source-data wipes target and copies source rows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-mid-chain-promotion
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-wipes-target-rows-and-copies-from-source
 	 */
 	public function testStartWithSourceDataWipesAndCopies(): void {
 		$source = [
@@ -789,6 +805,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderStartWithSourceData(): void {
 		$boundDataRegisters = [['register' => 'spectr', 'label' => 'Spectr market intelligence data']];
@@ -884,6 +902,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#migrate-existing-data-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderMigrateExistingData(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -954,6 +974,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#empty-start-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderEmptyStart(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -1041,6 +1063,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#a-promotion-failure-does-not-archive-or-otherwise-modify-a-bound-data-register
 	 */
 	public function testPromotionFailureDoesNotReferenceBoundDataRegister(): void {
 		$boundDataRegisters = [['register' => 'spectr']];

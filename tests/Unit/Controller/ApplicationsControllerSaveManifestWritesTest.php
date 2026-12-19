@@ -565,6 +565,8 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 * still logged, and the write goes ahead.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCriticalAndStillLogged(): void {
 		$this->isAdmin = true;

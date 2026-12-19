@@ -33,12 +33,16 @@ the legacy `manifest` blob with no `baseRef`.
 - **THEN** the schema SHALL accept it as valid
 - **AND** the existing `manifest` blob property SHALL remain the resolution source
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionBaseRefSchemaTest.php::testALegacyBlobVersionNeedsNeitherField and tests/Unit/Service/ManifestBaseResolverTest.php::testALegacyBlobIsServedUnchanged (phpunit)
+
 #### Scenario: The stored pair has the shape resolution reads
 
 - **WHEN** a delta-mode `ApplicationVersion` stores a `baseRef` and a `manifestDelta`
 - **THEN** the `baseRef` SHALL name an OpenBuilt template, another OpenBuilt app, or a fleet app's bundled manifest
 - **AND** the `manifestDelta` SHALL be a keyed delta consumable by `mergeManifestDelta`: page entries keyed by `page.id`, widget entries keyed by `widget.id`, `{ "$op": "remove" }` deletions and an optional `__order`
 - **AND** that shape SHALL be the one the `@conduction/nextcloud-vue` `manifest-delta-merge-and-flex-columns` contract defines
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionBaseRefSchemaTest.php::testTheBaseReferenceNamesItsKind and ::testTheDeltaIsAKeyedObject (phpunit)
 
 ### Requirement: Manifest endpoint resolves base plus delta server-side
 
@@ -90,11 +94,15 @@ live base.
 - **THEN** a subsequent manifest request for the derived app SHALL include the new
   base page in the merged manifest
 
+@e2e exclude covered by tests/Unit/Service/ManifestBaseResolverTest.php::testAnAppBaseFollowsItsProductionVersion (phpunit)
+
 #### Scenario: Pinned baseRef does not auto-upgrade
 
 - **WHEN** a derived app's `baseRef` pins a specific base version
 - **AND** the base later changes
 - **THEN** the merged manifest SHALL reflect the pinned base version, not the live base
+
+@e2e exclude covered by tests/Unit/Service/ManifestBaseResolverTest.php::testAnAppBaseFollowsItsProductionVersion (phpunit)
 
 ### Requirement: Legacy whole-manifest blob apps still resolve unchanged
 
@@ -148,9 +156,13 @@ the public manifest response — only the merged manifest is returned.
   manifest
 - **AND** the orphaned path SHALL be surfaced to the editor / admin surface
 
+@e2e exclude covered by tests/Unit/Service/ManifestBaseResolverTest.php::testAnOrphanedDeltaPathIsSkippedAndReported (phpunit)
+
 #### Scenario: Diagnostics omitted from public response
 
 - **WHEN** the public manifest endpoint returns a merged manifest that had orphaned
   delta paths
 - **THEN** the response body SHALL contain only the merged manifest
 - **AND** SHALL NOT contain the orphaned-path diagnostics
+
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheServedManifestCarriesNoOrphanDiagnostics (phpunit)

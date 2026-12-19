@@ -986,6 +986,8 @@ class CreateFromTemplateTest extends TestCase {
 	 * wizard's admin gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#an-unauthorized-caller-cannot-instantiate-a-template
 	 */
 	public function testNonAdminIsForbidden(): void {
 		$this->authenticateAs(uid: 'bob', admin: false);
@@ -1094,6 +1096,8 @@ class CreateFromTemplateTest extends TestCase {
 	 * The endpoint carries a UserRateLimit attribute (amplification guard).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#repeated-template-instantiation-is-throttled
 	 */
 	public function testCreateFromTemplateHasRateLimit(): void {
 		$method = new ReflectionMethod(ApplicationsController::class, 'createFromTemplate');

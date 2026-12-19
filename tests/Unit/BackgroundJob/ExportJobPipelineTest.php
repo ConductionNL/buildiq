@@ -241,6 +241,8 @@ final class ExportJobPipelineTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/app-export-completeness/spec.md#a-dangling-flow-binding-is-named-in-the-result
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#the-skip-is-in-the-result-the-operator-sees
 	 */
 	public function testADanglingFlowBindingIsNamedOnTheSucceededJob(): void {
 		$skip = ['kind' => 'flow', 'ref' => '00000000-0000-0000-0000-000000000000', 'reason' => 'no flow with that UUID'];

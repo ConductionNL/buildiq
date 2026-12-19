@@ -164,6 +164,8 @@ class AppChannelApplierBoundsCoverageTest extends TestCase {
 	 * More connectors of one kind than the bound: the excess is reported truncated per kind.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#exceeding-a-channel-bound-is-reported-not-silent
 	 */
 	public function testConnectorsBeyondTheBoundAreTruncated(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);

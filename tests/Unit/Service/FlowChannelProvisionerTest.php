@@ -183,6 +183,10 @@ class FlowChannelProvisionerTest extends TestCase {
 	 * other node types and non-schedule flows are left as published.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-published-with-an-empty-trigger-node-is-created
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-trigger-nodes-own-cron-wins
 	 */
 	public function testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode(): void {
 		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
@@ -223,6 +227,10 @@ class FlowChannelProvisionerTest extends TestCase {
 	 * that names one, and a flow without a schedule trigger, keep their published enabled state and are not listed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-without-a-runas-lands-switched-off
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-that-names-its-runas-is-imported-as-published
 	 */
 	public function testAScheduleFlowWithoutRunAsIsImportedSwitchedOff(): void {
 		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));

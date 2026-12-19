@@ -302,9 +302,13 @@ suppressing the operation.
 - **THEN** an audit-trail entry is created for the bypass, visible in the
   permission-history panel — not only a PSR log line
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testABypassIsWrittenToTheAuditTrail (phpunit)
+
 #### Scenario: An audit-write failure does not abort the operation
 - **WHEN** the audit-trail write fails
 - **THEN** the operation still completes and the failure is logged at critical
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testAFailedAuditWriteIsCritical and tests/Unit/Controller/ApplicationsControllerSaveManifestWritesTest.php::testAFailedAuditWriteIsCriticalAndStillLogged (phpunit)
 
 ### Requirement: User-scope delta ownership is enforced fail-closed
 
@@ -362,8 +366,12 @@ The app detail page SHALL offer a change history that lists, newest first, every
 - **WHEN** an owner opens the change history on the app's detail page
 - **THEN** the list shows an entry for the development version by `sanne` at 10:15
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationHistoryControllerTest.php::testAnOwnerReadsTheDesignHistory and tests/Unit/Service/AppChangeHistoryTest.php::testTheSavesOfTheAppAndItsVersionsAreListedNewestFirst (phpunit)
+
 #### Scenario: A user without a role sees nothing
 
 - **GIVEN** a user with no role on the app
 - **WHEN** they request the app's change history
 - **THEN** the request is refused
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationHistoryControllerTest.php::testAUserWithoutARoleIsRefused (phpunit)

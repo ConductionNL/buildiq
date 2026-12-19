@@ -156,6 +156,8 @@ class ApplicationPublishScenariosTest extends TestCase {
 	 * Scenario: an owner unpublishes; only the status of the Application changes, nothing is deleted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-owner-unpublishes-an-app
 	 */
 	public function testUnpublishWritesOnlyTheStatusAndDeletesNothing(): void {
 		$this->signInAs(uid: 'alice');
@@ -190,6 +192,8 @@ class ApplicationPublishScenariosTest extends TestCase {
 	 * Scenario: a viewer cannot publish; the call is refused with 403 and nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#a-viewer-cannot-publish
 	 */
 	public function testAViewerIsRefusedAndTheStatusStaysDraft(): void {
 		$this->signInAs(uid: 'bob');

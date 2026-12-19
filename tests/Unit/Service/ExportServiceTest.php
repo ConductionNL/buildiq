@@ -99,6 +99,10 @@ final class ExportServiceTest extends TestCase {
 	 * no buildiq and no password, and the README points at it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-maker-exports-the-permit-app-to-run-on-its-own-server
+	 *
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-server-without-a-database-password-refuses-to-start
 	 */
 	public function testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn(): void {
 		$appManager = $this->createMock(IAppManager::class);
@@ -186,6 +190,8 @@ final class ExportServiceTest extends TestCase {
 	 * the writer is wired.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-plain-zip-export-carries-no-server-bundle
 	 */
 	public function testExportWithoutTheServerBundleHasNoDeployFolder(): void {
 		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter($this->createMock(IAppManager::class)));

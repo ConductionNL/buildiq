@@ -1058,6 +1058,8 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is published
 - **AND** the app appears in the top navigation for its users
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishControllerTest.php::testPublishSetsStatusPublished (phpunit)
+
 #### Scenario: An owner unpublishes an app
 
 - **GIVEN** a published app the user owns
@@ -1065,8 +1067,12 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is draft and its navigation entry is gone
 - **AND** its versions, pages and records are unchanged
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testUnpublishWritesOnlyTheStatusAndDeletesNothing (phpunit)
+
 #### Scenario: A viewer cannot publish
 
 - **GIVEN** a user with only the viewer role on a draft app
 - **WHEN** they call the publish endpoint
 - **THEN** the call is refused with 403 and the status stays draft
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testAViewerIsRefusedAndTheStatusStaysDraft (phpunit)

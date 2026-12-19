@@ -79,11 +79,15 @@ that the caller cannot read, and SHALL create nothing in that case.
 - **WHEN** they choose "Start from a database", pick `permits-db`, tick `permits` and `applicants`, and create the app `vergunningen`
 - **THEN** the app opens with the menu entries "Permits" and "Applicants", each with a list page and a detail page showing that table's rows
 
+@e2e exclude covered by tests/Unit/Service/DatabaseManifestBuilderTest.php::testTwoTablesGiveTwoMenuEntriesWithTheirPages and tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationFromADatabaseBindsItAndMakesItsPages (phpunit)
+
 #### Scenario: A register that is not a database is refused
 
 - **GIVEN** a wizard payload whose `fromDatabase.register` is `publications`, which no database backs
 - **WHEN** the wizard submits it to `POST /api/applications/wizard`
 - **THEN** the response is an error naming `publications`, and no Application, version or register exists afterwards
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationFromAnUnknownRegisterCreatesNothing (phpunit)
 
 ### Requirement: Generated pages keep the database register (REQ-BQDB-004)
 
@@ -97,6 +101,8 @@ for a page or widget written through the copilot plan path.
 - **GIVEN** the app `vergunningen` made from `permits-db` with the versions development and production
 - **WHEN** a maker opens the development version's `Permits` page
 - **THEN** its config names register `permits-db` and schema `permits`, not `openbuild-vergunningen-development` or a prefixed schema
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationFromADatabaseBindsItAndMakesItsPages (phpunit)
 
 ### Requirement: An administrator saves a SQL query as a table (REQ-BQDB-005)
 

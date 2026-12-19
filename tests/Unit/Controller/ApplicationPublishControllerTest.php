@@ -168,6 +168,8 @@ class ApplicationPublishControllerTest extends TestCase {
 	 * publish() flips status to published, strips @self, and returns 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-owner-publishes-an-app
 	 */
 	public function testPublishSetsStatusPublished(): void {
 		$this->signInAs(uid: 'alice');
