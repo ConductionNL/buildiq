@@ -125,7 +125,18 @@ final class ServedManifestShape {
 			return '` is not an object';
 		}
 
-		$id = ($page['id'] ?? null);
+		return (self::idProblem(id: ($page['id'] ?? null), seen: $seen) ?? self::stringKeyProblem(page: $page));
+	}//end pageProblem()
+
+	/**
+	 * What is wrong with a page id: missing, empty or a repeat; or null.
+	 *
+	 * @param mixed               $id   The page's id.
+	 * @param array<string, true> $seen The ids of the pages before it.
+	 *
+	 * @return string|null
+	 */
+	private static function idProblem(mixed $id, array $seen): ?string {
 		if (is_string($id) === false || trim($id) === '') {
 			return '.id` is not a non-empty string';
 		}
@@ -134,8 +145,8 @@ final class ServedManifestShape {
 			return '.id` repeats the id "' . $id . '"';
 		}
 
-		return self::stringKeyProblem(page: $page);
-	}//end pageProblem()
+		return null;
+	}//end idProblem()
 
 	/**
 	 * The first renderer key of a page that is not a string, or null.
