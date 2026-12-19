@@ -180,6 +180,8 @@ class ApplicationVersionsControllerTest extends TestCase {
 	 * Owner → 200, delegating to ApplicationVersionService::releaseVersion.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#owner-releases-a-draft-to-production
 	 */
 	public function testReleaseOwnerReturns200(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('admin'));
