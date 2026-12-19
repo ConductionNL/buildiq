@@ -152,10 +152,14 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 
 #### Scenario: Production build emits no source maps
 
+@e2e exclude covered by tests/scripts/webpackSourceMaps.spec.js > 'emits no source maps in a production build' (vitest)
+
 - **WHEN** `npm run build` runs with `NODE_ENV=production`
 - **THEN** the `js/` output directory SHALL contain no `.map` files for `buildiq-main.js`, `buildiq-settings.js`, or `buildiq-builder.js`
 
 #### Scenario: Development build keeps fast source maps
+
+@e2e exclude covered by tests/scripts/webpackSourceMaps.spec.js > 'keeps cheap-source-map in a development build' (vitest)
 
 - **WHEN** the dev build runs (`NODE_ENV=development`)
 - **THEN** `webpackConfig.devtool` SHALL be `cheap-source-map`
