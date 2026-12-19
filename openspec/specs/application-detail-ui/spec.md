@@ -83,6 +83,8 @@ detail route on activation (`onCardActivate`).
 
 #### Scenario: Activate a card
 
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'navigates to the application detail route when activated, by click or Enter' (vitest)
+
 - **WHEN** the user activates an application card
 - **THEN** the index navigates to that application's detail route
 
@@ -122,10 +124,14 @@ flag, permissions, and the per-app translation helper (`appIcon`,
 
 #### Scenario: Diff two versions
 
+@e2e exclude covered by tests/vitest/components/ManifestDiff.spec.js > 'fetches both sides of the diff' and > 'produces zero added/removed hunks for identical manifests' (vitest)
+
 - **WHEN** the user selects a from/to version pair
 - **THEN** the viewer fetches both manifests and renders a stable diff
 
 #### Scenario: Resolve app context
+
+@e2e exclude covered by tests/vitest/AppShell.spec.js > 'hands the root its app id, manifest, page types, translate and the user permissions' and > 'falls back to Nextcloud for the admin check when the settings store is not ready' (vitest)
 
 - **WHEN** the app shell is created
 - **THEN** it resolves the admin flag, permissions, and translation helper

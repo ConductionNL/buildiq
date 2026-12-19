@@ -7,6 +7,8 @@
  * is required" state with its install button for admins only, the admin
  * check's fallback when the settings store is not ready, and a failing store
  * initialisation that is logged instead of breaking the shell.
+ *
+ * @spec openspec/specs/application-detail-ui/spec.md#resolve-app-context
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
