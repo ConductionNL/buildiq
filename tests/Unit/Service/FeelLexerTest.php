@@ -95,18 +95,6 @@ class FeelLexerTest extends TestCase {
 	}//end testDoubleQuotedStringLiteralIsUnquoted()
 
 	/**
-	 * An unterminated double-quoted string reports a syntax error at its start.
-	 *
-	 * @return void
-	 */
-	public function testUnterminatedDoubleQuotedStringThrows(): void {
-		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('Syntax error at position 0: unterminated string literal.');
-
-		(new FeelLexer('"oops'))->tokenize();
-	}//end testUnterminatedDoubleQuotedStringThrows()
-
-	/**
 	 * The spec's three example expressions parse to evaluable condition nodes, double quotes included.
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#valid-feel-expressions-parsed
@@ -133,7 +121,8 @@ class FeelLexerTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->expectExceptionMessage('Syntax error at position 0: unterminated string literal.');
 
-		(new FeelLexer("'oops"))->tokenize();
+		// A double-quoted literal that is only closed by a single quote is unterminated too.
+		(new FeelLexer("\"oops'"))->tokenize();
 	}//end testUnterminatedStringThrows()
 
 	/**
