@@ -79,6 +79,8 @@ manifest-configurable but had no visual editor.
 
 #### Scenario: Editing a setup choice step
 
+@e2e exclude covered by tests/components/WalkthroughDesigner.fields.spec.js > 'shows an option value as text and edits, adds and removes options' and tests/views/WalkthroughDesignerHost.spec.js > 'save() persists to the versions endpoint when a version is resolved' (vitest)
+
 - **GIVEN** a virtual app with a `setup` block
 - **WHEN** the owner edits a `choice` step's options in the panel and saves
 - **THEN** the updated `setup` block SHALL persist into the app's manifest delta
