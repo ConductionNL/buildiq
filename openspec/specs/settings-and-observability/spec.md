@@ -264,6 +264,8 @@ session. The SPA already sends the request token (`requesttoken` header on its f
 enforcing CSRF breaks no legitimate caller.
 
 #### Scenario: Settings write without a valid token is rejected
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCsrfTest.php::testWriteRouteDoesNotSkipCsrf (phpunit)
 - **WHEN** a POST to `/api/settings` or `/api/settings/load` arrives without a
   valid Nextcloud request token
 - **THEN** the request is rejected by CSRF middleware before the controller runs
@@ -280,6 +282,8 @@ cannot flip a victim's per-user preference flags. The read-only
 `getPreference` GET may retain its no-CSRF stance.
 
 #### Scenario: Preference write without a valid token is rejected
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCsrfTest.php::testWriteRouteDoesNotSkipCsrf (phpunit)
 - **WHEN** a PUT to `/api/preferences/{key}` arrives without a valid request token
 - **THEN** the request is rejected before the preference is written
 
