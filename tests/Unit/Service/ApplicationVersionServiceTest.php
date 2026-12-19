@@ -208,6 +208,34 @@ class ApplicationVersionServiceTest extends TestCase {
 	}//end testOnSaveMetadataOnlyEditDoesNotBump()
 
 	/**
+	 * A save that only sets the GitHub provenance fields keeps them and leaves
+	 * the semver where it was: provenance is metadata, not a manifest change.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#saving-provenance-fields-round-trips-without-bumping-semver
+	 */
+	public function testOnSaveProvenanceOnlyEditKeepsSemver(): void {
+		$manifest = ['version' => '1.0.0', 'menu' => [], 'pages' => [['id' => 'Home', 'type' => 'index']]];
+		$hash = $this->service->hashManifest(manifest: $manifest);
+
+		$current = ['semver' => '0.3.0', 'manifestHash' => $hash, 'manifest' => $manifest];
+		$next = [
+			'semver' => '0.3.0',
+			'manifest' => $manifest,
+			'commitSha' => '9f2c1e7a4b3d5f6e8a0b1c2d3e4f5a6b7c8d9e0f',
+			'sourceRef' => 'refs/heads/main',
+		];
+
+		$result = $this->service->onSave(current: $current, next: $next);
+
+		self::assertSame('0.3.0', $result['semver']);
+		self::assertSame($hash, $result['manifestHash']);
+		self::assertSame('9f2c1e7a4b3d5f6e8a0b1c2d3e4f5a6b7c8d9e0f', $result['commitSha']);
+		self::assertSame('refs/heads/main', $result['sourceRef']);
+	}//end testOnSaveProvenanceOnlyEditKeepsSemver()
+
+	/**
 	 * Manifest content change patch-bumps semver.
 	 *
 	 * @return void
@@ -252,6 +280,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Cycle guard rejects an explicit self-loop.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#self-loop-is-rejected
 	 */
 	public function testGuardNoCycleRejectsSelfLoop(): void {
 		$this->expectException(RuntimeException::class);
@@ -307,6 +337,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Chain: A → B → C; saving C with promotesTo=A would close the loop.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#indirect-cycle-is-rejected
 	 */
 	public function testGuardNoCycleDetectsIndirectCycle(): void {
 		// C.promotesTo = A. Walk: A → A.promotesTo (B), B → B.promotesTo (C).
