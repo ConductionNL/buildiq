@@ -32,6 +32,7 @@ Saving a form page, a registration form, an external form or a journey SHALL cal
 - **WHEN** it is saved
 - **THEN** the answer carries `destination-missing` or `destination-unchecked`
 - **AND** publishing it is refused
+- @e2e exclude covered by tests/Unit/Service/FormDestinationCheckTest.php::testAFormWithoutADestinationIsRefused, ::testAnUnreadableSchemaRefuses, ::testAnOpenRegisterWithoutTheValidatorRefuses and tests/Unit/Service/RegistrationFormAuthoringServiceTest.php::testASchemaThatCannotBeReadRefusesPublishing (phpunit)
 
 #### Scenario: Every finding is shown when the publish is refused
 - **GIVEN** a form with two findings on different fields
