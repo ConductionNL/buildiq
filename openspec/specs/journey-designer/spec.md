@@ -30,6 +30,8 @@ authoring SHALL remain in the form editor.
 
 #### Scenario: A referenced form that no longer exists is reported
 
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'shows a reference to a deleted form as soon as the journey opens' (vitest)
+
 - **GIVEN** a journey referencing a deleted form
 - **WHEN** the designer opens it
 - **THEN** the broken reference is shown, and the journey is not silently
@@ -192,6 +194,9 @@ buildiq SHALL author, for one registration form, a journey OpenRegister's journe
 - **THEN** nothing is stored and the answer is 422 with the destination's findings
 
 #### Scenario: A non-administrator
+
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'shows the refusal of a caller who may not author journeys' (vitest)
+
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they author a form's journey
 - **THEN** the answer is 403 and nothing is stored

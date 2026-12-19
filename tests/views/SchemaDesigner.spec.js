@@ -26,6 +26,12 @@
  *  - Delete only fires when the SchemaListPanel emits a confirmed
  *    `@delete` event — the SchemaDesigner re-emits to
  *    `store.deleteObject` and refreshes the list.
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#designer-lists-the-schemas-of-the-current-virtual-app
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#schemas-from-other-virtual-apps-are-not-listed
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#valid-add-schema-submission-persists-and-routes-to-the-schema
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#duplicate-slug-is-rejected-before-route-change
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#successful-save-round-trips-through-the-runtime-endpoint
  */
 
 import { mount } from '@vue/test-utils'

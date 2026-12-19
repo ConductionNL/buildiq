@@ -12,6 +12,8 @@
  * These exercise `wrapper.vm` methods directly with controlled component
  * state, asserting real return values / collaborator calls rather than DOM.
  * Sub-editors are stubbed (each has its own spec) so the mount is cheap.
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#invalid-staged-state-disables-save-until-corrected
  */
 
 import { mount } from '@vue/test-utils'

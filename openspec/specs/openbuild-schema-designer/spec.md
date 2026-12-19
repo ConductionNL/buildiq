@@ -40,6 +40,8 @@ with direct DB reads.
 
 #### Scenario: Designer lists the schemas of the current virtual app
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-001: list-mount reads the version register schema set' (vitest)
+
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
 - **AND** the virtual app's register namespace contains a
@@ -48,6 +50,8 @@ with direct DB reads.
 - **AND** the row shows the slug, title, version, and property count
 
 #### Scenario: Schemas from other virtual apps are not listed
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-001: scopes the list to the resolved version register, not the route' (vitest)
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
@@ -80,6 +84,8 @@ field.
 
 #### Scenario: Valid Add Schema submission persists and routes to the schema
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-002: addSchema POSTs via store.saveObject and routes to the new detail page' (vitest)
+
 - **WHEN** the user submits the Add Schema form with
   `slug: customer`, `title: "Customer"`, `version: 0.1.0`
 - **AND** no `customer` schema exists in the virtual app's register
@@ -88,6 +94,8 @@ field.
   `/builder/{slug}/schemas/customer`
 
 #### Scenario: Duplicate slug is rejected before route change
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-002: addSchema surfaces a duplicate-slug error (409) as a thrown Error' (vitest)
 
 - **WHEN** the user submits the Add Schema form with a slug that
   already exists in the namespace
@@ -279,11 +287,15 @@ duplicate that work.
 
 #### Scenario: Invalid staged state disables Save until corrected
 
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
+
 - **WHEN** the user removes the only `initial` lifecycle state
 - **THEN** the designer's live validator surfaces the error inline
 - **AND** the **Save** button is disabled
 
 #### Scenario: Successful save round-trips through the runtime endpoint
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-006: save() composes a JSON-Schema body and calls store.saveObject with id' (vitest)
 
 - **WHEN** the user clicks Save with a valid staged schema
 - **THEN** the designer PUTs the composed JSON Schema body to OR's
