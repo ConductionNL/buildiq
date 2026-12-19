@@ -17,6 +17,9 @@
  *  - vuedraggable @input forwards a re-ordered array.
  *
  * @spec openspec/specs/openbuild-page-designer/spec.md#drag-reorder-updates-the-manifest-in-order
+ *
+ * @spec openspec/specs/page-editor-coverage/spec.md#add-page-lists-the-four-new-types
+ * @spec openspec/specs/page-editor-coverage/spec.md#adding-a-map-page-seeds-the-map-shaped-default-config
  */
 
 import { mount } from '@vue/test-utils'

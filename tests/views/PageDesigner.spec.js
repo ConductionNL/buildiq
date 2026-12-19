@@ -21,6 +21,9 @@
  *
  * @spec openspec/specs/openbuild-page-designer/spec.md#page-type-pick-mounts-the-matching-sub-editor
  * @spec openspec/specs/openbuild-page-designer/spec.md#save-is-blocked-when-validator-reports-errors
+ *
+ * @spec openspec/specs/page-editor-coverage/spec.md#selecting-a-wiki-page-mounts-the-wiki-sub-editor-not-the-stub
+ * @spec openspec/specs/page-editor-coverage/spec.md#unknown-page-type-still-falls-back-to-the-stub-with-its-props-bound
  */
 
 import { mount } from '@vue/test-utils'
