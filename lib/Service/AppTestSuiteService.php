@@ -239,28 +239,10 @@ class AppTestSuiteService {
 	 * @return list<array{0: string, 1: string}> What binds it (column or field) and the key.
 	 */
 	private static function boundKeys(array $page): array {
-		$config = (array)($page['config'] ?? []);
-		$lists = [];
-		if (($page['type'] ?? '') === 'index') {
-			$lists['column'] = (array)($config['columns'] ?? []);
-		}
-
-		if (($page['type'] ?? '') === 'detail') {
-			$lists['field'] = (array)($config['fields'] ?? []);
-			foreach ((array)($config['fieldWidgets'] ?? []) as $widget) {
-				$lists['field'][] = ['key' => (string)(((array)$widget)['id'] ?? '')];
-			}
-		}
-
 		$keys = [];
-		foreach ($lists as $what => $items) {
+		foreach (self::boundLists(page: $page) as $what => $items) {
 			foreach ($items as $item) {
-				$key = $item;
-				if (is_array($item) === true) {
-					$key = ($item['key'] ?? '');
-				}
-
-				$key = trim((string)$key);
+				$key = self::itemKey(item: $item);
 				if ($key !== '' && str_starts_with($key, '@') === false) {
 					$keys[] = [$what, $key];
 				}
@@ -269,6 +251,48 @@ class AppTestSuiteService {
 
 		return $keys;
 	}//end boundKeys()
+
+	/**
+	 * The lists a page binds properties through: an index page's columns, a
+	 * detail page's fields followed by its field widgets.
+	 *
+	 * @param array<string, mixed> $page The page.
+	 *
+	 * @return array<string, array<int|string, mixed>> column or field => items.
+	 */
+	private static function boundLists(array $page): array {
+		$config = (array)($page['config'] ?? []);
+		$type   = ($page['type'] ?? '');
+		if ($type === 'index') {
+			return ['column' => (array)($config['columns'] ?? [])];
+		}
+
+		if ($type !== 'detail') {
+			return [];
+		}
+
+		$fields = (array)($config['fields'] ?? []);
+		foreach ((array)($config['fieldWidgets'] ?? []) as $widget) {
+			$fields[] = ['key' => (string)(((array)$widget)['id'] ?? '')];
+		}
+
+		return ['field' => $fields];
+	}//end boundLists()
+
+	/**
+	 * The trimmed key of a column or field: the item itself, or its `key`.
+	 *
+	 * @param mixed $item The column or field.
+	 *
+	 * @return string
+	 */
+	private static function itemKey(mixed $item): string {
+		if (is_array($item) === true) {
+			$item = ($item['key'] ?? '');
+		}
+
+		return trim((string)$item);
+	}//end itemKey()
 
 	/**
 	 * The menu items that name a route, with their children, as label and route.
