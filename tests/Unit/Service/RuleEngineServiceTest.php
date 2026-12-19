@@ -615,6 +615,8 @@ final class RuleEngineServiceTest extends TestCase {
 	 * call-rule-set) is refused as a cycle rather than recursing forever.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#self-referential-rule-set-is-refused
 	 */
 	public function testCallRuleSetSelfReferenceIsRefused(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
@@ -754,6 +756,119 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testCallRuleSetDepthIsBounded()
 
 	/**
+	 * Build a service whose condition-action executor is the given mock, with
+	 * every rule set resolving as a condition-action set with one rule.
+	 *
+	 * @param ConditionActionExecutor&\PHPUnit\Framework\MockObject\MockObject $conditionExecutor The executor mock.
+	 *
+	 * @return RuleEngineService The service under test.
+	 */
+	private function chainingService(ConditionActionExecutor $conditionExecutor): RuleEngineService {
+		$service = new RuleEngineService(
+			objectService: $this->objectService,
+			evaluators: new RuleEvaluators(
+				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
+				conditionExecutor: $conditionExecutor,
+				actionDispatcher: $this->actionDispatcher,
+				cacheManager: $this->cacheManager
+			),
+			userSession: $this->userSession,
+			logger: $this->createMock(LoggerInterface::class),
+			reader: $this->reader,
+			tables: $this->tables,
+		);
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []): array {
+				if ($schema === RuleEngineService::RULE_SET_SCHEMA) {
+					return [['slug' => 'any', 'version' => '1.0', 'ruleType' => 'condition-action']];
+				}
+
+				if ($schema === RuleEngineService::CONDITION_RULE_SCHEMA) {
+					return [['name' => 'r1']];
+				}
+
+				return [];
+			}
+		);
+		return $service;
+
+	}//end chainingService()
+
+	/**
+	 * Rule set A calls B and B calls A again: the re-entry of A is refused as a
+	 * cycle, B answers with that error, and no third level fires.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#mutually-referential-rule-sets-are-refused-past-the-cap
+	 */
+	public function testMutuallyReferentialRuleSetsAreRefused(): void {
+		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
+		$service           = $this->chainingService(conditionExecutor: $conditionExecutor);
+
+		$calls = 0;
+		$inner = null;
+		$conditionExecutor->method('execute')->willReturnCallback(
+			function () use ($service, &$calls, &$inner): array {
+				++$calls;
+				if ($calls === 1) {
+					// A's action calls B.
+					$inner = $service->evaluate(ruleSetSlug: 'rule-set-b', payload: []);
+				} else if ($calls === 2) {
+					// B's action calls A, which is still being evaluated.
+					$service->evaluate(ruleSetSlug: 'rule-set-a', payload: []);
+				}
+
+				return ['result' => [], 'errors' => [], 'triggeredRules' => []];
+			}
+		);
+
+		$service->evaluate(ruleSetSlug: 'rule-set-a', payload: []);
+
+		$this->assertSame(2, $calls, 'the refused re-entry of A fires no actions of its own');
+		$this->assertIsArray($inner);
+		$this->assertStringContainsString('cycle', implode(' ', $inner['errors']));
+		$this->assertStringContainsString('rule-set-a', implode(' ', $inner['errors']));
+
+	}//end testMutuallyReferentialRuleSetsAreRefused()
+
+	/**
+	 * Rule set A calls a distinct rule set B within the depth cap: both
+	 * evaluations complete without an error.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#legitimate-distinct-slug-nesting-within-the-cap-succeeds
+	 */
+	public function testDistinctSlugNestingWithinTheCapSucceeds(): void {
+		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
+		$service           = $this->chainingService(conditionExecutor: $conditionExecutor);
+
+		$calls = 0;
+		$inner = null;
+		$conditionExecutor->method('execute')->willReturnCallback(
+			function () use ($service, &$calls, &$inner): array {
+				$level = ++$calls;
+				if ($level === 1) {
+					$inner = $service->evaluate(ruleSetSlug: 'rule-set-b', payload: []);
+				}
+
+				return ['result' => ['level' => $level], 'errors' => [], 'triggeredRules' => []];
+			}
+		);
+
+		$outer = $service->evaluate(ruleSetSlug: 'rule-set-a', payload: []);
+
+		$this->assertSame(2, $calls);
+		$this->assertIsArray($inner);
+		$this->assertSame([], $inner['errors']);
+		$this->assertSame(['level' => 2], $inner['result']);
+		$this->assertSame([], $outer['errors']);
+		$this->assertSame(['level' => 1], $outer['result']);
+
+	}//end testDistinctSlugNestingWithinTheCapSucceeds()
+
+	/**
 	 * M1 and REQ-BRE-007: every rule-engine read is a numeric-id search with
 	 * schema RBAC AND the organisation filter on. It never uses the unscoped
 	 * `findAll`, nor the slug search whose filtered register lookup throws.
@@ -761,6 +876,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#an-authorized-caller-resolves-their-own-rule-set-normally
 	 */
 	public function testResolutionUsesAuthorizationScopedSearch(): void {
 		$this->objectService->expects($this->never())->method('findAll');
@@ -789,6 +905,8 @@ final class RuleEngineServiceTest extends TestCase {
 	 * returns nothing) resolves to a 404 — it is not evaluated by slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#a-caller-cannot-evaluate-a-rule-set-outside-their-authorization-scope
 	 */
 	public function testOutOfScopeRuleSetResolvesNotFound(): void {
 		$this->stubScopedRows(static fn (): array => []);

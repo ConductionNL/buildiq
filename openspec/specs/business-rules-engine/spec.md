@@ -318,12 +318,16 @@ table reaches today MUST be the decision it reaches after delegation.
 - **THEN** the shared evaluator receives positional `inputs`, `outputs` and
   `inputEntries`, and each rule's id is its own index
 
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testTranslatesTheTableIntoTheSharedShape (phpunit)
+
 #### Scenario: buildiq's cell spellings are translated
 
 - **GIVEN** cells reading `==7`, `18..65`, `*` and `any`
 - **THEN** the shared evaluator receives `=7`, `[18..65]`, `-` and `-`
 - **AND** an untranslated `*` would be read as a literal and stop matching, which
   is a changed decision with no error raised
+
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testTranslatesBuildiqCellDialects (phpunit)
 
 #### Scenario: A decision is unchanged by delegation
 
@@ -349,10 +353,14 @@ unresolved columns and the rules testing them SHALL be withheld from it.
 - **THEN** those rules MUST NOT match, and the table MUST return its catch-all
   rule or its declared defaults rather than raising
 
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testAnUnresolvedColumnDropsOutWithTheRulesThatTestIt (phpunit)
+
 #### Scenario: A wildcard rule survives an unresolved column
 
 - **GIVEN** the same payload and a catch-all rule with no conditions
 - **THEN** the catch-all MUST still match
+
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testAWildcardRuleSurvivesAnUnresolvedColumn (phpunit)
 
 ### Requirement: REQ-BRE-022 An unrecognised hit policy still decides
 
@@ -367,6 +375,8 @@ table with a typo'd policy would begin erroring instead of deciding.
 
 - **GIVEN** a table declaring `hitPolicy: output-order`
 - **THEN** it MUST be evaluated as `FIRST`
+
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testAnUnknownHitPolicyFallsBackToFirst (phpunit)
 
 ### Requirement: Rule-set resolution MUST be authorization-scoped, and its documentation MUST be accurate
 
@@ -385,6 +395,8 @@ enforced.
   rule-set outside their RBAC/organisation scope
 - **THEN** resolution returns not-found and the rule-set is not evaluated
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testOutOfScopeRuleSetResolvesNotFound (phpunit)
+
 #### Scenario: schema and test-all resolution are equally scoped
 - **WHEN** the same caller requests `/api/rules/{slug}/schema` or
   `/api/rules/{slug}/test-all` for an out-of-scope rule-set
@@ -393,6 +405,8 @@ enforced.
 #### Scenario: An authorized caller resolves their own rule-set normally
 - **WHEN** a caller evaluates a rule-set within their authorization scope
 - **THEN** it resolves and evaluates as before, with no behaviour change
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testResolutionUsesAuthorizationScopedSearch (phpunit)
 
 ### Requirement: FEEL expression evaluation MUST be bounded against resource exhaustion
 
@@ -411,15 +425,21 @@ upon as the resource bound.
 - **THEN** `FeelParser::parse()` throws `InvalidArgumentException` and no
   recursive descent is attempted
 
+@e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsOverLengthExpression (phpunit)
+
 #### Scenario: Over-deep expression is rejected during parsing
 - **WHEN** an expression nests parentheses or unary operators beyond the maximum
   recursion depth
 - **THEN** the parser throws `InvalidArgumentException` before the PHP call stack
   is exhausted
 
+@e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsOverDeepNesting (phpunit)
+
 #### Scenario: A well-formed expression within the limits evaluates normally
 - **WHEN** an expression is within the length, depth, and node-count limits
 - **THEN** it parses and evaluates to its correct result with no behaviour change
+
+@e2e exclude covered by tests/Unit/Service/ExpressionEvaluatorTest.php::testWellFormedExpressionsParseAndEvaluate (phpunit)
 
 ### Requirement: `call-rule-set` dispatch MUST prevent unbounded re-entry
 
@@ -437,14 +457,20 @@ refused level.
 - **THEN** the re-entry is refused and evaluation returns an error result without
   a stack-overflow fatal
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testCallRuleSetSelfReferenceIsRefused (phpunit)
+
 #### Scenario: Mutually-referential rule sets are refused past the cap
 - **WHEN** rule set A calls B and B calls A
 - **THEN** the chain is stopped at the depth cap or on the repeated slug, and no
   further side effects fire for the refused level
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testMutuallyReferentialRuleSetsAreRefused (phpunit)
+
 #### Scenario: Legitimate distinct-slug nesting within the cap succeeds
 - **WHEN** a rule set calls a distinct rule set nested within the depth cap
 - **THEN** the nested evaluation completes normally
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testDistinctSlugNestingWithinTheCapSucceeds (phpunit)
 
 ### Requirement: The evaluate payload MUST be size-bounded before it is logged
 
