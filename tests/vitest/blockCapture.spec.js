@@ -11,6 +11,8 @@
  *     save-as-template's captureTemplate does for companion schemas.
  *   - "Saving a widget captures its config, not its data" — no object rows
  *     ever leak into a captured block.
+ *
+ * @spec openspec/specs/component-blocks/spec.md#saving-a-widget-captures-its-config-not-its-data
  */
 
 import { describe, expect, it } from 'vitest'
