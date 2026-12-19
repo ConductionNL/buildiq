@@ -78,6 +78,8 @@ final class RegistrationFormValidatorTest extends TestCase {
 	 * Three forms, one per audience, all default and all accepted: that is the
 	 * whole point of an audience (REQ-OBRF-004).
 	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#three-forms-bind-to-one-case-type
+	 *
 	 * @return void
 	 */
 	public function testThreeFormsOneForEachAudienceAllStandAsDefaults(): void {
@@ -110,6 +112,8 @@ final class RegistrationFormValidatorTest extends TestCase {
 	/**
 	 * A second default on a DIFFERENT channel is fine: the portal and the desk
 	 * each get their own (REQ-OBRF-007).
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#the-portal-and-the-desk-get-different-forms-for-one-case-type
 	 *
 	 * @return void
 	 */
