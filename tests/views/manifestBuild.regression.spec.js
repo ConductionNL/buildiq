@@ -14,6 +14,8 @@
  * The real shared util is imported via its deep path so the vitest
  * `@conduction/nextcloud-vue` stub alias (which only anchors the bare
  * specifier) does NOT shadow it.
+ *
+ * @spec openspec/specs/frontend-foundation/spec.md#existing-pages-and-menu-entries-remain-reachable
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'

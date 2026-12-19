@@ -32,6 +32,8 @@ history.
 
 #### Scenario: Validate a manifest
 
+@e2e exclude covered by tests/composables/useManifestValidator.spec.js > 'invalid manifest surfaces the returned errors array' (vitest)
+
 - **WHEN** a caller invokes the validator composable's validate function
 - **THEN** it returns the validation result and updates the reactive error state
 
@@ -45,6 +47,8 @@ holds any of the application's roles.
 @e2e exclude retrofit composable-contract spec — `useRole`, `getCurrentUserGroups`, `hasAnyRole` return-value contracts are verified by Vitest unit tests; role-gated UI surface is covered by the buildiq-rbac Playwright tests
 
 #### Scenario: Resolve no role
+
+@e2e exclude covered by tests/vitest/composables/useRole.spec.js > 'returns 'none' when the user has no intersecting group' (vitest)
 
 - **WHEN** the caller belongs to no group mapped on the application
 - **THEN** `hasAnyRole` returns false and `useRole` resolves the lowest role
@@ -60,6 +64,8 @@ a type (`fetchObjects`). The settings store SHALL fetch and save app settings
 @e2e exclude retrofit store-contract spec — `configure`, `registerObjectType`, `fetchObjects`, `fetchSettings`, `saveSettings`, `initializeStores` are Vuex/Pinia store contracts verified by Vitest unit tests; store behaviour in context is exercised by the settings-and-observability Playwright tests
 
 #### Scenario: Fetch objects of a registered type
+
+@e2e exclude covered by tests/vitest/store/objectStore.spec.js > 'fetchObjects unwraps the results envelope and caches it' (vitest)
 
 - **WHEN** a view fetches objects for a registered type
 - **THEN** the store resolves the type's register/schema and returns the objects
@@ -77,10 +83,14 @@ SHALL load on `created` and `Settings` SHALL persist on `save`.
 
 #### Scenario: Validate a slug
 
+@e2e exclude covered by tests/utils/slugPattern.spec.js > 'returns valid:false for invalid characters' (vitest)
+
 - **WHEN** `validateSlug` receives a non-kebab string
 - **THEN** it returns an invalid result
 
 #### Scenario: Save permissions
+
+@e2e exclude covered by tests/vitest/modals/PermissionsModal.spec.js > 'emits 'save' with the three permission arrays when owners is non-empty' (vitest)
 
 - **WHEN** the user edits group roles and saves in the permissions modal
 - **THEN** the modal emits the updated permissions and closes
@@ -127,6 +137,8 @@ re-implement `mergeMenuItems`, `applyMenuRelocations`,
   or settings-foldout-placement logic
 
 #### Scenario: Existing pages and menu entries remain reachable
+
+@e2e exclude covered by tests/views/manifestBuild.regression.spec.js > 'every base + fragment page id survives the shared pipeline' (vitest)
 
 - **WHEN** `buildManifest()` runs with an empty (no-op) `menu-layout.json`
 - **THEN** the resolved `pages[]` and `menu[]` arrays are equivalent to the
