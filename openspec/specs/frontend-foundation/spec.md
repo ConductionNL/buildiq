@@ -129,6 +129,8 @@ re-implement `mergeMenuItems`, `applyMenuRelocations`,
 
 #### Scenario: Manifest build delegates to the shared util
 
+@e2e exclude covered by tests/scripts/manifestBuildDelegation.spec.js > 'main.js merges base, fragments and menu layout with the shared buildManifest' (vitest)
+
 - **WHEN** the Buildiq shell boots and resolves its effective manifest
 - **THEN** the merge of the bundled base manifest with every
   `src/manifest.d/*.json` fragment is performed by
