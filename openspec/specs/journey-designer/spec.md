@@ -243,6 +243,9 @@ A form's journey SHALL be keyed by the form and the destination it writes to. Au
 **ID:** REQ-BQFJ-002
 
 #### Scenario: The form changed
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAFormThatChangedIsAuthoredUnderTheSameJourney (phpunit)
+
 - **GIVEN** a form whose journey was authored as `j-1`
 - **WHEN** a field is added to the form and its journey is authored again
 - **THEN** the answer names `j-1` and the journey asks the new field
