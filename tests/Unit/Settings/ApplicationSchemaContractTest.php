@@ -197,6 +197,10 @@ class ApplicationSchemaContractTest extends TestCase {
 	 * @spec openspec/specs/openbuild-application-register/spec.md#object-with-baseref-and-manifestdelta-is-accepted
 	 *
 	 * @spec openspec/specs/openbuild-application-register/spec.md#object-without-delta-fields-is-still-accepted
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#application-with-top-level-icon-fields-validates-successfully
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#application-without-icon-fields-validates-successfully
 	 */
 	#[DataProvider('accepted')]
 	public function testTheSchemaAcceptsTheObject(string $name, array $object): void {
@@ -211,6 +215,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	public static function refused(): array {
 		return [
 			'an icon as a string' => ['Application', self::application(['icon' => 'inline-data-url']), '/icon'],
+			'an icon without its ref' => ['Application', self::application(['icon' => ['name' => 'app-icon.svg']]), '/icon'],
 			'a binding without a register' => ['Application', self::application(['dataRegisters' => [['label' => 'No slug given']]]), '/dataRegisters/0'],
 			'a binding with an unknown key' => ['Application', self::application(['dataRegisters' => [['register' => 'spectr', 'readOnly' => true]]]), '/dataRegisters/0'],
 			'a register slug that is not kebab-case' => ['Application', self::application(['dataRegisters' => [['register' => 'Not_A-Valid-Slug!']]]), '/dataRegisters/0/register'],
@@ -233,6 +238,8 @@ class ApplicationSchemaContractTest extends TestCase {
 	 * @spec openspec/specs/openbuild-application-register/spec.md#binding-with-an-unrecognised-sub-property-is-rejected
 	 *
 	 * @spec openspec/specs/openbuild-application-register/spec.md#register-slug-pattern-is-enforced
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#icon-field-with-missing-ref-key-is-rejected
 	 */
 	#[DataProvider('refused')]
 	public function testTheSchemaRefusesTheObject(string $name, array $object, string $path): void {
