@@ -59,6 +59,8 @@ SHALL call `POST /api/copilot/execute` with the same `agentId`.
 
 #### Scenario: Agent chat plans and executes scoped to that agent
 
+@e2e exclude covered by tests/components/CopilotPanel.spec.js > 'sending a message with an agentId includes it in the plan request' and 'approving a proposal with an agentId includes it in the execute request' (vitest)
+
 - **WHEN** a developer opens an agent's chat panel and asks it to add a page
 - **THEN** the plan request carries that agent's `agentId`
 - **AND** approving the resulting proposal executes with the same `agentId`
