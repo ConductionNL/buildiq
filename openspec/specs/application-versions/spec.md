@@ -82,11 +82,15 @@ the creation wizard, by the API directly, or by any other consumer.
 
 #### Scenario: Fresh ApplicationVersion defaults to 0.1.0
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveCreateDefaultsSemverAndStampsHash (phpunit)
+
 - **GIVEN** a client creates a new ApplicationVersion without supplying `semver`
 - **WHEN** the create succeeds
 - **THEN** the persisted row's `semver` is the literal string `0.1.0`
 
 #### Scenario: Explicit semver at creation is honoured
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveCreateKeepsAnExplicitSemver (phpunit)
 
 - **WHEN** a client creates an ApplicationVersion with `semver: 2.5.0`
 - **THEN** the persisted row's `semver` is `2.5.0` (the auto-bump does not override
