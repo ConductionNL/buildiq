@@ -69,6 +69,8 @@ translations.
 
 #### Scenario: Builder picks a theme from the visual list
 
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'populates the catalogue via listTokenSets() and builds a theme on save (REQ-NTS-002)' (vitest)
+
 - **GIVEN** nldesign is installed and `useScopedTheme().listTokenSets()` resolves a non-empty array
 - **WHEN** the builder opens the Theme section, clicks Change, picks "Gemeente Amsterdam" from the list, and saves
 - **THEN** the in-flight manifest gains `runtime.theme` with `tokenSet: "amsterdam"` and refreshed name + preview snapshots
@@ -77,12 +79,16 @@ translations.
 
 #### Scenario: Empty catalogue renders the absence hint, not a free-text fallback
 
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'renders the absence hint (not a free-text fallback) when listTokenSets() resolves [] (REQ-NTS-002/005)' (vitest)
+
 - **GIVEN** `listTokenSets()` resolves `[]` (nldesign absent, unreachable, or genuinely empty)
 - **WHEN** the builder opens the dialog
 - **THEN** the change action is disabled with `buildiq.theme.hint.nldesign-missing`
 - **AND** no free-text token-set id input is rendered
 
 #### Scenario: Live preview applies via the sandboxed live-preview-pane CnAppRoot and reverts on cancel
+
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'emits the candidate on preview toggle and a revert (null) on cancel' (vitest)
 
 - **GIVEN** the dialog is open with "Rijkshuisstijl" selected and the preview toggle on, and the page-designer live-preview-pane's `CnAppRoot` instance is mounted
 - **WHEN** the candidate theme changes
@@ -153,6 +159,8 @@ Because `runtime.theme` lives in the manifest, it SHALL be captured in Applicati
 At design time, when `useAppStatus('nldesign')` reports the app missing or disabled, the Theme section SHALL render its change action disabled with the i18n hint `buildiq.theme.hint.nldesign-missing` (an existing theme remains visible and removable). At runtime on an instance without nldesign, a themed manifest SHALL render in default styling with one console warning. The theme SHALL NOT add `"nldesign"` to the manifest `dependencies[]` array and SHALL NOT trigger CnAppRoot's dependency gate — theming is a progressive enhancement, never a gate. No buildiq surface SHALL hard-fail, blank, or throw because nldesign is absent.
 
 #### Scenario: Designer degrades when nldesign is missing
+
+@e2e exclude covered by tests/components/ThemeSection.spec.js > 'disables Change when nldesign is absent but keeps the theme removable' (vitest)
 
 - **GIVEN** nldesign is not installed
 - **WHEN** the builder opens the Theme section
@@ -227,6 +235,8 @@ contrast-ratio computation of its own; `checkThemeContrast.js` (the `app-theming
 duplicate, already removed by the PR #20 revert) SHALL NOT be reintroduced in any form.
 
 #### Scenario: Contrast facts display without blocking save
+
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'shows warn-only contrast facts without disabling Save (REQ-NTS-008)' (vitest)
 
 - **GIVEN** `evaluateContrast()` resolves a result with `pass: false` for the candidate theme
 - **WHEN** the dialog renders that result

@@ -29,6 +29,8 @@ Dutch and English via `t()` (ADR-007).
 
 #### Scenario: Widget shows admin and user layers
 
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'renders the three customization layers' (vitest)
+
 - **WHEN** a caller opens the app detail of an app with `allowUserOverrides: true`,
   an admin delta, and their own user delta
 - **THEN** the Manifest widget shows Base (read-only), the admin delta's current
@@ -36,11 +38,15 @@ Dutch and English via `t()` (ADR-007).
 
 #### Scenario: Create-override affordance when none exists
 
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'shows "Create override" only when allowed and no user delta exists' (vitest)
+
 - **WHEN** `allowUserOverrides` is `true` and the caller has no user delta
 - **THEN** the "Your delta" row shows a "create override" affordance instead of a
   version state
 
 #### Scenario: User layer hidden when overrides disabled
+
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'shows a Disabled badge when the app does not allow user overrides' (vitest)
 
 - **WHEN** `allowUserOverrides` is `false`
 - **THEN** the Manifest widget does not offer a create-override affordance
@@ -111,6 +117,8 @@ the dashboard or detail page. The create flow SHALL write a new
 **ID:** REQ-ADLU-004
 
 #### Scenario: Create override modal writes an empty user delta
+
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'PUTs an empty delta and refetches on "Create override"' (vitest)
 
 - **WHEN** the caller confirms "create override" with `allowUserOverrides: true`
   and no existing user delta
