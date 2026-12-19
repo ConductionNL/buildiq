@@ -178,6 +178,8 @@ goes through OR's existing files-attached-to-object endpoint (ADR-001).
 
 #### Scenario: Non-SVG file is rejected client-side
 
+@e2e exclude covered by tests/dialogs/IconUploadSection.inputs.spec.js > 'accepts only files ending in .svg, case-insensitively' (vitest)
+
 - **WHEN** a user attempts to upload a file with a non-`.svg` extension in either icon slot
 - **THEN** the uploader displays an inline error message and does not submit the file to OR
 
