@@ -129,6 +129,12 @@ class AppRepoFormatContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#serialize-yields-the-descriptor-manifest-and-schema-files
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-manifest-blob-round-trips-verbatim
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-declared-credential-is-surfaced-in-the-descriptor
 	 */
 	public function testAnAppSerialisesToItsRepositoryFiles(): void {
 		[$application, $version] = $this->app();
@@ -155,6 +161,8 @@ class AppRepoFormatContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#re-serialising-an-unchanged-app-is-byte-stable
 	 */
 	public function testSerialisingIsByteStableAndParsesBack(): void {
 		[$application, $version] = $this->app();
@@ -231,4 +239,49 @@ class AppRepoFormatContractTest extends TestCase {
 		self::assertSame([], array_intersect(['commitSha', 'sourceRef'], (array)($version['required'] ?? [])));
 
 	}//end testTheRegisterCarriesOptionalProvenance()
+
+	/**
+	 * A descriptor whose credentials disagree with the manifest does not fail the parse: the manifest's credentials win.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-manifest-is-authoritative-on-parse
+	 */
+	public function testTheManifestCredentialsWinOverTheDescriptor(): void {
+		$manifestCredentials = [['provider' => 'github', 'reason' => 'Read the issues', 'scopes' => ['repo']]];
+		$files = [
+			'openbuild-app.json' => (string)json_encode(
+				[
+					'formatVersion' => '1.0',
+					'appType' => 'virtual',
+					'slug' => 'case-desk',
+					'name' => 'Case desk',
+					'version' => '1.2.0',
+					'credentials' => [['provider' => 'github', 'reason' => 'Something else', 'scopes' => ['admin:org']]],
+				]
+			),
+			'manifest.json' => (string)json_encode(['version' => '1.0.0', 'pages' => [], 'credentials' => $manifestCredentials]),
+		];
+
+		$payload = (new AppRepoParser())->parse(files: $files, repo: ['owner' => 'acme', 'name' => 'case-desk']);
+
+		self::assertSame('case-desk', $payload['slug']);
+		self::assertSame($manifestCredentials, $payload['manifest']['credentials']);
+	}//end testTheManifestCredentialsWinOverTheDescriptor()
+
+	/**
+	 * A repository fetched from GitHub records its source, the owner/name identity and the descriptor version.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#templateorigin-records-the-github-source
+	 */
+	public function testTemplateOriginRecordsTheGitHubSource(): void {
+		[$application, $version] = $this->app();
+		$files = $this->serializer()->serialize(application: $application, version: $version);
+
+		$payload = (new AppRepoParser())->parse(files: $files, repo: ['owner' => 'acme', 'name' => 'case-desk']);
+
+		self::assertSame(['source' => 'github', 'repo' => 'acme/case-desk', 'version' => '1.2.0'], $payload['templateOrigin']);
+	}//end testTemplateOriginRecordsTheGitHubSource()
 }//end class
