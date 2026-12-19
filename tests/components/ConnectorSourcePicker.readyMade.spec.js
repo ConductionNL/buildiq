@@ -7,6 +7,8 @@
  * connector's source, so the picker lists it next to hand-made endpoints,
  * named after the connector, and binds it the same way. The bound page then
  * renders through the same normaliser as any other connector-bound page.
+ *
+ * @spec openspec/specs/connector-bound-page-runtime/spec.md#a-maker-shows-rows-from-a-connected-spreadsheet
  */
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

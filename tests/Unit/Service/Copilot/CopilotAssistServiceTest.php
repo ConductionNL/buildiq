@@ -365,6 +365,8 @@ final class CopilotAssistServiceTest extends TestCase {
 	/**
 	 * A mapping that writes a property the schema lacks, twice, is 422 naming it.
 	 *
+	 * @spec openspec/specs/ai-builder-assist/spec.md#a-mapping-to-a-property-that-does-not-exist-is-refused
+	 *
 	 * @return void
 	 */
 	public function testAMappingToAMissingPropertyIsRefusedNamingIt(): void {

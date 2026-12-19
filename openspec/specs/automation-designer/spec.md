@@ -573,6 +573,8 @@ Without integriq the webhook kind SHALL be disabled with the reason.
 
 #### Scenario: A maker posts new requests to the planning system
 
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testAWebhookCallsAConfiguredSource (phpunit)
+
 - **GIVEN** an integriq source `planning` the maker may use
 - **WHEN** they add a webhook step with source `planning`, path `/intake` and a payload template, and save
 - **THEN** the compiled flow holds an `openconnector.source-call` node with source `planning` and endpoint `/intake`

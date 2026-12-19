@@ -215,6 +215,8 @@ final class AutomationFlowBuilderTest extends TestCase {
 	/**
 	 * A webhook posts through a source; a bare URL is refused.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-maker-posts-new-requests-to-the-planning-system
+	 *
 	 * @return void
 	 */
 	public function testAWebhookCallsAConfiguredSource(): void {
