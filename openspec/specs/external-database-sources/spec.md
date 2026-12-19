@@ -36,6 +36,8 @@ database.
 
 #### Scenario: Registers without a database are not offered
 
+@e2e exclude covered by tests/composables/useConnectedDatabases.spec.js > 'leaves out a register on a non-database source and one without a source' and tests/modals/AppSettingsModal.database.spec.js > 'reads the connected databases from OpenRegister when it opens' (vitest)
+
 - **GIVEN** the instance has the registers `permits-db` (database) and `publications` (not a database)
 - **WHEN** a maker opens "Connect a database" in the app settings
 - **THEN** the picker lists `permits-db` and does not list `publications`

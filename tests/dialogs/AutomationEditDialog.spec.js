@@ -8,6 +8,7 @@ import { mount } from '@vue/test-utils'
  * Spec: automation-designer (REQ-AUTD-002, REQ-AUTD-003).
  *
  * @spec openspec/specs/automation-designer/spec.md#compose-an-event-triggered-notification
+ * @spec openspec/specs/automation-inbound-triggers/spec.md#a-maker-picks-the-mail-trigger
  * @spec openspec/specs/automation-designer/spec.md#compose-a-manual-automation-with-a-condition
  * @spec openspec/specs/automation-designer/spec.md#compose-an-approval-action-with-on-approve-and-on-reject-follow-ups
  * @spec openspec/specs/automation-designer/spec.md#compose-a-document-generation-action
