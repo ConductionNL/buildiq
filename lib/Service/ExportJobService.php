@@ -130,51 +130,14 @@ class ExportJobService implements ExportJobServiceInterface {
 		?string $requestedBy = null,
 	): string {
 		$jobUuid = $this->uuid4();
-		$target = (string)($payload['target'] ?? 'zip');
-
-		$githubOrg = null;
-		$githubRepo = null;
-		$githubVisibility = 'private';
-		if (isset($payload['githubOrg']) === true) {
-			$githubOrg = (string)$payload['githubOrg'];
-		}
-
-		if (isset($payload['githubRepo']) === true) {
-			$githubRepo = (string)$payload['githubRepo'];
-		}
-
-		if (isset($payload['githubVisibility']) === true) {
-			$githubVisibility = (string)$payload['githubVisibility'];
-		}
-
-		$mobile = $this->mobileProjectChoice(payload: $payload);
-
-		$job = [
-			'uuid' => $jobUuid,
-			'applicationSlug' => $applicationSlug,
-			'applicationUuid' => (string)($payload['applicationUuid'] ?? ''),
-			'applicationVersion' => (string)($payload['applicationVersion'] ?? ''),
-			// Which version row to export; the semver alone is shared by a draft and its production.
-			'applicationVersionSlug' => $this->sanitiser->slug(raw: $payload['applicationVersionSlug'] ?? ''),
-			'target' => $target,
-			'status' => 'queued',
-			'githubOrg' => $githubOrg,
-			'githubRepo' => $githubRepo,
-			'githubVisibility' => $githubVisibility,
-			// A broker credential UUID, not a token — safe on the record by construction.
-			'githubCredentialId' => (string)($payload['githubCredentialId'] ?? ''),
-			'requestedBy' => (string)($requestedBy ?? ''),
-			'includeSeedData' => (bool)($payload['includeSeedData'] ?? false),
-			// Only an own-server export carries the server bundle.
-			'includeServerBundle' => $target === 'server' && (bool)($payload['includeServerBundle'] ?? true),
-			// The app-store wrapper project, for any target (REQ-BQOM-006).
-			'includeMobileProject' => $mobile['include'],
-			'mobileBundleId' => $mobile['bundleId'],
-			'dataRegisters' => $this->sanitiser->dataRegisters(raw: $payload['dataRegisters'] ?? []),
-			'flows' => $this->sanitiser->flows(raw: $payload['flows'] ?? []),
-			'license' => (string)($payload['license'] ?? 'EUPL-1.2'),
-			'log' => [],
-		];
+		$job     = array_merge(
+			['uuid' => $jobUuid, 'applicationSlug' => $applicationSlug],
+			$this->applicationFields(payload: $payload),
+			['target' => (string)($payload['target'] ?? 'zip'), 'status' => 'queued'],
+			self::githubFields(payload: $payload),
+			['requestedBy' => (string)($requestedBy ?? '')],
+			$this->contentFields(payload: $payload)
+		);
 
 		$this->persistJob(job: $job);
 		$this->jobList->add(
@@ -184,6 +147,68 @@ class ExportJobService implements ExportJobServiceInterface {
 
 		return $jobUuid;
 	}//end queue()
+
+	/**
+	 * The application and version a job exports.
+	 *
+	 * @param array<string, mixed> $payload The request payload.
+	 *
+	 * @return array<string, string>
+	 */
+	private function applicationFields(array $payload): array {
+		return [
+			'applicationUuid' => (string)($payload['applicationUuid'] ?? ''),
+			'applicationVersion' => (string)($payload['applicationVersion'] ?? ''),
+			// Which version row to export; the semver alone is shared by a draft and its production.
+			'applicationVersionSlug' => $this->sanitiser->slug(raw: $payload['applicationVersionSlug'] ?? ''),
+		];
+	}//end applicationFields()
+
+	/**
+	 * Where a GitHub export goes: organisation, repository, visibility (private
+	 * unless asked) and the broker credential.
+	 *
+	 * @param array<string, mixed> $payload The request payload.
+	 *
+	 * @return array<string, string|null>
+	 */
+	private static function githubFields(array $payload): array {
+		$fields = ['githubOrg' => null, 'githubRepo' => null, 'githubVisibility' => 'private'];
+		foreach (array_keys($fields) as $key) {
+			if (isset($payload[$key]) === true) {
+				$fields[$key] = (string)$payload[$key];
+			}
+		}
+
+		// A broker credential UUID, not a token — safe on the record by construction.
+		$fields['githubCredentialId'] = (string)($payload['githubCredentialId'] ?? '');
+
+		return $fields;
+	}//end githubFields()
+
+	/**
+	 * What goes into the export: seed data, the server bundle (own-server
+	 * exports only), the app-store wrapper project (REQ-BQOM-006), the data
+	 * registers, the flows and the licence; plus the empty log.
+	 *
+	 * @param array<string, mixed> $payload The request payload.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function contentFields(array $payload): array {
+		$mobile = $this->mobileProjectChoice(payload: $payload);
+
+		return [
+			'includeSeedData' => (bool)($payload['includeSeedData'] ?? false),
+			'includeServerBundle' => (string)($payload['target'] ?? 'zip') === 'server' && (bool)($payload['includeServerBundle'] ?? true),
+			'includeMobileProject' => $mobile['include'],
+			'mobileBundleId' => $mobile['bundleId'],
+			'dataRegisters' => $this->sanitiser->dataRegisters(raw: $payload['dataRegisters'] ?? []),
+			'flows' => $this->sanitiser->flows(raw: $payload['flows'] ?? []),
+			'license' => (string)($payload['license'] ?? 'EUPL-1.2'),
+			'log' => [],
+		];
+	}//end contentFields()
 
 	/**
 	 * The mobile app project choice of a payload: whether to write it, and its bundle id (empty for the default).
