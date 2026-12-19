@@ -125,8 +125,8 @@ final class FeelLexer {
 			return null;
 		}
 
-		if ($ch === "'") {
-			return $this->lexString();
+		if ($ch === "'" || $ch === '"') {
+			return $this->lexString(quote: $ch);
 		}
 
 		if (ctype_digit($ch) === true) {
@@ -138,17 +138,19 @@ final class FeelLexer {
 	}//end nextToken()
 
 	/**
-	 * Read a single-quoted string literal.
+	 * Read a single- or double-quoted string literal.
+	 *
+	 * @param string $quote The opening quote character, which also closes the literal.
 	 *
 	 * @return array{kind:string,value:mixed,pos:int}
 	 *
 	 * @throws InvalidArgumentException When the closing quote is missing.
 	 */
-	private function lexString(): array {
+	private function lexString(string $quote): array {
 		$start = $this->cursor;
 		++$this->cursor;
 		$buf = '';
-		while ($this->cursor < $this->len && $this->src[$this->cursor] !== "'") {
+		while ($this->cursor < $this->len && $this->src[$this->cursor] !== $quote) {
 			$buf .= $this->src[$this->cursor];
 			++$this->cursor;
 		}
