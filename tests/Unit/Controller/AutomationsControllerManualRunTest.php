@@ -167,6 +167,8 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	 * A colleague without a role on the app is refused and no flow starts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-user-of-another-app-cannot-run-it
 	 */
 	public function testACallerWithoutARoleIsForbidden(): void {
 		$this->signIn(uid: 'colleague');
@@ -237,6 +239,8 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	 * A user of the app starts the automation's flow on the record they read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-clerk-runs-an-automation-on-one-record
 	 */
 	public function testAUserOfTheAppStartsTheFlowOnTheRecord(): void {
 		$this->signIn(uid: 'clerk');

@@ -588,6 +588,8 @@ of a referenced rule set SHALL recompile the automations that copy it.
 - **WHEN** an administrator activates version 1.0.1
 - **THEN** the automation recompiles and its provenance names version 1.0.1
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromotionRecompilesTheAutomationsThatUseTheRuleSet (phpunit)
+
 ### Requirement: App users run manual automations from a record (REQ-BQAR-006)
 
 A built app SHALL offer a runtime action on detail pages that lists the app's
@@ -602,11 +604,15 @@ and enabled.
 - **WHEN** they open the actions menu and choose "Send to inspection"
 - **THEN** the automation's flow starts for record 42 and the menu confirms it started
 
+@e2e exclude covered by tests/Unit/Controller/AutomationsControllerManualRunTest.php::testAUserOfTheAppStartsTheFlowOnTheRecord (phpunit)
+
 #### Scenario: A user of another app cannot run it
 
 - **GIVEN** a signed-in colleague without a role on app `permits`
 - **WHEN** they call `POST /api/automations/{uuid}/run` for that app's automation
 - **THEN** the route answers 403 and no flow run starts
+
+@e2e exclude covered by tests/Unit/Controller/AutomationsControllerManualRunTest.php::testACallerWithoutARoleIsForbidden (phpunit)
 
 ### Requirement: Stuck automations are moved or disabled with a reason (REQ-BQAR-007)
 
@@ -702,6 +708,8 @@ non-admins through OpenRegister's object API.
 - **WHEN** they request the runs of one of its automations
 - **THEN** the response is the refusal `status` gives for that user
 - **AND** no run is returned
+
+@e2e exclude covered by tests/Unit/Controller/AutomationsControllerRunsTest.php::testAUserWithoutARoleReadsNothing (phpunit)
 
 #### Scenario: Filtering on failures
 
