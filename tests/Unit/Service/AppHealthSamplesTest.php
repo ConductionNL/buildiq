@@ -37,8 +37,6 @@ final class AppHealthSamplesTest extends TestCase {
 	/**
 	 * REQ-BQDM-007: the request failure metric sums one field, so the server
 	 * derives `failures` from the 4xx and 5xx counts and ignores a posted one.
-	 *
-	 * @spec openspec/specs/built-app-health-monitoring/spec.md#a-maker-finds-the-slow-page
 	 */
 	public function testFailuresAreDerivedNeverPosted(): void {
 		$kept = (new AppHealthSamples())->sanitise(pages: [
@@ -56,6 +54,13 @@ final class AppHealthSamplesTest extends TestCase {
 		self::assertCount(AppHealthSamples::MAX_PAGES, (new AppHealthSamples())->sanitise(pages: $pages));
 	}//end testAtMostFiftyPagesPerPost()
 
+	/**
+	 * The slowest page comes first with its average load time, slow-load share, loads and failures.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/built-app-health-monitoring/spec.md#a-maker-finds-the-slow-page
+	 */
 	public function testTheSlowestPageComesFirstWithItsAverage(): void {
 		$health = (new AppHealthSamples())->aggregate(samples: [
 			['pageId' => 'permit-detail', 'loads' => 5, 'loadMsSum' => 12000, 'slowLoads' => 2, 'requests' => 20, 'failures5xx' => 1, 'durationUnder3000' => 4],
