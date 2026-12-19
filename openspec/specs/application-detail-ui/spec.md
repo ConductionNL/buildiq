@@ -105,6 +105,8 @@ to wizard completion (`onWizardCreated`).
 
 #### Scenario: Save an edited manifest
 
+@e2e exclude covered by tests/components/tabs/ApplicationManifestTab.save.spec.js > 'stops on unparsable JSON without a PUT' (vitest)
+
 - **WHEN** the maintainer edits the raw manifest and saves
 - **THEN** the tab validates the JSON before persisting
 
