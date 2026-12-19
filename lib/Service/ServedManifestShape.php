@@ -101,27 +101,56 @@ final class ServedManifestShape {
 	private function pagesProblem(array $pages): ?string {
 		$seen = [];
 		foreach ($pages as $index => $page) {
-			if (is_array($page) === false) {
-				return '`pages[' . $index . ']` is not an object';
+			$problem = self::pageProblem(page: $page, seen: $seen);
+			if ($problem !== null) {
+				return '`pages[' . $index . ']' . $problem;
 			}
 
-			$id = ($page['id'] ?? null);
-			if (is_string($id) === false || trim($id) === '') {
-				return '`pages[' . $index . '].id` is not a non-empty string';
-			}
-
-			if (isset($seen[$id]) === true) {
-				return '`pages[' . $index . '].id` repeats the id "' . $id . '"';
-			}
-
-			$seen[$id] = true;
-			foreach (self::PAGE_STRING_KEYS as $key) {
-				if (is_string($page[$key] ?? null) === false) {
-					return '`pages[' . $index . '].' . $key . '` is not a string';
-				}
-			}
+			$seen[$page['id']] = true;
 		}
 
 		return null;
 	}//end pagesProblem()
+
+	/**
+	 * What is wrong with one page, from just after its `pages[n]` prefix, or null.
+	 *
+	 * @param mixed               $page The page.
+	 * @param array<string, true> $seen The ids of the pages before it.
+	 *
+	 * @return string|null
+	 */
+	private static function pageProblem(mixed $page, array $seen): ?string {
+		if (is_array($page) === false) {
+			return '` is not an object';
+		}
+
+		$id = ($page['id'] ?? null);
+		if (is_string($id) === false || trim($id) === '') {
+			return '.id` is not a non-empty string';
+		}
+
+		if (isset($seen[$id]) === true) {
+			return '.id` repeats the id "' . $id . '"';
+		}
+
+		return self::stringKeyProblem(page: $page);
+	}//end pageProblem()
+
+	/**
+	 * The first renderer key of a page that is not a string, or null.
+	 *
+	 * @param array<string, mixed> $page The page.
+	 *
+	 * @return string|null
+	 */
+	private static function stringKeyProblem(array $page): ?string {
+		foreach (self::PAGE_STRING_KEYS as $key) {
+			if (is_string($page[$key] ?? null) === false) {
+				return '.' . $key . '` is not a string';
+			}
+		}
+
+		return null;
+	}//end stringKeyProblem()
 }//end class
