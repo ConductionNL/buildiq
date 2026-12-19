@@ -112,6 +112,18 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
 /**
+ * The state a failed health read leaves the section in. The endpoint answers
+ * 403/404 to whoever may not see the version's insights: that is not a
+ * failure to show, it is no section at all.
+ *
+ * @param {object} error The rejected request.
+ * @return {string} 'forbidden' or 'error'.
+ */
+function failureState(error) {
+	return [403, 404].includes(error?.response?.status) ? 'forbidden' : 'error'
+}
+
+/**
  * A health answer as the section's state: the body when it is an object,
  * null otherwise.
  *
@@ -212,10 +224,7 @@ export default {
 				this.state = 'done'
 			} catch (error) {
 				this.health = null
-				// The health endpoint answers 403/404 to whoever may not see the
-				// version's insights: that is not a failure to show, it is no section.
-				const status = error?.response?.status
-				this.state = status === 403 || status === 404 ? 'forbidden' : 'error'
+				this.state = failureState(error)
 			}
 		},
 
