@@ -390,6 +390,8 @@ default.
 
 #### Scenario: Reload of a versioned builder URL stays on the same version
 
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'a reload of ?_version=staging asks for staging and keeps it on the manifest endpoint' (vitest)
+
 - **GIVEN** an authorised editor has navigated to
   `/builder/hello-world/schemas?_version=staging`
 - **WHEN** the editor reloads the page (full browser reload)
@@ -397,6 +399,8 @@ default.
 - **AND** `SchemaDesigner.vue` resolves to the `staging` ApplicationVersion
 
 #### Scenario: In-app navigation between builder sub-sections preserves `?_version=`
+
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'keeps ?_version=staging when moving from schemas to pages' (vitest)
 
 - **GIVEN** the editor is on `/builder/hello-world/schemas?_version=staging`
 - **WHEN** the editor clicks a link that uses `buildVersionedRoute('pages',

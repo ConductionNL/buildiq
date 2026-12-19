@@ -10,10 +10,13 @@
  * @spec version-routing#builderhostview-with-no-version-falls-back-to-most-upstream-non-production-version
  * @spec version-routing#builderhostview-with-no-version-falls-back-to-production-when-no-non-production-version-exists
  * @spec version-routing#cnapproot-shows-version-not-found-on-404
+ * @spec version-routing#reload-of-a-versioned-builder-url-stays-on-the-same-version
+ * @spec version-routing#in-app-navigation-between-builder-sub-sections-preserves-version
  */
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { buildVersionedRoute } from '../../src/router/helpers.js'
 
 const versionState = vi.hoisted(() => ({
@@ -134,13 +137,34 @@ describe('BuilderHost version routing', () => {
 })
 
 describe('buildVersionedRoute (in-app navigation)', () => {
-	it('keeps ?_version=staging when moving from schemas to pages', () => {
-		expect(
-			buildVersionedRoute('pages', { slug: 'hello-world' }, 'staging'),
-		).toEqual({
+	it('keeps ?_version=staging when moving from schemas to pages', async () => {
+		const router = createRouter({
+			history: createMemoryHistory(),
+			routes: [
+				{ path: '/builder/:slug/schemas', name: 'schemas', component: {} },
+				{ path: '/builder/:slug/pages', name: 'pages', component: {} },
+			],
+		})
+		await router.push('/builder/hello-world/schemas?_version=staging')
+
+		await router.push(
+			buildVersionedRoute(
+				'pages',
+				{ slug: 'hello-world' },
+				router.currentRoute.value.query._version,
+			),
+		)
+
+		expect(router.currentRoute.value.fullPath).toBe(
+			'/builder/hello-world/pages?_version=staging',
+		)
+	})
+
+	it('adds no query when there is no current version', () => {
+		expect(buildVersionedRoute('pages', { slug: 'hello-world' })).toEqual({
 			name: 'pages',
 			params: { slug: 'hello-world' },
-			query: { _version: 'staging' },
+			query: {},
 		})
 	})
 })
