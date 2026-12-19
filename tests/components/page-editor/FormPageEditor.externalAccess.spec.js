@@ -5,6 +5,8 @@ import { mount } from '@vue/test-utils'
  *
  * Vitest spec for FormPageEditor's "External access" section
  * (external-form-provisioning REQ-EFP-002).
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#section-is-disabled-for-handler-shaped-forms
  */
 import { describe, expect, it, vi } from 'vitest'
 

@@ -58,6 +58,8 @@ NOT open.
 
 #### Scenario: A schema the maker may not read stays nameless
 
+@e2e exclude covered by tests/components/schema-editor/DataModelDiagram.spec.js > 'does nothing when a schema the maker may not read is clicked or entered' and 'runs the canvas read only with one schema box per node' (vitest)
+
 - **GIVEN** `permit` has a relation to a schema in a register the maker may not read
 - **WHEN** the maker opens the diagram
 - **THEN** that schema shows as an untitled box at the edge, and clicking it does nothing

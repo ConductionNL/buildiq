@@ -83,6 +83,8 @@ with nl translations.
 
 #### Scenario: Section is disabled for handler-shaped forms
 
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.externalAccess.spec.js > 'is null (disabled) for a handler-shaped form' (vitest)
+
 - **GIVEN** a Form page with `submitShape === 'handler'`
 - **WHEN** the builder views the page editor
 - **THEN** the "External access" section renders disabled with `buildiq.externalForm.hint.requires-or-endpoint`

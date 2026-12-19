@@ -95,6 +95,8 @@ The import wizard's result summary SHALL offer an Undo action. Undo SHALL roll t
 
 #### Scenario: A failed undo is shown
 
+@e2e exclude covered by tests/dialogs/ImportDataWizard.edges.spec.js > 'a failed Undo shows the server error and keeps the import' (vitest)
+
 - **GIVEN** the same summary
 - **WHEN** the rollback call fails
 - **THEN** the wizard shows the error and the imported records stay

@@ -10,6 +10,8 @@
  * `tests/vitest/stubs/conduction-nextcloud-vue.js`, which renders nodes the
  * way Vue Flow wraps them (`.vue-flow__node[data-id]` around the focusable
  * `.cn-flow-node`) and passes the host's `#node` slot through.
+ *
+ * @spec openspec/specs/data-model-diagram/spec.md#a-schema-the-maker-may-not-read-stays-nameless
  */
 
 import { mount } from '@vue/test-utils'
