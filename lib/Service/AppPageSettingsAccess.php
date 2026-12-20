@@ -91,8 +91,22 @@ final class AppPageSettingsAccess {
 			return ['error' => 'not_found', 'status' => 404];
 		}
 
+		return $this->roleGrant(application: $application, roles: $roles);
+	}//end grant()
+
+	/**
+	 * The grant on a visible app when the caller holds one of the roles, else the
+	 * refusal: 404 for an app without an id, 403 without a role.
+	 *
+	 * @param array<string, mixed> $application The app the caller sees.
+	 * @param array<int, string>   $roles       The roles that grant access.
+	 *
+	 * @return array{appUuid: string, canSave: bool}|array{error: string, status: int}
+	 */
+	private function roleGrant(array $application, array $roles): array {
+		$caller = $this->userSession->getUser();
 		$appUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-		if ($appUuid === '') {
+		if ($caller === null || $appUuid === '') {
 			return ['error' => 'not_found', 'status' => 404];
 		}
 
@@ -104,7 +118,7 @@ final class AppPageSettingsAccess {
 			'appUuid' => $appUuid,
 			'canSave' => $this->hasRole(application: $application, caller: $caller, roles: self::SAVE_ROLES),
 		];
-	}//end grant()
+	}//end roleGrant()
 
 	/**
 	 * Whether the caller holds one of the roles on the Application.

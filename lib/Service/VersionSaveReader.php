@@ -124,18 +124,9 @@ class VersionSaveReader {
 	 * @return string|int
 	 */
 	private function versionUuid(string $appSlug, string $versionSlug): string|int {
-		$caller = $this->userSession->getUser();
-		if ($caller === null) {
-			return Http::STATUS_UNAUTHORIZED;
-		}
-
-		$application = $this->apps->application(slug: $appSlug);
-		if ($application === null || $this->permissionResolver->seesApplication(application: $application, caller: $caller) === false) {
-			return Http::STATUS_NOT_FOUND;
-		}
-
-		if ($this->hasReadRole(application: $application, caller: $caller) === false) {
-			return Http::STATUS_FORBIDDEN;
+		$application = $this->readableApplication(appSlug: $appSlug);
+		if (is_int($application) === true) {
+			return $application;
 		}
 
 		$versions = $this->apps->versions(application: $application);
@@ -150,6 +141,33 @@ class VersionSaveReader {
 
 		return (string)($match[0]['id'] ?? $match[0]['uuid'] ?? '');
 	}//end versionUuid()
+
+	/**
+	 * The app when the caller may read it, else the refusal status: 401 when
+	 * signed out, 404 for an unknown app or one of another organisation, 403
+	 * without a read role.
+	 *
+	 * @param string $appSlug The app.
+	 *
+	 * @return array<string, mixed>|int
+	 */
+	private function readableApplication(string $appSlug): array|int {
+		$caller = $this->userSession->getUser();
+		if ($caller === null) {
+			return Http::STATUS_UNAUTHORIZED;
+		}
+
+		$application = $this->apps->application(slug: $appSlug);
+		if ($application === null || $this->permissionResolver->seesApplication(application: $application, caller: $caller) === false) {
+			return Http::STATUS_NOT_FOUND;
+		}
+
+		if ($this->hasReadRole(application: $application, caller: $caller) === false) {
+			return Http::STATUS_FORBIDDEN;
+		}
+
+		return $application;
+	}//end readableApplication()
 
 	/**
 	 * Whether the caller is an owner, editor or viewer of the app; an admin gets no bypass.
