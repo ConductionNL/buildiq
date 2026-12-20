@@ -370,18 +370,11 @@ class SetupController extends Controller {
 
 		// 🔴 NO SILENT DEFAULT. Importing here because the operator clicked Run
 		// one step early would plant example objects nobody asked for.
-		if ($picked === '') {
-			return new JSONResponse(
-				['success' => false, 'message' => 'Pick a dataset first.'],
-				Http::STATUS_BAD_REQUEST
-			);
-		}
-
-		if ($picked === DemoDataServiceInterface::NONE_DATASET) {
-			return $this->skipDataset();
-		}
-
-		return $this->installDataset(picked: $picked);
+		return match ($picked) {
+			'' => new JSONResponse(['success' => false, 'message' => 'Pick a dataset first.'], Http::STATUS_BAD_REQUEST),
+			DemoDataServiceInterface::NONE_DATASET => $this->skipDataset(),
+			default => $this->installDataset(picked: $picked),
+		};
 	}//end loadDataset()
 
 	/**
@@ -415,8 +408,7 @@ class SetupController extends Controller {
 		// Recorded only after the import actually returned. Marking it first
 		// would let a failed install present as a finished step.
 		// Loading IS choosing the set, so the pick is recorded too.
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $picked);
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'installed');
+		$this->recordInstalled(picked: $picked);
 
 		// 🔴 THE COUNTS, ALWAYS, AND BOTH OF THEM. "Demo data installed" with no
 		// numbers cannot be told apart from an import that wrote nothing — and
@@ -432,6 +424,18 @@ class SetupController extends Controller {
 			]
 		);
 	}//end installDataset()
+
+	/**
+	 * Store the chosen dataset and mark the demo-data step as installed.
+	 *
+	 * @param string $picked The dataset id that was imported.
+	 *
+	 * @return void
+	 */
+	private function recordInstalled(string $picked): void {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $picked);
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'installed');
+	}//end recordInstalled()
 
 	/**
 	 * The dataset to load: the posted one when the body names one, the stored
