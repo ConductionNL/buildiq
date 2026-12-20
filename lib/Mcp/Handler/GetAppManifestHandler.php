@@ -136,6 +136,32 @@ class GetAppManifestHandler extends AbstractToolHandler {
 	 * @return array{application?: array<string, mixed>, error?: string, message?: string}
 	 */
 	private function resolveApplicationBySlug(object $objectService, string $slug): array {
+		$applicationUuid = $this->routedApplicationUuid(objectService: $objectService, slug: $slug);
+		if (is_array($applicationUuid) === true) {
+			return $applicationUuid;
+		}
+
+		$application = $objectService->find(
+			id: $applicationUuid,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'built-app')
+		);
+		if ($application === null) {
+			return ['error' => 'inconsistent_state', 'message' => 'Route points to an Application that does not exist.'];
+		}
+
+		return ['application' => $this->toArray(item: $application)];
+	}//end resolveApplicationBySlug()
+
+	/**
+	 * The Application UUID the published-app route of a slug points at, or the
+	 * error when no route exists or it names no Application.
+	 *
+	 * @param object $objectService OpenRegister ObjectService instance used for slug lookups.
+	 * @param string $slug          Public route slug of the published virtual app.
+	 *
+	 * @return string|array{error: string, message: string}
+	 */
+	private function routedApplicationUuid(object $objectService, string $slug): string|array {
 		$routeResults = (new SlugSearch(register: self::REGISTER_SLUG, schema: 'built-app-route'))->run(
 			objectService: $objectService,
 			filters: ['slug' => $slug],
@@ -146,20 +172,11 @@ class GetAppManifestHandler extends AbstractToolHandler {
 			return ['error' => 'not_found', 'message' => "No published virtual app found for slug '{$slug}'."];
 		}
 
-		$route = $this->toArray(item: $routeResults[0]);
-		$applicationUuid = ($route['applicationUuid'] ?? null);
+		$applicationUuid = ($this->toArray(item: $routeResults[0])['applicationUuid'] ?? null);
 		if ($applicationUuid === null || $applicationUuid === '') {
 			return ['error' => 'inconsistent_state', 'message' => 'Route exists but has no applicationUuid.'];
 		}
 
-		$application = $objectService->find(
-			id: (string)$applicationUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'built-app')
-		);
-		if ($application === null) {
-			return ['error' => 'inconsistent_state', 'message' => 'Route points to an Application that does not exist.'];
-		}
-
-		return ['application' => $this->toArray(item: $application)];
-	}//end resolveApplicationBySlug()
+		return (string)$applicationUuid;
+	}//end routedApplicationUuid()
 }//end class
