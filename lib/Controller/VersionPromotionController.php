@@ -46,6 +46,7 @@ use OCA\Buildiq\Exception\PromotionFailedException;
 use OCA\Buildiq\Exception\ReleaseOverrideRefusedException;
 use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
+use OCA\Buildiq\Exception\VersionPromotionException;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\ProductionVersion;
@@ -274,22 +275,8 @@ class VersionPromotionController extends Controller {
 	 * @return JSONResponse|null
 	 */
 	private function rejectionResponse(Throwable $error): JSONResponse|null {
-		if ($error instanceof NoPromoteTargetException) {
-			$this->logger->info('Buildiq: promote rejected (no target): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
-
-		if ($error instanceof InvalidStrategyException) {
-			$this->logger->info('Buildiq: promote rejected (invalid strategy): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: Http::STATUS_BAD_REQUEST
-			);
+		if ($error instanceof VersionPromotionException) {
+			return $this->promotionRejection(error: $error);
 		}
 
 		if ($error instanceof ReleaseTestsFailedException) {
@@ -309,17 +296,31 @@ class VersionPromotionController extends Controller {
 			);
 		}
 
-		if ($error instanceof InsufficientPermissionException) {
-			$this->logger->info('Buildiq: promote rejected (rbac): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: Http::STATUS_FORBIDDEN
-			);
-		}
-
 		return null;
 	}//end rejectionResponse()
+
+	/**
+	 * Map a promotion rejection (no target, invalid strategy, missing role) to its
+	 * response, or null for a promotion error this endpoint does not reject on.
+	 *
+	 * @param VersionPromotionException $error The caught promotion error.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function promotionRejection(VersionPromotionException $error): JSONResponse|null {
+		$rejection = match (true) {
+			$error instanceof NoPromoteTargetException => ['no target', Http::STATUS_UNPROCESSABLE_ENTITY],
+			$error instanceof InvalidStrategyException => ['invalid strategy', Http::STATUS_BAD_REQUEST],
+			$error instanceof InsufficientPermissionException => ['rbac', Http::STATUS_FORBIDDEN],
+			default => null,
+		};
+		if ($rejection === null) {
+			return null;
+		}
+
+		$this->logger->info('Buildiq: promote rejected (' . $rejection[0] . '): ' . $error->getMessage());
+		return $this->errorResponse(code: $error->getErrorCode(), detail: $error->getMessage(), status: $rejection[1]);
+	}//end promotionRejection()
 
 	/**
 	 * Build the 409 response for a VersionLockedException with optional lock context.

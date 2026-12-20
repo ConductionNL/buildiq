@@ -179,21 +179,11 @@ class StoreController extends Controller {
 			return $this->storeError(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$query = $this->request->getParam('q');
-		if (is_string($query) === false) {
-			$query = null;
-		}
-
-		$kind = $this->request->getParam('kind');
-		if (is_string($kind) === false) {
-			$kind = null;
-		}
-
 		try {
 			$result = $this->store->storeService->search(
 				descriptor: $this->descriptor(),
-				query: $query,
-				kind: $kind
+				query: $this->stringParam(name: 'q'),
+				kind: $this->stringParam(name: 'kind')
 			);
 		} catch (Throwable $e) {
 			// Detail to the log, generic outcome to the browser: a registry's
@@ -207,14 +197,41 @@ class StoreController extends Controller {
 		}
 
 		$this->connectionReporter?->reportStoreSearch(outcome: (string)$result['outcome']);
+		return new JSONResponse(data: $this->searchData(result: $result), statusCode: Http::STATUS_OK);
+	}//end search()
 
+	/**
+	 * A request parameter as a string, or null when it is absent or not a string.
+	 *
+	 * @param string $name The parameter name.
+	 *
+	 * @return string|null
+	 */
+	private function stringParam(string $name): ?string {
+		$value = $this->request->getParam($name);
+		if (is_string($value) === false) {
+			return null;
+		}
+
+		return $value;
+	}//end stringParam()
+
+	/**
+	 * The search response body: outcome and cards, plus the catalogue host unless
+	 * no catalogue is configured.
+	 *
+	 * @param array<string, mixed> $result The store service's search result.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function searchData(array $result): array {
 		$data = ['outcome' => $result['outcome'], 'cards' => $result['cards']];
 		if ($result['outcome'] !== GenericStoreService::OUTCOME_NOT_CONFIGURED) {
 			$data['source'] = $this->catalogueHost();
 		}
 
-		return new JSONResponse(data: $data, statusCode: Http::STATUS_OK);
-	}//end search()
+		return $data;
+	}//end searchData()
 
 	/**
 	 * The host name of the configured catalogue, for the section's lead line.

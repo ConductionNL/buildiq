@@ -83,40 +83,14 @@ class AutomationCleanupListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectDeletedEvent) === false) {
+		$automation = $this->deletedAutomation(event: $event);
+		if ($automation === null) {
 			return;
 		}
 
-		$entity = $event->getObject();
-
-		// GATED ON PURPOSE — see ListenerSlugContract.
-		//
-		// extractSchemaSlug() returned the schema's numeric id and compared it
-		// to the slug 'automation', so this cleanup has never once run and
-		// every deleted automation has left its compiled artifacts behind. The
-		// comparison below is correct; enabling it starts DELETING those
-		// artifacts on automation delete, which is the desired behaviour but is
-		// still a behaviour change on a path that has never executed.
-		if ($this->contract->isEnabled() === false) {
-			return;
-		}
-
-		// The register is checked as well as the schema: `automation` is not a
-		// unique slug on this instance (two schemas carry it), so matching on
-		// the schema slug alone would delete artifacts for another app's rows.
-		if ($this->slugs->isBuildiqSchema(
-			entity: $entity,
-			schemaSlug: AutomationCompilerServiceInterface::AUTOMATION_SCHEMA
-		) === false
-		) {
-			return;
-		}
-
-		$automation = ObjectRecord::entityData(entity: $entity);
 		$provenance = $automation['provenance'] ?? [];
 		if (is_array($provenance) === false) {
 			$provenance = [];
@@ -132,4 +106,47 @@ class AutomationCleanupListener implements IEventListener {
 			);
 		}
 	}//end handle()
+
+	/**
+	 * The deleted automation's data, or null when the event is not the delete of
+	 * a buildiq `automation` object or the cleanup is still gated off.
+	 *
+	 * @param Event $event Dispatched event.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function deletedAutomation(Event $event): ?array {
+		if (($event instanceof ObjectDeletedEvent) === false) {
+			return null;
+		}
+
+		$entity = $event->getObject();
+
+		// GATED ON PURPOSE — see ListenerSlugContract.
+		//
+		// extractSchemaSlug() returned the schema's numeric id and compared it
+		// to the slug 'automation', so this cleanup has never once run and
+		// every deleted automation has left its compiled artifacts behind. The
+		// comparison below is correct; enabling it starts DELETING those
+		// artifacts on automation delete, which is the desired behaviour but is
+		// still a behaviour change on a path that has never executed.
+		if ($this->contract->isEnabled() === false) {
+			return null;
+		}
+
+		// The register is checked as well as the schema: `automation` is not a
+		// unique slug on this instance (two schemas carry it), so matching on
+		// the schema slug alone would delete artifacts for another app's rows.
+		if ($this->slugs->isBuildiqSchema(
+			entity: $entity,
+			schemaSlug: AutomationCompilerServiceInterface::AUTOMATION_SCHEMA
+		) === false
+		) {
+			return null;
+		}
+
+		return ObjectRecord::entityData(entity: $entity);
+	}//end deletedAutomation()
 }//end class
