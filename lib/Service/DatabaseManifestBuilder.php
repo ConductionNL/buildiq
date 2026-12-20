@@ -239,6 +239,17 @@ class DatabaseManifestBuilder {
 			return [];
 		}
 
+		return $this->columnNames(properties: $properties);
+	}//end columnsOf()
+
+	/**
+	 * The names of the properties that make a column, at most MAX_COLUMNS, in order.
+	 *
+	 * @param array<int|string,mixed> $properties The schema's properties.
+	 *
+	 * @return array<int,int|string>
+	 */
+	private function columnNames(array $properties): array {
 		$columns = [];
 		foreach ($properties as $name => $property) {
 			if ($this->isColumn(name: $name, property: $property) === false) {
@@ -252,7 +263,7 @@ class DatabaseManifestBuilder {
 		}
 
 		return $columns;
-	}//end columnsOf()
+	}//end columnNames()
 
 	/**
 	 * Whether a property becomes a column: a named, scalar property.

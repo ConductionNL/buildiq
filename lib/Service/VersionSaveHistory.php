@@ -245,14 +245,9 @@ class VersionSaveHistory {
 	 * @return ISimpleFolder|null
 	 */
 	private function folder(string $versionUuid, bool $create): ?ISimpleFolder {
-		try {
-			$root = $this->appData->getFolder(self::FOLDER);
-		} catch (NotFoundException $e) {
-			if ($create === false) {
-				return null;
-			}
-
-			$root = $this->appData->newFolder(self::FOLDER);
+		$root = $this->rootFolder(create: $create);
+		if ($root === null) {
+			return null;
 		}
 
 		try {
@@ -265,6 +260,25 @@ class VersionSaveHistory {
 			return $root->newFolder($versionUuid);
 		}
 	}//end folder()
+
+	/**
+	 * The app-data folder that holds every version's saves; made when asked to, else null when missing.
+	 *
+	 * @param bool $create Whether to make the folder when it does not exist.
+	 *
+	 * @return ISimpleFolder|null
+	 */
+	private function rootFolder(bool $create): ?ISimpleFolder {
+		try {
+			return $this->appData->getFolder(self::FOLDER);
+		} catch (NotFoundException $e) {
+			if ($create === false) {
+				return null;
+			}
+
+			return $this->appData->newFolder(self::FOLDER);
+		}
+	}//end rootFolder()
 
 	/**
 	 * The save files of a folder, newest first (ids start with the time they were saved).

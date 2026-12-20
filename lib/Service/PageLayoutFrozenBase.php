@@ -110,20 +110,29 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 	private function wholeLayoutsForEveryone(array $published): array {
 		$out = [];
 		foreach ($published as $layout) {
-			$delta = ($layout['layoutDelta'] ?? null);
-			if (is_array($delta) === true && $delta !== []) {
-				continue;
+			if ($this->isWholeForEveryone(layout: $layout) === true) {
+				$out[] = $layout;
 			}
-
-			if ((string)($this->layers->audienceOf(layout: $layout)['kind'] ?? 'everyone') !== 'everyone') {
-				continue;
-			}
-
-			$out[] = $layout;
 		}
 
 		return $out;
 	}//end wholeLayoutsForEveryone()
+
+	/**
+	 * Whether a published layout is a whole layout (no delta) for everyone.
+	 *
+	 * @param array<string,mixed> $layout The published layout.
+	 *
+	 * @return bool
+	 */
+	private function isWholeForEveryone(array $layout): bool {
+		$delta = ($layout['layoutDelta'] ?? null);
+		if (is_array($delta) === true && $delta !== []) {
+			return false;
+		}
+
+		return (string)($this->layers->audienceOf(layout: $layout)['kind'] ?? 'everyone') === 'everyone';
+	}//end isWholeForEveryone()
 
 	/**
 	 * The layout an override pins itself to by id, if it is among these.
