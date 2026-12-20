@@ -287,6 +287,18 @@ class AgentsController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function loadRunsForAgent(string $agentUuid): array {
+		return $this->runsOfAgent(rows: $this->agentRunRows(), agentUuid: $agentUuid);
+	}//end loadRunsForAgent()
+
+	/**
+	 * Every agentRun row in the buildiq register, as a list.
+	 *
+	 * @return array<int, mixed>
+	 *
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException When the buildiq register or the agentRun schema is absent.
+	 * @throws \Exception When the register/schema RBAC check refuses, or the object search fails.
+	 */
+	private function agentRunRows(): array {
 		$registerId = $this->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId();
 		$schemaId = $this->schemaMapper->find(self::AGENT_RUN_SCHEMA, _multitenancy: false)->getId();
 
@@ -299,13 +311,25 @@ class AgentsController extends Controller {
 			]
 		);
 
-		$rowsList = [];
 		if (is_array($rows) === true) {
-			$rowsList = $rows;
+			return $rows;
 		}
 
+		return [];
+	}//end agentRunRows()
+
+	/**
+	 * The rows that belong to one agent, newest first.
+	 *
+	 * @param array<int, mixed> $rows The agentRun rows.
+	 * @param string $agentUuid The Agent object uuid.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function runsOfAgent(array $rows, string $agentUuid): array {
 		$matching = [];
-		foreach ($rowsList as $row) {
+		foreach ($rows as $row) {
 			$normalised = ObjectRecord::toArray(object: $row);
 			if ((string)($normalised['agentId'] ?? '') !== $agentUuid) {
 				continue;
@@ -320,9 +344,9 @@ class AgentsController extends Controller {
 		);
 
 		// `$matching` is appended to with `[]=` and usort() reindexes in place,
-		// so it is already a list — the array_values() this replaces was a no-op.
+		// so it is already a list.
 		return $matching;
-	}//end loadRunsForAgent()
+	}//end runsOfAgent()
 
 	/**
 	 * Load an Agent object by uuid.
