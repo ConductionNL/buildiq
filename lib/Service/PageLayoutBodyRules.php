@@ -80,6 +80,17 @@ final class PageLayoutBodyRules {
 	 */
 	public const PANEL_PLACEMENTS = ['side', 'tab', 'none'];
 
+	/**
+	 * The refusal per tab kind when the tab does not say what it shows.
+	 *
+	 * @var array<string, string>
+	 */
+	private const MISSING_REFERENCE = [
+		'leaf' => '%s is a leaf tab with no leaf id, so it would render an empty panel and no error.',
+		'fieldGroup' => '%s is a field group with no fields in it.',
+		'relatedList' => '%s is a related list that does not say which register and schema to list.',
+	];
+
 
 	/**
 	 * Refuse a tab whose kind is unknown, or that is missing the reference its
@@ -144,24 +155,48 @@ final class PageLayoutBodyRules {
 	 * @spec openspec/specs/page-layout-per-type/spec.md (REQ-OBPL-004)
 	 */
 	private function assertTabReference(array $tab, string $kind, string $label): void {
-		if ($kind === 'leaf' && (string)($tab['ref'] ?? '') === '') {
-			throw new InvalidArgumentException(
-				sprintf('%s is a leaf tab with no leaf id, so it would render an empty panel and no error.', $label)
-			);
-		}
-
-		if ($kind === 'fieldGroup' && (is_array($tab['fields'] ?? null) === false || $tab['fields'] === [])) {
-			throw new InvalidArgumentException(sprintf('%s is a field group with no fields in it.', $label));
-		}
-
-		if ($kind === 'relatedList'
-			&& ((string)($tab['relatedRegister'] ?? '') === '' || (string)($tab['relatedSchema'] ?? '') === '')
-		) {
-			throw new InvalidArgumentException(
-				sprintf('%s is a related list that does not say which register and schema to list.', $label)
-			);
+		$missing = [
+			'leaf' => self::lacksLeaf(tab: $tab),
+			'fieldGroup' => self::lacksFields(tab: $tab),
+			'relatedList' => self::lacksRelatedTarget(tab: $tab),
+		];
+		if (($missing[$kind] ?? false) === true) {
+			throw new InvalidArgumentException(sprintf(self::MISSING_REFERENCE[$kind], $label));
 		}
 	}//end assertTabReference()
+
+	/**
+	 * Whether a leaf tab names no leaf id.
+	 *
+	 * @param array<string, mixed> $tab The tab.
+	 *
+	 * @return bool True when the leaf id is missing.
+	 */
+	private static function lacksLeaf(array $tab): bool {
+		return (string)($tab['ref'] ?? '') === '';
+	}//end lacksLeaf()
+
+	/**
+	 * Whether a field-group tab has no fields.
+	 *
+	 * @param array<string, mixed> $tab The tab.
+	 *
+	 * @return bool True when there are no fields.
+	 */
+	private static function lacksFields(array $tab): bool {
+		return is_array($tab['fields'] ?? null) === false || $tab['fields'] === [];
+	}//end lacksFields()
+
+	/**
+	 * Whether a related-list tab does not say which register and schema to list.
+	 *
+	 * @param array<string, mixed> $tab The tab.
+	 *
+	 * @return bool True when the register or the schema is missing.
+	 */
+	private static function lacksRelatedTarget(array $tab): bool {
+		return (string)($tab['relatedRegister'] ?? '') === '' || (string)($tab['relatedSchema'] ?? '') === '';
+	}//end lacksRelatedTarget()
 
 	/**
 	 * Validate the page-level widget grid.
