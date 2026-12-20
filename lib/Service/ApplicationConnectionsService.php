@@ -116,31 +116,52 @@ class ApplicationConnectionsService {
 	 * @spec openspec/changes/archive/2026-11-20-built-app-connections-page/specs/app-connections/spec.md#requirement-req-biq-conn-005-every-app-built-in-buildiq-has-a-connections-page-with-health
 	 */
 	public static function endpointPaths(array $manifest): array {
-		$paths = [];
-		$walk = static function (mixed $node) use (&$walk, &$paths): void {
-			if (is_array($node) === false) {
-				return;
-			}
-
-			$connector = ($node['connector'] ?? null);
-			if (is_array($connector) === true && is_string($connector['endpointPath'] ?? null) === true) {
-				$path = trim($connector['endpointPath'], " \t\n\r\0\x0B/");
-				if ($path !== '') {
-					$paths[$path] = true;
-				}
-			}
-
-			foreach ($node as $child) {
-				$walk($child);
-			}
-		};
-		$walk($manifest);
-
-		$paths = array_keys($paths);
+		$paths = array_keys(self::collectPaths(node: $manifest));
 		sort($paths);
 
 		return array_map('strval', $paths);
 	}//end endpointPaths()
+
+	/**
+	 * Every connector endpoint path under a manifest node, as the keys of a set.
+	 *
+	 * @param mixed $node A manifest node or a leaf value.
+	 *
+	 * @return array<int|string, true> The paths found.
+	 */
+	private static function collectPaths(mixed $node): array {
+		if (is_array($node) === false) {
+			return [];
+		}
+
+		$paths = [];
+		$path  = self::connectorPath(node: $node);
+		if ($path !== '') {
+			$paths[$path] = true;
+		}
+
+		foreach ($node as $child) {
+			$paths += self::collectPaths(node: $child);
+		}
+
+		return $paths;
+	}//end collectPaths()
+
+	/**
+	 * The trimmed connector endpoint path a manifest node declares, or ''.
+	 *
+	 * @param array<mixed> $node A manifest node.
+	 *
+	 * @return string The path without surrounding slashes, or ''.
+	 */
+	private static function connectorPath(array $node): string {
+		$connector = ($node['connector'] ?? null);
+		if (is_array($connector) === true && is_string($connector['endpointPath'] ?? null) === true) {
+			return trim($connector['endpointPath'], " \t\n\r\0\x0B/");
+		}
+
+		return '';
+	}//end connectorPath()
 
 	/**
 	 * The source rows when integriq is not there: the paths, without health.

@@ -108,10 +108,32 @@ final class DemoRecordValues {
 
 		$enum = ($property['enum'] ?? null);
 		if (is_array($enum) === true && $enum !== []) {
-			$choices = array_values($enum);
-			return [true, $choices[(($this->n - 1) % count($choices))]];
+			return [true, $this->enumChoice(choices: array_values($enum))];
 		}
 
+		return $this->byType(property: $property, name: $name);
+	}//end value()
+
+	/**
+	 * The enum value for this record, cycling through the choices by record number.
+	 *
+	 * @param array<int, mixed> $choices The enum choices.
+	 *
+	 * @return mixed The choice for this record.
+	 */
+	private function enumChoice(array $choices): mixed {
+		return $choices[(($this->n - 1) % count($choices))];
+	}//end enumChoice()
+
+	/**
+	 * The demo value for a property, chosen by its JSON type.
+	 *
+	 * @param array<string, mixed> $property The schema property.
+	 * @param string               $name     The property name.
+	 *
+	 * @return array{0: bool, 1: mixed} Whether a value was made, and the value.
+	 */
+	private function byType(array $property, string $name): array {
 		return match ((string)($property['type'] ?? 'string')) {
 			'string' => [true, $this->text(property: $property, name: $name)],
 			'integer' => [true, (int)$this->bounded(property: $property)],
@@ -121,7 +143,7 @@ final class DemoRecordValues {
 			'object' => $this->nested(property: $property),
 			default => [false, null],
 		};
-	}//end value()
+	}//end byType()
 
 	/**
 	 * Whether a property is one no demo value is made for.
