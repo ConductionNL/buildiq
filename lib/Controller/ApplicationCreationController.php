@@ -137,10 +137,7 @@ class ApplicationCreationController extends Controller {
 		// Require authentication.
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				data: ['error' => 'unauthenticated'],
-				statusCode: Http::STATUS_UNAUTHORIZED
-			);
+			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
 		// Creating a virtual app provisions an OR Register, which mirrors the

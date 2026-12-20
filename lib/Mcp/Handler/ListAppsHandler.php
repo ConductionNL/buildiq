@@ -114,10 +114,7 @@ class ListAppsHandler extends AbstractToolHandler {
 	 * @return array<int, mixed>
 	 */
 	private function searchApps(string $statusFilter): array {
-		$filters = [];
-		if ($statusFilter !== 'any') {
-			$filters['status'] = $statusFilter;
-		}
+		$filters = array_filter(['status' => $statusFilter], static fn (string $status): bool => $status !== 'any');
 
 		// ADR-083 rule 1 / ADR-084: use the constructor-injected contract
 		// rather than reaching into the container by string name.

@@ -190,7 +190,8 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 		try {
 			$this->compiler->remove(automation: $automation, provenance: (array)$automation['provenance']);
 		} catch (Throwable $e) {
-			$this->logger->warning('MoveStuckAutomationsToFlows: could not remove the old artefacts of "' . self::uuidOf(automation: $automation) . '": ' . $e->getMessage());
+			$uuid = self::uuidOf(automation: $automation);
+			$this->logger->warning('MoveStuckAutomationsToFlows: could not remove the old artefacts of "' . $uuid . '": ' . $e->getMessage());
 			return 'failed';
 		}
 
@@ -261,10 +262,7 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 		try {
 			$this->objectService->saveObject(
 				object: $automation,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AUTOMATION_SCHEMA),
-					uuid: $uuid
-				),
+				options: self::saveOptions(uuid: $uuid),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -275,4 +273,18 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 
 		return $outcome;
 	}//end saved()
+
+	/**
+	 * The options that save the automation under its own uuid.
+	 *
+	 * @param string $uuid The automation uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private static function saveOptions(string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AUTOMATION_SCHEMA),
+			uuid: $uuid
+		);
+	}//end saveOptions()
 }//end class
