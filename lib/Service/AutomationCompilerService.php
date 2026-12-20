@@ -2881,18 +2881,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @return array<string,mixed>
 	 */
 	private function fetchLivePlan(array $automation, array $provenance): array {
-		$live = [
-			'notifications' => $this->fetchLiveNotifications(
-				keys: $this->orArray(value: $provenance['notificationKeys'] ?? null)
-			),
-			'lifecycleActions' => $this->fetchLiveLifecycleActions(
-				slug: (string)($automation['slug'] ?? ''),
-				marked: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
-			),
-			'schedules' => $this->fetchLiveSchedules(
-				versionUuid: (string)($automation['versionUuid'] ?? ''),
-				ids: $this->orArray(value: $provenance['scheduleIds'] ?? null)
-			),
+		$live = $this->liveConfigArtifacts(automation: $automation, provenance: $provenance) + [
 			'ruleSet' => $this->fetchLiveRuleSet(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
 			'conditionActionRule' => $this->fetchLiveConditionActionRule(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
 			'approvalChain' => $this->fetchLiveApprovalChain(
@@ -2919,19 +2908,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 */
 	private function lifecycleActionBody(array $action, string $marker): ?array {
 		return match ((string)($action['type'] ?? '')) {
-			'object-op' => [
-				'type' => 'related-object-upsert',
-				'operation' => (string)($action['operation'] ?? 'create'),
-				'schema' => (string)($action['schema'] ?? ''),
-				'fieldMapping' => (array)($action['fieldMapping'] ?? []),
-				'marker' => $marker,
-			],
-			'webhook' => [
-				'type' => 'webhook-dispatch',
-				'url' => (string)($action['url'] ?? ''),
-				'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
-				'marker' => $marker,
-			],
+			'object-op' => self::objectOpBody(action: $action) + ['marker' => $marker],
+			'webhook' => self::webhookBody(action: $action) + ['marker' => $marker],
 			default => null,
 		};
 	}//end lifecycleActionBody()
@@ -2971,4 +2949,57 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $fields;
 	}//end stringFields()
+
+	/**
+	 * The live notifications, lifecycle actions and schedules an automation's provenance names.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function liveConfigArtifacts(array $automation, array $provenance): array {
+		return [
+			'notifications' => $this->fetchLiveNotifications(keys: $this->orArray(value: $provenance['notificationKeys'] ?? null)),
+			'lifecycleActions' => $this->fetchLiveLifecycleActions(
+				slug: (string)($automation['slug'] ?? ''),
+				marked: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
+			),
+			'schedules' => $this->fetchLiveSchedules(
+				versionUuid: (string)($automation['versionUuid'] ?? ''),
+				ids: $this->orArray(value: $provenance['scheduleIds'] ?? null)
+			),
+		];
+	}//end liveConfigArtifacts()
+
+	/**
+	 * The dialect body of an `object-op` lifecycle action, without its marker.
+	 *
+	 * @param array<string,mixed> $action The action record.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function objectOpBody(array $action): array {
+		return [
+			'type' => 'related-object-upsert',
+			'operation' => (string)($action['operation'] ?? 'create'),
+			'schema' => (string)($action['schema'] ?? ''),
+			'fieldMapping' => (array)($action['fieldMapping'] ?? []),
+		];
+	}//end objectOpBody()
+
+	/**
+	 * The dialect body of a `webhook` lifecycle action, without its marker.
+	 *
+	 * @param array<string,mixed> $action The action record.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function webhookBody(array $action): array {
+		return [
+			'type' => 'webhook-dispatch',
+			'url' => (string)($action['url'] ?? ''),
+			'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
+		];
+	}//end webhookBody()
 }//end class

@@ -895,7 +895,7 @@ abstract class AbstractToolHandler {
 			'Manifest exceeds maximum size of 256 KB.' => ($json !== false && strlen($json) > 256 * 1024),
 			'Manifest exceeds maximum of 100 pages.' => (count($pages) > 100),
 			'Manifest exceeds maximum of 30 menu items.' => (count((array)($manifest['menu'] ?? [])) > 30),
-			'Page exceeds maximum of 50 widgets.' => ($pageIdx !== null && count((array)($pages[$pageIdx]['config']['widgets'] ?? [])) > 50),
+			'Page exceeds maximum of 50 widgets.' => (self::pageWidgetCount(pages: $pages, pageIdx: $pageIdx) > 50),
 		];
 		$broken = array_search(true, $caps, true);
 		if (is_string($broken) === true) {
@@ -919,4 +919,20 @@ abstract class AbstractToolHandler {
 			return null;
 		}
 	}//end appEntityOf()
+
+	/**
+	 * How many widgets the page being written carries, 0 when no page is being written.
+	 *
+	 * @param array<int|string,mixed> $pages The manifest's pages.
+	 * @param int|null $pageIdx Index of the page being written, or null.
+	 *
+	 * @return int
+	 */
+	private static function pageWidgetCount(array $pages, ?int $pageIdx): int {
+		if ($pageIdx === null) {
+			return 0;
+		}
+
+		return count((array)($pages[$pageIdx]['config']['widgets'] ?? []));
+	}//end pageWidgetCount()
 }//end class
