@@ -392,26 +392,30 @@ final class AutomationFlowBuilder {
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-step-decides-with-a-rule-set-req-bqar-005
 	 */
 	public function ruleSetSlugs(CompileInput $input): array {
-		$slugs     = [];
-		$condition = $input->condition;
-		if (is_array($condition) === true && ($condition['type'] ?? '') === 'rule-set') {
-			$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
-			if ($slug !== '') {
-				$slugs[] = $slug;
-			}
-		}
-
+		$slugs = [self::slugOf(step: $input->condition, type: 'rule-set')];
 		foreach ($input->actions as $action) {
-			if (is_array($action) === true && ($action['type'] ?? '') === 'rule-decision') {
-				$slug = trim((string)($action['ruleSetSlug'] ?? ''));
-				if ($slug !== '' && in_array($slug, $slugs, true) === false) {
-					$slugs[] = $slug;
-				}
-			}
+			$slugs[] = self::slugOf(step: $action, type: 'rule-decision');
 		}
 
+		$slugs = array_values(array_unique(array_filter($slugs, static fn (string $slug): bool => $slug !== '')));
 		sort($slugs);
 
 		return $slugs;
 	}//end ruleSetSlugs()
+
+	/**
+	 * The rule-set slug a step of the given type names, or an empty string.
+	 *
+	 * @param mixed  $step The condition or action.
+	 * @param string $type The step type that carries a rule-set slug.
+	 *
+	 * @return string
+	 */
+	private static function slugOf(mixed $step, string $type): string {
+		if (is_array($step) === true && ($step['type'] ?? '') === $type) {
+			return trim((string)($step['ruleSetSlug'] ?? ''));
+		}
+
+		return '';
+	}//end slugOf()
 }//end class

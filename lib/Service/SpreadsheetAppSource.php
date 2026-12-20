@@ -139,12 +139,27 @@ class SpreadsheetAppSource {
 			throw new InvalidArgumentException('Choose a CSV, XLS or XLSX file.');
 		}
 
+		$bytes = self::bytesOf(content: $block['content']);
+
+		return ['name' => $name, 'extension' => $extension, 'bytes' => $bytes];
+	}//end decode()
+
+	/**
+	 * The raw bytes of a base64 file body.
+	 *
+	 * @param string $content The base64 body.
+	 *
+	 * @return string The bytes.
+	 *
+	 * @throws InvalidArgumentException When the body is too large, empty or unreadable.
+	 */
+	private static function bytesOf(string $content): string {
 		// Base64 is 4 characters per 3 bytes: refuse an oversized file before decoding it.
-		if (strlen($block['content']) > ((int)ceil(self::MAX_BYTES * 4 / 3) + 4)) {
+		if (strlen($content) > ((int)ceil(self::MAX_BYTES * 4 / 3) + 4)) {
 			throw new InvalidArgumentException(self::tooLarge());
 		}
 
-		$bytes = base64_decode($block['content'], true);
+		$bytes = base64_decode($content, true);
 		if ($bytes === false || $bytes === '') {
 			throw new InvalidArgumentException('The file is empty or could not be read.');
 		}
@@ -153,8 +168,8 @@ class SpreadsheetAppSource {
 			throw new InvalidArgumentException(self::tooLarge());
 		}
 
-		return ['name' => $name, 'extension' => $extension, 'bytes' => $bytes];
-	}//end decode()
+		return $bytes;
+	}//end bytesOf()
 
 	/**
 	 * Load the file's rows as records of its schema through OpenRegister's register import.

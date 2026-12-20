@@ -133,13 +133,7 @@ final class ApprovalHoldDeclaration {
 	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
 	 */
 	public function check(array $actions): void {
-		$holds = [];
-		foreach ($actions as $action) {
-			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::heldFields(action: $action) !== null) {
-				$holds[] = $action;
-			}
-		}
-
+		$holds = self::holdsOf(actions: $actions);
 		if ($holds === []) {
 			return;
 		}
@@ -159,6 +153,24 @@ final class ApprovalHoldDeclaration {
 			throw new UnsupportedAutomationCombinationException(message: self::NOT_GATED);
 		}
 	}//end check()
+
+	/**
+	 * The approval actions that hold a field.
+	 *
+	 * @param array<int,mixed> $actions The automation's actions.
+	 *
+	 * @return array<int,array<string,mixed>> The held approval actions.
+	 */
+	private static function holdsOf(array $actions): array {
+		$holds = [];
+		foreach ($actions as $action) {
+			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::heldFields(action: $action) !== null) {
+				$holds[] = $action;
+			}
+		}
+
+		return $holds;
+	}//end holdsOf()
 
 	/**
 	 * Refuse one held approval: no fields, an unknown field, or follow-up action lists.

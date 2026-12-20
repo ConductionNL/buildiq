@@ -305,22 +305,47 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 			$schema   = trim((string)($form['schema'] ?? ''));
 		}
 
+		$fields = self::trimmedFields(entries: (array)($destination['fields'] ?? []));
+		$fixed  = self::trimmedFixed(entries: (array)($destination['fixed'] ?? []));
+
+		return ['register' => $register, 'schema' => $schema, 'fields' => $fields, 'fixed' => $fixed];
+	}//end targetOf()
+
+	/**
+	 * The field-to-property pairs that name both sides, trimmed.
+	 *
+	 * @param array<mixed> $entries The declared pairs.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function trimmedFields(array $entries): array {
 		$fields = [];
-		foreach ((array)($destination['fields'] ?? []) as $field => $property) {
+		foreach ($entries as $field => $property) {
 			if (is_string($property) === true && trim($property) !== '' && trim((string)$field) !== '') {
 				$fields[trim((string)$field)] = trim($property);
 			}
 		}
 
+		return $fields;
+	}//end trimmedFields()
+
+	/**
+	 * The fixed values whose property is named, keyed by the trimmed name.
+	 *
+	 * @param array<mixed> $entries The declared values.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function trimmedFixed(array $entries): array {
 		$fixed = [];
-		foreach ((array)($destination['fixed'] ?? []) as $property => $value) {
+		foreach ($entries as $property => $value) {
 			if (trim((string)$property) !== '') {
 				$fixed[trim((string)$property)] = $value;
 			}
 		}
 
-		return ['register' => $register, 'schema' => $schema, 'fields' => $fields, 'fixed' => $fixed];
-	}//end targetOf()
+		return $fixed;
+	}//end trimmedFixed()
 
 	/**
 	 * The write's mapping: the form's own mapping, with the destination's renames and fixed values on top.

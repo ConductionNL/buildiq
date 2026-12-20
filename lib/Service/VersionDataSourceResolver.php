@@ -141,18 +141,34 @@ class VersionDataSourceResolver {
 	private function pagePairs(?array $manifest): array {
 		$pairs = [];
 		foreach ((array)($manifest['pages'] ?? []) as $page) {
-			$config = [];
-			if (is_array($page) === true && is_array($page['config'] ?? null) === true) {
-				$config = $page['config'];
-			}
-
-			$register = ($config['register'] ?? '');
-			$schema = ($config['schema'] ?? '');
-			if (is_string($register) === true && $register !== '' && is_scalar($schema) === true && (string)$schema !== '') {
-				$pairs[] = [$register, (string)$schema];
+			$pair = $this->pairOf(page: $page);
+			if ($pair !== null) {
+				$pairs[] = $pair;
 			}
 		}
 
 		return $pairs;
 	}//end pagePairs()
+
+	/**
+	 * The (register, schema ref) pair one page declares, or null when it names neither.
+	 *
+	 * @param mixed $page One manifest page.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private function pairOf(mixed $page): ?array {
+		$config = [];
+		if (is_array($page) === true && is_array($page['config'] ?? null) === true) {
+			$config = $page['config'];
+		}
+
+		$register = ($config['register'] ?? '');
+		$schema = ($config['schema'] ?? '');
+		if (is_string($register) === true && $register !== '' && is_scalar($schema) === true && (string)$schema !== '') {
+			return [$register, (string)$schema];
+		}
+
+		return null;
+	}//end pairOf()
 }//end class

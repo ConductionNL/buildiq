@@ -349,6 +349,20 @@ final class PageLayoutBodyRules {
 			return;
 		}
 
+		$this->assertPanelTabs(layout: $layout, panel: $panel);
+	}//end assertTaskPanel()
+
+	/**
+	 * Refuse a task panel that names a tab the layout no longer declares.
+	 *
+	 * @param array<string,mixed> $layout The page layout.
+	 * @param array<string,mixed> $panel  The task panel.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException Naming the missing tab.
+	 */
+	private function assertPanelTabs(array $layout, array $panel): void {
 		$declared = $this->tabIds(layout: $layout);
 		foreach ((array)($panel['tabs'] ?? []) as $tabId) {
 			if (in_array((string)$tabId, $declared, true) === false) {
@@ -357,7 +371,7 @@ final class PageLayoutBodyRules {
 				);
 			}
 		}
-	}//end assertTaskPanel()
+	}//end assertPanelTabs()
 
 	/**
 	 * The ids of the tabs a layout declares.
