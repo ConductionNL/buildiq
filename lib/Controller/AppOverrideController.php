@@ -54,6 +54,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use OCP\IUser;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -374,24 +375,7 @@ class AppOverrideController extends Controller {
 			return $this->error(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
-		$permissions = ($application['permissions'] ?? []);
-
-		// With a permissions block: owners/editors (or an admin) may view. Without
-		// one: only the audited NC-admin escape hatch.
-		if (is_array($permissions) === true && $permissions !== []) {
-			$userGroups = $this->permissionResolver->resolveUserGroups(user: $caller);
-			$allowed = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $caller,
-				userGroups: $userGroups,
-				allowAdminBypass: true,
-				roles: ['owners', 'editors']
-			);
-			if ($allowed === true) {
-				return null;
-			}
-		} elseif ($this->permissionResolver->isAdmin(caller: $caller) === true) {
+		if ($this->maintains(caller: $caller, appId: $appId) === true) {
 			return null;
 		}
 
@@ -402,6 +386,32 @@ class AppOverrideController extends Controller {
 		);
 
 	}//end requireAppMaintainer()
+
+	/**
+	 * Whether the caller may view all user overrides of the app: with a
+	 * `permissions` block an owner/editor (or an admin), without one only the
+	 * audited NC-admin escape hatch.
+	 *
+	 * @param IUser  $caller The signed-in user.
+	 * @param string $appId  The fleet app id.
+	 *
+	 * @return bool
+	 */
+	private function maintains(IUser $caller, string $appId): bool {
+		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
+		$permissions = ($application['permissions'] ?? []);
+		if (is_array($permissions) === false || $permissions === []) {
+			return $this->permissionResolver->isAdmin(caller: $caller);
+		}
+
+		return $this->permissionResolver->matchesCaller(
+			permissions: $permissions,
+			caller: $caller,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
+			allowAdminBypass: true,
+			roles: ['owners', 'editors']
+		);
+	}//end maintains()
 
 	/**
 	 * Upsert the manifest delta for a fleet app (the write endpoint).
