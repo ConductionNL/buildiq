@@ -220,21 +220,34 @@ final class PageLayoutBodyRules {
 			throw new InvalidArgumentException(sprintf('A widget on %s does not say which widget it is.', $where));
 		}
 
-		$width = (string)($widget['width'] ?? 'medium');
-		if (in_array($width, self::WIDGET_WIDTHS, true) === false) {
-			// A width the grid does not know renders at zero, which looks
-			// exactly like a widget that failed to load.
-			throw new InvalidArgumentException(
-				sprintf('"%s" has width "%s"; the grid knows %s.', $id, $width, implode(', ', self::WIDGET_WIDTHS))
-			);
-		}
-
+		self::assertWidth(widgetId: $id, width: (string)($widget['width'] ?? 'medium'));
 		foreach (($widget['conditions'] ?? []) as $condition) {
 			if (is_array($condition) === true) {
 				self::assertOperator(widgetId: $id, operator: (string)($condition['operator'] ?? ''));
 			}
 		}
 	}//end assertWidget()
+
+	/**
+	 * Refuse a width the grid does not know: it renders at zero, which looks
+	 * exactly like a widget that failed to load.
+	 *
+	 * @param string $widgetId The widget, for the message.
+	 * @param string $width    The widget's width.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the grid does not know the width.
+	 */
+	private static function assertWidth(string $widgetId, string $width): void {
+		if (in_array($width, self::WIDGET_WIDTHS, true) === true) {
+			return;
+		}
+
+		throw new InvalidArgumentException(
+			sprintf('"%s" has width "%s"; the grid knows %s.', $widgetId, $width, implode(', ', self::WIDGET_WIDTHS))
+		);
+	}//end assertWidth()
 
 	/**
 	 * Refuse a condition operator nothing evaluates.
