@@ -146,14 +146,9 @@ final class PageLayoutLayerStack implements PageLayoutLayerStackInterface {
 	 * @spec openspec/changes/screen-overrides-as-a-patch-with-fall-through/specs/screen-override-layers/spec.md (REQ-OBSO-004)
 	 */
 	private function byReach(array $published): array {
-		$byId = [];
+		$byId = array_column(array_filter($published, static fn (array $layout): bool => (string)($layout['id'] ?? '') !== ''), null, 'id');
 		$reaching = ['everyone' => [], 'audience' => [], 'user' => []];
 		foreach ($published as $layout) {
-			$id = (string)($layout['id'] ?? '');
-			if ($id !== '') {
-				$byId[$id] = $layout;
-			}
-
 			$reach = $this->reachOf(layout: $layout);
 			if ($reach !== null) {
 				$reaching[$reach][] = $layout;
@@ -181,11 +176,10 @@ final class PageLayoutLayerStack implements PageLayoutLayerStackInterface {
 			return null;
 		}
 
-		if ($kind === 'user') {
-			return 'user';
-		}
-
-		return 'audience';
+		return match ($kind) {
+			'user' => 'user',
+			default => 'audience',
+		};
 	}//end reachOf()
 
 	/**
