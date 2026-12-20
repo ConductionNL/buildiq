@@ -205,36 +205,56 @@ final class PageLayoutValidator {
 			return;
 		}
 
-		$key = $this->tupleKey(layout: $layout);
-		$selfId = (string)($layout['id'] ?? '');
-
 		foreach ($existing as $candidate) {
-			if (is_array($candidate) === false
-				|| (string)($candidate['status'] ?? '') !== 'published'
-				|| $this->tupleKey(layout: $candidate) !== $key
-			) {
-				continue;
+			if ($this->isRival(candidate: $candidate, layout: $layout) === true) {
+				throw self::taken(layout: $layout, rival: $candidate);
 			}
-
-			if ($selfId !== '' && (string)($candidate['id'] ?? '') === $selfId) {
-				continue;
-			}
-
-			$scope = ' type';
-			if ((string)($layout['typeValue'] ?? '') === '') {
-				$scope = ' schema';
-			}
-
-			throw new InvalidArgumentException(
-				sprintf(
-					'"%s" already covers this%s for the same audience (%s); retire it before publishing another.',
-					(string)($candidate['name'] ?? 'A published layout'),
-					$scope,
-					(string)($candidate['id'] ?? '?')
-				)
-			);
 		}
 	}//end assertUnique()
+
+	/**
+	 * Whether a stored layout is another published layout for the same tuple.
+	 *
+	 * @param mixed                $candidate A stored layout.
+	 * @param array<string, mixed> $layout    The layout being published.
+	 *
+	 * @return bool
+	 */
+	private function isRival(mixed $candidate, array $layout): bool {
+		if (is_array($candidate) === false
+			|| (string)($candidate['status'] ?? '') !== 'published'
+			|| $this->tupleKey(layout: $candidate) !== $this->tupleKey(layout: $layout)
+		) {
+			return false;
+		}
+
+		$selfId = (string)($layout['id'] ?? '');
+		return $selfId === '' || (string)($candidate['id'] ?? '') !== $selfId;
+	}//end isRival()
+
+	/**
+	 * The refusal naming the published layout that already covers the tuple.
+	 *
+	 * @param array<string, mixed> $layout The layout being published.
+	 * @param array<string, mixed> $rival  The published layout it collides with.
+	 *
+	 * @return InvalidArgumentException
+	 */
+	private static function taken(array $layout, array $rival): InvalidArgumentException {
+		$scope = ' type';
+		if ((string)($layout['typeValue'] ?? '') === '') {
+			$scope = ' schema';
+		}
+
+		return new InvalidArgumentException(
+			sprintf(
+				'"%s" already covers this%s for the same audience (%s); retire it before publishing another.',
+				(string)($rival['name'] ?? 'A published layout'),
+				$scope,
+				(string)($rival['id'] ?? '?')
+			)
+		);
+	}//end taken()
 
 
 
