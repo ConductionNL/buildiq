@@ -372,22 +372,10 @@ class SetupController extends Controller {
 		// one step early would plant example objects nobody asked for.
 		return match ($picked) {
 			'' => new JSONResponse(['success' => false, 'message' => 'Pick a dataset first.'], Http::STATUS_BAD_REQUEST),
-			DemoDataServiceInterface::NONE_DATASET => $this->skipDataset(),
+			DemoDataServiceInterface::NONE_DATASET => $this->skipDemoData(),
 			default => $this->installDataset(picked: $picked),
 		};
 	}//end loadDataset()
-
-	/**
-	 * Record that the operator chose no example data.
-	 *
-	 * @return JSONResponse
-	 */
-	private function skipDataset(): JSONResponse {
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
-
-		return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
-	}//end skipDataset()
 
 	/**
 	 * Import the picked dataset and record the pick once the import returned.
