@@ -112,19 +112,55 @@ final class KnowledgePassages {
 			return null;
 		}
 
+		$rows = $this->searchRows(facade: $facade, query: $query);
+		if ($rows === null) {
+			return null;
+		}
+
+		return self::joined(passages: self::passages(rows: $rows, names: self::namesOf(files: $files), budget: $budget));
+	}//end rank()
+
+	/**
+	 * The file names by file id.
+	 *
+	 * @param array<int, array{fileName: string, fileId: string}> $files The agent's knowledge files.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function namesOf(array $files): array {
 		$names = [];
 		foreach ($files as $file) {
 			$names[(string)$file['fileId']] = $file['fileName'];
 		}
 
+		return $names;
+	}//end namesOf()
+
+	/**
+	 * The hybrid search's rows for the request, or null when the search fails.
+	 *
+	 * @param object $facade The vector search facade.
+	 * @param string $query  The request.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private function searchRows(object $facade, string $query): ?array {
 		try {
-			$rows = $facade->searchHybrid(query: $query, limit: self::SEARCH_LIMIT);
+			return (array)$facade->searchHybrid(query: $query, limit: self::SEARCH_LIMIT);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq agent knowledge: vector search failed, reading whole files: ' . $e->getMessage());
 			return null;
 		}
+	}//end searchRows()
 
-		$passages = self::passages(rows: (array)$rows, names: $names, budget: $budget);
+	/**
+	 * One entry per file with its passages joined, or null when there are none.
+	 *
+	 * @param array<string, array<int, string>> $passages The passages per file name.
+	 *
+	 * @return array<int, array{fileName: string, text: string}>|null
+	 */
+	private static function joined(array $passages): ?array {
 		if ($passages === []) {
 			return null;
 		}
@@ -135,7 +171,7 @@ final class KnowledgePassages {
 		}
 
 		return $out;
-	}//end rank()
+	}//end joined()
 
 	/**
 	 * The chunks of the knowledge files among the rows, in rank order, per file, within the budget.
