@@ -373,19 +373,30 @@ class GitHubSyncController extends Controller {
 			return false;
 		}
 
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
 		return $this->permissionResolver->matchesCaller(
-			permissions: $permissions,
+			permissions: self::permissionsOf(application: $application),
 			caller: $caller,
 			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
 			allowAdminBypass: false,
 			roles: $roles
 		);
 	}//end roleAllowed()
+
+	/**
+	 * The application's permission buckets, or none when it carries no list.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function permissionsOf(array $application): array {
+		$permissions = ($application['permissions'] ?? []);
+		if (is_array($permissions) === false) {
+			return [];
+		}
+
+		return $permissions;
+	}//end permissionsOf()
 
 	/**
 	 * Map a service outcome array to a JSONResponse (ok → okStatus, else 4xx).
