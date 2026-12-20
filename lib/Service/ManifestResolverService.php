@@ -585,12 +585,9 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				_multitenancy: false
 			);
 
-			if (empty($results) === false) {
-				$version = ObjectRecord::toArray(object: $results[0]);
-				// Verify application relation ownership (IDOR guard).
-				if ($this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true) {
-					return $version;
-				}
+			$found = $this->ownedVersions(entries: array_slice($results, 0, 1), applicationUuid: $applicationUuid);
+			if ($found !== []) {
+				return $found[0];
 			}
 
 			// Fallback: fetch this app's versions and match the slug in PHP, for when
@@ -634,11 +631,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				_multitenancy: false
 			);
 
-			foreach ($allVersions as $entry) {
-				$version = ObjectRecord::toArray(object: $entry);
-				if (($version['slug'] ?? '') === $versionSlug
-					&& $this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true
-				) {
+			foreach ($this->ownedVersions(entries: $allVersions, applicationUuid: $applicationUuid) as $version) {
+				if (($version['slug'] ?? '') === $versionSlug) {
 					return $version;
 				}
 			}
@@ -652,6 +646,29 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}//end try
 	}//end findVersionBySlugFallback()
+
+	/**
+	 * The entries that belong to the Application, as arrays (IDOR guard on the application relation).
+	 *
+	 * @param array<int, mixed> $entries Version rows OpenRegister returned.
+	 * @param string $applicationUuid Parent Application UUID.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-70
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function ownedVersions(array $entries, string $applicationUuid): array {
+		$owned = [];
+		foreach ($entries as $entry) {
+			$version = ObjectRecord::toArray(object: $entry);
+			if ($this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true) {
+				$owned[] = $version;
+			}
+		}
+
+		return $owned;
+	}//end ownedVersions()
 
 	/**
 	 * Fetch an ApplicationVersion by its UUID.
