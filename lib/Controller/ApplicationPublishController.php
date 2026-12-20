@@ -167,49 +167,65 @@ class ApplicationPublishController extends Controller {
 	public function destroy(string $appUuid): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				data: ['error' => 'unauthenticated'],
-				statusCode: Http::STATUS_UNAUTHORIZED
-			);
+			return self::errorResponse(error: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
-			$application = $this->loadApplication(uuid: $appUuid);
-			if ($application === null) {
-				return new JSONResponse(
-					data: ['error' => 'not_found', 'detail' => 'Application ' . $appUuid . ' not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
-			}
-
-			$this->assertOwner(application: $application, user: $user);
-
-			$orphaned = $this->deletionService->deleteApplication(
-				appUuid: $appUuid,
-				appSlug: (string)($application['slug'] ?? ''),
-				deleteData: $this->wantsDataPurge()
-			);
-
-			return new JSONResponse(
-				data: ['deleted' => true, 'orphanedResources' => $orphaned],
-				statusCode: Http::STATUS_OK
-			);
+			return $this->deleteAs(user: $user, appUuid: $appUuid);
 		} catch (InsufficientPermissionException $e) {
-			return new JSONResponse(
-				data: ['error' => 'forbidden', 'detail' => $e->getMessage()],
-				statusCode: Http::STATUS_FORBIDDEN
-			);
+			return self::errorResponse(error: 'forbidden', status: Http::STATUS_FORBIDDEN, detail: $e->getMessage());
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: delete failed for {uuid}: {message}',
 				['uuid' => $appUuid, 'message' => $e->getMessage(), 'exception' => $e]
 			);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'detail' => $e->getMessage()],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return self::errorResponse(error: 'internal_error', status: Http::STATUS_INTERNAL_SERVER_ERROR, detail: $e->getMessage());
 		}//end try
 	}//end destroy()
+
+	/**
+	 * Delete the application for its owner and answer what was left behind.
+	 *
+	 * @param IUser  $user    The caller.
+	 * @param string $appUuid Parent Application UUID.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @throws InsufficientPermissionException When the caller is not an owner.
+	 */
+	private function deleteAs(IUser $user, string $appUuid): JSONResponse {
+		$application = $this->loadApplication(uuid: $appUuid);
+		if ($application === null) {
+			return self::errorResponse(error: 'not_found', status: Http::STATUS_NOT_FOUND, detail: 'Application ' . $appUuid . ' not found');
+		}
+
+		$this->assertOwner(application: $application, user: $user);
+		$orphaned = $this->deletionService->deleteApplication(
+			appUuid: $appUuid,
+			appSlug: (string)($application['slug'] ?? ''),
+			deleteData: $this->wantsDataPurge()
+		);
+
+		return new JSONResponse(data: ['deleted' => true, 'orphanedResources' => $orphaned], statusCode: Http::STATUS_OK);
+	}//end deleteAs()
+
+	/**
+	 * An error envelope: the error code and, when given, a detail line.
+	 *
+	 * @param string      $error  The error code.
+	 * @param int         $status The HTTP status.
+	 * @param string|null $detail The detail line, or null for none.
+	 *
+	 * @return JSONResponse
+	 */
+	private static function errorResponse(string $error, int $status, ?string $detail=null): JSONResponse {
+		$data = ['error' => $error];
+		if ($detail !== null) {
+			$data['detail'] = $detail;
+		}
+
+		return new JSONResponse(data: $data, statusCode: $status);
+	}//end errorResponse()
 
 	/**
 	 * Resolve the destructive data-purge opt-in from the request, safe-by-default.
