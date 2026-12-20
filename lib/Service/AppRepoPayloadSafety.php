@@ -53,6 +53,11 @@ class AppRepoPayloadSafety {
 	 *
 	 * @var array<int,string>
 	 */
+	/**
+	 * Pattern of an inline `scheme://user:pass@host` credential.
+	 */
+	private const INLINE_CREDENTIAL = '#://[^:/@\s]+:[^@\s]+@#';
+
 	private const SECRET_KEYS = [
 		'password',
 		'secret',
@@ -148,18 +153,15 @@ class AppRepoPayloadSafety {
 				continue;
 			}
 
-			$normalised = strtolower(str_replace(['-', '_'], '', (string)$key));
-			if (in_array($normalised, array_map(static fn ($k): string => str_replace('_', '', $k), self::SECRET_KEYS), true) === true
-				&& is_string($value) === true && $value !== ''
-			) {
+			if ($this->isSecretEntry(key: $key, value: $value) === true) {
 				$out[$key] = '';
 				$stripped++;
 				continue;
 			}
 
 			// An inline `scheme://user:pass@host` credential in any string value.
-			if (is_string($value) === true && preg_match('#://[^:/@\s]+:[^@\s]+@#', $value) === 1) {
-				$out[$key] = preg_replace('#://[^:/@\s]+:[^@\s]+@#', '://', $value);
+			if (is_string($value) === true && $this->hasInlineCredential(value: $value) === true) {
+				$out[$key] = preg_replace(self::INLINE_CREDENTIAL, '://', $value);
 				$stripped++;
 				continue;
 			}
@@ -169,4 +171,32 @@ class AppRepoPayloadSafety {
 
 		return $out;
 	}//end stripSecrets()
+
+	/**
+	 * Whether a key names a secret and carries a non-empty string value.
+	 *
+	 * @param int|string $key   The entry key.
+	 * @param mixed      $value The entry value.
+	 *
+	 * @return bool True when the value is a secret to strip.
+	 */
+	private function isSecretEntry(int|string $key, mixed $value): bool {
+		if (is_string($value) === false || $value === '') {
+			return false;
+		}
+
+		$normalised = strtolower(str_replace(['-', '_'], '', (string)$key));
+		return in_array($normalised, array_map(static fn ($k): string => str_replace('_', '', $k), self::SECRET_KEYS), true);
+	}//end isSecretEntry()
+
+	/**
+	 * Whether a string carries a `scheme://user:pass@host` credential.
+	 *
+	 * @param string $value The string value.
+	 *
+	 * @return bool True when it does.
+	 */
+	private function hasInlineCredential(string $value): bool {
+		return preg_match(self::INLINE_CREDENTIAL, $value) === 1;
+	}//end hasInlineCredential()
 }//end class
