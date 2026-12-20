@@ -149,7 +149,7 @@ final class RuleSetColumns {
 				return null;
 			}
 
-			$checked[$root] = array_key_exists($root, $inputs) ? $inputs[$root] : ($checked[$root] ?? null);
+			$checked[$root] = ($inputs[$root] ?? null);
 		}
 
 		return $checked;
