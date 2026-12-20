@@ -94,7 +94,7 @@ class PromoteVersionHandler extends AbstractToolHandler {
 		}
 
 		$source = $loaded['version'];
-		if (($source['promotesTo'] ?? null) === null || $source['promotesTo'] === '') {
+		if ($this->hasPromoteTarget(source: $source) === false) {
 			return $this->errorResult(
 				error: 'no_promote_target',
 				message: "Version '{$sourceVersionSlug}' has no downstream target."
@@ -103,21 +103,49 @@ class PromoteVersionHandler extends AbstractToolHandler {
 
 		$promotionService = $this->container->get(VersionPromotionServiceInterface::class);
 		$updatedTarget = $promotionService->promote($source, $strategy);
-		$targetUuid = $this->extractUuid(item: $updatedTarget);
+
+		return $this->promotedResult(
+			promotion: ['source' => $source, 'target' => $updatedTarget, 'strategy' => $strategy, 'sourceSlug' => $sourceVersionSlug],
+			loaded: $loaded + ['appSlug' => $appSlug]
+		);
+	}//end promote()
+
+	/**
+	 * Whether the source version names a downstream promotion target.
+	 *
+	 * @param array<string, mixed> $source The source version.
+	 *
+	 * @return bool
+	 */
+	private function hasPromoteTarget(array $source): bool {
+		return ($source['promotesTo'] ?? null) !== null && $source['promotesTo'] !== '';
+	}//end hasPromoteTarget()
+
+	/**
+	 * Build the success payload of a promotion.
+	 *
+	 * @param array<string, mixed> $promotion The source, updated target, strategy and source slug.
+	 * @param array<string, mixed> $loaded    The loaded source version context plus the app slug.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function promotedResult(array $promotion, array $loaded): array {
+		$source = $promotion['source'];
+		$target = $promotion['target'];
 
 		return [
 			'success' => true,
 			'promoted' => true,
-			'strategy' => $strategy,
-			'from' => ['uuid' => $this->extractUuid(item: $source), 'slug' => $sourceVersionSlug],
+			'strategy' => $promotion['strategy'],
+			'from' => ['uuid' => $this->extractUuid(item: $source), 'slug' => $promotion['sourceSlug']],
 			'to' => [
-				'uuid' => $targetUuid,
-				'slug' => (string)($updatedTarget['slug'] ?? ''),
-				'status' => (string)($updatedTarget['status'] ?? ''),
+				'uuid' => $this->extractUuid(item: $target),
+				'slug' => (string)($target['slug'] ?? ''),
+				'status' => (string)($target['status'] ?? ''),
 			],
-			'sources' => [$this->sourceDescriptor(uuid: $loaded['appUuid'], slug: $appSlug, label: $loaded['appName'])],
+			'sources' => [$this->sourceDescriptor(uuid: $loaded['appUuid'], slug: $loaded['appSlug'], label: $loaded['appName'])],
 		];
-	}//end promote()
+	}//end promotedResult()
 
 	/**
 	 * Validate and extract typed arguments for promoteVersion.
