@@ -155,9 +155,7 @@ class ManualRunReconciler {
 			return null;
 		}
 
-		if ($plan === null) {
-			$plan = $this->planOf(automationUuid: $automationUuid);
-		}
+		$plan ??= $this->planOf(automationUuid: $automationUuid);
 
 		return FlowRunOutcome::fromFlowRun(
 			status: $status,
