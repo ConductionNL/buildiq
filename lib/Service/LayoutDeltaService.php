@@ -124,9 +124,13 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 		$value = $entry[$key];
 
 		if ($this->isKeyedListPatch(key: $key, value: $value) === true) {
-			$baseList = $result[$key] ?? [];
+			$baseList = [];
+			if (is_array($result[$key] ?? null) === true) {
+				$baseList = $result[$key];
+			}
+
 			$result[$key] = $this->keyedLists->apply(
-				baseList: (is_array($baseList) === true) ? $baseList : [],
+				baseList: $baseList,
 				patch: $value,
 				order: $this->keyedLists->orderFor(patch: $value),
 				deltas: $this

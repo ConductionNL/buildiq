@@ -122,6 +122,8 @@ final class ManifestWidgetShape {
 	 * @param array<string, mixed> $widget The widget's id, title and type.
 	 *
 	 * @return array<string, mixed> The widget, with `content` (and `props` for a chart) when the spec carries settings.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) WidgetDataBinding is a pure rule with no state.
 	 */
 	private static function withContent(WidgetSpec $spec, array $widget): array {
 		// The settings bag rides `content`, which is what CnDashboardPage hands
