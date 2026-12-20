@@ -147,38 +147,46 @@ final class PageLayoutLayerStack implements PageLayoutLayerStackInterface {
 	 */
 	private function byReach(array $published): array {
 		$byId = [];
-		$everyone = [];
-		$audienceOverrides = [];
-		$userOverrides = [];
-
+		$reaching = ['everyone' => [], 'audience' => [], 'user' => []];
 		foreach ($published as $layout) {
 			$id = (string)($layout['id'] ?? '');
 			if ($id !== '') {
 				$byId[$id] = $layout;
 			}
 
-			$audience = $this->audienceOf(layout: $layout);
-			$kind = (string)($audience['kind'] ?? 'everyone');
-
-			if ($kind === 'everyone') {
-				$everyone[] = $layout;
-				continue;
+			$reach = $this->reachOf(layout: $layout);
+			if ($reach !== null) {
+				$reaching[$reach][] = $layout;
 			}
-
-			if ($this->callerIsIn(audience: $audience) === false) {
-				continue;
-			}
-
-			if ($kind === 'user') {
-				$userOverrides[] = $layout;
-				continue;
-			}
-
-			$audienceOverrides[] = $layout;
 		}
 
-		return ['byId' => $byId, 'everyone' => $everyone, 'audience' => $audienceOverrides, 'user' => $userOverrides];
+		return ['byId' => $byId, 'everyone' => $reaching['everyone'], 'audience' => $reaching['audience'], 'user' => $reaching['user']];
 	}//end byReach()
+
+	/**
+	 * How far a layout reaches this caller: everyone, a user, an audience, or null when the caller is not in it.
+	 *
+	 * @param array<string, mixed> $layout The published layout.
+	 *
+	 * @return string|null `everyone`, `user`, `audience` or null.
+	 */
+	private function reachOf(array $layout): ?string {
+		$audience = $this->audienceOf(layout: $layout);
+		$kind = (string)($audience['kind'] ?? 'everyone');
+		if ($kind === 'everyone') {
+			return 'everyone';
+		}
+
+		if ($this->callerIsIn(audience: $audience) === false) {
+			return null;
+		}
+
+		if ($kind === 'user') {
+			return 'user';
+		}
+
+		return 'audience';
+	}//end reachOf()
 
 	/**
 	 * The schema-wide and type layouts among the layouts that reach everyone.
