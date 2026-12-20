@@ -111,28 +111,48 @@ final class FormDestinationDependentsListener implements IEventListener {
 				continue;
 			}
 
-			$audience = null;
-			if (($form['isPublic'] ?? false) === true) {
-				$audience = 'public';
-			}
-
-			$event->addForm(
-				new FormDependent(
-					form: new PublishedForm(
-						id: (string)($form['id'] ?? ''),
-						app: 'buildiq',
-						title: (string)($form['name'] ?? ''),
-						audience: $audience,
-					),
-					author: $this->authorOf(form: $form),
-					mapping: $this->forms->mappingOf(form: $form),
-					unpublish: function () use ($form): void {
-						$this->unpublish(form: $form);
-					},
-				)
-			);
+			$event->addForm($this->dependentOf(form: $form));
 		}
 	}//end handle()
+
+	/**
+	 * One published form as a dependent of its destination: the form, its
+	 * author, its mapping and how to unpublish it.
+	 *
+	 * @param array<string, mixed> $form The form.
+	 *
+	 * @return FormDependent The dependent.
+	 */
+	private function dependentOf(array $form): FormDependent {
+		return new FormDependent(
+			form: new PublishedForm(
+				id: (string)($form['id'] ?? ''),
+				app: 'buildiq',
+				title: (string)($form['name'] ?? ''),
+				audience: self::audienceOf(form: $form),
+			),
+			author: $this->authorOf(form: $form),
+			mapping: $this->forms->mappingOf(form: $form),
+			unpublish: function () use ($form): void {
+				$this->unpublish(form: $form);
+			},
+		);
+	}//end dependentOf()
+
+	/**
+	 * The audience a form is published to: `public`, or null when it is not public.
+	 *
+	 * @param array<string, mixed> $form The form.
+	 *
+	 * @return string|null The audience.
+	 */
+	private static function audienceOf(array $form): ?string {
+		if (($form['isPublic'] ?? false) === true) {
+			return 'public';
+		}
+
+		return null;
+	}//end audienceOf()
 
 	/**
 	 * Set a form back to draft, so its author fixes it before it is served again.
