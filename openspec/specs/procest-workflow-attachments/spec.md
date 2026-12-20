@@ -125,8 +125,7 @@ The system SHALL provide `ProcestCaseStatusPanel.vue`, registered as `procest-ca
 
 #### Scenario: 403 renders a no-access state, not an error
 
-@e2e exclude covered by tests/components/runtime/ProcestCaseStatusPanel.states.spec.js > 'shows a no-access state instead of an error on 403' (vitest)
-@e2e exclude covered by tests/composables/useProcestCase.spec.js > 'loadDetail renders a no-access state on 403, not an error' (vitest)
+@e2e exclude covered by tests/components/runtime/ProcestCaseStatusPanel.states.spec.js > 'shows a no-access state instead of an error on 403' (vitest) and tests/composables/useProcestCase.spec.js > 'loadDetail renders a no-access state on 403, not an error' (vitest)
 
 - **GIVEN** an object linked to a case the viewing user may not read in Procest
 - **WHEN** the panel fetches the case and receives 403

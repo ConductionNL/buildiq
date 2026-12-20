@@ -260,8 +260,7 @@ flows
 
 #### Scenario: Wiki field mappings offer schema properties once bound
 
-@e2e exclude covered by tests/components/page-editor/WikiPageEditor.spec.js > 'binding a register + schema whose schema declares body/title/children lists them in the field-mapping dropdowns' (vitest)
-@e2e exclude covered by tests/components/page-editor/WikiPageEditor.spec.js > 'an untouched mount emits no field-mapping keys' (vitest)
+@e2e exclude covered by tests/components/page-editor/WikiPageEditor.spec.js > 'binding a register + schema whose schema declares body/title/children lists them in the field-mapping dropdowns' (vitest) and tests/components/page-editor/WikiPageEditor.spec.js > 'an untouched mount emits no field-mapping keys' (vitest)
 
 - **WHEN** the user binds a register and schema on a `wiki` page and
   the schema declares properties `body`, `title` and `children`
@@ -284,8 +283,7 @@ The index page editor SHALL let the maker choose the view modes the page offers 
 
 #### Scenario: Calendar without a date field
 
-@e2e exclude covered by tests/components/page-editor/IndexViewModesBuilder.spec.js > 'a calendar without a date field shows the finding' (vitest)
-@e2e exclude covered by tests/services/indexViewsValidation.spec.js > 'finds a calendar without a date field' (vitest)
+@e2e exclude covered by tests/components/page-editor/IndexViewModesBuilder.spec.js > 'a calendar without a date field shows the finding' (vitest) and tests/services/indexViewsValidation.spec.js > 'finds a calendar without a date field' (vitest)
 - **WHEN** the maker ticks Calendar and picks no date field
 - **THEN** the designer lists a finding that the calendar needs a date field
 

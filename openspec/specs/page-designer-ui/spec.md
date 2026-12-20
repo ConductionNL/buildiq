@@ -137,8 +137,7 @@ editor SHALL validate uniqueness and route patterns (`duplicateIds`,
 
 #### Scenario: Add and reorder a row
 
-@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'vuedraggable @input forwards re-ordered array' (vitest)
-@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd appends a new page with the right DEFAULT_CONFIGS shape' (vitest)
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'vuedraggable @input forwards re-ordered array' (vitest) and tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd appends a new page with the right DEFAULT_CONFIGS shape' (vitest)
 
 - **WHEN** the user adds a row and moves it up or down
 - **THEN** the builder updates its local list and emits the reordered list

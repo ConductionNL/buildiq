@@ -125,8 +125,7 @@ any other table.
 
 #### Scenario: An administrator previews and saves open permits per district
 
-@e2e exclude covered by tests/dialogs/SqlQueryDialog.spec.js > 'previews the query through OpenRegister on the picked database's source, at most 50 rows' (vitest)
-@e2e exclude covered by tests/dialogs/SqlQueryDialog.spec.js > 'saves the previewed query as a read-only table of the database register' (vitest)
+@e2e exclude covered by tests/dialogs/SqlQueryDialog.spec.js > 'previews the query through OpenRegister on the picked database's source, at most 50 rows' (vitest) and tests/dialogs/SqlQueryDialog.spec.js > 'saves the previewed query as a read-only table of the database register' (vitest)
 
 - **GIVEN** an administrator on the schema list of the app `vergunningen`, with `permits-db` connected
 - **WHEN** they open "Add a query table", write `SELECT district, count(*) AS open FROM permits WHERE status = 'open' GROUP BY district`, click "Run preview", then save it as "Open permits per district"
