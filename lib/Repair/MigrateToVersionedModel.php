@@ -167,24 +167,7 @@ class MigrateToVersionedModel implements IRepairStep {
 			return;
 		}
 
-		try {
-			if ($this->isAlreadyVersioned() === true) {
-				$output->info('Migrated-to-versioned-model: schema already in versioned shape, skipping');
-				$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, self::STATE_DONE);
-				return;
-			}
-		} catch (Throwable $e) {
-			// If we cannot even read the schema state we cannot safely
-			// continue — assume the worst and skip rather than blow away
-			// data that we may not own. Not persisted: a transient read
-			// failure (e.g. DB hiccup) should not become a permanent skip.
-			$output->warning(
-				'Migrated-to-versioned-model: could not determine schema state (' . $e->getMessage() . '); skipping for safety.'
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel short-circuit detection failed',
-				['exception' => $e]
-			);
+		if ($this->stopsEarly(output: $output) === true) {
 			return;
 		}
 
@@ -198,6 +181,38 @@ class MigrateToVersionedModel implements IRepairStep {
 		$state = $this->migrateAll(applications: $applications, output: $output);
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, $state);
 	}//end run()
+
+	/**
+	 * Whether the schema is already versioned or its state cannot be read, so nothing is migrated.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return bool True when the run stops here.
+	 */
+	private function stopsEarly(IOutput $output): bool {
+		try {
+			if ($this->isAlreadyVersioned() === true) {
+				$output->info('Migrated-to-versioned-model: schema already in versioned shape, skipping');
+				$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, self::STATE_DONE);
+				return true;
+			}
+		} catch (Throwable $e) {
+			// If we cannot even read the schema state we cannot safely
+			// continue — assume the worst and skip rather than blow away
+			// data that we may not own. Not persisted: a transient read
+			// failure (e.g. DB hiccup) should not become a permanent skip.
+			$output->warning(
+				'Migrated-to-versioned-model: could not determine schema state (' . $e->getMessage() . '); skipping for safety.'
+			);
+			$this->logger->error(
+				'Buildiq: MigrateToVersionedModel short-circuit detection failed',
+				['exception' => $e]
+			);
+			return true;
+		}
+
+		return false;
+	}//end stopsEarly()
 
 	/**
 	 * Whether a recorded done or failed state means this run is skipped (reported on the output).
