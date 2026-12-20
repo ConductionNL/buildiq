@@ -121,17 +121,7 @@ final class SettingsRegistrar {
 	 */
 	private static function section(IURLGenerator $urlGenerator): SettingsSection {
 		if (self::takesPlacement(class: SettingsSection::class) === true) {
-			$placement  = self::PLACEMENT;
-			$appearance = self::APPEARANCE;
-			// Named keys: the unit-test stub, which static analysis reads, still
-			// declares the scalar constructor.
-			return (new ReflectionClass(objectOrClass: SettingsSection::class))->newInstanceArgs(
-				args: [
-					'placement'    => new $placement(AppIdentity::APP_ID, AppIdentity::APP_ID, 75),
-					'appearance'   => new $appearance('Buildiq', 'app-dark.svg'),
-					'urlGenerator' => $urlGenerator,
-				]
-			);
+			return self::placedSection(urlGenerator: $urlGenerator);
 		}
 
 		return new SettingsSection(
@@ -143,6 +133,28 @@ final class SettingsRegistrar {
 			urlGenerator: $urlGenerator
 		);
 	}//end section()
+
+	/**
+	 * The section built with the placement and appearance constructor of newer servers.
+	 *
+	 * Named keys: the unit-test stub, which static analysis reads, still
+	 * declares the scalar constructor.
+	 *
+	 * @param IURLGenerator $urlGenerator The URL generator.
+	 *
+	 * @return SettingsSection
+	 */
+	private static function placedSection(IURLGenerator $urlGenerator): SettingsSection {
+		$placement  = self::PLACEMENT;
+		$appearance = self::APPEARANCE;
+		return (new ReflectionClass(objectOrClass: SettingsSection::class))->newInstanceArgs(
+			args: [
+				'placement'    => new $placement(AppIdentity::APP_ID, AppIdentity::APP_ID, 75),
+				'appearance'   => new $appearance('Buildiq', 'app-dark.svg'),
+				'urlGenerator' => $urlGenerator,
+			]
+		);
+	}//end placedSection()
 
 	/**
 	 * The Buildiq admin panel, built the way the installed OpenRegister's constructor takes it.

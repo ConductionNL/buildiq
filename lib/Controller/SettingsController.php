@@ -128,15 +128,8 @@ class SettingsController extends Controller {
 			return new JSONResponse(['error' => 'Forbidden.'], Http::STATUS_FORBIDDEN);
 		}
 
-		$data = $this->request->getParams();
-		$config = $this->settingsService->updateSettings($data);
-
-		return new JSONResponse(
-			[
-				'success' => true,
-				'config' => $config,
-			]
-		);
+		$config = $this->settingsService->updateSettings($this->request->getParams());
+		return new JSONResponse(['success' => true, 'config' => $config]);
 	}//end update()
 
 	/**
