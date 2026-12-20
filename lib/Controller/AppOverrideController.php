@@ -54,7 +54,6 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use OCP\IUser;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -370,12 +369,11 @@ class AppOverrideController extends Controller {
 	 * @spec openspec/specs/application-delta-layers-ui/spec.md
 	 */
 	private function requireAppMaintainer(string $appId): ?JSONResponse {
-		$caller = $this->userSession->getUser();
-		if ($caller === null) {
+		if ($this->userSession->getUser() === null) {
 			return $this->error(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		if ($this->maintains(caller: $caller, appId: $appId) === true) {
+		if ($this->maintains(appId: $appId) === true) {
 			return null;
 		}
 
@@ -392,12 +390,18 @@ class AppOverrideController extends Controller {
 	 * `permissions` block an owner/editor (or an admin), without one only the
 	 * audited NC-admin escape hatch.
 	 *
-	 * @param IUser  $caller The signed-in user.
-	 * @param string $appId  The fleet app id.
+	 * Fail-closed: false without a signed-in user.
+	 *
+	 * @param string $appId The fleet app id.
 	 *
 	 * @return bool
 	 */
-	private function maintains(IUser $caller, string $appId): bool {
+	private function maintains(string $appId): bool {
+		$caller = $this->userSession->getUser();
+		if ($caller === null) {
+			return false;
+		}
+
 		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
 		$permissions = ($application['permissions'] ?? []);
 		if (is_array($permissions) === false || $permissions === []) {
