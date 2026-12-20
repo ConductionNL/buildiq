@@ -113,10 +113,7 @@ final class ActionStepConfig {
 			$entries = $recipients;
 		}
 
-		$ids = array_filter(
-			array_map(static fn (mixed $entry): ?string => self::recipientId(entry: $entry), $entries),
-			static fn (?string $id): bool => $id !== null
-		);
+		$ids = array_filter(array_map(self::recipientId(...), $entries), static fn (?string $id): bool => $id !== null);
 		if ($ids === []) {
 			throw new UnsupportedAutomationCombinationException(
 				message: 'A notification step in a flow needs users or groups to tell; "the people who can manage the record" cannot be reached from a flow yet.'
