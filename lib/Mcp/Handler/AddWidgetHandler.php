@@ -196,7 +196,7 @@ class AddWidgetHandler extends AbstractToolHandler {
 			return ['error' => $refusal];
 		}
 
-		[$widgetConfig, $codeNotice] = $this->withoutCode(config: self::configArg(args: $args));
+		[$widgetConfig, $codeNotice] = $this->withoutCodeArg(config: ($args['widgetConfig'] ?? []));
 		return $text + ['widgetConfig' => $widgetConfig, 'codeNotice' => $codeNotice];
 
 	}//end validateArgs()
@@ -218,22 +218,6 @@ class AddWidgetHandler extends AbstractToolHandler {
 			'title' => trim((string)($args['title'] ?? '')),
 		];
 	}//end textArgs()
-
-	/**
-	 * The widgetConfig argument, or [] when it is not an array.
-	 *
-	 * @param array<string, mixed> $args Raw tool arguments.
-	 *
-	 * @return array<mixed>
-	 */
-	private static function configArg(array $args): array {
-		$config = ($args['widgetConfig'] ?? []);
-		if (is_array($config) === false) {
-			return [];
-		}
-
-		return $config;
-	}//end configArg()
 
 	/**
 	 * Why the widget type is refused: it is not in the known widget registry (issue #167); null when known.

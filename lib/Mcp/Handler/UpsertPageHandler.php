@@ -141,48 +141,56 @@ class UpsertPageHandler extends AbstractToolHandler {
 	 * no collaborators and no state.
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$versionSlug = (string)($args['versionSlug'] ?? 'development');
-		$pageId = (string)($args['pageId'] ?? '');
-		$title = (string)($args['title'] ?? '');
-		$type = (string)($args['type'] ?? '');
-		// A route written as a bare page id is rooted rather than refused;
-		// see ManifestRoute for the shapes that stay refused.
-		$route = ManifestRoute::normalise(route: (string)($args['route'] ?? ''));
-		$config = $args['config'] ?? [];
-
-		$refusal = $this->firstArgumentRefusal(appSlug: $appSlug, required: ['pageId' => $pageId, 'title' => $title]);
+		$page    = self::pageArgs(args: $args);
+		$refusal = $this->firstArgumentRefusal(appSlug: $page['appSlug'], required: ['pageId' => $page['pageId'], 'title' => $page['title']])
+			?? self::typeRefusal(type: $page['type'])
+			?? self::routeRefusal(route: $page['route']);
 		if ($refusal !== null) {
 			return ['error' => $refusal];
 		}
 
-		if (in_array(needle: $type, haystack: self::PAGE_TYPES, strict: true) === false) {
-			return ['error' => "Invalid page type '{$type}'."];
-		}
-
-		$routeRefusal = self::routeRefusal(route: $route);
-		if ($routeRefusal !== null) {
-			return ['error' => $routeRefusal];
-		}
-
-		if (is_array($config) === false) {
-			$config = [];
-		}
-
-		[$config, $codeNotice] = $this->withoutCode(config: $config);
-
-		return [
-			'codeNotice' => $codeNotice,
-			'appSlug' => $appSlug,
-			'versionSlug' => $versionSlug,
-			'pageId' => $pageId,
-			'title' => $title,
-			'type' => $type,
-			'route' => $route,
-			'config' => $config,
-		];
+		[$config, $codeNotice] = $this->withoutCodeArg(config: ($args['config'] ?? []));
+		return ['codeNotice' => $codeNotice] + $page + ['config' => $config];
 
 	}//end validateArgs()
+
+	/**
+	 * The text arguments of upsertPage, with their defaults.
+	 *
+	 * A route written as a bare page id is rooted rather than refused;
+	 * see ManifestRoute for the shapes that stay refused.
+	 *
+	 * @param array<string, mixed> $args Raw tool arguments.
+	 *
+	 * @return array{appSlug:string,versionSlug:string,pageId:string,title:string,type:string,route:string}
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ManifestRoute is a pure route shape.
+	 */
+	private static function pageArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'versionSlug' => (string)($args['versionSlug'] ?? 'development'),
+			'pageId' => (string)($args['pageId'] ?? ''),
+			'title' => (string)($args['title'] ?? ''),
+			'type' => (string)($args['type'] ?? ''),
+			'route' => ManifestRoute::normalise(route: (string)($args['route'] ?? '')),
+		];
+	}//end pageArgs()
+
+	/**
+	 * Why the page type is refused; null for a known type.
+	 *
+	 * @param string $type The page type.
+	 *
+	 * @return string|null
+	 */
+	private static function typeRefusal(string $type): ?string {
+		if (in_array(needle: $type, haystack: self::PAGE_TYPES, strict: true) === true) {
+			return null;
+		}
+
+		return "Invalid page type '{$type}'.";
+	}//end typeRefusal()
 
 	/**
 	 * The refusal for a missing or unsafe page route, or null when the route is usable.

@@ -710,6 +710,21 @@ abstract class AbstractToolHandler {
 	}//end withoutCode()
 
 	/**
+	 * withoutCode() for a config argument as the tool received it: anything but an array reads as [].
+	 *
+	 * @param mixed $config The config argument.
+	 *
+	 * @return array{0: array<mixed>, 1: string|null}
+	 */
+	protected function withoutCodeArg(mixed $config): array {
+		if (is_array($config) === false) {
+			$config = [];
+		}
+
+		return $this->withoutCode(config: $config);
+	}//end withoutCodeArg()
+
+	/**
 	 * The leading keys of a successful upsert result.
 	 *
 	 * @param bool $replaced True when an existing entry was replaced.
