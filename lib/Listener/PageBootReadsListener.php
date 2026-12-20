@@ -38,6 +38,7 @@ use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\IUser;
 use OCP\IUserSession;
 
 /**
@@ -93,6 +94,17 @@ class PageBootReadsListener implements IEventListener {
 			return;
 		}
 
+		$this->provideBootState(user: $user);
+	}//end handle()
+
+	/**
+	 * Hand the page the walkthrough preferences and, when there is one, the setup status.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return void
+	 */
+	private function provideBootState(IUser $user): void {
 		$this->initialState->provideInitialState(
 			key: 'walkthrough_preferences',
 			data: $this->bootReads->walkthroughPreferences(user: $user)
@@ -101,7 +113,7 @@ class PageBootReadsListener implements IEventListener {
 		if ($status !== null) {
 			$this->initialState->provideInitialState(key: 'setup_status', data: $status);
 		}
-	}//end handle()
+	}//end provideBootState()
 
 	/**
 	 * Whether the event renders buildiq's own page for a signed-in user.

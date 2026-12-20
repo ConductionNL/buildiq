@@ -99,13 +99,25 @@ class AutomationCleanupListener implements IEventListener {
 		try {
 			$this->compiler->remove(automation: $automation, provenance: $provenance);
 		} catch (Throwable $e) {
-			$slug = (string)($automation['slug'] ?? '');
-			$this->logger->error(
-				'Buildiq: AutomationCleanupListener failed to remove compiled artifacts for deleted automation "' . $slug . '": ' . $e->getMessage(),
-				['exception' => $e]
-			);
+			$this->logRemovalFailure(automation: $automation, failure: $e);
 		}
 	}//end handle()
+
+	/**
+	 * Log that a deleted automation's compiled artifacts could not be removed.
+	 *
+	 * @param array<string, mixed> $automation The deleted automation.
+	 * @param Throwable $failure What the removal threw.
+	 *
+	 * @return void
+	 */
+	private function logRemovalFailure(array $automation, Throwable $failure): void {
+		$slug = (string)($automation['slug'] ?? '');
+		$this->logger->error(
+			'Buildiq: AutomationCleanupListener failed to remove compiled artifacts for deleted automation "' . $slug . '": ' . $failure->getMessage(),
+			['exception' => $failure]
+		);
+	}//end logRemovalFailure()
 
 	/**
 	 * The deleted automation's data, or null when the event is not the delete of
