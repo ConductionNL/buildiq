@@ -636,43 +636,63 @@ class SeedHelloWorldFixture extends Command {
 					'config' => ['register' => $reg, 'schema' => 'hello-message', 'columns' => ['title', 'body', '@self.created']],
 				],
 				$this->buildMessageDetailPage(registerSlug: $reg),
-				[
-					'id' => 'MessageCreate',
-					'route' => '/messages/new',
-					'type' => 'form',
-					'title' => 'New message',
-					'config' => [
-						'register' => $reg,
-						'schema' => 'hello-message',
-						'mode' => 'create',
-						// `fields[]` is REQUIRED for a form page:
-						// validateManifest() rejects a form page whose config has
-						// no non-empty fields[] with "form pages must declare a
-						// non-empty fields[] array" (manifest-form-page-type
-						// REQ-MFPT-*). Each entry needs key + label + a type from
-						// the closed enum (boolean|number|string|enum|password|json).
-						//
-						// Omitting it meant the SEEDED example app shipped a
-						// manifest that fails the app's own validator, and because
-						// the page designer gates Save on `validatorErrors.length
-						// === 0`, "Save & open preview" was permanently DISABLED
-						// for hello-world — nobody could save any page edit to the
-						// one app every new user starts from. It also blocked three
-						// page-editor-coverage specs, which reached Save and found
-						// it disabled for a page they had configured correctly.
-						//
-						// Mirrors the index page's columns and the sample messages,
-						// which both use `title` + `body`.
-						'fields' => [
-							['key' => 'title', 'label' => 'Title', 'type' => 'string'],
-							['key' => 'body', 'label' => 'Body', 'type' => 'string'],
-						],
-						'submitEndpoint' => '/index.php/apps/openregister/api/objects/' . $reg . '/hello-message',
-					],
-				],
+				$this->messageCreatePage(registerSlug: $reg),
 			],
 		];
 	}//end buildManifest()
+
+	/**
+	 * The create-message form page.
+	 *
+	 * @param string $registerSlug Register the form writes to.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function messageCreatePage(string $registerSlug): array {
+		return [
+			'id' => 'MessageCreate',
+			'route' => '/messages/new',
+			'type' => 'form',
+			'title' => 'New message',
+			'config' => [
+				'register' => $registerSlug,
+				'schema' => 'hello-message',
+				'mode' => 'create',
+				// `fields[]` is REQUIRED for a form page:
+				// validateManifest() rejects a form page whose config has
+				// no non-empty fields[] with "form pages must declare a
+				// non-empty fields[] array" (manifest-form-page-type
+				// REQ-MFPT-*). Each entry needs key + label + a type from
+				// the closed enum (boolean|number|string|enum|password|json).
+				//
+				// Omitting it meant the SEEDED example app shipped a
+				// manifest that fails the app's own validator, and because
+				// the page designer gates Save on `validatorErrors.length
+				// === 0`, "Save & open preview" was permanently DISABLED
+				// for hello-world — nobody could save any page edit to the
+				// one app every new user starts from. It also blocked three
+				// page-editor-coverage specs, which reached Save and found
+				// it disabled for a page they had configured correctly.
+				//
+				// Mirrors the index page's columns and the sample messages,
+				// which both use `title` + `body`.
+				'fields' => $this->messageFormFields(),
+				'submitEndpoint' => '/index.php/apps/openregister/api/objects/' . $registerSlug . '/hello-message',
+			],
+		];
+	}//end messageCreatePage()
+
+	/**
+	 * The fields of the create-message form: a title and a body.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function messageFormFields(): array {
+		return [
+			['key' => 'title', 'label' => 'Title', 'type' => 'string'],
+			['key' => 'body', 'label' => 'Body', 'type' => 'string'],
+		];
+	}//end messageFormFields()
 
 	/**
 	 * The `MessageDetail` page, with its body grid EJECTED on purpose.
@@ -722,34 +742,71 @@ class SeedHelloWorldFixture extends Command {
 			'config' => [
 				'register' => $registerSlug,
 				'schema' => 'hello-message',
-				'widgets' => [
-					[
-						'id' => 'data',
-						'widgetId' => 'data',
-						'type' => 'data',
-						'title' => 'Data',
-						'content' => [
-							'register' => $registerSlug,
-							'schema' => 'hello-message',
-							'columns' => 3,
-							'overrides' => new stdClass(),
-						],
-					],
-					[
-						'id' => 'related',
-						'widgetId' => 'related',
-						'type' => 'related',
-						'title' => 'Related',
-						'content' => ['title' => '', 'groups' => []],
-					],
-				],
-				'layout' => [
-					['id' => 'data', 'widgetId' => 'data', 'gridX' => 0, 'gridY' => 0, 'gridWidth' => 12, 'gridHeight' => 6, 'showTitle' => false],
-					['id' => 'related', 'widgetId' => 'related', 'gridX' => 0, 'gridY' => 6, 'gridWidth' => 12, 'gridHeight' => 5, 'showTitle' => false],
-				],
+				'widgets' => $this->messageDetailWidgets(registerSlug: $registerSlug),
+				'layout' => $this->messageDetailLayout(),
 			],
 		];
 	}//end buildMessageDetailPage()
+
+	/**
+	 * The widgets of the message detail page: the data grid and the related list.
+	 *
+	 * @param string $registerSlug Register the Data widget reads from.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function messageDetailWidgets(string $registerSlug): array {
+		return [$this->detailDataWidget(registerSlug: $registerSlug), $this->detailRelatedWidget()];
+	}//end messageDetailWidgets()
+
+	/**
+	 * The detail page's Data widget over the seeded schema.
+	 *
+	 * @param string $registerSlug Register the widget reads from.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function detailDataWidget(string $registerSlug): array {
+		return [
+			'id' => 'data',
+			'widgetId' => 'data',
+			'type' => 'data',
+			'title' => 'Data',
+			'content' => [
+				'register' => $registerSlug,
+				'schema' => 'hello-message',
+				'columns' => 3,
+				'overrides' => new stdClass(),
+			],
+		];
+	}//end detailDataWidget()
+
+	/**
+	 * The detail page's Related widget.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function detailRelatedWidget(): array {
+		return [
+			'id' => 'related',
+			'widgetId' => 'related',
+			'type' => 'related',
+			'title' => 'Related',
+			'content' => ['title' => '', 'groups' => []],
+		];
+	}//end detailRelatedWidget()
+
+	/**
+	 * The grid placement of the message detail page's widgets.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function messageDetailLayout(): array {
+		return [
+			['id' => 'data', 'widgetId' => 'data', 'gridX' => 0, 'gridY' => 0, 'gridWidth' => 12, 'gridHeight' => 6, 'showTitle' => false],
+			['id' => 'related', 'widgetId' => 'related', 'gridX' => 0, 'gridY' => 6, 'gridWidth' => 12, 'gridHeight' => 5, 'showTitle' => false],
+		];
+	}//end messageDetailLayout()
 
 	/**
 	 * The three sample HelloMessage objects rendered by the index page.
