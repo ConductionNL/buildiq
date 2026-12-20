@@ -71,7 +71,7 @@ final class DemoRecordValues {
 		foreach ($properties as $name => $property) {
 			$name = (string)$name;
 			$isRequired = in_array($name, $required, true);
-			if (is_array($property) === false || ($isRequired === false && self::isOptionalScalar(property: $property) === false)) {
+			if (self::isSkipped(property: $property, isRequired: $isRequired) === true) {
 				continue;
 			}
 
@@ -198,6 +198,18 @@ final class DemoRecordValues {
 			default => 'Demo ' . (string)($property['title'] ?? $name) . ' ' . $n,
 		};
 
+		return $this->fitted(text: $text, property: $property);
+	}//end text()
+
+	/**
+	 * A text cut to the property's maximum length and padded to its minimum length.
+	 *
+	 * @param string               $text     The text.
+	 * @param array<string, mixed> $property The property.
+	 *
+	 * @return string
+	 */
+	private function fitted(string $text, array $property): string {
 		$maxLength = ($property['maxLength'] ?? null);
 		if (is_int($maxLength) === true && $maxLength >= 0) {
 			$text = substr($text, 0, $maxLength);
@@ -209,7 +221,7 @@ final class DemoRecordValues {
 		}
 
 		return $text;
-	}//end text()
+	}//end fitted()
 
 	/**
 	 * A number within the property's bounds, near the record's number.
@@ -219,7 +231,24 @@ final class DemoRecordValues {
 	 * @return int|float
 	 */
 	private function bounded(array $property): int|float {
-		$value = $this->n;
+		$value = $this->aboveMinimums(value: $this->n, property: $property);
+		$maximum = ($property['maximum'] ?? null);
+		if (is_numeric($maximum) === true && $value > $maximum) {
+			$value = $maximum;
+		}
+
+		return $value;
+	}//end bounded()
+
+	/**
+	 * A number raised to the property's minimum, and above its exclusive minimum.
+	 *
+	 * @param int|float            $value    The number.
+	 * @param array<string, mixed> $property The property.
+	 *
+	 * @return int|float
+	 */
+	private function aboveMinimums(int|float $value, array $property): int|float {
 		$minimum = ($property['minimum'] ?? null);
 		if (is_numeric($minimum) === true && $value < $minimum) {
 			$value = $minimum;
@@ -230,13 +259,8 @@ final class DemoRecordValues {
 			$value = $this->justAbove(number: (+$exclusiveMinimum));
 		}
 
-		$maximum = ($property['maximum'] ?? null);
-		if (is_numeric($maximum) === true && $value > $maximum) {
-			$value = $maximum;
-		}
-
 		return $value;
-	}//end bounded()
+	}//end aboveMinimums()
 
 	/**
 	 * The smallest step above an exclusive minimum, keeping an int an int.
@@ -314,4 +338,16 @@ final class DemoRecordValues {
 
 		return $value;
 	}//end arrayField()
+
+	/**
+	 * Whether a property gets no value: it is not an object, or it is optional and not a plain scalar.
+	 *
+	 * @param mixed $property   The property.
+	 * @param bool  $isRequired Whether the schema requires it.
+	 *
+	 * @return bool
+	 */
+	private static function isSkipped(mixed $property, bool $isRequired): bool {
+		return is_array($property) === false || ($isRequired === false && self::isOptionalScalar(property: $property) === false);
+	}//end isSkipped()
 }//end class
