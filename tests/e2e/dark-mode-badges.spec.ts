@@ -31,7 +31,9 @@ const SELECTOR = '.ob-detail-header__badge, .ob-groups-widget__row-role'
  * @param page Playwright page on the app detail view
  * @return One entry per element: its classes and contrast ratio
  */
-async function contrasts(page: Page): Promise<Array<{ name: string, ratio: number }>> {
+async function contrasts(
+	page: Page,
+): Promise<Array<{ name: string; ratio: number }>> {
 	return page.$$eval(SELECTOR, (elements) => {
 		const parse = (value: string): number[] => {
 			const parts = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]
@@ -54,7 +56,9 @@ async function contrasts(page: Page): Promise<Array<{ name: string, ratio: numbe
 					break
 				}
 			}
-			return layers.reverse().reduce((bottom, top) => over(top, bottom), [255, 255, 255, 1])
+			return layers
+				.reverse()
+				.reduce((bottom, top) => over(top, bottom), [255, 255, 255, 1])
 		}
 		const luminance = (rgb: number[]): number => {
 			const [r, g, b] = rgb.slice(0, 3).map((c) => {
@@ -66,14 +70,18 @@ async function contrasts(page: Page): Promise<Array<{ name: string, ratio: numbe
 		return elements.map((element) => {
 			const background = backdrop(element)
 			const text = over(parse(getComputedStyle(element).color), background)
-			const [light, dark] = [luminance(text), luminance(background)].sort((x, y) => y - x)
+			const [light, dark] = [luminance(text), luminance(background)].sort(
+				(x, y) => y - x,
+			)
 			return { name: element.className, ratio: (light + 0.05) / (dark + 0.05) }
 		})
 	})
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-	test(`badges and role chips reach AA contrast in ${scheme} mode`, async ({ page }) => {
+	test(`badges and role chips reach AA contrast in ${scheme} mode`, async ({
+		page,
+	}) => {
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 		await page.emulateMedia({ colorScheme: scheme })
@@ -85,8 +93,12 @@ for (const scheme of ['light', 'dark'] as const) {
 		const apps = (await found.json()).results || []
 		test.skip(apps.length === 0, 'the hello-world app is not seeded')
 
-		await page.goto(`${BASE}/apps/buildiq/applications/${apps[0].uuid || apps[0].id}`)
-		await expect(page.locator('.ob-detail-header__badge').first()).toBeVisible({ timeout: 30_000 })
+		await page.goto(
+			`${BASE}/apps/buildiq/applications/${apps[0].uuid || apps[0].id}`,
+		)
+		await expect(page.locator('.ob-detail-header__badge').first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		const measured = await contrasts(page)
 		expect(measured.length).toBeGreaterThan(0)

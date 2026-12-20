@@ -12,16 +12,29 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import JourneyPreviewPane from '../../src/components/journey-editor/JourneyPreviewPane.vue'
-import { createPreviewRunStore, PREVIEW_RUN_ID, previewJourney } from '../../src/services/journeyPreview.js'
+import {
+	createPreviewRunStore,
+	PREVIEW_RUN_ID,
+	previewJourney,
+} from '../../src/services/journeyPreview.js'
 
 // The suite aliases '@conduction/nextcloud-vue' to a light stub; hand the pane
 // the library's real renderer so the preview is tested against it.
 vi.mock('@conduction/nextcloud-vue', async () => ({
-	CnJourney: (await import('@conduction/nextcloud-vue/src/components/CnJourney/CnJourney.vue')).default,
+	CnJourney: (
+		await import('@conduction/nextcloud-vue/src/components/CnJourney/CnJourney.vue')
+	).default,
 }))
-const { default: CnJourney } = await import('@conduction/nextcloud-vue/src/components/CnJourney/CnJourney.vue')
+const { default: CnJourney } =
+	await import('@conduction/nextcloud-vue/src/components/CnJourney/CnJourney.vue')
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }))
+const http = vi.hoisted(() => ({
+	get: vi.fn(),
+	post: vi.fn(),
+	put: vi.fn(),
+	patch: vi.fn(),
+	delete: vi.fn(),
+}))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
 
 const forms = {
@@ -31,7 +44,20 @@ const journey = {
 	id: 'j-1',
 	title: 'Register',
 	steps: [
-		{ id: 'org', type: 'form', title: 'Organisation', formId: 'f-org', writes: [{ as: 'org', register: 'crm', schema: 'organisation', mapping: { fields: [{ field: 'name', property: 'name' }] } }] },
+		{
+			id: 'org',
+			type: 'form',
+			title: 'Organisation',
+			formId: 'f-org',
+			writes: [
+				{
+					as: 'org',
+					register: 'crm',
+					schema: 'organisation',
+					mapping: { fields: [{ field: 'name', property: 'name' }] },
+				},
+			],
+		},
 		{ id: 'check', type: 'review', title: 'Check' },
 		{ id: 'done', type: 'confirmation', title: 'Done', message: 'We have it.' },
 	],
@@ -56,19 +82,33 @@ describe('previewJourney', () => {
 
 	it('turns confirmation steps into the success message', () => {
 		expect(previewJourney(journey, forms).successMessage).toBe('We have it.')
-		expect(previewJourney({ steps: [], successMessage: 'Thanks' }, {}).successMessage).toBe('Thanks')
-		expect(previewJourney({ steps: [{ id: 'x', type: 'confirmation' }] }, {}).successMessage).toBeUndefined()
+		expect(
+			previewJourney({ steps: [], successMessage: 'Thanks' }, {})
+				.successMessage,
+		).toBe('Thanks')
+		expect(
+			previewJourney({ steps: [{ id: 'x', type: 'confirmation' }] }, {})
+				.successMessage,
+		).toBeUndefined()
 	})
 
 	it('renders a step whose form is gone with no fields rather than dropping it', () => {
-		const out = previewJourney({ steps: [{ id: 'a', type: 'form', formId: 'gone' }] }, {})
+		const out = previewJourney(
+			{ steps: [{ id: 'a', type: 'form', formId: 'gone' }] },
+			{},
+		)
 
-		expect(out.steps).toEqual([{ id: 'a', type: 'form', form: { fields: [], steps: [] } }])
+		expect(out.steps).toEqual([
+			{ id: 'a', type: 'form', form: { fields: [], steps: [] } },
+		])
 		expect(out.id).toBe(PREVIEW_RUN_ID)
 	})
 
 	it('skips entries that are not steps', () => {
-		expect(previewJourney({ steps: [null, 'x', { id: 'r', type: 'review' }] }, {}).steps).toEqual([{ id: 'r', type: 'review' }])
+		expect(
+			previewJourney({ steps: [null, 'x', { id: 'r', type: 'review' }] }, {})
+				.steps,
+		).toEqual([{ id: 'r', type: 'review' }])
 		expect(previewJourney(null, {}).steps).toEqual([])
 	})
 })
@@ -85,11 +125,16 @@ describe('createPreviewRunStore', () => {
 		expect(store.state.position).toBe('check')
 		expect(store.state.runId).toBe(PREVIEW_RUN_ID)
 
-		expect(await store.submit()).toEqual({ preview: true, answers: { org: { name: 'Acme' }, check: {} } })
+		expect(await store.submit()).toEqual({
+			preview: true,
+			answers: { org: { name: 'Acme' }, check: {} },
+		})
 		expect(store.state.status).toBe('submitted')
 
 		await store.report(new Error('bad'), { field: 'x' })
-		expect(store.state.failures).toEqual([{ message: 'bad', condition: { field: 'x' } }])
+		expect(store.state.failures).toEqual([
+			{ message: 'bad', condition: { field: 'x' } },
+		])
 	})
 })
 
@@ -118,7 +163,10 @@ describe('JourneyPreviewPane', () => {
 	})
 
 	it('advances through a step with writes without any request', async () => {
-		const wrapper = mount(JourneyPreviewPane, { props: { journey, forms }, attachTo: document.body })
+		const wrapper = mount(JourneyPreviewPane, {
+			props: { journey, forms },
+			attachTo: document.body,
+		})
 		await flushPromises()
 		const renderer = wrapper.findComponent(CnJourney)
 
@@ -131,8 +179,12 @@ describe('JourneyPreviewPane', () => {
 
 		await renderer.vm.submit()
 		await flushPromises()
-		expect(wrapper.find('[data-testid="journey-preview-submitted"]').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="cn-journey-done"]').text()).toBe('We have it.')
+		expect(
+			wrapper.find('[data-testid="journey-preview-submitted"]').exists(),
+		).toBe(true)
+		expect(wrapper.find('[data-testid="cn-journey-done"]').text()).toBe(
+			'We have it.',
+		)
 
 		expect(fetchSpy).not.toHaveBeenCalled()
 		Object.values(http).forEach((fn) => expect(fn).not.toHaveBeenCalled())
@@ -150,7 +202,9 @@ describe('JourneyPreviewPane', () => {
 		expect(wrapper.vm.store.state.answers).toEqual({})
 
 		const second = wrapper.vm.store
-		await wrapper.find('[data-testid="journey-preview-restart"]').trigger('click')
+		await wrapper
+			.find('[data-testid="journey-preview-restart"]')
+			.trigger('click')
 		expect(wrapper.vm.store).not.toBe(second)
 		expect(wrapper.vm.generation).toBe(2)
 	})

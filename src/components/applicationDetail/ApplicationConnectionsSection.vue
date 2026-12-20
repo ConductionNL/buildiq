@@ -12,7 +12,12 @@
 		<header class="ob-connections__header">
 			<h3>{{ t('buildiq', 'Connections') }}</h3>
 			<p class="ob-connections__hint">
-				{{ t('buildiq', 'The outside systems this app reads from, and whether they answered the last time they were checked.') }}
+				{{
+					t(
+						'buildiq',
+						'The outside systems this app reads from, and whether they answered the last time they were checked.',
+					)
+				}}
 			</p>
 		</header>
 		<p v-if="state === 'loading'" class="ob-connections__hint" role="status">
@@ -22,13 +27,27 @@
 			{{ t('buildiq', 'The connections could not be loaded.') }}
 		</p>
 		<template v-else-if="state === 'ready'">
-			<NcNoteCard v-if="healthNeedsIntegriq" type="info" data-testid="app-connections-no-integriq">
-				{{ t('buildiq', 'Health checks need integriq. Install it to see whether these sources answer.') }}
+			<NcNoteCard
+				v-if="healthNeedsIntegriq"
+				type="info"
+				data-testid="app-connections-no-integriq">
+				{{
+					t(
+						'buildiq',
+						'Health checks need integriq. Install it to see whether these sources answer.',
+					)
+				}}
 			</NcNoteCard>
-			<p v-if="rows.length === 0" class="ob-connections__hint" data-testid="app-connections-empty">
+			<p
+				v-if="rows.length === 0"
+				class="ob-connections__hint"
+				data-testid="app-connections-empty">
 				{{ t('buildiq', 'This app reads from no outside system.') }}
 			</p>
-			<table v-else class="ob-connections__table" data-testid="app-connections-table">
+			<table
+				v-else
+				class="ob-connections__table"
+				data-testid="app-connections-table">
 				<thead>
 					<tr>
 						<th scope="col">
@@ -46,20 +65,34 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in rows" :key="row.kind + ':' + row.id" data-testid="app-connections-row">
+					<tr
+						v-for="row in rows"
+						:key="row.kind + ':' + row.id"
+						data-testid="app-connections-row">
 						<td>{{ kindLabel(row.kind) }}</td>
 						<td>
-							<a v-if="linkOf(row)" :href="linkOf(row)" data-testid="app-connections-link">{{ row.name }}</a>
+							<a
+								v-if="linkOf(row)"
+								:href="linkOf(row)"
+								data-testid="app-connections-link"
+								>{{ row.name }}</a
+							>
 							<span v-else>{{ row.name }}</span>
 						</td>
 						<td>
 							<span
 								class="ob-connections__status"
-								:class="'ob-connections__status--' + (row.status || 'unchecked')"
+								:class="
+									'ob-connections__status--'
+									+ (row.status || 'unchecked')
+								"
 								data-testid="app-connections-status">
 								{{ statusLabel(row.status) }}
 							</span>
-							<span v-if="row.statusMessage" class="ob-connections__hint" data-testid="app-connections-message">
+							<span
+								v-if="row.statusMessage"
+								class="ob-connections__hint"
+								data-testid="app-connections-message">
 								{{ row.statusMessage }}
 							</span>
 						</td>
@@ -73,7 +106,11 @@
 
 <script>
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
-import { connectionLink, connectionStatusLabel, fetchAppConnections } from '../../services/appConnections.js'
+import {
+	connectionLink,
+	connectionStatusLabel,
+	fetchAppConnections,
+} from '../../services/appConnections.js'
 
 export default {
 	name: 'ApplicationConnectionsSection',
@@ -145,7 +182,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-built-app-connections-page/specs/app-connections/spec.md#requirement-req-biq-conn-005-every-app-built-in-buildiq-has-a-connections-page-with-health
 		 */
 		kindLabel(kind) {
-			return kind === 'source' ? t('buildiq', 'Source') : t('buildiq', 'Integration')
+			return kind === 'source'
+				? t('buildiq', 'Source')
+				: t('buildiq', 'Integration')
 		},
 
 		/**

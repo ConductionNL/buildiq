@@ -225,9 +225,23 @@ describe('templateCapture — capture + de-namespace (REQ-SAT-002)', () => {
 				properties: { body: { type: 'string' } },
 			},
 		]
-		const { record } = captureTemplate(sourceApp, stored, sourceManifest, baseMeta)
+		const { record } = captureTemplate(
+			sourceApp,
+			stored,
+			sourceManifest,
+			baseMeta,
+		)
 		const companion = record.companionSchemas[0]
-		;['id', 'uuid', 'uri', 'owner', 'organisation', 'application', 'created', 'updated'].forEach((field) => {
+		;[
+			'id',
+			'uuid',
+			'uri',
+			'owner',
+			'organisation',
+			'application',
+			'created',
+			'updated',
+		].forEach((field) => {
 			expect(companion).not.toHaveProperty(field)
 		})
 		expect(companion).toEqual({

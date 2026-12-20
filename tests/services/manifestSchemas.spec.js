@@ -9,7 +9,10 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { schemaKnown, schemaName } from '../../src/services/manifestValidation/manifestSchemas.js'
+import {
+	schemaKnown,
+	schemaName,
+} from '../../src/services/manifestValidation/manifestSchemas.js'
 
 describe('schemaName', () => {
 	it('prefers the slug, then the id, then the title', () => {
@@ -23,7 +26,9 @@ describe('schemaName', () => {
 
 describe('schemaKnown', () => {
 	it('knows a schema embedded in a list, by its name', () => {
-		const manifest = { schemas: [{ slug: 'case' }, { id: 'note' }, { title: 'Task' }] }
+		const manifest = {
+			schemas: [{ slug: 'case' }, { id: 'note' }, { title: 'Task' }],
+		}
 
 		expect(schemaKnown(manifest, 'case')).toBe(true)
 		expect(schemaKnown(manifest, 'note')).toBe(true)
@@ -52,7 +57,9 @@ describe('schemaKnown', () => {
 	it('cannot check, and so accepts, when the manifest names no schema at all', () => {
 		expect(schemaKnown({}, 'anything')).toBe(true)
 		expect(schemaKnown(null, 'anything')).toBe(true)
-		expect(schemaKnown({ pages: [{ id: 'home', config: {} }, null] }, 'anything')).toBe(true)
+		expect(
+			schemaKnown({ pages: [{ id: 'home', config: {} }, null] }, 'anything'),
+		).toBe(true)
 	})
 
 	it('refuses an unknown schema once any page binds one, even without embedded schemas', () => {

@@ -36,7 +36,10 @@
 						flowState(flow)
 					}}</span>
 				</a>
-				<ul v-if="runOnLines(flow).length > 0" class="ob-flows-widget__run-on" :aria-label="t('buildiq', 'Run on')">
+				<ul
+					v-if="runOnLines(flow).length > 0"
+					class="ob-flows-widget__run-on"
+					:aria-label="t('buildiq', 'Run on')">
 					<li v-for="line in runOnLines(flow)" :key="line">
 						{{ line }}
 					</li>
@@ -122,11 +125,17 @@ export default {
 				'object.deleted': this.t('buildiq', 'when a {schema} is deleted'),
 			}
 			return entries
-				.filter((entry) => entry && typeof entry.schema === 'string' && entry.schema !== '')
+				.filter(
+					(entry) =>
+						entry
+						&& typeof entry.schema === 'string'
+						&& entry.schema !== '',
+				)
 				.map((entry) => {
-					const template = entry.mode === 'from-record'
-						? this.t('buildiq', 'from a {schema} record')
-						: events[entry.event]
+					const template =
+						entry.mode === 'from-record'
+							? this.t('buildiq', 'from a {schema} record')
+							: events[entry.event]
 					return template ? template.replace('{schema}', entry.schema) : ''
 				})
 				.filter((line) => line !== '')
@@ -151,7 +160,8 @@ export default {
 				return this.t('buildiq', 'Not run yet')
 			}
 			const when = run.created ? new Date(run.created) : null
-			const time = when && !Number.isNaN(when.getTime()) ? when.toLocaleString() : ''
+			const time =
+				when && !Number.isNaN(when.getTime()) ? when.toLocaleString() : ''
 			return this.t('buildiq', 'Last run: {status} {time}')
 				.replace('{status}', String(run.status || ''))
 				.replace('{time}', time)
@@ -167,17 +177,32 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md
 		 */
 		async loadLastRuns() {
-			const uuids = [...new Set((this.flows || []).map((flow) => this.flowUuid(flow)).filter(Boolean))]
+			const uuids = [
+				...new Set(
+					(this.flows || [])
+						.map((flow) => this.flowUuid(flow))
+						.filter(Boolean),
+				),
+			]
 			const runs = {}
-			await Promise.all(uuids.map(async (uuid) => {
-				try {
-					const { data } = await axios.get(generateUrl('/apps/openregister/api/flow-runs'), { params: { flowId: uuid, limit: 1 } })
-					const first = Array.isArray(data?.results) ? data.results[0] : undefined
-					runs[uuid] = first ? { status: first.status, created: first.created } : null
-				} catch {
-					// Unreadable runs: the row shows no last-run line.
-				}
-			}))
+			await Promise.all(
+				uuids.map(async (uuid) => {
+					try {
+						const { data } = await axios.get(
+							generateUrl('/apps/openregister/api/flow-runs'),
+							{ params: { flowId: uuid, limit: 1 } },
+						)
+						const first = Array.isArray(data?.results)
+							? data.results[0]
+							: undefined
+						runs[uuid] = first
+							? { status: first.status, created: first.created }
+							: null
+					} catch {
+						// Unreadable runs: the row shows no last-run line.
+					}
+				}),
+			)
 			this.lastRuns = runs
 		},
 
@@ -207,7 +232,9 @@ export default {
 		 * @spec exclude presentational label helper on a display-only widget
 		 */
 		flowName(flow) {
-			return String((flow && (flow.label || flow.name || this.flowUuid(flow))) || '—')
+			return String(
+				(flow && (flow.label || flow.name || this.flowUuid(flow))) || '—',
+			)
 		},
 
 		/**

@@ -23,7 +23,9 @@ vi.mock('../../src/composables/useDocudeskTemplates.js', async (importOriginal) 
 	fetchDocudeskTemplates: (...a) => fetchTemplates(...a),
 }))
 
-const Dialog = (await import('../../src/dialogs/DocumentTemplateAttachmentDialog.vue')).default
+const Dialog = (
+	await import('../../src/dialogs/DocumentTemplateAttachmentDialog.vue')
+).default
 
 const stubs = {
 	NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
@@ -44,7 +46,10 @@ const EXISTING = {
 }
 
 function mountDialog(props = {}) {
-	return mount(Dialog, { props: { schemas: SCHEMAS, ...props }, global: { stubs } })
+	return mount(Dialog, {
+		props: { schemas: SCHEMAS, ...props },
+		global: { stubs },
+	})
 }
 
 async function filled(props = {}, data = {}) {
@@ -71,8 +76,16 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 			{ label: 'Pet', slug: 'pet' },
 			{ label: 'owner', slug: 'owner' },
 		])
-		expect(wrapper.vm.formatOptions[0]).toEqual({ label: 'Template default', value: '' })
-		expect(wrapper.vm.formatOptions.slice(1).map((f) => f.value)).toEqual(['pdf', 'docx', 'html', 'email'])
+		expect(wrapper.vm.formatOptions[0]).toEqual({
+			label: 'Template default',
+			value: '',
+		})
+		expect(wrapper.vm.formatOptions.slice(1).map((f) => f.value)).toEqual([
+			'pdf',
+			'docx',
+			'html',
+			'email',
+		])
 		expect(wrapper.vm.formatOptions[1].label).toBe('PDF')
 	})
 
@@ -82,7 +95,9 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 		await flushPromises()
 
 		expect(fetchTemplates).toHaveBeenCalledTimes(1)
-		expect(wrapper.vm.templateOptions).toEqual([{ label: 'Invoice', uuid: 'tpl-9', name: 'Invoice' }])
+		expect(wrapper.vm.templateOptions).toEqual([
+			{ label: 'Invoice', uuid: 'tpl-9', name: 'Invoice' },
+		])
 		expect(wrapper.vm.loadingTemplates).toBe(false)
 		expect(axiosGet).not.toHaveBeenCalled()
 	})
@@ -102,7 +117,11 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 		await flushPromises()
 
 		expect(wrapper.vm.editing).toBe(true)
-		expect(wrapper.vm.templateOption).toEqual({ label: 'Pet card', uuid: 'tpl-1', name: 'Pet card' })
+		expect(wrapper.vm.templateOption).toEqual({
+			label: 'Pet card',
+			uuid: 'tpl-1',
+			name: 'Pet card',
+		})
 		expect(wrapper.vm.schemaOption).toEqual({ label: 'pet', slug: 'pet' })
 		expect(wrapper.vm.label).toBe('Card')
 		expect(wrapper.vm.formatOption).toEqual({ label: 'PDF', value: 'pdf' })
@@ -116,7 +135,10 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 		await wrapper.setProps({ open: true })
 		await flushPromises()
 
-		expect(wrapper.vm.formatOption).toEqual({ label: 'Template default', value: '' })
+		expect(wrapper.vm.formatOption).toEqual({
+			label: 'Template default',
+			value: '',
+		})
 		expect(wrapper.vm.label).toBe('')
 		expect(wrapper.vm.filenameTemplate).toBe('')
 	})
@@ -137,7 +159,11 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 		await flushPromises()
 
 		expect(axiosGet).toHaveBeenCalledWith('/apps/filinq/api/templates/tpl-1')
-		expect(wrapper.vm.templateOption).toEqual({ label: 'Pet card v2', uuid: 'tpl-1', name: 'Pet card v2' })
+		expect(wrapper.vm.templateOption).toEqual({
+			label: 'Pet card v2',
+			uuid: 'tpl-1',
+			name: 'Pet card v2',
+		})
 		expect(wrapper.vm.templateMissing).toBe(false)
 	})
 
@@ -157,7 +183,9 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 	})
 
 	it('refuses a label already used for the same schema by another attachment', async () => {
-		const wrapper = await filled({ attachments: [{ id: 'x', schema: 'pet', label: 'Letter' }] })
+		const wrapper = await filled({
+			attachments: [{ id: 'x', schema: 'pet', label: 'Letter' }],
+		})
 		expect(wrapper.vm.duplicateLabel).toBe(true)
 		expect(wrapper.vm.canSave).toBe(false)
 
@@ -166,10 +194,15 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 	})
 
 	it('allows the same label on another schema, or on the attachment being edited', async () => {
-		const otherSchema = await filled({ attachments: [{ id: 'x', schema: 'owner', label: 'Letter' }] })
+		const otherSchema = await filled({
+			attachments: [{ id: 'x', schema: 'owner', label: 'Letter' }],
+		})
 		expect(otherSchema.vm.duplicateLabel).toBe(false)
 
-		const self = await filled({ attachment: { ...EXISTING, id: 'x' }, attachments: [{ id: 'x', schema: 'pet', label: 'Letter' }] })
+		const self = await filled({
+			attachment: { ...EXISTING, id: 'x' },
+			attachments: [{ id: 'x', schema: 'pet', label: 'Letter' }],
+		})
 		expect(self.vm.duplicateLabel).toBe(false)
 		expect(self.vm.canSave).toBe(true)
 	})
@@ -181,37 +214,47 @@ describe('DocumentTemplateAttachmentDialog — form', () => {
 	})
 
 	it('saves a trimmed entry with format and filename, and closes', async () => {
-		const wrapper = await filled({}, {
-			formatOption: { label: 'DOCX', value: 'docx' },
-			filenameTemplate: '  out-{id}  ',
-			addActionsTab: true,
-		})
+		const wrapper = await filled(
+			{},
+			{
+				formatOption: { label: 'DOCX', value: 'docx' },
+				filenameTemplate: '  out-{id}  ',
+				addActionsTab: true,
+			},
+		)
 		vi.spyOn(Date, 'now').mockReturnValue(1234)
 
 		wrapper.vm.onSave()
 		vi.restoreAllMocks()
 
-		expect(wrapper.emitted('save')).toEqual([[{
-			entry: {
-				id: 'doc-pet-1234',
-				schema: 'pet',
-				templateId: 'tpl-2',
-				templateName: 'Letter',
-				label: 'Letter',
-				format: 'docx',
-				filenameTemplate: 'out-{id}',
-			},
-			addActionsTab: true,
-		}]])
+		expect(wrapper.emitted('save')).toEqual([
+			[
+				{
+					entry: {
+						id: 'doc-pet-1234',
+						schema: 'pet',
+						templateId: 'tpl-2',
+						templateName: 'Letter',
+						label: 'Letter',
+						format: 'docx',
+						filenameTemplate: 'out-{id}',
+					},
+					addActionsTab: true,
+				},
+			],
+		])
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
 
 	it('keeps the edited id and leaves out a default format and blank filename', async () => {
-		const wrapper = await filled({ attachment: EXISTING }, {
-			templateOption: { uuid: 'tpl-2', label: 'Letter label' },
-			formatOption: { label: 'Template default', value: '' },
-			filenameTemplate: '   ',
-		})
+		const wrapper = await filled(
+			{ attachment: EXISTING },
+			{
+				templateOption: { uuid: 'tpl-2', label: 'Letter label' },
+				formatOption: { label: 'Template default', value: '' },
+				filenameTemplate: '   ',
+			},
+		)
 
 		wrapper.vm.onSave()
 

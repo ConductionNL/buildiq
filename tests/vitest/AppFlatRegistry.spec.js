@@ -47,7 +47,9 @@ describe('App flatRegistry', () => {
 	})
 
 	it('lets the connection handlers win over a same-named entry', () => {
-		const out = flatRegistryOf({ openIntegriqConnections: { component: { name: 'X' } } })
+		const out = flatRegistryOf({
+			openIntegriqConnections: { component: { name: 'X' } },
+		})
 		expect(typeof out.openIntegriqConnections).toBe('function')
 	})
 

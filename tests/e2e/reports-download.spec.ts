@@ -28,8 +28,16 @@ import { suppressSetupWizard, suppressSupportDialog } from './support/appFixture
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 const REPORTS = [
-	{ route: 'reports/applications', fileName: 'buildiq-applications', stat: 'Published' },
-	{ route: 'reports/delivery', fileName: 'buildiq-delivery', stat: 'Versions published' },
+	{
+		route: 'reports/applications',
+		fileName: 'buildiq-applications',
+		stat: 'Published',
+	},
+	{
+		route: 'reports/delivery',
+		fileName: 'buildiq-delivery',
+		stat: 'Versions published',
+	},
 ]
 
 /**
@@ -53,7 +61,9 @@ function today(): string {
 async function openReport(page: Page, route: string): Promise<void> {
 	await suppressSupportDialog(page)
 	await suppressSetupWizard(page)
-	await page.goto(`${BASE_URL}/apps/buildiq/${route}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${BASE_URL}/apps/buildiq/${route}`, {
+		waitUntil: 'domcontentloaded',
+	})
 }
 
 /**
@@ -92,33 +102,57 @@ function parseCsv(text: string): string[][] {
 
 test.describe('the reports download as CSV', () => {
 	for (const report of REPORTS) {
-		test(`${report.route} saves ${report.fileName}-<date>.csv with the figures it shows`, async ({ page }) => {
+		test(`${report.route} saves ${report.fileName}-<date>.csv with the figures it shows`, async ({
+			page,
+		}) => {
 			await openReport(page, report.route)
 
 			const download = page.getByRole('button', { name: /^Download$/ }).first()
-			await expect(download, 'the report header offers Download').toBeVisible({ timeout: 30_000 })
-			await expect(download, 'Download is enabled once every widget settled').toBeEnabled({ timeout: 30_000 })
+			await expect(download, 'the report header offers Download').toBeVisible({
+				timeout: 30_000,
+			})
+			await expect(
+				download,
+				'Download is enabled once every widget settled',
+			).toBeEnabled({ timeout: 30_000 })
 
 			// The number the stat tile shows is the number the file must carry.
-			const tile = page.locator('.cn-widget-wrapper, [data-testid^="cn-widget"]').filter({ hasText: report.stat }).first()
+			const tile = page
+				.locator('.cn-widget-wrapper, [data-testid^="cn-widget"]')
+				.filter({ hasText: report.stat })
+				.first()
 			await expect(tile).toBeVisible()
 			// Download is enabled once the widgets settled, but the tile may still
 			// draw its figure a moment later; read it once it shows a number.
-			await expect(tile, `the ${report.stat} tile shows its figure`).toContainText(/\d/, { timeout: 15_000 })
-			const shown = ((await tile.innerText()).match(/\d[\d.,]*/) ?? [''])[0].replace(/[.,]/g, '')
+			await expect(
+				tile,
+				`the ${report.stat} tile shows its figure`,
+			).toContainText(/\d/, { timeout: 15_000 })
+			const shown = ((await tile.innerText()).match(/\d[\d.,]*/) ?? [
+				'',
+			])[0].replace(/[.,]/g, '')
 
-			const [file] = await Promise.all([page.waitForEvent('download'), download.click()])
-			expect(file.suggestedFilename()).toBe(`${report.fileName}-${today()}.csv`)
+			const [file] = await Promise.all([
+				page.waitForEvent('download'),
+				download.click(),
+			])
+			expect(file.suggestedFilename()).toBe(
+				`${report.fileName}-${today()}.csv`,
+			)
 
 			const rows = parseCsv(await readFile(await file.path(), 'utf8'))
 			expect(rows[0], 'the header row').toEqual(['widget', 'label', 'value'])
-			const countRow = rows.find((row) => row[0] === report.stat && row[1] === report.stat)
+			const countRow = rows.find(
+				(row) => row[0] === report.stat && row[1] === report.stat,
+			)
 			expect(countRow, `a row for the ${report.stat} count`).toBeDefined()
 			expect(countRow?.[2]).toBe(shown)
 		})
 	}
 
-	test('Download is disabled while a widget is still loading', async ({ page }) => {
+	test('Download is disabled while a widget is still loading', async ({
+		page,
+	}) => {
 		// Hold every OpenRegister read so the export counts stay loading.
 		let release: () => void = () => {}
 		const held = new Promise<void>((resolve) => {

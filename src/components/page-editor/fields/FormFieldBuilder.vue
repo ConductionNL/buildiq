@@ -29,347 +29,461 @@
 				draggable="true"
 				class="form-field-builder__palette-item"
 				:data-testid="'palette-' + type"
-				:title="t('buildiq', 'Drag onto the form, or press Enter to add at the end')"
+				:title="
+					t(
+						'buildiq',
+						'Drag onto the form, or press Enter to add at the end',
+					)
+				"
 				@dragstart="startDrag({ kind: 'type', type }, $event)"
 				@dragend="endDrag"
 				@click="addOfType(type)">
-				<span class="form-field-builder__palette-icon" aria-hidden="true">{{ typeIcon(type) }}</span>
+				<span class="form-field-builder__palette-icon" aria-hidden="true">{{
+					typeIcon(type)
+				}}</span>
 				{{ typeLabel(type) }}
 			</button>
 		</div>
-		<template
-			v-for="(field, index) in localFields"
-			:key="index">
-		<div
-			v-if="showLogic"
-			class="form-field-builder__slot"
-			:class="{ 'form-field-builder__slot--active': dragging !== null }"
-			:data-testid="'drop-slot-' + index"
-			@dragover.prevent
-			@drop.prevent="dropAt(index)" />
-		<div class="form-field-builder__row">
-			<span
-				v-if="showLogic"
-				class="form-field-builder__handle"
-				draggable="true"
-				aria-hidden="true"
-				:title="t('buildiq', 'Drag to reorder')"
-				@dragstart="startDrag({ kind: 'row', index }, $event)"
-				@dragend="endDrag">⠿</span>
-			<input
-				:value="field.key || ''"
-				type="text"
-				class="form-field-builder__field form-field-builder__key"
-				:placeholder="t('buildiq', 'Key')"
-				:aria-label="t('buildiq', 'Key')"
-				@input="updateField(index, 'key', $event.target.value)" />
-			<input
-				:value="field.label || ''"
-				type="text"
-				class="form-field-builder__field"
-				:placeholder="t('buildiq', 'Label')"
-				:aria-label="t('buildiq', 'Label')"
-				@input="updateField(index, 'label', $event.target.value)" />
-			<select
-				:value="field.type || 'string'"
-				class="form-field-builder__field form-field-builder__field--narrow"
-				@change="changeType(index, $event.target.value)">
-				<option v-for="type in FIELD_TYPES" :key="type" :value="type">
-					{{ type }}
-				</option>
-			</select>
-			<span
-				v-if="field.type === 'scan'"
-				class="form-field-builder__formats"
-				role="group"
-				:aria-label="t('buildiq', 'Code formats')"
-				data-testid="form-field-scan-formats">
-				<label
-					v-for="format in CODE_FORMAT_OPTIONS"
-					:key="format.value"
-					class="form-field-builder__inline">
-					<input
-						type="checkbox"
-						:value="format.value"
-						:checked="(field.formats || []).includes(format.value)"
-						@change="toggleFormat(index, format.value, $event.target.checked)" />
-					{{ format.value === 'qr' ? t('buildiq', 'QR code') : format.label }}
-				</label>
-			</span>
-
-			<template v-if="!showLogic">
-				<label class="form-field-builder__inline">
-					<input
-						type="checkbox"
-						:checked="!!field.required"
-						@change="
-							updateField(index, 'required', $event.target.checked)
-						" />
-					{{ t('buildiq', 'Required') }}
-				</label>
-				<input
-					:value="field.pattern || ''"
-					type="text"
-					class="form-field-builder__field form-field-builder__field--narrow"
-					:placeholder="t('buildiq', 'Pattern')"
-					:aria-label="t('buildiq', 'Pattern')"
-					@input="updateField(index, 'pattern', $event.target.value)" />
-			</template>
-			<template v-else>
-				<span class="form-field-builder__summary">{{
-					summaryFor(field)
-				}}</span>
-				<button
-					type="button"
-					class="form-field-builder__disclosure"
-					:aria-expanded="isExpanded(index)"
-					@click="toggleExpanded(index)">
-					{{ isExpanded(index) ? '▲' : '▼' }}
-					{{ t('buildiq', 'Details') }}
-				</button>
-				<button
-					type="button"
-					class="form-field-builder__move"
-					:disabled="index === 0"
-					:aria-label="t('buildiq', 'Move field up')"
-					:title="t('buildiq', 'Move field up')"
-					@click="moveField(index, -1)">
-					↑
-				</button>
-				<button
-					type="button"
-					class="form-field-builder__move"
-					:disabled="index === localFields.length - 1"
-					:aria-label="t('buildiq', 'Move field down')"
-					:title="t('buildiq', 'Move field down')"
-					@click="moveField(index, 1)">
-					↓
-				</button>
-			</template>
-
-			<button
-				type="button"
-				class="form-field-builder__remove"
-				:title="t('buildiq', 'Remove field')"
-				@click="removeField(index)">
-				✕
-			</button>
-			<!-- Decision 179: each destination finding on its own field. -->
-			<InlineFieldMark
-				v-for="(finding, findingIndex) in findings[field.key] || []"
-				:key="'finding-' + findingIndex"
-				class="form-field-builder__finding"
-				:error="{ hasError: true, message: finding.message }" />
-
-			<!-- REQ-BQSA-001: the options of a signature, audio or location field. -->
+		<template v-for="(field, index) in localFields" :key="index">
 			<div
-				v-if="isDeviceField(field)"
-				class="form-field-builder__device"
-				:data-testid="'device-options-' + index">
-				<template v-if="field.type === 'signature'">
+				v-if="showLogic"
+				class="form-field-builder__slot"
+				:class="{ 'form-field-builder__slot--active': dragging !== null }"
+				:data-testid="'drop-slot-' + index"
+				@dragover.prevent
+				@drop.prevent="dropAt(index)" />
+			<div class="form-field-builder__row">
+				<span
+					v-if="showLogic"
+					class="form-field-builder__handle"
+					draggable="true"
+					aria-hidden="true"
+					:title="t('buildiq', 'Drag to reorder')"
+					@dragstart="startDrag({ kind: 'row', index }, $event)"
+					@dragend="endDrag"
+					>⠿</span
+				>
+				<input
+					:value="field.key || ''"
+					type="text"
+					class="form-field-builder__field form-field-builder__key"
+					:placeholder="t('buildiq', 'Key')"
+					:aria-label="t('buildiq', 'Key')"
+					@input="updateField(index, 'key', $event.target.value)" />
+				<input
+					:value="field.label || ''"
+					type="text"
+					class="form-field-builder__field"
+					:placeholder="t('buildiq', 'Label')"
+					:aria-label="t('buildiq', 'Label')"
+					@input="updateField(index, 'label', $event.target.value)" />
+				<select
+					:value="field.type || 'string'"
+					class="form-field-builder__field form-field-builder__field--narrow"
+					@change="changeType(index, $event.target.value)">
+					<option v-for="type in FIELD_TYPES" :key="type" :value="type">
+						{{ type }}
+					</option>
+				</select>
+				<span
+					v-if="field.type === 'scan'"
+					class="form-field-builder__formats"
+					role="group"
+					:aria-label="t('buildiq', 'Code formats')"
+					data-testid="form-field-scan-formats">
+					<label
+						v-for="format in CODE_FORMAT_OPTIONS"
+						:key="format.value"
+						class="form-field-builder__inline">
+						<input
+							type="checkbox"
+							:value="format.value"
+							:checked="(field.formats || []).includes(format.value)"
+							@change="
+								toggleFormat(
+									index,
+									format.value,
+									$event.target.checked,
+								)
+							" />
+						{{
+							format.value === 'qr'
+								? t('buildiq', 'QR code')
+								: format.label
+						}}
+					</label>
+				</span>
+
+				<template v-if="!showLogic">
 					<label class="form-field-builder__inline">
 						<input
 							type="checkbox"
-							data-testid="signature-allow-drawn"
-							:checked="field.allowDrawn !== false"
-							@change="updateOption(index, 'allowDrawn', $event.target.checked)" />
-						{{ t('buildiq', 'Allow drawing') }}
+							:checked="!!field.required"
+							@change="
+								updateField(index, 'required', $event.target.checked)
+							" />
+						{{ t('buildiq', 'Required') }}
 					</label>
-					<label class="form-field-builder__inline">
-						<input
-							type="checkbox"
-							data-testid="signature-allow-typed"
-							:checked="field.allowTyped !== false"
-							@change="updateOption(index, 'allowTyped', $event.target.checked)" />
-						{{ t('buildiq', 'Allow typing a name') }}
-					</label>
-				</template>
-				<template v-else-if="field.type === 'audio'">
-					<label class="form-field-builder__inline">
-						{{ t('buildiq', 'Maximum length (seconds)') }}
-						<input
-							type="number"
-							data-testid="audio-max-seconds"
-							class="form-field-builder__field form-field-builder__field--narrow"
-							:min="AUDIO_MIN_SECONDS"
-							:max="AUDIO_MAX_SECONDS"
-							:value="audioSeconds(field)"
-							@input="updateOption(index, 'maxSeconds', Number.parseInt($event.target.value, 10))" />
-					</label>
-					<span class="form-field-builder__hint" data-testid="audio-size">{{ audioSizeHint(field) }}</span>
-				</template>
-				<template v-else-if="field.type === 'location'">
 					<input
-						:value="field.latField || ''"
+						:value="field.pattern || ''"
 						type="text"
-						data-testid="location-lat-field"
 						class="form-field-builder__field form-field-builder__field--narrow"
-						:placeholder="t('buildiq', 'Latitude property')"
-						:aria-label="t('buildiq', 'Latitude property')"
-						@input="updateOption(index, 'latField', $event.target.value.trim() || null)" />
-					<input
-						:value="field.lngField || ''"
-						type="text"
-						data-testid="location-lng-field"
-						class="form-field-builder__field form-field-builder__field--narrow"
-						:placeholder="t('buildiq', 'Longitude property')"
-						:aria-label="t('buildiq', 'Longitude property')"
-						@input="updateOption(index, 'lngField', $event.target.value.trim() || null)" />
-					<input
-						:value="field.accuracyField || ''"
-						type="text"
-						data-testid="location-accuracy-field"
-						class="form-field-builder__field form-field-builder__field--narrow"
-						:placeholder="t('buildiq', 'Accuracy property (optional)')"
-						:aria-label="t('buildiq', 'Accuracy property (optional)')"
-						@input="updateOption(index, 'accuracyField', $event.target.value.trim() || null)" />
-					<label class="form-field-builder__inline">
-						<input
-							type="checkbox"
-							data-testid="location-allow-map-pick"
-							:checked="field.allowMapPick !== false"
-							@change="updateOption(index, 'allowMapPick', $event.target.checked ? null : false)" />
-						{{ t('buildiq', 'Let the user place a pin on a map instead') }}
-					</label>
+						:placeholder="t('buildiq', 'Pattern')"
+						:aria-label="t('buildiq', 'Pattern')"
+						@input="
+							updateField(index, 'pattern', $event.target.value)
+						" />
 				</template>
-				<p
-					v-if="Object.keys(missingTargets(field)).length"
-					class="form-field-builder__hint"
-					data-testid="device-missing-properties">
-					{{
-						t('buildiq', '{schema} has no property for this yet: {properties}.', {
-							schema: targetSchemaEntry.title || targetSchemaEntry.slug || parentSchema,
-							properties: Object.keys(missingTargets(field)).join(', '),
-						})
-					}}
+				<template v-else>
+					<span class="form-field-builder__summary">{{
+						summaryFor(field)
+					}}</span>
 					<button
 						type="button"
-						data-testid="device-add-properties"
-						@click="offerProperties(field)">
-						{{
-							t('buildiq', 'Add the property to {schema}', {
-								schema: targetSchemaEntry.title || targetSchemaEntry.slug || parentSchema,
-							})
-						}}
+						class="form-field-builder__disclosure"
+						:aria-expanded="isExpanded(index)"
+						@click="toggleExpanded(index)">
+						{{ isExpanded(index) ? '▲' : '▼' }}
+						{{ t('buildiq', 'Details') }}
 					</button>
-				</p>
-				<InlineFieldMark
-					v-for="(problem, problemIndex) in deviceProblemMarks(field)"
-					:key="'device-' + problemIndex"
-					:error="{ hasError: true, message: problem }" />
-			</div>
+					<button
+						type="button"
+						class="form-field-builder__move"
+						:disabled="index === 0"
+						:aria-label="t('buildiq', 'Move field up')"
+						:title="t('buildiq', 'Move field up')"
+						@click="moveField(index, -1)">
+						↑
+					</button>
+					<button
+						type="button"
+						class="form-field-builder__move"
+						:disabled="index === localFields.length - 1"
+						:aria-label="t('buildiq', 'Move field down')"
+						:title="t('buildiq', 'Move field down')"
+						@click="moveField(index, 1)">
+						↓
+					</button>
+				</template>
 
-			<div
-				v-if="showLogic && isExpanded(index)"
-				class="form-field-builder__details">
+				<button
+					type="button"
+					class="form-field-builder__remove"
+					:title="t('buildiq', 'Remove field')"
+					@click="removeField(index)">
+					✕
+				</button>
+				<!-- Decision 179: each destination finding on its own field. -->
+				<InlineFieldMark
+					v-for="(finding, findingIndex) in findings[field.key] || []"
+					:key="'finding-' + findingIndex"
+					class="form-field-builder__finding"
+					:error="{ hasError: true, message: finding.message }" />
+
+				<!-- REQ-BQSA-001: the options of a signature, audio or location field. -->
 				<div
-					v-if="field.type === 'file'"
-					class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'File')
-					}}</span>
-					<FileFieldSettings
-						:field="field"
-						@update="replaceField(index, $event)" />
-				</div>
-				<div
-					v-if="field.type === 'product-list'"
-					class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Product list')
-					}}</span>
-					<ProductListFieldSettings
-						:field="field"
-						@update="replaceField(index, $event)" />
-				</div>
-				<div
-					v-if="field.type === 'child-records'"
-					class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Table of records')
-					}}</span>
-					<ChildRecordsFieldSettings
-						:field="field"
-						:schemas="schemas"
-						:parentSchema="parentSchema"
-						@update="replaceField(index, $event)" />
-				</div>
-				<div class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Conditions')
-					}}</span>
-					<VisibleWhenBuilder
-						:modelValue="field.visibleWhen || null"
-						:fieldOptions="siblingKeys(index)"
-						@update:modelValue="updateVisibleWhen(index, $event)" />
-					<InlineFieldMark :error="danglingConditionMark(field)" />
-				</div>
-				<div class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Validation')
-					}}</span>
-					<FieldValidationBuilder
-						:modelValue="field.validation || null"
-						:legacyRequired="!!field.required"
-						:legacyPattern="field.pattern || ''"
-						:format="field.format || ''"
-						:inheritedFormat="inheritedFormat(field)"
-						@update:modelValue="updateValidation(index, $event)"
-						@update:format="updateField(index, 'format', $event)" />
-				</div>
-				<div class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Filled in when the form opens')
-					}}</span>
-					<FieldDefaultBuilder
-						:modelValue="
-							field.default === undefined ? null : field.default
-						"
-						@update:modelValue="updateLive(index, 'default', $event)" />
-					<div class="form-field-builder__fx-default">
+					v-if="isDeviceField(field)"
+					class="form-field-builder__device"
+					:data-testid="'device-options-' + index">
+					<template v-if="field.type === 'signature'">
+						<label class="form-field-builder__inline">
+							<input
+								type="checkbox"
+								data-testid="signature-allow-drawn"
+								:checked="field.allowDrawn !== false"
+								@change="
+									updateOption(
+										index,
+										'allowDrawn',
+										$event.target.checked,
+									)
+								" />
+							{{ t('buildiq', 'Allow drawing') }}
+						</label>
+						<label class="form-field-builder__inline">
+							<input
+								type="checkbox"
+								data-testid="signature-allow-typed"
+								:checked="field.allowTyped !== false"
+								@change="
+									updateOption(
+										index,
+										'allowTyped',
+										$event.target.checked,
+									)
+								" />
+							{{ t('buildiq', 'Allow typing a name') }}
+						</label>
+					</template>
+					<template v-else-if="field.type === 'audio'">
+						<label class="form-field-builder__inline">
+							{{ t('buildiq', 'Maximum length (seconds)') }}
+							<input
+								type="number"
+								data-testid="audio-max-seconds"
+								class="form-field-builder__field form-field-builder__field--narrow"
+								:min="AUDIO_MIN_SECONDS"
+								:max="AUDIO_MAX_SECONDS"
+								:value="audioSeconds(field)"
+								@input="
+									updateOption(
+										index,
+										'maxSeconds',
+										Number.parseInt($event.target.value, 10),
+									)
+								" />
+						</label>
+						<span
+							class="form-field-builder__hint"
+							data-testid="audio-size"
+							>{{ audioSizeHint(field) }}</span
+						>
+					</template>
+					<template v-else-if="field.type === 'location'">
+						<input
+							:value="field.latField || ''"
+							type="text"
+							data-testid="location-lat-field"
+							class="form-field-builder__field form-field-builder__field--narrow"
+							:placeholder="t('buildiq', 'Latitude property')"
+							:aria-label="t('buildiq', 'Latitude property')"
+							@input="
+								updateOption(
+									index,
+									'latField',
+									$event.target.value.trim() || null,
+								)
+							" />
+						<input
+							:value="field.lngField || ''"
+							type="text"
+							data-testid="location-lng-field"
+							class="form-field-builder__field form-field-builder__field--narrow"
+							:placeholder="t('buildiq', 'Longitude property')"
+							:aria-label="t('buildiq', 'Longitude property')"
+							@input="
+								updateOption(
+									index,
+									'lngField',
+									$event.target.value.trim() || null,
+								)
+							" />
+						<input
+							:value="field.accuracyField || ''"
+							type="text"
+							data-testid="location-accuracy-field"
+							class="form-field-builder__field form-field-builder__field--narrow"
+							:placeholder="
+								t('buildiq', 'Accuracy property (optional)')
+							"
+							:aria-label="
+								t('buildiq', 'Accuracy property (optional)')
+							"
+							@input="
+								updateOption(
+									index,
+									'accuracyField',
+									$event.target.value.trim() || null,
+								)
+							" />
+						<label class="form-field-builder__inline">
+							<input
+								type="checkbox"
+								data-testid="location-allow-map-pick"
+								:checked="field.allowMapPick !== false"
+								@change="
+									updateOption(
+										index,
+										'allowMapPick',
+										$event.target.checked ? null : false,
+									)
+								" />
+							{{
+								t(
+									'buildiq',
+									'Let the user place a pin on a map instead',
+								)
+							}}
+						</label>
+					</template>
+					<p
+						v-if="Object.keys(missingTargets(field)).length"
+						class="form-field-builder__hint"
+						data-testid="device-missing-properties">
+						{{
+							t(
+								'buildiq',
+								'{schema} has no property for this yet: {properties}.',
+								{
+									schema:
+										targetSchemaEntry.title
+										|| targetSchemaEntry.slug
+										|| parentSchema,
+									properties: Object.keys(
+										missingTargets(field),
+									).join(', '),
+								},
+							)
+						}}
 						<button
 							type="button"
-							class="form-field-builder__fx"
-							:class="{ 'form-field-builder__fx--on': hasExpressionDefault(field) }"
-							:aria-pressed="hasExpressionDefault(field) ? 'true' : 'false'"
-							:title="hasExpressionDefault(field) ? t('buildiq', 'Stop computing the value') : t('buildiq', 'Compute the value with an expression')"
-							@click="toggleExpressionDefault(index, field)">
-							fx
+							data-testid="device-add-properties"
+							@click="offerProperties(field)">
+							{{
+								t('buildiq', 'Add the property to {schema}', {
+									schema:
+										targetSchemaEntry.title
+										|| targetSchemaEntry.slug
+										|| parentSchema,
+								})
+							}}
 						</button>
-						<textarea
-							v-if="hasExpressionDefault(field)"
-							class="form-field-builder__expression"
-							rows="2"
-							spellcheck="false"
-							:aria-label="t('buildiq', 'Default value expression')"
-							:placeholder="t('buildiq', 'For example: user.displayName')"
-							:value="field.expressionDefault"
-							@input="updateLive(index, 'expressionDefault', $event.target.value)" />
+					</p>
+					<InlineFieldMark
+						v-for="(problem, problemIndex) in deviceProblemMarks(field)"
+						:key="'device-' + problemIndex"
+						:error="{ hasError: true, message: problem }" />
+				</div>
+
+				<div
+					v-if="showLogic && isExpanded(index)"
+					class="form-field-builder__details">
+					<div
+						v-if="field.type === 'file'"
+						class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'File')
+						}}</span>
+						<FileFieldSettings
+							:field="field"
+							@update="replaceField(index, $event)" />
+					</div>
+					<div
+						v-if="field.type === 'product-list'"
+						class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Product list')
+						}}</span>
+						<ProductListFieldSettings
+							:field="field"
+							@update="replaceField(index, $event)" />
+					</div>
+					<div
+						v-if="field.type === 'child-records'"
+						class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Table of records')
+						}}</span>
+						<ChildRecordsFieldSettings
+							:field="field"
+							:schemas="schemas"
+							:parentSchema="parentSchema"
+							@update="replaceField(index, $event)" />
+					</div>
+					<div class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Conditions')
+						}}</span>
+						<VisibleWhenBuilder
+							:modelValue="field.visibleWhen || null"
+							:fieldOptions="siblingKeys(index)"
+							@update:modelValue="updateVisibleWhen(index, $event)" />
+						<InlineFieldMark :error="danglingConditionMark(field)" />
+					</div>
+					<div class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Validation')
+						}}</span>
+						<FieldValidationBuilder
+							:modelValue="field.validation || null"
+							:legacyRequired="!!field.required"
+							:legacyPattern="field.pattern || ''"
+							:format="field.format || ''"
+							:inheritedFormat="inheritedFormat(field)"
+							@update:modelValue="updateValidation(index, $event)"
+							@update:format="updateField(index, 'format', $event)" />
+					</div>
+					<div class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Filled in when the form opens')
+						}}</span>
+						<FieldDefaultBuilder
+							:modelValue="
+								field.default === undefined ? null : field.default
+							"
+							@update:modelValue="
+								updateLive(index, 'default', $event)
+							" />
+						<div class="form-field-builder__fx-default">
+							<button
+								type="button"
+								class="form-field-builder__fx"
+								:class="{
+									'form-field-builder__fx--on':
+										hasExpressionDefault(field),
+								}"
+								:aria-pressed="
+									hasExpressionDefault(field) ? 'true' : 'false'
+								"
+								:title="
+									hasExpressionDefault(field)
+										? t('buildiq', 'Stop computing the value')
+										: t(
+												'buildiq',
+												'Compute the value with an expression',
+											)
+								"
+								@click="toggleExpressionDefault(index, field)">
+								fx
+							</button>
+							<textarea
+								v-if="hasExpressionDefault(field)"
+								class="form-field-builder__expression"
+								rows="2"
+								spellcheck="false"
+								:aria-label="
+									t('buildiq', 'Default value expression')
+								"
+								:placeholder="
+									t('buildiq', 'For example: user.displayName')
+								"
+								:value="field.expressionDefault"
+								@input="
+									updateLive(
+										index,
+										'expressionDefault',
+										$event.target.value,
+									)
+								" />
+						</div>
+					</div>
+					<div class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Calculated')
+						}}</span>
+						<FieldCalculationBuilder
+							:modelValue="field.calculate || null"
+							:fieldOptions="siblingKeys(index)"
+							@update:modelValue="
+								updateLive(index, 'calculate', $event)
+							" />
+					</div>
+					<div class="form-field-builder__section">
+						<span class="form-field-builder__section-label">{{
+							t('buildiq', 'Fill in from another answer')
+						}}</span>
+						<FieldAssignBuilder
+							:modelValue="
+								Array.isArray(field.assign) ? field.assign : null
+							"
+							:fieldKey="field.key || ''"
+							:fieldOptions="declaredKeys"
+							@update:modelValue="
+								updateLive(index, 'assign', $event)
+							" />
 					</div>
 				</div>
-				<div class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Calculated')
-					}}</span>
-					<FieldCalculationBuilder
-						:modelValue="field.calculate || null"
-						:fieldOptions="siblingKeys(index)"
-						@update:modelValue="
-							updateLive(index, 'calculate', $event)
-						" />
-				</div>
-				<div class="form-field-builder__section">
-					<span class="form-field-builder__section-label">{{
-						t('buildiq', 'Fill in from another answer')
-					}}</span>
-					<FieldAssignBuilder
-						:modelValue="Array.isArray(field.assign) ? field.assign : null"
-						:fieldKey="field.key || ''"
-						:fieldOptions="declaredKeys"
-						@update:modelValue="updateLive(index, 'assign', $event)" />
-				</div>
 			</div>
-		</div>
 		</template>
 		<div
 			v-if="showLogic"
@@ -387,10 +501,19 @@
 			class="form-field-builder__add-property"
 			data-testid="form-field-add-property"
 			value=""
-			:aria-label="t('buildiq', 'Add a field from {schema}', { schema: targetSchemaName })"
+			:aria-label="
+				t('buildiq', 'Add a field from {schema}', {
+					schema: targetSchemaName,
+				})
+			"
 			@change="onAddProperty($event)">
 			<option value="">
-				+ {{ t('buildiq', 'Add a field from {schema}', { schema: targetSchemaName }) }}
+				+
+				{{
+					t('buildiq', 'Add a field from {schema}', {
+						schema: targetSchemaName,
+					})
+				}}
 			</option>
 			<option
 				v-for="choice in schemaPropertyChoices"
@@ -455,22 +578,37 @@ function fieldTypeForProperty(property) {
 	if (type === 'boolean') {
 		return 'boolean'
 	}
-	if (property && (property.format === 'date' || property.format === 'date-time')) {
+	if (
+		property
+		&& (property.format === 'date' || property.format === 'date-time')
+	) {
 		return 'date'
 	}
 	return 'string'
 }
 
-
 /**
  * The maker-facing sentence of each device field problem (REQ-BQSA-002, REQ-BQSA-004).
  */
 const DEVICE_PROBLEM_TEXT = {
-	'device-field-on-public-form': () => t('buildiq', 'A public form cannot use the microphone or the position: public forms belong to the portal.'),
+	'device-field-on-public-form': () =>
+		t(
+			'buildiq',
+			'A public form cannot use the microphone or the position: public forms belong to the portal.',
+		),
 	'signature-without-mode': () => t('buildiq', 'Allow drawing, typing or both.'),
-	'audio-length-out-of-range': () => t('buildiq', 'Choose a length from {min} to {max} seconds.', { min: AUDIO_MIN_SECONDS, max: AUDIO_MAX_SECONDS }),
-	'location-without-fields': () => t('buildiq', 'Name the latitude and the longitude property.'),
-	'location-same-fields': () => t('buildiq', 'The latitude and the longitude need two different properties.'),
+	'audio-length-out-of-range': () =>
+		t('buildiq', 'Choose a length from {min} to {max} seconds.', {
+			min: AUDIO_MIN_SECONDS,
+			max: AUDIO_MAX_SECONDS,
+		}),
+	'location-without-fields': () =>
+		t('buildiq', 'Name the latitude and the longitude property.'),
+	'location-same-fields': () =>
+		t(
+			'buildiq',
+			'The latitude and the longitude need two different properties.',
+		),
 }
 
 /**
@@ -552,7 +690,8 @@ const SUMMARY_MARKS = [
 		label: () => t('buildiq', 'calculated'),
 	},
 	{
-		applies: (field) => !!(field && Array.isArray(field.assign) && field.assign.length),
+		applies: (field) =>
+			!!(field && Array.isArray(field.assign) && field.assign.length),
 		label: () => t('buildiq', 'filled in from another answer'),
 	},
 ]
@@ -640,10 +779,14 @@ export default {
 			if (!this.parentSchema) {
 				return null
 			}
-			return (this.schemas || []).find(
-				(entry) => entry
-					&& (String(entry.slug) === this.parentSchema || String(entry.id) === this.parentSchema),
-			) || null
+			return (
+				(this.schemas || []).find(
+					(entry) =>
+						entry
+						&& (String(entry.slug) === this.parentSchema
+							|| String(entry.id) === this.parentSchema),
+				) || null
+			)
 		},
 
 		/**
@@ -686,11 +829,15 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-picks-and-orders-the-fields-of-a-form-page-req-bqcv-024
 		 */
 		schemaPropertyChoices() {
-			const properties = (this.targetSchemaEntry && this.targetSchemaEntry.properties) || {}
+			const properties =
+				(this.targetSchemaEntry && this.targetSchemaEntry.properties) || {}
 			const used = new Set(this.declaredKeys)
 			return Object.keys(properties)
 				.filter((key) => !used.has(key))
-				.map((key) => ({ key, label: (properties[key] && properties[key].title) || key }))
+				.map((key) => ({
+					key,
+					label: (properties[key] && properties[key].title) || key,
+				}))
 		},
 	},
 
@@ -719,9 +866,10 @@ export default {
 			const { formats, ...rest } = next[index] || {}
 			next[index] = { ...rest, type }
 			if (type === 'scan') {
-				next[index].formats = Array.isArray(formats) && formats.length > 0
-					? formats
-					: CODE_FORMAT_OPTIONS.map((format) => format.value)
+				next[index].formats =
+					Array.isArray(formats) && formats.length > 0
+						? formats
+						: CODE_FORMAT_OPTIONS.map((format) => format.value)
 			}
 			this.$emit('update:modelValue', next)
 		},
@@ -738,7 +886,9 @@ export default {
 		toggleFormat(index, format, checked) {
 			const next = this.localFields.slice()
 			const current = next[index] || {}
-			const chosen = new Set(Array.isArray(current.formats) ? current.formats : [])
+			const chosen = new Set(
+				Array.isArray(current.formats) ? current.formats : [],
+			)
 			if (checked) {
 				chosen.add(format)
 			} else {
@@ -746,7 +896,9 @@ export default {
 			}
 			next[index] = {
 				...current,
-				formats: CODE_FORMAT_OPTIONS.map((option) => option.value).filter((value) => chosen.has(value)),
+				formats: CODE_FORMAT_OPTIONS.map((option) => option.value).filter(
+					(value) => chosen.has(value),
+				),
 			}
 			this.$emit('update:modelValue', next)
 		},
@@ -774,10 +926,19 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-form-dutch-field-formats/specs/form-dutch-field-formats/spec.md#requirement-the-form-designer-offers-dutch-formats-for-a-field-req-bqdf-001
 		 */
 		inheritedFormat(field) {
-			const schema = (this.schemas || []).find((entry) => entry && this.parentSchema
-				&& (entry.slug === this.parentSchema || String(entry.id) === String(this.parentSchema)))
-			const property = schema && schema.properties && field && field.key ? schema.properties[field.key] : null
-			const format = property && typeof property === 'object' ? property.format : ''
+			const schema = (this.schemas || []).find(
+				(entry) =>
+					entry
+					&& this.parentSchema
+					&& (entry.slug === this.parentSchema
+						|| String(entry.id) === String(this.parentSchema)),
+			)
+			const property =
+				schema && schema.properties && field && field.key
+					? schema.properties[field.key]
+					: null
+			const format =
+				property && typeof property === 'object' ? property.format : ''
 			return isDutchFormat(format) ? format : ''
 		},
 
@@ -865,7 +1026,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-an-owner-writes-expressions-for-columns-and-form-fields-req-bqcc-002
 		 */
 		toggleExpressionDefault(index, field) {
-			this.updateLive(index, 'expressionDefault', this.hasExpressionDefault(field) ? null : '')
+			this.updateLive(
+				index,
+				'expressionDefault',
+				this.hasExpressionDefault(field) ? null : '',
+			)
 		},
 
 		/**
@@ -934,7 +1099,9 @@ export default {
 		 */
 		newField(type) {
 			// A product list starts as the sub-objects widget with its product column.
-			return type === 'product-list' ? productListField({ key: '', label: '' }) : { key: '', label: '', type }
+			return type === 'product-list'
+				? productListField({ key: '', label: '' })
+				: { key: '', label: '', type }
 		},
 
 		/**
@@ -989,7 +1156,8 @@ export default {
 		startDrag(payload, event) {
 			this.dragging = payload
 			if (event && event.dataTransfer) {
-				event.dataTransfer.effectAllowed = payload.kind === 'row' ? 'move' : 'copy'
+				event.dataTransfer.effectAllowed =
+					payload.kind === 'row' ? 'move' : 'copy'
 				event.dataTransfer.setData('text/plain', JSON.stringify(payload))
 			}
 		},
@@ -1019,8 +1187,14 @@ export default {
 			}
 			const positions = this.localFields.map((_, i) => i)
 			if (dragged.kind === 'type') {
-				this.expandedIndices = remapIndices(insertAt(positions, slot, null), this.expandedIndices)
-				this.$emit('update:modelValue', insertAt(this.localFields, slot, this.newField(dragged.type)))
+				this.expandedIndices = remapIndices(
+					insertAt(positions, slot, null),
+					this.expandedIndices,
+				)
+				this.$emit(
+					'update:modelValue',
+					insertAt(this.localFields, slot, this.newField(dragged.type)),
+				)
 				return
 			}
 			this.reorder(dragged.index, slot)
@@ -1077,7 +1251,9 @@ export default {
 		onAddProperty(event) {
 			const key = event.target.value
 			event.target.value = ''
-			const choice = this.schemaPropertyChoices.find((entry) => entry.key === key)
+			const choice = this.schemaPropertyChoices.find(
+				(entry) => entry.key === key,
+			)
 			if (!choice) {
 				return
 			}
@@ -1147,10 +1323,18 @@ export default {
 			}
 			const longest = longestAudioSeconds(inlineCapOf(field))
 			if (seconds > longest) {
-				return t('buildiq', 'Too long to store with the record: at most {seconds} seconds fit.', { seconds: longest })
+				return t(
+					'buildiq',
+					'Too long to store with the record: at most {seconds} seconds fit.',
+					{ seconds: longest },
+				)
 			}
 			const kilobytes = Math.ceil(audioClipBytes(seconds) / 1024)
-			return t('buildiq', 'A clip of {seconds} seconds takes about {size} KB.', { seconds, size: kilobytes })
+			return t(
+				'buildiq',
+				'A clip of {seconds} seconds takes about {size} KB.',
+				{ seconds, size: kilobytes },
+			)
 		},
 
 		/**
@@ -1179,7 +1363,10 @@ export default {
 			if (!this.targetSchemaEntry || Object.keys(additions).length === 0) {
 				return
 			}
-			this.$emit('addProperties', { schema: this.targetSchemaEntry, additions })
+			this.$emit('addProperties', {
+				schema: this.targetSchemaEntry,
+				additions,
+			})
 		},
 
 		/**

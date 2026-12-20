@@ -136,7 +136,9 @@ async function openDesignerOnPage(page, pageIndex: number): Promise<void> {
  * @return The card locator.
  */
 function pickerCards(page) {
-	return page.locator('[data-testid^="cn-widget-picker-card-"]:not([data-testid$="-badge"]):not([data-testid$="-reason"])')
+	return page.locator(
+		'[data-testid^="cn-widget-picker-card-"]:not([data-testid$="-badge"]):not([data-testid$="-reason"])',
+	)
 }
 
 /**
@@ -607,7 +609,10 @@ test.describe('v2 widget placement editor', () => {
 
 		const offered = await cards.evaluateAll((nodes) =>
 			nodes.map((node) =>
-				String(node.getAttribute('data-testid')).replace('cn-widget-picker-card-', ''),
+				String(node.getAttribute('data-testid')).replace(
+					'cn-widget-picker-card-',
+					'',
+				),
 			),
 		)
 		// `object-table` needs a register and a schema, which is exactly the

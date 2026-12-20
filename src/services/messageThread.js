@@ -30,7 +30,12 @@ export const THREAD_LIMIT = 100
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-chat-page-req-bqcv-009
  */
 export function messagesPath(register, schema) {
-	return '/apps/openregister/api/objects/' + encodeURIComponent(register) + '/' + encodeURIComponent(schema)
+	return (
+		'/apps/openregister/api/objects/'
+		+ encodeURIComponent(register)
+		+ '/'
+		+ encodeURIComponent(schema)
+	)
 }
 
 /**
@@ -74,7 +79,15 @@ export async function fetchMessages({ register, schema, field, me }) {
 		_limit: String(THREAD_LIMIT),
 		_order: JSON.stringify({ '@self.created': 'ASC' }),
 	})
-	const { data } = await axios.get(generateUrl(messagesPath(register, schema)) + '?' + params.toString())
-	const rows = Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : [])
-	return rows.map((row) => toMessage(row, field, me)).filter((message) => message !== null)
+	const { data } = await axios.get(
+		generateUrl(messagesPath(register, schema)) + '?' + params.toString(),
+	)
+	const rows = Array.isArray(data)
+		? data
+		: data && Array.isArray(data.results)
+			? data.results
+			: []
+	return rows
+		.map((row) => toMessage(row, field, me))
+		.filter((message) => message !== null)
 }

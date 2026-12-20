@@ -194,9 +194,16 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 	test.beforeEach(async ({ page }) => {
 		// The same app-shell wait as the block above (it has no networkidle wait for the same reason).
 		await page.goto('/apps/buildiq/', { waitUntil: 'domcontentloaded' })
-		const appShell = page.locator('main, #app-content, .app-content, #content-vue').first()
-		const createApp = page.getByRole('button', { name: /create app|add application/i }).first()
-		await expect(appShell.or(createApp).first(), 'the Buildiq app shell must mount').toBeVisible({ timeout: 30_000 })
+		const appShell = page
+			.locator('main, #app-content, .app-content, #content-vue')
+			.first()
+		const createApp = page
+			.getByRole('button', { name: /create app|add application/i })
+			.first()
+		await expect(
+			appShell.or(createApp).first(),
+			'the Buildiq app shell must mount',
+		).toBeVisible({ timeout: 30_000 })
 	})
 
 	test('partial response text appears before the call completes', async ({
@@ -216,7 +223,9 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 			const w = window as unknown as { __cnBubbleTexts: string[] }
 			w.__cnBubbleTexts = []
 			const record = () => {
-				const bubbles = document.querySelectorAll('[data-testid="cn-ai-panel"] .cn-ai-message-list__bubble--assistant:not(.cn-ai-message-list__bubble--thinking)')
+				const bubbles = document.querySelectorAll(
+					'[data-testid="cn-ai-panel"] .cn-ai-message-list__bubble--assistant:not(.cn-ai-message-list__bubble--thinking)',
+				)
 				const last = bubbles[bubbles.length - 1]
 				const text = last ? (last.textContent || '').trim() : ''
 				const seen = w.__cnBubbleTexts
@@ -224,18 +233,37 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 					seen.push(text)
 				}
 			}
-			new MutationObserver(record).observe(document.body, { childList: true, subtree: true, characterData: true })
+			new MutationObserver(record).observe(document.body, {
+				childList: true,
+				subtree: true,
+				characterData: true,
+			})
 		})
 
-		const streamDone = page.waitForResponse((r) => r.url().includes('/api/chat/stream'), { timeout: 140_000 })
-		await panel.locator('textarea').fill('Write three paragraphs about Dutch windmills, each of at least four sentences.')
+		const streamDone = page.waitForResponse(
+			(r) => r.url().includes('/api/chat/stream'),
+			{ timeout: 140_000 },
+		)
+		await panel
+			.locator('textarea')
+			.fill(
+				'Write three paragraphs about Dutch windmills, each of at least four sentences.',
+			)
 		await panel.locator('textarea').press('Enter')
 		const stream = await streamDone
-		test.skip(!(stream.headers()['content-type'] || '').includes('text/event-stream'), 'The backend answered without streaming (the non-streaming fallback)')
+		test.skip(
+			!(stream.headers()['content-type'] || '').includes('text/event-stream'),
+			'The backend answered without streaming (the non-streaming fallback)',
+		)
 		await stream.finished()
-		await expect(page.locator('[data-testid="cn-ai-thinking"]')).toBeHidden({ timeout: 30_000 })
+		await expect(page.locator('[data-testid="cn-ai-thinking"]')).toBeHidden({
+			timeout: 30_000,
+		})
 
-		const texts = await page.evaluate(() => (window as unknown as { __cnBubbleTexts: string[] }).__cnBubbleTexts)
+		const texts = await page.evaluate(
+			() =>
+				(window as unknown as { __cnBubbleTexts: string[] }).__cnBubbleTexts,
+		)
 		const final = texts[texts.length - 1] || ''
 		expect(final, 'the assistant answered').not.toBe('')
 		expect(
@@ -243,7 +271,10 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 			'a strictly shorter, non-empty prefix showed before the answer was complete',
 		).toBe(true)
 		for (let i = 1; i < texts.length; i++) {
-			expect(texts[i].startsWith(texts[i - 1]), `text only grows: step ${i} keeps step ${i - 1} as its start`).toBe(true)
+			expect(
+				texts[i].startsWith(texts[i - 1]),
+				`text only grows: step ${i} keeps step ${i - 1} as its start`,
+			).toBe(true)
 		}
 	})
 
@@ -259,18 +290,33 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 		const panel = page.locator('[data-testid="cn-ai-panel"]')
 		await expect(panel).toBeVisible({ timeout: 5_000 })
 
-		const streamDone = page.waitForResponse((r) => r.url().includes('/api/chat/stream'), { timeout: 140_000 })
-		await panel.locator('textarea').fill('Explain in two paragraphs how a register and a schema relate.')
+		const streamDone = page.waitForResponse(
+			(r) => r.url().includes('/api/chat/stream'),
+			{ timeout: 140_000 },
+		)
+		await panel
+			.locator('textarea')
+			.fill('Explain in two paragraphs how a register and a schema relate.')
 		await panel.locator('textarea').press('Enter')
 		const stream = await streamDone
-		test.skip(!(stream.headers()['content-type'] || '').includes('text/event-stream'), 'The backend answered without streaming (the non-streaming fallback)')
+		test.skip(
+			!(stream.headers()['content-type'] || '').includes('text/event-stream'),
+			'The backend answered without streaming (the non-streaming fallback)',
+		)
 		const body = await stream.text()
 
 		const heartbeat = body.indexOf('event: heartbeat')
 		const final = body.indexOf('event: final')
-		expect(heartbeat, 'at least one heartbeat frame reached the frontend').toBeGreaterThanOrEqual(0)
-		expect(final, 'the stream completed with a final frame').toBeGreaterThan(heartbeat)
+		expect(
+			heartbeat,
+			'at least one heartbeat frame reached the frontend',
+		).toBeGreaterThanOrEqual(0)
+		expect(final, 'the stream completed with a final frame').toBeGreaterThan(
+			heartbeat,
+		)
 		// The Thinking indicator covers the wait until the first token.
-		await expect(page.locator('[data-testid="cn-ai-thinking"]')).toBeHidden({ timeout: 30_000 })
+		await expect(page.locator('[data-testid="cn-ai-thinking"]')).toBeHidden({
+			timeout: 30_000,
+		})
 	})
 })

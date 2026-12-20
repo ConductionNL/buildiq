@@ -261,7 +261,10 @@ test('REQ-OBR-004 — the seeded index lists the three sample messages and opens
 	// draws each row as one link (nextcloud-vue `cn-row-link`, named by the
 	// row's title) laid over the cells, so the row is opened through that link;
 	// a click on the title's text would land on the overlay and never resolve.
-	await page.getByRole('link', { name: SEEDED_TITLES[0], exact: true }).first().click()
+	await page
+		.getByRole('link', { name: SEEDED_TITLES[0], exact: true })
+		.first()
+		.click()
 	await page.waitForURL(new RegExp(`/builder/${SLUG}/messages/[^/]+`), {
 		timeout: 20_000,
 	})
@@ -965,25 +968,42 @@ test('REQ-OBR-010: the diff view preselects the version promoting into productio
 	const app = await fetchApplication(request)
 
 	await open(page, `/applications/${objectIdOf(app)}`)
-	const versionsRead = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${SLUG}/versions`)
+	const versionsRead = await api(
+		page,
+		'GET',
+		`/index.php/apps/buildiq/api/applications/${SLUG}/versions`,
+	)
 	const versionRows: Array<Record<string, any>> = Array.isArray(versionsRead.json)
 		? versionsRead.json
 		: (versionsRead.json?.results ?? [])
-	const production = versionRows.find((v) => v.slug === 'production') ?? versionRows[0]
+	const production =
+		versionRows.find((v) => v.slug === 'production') ?? versionRows[0]
 	const productionId = idOf(production)
 	expect(productionId, 'the seeded app has a production version').not.toBe('')
 
-	const manifestRead = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${SLUG}/manifest`)
+	const manifestRead = await api(
+		page,
+		'GET',
+		`/index.php/apps/buildiq/api/applications/${SLUG}/manifest`,
+	)
 	expect(manifestRead.status, 'the seeded manifest can be read').toBe(200)
-	const changed = { ...manifestRead.json, title: `Hello World (diff ${Date.now().toString(36)})` }
+	const changed = {
+		...manifestRead.json,
+		title: `Hello World (diff ${Date.now().toString(36)})`,
+	}
 	const draftSlug = `e2e-diff-${Date.now().toString(36)}`
-	const created = await api(page, 'POST', `/index.php/apps/buildiq/api/applications/${SLUG}/versions`, {
-		manifest: changed,
-		name: draftSlug,
-		promotesTo: productionId,
-		slug: draftSlug,
-		status: 'draft',
-	})
+	const created = await api(
+		page,
+		'POST',
+		`/index.php/apps/buildiq/api/applications/${SLUG}/versions`,
+		{
+			manifest: changed,
+			name: draftSlug,
+			promotesTo: productionId,
+			slug: draftSlug,
+			status: 'draft',
+		},
+	)
 	expect(created.status, 'a second version can be created').toBe(201)
 	const draftId = idOf(created.json)
 
@@ -1011,8 +1031,12 @@ test('REQ-OBR-010: the diff view preselects the version promoting into productio
 			mounted[0].props.from,
 			'the default comparison starts from the version that promotes into production',
 		).toBe(draftId)
-		expect(mounted[0].props.to, 'and compares it with production').toBe(productionId)
-		expect(mounted[0].props.slug, 'the diff is scoped to this application').toBe(SLUG)
+		expect(mounted[0].props.to, 'and compares it with production').toBe(
+			productionId,
+		)
+		expect(mounted[0].props.slug, 'the diff is scoped to this application').toBe(
+			SLUG,
+		)
 
 		// (b) the pair is surfaced to the user.
 		await expect(page.locator('.manifest-diff__pair')).toContainText(draftSlug, {
@@ -1026,11 +1050,17 @@ test('REQ-OBR-010: the diff view preselects the version promoting into productio
 			.toBeLessThanOrEqual(1)
 
 		// (d) the manifests differ in their title, so a diff pane is drawn.
-		await expect(page.locator('.manifest-diff__pane')).toBeVisible({ timeout: 20_000 })
+		await expect(page.locator('.manifest-diff__pane')).toBeVisible({
+			timeout: 20_000,
+		})
 		await expect(page.locator('.manifest-diff__pane')).toContainText('diff ')
 		await expect(page.locator('.manifest-diff__error')).toHaveCount(0)
 	} finally {
-		await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${SLUG}/versions/${draftSlug}?strategy=keep-register`)
+		await api(
+			page,
+			'DELETE',
+			`/index.php/apps/buildiq/api/applications/${SLUG}/versions/${draftSlug}?strategy=keep-register`,
+		)
 	}
 })
 

@@ -224,7 +224,9 @@ test.describe('Buildiq Schema Designer — end-to-end (REQ-OBSD-001..008)', () =
 		await expect(confirmDialog).toBeVisible({ timeout: 15_000 })
 		// Gated: nothing happens until the exact slug is typed, and a wrong
 		// slug keeps the button disabled too.
-		const confirmButton = confirmDialog.getByRole('button', { name: /^delete schema$/i })
+		const confirmButton = confirmDialog.getByRole('button', {
+			name: /^delete schema$/i,
+		})
 		await expect(confirmButton).toBeDisabled()
 		await confirmDialog
 			.getByRole('textbox', { name: /type the slug to confirm/i })

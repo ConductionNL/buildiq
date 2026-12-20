@@ -27,9 +27,14 @@ vi.mock('../../src/composables/useEditorRegisterPicker.js', () => ({
 	}),
 }))
 
-const IndexPageEditor = (await import('../../src/components/page-editor/IndexPageEditor.vue')).default
-const PageListEditor = (await import('../../src/components/page-editor/PageListEditor.vue')).default
-const FieldEditorModule = await import('../../src/components/schema-editor/FieldEditor.vue')
+const IndexPageEditor = (
+	await import('../../src/components/page-editor/IndexPageEditor.vue')
+).default
+const PageListEditor = (
+	await import('../../src/components/page-editor/PageListEditor.vue')
+).default
+const FieldEditorModule =
+	await import('../../src/components/schema-editor/FieldEditor.vue')
 const FieldEditor = FieldEditorModule.default
 const { fieldsToSchema, schemaToFields } = FieldEditorModule
 
@@ -62,7 +67,9 @@ async function editedFields(fields, edit) {
 	})
 	const apply = async (fn) => {
 		fn(wrapper.vm)
-		await wrapper.setProps({ fields: wrapper.emitted('update:fields').at(-1)[0] })
+		await wrapper.setProps({
+			fields: wrapper.emitted('update:fields').at(-1)[0],
+		})
 	}
 	await edit(apply)
 	return wrapper.props('fields')
@@ -81,16 +88,20 @@ describe('REQ-BQCV-006 list page table', () => {
 		const page = list.emitted('update:pages')[0][0][0]
 		expect(page.type).toBe('index')
 
-		const wrapper = shallowMount(IndexPageEditor, { props: { config: page.config } })
+		const wrapper = shallowMount(IndexPageEditor, {
+			props: { config: page.config },
+		})
 		wrapper.vm.update('register', 'vergunningen')
 		await takeConfig(wrapper)
 		wrapper.vm.update('schema', 'permit')
 		await takeConfig(wrapper)
-		wrapper.findComponent({ name: 'ColumnBuilder' }).vm.$emit('update:modelValue', [
-			{ key: 'title' },
-			{ key: 'status' },
-			{ key: '@self.created' },
-		])
+		wrapper
+			.findComponent({ name: 'ColumnBuilder' })
+			.vm.$emit('update:modelValue', [
+				{ key: 'title' },
+				{ key: 'status' },
+				{ key: '@self.created' },
+			])
 		const config = await takeConfig(wrapper)
 
 		expect(config).toMatchObject({
@@ -107,18 +118,39 @@ describe('REQ-BQCV-006 list page table', () => {
 
 	it('a maker gives the list a status facet: the saved property is facetable', async () => {
 		const fields = await editedFields(
-			[{ _key: 'status', name: 'status', type: 'text', required: false, default: null, description: '', validation: {} }],
+			[
+				{
+					_key: 'status',
+					name: 'status',
+					type: 'text',
+					required: false,
+					default: null,
+					description: '',
+					validation: {},
+				},
+			],
 			async (apply) => {
 				await apply((vm) => vm.updateField(0, 'facetable', true))
 			},
 		)
-		expect(fieldsToSchema(fields).properties.status).toEqual({ type: 'string', facetable: true })
+		expect(fieldsToSchema(fields).properties.status).toEqual({
+			type: 'string',
+			facetable: true,
+		})
 	})
 
 	it('the facet switch shows a loaded facet, survives a save and switches off', async () => {
-		const loaded = schemaToFields({ properties: { status: { type: 'string', facetable: true, title: 'Status' } } })
+		const loaded = schemaToFields({
+			properties: {
+				status: { type: 'string', facetable: true, title: 'Status' },
+			},
+		})
 		expect(loaded[0].facetable).toBe(true)
-		expect(fieldsToSchema(loaded).properties.status).toEqual({ type: 'string', facetable: true, title: 'Status' })
+		expect(fieldsToSchema(loaded).properties.status).toEqual({
+			type: 'string',
+			facetable: true,
+			title: 'Status',
+		})
 
 		const wrapper = shallowMount(FieldEditor, {
 			props: { fields: loaded, schemaSlugs: [] },
@@ -130,7 +162,10 @@ describe('REQ-BQCV-006 list page table', () => {
 
 		wrapper.vm.updateField(0, 'facetable', false)
 		const off = wrapper.emitted('update:fields').at(-1)[0]
-		expect(fieldsToSchema(off).properties.status).toEqual({ type: 'string', title: 'Status' })
+		expect(fieldsToSchema(off).properties.status).toEqual({
+			type: 'string',
+			title: 'Status',
+		})
 	})
 
 	it('a property that is not a facet keeps its shape', () => {

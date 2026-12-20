@@ -75,7 +75,10 @@ const RUN_ID = Date.now().toString(36)
 
 const RAN = { slug: `pw-runs-manual-${RUN_ID}`, name: `PW runs manual ${RUN_ID}` }
 const NEVER = { slug: `pw-runs-never-${RUN_ID}`, name: `PW runs never ${RUN_ID}` }
-const NOTIFY = { slug: `pw-runs-notify-${RUN_ID}`, name: `PW runs notification ${RUN_ID}` }
+const NOTIFY = {
+	slug: `pw-runs-notify-${RUN_ID}`,
+	name: `PW runs notification ${RUN_ID}`,
+}
 const FAILS = { slug: `pw-runs-fails-${RUN_ID}`, name: `PW runs failing ${RUN_ID}` }
 /** What OpenRegister's flow worker says when an update matches no object. */
 const NO_MATCH = 'An update matched no object; an update never silently inserts one.'
@@ -85,14 +88,27 @@ const NO_RECORD = '00000000-0000-4000-8000-000000000000'
 const SKIPS = { slug: `pw-runs-skips-${RUN_ID}`, name: `PW runs skipped ${RUN_ID}` }
 /** The condition SKIPS carries: the test record's title is never 'hoog'. */
 const FALSE_CONDITION = "payload.title == 'hoog'"
-const NOWHERE = { slug: `pw-runs-nowhere-${RUN_ID}`, name: `PW runs webhook only ${RUN_ID}` }
+const NOWHERE = {
+	slug: `pw-runs-nowhere-${RUN_ID}`,
+	name: `PW runs webhook only ${RUN_ID}`,
+}
 
 /** Uuids this run created, removed in afterAll. */
 const createdAutomations: string[] = []
 const createdRecords: string[] = []
 
 /** Shared between the serial tests. */
-const state = { ran: '', never: '', notify: '', nowhere: '', fails: '', skips: '', record: '', records: '', runSkipReason: '' }
+const state = {
+	ran: '',
+	never: '',
+	notify: '',
+	nowhere: '',
+	fails: '',
+	skips: '',
+	record: '',
+	records: '',
+	runSkipReason: '',
+}
 
 /**
  * The uuid of an OpenRegister object or buildiq record response.
@@ -111,7 +127,10 @@ function uuidOf(body: Record<string, any>): string {
  * @param what What was attempted.
  */
 async function expectOk(resp: APIResponse, what: string): Promise<void> {
-	expect(resp.ok(), `${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`).toBeTruthy()
+	expect(
+		resp.ok(),
+		`${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`,
+	).toBeTruthy()
 }
 
 /**
@@ -124,15 +143,24 @@ async function expectOk(resp: APIResponse, what: string): Promise<void> {
  * @param request The admin request context.
  * @return The version uuid and register slug.
  */
-async function productionVersion(request: APIRequestContext): Promise<{ uuid: string, register: string }> {
-	const resp = await request.get(`${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`, { headers: HEADERS })
+async function productionVersion(
+	request: APIRequestContext,
+): Promise<{ uuid: string; register: string }> {
+	const resp = await request.get(
+		`${BASE_URL}/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`,
+		{ headers: HEADERS },
+	)
 	await expectOk(resp, 'list the app versions')
 	const versions = await resp.json()
-	const production = (Array.isArray(versions) ? versions : []).find((v: any) => v?.slug === 'production')
+	const production = (Array.isArray(versions) ? versions : []).find(
+		(v: any) => v?.slug === 'production',
+	)
 	const uuid = uuidOf(production ?? {})
 	expect(uuid, `${APP_SLUG} needs a production version`).not.toBe('')
 	const register = String(production?.register ?? '')
-	expect(register, `${APP_SLUG}'s production version names its register`).not.toBe('')
+	expect(register, `${APP_SLUG}'s production version names its register`).not.toBe(
+		'',
+	)
 	return { uuid, register }
 }
 
@@ -143,10 +171,18 @@ async function productionVersion(request: APIRequestContext): Promise<{ uuid: st
  * @param definition The automation, without app/version.
  * @return The automation uuid.
  */
-async function createAutomation(request: APIRequestContext, definition: Record<string, any>): Promise<string> {
+async function createAutomation(
+	request: APIRequestContext,
+	definition: Record<string, any>,
+): Promise<string> {
 	const resp = await request.post(`${BASE_URL}${AUTOMATIONS}`, {
 		headers: HEADERS,
-		data: { applicationSlug: APP_SLUG, versionUuid: (await productionVersion(request)).uuid, enabled: false, ...definition },
+		data: {
+			applicationSlug: APP_SLUG,
+			versionUuid: (await productionVersion(request)).uuid,
+			enabled: false,
+			...definition,
+		},
 	})
 	await expectOk(resp, `create automation ${definition.slug}`)
 	const uuid = uuidOf(await resp.json())
@@ -170,7 +206,11 @@ async function openAutomationsPage(page: Page): Promise<void> {
 	await page.waitForSelector('.automations-page', { timeout: 30_000 })
 	await dismissOverlays(page)
 	await page.getByRole('combobox', { name: /application/i }).click()
-	await page.getByRole('option').filter({ has: page.locator(`[title="${APP_TITLE}"]`) }).first().click()
+	await page
+		.getByRole('option')
+		.filter({ has: page.locator(`[title="${APP_TITLE}"]`) })
+		.first()
+		.click()
 	await page.getByRole('combobox', { name: /version/i }).click()
 	await page.getByRole('option').first().click()
 }
@@ -194,37 +234,59 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 			slug: RAN.slug,
 			name: RAN.name,
 			trigger: { type: 'manual' },
-			actions: [{
-				type: 'object-op',
-				operation: 'update',
-				schema: SCHEMA,
-				match: { uuid: '{{uuid}}' },
-				fieldMapping: { body: 'Run by hand for the run log' },
-			}],
+			actions: [
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: '{{uuid}}' },
+					fieldMapping: { body: 'Run by hand for the run log' },
+				},
+			],
 		})
-		await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${state.ran}/compile`, { headers: HEADERS }), 'compile the manual automation')
-		await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${state.ran}/enable`, { headers: HEADERS }), 'enable it')
+		await expectOk(
+			await request.post(`${BASE_URL}${AUTOMATIONS}/${state.ran}/compile`, {
+				headers: HEADERS,
+			}),
+			'compile the manual automation',
+		)
+		await expectOk(
+			await request.post(`${BASE_URL}${AUTOMATIONS}/${state.ran}/enable`, {
+				headers: HEADERS,
+			}),
+			'enable it',
+		)
 
 		state.never = await createAutomation(request, {
 			slug: NEVER.slug,
 			name: NEVER.name,
 			trigger: { type: 'manual' },
-			actions: [{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: '{{uuid}}' }, fieldMapping: { body: 'Never run' } }],
+			actions: [
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: '{{uuid}}' },
+					fieldMapping: { body: 'Never run' },
+				},
+			],
 		})
 
 		state.notify = await createAutomation(request, {
 			slug: NOTIFY.slug,
 			name: NOTIFY.name,
 			trigger: { type: 'object-created', schema: SCHEMA },
-			actions: [{
-				type: 'send-notification',
-				channels: ['nextcloud'],
-				// Recipient records, the x-openregister-notifications shape the
-				// automation schema and the editor use (the editor's default).
-				recipients: [{ kind: 'object-acl', permission: 'manage' }],
-				// A subject per language, as the editor writes it.
-				subject: { en: 'New message', nl: 'Nieuw bericht' },
-			}],
+			actions: [
+				{
+					type: 'send-notification',
+					channels: ['nextcloud'],
+					// Recipient records, the x-openregister-notifications shape the
+					// automation schema and the editor use (the editor's default).
+					recipients: [{ kind: 'object-acl', permission: 'manage' }],
+					// A subject per language, as the editor writes it.
+					subject: { en: 'New message', nl: 'Nieuw bericht' },
+				},
+			],
 		})
 
 		// On object creation with a webhook as its only action: OpenRegister
@@ -233,7 +295,9 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 			slug: NOWHERE.slug,
 			name: NOWHERE.name,
 			trigger: { type: 'object-created', schema: SCHEMA },
-			actions: [{ type: 'webhook', url: 'https://hook.example.invalid/new-message' }],
+			actions: [
+				{ type: 'webhook', url: 'https://hook.example.invalid/new-message' },
+			],
 		})
 
 		// Two actions, the second of which updates a record that does not exist:
@@ -243,8 +307,20 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 			name: FAILS.name,
 			trigger: { type: 'manual' },
 			actions: [
-				{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: '{{uuid}}' }, fieldMapping: { body: 'First action ran' } },
-				{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: NO_RECORD }, fieldMapping: { body: 'Never written' } },
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: '{{uuid}}' },
+					fieldMapping: { body: 'First action ran' },
+				},
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: NO_RECORD },
+					fieldMapping: { body: 'Never written' },
+				},
 			],
 		})
 		// A condition that does not hold for the record: the run does none of
@@ -254,15 +330,36 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 			name: SKIPS.name,
 			trigger: { type: 'manual' },
 			condition: { type: 'feel', expression: FALSE_CONDITION },
-			actions: [{ type: 'object-op', operation: 'update', schema: SCHEMA, match: { uuid: '{{uuid}}' }, fieldMapping: { body: 'Written only when the condition holds' } }],
+			actions: [
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: '{{uuid}}' },
+					fieldMapping: { body: 'Written only when the condition holds' },
+				},
+			],
 		})
 		for (const uuid of [state.fails, state.skips]) {
-			await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/compile`, { headers: HEADERS }), `compile ${uuid}`)
-			await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/enable`, { headers: HEADERS }), `enable ${uuid}`)
+			await expectOk(
+				await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/compile`, {
+					headers: HEADERS,
+				}),
+				`compile ${uuid}`,
+			)
+			await expectOk(
+				await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/enable`, {
+					headers: HEADERS,
+				}),
+				`enable ${uuid}`,
+			)
 		}
 
 		state.records = `/index.php/apps/openregister/api/objects/${(await productionVersion(request)).register}/${SCHEMA}`
-		const record = await request.post(`${BASE_URL}${state.records}`, { headers: HEADERS, data: { title: `pw-runs-${RUN_ID}` } })
+		const record = await request.post(`${BASE_URL}${state.records}`, {
+			headers: HEADERS,
+			data: { title: `pw-runs-${RUN_ID}` },
+		})
 		await expectOk(record, `create a ${SCHEMA} record`)
 		state.record = uuidOf(await record.json())
 		createdRecords.push(state.record)
@@ -270,75 +367,133 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const uuid of createdAutomations) {
-			await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/disable`, { headers: HEADERS }).catch(() => {})
-			await request.delete(`${BASE_URL}${AUTOMATIONS}/${uuid}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/disable`, {
+					headers: HEADERS,
+				})
+				.catch(() => {})
+			await request
+				.delete(`${BASE_URL}${AUTOMATIONS}/${uuid}`, { headers: HEADERS })
+				.catch(() => {})
 		}
 		for (const uuid of createdRecords) {
-			await request.delete(`${BASE_URL}${state.records}/${uuid}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.delete(`${BASE_URL}${state.records}/${uuid}`, { headers: HEADERS })
+				.catch(() => {})
 		}
 	})
 
-	test('REQ-BQRL-001, REQ-BQRL-002: a manual run is recorded and an editor reads it, newest first, with its summary', async ({ request }) => {
-		const run = await request.post(`${BASE_URL}${AUTOMATIONS}/${state.ran}/run`, { headers: HEADERS, data: { object: state.record } })
+	test('REQ-BQRL-001, REQ-BQRL-002: a manual run is recorded and an editor reads it, newest first, with its summary', async ({
+		request,
+	}) => {
+		const run = await request.post(
+			`${BASE_URL}${AUTOMATIONS}/${state.ran}/run`,
+			{ headers: HEADERS, data: { object: state.record } },
+		)
 		if (run.status() === 503) {
-			state.runSkipReason = 'OpenRegister cannot start a manual flow for an app user yet (503)'
+			state.runSkipReason =
+				'OpenRegister cannot start a manual flow for an app user yet (503)'
 		}
 		test.skip(state.runSkipReason !== '', state.runSkipReason)
-		expect(run.status(), `start the run: ${(await run.text()).slice(0, 300)}`).toBe(202)
+		expect(
+			run.status(),
+			`start the run: ${(await run.text()).slice(0, 300)}`,
+		).toBe(202)
 
 		const runsUrl = `${BASE_URL}${AUTOMATIONS}/${state.ran}/runs`
 		const probe = await request.get(runsUrl, { headers: HEADERS })
 		if (probe.status() === 503) {
-			state.runSkipReason = 'the run log is not available on this instance (503)'
+			state.runSkipReason =
+				'the run log is not available on this instance (503)'
 		}
 		test.skip(state.runSkipReason !== '', state.runSkipReason)
 
 		let body: Record<string, any> = {}
-		await expect.poll(async () => {
-			const resp = await request.get(runsUrl, { headers: HEADERS })
-			body = resp.ok() ? await resp.json() : {}
-			// The run is listed 'waiting' as soon as it is queued and completed
-			// from its flow run once OpenRegister's flow worker has run it.
-			return (body.results ?? []).filter((r: any) => r?.subject?.uuid === state.record && r?.outcome !== 'waiting').length
-		}, { timeout: 120_000, message: 'one finished run record for this automation and record' }).toBe(1)
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(runsUrl, { headers: HEADERS })
+					body = resp.ok() ? await resp.json() : {}
+					// The run is listed 'waiting' as soon as it is queued and completed
+					// from its flow run once OpenRegister's flow worker has run it.
+					return (body.results ?? []).filter(
+						(r: any) =>
+							r?.subject?.uuid === state.record
+							&& r?.outcome !== 'waiting',
+					).length
+				},
+				{
+					timeout: 120_000,
+					message:
+						'one finished run record for this automation and record',
+				},
+			)
+			.toBe(1)
 
-		const recorded = body.results.find((r: any) => r?.subject?.uuid === state.record)
+		const recorded = body.results.find(
+			(r: any) => r?.subject?.uuid === state.record,
+		)
 		expect(recorded.trigger).toBe('manual')
 		expect(recorded.outcome).toBe('succeeded')
 		expect(typeof recorded.durationMs).toBe('number')
 		expect(recorded.steps, 'one step per action').toHaveLength(1)
 		expect(recorded.steps[0].outcome).toBe('succeeded')
-		expect(recorded, 'the record carries no input payload').not.toHaveProperty('payload')
+		expect(recorded, 'the record carries no input payload').not.toHaveProperty(
+			'payload',
+		)
 
-		const starts = (body.results as Array<{ startedAt: string }>).map((r) => Date.parse(r.startedAt))
+		const starts = (body.results as Array<{ startedAt: string }>).map((r) =>
+			Date.parse(r.startedAt),
+		)
 		expect(starts, 'newest first').toEqual([...starts].sort((a, b) => b - a))
 		expect(body.summary).toMatchObject({ lastOutcome: 'succeeded' })
 		expect(body.summary.lastRunAt).toBeTruthy()
 
-		const failed = await request.get(`${runsUrl}?outcome=failed`, { headers: HEADERS })
+		const failed = await request.get(`${runsUrl}?outcome=failed`, {
+			headers: HEADERS,
+		})
 		await expectOk(failed, 'filter the runs on failures')
 		const failedRuns = (await failed.json()).results ?? []
-		expect(failedRuns.every((r: any) => r.outcome === 'failed'), 'only failed runs come back').toBeTruthy()
-		expect(failedRuns.map((r: any) => r?.subject?.uuid)).not.toContain(state.record)
+		expect(
+			failedRuns.every((r: any) => r.outcome === 'failed'),
+			'only failed runs come back',
+		).toBeTruthy()
+		expect(failedRuns.map((r: any) => r?.subject?.uuid)).not.toContain(
+			state.record,
+		)
 	})
 
-	test('REQ-BQRL-002: a colleague without a role gets the refusal status gives, and no run', async ({ playwright }) => {
+	test('REQ-BQRL-002: a colleague without a role gets the refusal status gives, and no run', async ({
+		playwright,
+	}) => {
 		const outsider = await playwright.request.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: OUTSIDER_USER, password: OUTSIDER_PASS, send: 'always' },
+			httpCredentials: {
+				username: OUTSIDER_USER,
+				password: OUTSIDER_PASS,
+				send: 'always',
+			},
 			extraHTTPHeaders: HEADERS,
 		})
 		try {
 			const status = await outsider.get(`${AUTOMATIONS}/${state.ran}/status`)
 			const runs = await outsider.get(`${AUTOMATIONS}/${state.ran}/runs`)
-			expect(status.ok(), 'the status endpoint refuses a colleague without a role').toBeFalsy()
-			expect(runs.status(), 'the runs endpoint refuses with the same status').toBe(status.status())
+			expect(
+				status.ok(),
+				'the status endpoint refuses a colleague without a role',
+			).toBeFalsy()
+			expect(
+				runs.status(),
+				'the runs endpoint refuses with the same status',
+			).toBe(status.status())
 			const body = await runs.json().catch(() => ({}))
 			expect(body.results ?? [], 'no run is returned').toEqual([])
 			const statusBody = await status.json().catch(() => ({}))
 			if (statusBody.error !== undefined) {
-				expect(body.error, 'and with the same refusal').toBe(statusBody.error)
+				expect(body.error, 'and with the same refusal').toBe(
+					statusBody.error,
+				)
 			}
 		} finally {
 			await outsider.dispose()
@@ -348,73 +503,127 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 	// @e2e automation-designer::an-editor-reads-the-runs
 	// @e2e automation-designer::the-run-detail-reads-like-a-test-result
 	// @e2e automation-designer::filtering-on-failures
-	test('REQ-BQRL-003: "Runs" lists the run, and its detail reads like a test result', async ({ page }) => {
+	test('REQ-BQRL-003: "Runs" lists the run, and its detail reads like a test result', async ({
+		page,
+	}) => {
 		test.skip(state.runSkipReason !== '', state.runSkipReason)
 		await openAutomationsPage(page)
 
 		const row = automationRow(page, RAN.name)
 		await expect(row).toBeVisible({ timeout: 30_000 })
-		await expect(row.getByTestId('last-run'), 'the row shows its last run').toContainText(/Last run/i)
+		await expect(
+			row.getByTestId('last-run'),
+			'the row shows its last run',
+		).toContainText(/Last run/i)
 
 		await row.getByTestId('runs-button').click()
 		const dialog = page.locator('.automation-runs')
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
-		const runRow = dialog.getByTestId('run-row').filter({ hasText: state.record })
+		const runRow = dialog
+			.getByTestId('run-row')
+			.filter({ hasText: state.record })
 		await expect(runRow).toHaveCount(1, { timeout: 15_000 })
 		await expect(runRow).toContainText('manual')
 		await expect(runRow).toContainText('succeeded')
-		await expect(runRow.getByRole('link', { name: state.record }), 'the object cell links to the object').toBeVisible()
+		await expect(
+			runRow.getByRole('link', { name: state.record }),
+			'the object cell links to the object',
+		).toBeVisible()
 
 		// The row toggles its detail; its object cell is a link that opens the
 		// record (and stops the toggle), so click the first cell, not the middle.
 		await runRow.locator('td').first().click()
 		await expect(runRow).toHaveAttribute('aria-expanded', 'true')
 		const detail = dialog.getByTestId('run-detail')
-		await expect(detail.getByRole('columnheader', { name: 'Action', exact: true })).toBeVisible()
-		await expect(detail.getByRole('columnheader', { name: 'Outcome', exact: true })).toBeVisible()
+		await expect(
+			detail.getByRole('columnheader', { name: 'Action', exact: true }),
+		).toBeVisible()
+		await expect(
+			detail.getByRole('columnheader', { name: 'Outcome', exact: true }),
+		).toBeVisible()
 		await expect(detail.getByTestId('run-step')).toHaveCount(1)
-		await expect(detail.locator('.automation-runs__duration')).toContainText(/Duration \d+ ms/)
+		await expect(detail.locator('.automation-runs__duration')).toContainText(
+			/Duration \d+ ms/,
+		)
 
 		// Filtering on failures: choosing "failed" in the dialog's outcome filter
 		// leaves only failed runs, so the succeeded run disappears.
 		await dialog.getByTestId('runs-outcome-filter').click()
 		await page.getByRole('option', { name: /^failed$/i }).click()
-		await expect(dialog.getByTestId('run-row').filter({ hasText: state.record })).toHaveCount(0, { timeout: 15_000 })
+		await expect(
+			dialog.getByTestId('run-row').filter({ hasText: state.record }),
+		).toHaveCount(0, { timeout: 15_000 })
 		const shown = dialog.getByTestId('run-row')
-		for (let i = 0; i < await shown.count(); i++) {
+		for (let i = 0; i < (await shown.count()); i++) {
 			await expect(shown.nth(i)).toContainText(/failed/i)
 		}
 	})
 
 	// @e2e automation-designer::an-automation-that-never-ran-says-so
-	test('REQ-BQRL-003: an automation that never ran says so, with no empty table', async ({ page }) => {
+	test('REQ-BQRL-003: an automation that never ran says so, with no empty table', async ({
+		page,
+	}) => {
 		await openAutomationsPage(page)
 
 		const row = automationRow(page, NEVER.name)
 		await expect(row).toBeVisible({ timeout: 30_000 })
-		await expect(row.getByTestId('last-run')).toHaveText('No run in the last 90 days')
+		await expect(row.getByTestId('last-run')).toHaveText(
+			'No run in the last 90 days',
+		)
 
 		await row.getByTestId('runs-button').click()
 		const dialog = page.locator('.automation-runs')
-		await expect(dialog.getByTestId('runs-empty')).toHaveText('No run in the last 90 days', { timeout: 15_000 })
+		await expect(dialog.getByTestId('runs-empty')).toHaveText(
+			'No run in the last 90 days',
+			{ timeout: 15_000 },
+		)
 		await expect(dialog.getByTestId('runs-table')).toHaveCount(0)
 	})
 
 	// @e2e automation-designer::a-notifications-runs-come-from-openregisters-record
-	test('REQ-BQRL-004: a notification\'s runs come from OpenRegister\'s record', async ({ page, request }) => {
+	test("REQ-BQRL-004: a notification's runs come from OpenRegister's record", async ({
+		page,
+		request,
+	}) => {
 		// Enabling compiles the notification with its outcome key; the record
 		// created after it fires the notification, which OpenRegister records.
-		await expectOk(await request.post(`${BASE_URL}${AUTOMATIONS}/${state.notify}/enable`, { headers: HEADERS }), 'enable the notification')
-		const created = await request.post(`${BASE_URL}${state.records}`, { headers: HEADERS, data: { title: `pw-runs-notify-${RUN_ID}` } })
-		await expectOk(created, `create a ${SCHEMA} record that fires the notification`)
+		await expectOk(
+			await request.post(`${BASE_URL}${AUTOMATIONS}/${state.notify}/enable`, {
+				headers: HEADERS,
+			}),
+			'enable the notification',
+		)
+		const created = await request.post(`${BASE_URL}${state.records}`, {
+			headers: HEADERS,
+			data: { title: `pw-runs-notify-${RUN_ID}` },
+		})
+		await expectOk(
+			created,
+			`create a ${SCHEMA} record that fires the notification`,
+		)
 		const recordUuid = uuidOf(await created.json())
 		createdRecords.push(recordUuid)
 
-		await expect.poll(async () => {
-			const resp = await request.get(`${BASE_URL}${AUTOMATIONS}/${state.notify}/runs`, { headers: HEADERS })
-			const body = resp.ok() ? await resp.json() : {}
-			return (body?.results ?? []).filter((run: any) => run?.source === 'openregister' && run?.subject?.uuid === recordUuid).length
-		}, { timeout: 30_000, message: 'OpenRegister records the notification it sent' }).toBeGreaterThan(0)
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(
+						`${BASE_URL}${AUTOMATIONS}/${state.notify}/runs`,
+						{ headers: HEADERS },
+					)
+					const body = resp.ok() ? await resp.json() : {}
+					return (body?.results ?? []).filter(
+						(run: any) =>
+							run?.source === 'openregister'
+							&& run?.subject?.uuid === recordUuid,
+					).length
+				},
+				{
+					timeout: 30_000,
+					message: 'OpenRegister records the notification it sent',
+				},
+			)
+			.toBeGreaterThan(0)
 
 		await openAutomationsPage(page)
 		const row = automationRow(page, NOTIFY.name)
@@ -422,25 +631,34 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await row.getByTestId('runs-button').click()
 
 		const dialog = page.locator('.automation-runs')
-		await expect(dialog.getByTestId('runs-entirely-in-openregister')).toHaveCount(0)
+		await expect(
+			dialog.getByTestId('runs-entirely-in-openregister'),
+		).toHaveCount(0)
 		const run = dialog.getByTestId('run-row').filter({ hasText: recordUuid })
 		await expect(run).toBeVisible({ timeout: 15_000 })
 		// The middle of the row is its object link, which opens the record and
 		// leaves this page; the first cell toggles the detail (as REQ-BQRL-003).
 		await run.locator('td').first().click()
 		await expect(run).toHaveAttribute('aria-expanded', 'true')
-		await expect(dialog.getByTestId('run-step').first()).toContainText('send-notification')
+		await expect(dialog.getByTestId('run-step').first()).toContainText(
+			'send-notification',
+		)
 	})
 
 	// @e2e automation-designer::an-automation-with-no-record-anywhere-does-not-fake-a-log
-	test('REQ-BQRL-004: a webhook-only automation on object creation says it runs entirely in OpenRegister, with no run row', async ({ page }) => {
+	test('REQ-BQRL-004: a webhook-only automation on object creation says it runs entirely in OpenRegister, with no run row', async ({
+		page,
+	}) => {
 		await openAutomationsPage(page)
 		const row = automationRow(page, NOWHERE.name)
 		await expect(row).toBeVisible({ timeout: 30_000 })
 		await row.getByTestId('runs-button').click()
 
 		const dialog = page.locator('.automation-runs')
-		await expect(dialog.getByTestId('runs-entirely-in-openregister')).toHaveText('This automation runs entirely in OpenRegister', { timeout: 15_000 })
+		await expect(dialog.getByTestId('runs-entirely-in-openregister')).toHaveText(
+			'This automation runs entirely in OpenRegister',
+			{ timeout: 15_000 },
+		)
 		await expect(dialog.getByTestId('run-row')).toHaveCount(0)
 		await expect(dialog.getByTestId('runs-table')).toHaveCount(0)
 		await expect(dialog.getByTestId('runs-empty')).toHaveCount(0)
@@ -453,35 +671,76 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 	 * @param automation The automation uuid.
 	 * @return The runs answer, holding exactly one finished run on the record.
 	 */
-	async function runToTheEnd(request: APIRequestContext, automation: string): Promise<Record<string, any>> {
-		const run = await request.post(`${BASE_URL}${AUTOMATIONS}/${automation}/run`, { headers: HEADERS, data: { object: state.record } })
-		test.skip(run.status() === 503, 'OpenRegister cannot start a manual flow for an app user yet (503)')
-		expect(run.status(), `start the run: ${(await run.text()).slice(0, 300)}`).toBe(202)
+	async function runToTheEnd(
+		request: APIRequestContext,
+		automation: string,
+	): Promise<Record<string, any>> {
+		const run = await request.post(
+			`${BASE_URL}${AUTOMATIONS}/${automation}/run`,
+			{ headers: HEADERS, data: { object: state.record } },
+		)
+		test.skip(
+			run.status() === 503,
+			'OpenRegister cannot start a manual flow for an app user yet (503)',
+		)
+		expect(
+			run.status(),
+			`start the run: ${(await run.text()).slice(0, 300)}`,
+		).toBe(202)
 
 		let body: Record<string, any> = {}
-		await expect.poll(async () => {
-			const resp = await request.get(`${BASE_URL}${AUTOMATIONS}/${automation}/runs`, { headers: HEADERS })
-			body = resp.ok() ? await resp.json() : {}
-			return (body.results ?? []).filter((r: any) => r?.subject?.uuid === state.record && r?.outcome !== 'waiting').length
-		}, { timeout: 120_000, message: 'one finished run record for this automation and record' }).toBe(1)
+		await expect
+			.poll(
+				async () => {
+					const resp = await request.get(
+						`${BASE_URL}${AUTOMATIONS}/${automation}/runs`,
+						{ headers: HEADERS },
+					)
+					body = resp.ok() ? await resp.json() : {}
+					return (body.results ?? []).filter(
+						(r: any) =>
+							r?.subject?.uuid === state.record
+							&& r?.outcome !== 'waiting',
+					).length
+				},
+				{
+					timeout: 120_000,
+					message:
+						'one finished run record for this automation and record',
+				},
+			)
+			.toBe(1)
 		return body
 	}
 
 	// @e2e automation-designer::a-manual-run-with-a-failing-action-is-recorded-with-the-failure
 	// @e2e automation-designer::a-failed-last-run-is-visible-on-the-list
-	test('REQ-BQRL-001, REQ-BQRL-003: a run whose second action fails is recorded per step, and the list shows the failure', async ({ page, request }) => {
+	test('REQ-BQRL-001, REQ-BQRL-003: a run whose second action fails is recorded per step, and the list shows the failure', async ({
+		page,
+		request,
+	}) => {
 		const body = await runToTheEnd(request, state.fails)
-		const runs = (body.results as any[]).filter((r) => r?.subject?.uuid === state.record)
-		expect(runs, 'one automation-run record for this automation and subject').toHaveLength(1)
+		const runs = (body.results as any[]).filter(
+			(r) => r?.subject?.uuid === state.record,
+		)
+		expect(
+			runs,
+			'one automation-run record for this automation and subject',
+		).toHaveLength(1)
 		expect(runs[0].outcome).toBe('failed')
 		expect(runs[0].steps).toHaveLength(2)
 		expect(runs[0].steps[0]).toMatchObject({ outcome: 'succeeded' })
-		expect(runs[0].steps[1]).toMatchObject({ outcome: 'failed', message: NO_MATCH })
+		expect(runs[0].steps[1]).toMatchObject({
+			outcome: 'failed',
+			message: NO_MATCH,
+		})
 
 		await openAutomationsPage(page)
 		const row = automationRow(page, FAILS.name)
 		await expect(row).toBeVisible({ timeout: 30_000 })
-		await expect(row.getByTestId('last-run')).toHaveText(`Last run failed: ${NO_MATCH}`)
+		await expect(row.getByTestId('last-run')).toHaveText(
+			`Last run failed: ${NO_MATCH}`,
+		)
 
 		await row.getByTestId('runs-button').click()
 		const dialog = page.locator('.automation-runs')
@@ -496,17 +755,31 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 	})
 
 	// @e2e automation-designer::a-false-condition-is-a-skipped-run-with-its-reason
-	test('REQ-BQRL-001: a run whose condition is false for the record is skipped, with the condition as its reason', async ({ page, request }) => {
+	test('REQ-BQRL-001: a run whose condition is false for the record is skipped, with the condition as its reason', async ({
+		page,
+		request,
+	}) => {
 		const body = await runToTheEnd(request, state.skips)
-		const runs = (body.results as any[]).filter((r) => r?.subject?.uuid === state.record)
-		expect(runs, 'one automation-run record for this automation and subject').toHaveLength(1)
+		const runs = (body.results as any[]).filter(
+			(r) => r?.subject?.uuid === state.record,
+		)
+		expect(
+			runs,
+			'one automation-run record for this automation and subject',
+		).toHaveLength(1)
 		expect(runs[0].outcome).toBe('skipped')
 		expect(runs[0].reason).toBe(`The condition was false: ${FALSE_CONDITION}.`)
 
 		// The action did not run: the record does not carry its value.
-		const record = await request.get(`${BASE_URL}${state.records}/${state.record}`, { headers: HEADERS })
+		const record = await request.get(
+			`${BASE_URL}${state.records}/${state.record}`,
+			{ headers: HEADERS },
+		)
 		await expectOk(record, 'read the test record back')
-		expect((await record.json()).body, 'the skipped action wrote nothing').not.toBe('Written only when the condition holds')
+		expect(
+			(await record.json()).body,
+			'the skipped action wrote nothing',
+		).not.toBe('Written only when the condition holds')
 
 		await openAutomationsPage(page)
 		const row = automationRow(page, SKIPS.name)
@@ -520,6 +793,8 @@ test.describe('logic-automation-run-log: the runs of an automation', () => {
 		await expect(run).toContainText('skipped')
 		await run.locator('td').first().click()
 		await expect(run).toHaveAttribute('aria-expanded', 'true')
-		await expect(dialog.getByTestId('run-detail').locator('.automation-runs__reason')).toHaveText(`The condition was false: ${FALSE_CONDITION}.`)
+		await expect(
+			dialog.getByTestId('run-detail').locator('.automation-runs__reason'),
+		).toHaveText(`The condition was false: ${FALSE_CONDITION}.`)
 	})
 })

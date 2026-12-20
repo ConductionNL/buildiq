@@ -66,11 +66,19 @@ describe('CustomPageEditor registry suggestions', () => {
 	it('offers the keys PageDesigner passes from its live preview', () => {
 		registry = null
 		const wrapper = mount(CustomPageEditor, {
-			propsData: { config: {}, pageType: 'custom', componentKeys: ['CaseBoard', 'TicketWall'] },
-			stubs: { InlineFieldMark: { template: '<span class="inline-field-stub" />' } },
+			propsData: {
+				config: {},
+				pageType: 'custom',
+				componentKeys: ['CaseBoard', 'TicketWall'],
+			},
+			stubs: {
+				InlineFieldMark: { template: '<span class="inline-field-stub" />' },
+			},
 		})
 
-		const values = wrapper.findAll('datalist option').map((option) => option.attributes('value'))
+		const values = wrapper
+			.findAll('datalist option')
+			.map((option) => option.attributes('value'))
 		expect(values).toEqual(['CaseBoard', 'TicketWall'])
 		expect(wrapper.text()).not.toContain('customComponents map')
 	})

@@ -367,9 +367,13 @@ describe('FieldEditor file properties (forms-signature-audio-and-location, REQ-B
 			propsData: { fields: [], schemaSlugs: [] },
 			stubs,
 		})
-		expect(wrapper.vm.typeOptions.map((option) => option.value)).toContain('file')
+		expect(wrapper.vm.typeOptions.map((option) => option.value)).toContain(
+			'file',
+		)
 
-		const fields = schemaToFields({ properties: { handtekening: { type: 'file', description: 'Signature' } } })
+		const fields = schemaToFields({
+			properties: { handtekening: { type: 'file', description: 'Signature' } },
+		})
 		expect(fields[0].type).toBe('file')
 		const { properties } = fieldsToSchema(fields)
 		expect(properties.handtekening.type).toBe('file')

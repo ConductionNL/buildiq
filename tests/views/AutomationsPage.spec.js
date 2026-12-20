@@ -28,7 +28,12 @@ const { methods } = AutomationsPage
  */
 function page(automations = [], runSummaries = {}) {
 	const ctx = { automations, runSummaries, runsAutomation: null }
-	for (const name of ['refreshRunSummaries', 'lastRunLine', 'lastRunFailed', 'openRuns']) {
+	for (const name of [
+		'refreshRunSummaries',
+		'lastRunLine',
+		'lastRunFailed',
+		'openRuns',
+	]) {
 		ctx[name] = methods[name].bind(ctx)
 	}
 	return ctx
@@ -39,14 +44,27 @@ describe('AutomationsPage last run', () => {
 		axios.get.mockReset()
 	})
 
-	it('reads every visible row\'s summary in one call', async () => {
-		axios.get.mockResolvedValue({ data: { summaries: { a1: { lastRunAt: '2026-10-07T14:02:00Z', lastOutcome: 'failed', lastError: 'Webhook answered 500' } } } })
+	it("reads every visible row's summary in one call", async () => {
+		axios.get.mockResolvedValue({
+			data: {
+				summaries: {
+					a1: {
+						lastRunAt: '2026-10-07T14:02:00Z',
+						lastOutcome: 'failed',
+						lastError: 'Webhook answered 500',
+					},
+				},
+			},
+		})
 		const ctx = page([{ id: 'a1' }, { id: 'a2' }, {}])
 
 		await ctx.refreshRunSummaries()
 
 		expect(axios.get).toHaveBeenCalledTimes(1)
-		expect(axios.get).toHaveBeenCalledWith('/apps/buildiq/api/automations/runs/summary', { params: { uuids: 'a1,a2' } })
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/buildiq/api/automations/runs/summary',
+			{ params: { uuids: 'a1,a2' } },
+		)
 		expect(ctx.lastRunLine('a1')).toBe('Last run failed: Webhook answered 500')
 		expect(ctx.lastRunFailed('a1')).toBe(true)
 		expect(ctx.lastRunLine('a2')).toBe('No run in the last 90 days')
@@ -54,7 +72,13 @@ describe('AutomationsPage last run', () => {
 	})
 
 	it('shows the time and outcome of a run that did not fail', () => {
-		const ctx = page([], { a1: { lastRunAt: '2026-10-07T14:02:00Z', lastOutcome: 'succeeded', lastError: null } })
+		const ctx = page([], {
+			a1: {
+				lastRunAt: '2026-10-07T14:02:00Z',
+				lastOutcome: 'succeeded',
+				lastError: null,
+			},
+		})
 
 		expect(ctx.lastRunLine('a1')).toMatch(/^Last run .+, succeeded$/)
 	})
@@ -97,8 +121,20 @@ describe('AutomationsPage script steps', () => {
 		provideGroups(['permit-owners'])
 		const owns = AutomationsPage.computed.ownsSelectedApp
 
-		expect(owns.call({ selectedApp: { permissions: { owners: ['permit-owners'], editors: [] } } })).toBe(true)
-		expect(owns.call({ selectedApp: { permissions: { owners: ['others'], editors: ['permit-owners'] } } })).toBe(false)
+		expect(
+			owns.call({
+				selectedApp: {
+					permissions: { owners: ['permit-owners'], editors: [] },
+				},
+			}),
+		).toBe(true)
+		expect(
+			owns.call({
+				selectedApp: {
+					permissions: { owners: ['others'], editors: ['permit-owners'] },
+				},
+			}),
+		).toBe(false)
 		expect(owns.call({ selectedApp: null })).toBe(false)
 		document.body.innerHTML = ''
 	})

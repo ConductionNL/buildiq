@@ -7,19 +7,37 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { codeBlockErrors, expressionErrors, validatePageCode } from '../../src/services/manifestValidation/pageCode.js'
+import {
+	codeBlockErrors,
+	expressionErrors,
+	validatePageCode,
+} from '../../src/services/manifestValidation/pageCode.js'
 
 const page = (type, config) => ({ id: 'p', type, config })
 
 describe('pageCode validation', () => {
 	it('accepts a code component with text parts and known inputs', () => {
-		const manifest = { pages: [page('custom', { code: { html: '<b>x</b>', js: 'go()', inputs: ['object', 'user'] } })] }
+		const manifest = {
+			pages: [
+				page('custom', {
+					code: {
+						html: '<b>x</b>',
+						js: 'go()',
+						inputs: ['object', 'user'],
+					},
+				}),
+			],
+		}
 		expect(validatePageCode(manifest)).toEqual([])
 	})
 
 	it('refuses a code block that is not an object', () => {
-		expect(codeBlockErrors('alert(1)', '/c')).toEqual(['/c: buildiq.pageCode.error.codeNotObject'])
-		expect(codeBlockErrors(['x'], '/c')).toEqual(['/c: buildiq.pageCode.error.codeNotObject'])
+		expect(codeBlockErrors('alert(1)', '/c')).toEqual([
+			'/c: buildiq.pageCode.error.codeNotObject',
+		])
+		expect(codeBlockErrors(['x'], '/c')).toEqual([
+			'/c: buildiq.pageCode.error.codeNotObject',
+		])
 	})
 
 	it('refuses a part that is not text and a block with no text at all', () => {
@@ -27,28 +45,46 @@ describe('pageCode validation', () => {
 			'/c/html: buildiq.pageCode.error.partNotText',
 			'/c: buildiq.pageCode.error.empty',
 		])
-		expect(codeBlockErrors({ css: '  ' }, '/c')).toEqual(['/c: buildiq.pageCode.error.empty'])
+		expect(codeBlockErrors({ css: '  ' }, '/c')).toEqual([
+			'/c: buildiq.pageCode.error.empty',
+		])
 		expect(codeBlockErrors({ css: 'b{}' }, '/c')).toEqual([])
 	})
 
 	it('refuses unknown, duplicate and non-list inputs, pointing at the entry', () => {
-		expect(codeBlockErrors({ html: 'x', inputs: ['rows', 'session', 'rows'] }, '/c')).toEqual([
+		expect(
+			codeBlockErrors(
+				{ html: 'x', inputs: ['rows', 'session', 'rows'] },
+				'/c',
+			),
+		).toEqual([
 			'/c/inputs/1: buildiq.pageCode.error.unknownInput',
 			'/c/inputs/2: buildiq.pageCode.error.duplicateInput',
 		])
-		expect(codeBlockErrors({ html: 'x', inputs: 'rows' }, '/c')).toEqual(['/c/inputs: buildiq.pageCode.error.inputsNotList'])
+		expect(codeBlockErrors({ html: 'x', inputs: 'rows' }, '/c')).toEqual([
+			'/c/inputs: buildiq.pageCode.error.inputsNotList',
+		])
 	})
 
 	it('refuses component and code on the same config', () => {
-		const manifest = { pages: [page('custom', { component: 'Board', code: { html: 'x' } })] }
-		expect(validatePageCode(manifest)).toEqual(['/pages/0/config/code: buildiq.pageCode.error.componentAndCode'])
+		const manifest = {
+			pages: [page('custom', { component: 'Board', code: { html: 'x' } })],
+		}
+		expect(validatePageCode(manifest)).toEqual([
+			'/pages/0/config/code: buildiq.pageCode.error.componentAndCode',
+		])
 	})
 
 	it('refuses page-level code outside a custom page but checks widget code anywhere', () => {
 		const manifest = {
 			pages: [
 				page('index', { code: { html: 'x' } }),
-				page('dashboard', { widgets: [{ id: 'w', config: { code: { inputs: ['user'] } } }, { id: 'v' }] }),
+				page('dashboard', {
+					widgets: [
+						{ id: 'w', config: { code: { inputs: ['user'] } } },
+						{ id: 'v' },
+					],
+				}),
 			],
 		}
 		expect(validatePageCode(manifest)).toEqual([
@@ -60,11 +96,24 @@ describe('pageCode validation', () => {
 	it('checks the three expression keys and leaves absent ones alone', () => {
 		const manifest = {
 			pages: [
-				page('grid', { columns: [{ key: 'a', expression: 'row.x * 2' }, { key: 'b', expression: '' }, { key: 'c' }] }),
+				page('grid', {
+					columns: [
+						{ key: 'a', expression: 'row.x * 2' },
+						{ key: 'b', expression: '' },
+						{ key: 'c' },
+					],
+				}),
 				page('form', {
 					fields: [
-						{ key: 'f', expressionDefault: 3, visibleWhen: { expression: ' ' } },
-						{ key: 'g', visibleWhen: { field: 'f', op: 'eq', value: 1 } },
+						{
+							key: 'f',
+							expressionDefault: 3,
+							visibleWhen: { expression: ' ' },
+						},
+						{
+							key: 'g',
+							visibleWhen: { field: 'f', op: 'eq', value: 1 },
+						},
 					],
 				}),
 			],

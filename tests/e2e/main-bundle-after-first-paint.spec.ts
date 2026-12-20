@@ -19,7 +19,8 @@ import { dismissOverlays, ensureApp } from './support/appFixture.ts'
 const APP = { slug: 'pw-lazy-boot', name: 'PW Lazy Boot' }
 
 /** Chunk names that only a designer, a sidebar tab or the wizard pulls in. */
-const LAZY_ONLY = /SchemaDesigner|PageDesigner|JourneyDesigner|WalkthroughDesigner|TemplateGallery|CreateApplicationWizard/
+const LAZY_ONLY =
+	/SchemaDesigner|PageDesigner|JourneyDesigner|WalkthroughDesigner|TemplateGallery|CreateApplicationWizard/
 
 /**
  * Collect the buildiq script URLs a page loads from now on.
@@ -40,37 +41,61 @@ function buildiqScripts(page: Page): string[] {
 
 test.describe('the app loads only what the page draws, after the first paint', () => {
 	test.beforeAll(async ({ browser }) => {
-		const context = await browser.newContext({ storageState: 'tests/e2e/.auth/admin.json' })
+		const context = await browser.newContext({
+			storageState: 'tests/e2e/.auth/admin.json',
+		})
 		const page = await context.newPage()
 		await ensureApp(page, APP.slug, APP.name)
 		await context.close()
 	})
 
-	test('the Apps index loads no designer, tab or wizard code and the header paints first', async ({ page }) => {
+	test('the Apps index loads no designer, tab or wizard code and the header paints first', async ({
+		page,
+	}) => {
 		// @e2e frontend-foundation::opening-the-apps-index
 		await page.addInitScript(() => {
-			const w = window as unknown as { __headerPaint?: number, __appMount?: number }
+			const w = window as unknown as {
+				__headerPaint?: number
+				__appMount?: number
+			}
 			new PerformanceObserver((list) => {
 				for (const entry of list.getEntries()) {
-					if (w.__headerPaint === undefined && entry.name === 'first-contentful-paint') {
+					if (
+						w.__headerPaint === undefined
+						&& entry.name === 'first-contentful-paint'
+					) {
 						w.__headerPaint = entry.startTime
 					}
 				}
 			}).observe({ type: 'paint', buffered: true })
 			new MutationObserver(() => {
-				if (w.__appMount === undefined && document.querySelector('#content[data-v-app]')) {
+				if (
+					w.__appMount === undefined
+					&& document.querySelector('#content[data-v-app]')
+				) {
 					w.__appMount = performance.now()
 				}
-			}).observe(document, { childList: true, subtree: true, attributes: true })
+			}).observe(document, {
+				childList: true,
+				subtree: true,
+				attributes: true,
+			})
 		})
 		const scripts = buildiqScripts(page)
 		// The list pages at 20 cards; searched for the fixture app, it is on the
 		// first page on an instance with any number of apps.
-		await page.goto(`/index.php/apps/buildiq/applications?_search=${encodeURIComponent(APP.name)}`)
-		await expect(page.getByText(APP.name).first()).toBeVisible({ timeout: 30_000 })
+		await page.goto(
+			`/index.php/apps/buildiq/applications?_search=${encodeURIComponent(APP.name)}`,
+		)
+		await expect(page.getByText(APP.name).first()).toBeVisible({
+			timeout: 30_000,
+		})
 		expect(scripts.filter((name) => LAZY_ONLY.test(name))).toEqual([])
 		const times = await page.evaluate(() => {
-			const w = window as unknown as { __headerPaint?: number, __appMount?: number }
+			const w = window as unknown as {
+				__headerPaint?: number
+				__appMount?: number
+			}
 			return { paint: w.__headerPaint, mount: w.__appMount }
 		})
 		expect(times.paint, 'the page painted').toBeDefined()
@@ -81,9 +106,13 @@ test.describe('the app loads only what the page draws, after the first paint', (
 	test('a designer loads its chunk when it is opened', async ({ page }) => {
 		// @e2e frontend-foundation::opening-a-designer
 		const scripts = buildiqScripts(page)
-		await page.goto(`/index.php/apps/buildiq/builder/${APP.slug}/pages?_version=production`)
+		await page.goto(
+			`/index.php/apps/buildiq/builder/${APP.slug}/pages?_version=production`,
+		)
 		await dismissOverlays(page)
-		await expect(page.locator('.page-designer__left')).toBeVisible({ timeout: 60_000 })
+		await expect(page.locator('.page-designer__left')).toBeVisible({
+			timeout: 60_000,
+		})
 		expect(scripts.some((name) => /PageDesigner/.test(name))).toBe(true)
 	})
 
@@ -95,7 +124,9 @@ test.describe('the app loads only what the page draws, after the first paint', (
 		await page.getByRole('button', { name: /^add app$/i }).click()
 		const wizard = page.getByRole('dialog').filter({ hasText: 'Create app' })
 		await expect(wizard).toBeVisible({ timeout: 30_000 })
-		expect(scripts.some((name) => /CreateApplicationWizard/.test(name))).toBe(true)
+		expect(scripts.some((name) => /CreateApplicationWizard/.test(name))).toBe(
+			true,
+		)
 	})
 
 	// @e2e exclude frontend-foundation::a-hidden-tab a headless browser page is never hidden; tests/vitest/afterFirstPaint.spec.js covers the hidden-document path

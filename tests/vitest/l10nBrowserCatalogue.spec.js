@@ -23,8 +23,12 @@ const L10N = path.resolve(__dirname, '../../l10n')
 describe('browserEntries', () => {
 	it('drops the English entries that map a string to itself', () => {
 		const plural = ['%n check', '%n checks']
-		expect(browserEntries('en', { Save: 'Save', '_%n check_::_%n checks_': plural }))
-			.toEqual({ '_%n check_::_%n checks_': plural })
+		expect(
+			browserEntries('en', {
+				Save: 'Save',
+				'_%n check_::_%n checks_': plural,
+			}),
+		).toEqual({ '_%n check_::_%n checks_': plural })
 	})
 
 	it('drops them for a regional English too', () => {
@@ -32,14 +36,18 @@ describe('browserEntries', () => {
 	})
 
 	it('keeps every entry of another language, cognates included', () => {
-		expect(browserEntries('nl', { Save: 'Opslaan', Status: 'Status' }))
-			.toEqual({ Save: 'Opslaan', Status: 'Status' })
+		expect(browserEntries('nl', { Save: 'Opslaan', Status: 'Status' })).toEqual({
+			Save: 'Opslaan',
+			Status: 'Status',
+		})
 	})
 })
 
 describe('the shipped catalogues', () => {
 	it('keep l10n/en.js small and l10n/en.json complete', () => {
-		const enJson = JSON.parse(fs.readFileSync(path.join(L10N, 'en.json'), 'utf8')).translations
+		const enJson = JSON.parse(
+			fs.readFileSync(path.join(L10N, 'en.json'), 'utf8'),
+		).translations
 		expect(fs.statSync(path.join(L10N, 'en.js')).size).toBeLessThan(16 * 1024)
 		expect(Object.keys(enJson).length).toBeGreaterThan(2000)
 	})

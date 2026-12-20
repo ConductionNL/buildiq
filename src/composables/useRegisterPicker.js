@@ -149,7 +149,8 @@ async function fetchSchemaProperties(register, schema) {
 function isSchemaNamed(entry, schema) {
 	return (
 		Boolean(entry)
-		&& (String(entry.slug) === String(schema) || String(entry.id) === String(schema))
+		&& (String(entry.slug) === String(schema)
+			|| String(entry.id) === String(schema))
 	)
 }
 
@@ -205,7 +206,10 @@ function perAppFirst(list, perApp) {
  */
 function tieredRegisters(list, hoist) {
 	const labels = bindingLabels(hoist.bindings)
-	const tiers = { perApp: hoist.perApp, declarationOrder: bindingOrder(hoist.bindings) }
+	const tiers = {
+		perApp: hoist.perApp,
+		declarationOrder: bindingOrder(hoist.bindings),
+	}
 	const indexed = list.map((entry, originalIndex) => ({
 		entry: labelledEntry(entry, labels),
 		originalIndex,
@@ -295,7 +299,9 @@ function tieredComparator(tiers) {
 			return tierA - tierB
 		}
 		if (tierA === 1) {
-			return declarationIndex(a.entry, tiers) - declarationIndex(b.entry, tiers)
+			return (
+				declarationIndex(a.entry, tiers) - declarationIndex(b.entry, tiers)
+			)
 		}
 		// Tiers 0 (singleton) and 2 keep the original relative order.
 		return a.originalIndex - b.originalIndex
@@ -322,8 +328,11 @@ function declarationIndex(entry, tiers) {
  * @return {Array<object>}
  */
 function registersInScope(registers, scope) {
-	const wanted = Array.isArray(scope) && scope.length ? scope.filter(Boolean) : null
-	return wanted ? registers.filter((r) => wanted.includes(r.slug || r.id)) : registers
+	const wanted =
+		Array.isArray(scope) && scope.length ? scope.filter(Boolean) : null
+	return wanted
+		? registers.filter((r) => wanted.includes(r.slug || r.id))
+		: registers
 }
 
 /**
@@ -419,7 +428,9 @@ export function useRegisterPicker(opts = {}) {
 	 */
 	async function fetchRegisters() {
 		try {
-			const list = await fetchList(generateUrl('/apps/openregister/api/registers'))
+			const list = await fetchList(
+				generateUrl('/apps/openregister/api/registers'),
+			)
 			if (!Array.isArray(list)) {
 				return []
 			}
@@ -456,7 +467,9 @@ export function useRegisterPicker(opts = {}) {
 			return { registers: [] }
 		}
 		const mapped = await Promise.all(
-			registersInScope(registers, scope).map((register) => dataSourceOf(register)),
+			registersInScope(registers, scope).map((register) =>
+				dataSourceOf(register),
+			),
 		)
 		return { registers: mapped }
 	}

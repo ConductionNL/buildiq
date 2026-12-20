@@ -108,7 +108,9 @@ async function fetchVersionRegister(appSlug, uuid) {
 				`/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/versions`,
 			),
 		)
-		return versionRegister(versionList(data).find((v) => versionUuid(v) === uuid))
+		return versionRegister(
+			versionList(data).find((v) => versionUuid(v) === uuid),
+		)
 	} catch {
 		return ''
 	}
@@ -188,7 +190,5 @@ async function fetchListedProductionRegister(appSlug) {
 	)
 	const apps = Array.isArray(data && data.results) ? data.results : []
 	const app = apps.find((a) => a && a.slug === appSlug)
-	return app
-		? await fetchProductionRegister(appSlug, app.productionVersion)
-		: ''
+	return app ? await fetchProductionRegister(appSlug, app.productionVersion) : ''
 }

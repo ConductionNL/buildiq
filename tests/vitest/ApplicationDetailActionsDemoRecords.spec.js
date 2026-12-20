@@ -18,7 +18,8 @@ const { axiosMock, roleMock, recordMock } = vi.hoisted(() => ({
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`),
 }))
 vi.mock('../../src/composables/useRole.js', () => ({
 	useRole: roleMock,
@@ -62,7 +63,9 @@ function mountActions(role, app = application) {
  * @return {string[]}
  */
 function demoIds(wrapper) {
-	return wrapper.vm.actionDescriptors.map((d) => d.id).filter((id) => id.startsWith('app-demo-records'))
+	return wrapper.vm.actionDescriptors
+		.map((d) => d.id)
+		.filter((id) => id.startsWith('app-demo-records'))
 }
 
 describe('ApplicationDetailActions — demo records', () => {
@@ -76,24 +79,46 @@ describe('ApplicationDetailActions — demo records', () => {
 
 	it('offers an editor "Fill with demo records", and "Remove" only once the app has some', () => {
 		expect(demoIds(mountActions('editor'))).toEqual(['app-demo-records-fill'])
-		expect(demoIds(mountActions('editor', { ...application, demoRecords: [{ uuid: 'd-1' }] })))
-			.toEqual(['app-demo-records-fill', 'app-demo-records-remove'])
+		expect(
+			demoIds(
+				mountActions('editor', {
+					...application,
+					demoRecords: [{ uuid: 'd-1' }],
+				}),
+			),
+		).toEqual(['app-demo-records-fill', 'app-demo-records-remove'])
 	})
 
 	it('offers a viewer neither', () => {
-		expect(demoIds(mountActions('viewer', { ...application, demoRecords: [{ uuid: 'd-1' }] }))).toEqual([])
+		expect(
+			demoIds(
+				mountActions('viewer', {
+					...application,
+					demoRecords: [{ uuid: 'd-1' }],
+				}),
+			),
+		).toEqual([])
 	})
 
 	it('fills, shows how many were added and re-reads the app', async () => {
-		axiosMock.post.mockResolvedValueOnce({ data: { created: 3, skipped: [], failed: 0, total: 3 } })
-		recordMock.mockResolvedValueOnce({ ...application, demoRecords: [{ uuid: 'd-1' }] })
+		axiosMock.post.mockResolvedValueOnce({
+			data: { created: 3, skipped: [], failed: 0, total: 3 },
+		})
+		recordMock.mockResolvedValueOnce({
+			...application,
+			demoRecords: [{ uuid: 'd-1' }],
+		})
 		const wrapper = mountActions('editor')
 
-		const fill = wrapper.vm.actionDescriptors.find((d) => d.id === 'app-demo-records-fill')
+		const fill = wrapper.vm.actionDescriptors.find(
+			(d) => d.id === 'app-demo-records-fill',
+		)
 		await fill.onSelect()
 		await new Promise((resolve) => setTimeout(resolve, 0))
 
-		expect(axiosMock.post).toHaveBeenCalledWith('/apps/buildiq/api/applications/app-uuid/demo-records')
+		expect(axiosMock.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/app-uuid/demo-records',
+		)
 		expect(wrapper.vm.toast).toBe('Added %n demo records.')
 		expect(recordMock).toHaveBeenCalledWith('app-uuid')
 		expect(demoIds(wrapper)).toContain('app-demo-records-remove')
@@ -102,10 +127,16 @@ describe('ApplicationDetailActions — demo records', () => {
 	it('removes the demo records', async () => {
 		axiosMock.delete.mockResolvedValueOnce({ data: { removed: 1, failed: 0 } })
 		recordMock.mockResolvedValueOnce({ ...application, demoRecords: [] })
-		const wrapper = mountActions('editor', { ...application, demoRecords: [{ uuid: 'd-1' }] })
+		const wrapper = mountActions('editor', {
+			...application,
+			demoRecords: [{ uuid: 'd-1' }],
+		})
 
 		await wrapper.vm.onDemoRecords(
-			(uuid) => axiosMock.delete(`/apps/buildiq/api/applications/${uuid}/demo-records`).then((r) => r.data),
+			(uuid) =>
+				axiosMock
+					.delete(`/apps/buildiq/api/applications/${uuid}/demo-records`)
+					.then((r) => r.data),
 			(result) => `removed ${result.removed}`,
 		)
 
@@ -116,7 +147,9 @@ describe('ApplicationDetailActions — demo records', () => {
 		axiosMock.post.mockRejectedValueOnce(new Error('forbidden'))
 		const wrapper = mountActions('editor')
 
-		await wrapper.vm.actionDescriptors.find((d) => d.id === 'app-demo-records-fill').onSelect()
+		await wrapper.vm.actionDescriptors
+			.find((d) => d.id === 'app-demo-records-fill')
+			.onSelect()
 		await new Promise((resolve) => setTimeout(resolve, 0))
 
 		expect(wrapper.vm.error).toBe('Failed to change the demo records: forbidden')

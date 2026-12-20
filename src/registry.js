@@ -62,18 +62,30 @@ import DashboardIndex from './views/DashboardIndex.vue'
 // @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
 
 // VirtualAppDetail sidebar tab: the app's API.
-const ApplicationApiTab = lazy(() => import('./components/tabs/ApplicationApiTab.vue'))
+const ApplicationApiTab = lazy(
+	() => import('./components/tabs/ApplicationApiTab.vue'),
+)
 // VirtualAppDetail sidebar tab: manifest diff between versions.
-const ApplicationDiffTab = lazy(() => import('./components/tabs/ApplicationDiffTab.vue'))
+const ApplicationDiffTab = lazy(
+	() => import('./components/tabs/ApplicationDiffTab.vue'),
+)
 // VirtualAppDetail sidebar tab: icon upload and preview.
-const ApplicationIconTab = lazy(() => import('./components/tabs/ApplicationIconTab.vue'))
+const ApplicationIconTab = lazy(
+	() => import('./components/tabs/ApplicationIconTab.vue'),
+)
 // VirtualAppDetail sidebar tab: raw-JSON manifest editor (the visual designer
 // lives at /builder/:slug/pages).
-const ApplicationManifestTab = lazy(() => import('./components/tabs/ApplicationManifestTab.vue'))
+const ApplicationManifestTab = lazy(
+	() => import('./components/tabs/ApplicationManifestTab.vue'),
+)
 // VirtualAppDetail sidebar tab: the app's test suite, record tests and runs.
-const ApplicationTestsTab = lazy(() => import('./components/tabs/ApplicationTestsTab.vue'))
+const ApplicationTestsTab = lazy(
+	() => import('./components/tabs/ApplicationTestsTab.vue'),
+)
 // VirtualAppDetail sidebar tab: version history + rollback.
-const ApplicationVersionsTab = lazy(() => import('./components/tabs/ApplicationVersionsTab.vue'))
+const ApplicationVersionsTab = lazy(
+	() => import('./components/tabs/ApplicationVersionsTab.vue'),
+)
 // Export jobs tab — wraps ExportJobsList as the "Exports" sidebar tab on the
 // VirtualAppDetail page (spec buildiq-exporter task 9.2).
 const ExportJobsTab = lazy(() => import('./components/tabs/ExportJobsTab.vue'))
@@ -117,7 +129,9 @@ const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
 const TemplateGalleryView = lazy(() => import('./views/TemplateGallery.vue'))
 // Visual walkthrough designer — form-based editor for the manifest `walkthrough`
 // block (ADR-043); persists onto the active ApplicationVersion like PageDesigner.
-const WalkthroughDesignerView = lazy(() => import('./views/WalkthroughDesignerHost.vue'))
+const WalkthroughDesignerView = lazy(
+	() => import('./views/WalkthroughDesignerHost.vue'),
+)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

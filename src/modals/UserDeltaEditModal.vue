@@ -44,9 +44,7 @@
 			</NcButton>
 			<NcButton variant="primary" :disabled="saving" @click="save">
 				{{
-					saving
-						? t('buildiq', 'Saving…')
-						: t('buildiq', 'Save override')
+					saving ? t('buildiq', 'Saving…') : t('buildiq', 'Save override')
 				}}
 			</NcButton>
 		</template>

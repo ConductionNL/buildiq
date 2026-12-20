@@ -17,7 +17,11 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../../../src/composables/useRegisterPicker.js', () => ({
 	useRegisterPicker: () => ({
 		fetchRegisters: vi.fn().mockResolvedValue([]),
-		fetchSchemas: vi.fn().mockResolvedValue([{ slug: 'request', properties: { title: {}, status: {} } }]),
+		fetchSchemas: vi
+			.fn()
+			.mockResolvedValue([
+				{ slug: 'request', properties: { title: {}, status: {} } },
+			]),
 	}),
 }))
 
@@ -49,35 +53,57 @@ function lastConfig(wrapper) {
 }
 
 describe('DetailPageEditor buttons', () => {
-	it('writes headerActions through the typed action editor, with the app\'s flows', async () => {
+	it("writes headerActions through the typed action editor, with the app's flows", async () => {
 		const wrapper = mountEditor({ register: 'reg', schema: 'request' })
 		const builder = wrapper.findComponent({ name: 'ActionBuilder' })
 
-		expect(builder.props('flows')).toEqual([{ flow: 'flow-intake', label: 'Intake check' }])
-		builder.vm.$emit('update:modelValue', [{ id: 'check', label: 'Run intake check', type: 'run-node', flowId: 'flow-intake', nodeId: 'start' }])
+		expect(builder.props('flows')).toEqual([
+			{ flow: 'flow-intake', label: 'Intake check' },
+		])
+		builder.vm.$emit('update:modelValue', [
+			{
+				id: 'check',
+				label: 'Run intake check',
+				type: 'run-node',
+				flowId: 'flow-intake',
+				nodeId: 'start',
+			},
+		])
 
 		expect(lastConfig(wrapper)).toEqual({
 			register: 'reg',
 			schema: 'request',
-			headerActions: [{ id: 'check', label: 'Run intake check', type: 'run-node', flowId: 'flow-intake', nodeId: 'start' }],
+			headerActions: [
+				{
+					id: 'check',
+					label: 'Run intake check',
+					type: 'run-node',
+					flowId: 'flow-intake',
+					nodeId: 'start',
+				},
+			],
 		})
 
 		builder.vm.$emit('update:modelValue', [])
 		expect(lastConfig(wrapper)).toEqual({ register: 'reg', schema: 'request' })
 	})
 
-	it('offers the bound schema\'s fields to a button\'s condition', async () => {
+	it("offers the bound schema's fields to a button's condition", async () => {
 		const wrapper = mountEditor({ register: 'reg', schema: 'request' })
 		await new Promise((resolve) => setTimeout(resolve, 0))
 
-		expect(wrapper.findComponent({ name: 'ActionBuilder' }).props('fieldOptions')).toEqual(['title', 'status'])
+		expect(
+			wrapper.findComponent({ name: 'ActionBuilder' }).props('fieldOptions'),
+		).toEqual(['title', 'status'])
 	})
 
 	it('switches status buttons on as the live lifecycle list, and off again', async () => {
 		const wrapper = mountEditor({})
 
 		await wrapper.find('.detail-page-editor__status-toggle').setValue(true)
-		expect(lastConfig(wrapper)).toEqual({ lifecycleActions: { field: 'status' } })
+		expect(lastConfig(wrapper)).toEqual({
+			lifecycleActions: { field: 'status' },
+		})
 
 		await wrapper.setProps({ config: lastConfig(wrapper) })
 		await wrapper.find('.detail-page-editor__status-toggle').setValue(false)
@@ -89,23 +115,43 @@ describe('DetailPageEditor buttons', () => {
 
 		await wrapper.find('.detail-page-editor__add-transition').trigger('click')
 		await wrapper.setProps({ config: lastConfig(wrapper) })
-		const inputs = wrapper.find('.detail-page-editor__transition').findAll('input')
+		const inputs = wrapper
+			.find('.detail-page-editor__transition')
+			.findAll('input')
 		await inputs[0].setValue('approve')
 		await wrapper.setProps({ config: lastConfig(wrapper) })
-		await wrapper.find('.detail-page-editor__transition').findAll('input')[2].setValue('Approve this request?')
+		await wrapper
+			.find('.detail-page-editor__transition')
+			.findAll('input')[2]
+			.setValue('Approve this request?')
 
 		expect(lastConfig(wrapper)).toEqual({
-			lifecycleActions: { field: 'status', transitions: [{ action: 'approve', label: '', confirm: 'Approve this request?' }] },
+			lifecycleActions: {
+				field: 'status',
+				transitions: [
+					{
+						action: 'approve',
+						label: '',
+						confirm: 'Approve this request?',
+					},
+				],
+			},
 		})
 
 		await wrapper.setProps({ config: lastConfig(wrapper) })
 		await wrapper.find('.detail-page-editor__remove').trigger('click')
-		expect(lastConfig(wrapper)).toEqual({ lifecycleActions: { field: 'status' } })
+		expect(lastConfig(wrapper)).toEqual({
+			lifecycleActions: { field: 'status' },
+		})
 	})
 
 	it('refuses a header button that patches the status field', () => {
 		const wrapper = mountEditor({ lifecycleActions: { field: 'state' } })
 
-		expect(wrapper.findComponent({ name: 'ActionBuilder' }).props('lifecycleFields')).toEqual(['state'])
+		expect(
+			wrapper
+				.findComponent({ name: 'ActionBuilder' })
+				.props('lifecycleFields'),
+		).toEqual(['state'])
 	})
 })

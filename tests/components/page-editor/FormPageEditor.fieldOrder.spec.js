@@ -41,7 +41,15 @@ vi.mock('../../../src/dialogs/ExternalFormAccessDialog.vue', async () => {
 	return {
 		default: {
 			name: 'ExternalFormAccessDialog',
-			props: ['open', 'register', 'schema', 'pageId', 'entry', 'formConfig', 'appSlug'],
+			props: [
+				'open',
+				'register',
+				'schema',
+				'pageId',
+				'entry',
+				'formConfig',
+				'appSlug',
+			],
 			render() {
 				return h('div')
 			},
@@ -57,14 +65,23 @@ vi.mock('@conduction/nextcloud-vue', async (importOriginal) => {
 			name: 'CnFormPage',
 			props: { fields: { type: Array, default: () => [] } },
 			render() {
-				return h('form', this.fields.map((field) => h('label', { 'data-key': field.key }, field.label)))
+				return h(
+					'form',
+					this.fields.map((field) =>
+						h('label', { 'data-key': field.key }, field.label),
+					),
+				)
 			},
 		},
 	}
 })
 
-const FormPageEditor = (await import('../../../src/components/page-editor/FormPageEditor.vue')).default
-const BuildiqFormPage = (await import('../../../src/components/runtime/BuildiqFormPage.vue')).default
+const FormPageEditor = (
+	await import('../../../src/components/page-editor/FormPageEditor.vue')
+).default
+const BuildiqFormPage = (
+	await import('../../../src/components/runtime/BuildiqFormPage.vue')
+).default
 
 const BOUND = { submitEndpoint: '/api/objects/crm/contact', mode: 'create' }
 
@@ -121,7 +138,9 @@ function savedKeys(wrapper) {
 describe('FormPageEditor builds a form from chosen fields (REQ-BQCV-024)', () => {
 	it('offers every property of the bound schema', async () => {
 		const wrapper = await editor()
-		const options = addControl(wrapper).findAll('option').map((option) => option.element.value)
+		const options = addControl(wrapper)
+			.findAll('option')
+			.map((option) => option.element.value)
 		expect(options).toEqual(['', 'name', 'email', 'phone', 'note'])
 	})
 
@@ -145,7 +164,9 @@ describe('FormPageEditor builds a form from chosen fields (REQ-BQCV-024)', () =>
 		expect(savedKeys(wrapper)).not.toContain('phone')
 		expect(config.submitEndpoint).toBe('/api/objects/crm/contact')
 		// A property on the form is no longer offered; phone still is.
-		const left = addControl(wrapper).findAll('option').map((option) => option.element.value)
+		const left = addControl(wrapper)
+			.findAll('option')
+			.map((option) => option.element.value)
 		expect(left).toEqual(['', 'phone'])
 	})
 
@@ -160,7 +181,11 @@ describe('FormPageEditor builds a form from chosen fields (REQ-BQCV-024)', () =>
 		await wrapper.findAll('.form-field-builder__remove')[1].trigger('click')
 		await flushPromises()
 		expect(savedKeys(wrapper)).toEqual(['name'])
-		expect(addControl(wrapper).findAll('option').map((option) => option.element.value)).toContain('phone')
+		expect(
+			addControl(wrapper)
+				.findAll('option')
+				.map((option) => option.element.value),
+		).toContain('phone')
 	})
 
 	it('gives a field a type that fits its property', async () => {
@@ -196,6 +221,8 @@ describe('FormPageEditor builds a form from chosen fields (REQ-BQCV-024)', () =>
 			{ key: 'email', label: 'Email', type: 'string' },
 		]
 		const page = mount(BuildiqFormPage, { props: { fields } })
-		expect(page.findAll('label').map((label) => label.attributes('data-key'))).toEqual(['name', 'note', 'email'])
+		expect(
+			page.findAll('label').map((label) => label.attributes('data-key')),
+		).toEqual(['name', 'note', 'email'])
 	})
 })

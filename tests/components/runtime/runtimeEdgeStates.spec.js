@@ -9,7 +9,10 @@
 import { mount, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/router', async (importOriginal) => ({ ...(await importOriginal()), generateUrl: (p) => '/index.php' + p }))
+vi.mock('@nextcloud/router', async (importOriginal) => ({
+	...(await importOriginal()),
+	generateUrl: (p) => '/index.php' + p,
+}))
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@nextcloud/initial-state', () => ({ loadState: vi.fn() }))
 
@@ -26,7 +29,8 @@ const stubs = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['disabled'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcNoteCard: {
 		name: 'NcNoteCard',
@@ -59,9 +63,14 @@ describe('My approvals: a refused decision', () => {
 	 */
 	async function widget() {
 		loadState.mockReturnValue(['reviewers'])
-		axios.get.mockImplementation((url, config) => Promise.resolve({
-			data: config?.params?.scope === 'pooled' ? { results: [TASK], total: 1 } : { results: [], total: 0 },
-		}))
+		axios.get.mockImplementation((url, config) =>
+			Promise.resolve({
+				data:
+					config?.params?.scope === 'pooled'
+						? { results: [TASK], total: 1 }
+						: { results: [], total: 0 },
+			}),
+		)
 		const wrapper = mount(MyApprovalsWidget, { global: { stubs } })
 		await flush()
 		await wrapper.vm.$nextTick()
@@ -73,12 +82,17 @@ describe('My approvals: a refused decision', () => {
 		const reads = axios.get.mock.calls.length
 		// The pooled row is claimed first (OpenRegister completes only an
 		// assigned task); the claim goes through and the decision is refused.
-		axios.post.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(new Error('409'))
+		axios.post
+			.mockResolvedValueOnce({ data: {} })
+			.mockRejectedValueOnce(new Error('409'))
 
 		await wrapper.vm.decide(TASK, 'approve')
 		await wrapper.vm.$nextTick()
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/flow-tasks/task-5/complete', { outcome: 'approved' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/flow-tasks/task-5/complete',
+			{ outcome: 'approved' },
+		)
 		const note = wrapper.find('.note')
 		expect(note.attributes('data-type')).toBe('error')
 		expect(note.text()).toBe('Could not approve this step.')
@@ -90,21 +104,28 @@ describe('My approvals: a refused decision', () => {
 		const wrapper = await widget()
 		// The pooled row is claimed first (OpenRegister completes only an
 		// assigned task); the claim goes through and the decision is refused.
-		axios.post.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(new Error('403'))
+		axios.post
+			.mockResolvedValueOnce({ data: {} })
+			.mockRejectedValueOnce(new Error('403'))
 
 		await wrapper.vm.decide(TASK, 'reject')
 		await wrapper.vm.$nextTick()
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/openregister/api/flow-tasks/task-5/complete', {
-			outcome: 'rejected',
-			comment: 'Rejected from the My approvals widget.',
-		})
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/flow-tasks/task-5/complete',
+			{
+				outcome: 'rejected',
+				comment: 'Rejected from the My approvals widget.',
+			},
+		)
 		expect(wrapper.find('.note').text()).toBe('Could not reject this step.')
 	})
 
 	it('clears the error once a later decision goes through', async () => {
 		const wrapper = await widget()
-		axios.post.mockRejectedValueOnce(new Error('409')).mockResolvedValueOnce({ data: {} })
+		axios.post
+			.mockRejectedValueOnce(new Error('409'))
+			.mockResolvedValueOnce({ data: {} })
 
 		await wrapper.vm.decide(TASK, 'approve')
 		await wrapper.vm.$nextTick()
@@ -112,7 +133,10 @@ describe('My approvals: a refused decision', () => {
 
 		await wrapper.vm.decide({ id: 6 }, 'approve')
 		await wrapper.vm.$nextTick()
-		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/flow-tasks/6/complete', { outcome: 'approved' })
+		expect(axios.post).toHaveBeenLastCalledWith(
+			'/index.php/apps/openregister/api/flow-tasks/6/complete',
+			{ outcome: 'approved' },
+		)
 		expect(wrapper.find('.note').exists()).toBe(false)
 	})
 })
@@ -121,7 +145,9 @@ describe('runtime widgets mounted with no props', () => {
 	it('the case panel offers to start a case and loads nothing', () => {
 		const wrapper = shallowMount(ProcestCaseStatusPanel, { global: { stubs } })
 
-		expect(wrapper.text()).toContain('No Dossiq case is linked to this object yet.')
+		expect(wrapper.text()).toContain(
+			'No Dossiq case is linked to this object yet.',
+		)
 		expect(wrapper.vm.linkReference).toBe('')
 		expect(axios.get).not.toHaveBeenCalled()
 	})
@@ -139,7 +165,17 @@ describe('runtime widgets mounted with no props', () => {
 	it('document actions render nothing for an object without a schema', () => {
 		const wrapper = shallowMount(DocumentActions, {
 			props: { docudeskAvailable: true },
-			global: { provide: { cnManifest: { runtime: { documents: [{ id: 'd', schema: 'permit', label: 'Letter' }] } } } },
+			global: {
+				provide: {
+					cnManifest: {
+						runtime: {
+							documents: [
+								{ id: 'd', schema: 'permit', label: 'Letter' },
+							],
+						},
+					},
+				},
+			},
 		})
 
 		expect(wrapper.vm.objectSchema).toBe('')
@@ -149,8 +185,21 @@ describe('runtime widgets mounted with no props', () => {
 
 	it('document actions report the first schema key of an object that has one', () => {
 		const wrapper = shallowMount(DocumentActions, {
-			props: { object: { '@self': { schema: 'permit' } }, docudeskAvailable: true },
-			global: { provide: { cnManifest: { runtime: { documents: [{ id: 'd', schema: 'permit', label: 'Letter' }] } } } },
+			props: {
+				object: { '@self': { schema: 'permit' } },
+				docudeskAvailable: true,
+			},
+			global: {
+				provide: {
+					cnManifest: {
+						runtime: {
+							documents: [
+								{ id: 'd', schema: 'permit', label: 'Letter' },
+							],
+						},
+					},
+				},
+			},
 		})
 
 		expect(wrapper.vm.objectSchema).toBe('permit')

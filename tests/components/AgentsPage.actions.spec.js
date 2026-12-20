@@ -27,21 +27,57 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :data-variant="variant" :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :data-variant="variant" :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
-	NcSelect: { name: 'NcSelect', props: ['modelValue', 'options', 'loading', 'inputLabel'], emits: ['update:modelValue'], template: '<div class="ncselect-stub" />' },
-	NcLoadingIcon: { name: 'NcLoadingIcon', template: '<div class="ncloading-stub" />' },
-	NcEmptyContent: { name: 'NcEmptyContent', props: ['name', 'description'], template: '<div class="ncempty-stub">{{ name }}</div>' },
-	NcNoteCard: { name: 'NcNoteCard', props: ['type'], template: '<div class="ncnotecard-stub"><slot /></div>' },
-	CopilotPanel: { name: 'CopilotPanel', props: ['appSlug', 'agentId', 'name', 'instructions', 'enabledTools'], template: '<div class="copilot-panel-stub" />' },
-	AgentRunHistory: { name: 'AgentRunHistory', props: ['agentId'], template: '<div class="agent-run-history-stub" />' },
-	AgentEditDialog: { name: 'AgentEditDialog', props: ['open', 'agent', 'applicationSlug'], emits: ['saved', 'update:open'], template: '<div class="edit-dialog-stub" />' },
+	NcSelect: {
+		name: 'NcSelect',
+		props: ['modelValue', 'options', 'loading', 'inputLabel'],
+		emits: ['update:modelValue'],
+		template: '<div class="ncselect-stub" />',
+	},
+	NcLoadingIcon: {
+		name: 'NcLoadingIcon',
+		template: '<div class="ncloading-stub" />',
+	},
+	NcEmptyContent: {
+		name: 'NcEmptyContent',
+		props: ['name', 'description'],
+		template: '<div class="ncempty-stub">{{ name }}</div>',
+	},
+	NcNoteCard: {
+		name: 'NcNoteCard',
+		props: ['type'],
+		template: '<div class="ncnotecard-stub"><slot /></div>',
+	},
+	CopilotPanel: {
+		name: 'CopilotPanel',
+		props: ['appSlug', 'agentId', 'name', 'instructions', 'enabledTools'],
+		template: '<div class="copilot-panel-stub" />',
+	},
+	AgentRunHistory: {
+		name: 'AgentRunHistory',
+		props: ['agentId'],
+		template: '<div class="agent-run-history-stub" />',
+	},
+	AgentEditDialog: {
+		name: 'AgentEditDialog',
+		props: ['open', 'agent', 'applicationSlug'],
+		emits: ['saved', 'update:open'],
+		template: '<div class="edit-dialog-stub" />',
+	},
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const application = { slug: 'tool-library', name: 'Tool Library' }
-const reviewer = { id: 'ag-1', name: 'Reviewer', applicationSlug: 'tool-library', instructions: 'Review pages.', enabledTools: ['buildiq.addPage', 'buildiq.listPages'] }
+const reviewer = {
+	id: 'ag-1',
+	name: 'Reviewer',
+	applicationSlug: 'tool-library',
+	instructions: 'Review pages.',
+	enabledTools: ['buildiq.addPage', 'buildiq.listPages'],
+}
 const helper = { id: 'ag-2', name: 'Helper', applicationSlug: 'tool-library' }
 const foreign = { id: 'ag-3', name: 'Other', applicationSlug: 'other-app' }
 
@@ -54,7 +90,9 @@ const foreign = { id: 'ag-3', name: 'Other', applicationSlug: 'other-app' }
 function serve(agents = [reviewer, helper, foreign]) {
 	axios.get.mockImplementation((url) => {
 		if (url.includes('/buildAgent')) {
-			return agents instanceof Error ? Promise.reject(agents) : Promise.resolve({ data: { results: agents } })
+			return agents instanceof Error
+				? Promise.reject(agents)
+				: Promise.resolve({ data: { results: agents } })
 		}
 		return Promise.resolve({ data: { results: [application] } })
 	})
@@ -68,7 +106,9 @@ function serve(agents = [reviewer, helper, foreign]) {
 async function mountOnApp() {
 	const wrapper = mount(AgentsPage, { global: { stubs } })
 	await flush()
-	wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', application)
+	wrapper
+		.findComponent({ name: 'NcSelect' })
+		.vm.$emit('update:modelValue', application)
 	await flush()
 	await flush()
 	return wrapper
@@ -96,8 +136,14 @@ describe('AgentsPage — actions and failures', () => {
 		const wrapper = await mountOnApp()
 		const rows = wrapper.findAll('[data-testid="agent-row"]')
 
-		expect(rows.map((r) => r.find('strong').text())).toEqual(['Reviewer', 'Helper'])
-		expect(rows.map((r) => r.find('.agents-page__item-meta').text())).toEqual(['%n tools enabled', '%n tools enabled'])
+		expect(rows.map((r) => r.find('strong').text())).toEqual([
+			'Reviewer',
+			'Helper',
+		])
+		expect(rows.map((r) => r.find('.agents-page__item-meta').text())).toEqual([
+			'%n tools enabled',
+			'%n tools enabled',
+		])
 	})
 
 	it('opens an agent on its chat tab and switches to run history and back', async () => {
@@ -105,14 +151,26 @@ describe('AgentsPage — actions and failures', () => {
 
 		await wrapper.findAll('.agents-page__item-main')[0].trigger('click')
 		const chat = wrapper.findComponent({ name: 'CopilotPanel' })
-		expect(chat.props()).toEqual({ appSlug: 'tool-library', agentId: 'ag-1', name: 'Reviewer', instructions: 'Review pages.', enabledTools: ['buildiq.addPage', 'buildiq.listPages'] })
-		expect(wrapper.findAll('[data-testid="agent-row"]')[0].classes()).toContain('agents-page__item--active')
+		expect(chat.props()).toEqual({
+			appSlug: 'tool-library',
+			agentId: 'ag-1',
+			name: 'Reviewer',
+			instructions: 'Review pages.',
+			enabledTools: ['buildiq.addPage', 'buildiq.listPages'],
+		})
+		expect(wrapper.findAll('[data-testid="agent-row"]')[0].classes()).toContain(
+			'agents-page__item--active',
+		)
 
 		const tabs = wrapper.find('.agents-page__detail-tabs')
 		await button(tabs, 'Run history').trigger('click')
 		expect(wrapper.find('.copilot-panel-stub').exists()).toBe(false)
-		expect(wrapper.findComponent({ name: 'AgentRunHistory' }).props('agentId')).toBe('ag-1')
-		expect(button(tabs, 'Run history').attributes('data-variant')).toBe('primary')
+		expect(
+			wrapper.findComponent({ name: 'AgentRunHistory' }).props('agentId'),
+		).toBe('ag-1')
+		expect(button(tabs, 'Run history').attributes('data-variant')).toBe(
+			'primary',
+		)
 
 		await button(tabs, 'Chat').trigger('click')
 		expect(wrapper.find('.copilot-panel-stub').exists()).toBe(true)
@@ -121,12 +179,17 @@ describe('AgentsPage — actions and failures', () => {
 	it('hands an agent without tools an empty tool list, and selecting resets the tab to chat', async () => {
 		const wrapper = await mountOnApp()
 		await wrapper.findAll('.agents-page__item-main')[0].trigger('click')
-		await button(wrapper.find('.agents-page__detail-tabs'), 'Run history').trigger('click')
+		await button(
+			wrapper.find('.agents-page__detail-tabs'),
+			'Run history',
+		).trigger('click')
 
 		await wrapper.findAll('.agents-page__item-main')[1].trigger('click')
 
 		expect(wrapper.vm.activeTab).toBe('chat')
-		expect(wrapper.findComponent({ name: 'CopilotPanel' }).props('enabledTools')).toEqual([])
+		expect(
+			wrapper.findComponent({ name: 'CopilotPanel' }).props('enabledTools'),
+		).toEqual([])
 	})
 
 	it('opens the dialog empty for a new agent, filled for an edit, and reloads after save', async () => {
@@ -134,9 +197,16 @@ describe('AgentsPage — actions and failures', () => {
 		const dialog = () => wrapper.findComponent({ name: 'AgentEditDialog' })
 
 		await button(wrapper, 'New agent').trigger('click')
-		expect(dialog().props()).toEqual({ open: true, agent: null, applicationSlug: 'tool-library' })
+		expect(dialog().props()).toEqual({
+			open: true,
+			agent: null,
+			applicationSlug: 'tool-library',
+		})
 
-		await button(wrapper.findAll('[data-testid="agent-row"]')[1], 'Edit').trigger('click')
+		await button(
+			wrapper.findAll('[data-testid="agent-row"]')[1],
+			'Edit',
+		).trigger('click')
 		expect(dialog().props('agent')).toEqual(helper)
 
 		const loads = axios.get.mock.calls.length
@@ -152,11 +222,16 @@ describe('AgentsPage — actions and failures', () => {
 		await wrapper.findAll('.agents-page__item-main')[0].trigger('click')
 		serve([helper])
 
-		await button(wrapper.findAll('[data-testid="agent-row"]')[0], 'Delete').trigger('click')
+		await button(
+			wrapper.findAll('[data-testid="agent-row"]')[0],
+			'Delete',
+		).trigger('click')
 		await flush()
 		await flush()
 
-		expect(axios.delete).toHaveBeenCalledWith('/apps/openregister/api/objects/buildiq/buildAgent/ag-1')
+		expect(axios.delete).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/buildAgent/ag-1',
+		)
 		expect(wrapper.vm.selectedAgent).toBeNull()
 		expect(wrapper.find('.agents-page__detail').exists()).toBe(false)
 		expect(wrapper.findAll('[data-testid="agent-row"]')).toHaveLength(1)
@@ -167,10 +242,15 @@ describe('AgentsPage — actions and failures', () => {
 		const wrapper = await mountOnApp()
 		await wrapper.findAll('.agents-page__item-main')[0].trigger('click')
 
-		await button(wrapper.findAll('[data-testid="agent-row"]')[1], 'Delete').trigger('click')
+		await button(
+			wrapper.findAll('[data-testid="agent-row"]')[1],
+			'Delete',
+		).trigger('click')
 		await flush()
 
-		expect(axios.delete).toHaveBeenCalledWith('/apps/openregister/api/objects/buildiq/buildAgent/ag-2')
+		expect(axios.delete).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/buildAgent/ag-2',
+		)
 		expect(wrapper.vm.selectedAgent).toEqual(reviewer)
 	})
 
@@ -178,10 +258,15 @@ describe('AgentsPage — actions and failures', () => {
 		axios.delete.mockRejectedValue(new Error('403'))
 		const wrapper = await mountOnApp()
 
-		await button(wrapper.findAll('[data-testid="agent-row"]')[0], 'Delete').trigger('click')
+		await button(
+			wrapper.findAll('[data-testid="agent-row"]')[0],
+			'Delete',
+		).trigger('click')
 		await flush()
 
-		expect(wrapper.find('.ncnotecard-stub').text()).toBe('Could not delete the agent.')
+		expect(wrapper.find('.ncnotecard-stub').text()).toBe(
+			'Could not delete the agent.',
+		)
 		expect(wrapper.findAll('[data-testid="agent-row"]')).toHaveLength(2)
 	})
 
@@ -190,7 +275,9 @@ describe('AgentsPage — actions and failures', () => {
 		const wrapper = await mountOnApp()
 
 		expect(wrapper.vm.loading).toBe(false)
-		expect(wrapper.find('.ncnotecard-stub').text()).toBe('Could not load agents.')
+		expect(wrapper.find('.ncnotecard-stub').text()).toBe(
+			'Could not load agents.',
+		)
 	})
 
 	it('clearing the app empties the list without a request', async () => {
@@ -198,7 +285,9 @@ describe('AgentsPage — actions and failures', () => {
 		await wrapper.findAll('.agents-page__item-main')[0].trigger('click')
 		const loads = axios.get.mock.calls.length
 
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', null)
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', null)
 		await flush()
 
 		expect(axios.get.mock.calls.length).toBe(loads)

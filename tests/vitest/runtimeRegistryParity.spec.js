@@ -104,8 +104,8 @@ vi.mock('../../src/store/schemas.js', () => ({
 	registerSlugForApp: (slug) => `buildiq-${slug}`,
 }))
 
-const UNKNOWN_WIDGET_CONSEQUENCE
-	= 'registry-only widget keys (e.g. "connector-data") would render CnUnknownWidget on that path'
+const UNKNOWN_WIDGET_CONSEQUENCE =
+	'registry-only widget keys (e.g. "connector-data") would render CnUnknownWidget on that path'
 
 /**
  * Assert a host passed CnAppRoot a value the canonical accessor issued.
@@ -212,7 +212,10 @@ describe('runtime-registry seam (REQ-CWR-001)', () => {
 	})
 
 	it('flags a key added to the preview path only', () => {
-		const preview = { ...toRaw(seen.preview), 'preview-only': { kind: 'widget' } }
+		const preview = {
+			...toRaw(seen.preview),
+			'preview-only': { kind: 'widget' },
+		}
 		expect(missingFromPublished(seen.published, preview)).toEqual([
 			'preview-only',
 		])

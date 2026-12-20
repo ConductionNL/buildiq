@@ -49,11 +49,13 @@ export function codeBlockErrors(code, path) {
 		return [`${path}: buildiq.pageCode.error.codeNotObject`]
 	}
 
-	const errors = CODE_PARTS
-		.filter((part) => code[part] !== undefined && typeof code[part] !== 'string')
-		.map((part) => `${path}/${part}: buildiq.pageCode.error.partNotText`)
+	const errors = CODE_PARTS.filter(
+		(part) => code[part] !== undefined && typeof code[part] !== 'string',
+	).map((part) => `${path}/${part}: buildiq.pageCode.error.partNotText`)
 
-	const hasText = CODE_PARTS.some((part) => typeof code[part] === 'string' && code[part].trim() !== '')
+	const hasText = CODE_PARTS.some(
+		(part) => typeof code[part] === 'string' && code[part].trim() !== '',
+	)
 	if (!hasText) {
 		errors.push(`${path}: buildiq.pageCode.error.empty`)
 	}
@@ -145,7 +147,9 @@ function codeConfigErrors(config, path) {
 export function validatePageCode(manifest) {
 	const pages = manifest && Array.isArray(manifest.pages) ? manifest.pages : []
 
-	return pages.flatMap((page, pIndex) => pageErrors(page, `/pages/${pIndex}/config`))
+	return pages.flatMap((page, pIndex) =>
+		pageErrors(page, `/pages/${pIndex}/config`),
+	)
 }
 
 /**
@@ -159,7 +163,9 @@ function objectEntries(list) {
 		return []
 	}
 
-	return list.map((entry, index) => [entry, index]).filter(([entry]) => isPlainObject(entry))
+	return list
+		.map((entry, index) => [entry, index])
+		.filter(([entry]) => isPlainObject(entry))
 }
 
 /**
@@ -177,9 +183,18 @@ function pageErrors(page, base) {
 
 	return [
 		...pageCodeErrors(page.type, config, base),
-		...objectEntries(config.widgets).flatMap(([widget, wIndex]) => codeConfigErrors(widget.config, `${base}/widgets/${wIndex}/config`)),
-		...objectEntries(config.columns).flatMap(([column, cIndex]) => expressionErrors(column.expression, `${base}/columns/${cIndex}/expression`)),
-		...objectEntries(config.fields).flatMap(([field, fIndex]) => fieldExpressionErrors(field, `${base}/fields/${fIndex}`)),
+		...objectEntries(config.widgets).flatMap(([widget, wIndex]) =>
+			codeConfigErrors(widget.config, `${base}/widgets/${wIndex}/config`),
+		),
+		...objectEntries(config.columns).flatMap(([column, cIndex]) =>
+			expressionErrors(
+				column.expression,
+				`${base}/columns/${cIndex}/expression`,
+			),
+		),
+		...objectEntries(config.fields).flatMap(([field, fIndex]) =>
+			fieldExpressionErrors(field, `${base}/fields/${fIndex}`),
+		),
 	]
 }
 
@@ -210,9 +225,17 @@ function pageCodeErrors(type, config, base) {
  * @return {string[]} - `<pointer>: <code>` error strings.
  */
 function fieldExpressionErrors(field, path) {
-	const errors = expressionErrors(field.expressionDefault, `${path}/expressionDefault`)
+	const errors = expressionErrors(
+		field.expressionDefault,
+		`${path}/expressionDefault`,
+	)
 	if (isPlainObject(field.visibleWhen)) {
-		errors.push(...expressionErrors(field.visibleWhen.expression, `${path}/visibleWhen/expression`))
+		errors.push(
+			...expressionErrors(
+				field.visibleWhen.expression,
+				`${path}/visibleWhen/expression`,
+			),
+		)
 	}
 
 	return errors

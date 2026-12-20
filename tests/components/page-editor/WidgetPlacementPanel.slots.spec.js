@@ -26,8 +26,13 @@ function vmOn(page) {
 describe('WidgetPlacementPanel slotOptions', () => {
 	it('offers only the literals on a page without config or placements', () => {
 		expect(vmOn({ type: 'dashboard' }).slotOptions).toEqual(LITERALS)
-		expect(vmOn({ type: 'dashboard', config: 'nope' }).slotOptions).toEqual(LITERALS)
-		expect(vmOn({ type: 'dashboard', config: { tabs: 'x', sections: {} } }).slotOptions).toEqual(LITERALS)
+		expect(vmOn({ type: 'dashboard', config: 'nope' }).slotOptions).toEqual(
+			LITERALS,
+		)
+		expect(
+			vmOn({ type: 'dashboard', config: { tabs: 'x', sections: {} } })
+				.slotOptions,
+		).toEqual(LITERALS)
 	})
 
 	it('adds declared tabs, then sections, then slots in use, once each and only when valid', () => {
@@ -63,7 +68,10 @@ describe('WidgetPlacementPanel dataContext', () => {
 		[{ type: 'detail', config: { register: 'r' } }, null],
 		[{ type: 'detail', config: { schema: 's' } }, null],
 		[{ type: 'detail', config: { register: '', schema: 's' } }, null],
-		[{ type: 'detail', config: { register: 'r', schema: 's', other: 1 } }, { register: 'r', schema: 's' }],
+		[
+			{ type: 'detail', config: { register: 'r', schema: 's', other: 1 } },
+			{ register: 'r', schema: 's' },
+		],
 	])('on %j is %j', (page, expected) => {
 		expect(vmOn(page).dataContext).toEqual(expected)
 	})

@@ -31,7 +31,9 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 import PermissionHistoryModal from '../../src/modals/PermissionHistoryModal.vue'
 
 function mountModal(open = false) {
-	return shallowMount(PermissionHistoryModal, { props: { open, applicationUuid: 'app-1' } })
+	return shallowMount(PermissionHistoryModal, {
+		props: { open, applicationUuid: 'app-1' },
+	})
 }
 
 beforeEach(() => {
@@ -41,7 +43,9 @@ beforeEach(() => {
 
 describe('PermissionHistoryModal display', () => {
 	it('reads nothing while closed and loads when opened', async () => {
-		axiosMock.get.mockResolvedValue({ data: [{ id: 'e1', event: 'rbac.admin_bypass' }] })
+		axiosMock.get.mockResolvedValue({
+			data: [{ id: 'e1', event: 'rbac.admin_bypass' }],
+		})
 		const wrapper = mountModal(false)
 		await flushPromises()
 		expect(axiosMock.get).not.toHaveBeenCalled()
@@ -53,21 +57,26 @@ describe('PermissionHistoryModal display', () => {
 		expect(wrapper.vm.loading).toBe(false)
 	})
 
-	it.each([401, 403])('a %i shows an empty history without an error', async (status) => {
-		axiosMock.get.mockRejectedValue({ response: { status } })
-		const wrapper = mountModal(true)
-		wrapper.vm.entries = [{ id: 'stale' }]
-		await wrapper.vm.load()
-		expect(wrapper.vm.entries).toEqual([])
-		expect(showErrorMock).not.toHaveBeenCalled()
-		expect(wrapper.vm.loading).toBe(false)
-	})
+	it.each([401, 403])(
+		'a %i shows an empty history without an error',
+		async (status) => {
+			axiosMock.get.mockRejectedValue({ response: { status } })
+			const wrapper = mountModal(true)
+			wrapper.vm.entries = [{ id: 'stale' }]
+			await wrapper.vm.load()
+			expect(wrapper.vm.entries).toEqual([])
+			expect(showErrorMock).not.toHaveBeenCalled()
+			expect(wrapper.vm.loading).toBe(false)
+		},
+	)
 
 	it('any other failure is reported', async () => {
 		axiosMock.get.mockRejectedValue({ response: { status: 500 } })
 		const wrapper = mountModal(true)
 		await flushPromises()
-		expect(showErrorMock).toHaveBeenCalledWith('Failed to load permission history')
+		expect(showErrorMock).toHaveBeenCalledWith(
+			'Failed to load permission history',
+		)
 
 		showErrorMock.mockReset()
 		axiosMock.get.mockRejectedValue(new Error('offline'))
@@ -78,27 +87,37 @@ describe('PermissionHistoryModal display', () => {
 	it('marks and labels an administrator bypass', () => {
 		const wrapper = mountModal()
 		const bypass = { event: 'rbac.admin_bypass' }
-		expect(wrapper.vm.rowClass(bypass)).toBe('buildiq-permission-history__row--bypass')
+		expect(wrapper.vm.rowClass(bypass)).toBe(
+			'buildiq-permission-history__row--bypass',
+		)
 		expect(wrapper.vm.eventLabel(bypass)).toBe('Administrator bypass')
 	})
 
 	it('labels a permission change and keeps any other event name', () => {
 		const wrapper = mountModal()
 		expect(wrapper.vm.rowClass({ event: 'permissions.changed' })).toBe('')
-		expect(wrapper.vm.eventLabel({ event: 'permissions.changed' })).toBe('Permissions changed')
-		expect(wrapper.vm.eventLabel({ event: 'schema.updated' })).toBe('schema.updated')
+		expect(wrapper.vm.eventLabel({ event: 'permissions.changed' })).toBe(
+			'Permissions changed',
+		)
+		expect(wrapper.vm.eventLabel({ event: 'schema.updated' })).toBe(
+			'schema.updated',
+		)
 	})
 
 	it('formats a timestamp and leaves a blank one blank', () => {
 		const wrapper = mountModal()
-		expect(wrapper.vm.formatStamp('2026-01-02T03:04:05Z')).toBe(new Date('2026-01-02T03:04:05Z').toLocaleString())
+		expect(wrapper.vm.formatStamp('2026-01-02T03:04:05Z')).toBe(
+			new Date('2026-01-02T03:04:05Z').toLocaleString(),
+		)
 		expect(wrapper.vm.formatStamp('')).toBe('')
 		expect(wrapper.vm.formatStamp(null)).toBe('')
 	})
 
 	it('pretty-prints a side, and still shows one JSON cannot hold', () => {
 		const wrapper = mountModal()
-		expect(wrapper.vm.pretty({ read: ['staff'] })).toBe('{\n  "read": [\n    "staff"\n  ]\n}')
+		expect(wrapper.vm.pretty({ read: ['staff'] })).toBe(
+			'{\n  "read": [\n    "staff"\n  ]\n}',
+		)
 		const cyclic = {}
 		cyclic.self = cyclic
 		expect(wrapper.vm.pretty(cyclic)).toBe('[object Object]')

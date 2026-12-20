@@ -38,6 +38,13 @@ use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
 final class ScriptStepNodes {
 
 	/**
+	 * The action kind, as AiStepNodes and RunAutomationNodes name theirs.
+	 *
+	 * @var string
+	 */
+	public const ACTION = ScriptSteps::ACTION;
+
+	/**
 	 * The code step OpenRegister names in its change flow-code-step-in-a-sidecar.
 	 *
 	 * @var string

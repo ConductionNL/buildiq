@@ -47,7 +47,10 @@ export const NcDialog = stub('NcDialog')
 export const CnDialog = {
 	name: 'CnDialog',
 	render() {
-		return h('div', { class: 'cndialog-stub' }, [this.$slots?.default?.(), this.$slots?.actions?.()])
+		return h('div', { class: 'cndialog-stub' }, [
+			this.$slots?.default?.(),
+			this.$slots?.actions?.(),
+		])
 	},
 }
 export const NcButton = stub('NcButton')
@@ -141,25 +144,45 @@ export const CnGraphCanvas = {
 	},
 	emits: ['node-select', 'node-activate', 'connect'],
 	render() {
-		const nodes = this.nodes.map((node) => h(
-			'div',
-			{
-				key: node.id,
-				class: 'vue-flow__node',
-				'data-id': node.id,
-				onClick: () => this.$emit('node-select', { node }),
-			},
-			[h(
+		const nodes = this.nodes.map((node) =>
+			h(
 				'div',
-				{ class: 'cn-flow-node', tabindex: '0', role: 'button', 'aria-label': node.label },
-				this.$slots?.node?.({ node: { id: node.id, data: node.data, selected: false } }),
-			)],
-		))
-		const edges = this.edges.map((edge) => h(
-			'div',
-			{ key: edge.id, class: 'vue-flow__edge', 'data-source': edge.source, 'data-target': edge.target },
-			this.$slots?.['edge-label']?.({ edge: { id: edge.id, data: edge.data, selected: false } }),
-		))
+				{
+					key: node.id,
+					class: 'vue-flow__node',
+					'data-id': node.id,
+					onClick: () => this.$emit('node-select', { node }),
+				},
+				[
+					h(
+						'div',
+						{
+							class: 'cn-flow-node',
+							tabindex: '0',
+							role: 'button',
+							'aria-label': node.label,
+						},
+						this.$slots?.node?.({
+							node: { id: node.id, data: node.data, selected: false },
+						}),
+					),
+				],
+			),
+		)
+		const edges = this.edges.map((edge) =>
+			h(
+				'div',
+				{
+					key: edge.id,
+					class: 'vue-flow__edge',
+					'data-source': edge.source,
+					'data-target': edge.target,
+				},
+				this.$slots?.['edge-label']?.({
+					edge: { id: edge.id, data: edge.data, selected: false },
+				}),
+			),
+		)
 		return h('div', { class: 'cngraphcanvas-stub' }, [...nodes, ...edges])
 	},
 }
@@ -418,8 +441,22 @@ export const CnPageEditor = {
 	},
 	emits: ['change', 'add'],
 	render() {
-		const widgets = Array.isArray(this.page && this.page.widgets) ? this.page.widgets : []
-		return h('div', { class: 'cn-page-editor-stub' }, widgets.map((item) => h('div', { key: item.id, 'data-canvas-id': item.id }, this.$slots.widget ? this.$slots.widget({ item, editing: this.editing }) : [])))
+		const widgets = Array.isArray(this.page && this.page.widgets)
+			? this.page.widgets
+			: []
+		return h(
+			'div',
+			{ class: 'cn-page-editor-stub' },
+			widgets.map((item) =>
+				h(
+					'div',
+					{ key: item.id, 'data-canvas-id': item.id },
+					this.$slots.widget
+						? this.$slots.widget({ item, editing: this.editing })
+						: [],
+				),
+			),
+		)
 	},
 }
 
@@ -545,7 +582,9 @@ export const CnWidgetSettingsModal = {
 	},
 	emits: ['save', 'close', 'delete'],
 	render() {
-		return this.open ? h('div', { class: 'cn-widget-settings-modal-stub' }) : null
+		return this.open
+			? h('div', { class: 'cn-widget-settings-modal-stub' })
+			: null
 	},
 }
 
@@ -633,7 +672,16 @@ export const CnSaveBlockDialog = {
 export function widgetCatalogue({ surface = 'app-dashboard' } = {}) {
 	return _listWidgetTypes(surface).map((type) => {
 		const entry = _dashboardWidgetRegistry[type]
-		return { type, title: String(entry.displayName || type), line: String(entry.description || ''), kind: String(entry.kind || 'content'), icon: String(entry.icon || ''), synonyms: [], size: { w: 4, h: 3 }, miniature: type }
+		return {
+			type,
+			title: String(entry.displayName || type),
+			line: String(entry.description || ''),
+			kind: String(entry.kind || 'content'),
+			icon: String(entry.icon || ''),
+			synonyms: [],
+			size: { w: 4, h: 3 },
+			miniature: type,
+		}
 	})
 }
 

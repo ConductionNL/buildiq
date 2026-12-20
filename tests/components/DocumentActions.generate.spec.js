@@ -94,7 +94,9 @@ describe('DocumentActions generate flow', () => {
 		fakes.status = fakeStatus(false, false)
 		fakes.status.check = vi.fn(() => new Promise(() => {}))
 		const wrapper = factory()
-		expect(wrapper.find('.ob-document-actions__unavailable').exists()).toBe(false)
+		expect(wrapper.find('.ob-document-actions__unavailable').exists()).toBe(
+			false,
+		)
 		expect(wrapper.findAll('.ob-document-actions__row')).toHaveLength(2)
 	})
 

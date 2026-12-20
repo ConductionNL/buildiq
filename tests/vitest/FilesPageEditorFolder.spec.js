@@ -57,17 +57,26 @@ describe('REQ-BQCV-008 files page', () => {
 		const input = wrapper.find('.files-page-editor__group-row input')
 		expect(input.element.value).toBe('')
 		await input.setValue('/Vergunningen/Documenten')
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ folder: '/Vergunningen/Documenten' })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			folder: '/Vergunningen/Documenten',
+		})
 	})
 
 	it('shows the folder a saved page browses', () => {
 		const wrapper = editor({ folder: '/Vergunningen/Documenten' })
-		expect(wrapper.find('.files-page-editor__group-row input').element.value).toBe('/Vergunningen/Documenten')
+		expect(
+			wrapper.find('.files-page-editor__group-row input').element.value,
+		).toBe('/Vergunningen/Documenten')
 	})
 
 	it('changing the folder keeps the allowed types', async () => {
 		const wrapper = editor({ folder: '/Old', allowedTypes: ['.pdf'] })
-		await wrapper.find('.files-page-editor__group-row input').setValue('/Vergunningen')
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ folder: '/Vergunningen', allowedTypes: ['.pdf'] })
+		await wrapper
+			.find('.files-page-editor__group-row input')
+			.setValue('/Vergunningen')
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			folder: '/Vergunningen',
+			allowedTypes: ['.pdf'],
+		})
 	})
 })

@@ -31,9 +31,16 @@ vi.mock('../../src/components/page-editor/fields/FormFieldBuilder.vue', async ()
 	}
 })
 
-const SettingsPageEditor = (await import('../../src/components/page-editor/SettingsPageEditor.vue')).default
+const SettingsPageEditor = (
+	await import('../../src/components/page-editor/SettingsPageEditor.vue')
+).default
 
-const REPLY_PERIOD = { key: 'replyPeriod', type: 'number', label: 'Reply period (days)', default: 14 }
+const REPLY_PERIOD = {
+	key: 'replyPeriod',
+	type: 'number',
+	label: 'Reply period (days)',
+	default: 14,
+}
 
 /**
  * The config the editor emitted last.
@@ -62,13 +69,17 @@ describe('a maker adds a settings page (REQ-BQCV-011)', () => {
 	})
 
 	it('writes a section holding the option reply period into config.sections', async () => {
-		const wrapper = mount(SettingsPageEditor, { props: { config: { sections: [] } } })
+		const wrapper = mount(SettingsPageEditor, {
+			props: { config: { sections: [] } },
+		})
 
 		await wrapper.find('.settings-section-builder__add').trigger('click')
 		await wrapper.setProps({ config: lastConfig(wrapper) })
 		await wrapper.find('.settings-section-builder__field').setValue('Replies')
 		await wrapper.setProps({ config: lastConfig(wrapper) })
-		wrapper.findComponent({ name: 'FormFieldBuilder' }).vm.$emit('update:modelValue', [REPLY_PERIOD])
+		wrapper
+			.findComponent({ name: 'FormFieldBuilder' })
+			.vm.$emit('update:modelValue', [REPLY_PERIOD])
 
 		expect(lastConfig(wrapper)).toEqual({
 			sections: [{ title: 'Replies', fields: [REPLY_PERIOD] }],
@@ -77,18 +88,31 @@ describe('a maker adds a settings page (REQ-BQCV-011)', () => {
 
 	it('shows the saved option again when the page is opened in the editor', () => {
 		const wrapper = mount(SettingsPageEditor, {
-			props: { config: { sections: [{ title: 'Replies', fields: [REPLY_PERIOD] }] } },
+			props: {
+				config: { sections: [{ title: 'Replies', fields: [REPLY_PERIOD] }] },
+			},
 		})
 
-		expect(wrapper.find('.settings-section-builder__field').element.value).toBe('Replies')
-		expect(wrapper.findComponent({ name: 'FormFieldBuilder' }).props('modelValue')).toEqual([REPLY_PERIOD])
+		expect(wrapper.find('.settings-section-builder__field').element.value).toBe(
+			'Replies',
+		)
+		expect(
+			wrapper.findComponent({ name: 'FormFieldBuilder' }).props('modelValue'),
+		).toEqual([REPLY_PERIOD])
 	})
 
 	it('keeps the sections when the maker sets where a save is sent', async () => {
 		const sections = [{ title: 'Replies', fields: [REPLY_PERIOD] }]
-		const wrapper = mount(SettingsPageEditor, { props: { config: { sections } } })
-		await wrapper.find('.settings-page-editor__group-row input').setValue('/apps/permits/api/settings')
+		const wrapper = mount(SettingsPageEditor, {
+			props: { config: { sections } },
+		})
+		await wrapper
+			.find('.settings-page-editor__group-row input')
+			.setValue('/apps/permits/api/settings')
 
-		expect(lastConfig(wrapper)).toEqual({ sections, saveEndpoint: '/apps/permits/api/settings' })
+		expect(lastConfig(wrapper)).toEqual({
+			sections,
+			saveEndpoint: '/apps/permits/api/settings',
+		})
 	})
 })

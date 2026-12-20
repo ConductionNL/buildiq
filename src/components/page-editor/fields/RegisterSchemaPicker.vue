@@ -13,14 +13,13 @@
 			<select
 				:value="entry.register || ''"
 				:aria-invalid="!entry.register"
-				@change="$emit('pick', { key: 'register', value: $event.target.value })">
+				@change="
+					$emit('pick', { key: 'register', value: $event.target.value })
+				">
 				<option value="">
 					{{ t('buildiq', 'Select a register') }}
 				</option>
-				<option
-					v-for="r in registers"
-					:key="r.slug || r.id"
-					:value="r.slug">
+				<option v-for="r in registers" :key="r.slug || r.id" :value="r.slug">
 					{{ r.title || r.slug }}
 				</option>
 			</select>
@@ -31,14 +30,13 @@
 				:value="entry.schema || ''"
 				:disabled="!entry.register"
 				:aria-invalid="!entry.schema"
-				@change="$emit('pick', { key: 'schema', value: $event.target.value })">
+				@change="
+					$emit('pick', { key: 'schema', value: $event.target.value })
+				">
 				<option value="">
 					{{ t('buildiq', 'Select a schema') }}
 				</option>
-				<option
-					v-for="s in schemas"
-					:key="s.slug || s.id"
-					:value="s.slug">
+				<option v-for="s in schemas" :key="s.slug || s.id" :value="s.slug">
 					{{ s.title || s.slug }}
 				</option>
 			</select>

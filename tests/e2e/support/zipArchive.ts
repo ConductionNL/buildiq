@@ -89,7 +89,8 @@ export function zipText(archive: Buffer, entry: ZipEntry): string {
 	if (archive.readUInt32LE(at) !== LOCAL_HEADER) {
 		throw new Error(`No local header for ${entry.name}.`)
 	}
-	const start = at + 30 + archive.readUInt16LE(at + 26) + archive.readUInt16LE(at + 28)
+	const start =
+		at + 30 + archive.readUInt16LE(at + 26) + archive.readUInt16LE(at + 28)
 	const data = archive.subarray(start, start + entry.compressedSize)
 	if (entry.method === 0) {
 		return data.toString('utf8')
@@ -97,5 +98,7 @@ export function zipText(archive: Buffer, entry: ZipEntry): string {
 	if (entry.method === 8) {
 		return inflateRawSync(data).toString('utf8')
 	}
-	throw new Error(`${entry.name} uses compression method ${entry.method}, which this helper cannot read.`)
+	throw new Error(
+		`${entry.name} uses compression method ${entry.method}, which this helper cannot read.`,
+	)
 }

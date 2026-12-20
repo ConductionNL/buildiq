@@ -50,7 +50,12 @@
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSetupWizard,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
@@ -98,13 +103,18 @@ function uuidOf(body: Record<string, any> | null | undefined): string {
  * @param page A logged-in page.
  * @return The list, or null when OpenRegister answers no organisations API.
  */
-async function myOrganisations(page: Page): Promise<{ active: string, results: Array<Record<string, any>> } | null> {
+async function myOrganisations(
+	page: Page,
+): Promise<{ active: string; results: Array<Record<string, any>> } | null> {
 	const resp = await page.request.get(ORGANISATIONS, { headers: HEADERS })
 	if (!resp.ok()) {
 		return null
 	}
 	const body = await resp.json()
-	return { active: uuidOf(body?.active), results: Array.isArray(body?.results) ? body.results : [] }
+	return {
+		active: uuidOf(body?.active),
+		results: Array.isArray(body?.results) ? body.results : [],
+	}
 }
 
 /**
@@ -122,9 +132,16 @@ async function organisationNamed(page: Page, name: string): Promise<string> {
 	}
 	const created = await page.request.post(ORGANISATIONS, {
 		headers: HEADERS,
-		data: { name, description: 'Fixture organisation of tests/e2e/organisation-scoped-apps.spec.ts.' },
+		data: {
+			name,
+			description:
+				'Fixture organisation of tests/e2e/organisation-scoped-apps.spec.ts.',
+		},
 	})
-	expect(created.status(), `create ${name}: ${(await created.text()).slice(0, 300)}`).toBe(201)
+	expect(
+		created.status(),
+		`create ${name}: ${(await created.text()).slice(0, 300)}`,
+	).toBe(201)
 	const uuid = uuidOf((await created.json())?.organisation)
 	expect(uuid, `${name} has a uuid`).not.toBe('')
 	return uuid
@@ -137,8 +154,13 @@ async function organisationNamed(page: Page, name: string): Promise<string> {
  * @param uuid The organisation.
  */
 async function setActive(page: Page, uuid: string): Promise<void> {
-	const resp = await page.request.post(`${ORGANISATIONS}/${uuid}/set-active`, { headers: HEADERS })
-	expect(resp.ok(), `set the active organisation: ${resp.status()} ${(await resp.text()).slice(0, 200)}`).toBeTruthy()
+	const resp = await page.request.post(`${ORGANISATIONS}/${uuid}/set-active`, {
+		headers: HEADERS,
+	})
+	expect(
+		resp.ok(),
+		`set the active organisation: ${resp.status()} ${(await resp.text()).slice(0, 200)}`,
+	).toBeTruthy()
 }
 
 /**
@@ -147,7 +169,9 @@ async function setActive(page: Page, uuid: string): Promise<void> {
  * @param page A logged-in admin page.
  * @return The Application object, or undefined.
  */
-async function storedApplication(page: Page): Promise<Record<string, any> | undefined> {
+async function storedApplication(
+	page: Page,
+): Promise<Record<string, any> | undefined> {
 	const resp = await page.request.get(OR_APPLICATIONS, {
 		headers: HEADERS,
 		params: { slug: APP_SLUG, _limit: '1' },
@@ -156,7 +180,9 @@ async function storedApplication(page: Page): Promise<Record<string, any> | unde
 		return undefined
 	}
 	const body = await resp.json()
-	return (body?.results ?? []).find((row: Record<string, any>) => row?.slug === APP_SLUG)
+	return (body?.results ?? []).find(
+		(row: Record<string, any>) => row?.slug === APP_SLUG,
+	)
 }
 
 /**
@@ -170,7 +196,9 @@ async function listedSlugs(page: Page): Promise<string[]> {
 	expect(resp.ok(), `list the applications: ${resp.status()}`).toBeTruthy()
 	const body = await resp.json()
 	const rows = Array.isArray(body) ? body : (body?.results ?? [])
-	return rows.map((row: Record<string, any>) => String(row?.slug ?? row?.['@self']?.slug ?? ''))
+	return rows.map((row: Record<string, any>) =>
+		String(row?.slug ?? row?.['@self']?.slug ?? ''),
+	)
 }
 
 /**
@@ -182,7 +210,9 @@ async function listedSlugs(page: Page): Promise<string[]> {
  */
 async function scopeAvailable(page: Page): Promise<boolean> {
 	return page.evaluate(() => {
-		const el = document.getElementById('initial-state-buildiq-organisationScopeAvailable') as HTMLInputElement | null
+		const el = document.getElementById(
+			'initial-state-buildiq-organisationScopeAvailable',
+		) as HTMLInputElement | null
 		if (!el) {
 			return false
 		}
@@ -201,7 +231,10 @@ async function scopeAvailable(page: Page): Promise<boolean> {
  * @param storageState The user's storage state from the global setup.
  * @return The context; the caller closes it.
  */
-async function userContext(browser: Browser, storageState: string): Promise<BrowserContext> {
+async function userContext(
+	browser: Browser,
+	storageState: string,
+): Promise<BrowserContext> {
 	return browser.newContext({ baseURL: BASE_URL, storageState })
 }
 
@@ -212,55 +245,85 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 		const page = await browser.newPage()
 		try {
 			await suppressSupportDialog(page)
-			await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			if (!(await scopeAvailable(page))) {
-				state.skipReason = 'OpenRegister multitenancy is off on this instance, so a new app starts shared and the organisation scope is not offered.'
+				state.skipReason =
+					'OpenRegister multitenancy is off on this instance, so a new app starts shared and the organisation scope is not offered.'
 				return
 			}
 			const mine = await myOrganisations(page)
 			if (mine === null) {
-				state.skipReason = 'OpenRegister answers no organisations API here, so a second organisation cannot be created.'
+				state.skipReason =
+					'OpenRegister answers no organisations API here, so a second organisation cannot be created.'
 				return
 			}
 			state.adminActiveBefore = mine.active
 
 			state.north = await organisationNamed(page, ORG_NORTH)
 			state.south = await organisationNamed(page, ORG_SOUTH)
-			for (const [org, user] of [[state.north, MEMBER_USER], [state.south, OUTSIDER_USER]]) {
-				const joined = await page.request.post(`${ORGANISATIONS}/${org}/join`, { headers: HEADERS, data: { userId: user } })
-				expect(joined.ok(), `${user} joins an organisation: ${joined.status()} ${(await joined.text()).slice(0, 200)}`).toBeTruthy()
+			for (const [org, user] of [
+				[state.north, MEMBER_USER],
+				[state.south, OUTSIDER_USER],
+			]) {
+				const joined = await page.request.post(
+					`${ORGANISATIONS}/${org}/join`,
+					{ headers: HEADERS, data: { userId: user } },
+				)
+				expect(
+					joined.ok(),
+					`${user} joins an organisation: ${joined.status()} ${(await joined.text()).slice(0, 200)}`,
+				).toBeTruthy()
 			}
 
 			// The app is made while the maker works in the north organisation.
 			await setActive(page, state.north)
 			await ensureApp(page, APP_SLUG, APP_NAME)
-			await grantAppRoles(page, APP_SLUG, { viewers: [`user:${MEMBER_USER}`, `user:${OUTSIDER_USER}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				viewers: [`user:${MEMBER_USER}`, `user:${OUTSIDER_USER}`],
+			})
 			const stored = await storedApplication(page)
 			state.appUuid = uuidOf(stored)
 			expect(state.appUuid, 'the fixture app has a uuid').not.toBe('')
 
 			// One page, so a member who may open the app sees it rather than
 			// the "App not found" an app without pages also shows.
-			const manifest = await page.request.get(`${API}/applications/${APP_SLUG}/manifest`, { headers: HEADERS })
+			const manifest = await page.request.get(
+				`${API}/applications/${APP_SLUG}/manifest`,
+				{ headers: HEADERS },
+			)
 			const current = manifest.ok() ? await manifest.json() : {}
-			const put = await page.request.put(`${API}/applications/${APP_SLUG}/manifest`, {
-				headers: HEADERS,
-				data: {
-					manifest: {
-						...current,
-						version: current.version ?? '1.0.0',
-						menu: [{ label: 'Messages', route: 'messages' }],
-						pages: [{
-							id: 'messages',
-							route: '/',
-							type: 'index',
-							title: 'Messages',
-							config: { register: 'buildiq', schema: 'hello-message', columns: ['title'] },
-						}],
+			const put = await page.request.put(
+				`${API}/applications/${APP_SLUG}/manifest`,
+				{
+					headers: HEADERS,
+					data: {
+						manifest: {
+							...current,
+							version: current.version ?? '1.0.0',
+							menu: [{ label: 'Messages', route: 'messages' }],
+							pages: [
+								{
+									id: 'messages',
+									route: '/',
+									type: 'index',
+									title: 'Messages',
+									config: {
+										register: 'buildiq',
+										schema: 'hello-message',
+										columns: ['title'],
+									},
+								},
+							],
+						},
 					},
 				},
-			})
-			expect(put.ok(), `store the app's page: ${put.status()} ${(await put.text()).slice(0, 200)}`).toBeTruthy()
+			)
+			expect(
+				put.ok(),
+				`store the app's page: ${put.status()} ${(await put.text()).slice(0, 200)}`,
+			).toBeTruthy()
 		} finally {
 			await page.close()
 		}
@@ -272,20 +335,36 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 		}
 		const page = await browser.newPage()
 		try {
-			await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			if (state.appUuid !== '') {
-				await page.request.delete(`${API}/applications/${state.appUuid}`, {
-					headers: HEADERS,
-					data: { deleteData: true },
-				}).catch(() => undefined)
+				await page.request
+					.delete(`${API}/applications/${state.appUuid}`, {
+						headers: HEADERS,
+						data: { deleteData: true },
+					})
+					.catch(() => undefined)
 			}
-			for (const [org, user] of [[state.north, MEMBER_USER], [state.south, OUTSIDER_USER]]) {
+			for (const [org, user] of [
+				[state.north, MEMBER_USER],
+				[state.south, OUTSIDER_USER],
+			]) {
 				if (org !== '') {
-					await page.request.post(`${ORGANISATIONS}/${org}/leave`, { headers: HEADERS, data: { userId: user } }).catch(() => undefined)
+					await page.request
+						.post(`${ORGANISATIONS}/${org}/leave`, {
+							headers: HEADERS,
+							data: { userId: user },
+						})
+						.catch(() => undefined)
 				}
 			}
 			if (state.adminActiveBefore !== '') {
-				await page.request.post(`${ORGANISATIONS}/${state.adminActiveBefore}/set-active`, { headers: HEADERS }).catch(() => undefined)
+				await page.request
+					.post(`${ORGANISATIONS}/${state.adminActiveBefore}/set-active`, {
+						headers: HEADERS,
+					})
+					.catch(() => undefined)
 			}
 		} finally {
 			await page.close()
@@ -293,39 +372,67 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 	})
 
 	// @e2e organisation-scoped-apps::a-maker-of-the-omgevingsdienst-creates-an-app
-	test('an app made in an organisation is held by it and starts as "This organisation only"', async ({ page }) => {
+	test('an app made in an organisation is held by it and starts as "This organisation only"', async ({
+		page,
+	}) => {
 		test.skip(state.skipReason !== '', state.skipReason)
 		await suppressSupportDialog(page)
 		await suppressSetupWizard(page)
 
 		const stored = await storedApplication(page)
-		expect(stored?.['@self']?.organisation, 'OpenRegister holds the app in the maker\'s active organisation').toBe(state.north)
-		expect(stored?.organisationScope, 'a new app starts scoped to its organisation').toBe('holder')
+		expect(
+			stored?.['@self']?.organisation,
+			"OpenRegister holds the app in the maker's active organisation",
+		).toBe(state.north)
+		expect(
+			stored?.organisationScope,
+			'a new app starts scoped to its organisation',
+		).toBe('holder')
 
-		await page.goto(`${BASE_URL}/apps/buildiq/applications/${state.appUuid}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/applications/${state.appUuid}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissOverlays(page)
 		await page.waitForSelector('.ob-detail-header', { timeout: 30_000 })
-		await page.locator('[data-testid="cn-action-app-settings-action"]').first().click()
+		await page
+			.locator('[data-testid="cn-action-app-settings-action"]')
+			.first()
+			.click()
 		const scope = page.locator('[data-testid="organisation-scope"]')
-		await expect(scope, 'the owner is offered the scope').toBeVisible({ timeout: 30_000 })
-		await expect(scope, 'it is the "This organisation only" switch').toContainText('This organisation only')
-		await expect(scope.locator('input[type="checkbox"]').first(), 'and it is on').toBeChecked()
+		await expect(scope, 'the owner is offered the scope').toBeVisible({
+			timeout: 30_000,
+		})
+		await expect(
+			scope,
+			'it is the "This organisation only" switch',
+		).toContainText('This organisation only')
+		await expect(
+			scope.locator('input[type="checkbox"]').first(),
+			'and it is on',
+		).toBeChecked()
 	})
 
 	// @e2e organisation-scoped-apps::a-link-to-another-organisations-app-finds-nothing
-	test('a member of the organisation sees the app in the list and opens it', async ({ browser }) => {
+	test('a member of the organisation sees the app in the list and opens it', async ({
+		browser,
+	}) => {
 		test.skip(state.skipReason !== '', state.skipReason)
 		const context = await userContext(browser, MEMBER_STATE)
 		const member = await context.newPage()
 		try {
 			await suppressSupportDialog(member)
 			await suppressSetupWizard(member)
-			await member.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await member.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			// The app list page reads OpenRegister with its organisation filter,
 			// which follows the active organisation.
 			await setActive(member, state.north)
 
-			expect(await listedSlugs(member), 'the applications API lists the app for a member').toContain(APP_SLUG)
+			expect(
+				await listedSlugs(member),
+				'the applications API lists the app for a member',
+			).toContain(APP_SLUG)
 
 			await member.goto(APP_LIST, { waitUntil: 'domcontentloaded' })
 			await dismissOverlays(member)
@@ -334,40 +441,76 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 				'the app list shows the app to a member',
 			).toBeVisible({ timeout: 45_000 })
 
-			const manifest = member.waitForResponse((resp) => resp.url().includes(`/api/applications/${APP_SLUG}/manifest`))
-			await member.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, { waitUntil: 'domcontentloaded' })
-			expect((await manifest).status(), 'the runtime gets the manifest').toBe(200)
+			const manifest = member.waitForResponse((resp) =>
+				resp.url().includes(`/api/applications/${APP_SLUG}/manifest`),
+			)
+			await member.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, {
+				waitUntil: 'domcontentloaded',
+			})
+			expect((await manifest).status(), 'the runtime gets the manifest').toBe(
+				200,
+			)
 			await dismissOverlays(member)
-			await expect(member.getByText('Messages', { exact: true }).first(), 'the app opens on its page').toBeVisible({ timeout: 45_000 })
-			await expect(member.getByText('App not found'), 'a member never sees the not-found page').toHaveCount(0)
+			await expect(
+				member.getByText('Messages', { exact: true }).first(),
+				'the app opens on its page',
+			).toBeVisible({ timeout: 45_000 })
+			await expect(
+				member.getByText('App not found'),
+				'a member never sees the not-found page',
+			).toHaveCount(0)
 		} finally {
 			await context.close()
 		}
 	})
 
 	// @e2e organisation-scoped-apps::a-link-to-another-organisations-app-finds-nothing
-	test('a member of another organisation gets the not-found page on its link and does not see it listed', async ({ browser }) => {
+	test('a member of another organisation gets the not-found page on its link and does not see it listed', async ({
+		browser,
+	}) => {
 		test.skip(state.skipReason !== '', state.skipReason)
 		const context = await userContext(browser, OUTSIDER_STATE)
 		const outsider = await context.newPage()
 		try {
 			await suppressSupportDialog(outsider)
 			await suppressSetupWizard(outsider)
-			await outsider.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await outsider.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await setActive(outsider, state.south)
 
-			const direct = await outsider.request.get(`${API}/applications/${APP_SLUG}/manifest`, { headers: HEADERS })
-			expect(direct.status(), 'the manifest endpoint answers as for an app that does not exist').toBe(404)
-			expect(await listedSlugs(outsider), 'the applications API does not list it').not.toContain(APP_SLUG)
+			const direct = await outsider.request.get(
+				`${API}/applications/${APP_SLUG}/manifest`,
+				{ headers: HEADERS },
+			)
+			expect(
+				direct.status(),
+				'the manifest endpoint answers as for an app that does not exist',
+			).toBe(404)
+			expect(
+				await listedSlugs(outsider),
+				'the applications API does not list it',
+			).not.toContain(APP_SLUG)
 
-			await outsider.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, { waitUntil: 'domcontentloaded' })
+			await outsider.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await dismissOverlays(outsider)
-			await expect(outsider.getByText('App not found').first(), 'the link shows the not-found page').toBeVisible({ timeout: 45_000 })
-			await expect(outsider.getByText('Messages', { exact: true }), 'nothing of the app is shown').toHaveCount(0)
+			await expect(
+				outsider.getByText('App not found').first(),
+				'the link shows the not-found page',
+			).toBeVisible({ timeout: 45_000 })
+			await expect(
+				outsider.getByText('Messages', { exact: true }),
+				'nothing of the app is shown',
+			).toHaveCount(0)
 
 			// The list page reads the Application objects from OpenRegister; wait
 			// for that answer before saying the app is not among them.
-			const listed = outsider.waitForResponse((resp) => resp.url().includes('/objects/buildiq/built-app'), { timeout: 45_000 })
+			const listed = outsider.waitForResponse(
+				(resp) => resp.url().includes('/objects/buildiq/built-app'),
+				{ timeout: 45_000 },
+			)
 			await outsider.goto(APP_LIST, { waitUntil: 'domcontentloaded' })
 			expect((await listed).ok(), 'the app list loaded').toBeTruthy()
 			await dismissOverlays(outsider)
@@ -381,35 +524,70 @@ test.describe('operate-organisation-scoped-apps: an app kept to its organisation
 	})
 
 	// @e2e organisation-scoped-apps::an-app-shared-with-every-organisation
-	test('once the owner shares it with every organisation, the member of the other organisation sees it listed and opens it', async ({ browser, page }) => {
+	test('once the owner shares it with every organisation, the member of the other organisation sees it listed and opens it', async ({
+		browser,
+		page,
+	}) => {
 		test.skip(state.skipReason !== '', state.skipReason)
 		// T10: the owner turns "This organisation only" off; the app stays held by north.
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-		const patched = await page.request.patch(`${OR_APPLICATIONS}/${state.appUuid}`, {
-			headers: HEADERS,
-			data: { organisationScope: 'all' },
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
 		})
-		expect(patched.ok(), `share the app: ${patched.status()} ${(await patched.text()).slice(0, 200)}`).toBeTruthy()
+		const patched = await page.request.patch(
+			`${OR_APPLICATIONS}/${state.appUuid}`,
+			{
+				headers: HEADERS,
+				data: { organisationScope: 'all' },
+			},
+		)
+		expect(
+			patched.ok(),
+			`share the app: ${patched.status()} ${(await patched.text()).slice(0, 200)}`,
+		).toBeTruthy()
 		const stored = await storedApplication(page)
-		expect(stored?.organisationScope, 'the app is shared with every organisation').toBe('all')
-		expect(stored?.['@self']?.organisation, 'and still held by north').toBe(state.north)
+		expect(
+			stored?.organisationScope,
+			'the app is shared with every organisation',
+		).toBe('all')
+		expect(stored?.['@self']?.organisation, 'and still held by north').toBe(
+			state.north,
+		)
 
 		const context = await userContext(browser, OUTSIDER_STATE)
 		const outsider = await context.newPage()
 		try {
 			await suppressSupportDialog(outsider)
 			await suppressSetupWizard(outsider)
-			await outsider.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await outsider.goto(`${BASE_URL}/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await setActive(outsider, state.south)
 
-			const direct = await outsider.request.get(`${API}/applications/${APP_SLUG}/manifest`, { headers: HEADERS })
-			expect(direct.status(), 'the manifest endpoint answers for the other organisation').toBe(200)
-			expect(await listedSlugs(outsider), 'the applications API lists it').toContain(APP_SLUG)
+			const direct = await outsider.request.get(
+				`${API}/applications/${APP_SLUG}/manifest`,
+				{ headers: HEADERS },
+			)
+			expect(
+				direct.status(),
+				'the manifest endpoint answers for the other organisation',
+			).toBe(200)
+			expect(
+				await listedSlugs(outsider),
+				'the applications API lists it',
+			).toContain(APP_SLUG)
 
-			await outsider.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, { waitUntil: 'domcontentloaded' })
+			await outsider.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await dismissOverlays(outsider)
-			await expect(outsider.getByText('Messages', { exact: true }).first(), 'the app opens on its page').toBeVisible({ timeout: 45_000 })
-			await expect(outsider.getByText('App not found'), 'no not-found page').toHaveCount(0)
+			await expect(
+				outsider.getByText('Messages', { exact: true }).first(),
+				'the app opens on its page',
+			).toBeVisible({ timeout: 45_000 })
+			await expect(
+				outsider.getByText('App not found'),
+				'no not-found page',
+			).toHaveCount(0)
 		} finally {
 			await context.close()
 		}

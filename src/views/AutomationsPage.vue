@@ -95,7 +95,11 @@
 					</span>
 					<span
 						class="automations-page__item-meta automations-page__last-run"
-						:class="{ 'automations-page__last-run--failed': lastRunFailed(automation.id) }"
+						:class="{
+							'automations-page__last-run--failed': lastRunFailed(
+								automation.id,
+							),
+						}"
 						data-testid="last-run">
 						{{ lastRunLine(automation.id) }}
 					</span>
@@ -126,7 +130,10 @@
 					<NcButton variant="tertiary" @click="openTestPanel(automation)">
 						{{ t('buildiq', 'Test') }}
 					</NcButton>
-					<NcButton variant="tertiary" data-testid="runs-button" @click="openRuns(automation)">
+					<NcButton
+						variant="tertiary"
+						data-testid="runs-button"
+						@click="openRuns(automation)">
 						{{ t('buildiq', 'Runs') }}
 					</NcButton>
 					<NcButton variant="tertiary" @click="openEdit(automation)">
@@ -431,7 +438,10 @@ export default {
 						&& a.versionUuid === this.selectedVersionId
 						&& a.origin !== 'ai-field',
 				)
-				await Promise.all([this.refreshStatuses(), this.refreshRunSummaries()])
+				await Promise.all([
+					this.refreshStatuses(),
+					this.refreshRunSummaries(),
+				])
 			} catch (error) {
 				this.errorMessage = t('buildiq', 'Could not load automations.')
 			} finally {
@@ -448,15 +458,21 @@ export default {
 		 * @spec openspec/specs/automation-designer/spec.md#requirement-the-automations-page-shows-the-last-run-and-opens-the-run-log-req-bqrl-003
 		 */
 		async refreshRunSummaries() {
-			const uuids = this.automations.map((automation) => automation.id).filter(Boolean)
+			const uuids = this.automations
+				.map((automation) => automation.id)
+				.filter(Boolean)
 			if (uuids.length === 0) {
 				this.runSummaries = {}
 				return
 			}
 			try {
 				const url = generateUrl('/apps/buildiq/api/automations/runs/summary')
-				const { data } = await axios.get(url, { params: { uuids: uuids.join(',') } })
-				this.runSummaries = (data && typeof data.summaries === 'object' && data.summaries) || {}
+				const { data } = await axios.get(url, {
+					params: { uuids: uuids.join(',') },
+				})
+				this.runSummaries =
+					(data && typeof data.summaries === 'object' && data.summaries)
+					|| {}
 			} catch {
 				this.runSummaries = {}
 			}

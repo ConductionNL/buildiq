@@ -35,7 +35,9 @@ const CASES = [
 ]
 
 async function mountModal() {
-	const wrapper = shallowMount(RuleSetTestSandboxModal, { props: { ruleSet: { slug: 'eligibility' } } })
+	const wrapper = shallowMount(RuleSetTestSandboxModal, {
+		props: { ruleSet: { slug: 'eligibility' } },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -47,7 +49,7 @@ beforeEach(() => {
 })
 
 describe('RuleSetTestSandboxModal', () => {
-	it('lists only this rule set\'s cases on mount', async () => {
+	it("lists only this rule set's cases on mount", async () => {
 		const wrapper = await mountModal()
 		expect(axios.get).toHaveBeenCalledWith(CASES_URL)
 		expect(wrapper.vm.testCases.map((tc) => tc.name)).toEqual(['adult', 'minor'])
@@ -74,12 +76,21 @@ describe('RuleSetTestSandboxModal', () => {
 	})
 
 	it('records the summary and failures of a run', async () => {
-		axios.post.mockResolvedValue({ data: { passed: 1, failed: 1, failures: ['minor'] } })
+		axios.post.mockResolvedValue({
+			data: { passed: 1, failed: 1, failures: ['minor'] },
+		})
 		const wrapper = await mountModal()
 		await wrapper.vm.runAll()
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/buildiq/api/rules/eligibility/test-all', {})
-		expect(wrapper.vm.summary).toEqual({ passed: 1, failed: 1, failures: ['minor'] })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/rules/eligibility/test-all',
+			{},
+		)
+		expect(wrapper.vm.summary).toEqual({
+			passed: 1,
+			failed: 1,
+			failures: ['minor'],
+		})
 		expect(wrapper.vm.failedNames).toEqual(['minor'])
 		expect(wrapper.vm.running).toBe(false)
 	})
@@ -104,21 +115,31 @@ describe('RuleSetTestSandboxModal', () => {
 		const wrapper = await mountModal()
 		const [adult, minor] = wrapper.vm.testCases
 		expect(wrapper.vm.resultLabel(adult)).toBe('Not run')
-		expect(wrapper.vm.resultClass(adult)).toBe('rule-set-test-sandbox__result--unknown')
+		expect(wrapper.vm.resultClass(adult)).toBe(
+			'rule-set-test-sandbox__result--unknown',
+		)
 
 		axios.post.mockResolvedValue({ data: { failures: ['minor'] } })
 		await wrapper.vm.runAll()
 		expect(wrapper.vm.resultLabel(adult)).toBe('Passed')
-		expect(wrapper.vm.resultClass(adult)).toBe('rule-set-test-sandbox__result--pass')
+		expect(wrapper.vm.resultClass(adult)).toBe(
+			'rule-set-test-sandbox__result--pass',
+		)
 		expect(wrapper.vm.resultLabel(minor)).toBe('Failed')
-		expect(wrapper.vm.resultClass(minor)).toBe('rule-set-test-sandbox__result--fail')
+		expect(wrapper.vm.resultClass(minor)).toBe(
+			'rule-set-test-sandbox__result--fail',
+		)
 	})
 
 	it('adds a case with its parsed JSON, resets the draft and re-reads', async () => {
 		axios.post.mockResolvedValue({ data: {} })
 		const wrapper = await mountModal()
 		wrapper.vm.showAdd = true
-		wrapper.vm.draft = { name: 'senior', inputPayloadText: '{"age":70}', expectedText: '{"eligible":true}' }
+		wrapper.vm.draft = {
+			name: 'senior',
+			inputPayloadText: '{"age":70}',
+			expectedText: '{"eligible":true}',
+		}
 		await wrapper.vm.addTestCase()
 		await flushPromises()
 
@@ -130,7 +151,11 @@ describe('RuleSetTestSandboxModal', () => {
 			lastTestResult: 'not-run',
 		})
 		expect(wrapper.vm.showAdd).toBe(false)
-		expect(wrapper.vm.draft).toEqual({ name: '', inputPayloadText: '{}', expectedText: '{}' })
+		expect(wrapper.vm.draft).toEqual({
+			name: '',
+			inputPayloadText: '{}',
+			expectedText: '{}',
+		})
 		expect(axios.get).toHaveBeenCalledTimes(2)
 		expect(wrapper.vm.saving).toBe(false)
 	})
@@ -148,10 +173,16 @@ describe('RuleSetTestSandboxModal', () => {
 	it('refuses a case with invalid JSON without a request', async () => {
 		const wrapper = await mountModal()
 		wrapper.vm.showAdd = true
-		wrapper.vm.draft = { name: 'bad', inputPayloadText: '{age:', expectedText: '{}' }
+		wrapper.vm.draft = {
+			name: 'bad',
+			inputPayloadText: '{age:',
+			expectedText: '{}',
+		}
 		await wrapper.vm.addTestCase()
 		expect(axios.post).not.toHaveBeenCalled()
-		expect(wrapper.vm.errorMessage).toBe('Could not save the test case. Check that the JSON is valid.')
+		expect(wrapper.vm.errorMessage).toBe(
+			'Could not save the test case. Check that the JSON is valid.',
+		)
 		expect(wrapper.vm.showAdd).toBe(true)
 		expect(wrapper.vm.saving).toBe(false)
 	})

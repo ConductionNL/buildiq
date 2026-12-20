@@ -16,7 +16,9 @@ import { describe, expect, it } from 'vitest'
 import DeleteSchemaDialog from '../../src/modals/DeleteSchemaDialog.vue'
 
 function mountDialog(props = {}) {
-	return shallowMount(DeleteSchemaDialog, { props: { open: true, schemaSlug: 'case', ...props } })
+	return shallowMount(DeleteSchemaDialog, {
+		props: { open: true, schemaSlug: 'case', ...props },
+	})
 }
 
 describe('DeleteSchemaDialog', () => {

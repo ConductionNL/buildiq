@@ -40,7 +40,9 @@ function parseNonEmptyObject(text) {
  * @return {boolean} True when it carries keys.
  */
 function isNonEmptyObject(value) {
-	return Boolean(value) && typeof value === 'object' && Object.keys(value).length > 0
+	return (
+		Boolean(value) && typeof value === 'object' && Object.keys(value).length > 0
+	)
 }
 
 /**
@@ -117,16 +119,28 @@ const BUILDERS = Object.freeze({
 		type: 'run-synchronization',
 		synchronizationId: action.synchronizationId,
 	}),
-	'object-op': (action) => withOptionalObject(
-		{ type: 'object-op', operation: action.operation, schema: action.schema },
-		{ key: 'fieldMapping', text: action.fieldMappingText },
-	),
-	approval: (action) => withHold(withForm({
-		type: 'approval',
-		assigneeGroup: action.assigneeGroup,
-		onApprove: listOrEmpty(action.onApprove),
-		onReject: listOrEmpty(action.onReject),
-	}, action.formFields), action.holdChange),
+	'object-op': (action) =>
+		withOptionalObject(
+			{
+				type: 'object-op',
+				operation: action.operation,
+				schema: action.schema,
+			},
+			{ key: 'fieldMapping', text: action.fieldMappingText },
+		),
+	approval: (action) =>
+		withHold(
+			withForm(
+				{
+					type: 'approval',
+					assigneeGroup: action.assigneeGroup,
+					onApprove: listOrEmpty(action.onApprove),
+					onReject: listOrEmpty(action.onReject),
+				},
+				action.formFields,
+			),
+			action.holdChange,
+		),
 	generateDocument: (action) => ({
 		type: 'generateDocument',
 		templateId: action.templateId,
@@ -140,14 +154,15 @@ const BUILDERS = Object.freeze({
 		type: 'run-automation',
 		automation: String(action.automation || '').trim(),
 	}),
-	'rule-decision': (action) => withOptionalObject(
-		{
-			type: 'rule-decision',
-			ruleSetSlug: String(action.ruleSetSlug || '').trim(),
-			outputField: String(action.outputField || '').trim(),
-		},
-		{ key: 'inputMapping', text: action.inputMappingText },
-	),
+	'rule-decision': (action) =>
+		withOptionalObject(
+			{
+				type: 'rule-decision',
+				ruleSetSlug: String(action.ruleSetSlug || '').trim(),
+				outputField: String(action.outputField || '').trim(),
+			},
+			{ key: 'inputMapping', text: action.inputMappingText },
+		),
 })
 
 /**

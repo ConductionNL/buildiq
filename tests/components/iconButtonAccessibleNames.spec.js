@@ -65,7 +65,9 @@ function hasVisibleText(button) {
 			return true
 		}
 		if (node.type === ELEMENT) {
-			const slot = node.props.find((p) => p.type === DIRECTIVE && p.name === 'slot')
+			const slot = node.props.find(
+				(p) => p.type === DIRECTIVE && p.name === 'slot',
+			)
 			if (node.tag === 'template' && slot?.arg?.content === 'icon') {
 				return false
 			}
@@ -84,8 +86,14 @@ function hasVisibleText(button) {
  */
 function ariaLabel(button) {
 	for (const prop of button.props) {
-		if (prop.type === DIRECTIVE && prop.name === 'bind' && /^aria-?label$/i.test(prop.arg?.content || '')) {
-			const match = /^t\(\s*'buildiq'\s*,\s*'([^']*)'/.exec(prop.exp?.content.trim() || '')
+		if (
+			prop.type === DIRECTIVE
+			&& prop.name === 'bind'
+			&& /^aria-?label$/i.test(prop.arg?.content || '')
+		) {
+			const match = /^t\(\s*'buildiq'\s*,\s*'([^']*)'/.exec(
+				prop.exp?.content.trim() || '',
+			)
 			return match ? match[1] : null
 		}
 	}
@@ -95,14 +103,19 @@ function ariaLabel(button) {
 describe('icon-only buttons have an accessible name', () => {
 	for (const file of FILES) {
 		it(`every icon-only NcButton in ${file} binds a translated aria-label`, () => {
-			const { descriptor } = parse(readFileSync(resolve(__dirname, '../..', file), 'utf8'))
+			const { descriptor } = parse(
+				readFileSync(resolve(__dirname, '../..', file), 'utf8'),
+			)
 			const buttons = collect(descriptor.template.ast, 'NcButton')
 			const iconOnly = buttons.filter((b) => !hasVisibleText(b))
 
 			expect(iconOnly.length).toBeGreaterThan(0)
 			for (const button of iconOnly) {
 				const label = ariaLabel(button)
-				expect(label, `${file}:${button.loc.start.line} has no translated aria-label`).toBeTruthy()
+				expect(
+					label,
+					`${file}:${button.loc.start.line} has no translated aria-label`,
+				).toBeTruthy()
 				expect(label.trim()).not.toBe('')
 			}
 		})
@@ -110,10 +123,19 @@ describe('icon-only buttons have an accessible name', () => {
 
 	it('names the six buttons of the change', () => {
 		const labels = FILES.flatMap((file) => {
-			const { descriptor } = parse(readFileSync(resolve(__dirname, '../..', file), 'utf8'))
+			const { descriptor } = parse(
+				readFileSync(resolve(__dirname, '../..', file), 'utf8'),
+			)
 			return collect(descriptor.template.ast, 'NcButton').map(ariaLabel)
 		})
-		for (const name of ['Remove state', 'Remove transition', 'Remove action', 'Remove widget', 'Remove relation', 'Add option']) {
+		for (const name of [
+			'Remove state',
+			'Remove transition',
+			'Remove action',
+			'Remove widget',
+			'Remove relation',
+			'Add option',
+		]) {
 			expect(labels).toContain(name)
 		}
 	})

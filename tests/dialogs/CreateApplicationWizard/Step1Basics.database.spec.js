@@ -41,7 +41,9 @@ vi.mock('../../../src/utils/iconCatalogues.js', () => ({
 
 import axios from '@nextcloud/axios'
 import CreateApplicationWizard from '../../../src/dialogs/CreateApplicationWizard.vue'
-import StartFromDatabase, { tableOption } from '../../../src/dialogs/CreateApplicationWizard/StartFromDatabase.vue'
+import StartFromDatabase, {
+	tableOption,
+} from '../../../src/dialogs/CreateApplicationWizard/StartFromDatabase.vue'
 import Step1Basics from '../../../src/dialogs/CreateApplicationWizard/Step1Basics.vue'
 import Step4Review from '../../../src/dialogs/CreateApplicationWizard/Step4Review.vue'
 import { clearCopilotHealthCache } from '../../../src/composables/useCopilot.js'
@@ -60,8 +62,16 @@ const PERMITS_DB = [
 async function mountStep1(payload = {}) {
 	const wrapper = mount(Step1Basics, {
 		props: {
-			payload: { name: 'Vergunningen', slug: 'vergunningen', description: '', ...payload },
-			'onUpdate:payload': (partial) => wrapper.setProps({ payload: { ...wrapper.props('payload'), ...partial } }),
+			payload: {
+				name: 'Vergunningen',
+				slug: 'vergunningen',
+				description: '',
+				...payload,
+			},
+			'onUpdate:payload': (partial) =>
+				wrapper.setProps({
+					payload: { ...wrapper.props('payload'), ...partial },
+				}),
 		},
 		global: { stubs: { CnIconPicker: true, CopilotGenerateDialog: true } },
 	})
@@ -79,10 +89,18 @@ beforeEach(() => {
 		{ id: 1, slug: 'permits-db', title: 'Permits database', source: 7 },
 		{ id: 3, slug: 'publications', source: 9 },
 	]
-	vi.stubGlobal('fetch', vi.fn(async (url) => ({
-		ok: true,
-		json: async () => ({ results: url === '/apps/openregister/api/registers/permits-db/schemas' ? PERMITS_DB : [] }),
-	})))
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url) => ({
+			ok: true,
+			json: async () => ({
+				results:
+					url === '/apps/openregister/api/registers/permits-db/schemas'
+						? PERMITS_DB
+						: [],
+			}),
+		})),
+	)
 	axios.post.mockReset()
 })
 
@@ -97,42 +115,68 @@ describe('Start from a database — step 1', () => {
 		expect(wrapper.find('[data-testid="wizard-database"]').exists()).toBe(false)
 	})
 
-	it('offers only the database registers, and loads the picked one\'s tables', async () => {
+	it("offers only the database registers, and loads the picked one's tables", async () => {
 		const wrapper = await mountStep1()
 		await wrapper.find('[data-testid="wizard-database-toggle"]').setValue(true)
 
-		const options = wrapper.findAll('[data-testid="wizard-database-register"] option').map((option) => option.text())
+		const options = wrapper
+			.findAll('[data-testid="wizard-database-register"] option')
+			.map((option) => option.text())
 		expect(options).toEqual(['Choose a database', 'Permits database'])
 
-		await wrapper.find('[data-testid="wizard-database-register"]').setValue('permits-db')
+		await wrapper
+			.find('[data-testid="wizard-database-register"]')
+			.setValue('permits-db')
 		await flushPromises()
 
-		expect(fetch).toHaveBeenCalledWith('/apps/openregister/api/registers/permits-db/schemas', expect.anything())
-		expect(wrapper.find('[data-testid="wizard-database-table-permits"]').exists()).toBe(true)
-		expect(wrapper.text()).toContain('This database does not take writes, so its pages only show data.')
+		expect(fetch).toHaveBeenCalledWith(
+			'/apps/openregister/api/registers/permits-db/schemas',
+			expect.anything(),
+		)
+		expect(
+			wrapper.find('[data-testid="wizard-database-table-permits"]').exists(),
+		).toBe(true)
+		expect(wrapper.text()).toContain(
+			'This database does not take writes, so its pages only show data.',
+		)
 	})
 
 	it('is not valid until a database and a table are chosen, and keeps the tables in the order ticked', async () => {
 		const wrapper = await mountStep1()
-		const validity = () => wrapper.emitted('update:payload').filter((patch) => '_step1Valid' in patch[0]).map((patch) => patch[0]._step1Valid)
+		const validity = () =>
+			wrapper
+				.emitted('update:payload')
+				.filter((patch) => '_step1Valid' in patch[0])
+				.map((patch) => patch[0]._step1Valid)
 
 		await wrapper.find('[data-testid="wizard-database-toggle"]').setValue(true)
-		await wrapper.find('[data-testid="wizard-database-register"]').setValue('permits-db')
+		await wrapper
+			.find('[data-testid="wizard-database-register"]')
+			.setValue('permits-db')
 		await flushPromises()
 		expect(wrapper.vm.isValid).toBe(false)
 
-		await wrapper.find('[data-testid="wizard-database-table-applicants"]').setValue(true)
-		await wrapper.find('[data-testid="wizard-database-table-permits"]').setValue(true)
+		await wrapper
+			.find('[data-testid="wizard-database-table-applicants"]')
+			.setValue(true)
+		await wrapper
+			.find('[data-testid="wizard-database-table-permits"]')
+			.setValue(true)
 
 		expect(wrapper.vm.isValid).toBe(true)
 		expect(validity().at(-1)).toBe(true)
 		expect(wrapper.props('payload').fromDatabase).toEqual({
 			register: 'permits-db',
 			schemas: ['applicants', 'permits'],
-			tables: [{ slug: 'applicants', title: 'applicants' }, { slug: 'permits', title: 'Permits' }],
+			tables: [
+				{ slug: 'applicants', title: 'applicants' },
+				{ slug: 'permits', title: 'Permits' },
+			],
 		})
 
-		await wrapper.find('[data-testid="wizard-database-table-applicants"]').setValue(false)
+		await wrapper
+			.find('[data-testid="wizard-database-table-applicants"]')
+			.setValue(false)
 		expect(wrapper.props('payload').fromDatabase.schemas).toEqual(['permits'])
 
 		await wrapper.find('[data-testid="wizard-database-toggle"]').setValue(false)
@@ -141,16 +185,30 @@ describe('Start from a database — step 1', () => {
 	})
 
 	it('names a table by its title, else its slug', () => {
-		expect(tableOption({ slug: 'permits', title: 'Permits' })).toEqual({ slug: 'permits', title: 'Permits' })
+		expect(tableOption({ slug: 'permits', title: 'Permits' })).toEqual({
+			slug: 'permits',
+			title: 'Permits',
+		})
 		expect(tableOption({ id: 4 })).toEqual({ slug: '4', title: '4' })
 	})
 
 	it('reloads the tables of a database already picked', async () => {
 		const wrapper = mount(StartFromDatabase, {
-			props: { payload: { fromDatabase: { register: 'permits-db', schemas: ['permits'], tables: [] } } },
+			props: {
+				payload: {
+					fromDatabase: {
+						register: 'permits-db',
+						schemas: ['permits'],
+						tables: [],
+					},
+				},
+			},
 		})
 		await flushPromises()
-		expect(wrapper.find('[data-testid="wizard-database-table-permits"]').element.checked).toBe(true)
+		expect(
+			wrapper.find('[data-testid="wizard-database-table-permits"]').element
+				.checked,
+		).toBe(true)
 	})
 })
 
@@ -162,11 +220,17 @@ describe('Start from a database — review and submit', () => {
 					name: 'Vergunningen',
 					slug: 'vergunningen',
 					versions: [{ slug: 'production', name: 'Production' }],
-					fromDatabase: { register: 'permits-db', schemas: ['permits', 'applicants'], tables: [{ slug: 'permits', title: 'Permits' }] },
+					fromDatabase: {
+						register: 'permits-db',
+						schemas: ['permits', 'applicants'],
+						tables: [{ slug: 'permits', title: 'Permits' }],
+					},
 				},
 			},
 		})
-		expect(wrapper.findAll('[data-testid="wizard-review-database"] li')).toHaveLength(2)
+		expect(
+			wrapper.findAll('[data-testid="wizard-review-database"] li'),
+		).toHaveLength(2)
 		expect(wrapper.vm.databasePages).toEqual([
 			{ slug: 'permits', title: 'Permits' },
 			{ slug: 'applicants', title: 'applicants' },
@@ -174,12 +238,19 @@ describe('Start from a database — review and submit', () => {
 	})
 
 	it('lists no database pages on the default path', () => {
-		const wrapper = mount(Step4Review, { props: { payload: { name: 'X', slug: 'x', versions: [] } } })
-		expect(wrapper.find('[data-testid="wizard-review-database"]').exists()).toBe(false)
+		const wrapper = mount(Step4Review, {
+			props: { payload: { name: 'X', slug: 'x', versions: [] } },
+		})
+		expect(wrapper.find('[data-testid="wizard-review-database"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('posts the database and its tables, without the titles kept for the review', async () => {
-		axios.post.mockResolvedValue({ status: 201, data: { applicationUuid: 'uuid-1' } })
+		axios.post.mockResolvedValue({
+			status: 201,
+			data: { applicationUuid: 'uuid-1' },
+		})
 		const wrapper = mount(CreateApplicationWizard, {
 			props: { show: true },
 			global: { stubs: { CnWizardDialog: true } },
@@ -191,16 +262,23 @@ describe('Start from a database — review and submit', () => {
 			description: '',
 			preset: 'single',
 			versions: [],
-			fromDatabase: { register: 'permits-db', schemas: ['permits'], tables: [{ slug: 'permits', title: 'Permits' }] },
+			fromDatabase: {
+				register: 'permits-db',
+				schemas: ['permits'],
+				tables: [{ slug: 'permits', title: 'Permits' }],
+			},
 		})
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/buildiq/api/applications/wizard', {
-			name: 'Vergunningen',
-			slug: 'vergunningen',
-			description: '',
-			preset: 'single',
-			versions: [],
-			fromDatabase: { register: 'permits-db', schemas: ['permits'] },
-		})
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/wizard',
+			{
+				name: 'Vergunningen',
+				slug: 'vergunningen',
+				description: '',
+				preset: 'single',
+				versions: [],
+				fromDatabase: { register: 'permits-db', schemas: ['permits'] },
+			},
+		)
 	})
 })

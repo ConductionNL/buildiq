@@ -19,7 +19,9 @@ import {
 } from '../../src/dialogs/notificationRecipients.js'
 
 // The shared stub returns the key; these labels carry a name, so substitute it.
-const tWithVars = (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '')
+function tWithVars(_app, key, vars = {}) {
+	return key.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '')
+}
 
 describe('notificationRecipients', () => {
 	beforeEach(() => vi.stubGlobal('t', tWithVars))
@@ -33,7 +35,12 @@ describe('notificationRecipients', () => {
 			'admins',
 		]
 		const values = stored.map(recipientValue)
-		expect(values).toEqual(['user:fenna', 'group:beheerders', ACCESS_LIST, 'id:admins'])
+		expect(values).toEqual([
+			'user:fenna',
+			'group:beheerders',
+			ACCESS_LIST,
+			'id:admins',
+		])
 		expect(values.map(recipientFromValue)).toEqual(stored)
 	})
 
@@ -46,29 +53,61 @@ describe('notificationRecipients', () => {
 	})
 
 	it('labels options and reuses a loaded label', () => {
-		expect(groupRecipientOptions(['beheerders'])).toEqual([{ value: 'group:beheerders', label: 'Group: beheerders' }])
-		expect(userRecipientOptions([{ id: 'fenna', label: 'Fenna de Vries' }, { id: '' }, null]))
-			.toEqual([{ value: 'user:fenna', label: 'User: Fenna de Vries' }])
-		expect(recipientOption({ kind: 'user', id: 'fenna' }, [{ value: 'user:fenna', label: 'User: Fenna de Vries' }]).label)
-			.toBe('User: Fenna de Vries')
-		expect(recipientOption({ kind: 'user', id: 'fenna' }).label).toBe('User: fenna')
-		expect(recipientOption({ kind: ACCESS_LIST }).label).toBe('People who can manage the record')
+		expect(groupRecipientOptions(['beheerders'])).toEqual([
+			{ value: 'group:beheerders', label: 'Group: beheerders' },
+		])
+		expect(
+			userRecipientOptions([
+				{ id: 'fenna', label: 'Fenna de Vries' },
+				{ id: '' },
+				null,
+			]),
+		).toEqual([{ value: 'user:fenna', label: 'User: Fenna de Vries' }])
+		expect(
+			recipientOption({ kind: 'user', id: 'fenna' }, [
+				{ value: 'user:fenna', label: 'User: Fenna de Vries' },
+			]).label,
+		).toBe('User: Fenna de Vries')
+		expect(recipientOption({ kind: 'user', id: 'fenna' }).label).toBe(
+			'User: fenna',
+		)
+		expect(recipientOption({ kind: ACCESS_LIST }).label).toBe(
+			'People who can manage the record',
+		)
 	})
 
 	it('knows when an automation runs as a flow, as the compiler does', () => {
 		expect(runsAsFlow('manual', [])).toBe(true)
 		expect(runsAsFlow('email-received', [])).toBe(true)
 		expect(runsAsFlow('webhook-called', [])).toBe(true)
-		expect(runsAsFlow('object-created', [{ type: 'send-notification' }])).toBe(false)
-		expect(runsAsFlow('object-created', [{ type: 'send-notification' }, { type: 'webhook' }])).toBe(true)
+		expect(runsAsFlow('object-created', [{ type: 'send-notification' }])).toBe(
+			false,
+		)
+		expect(
+			runsAsFlow('object-created', [
+				{ type: 'send-notification' },
+				{ type: 'webhook' },
+			]),
+		).toBe(true)
 	})
 
 	it('refuses a notification nobody it names can be told', () => {
 		const step = (recipients) => ({ type: 'send-notification', recipients })
-		expect(notificationRecipientsIncomplete(step([]), false)).toBe('Pick who this notification tells.')
-		expect(notificationRecipientsIncomplete(step(defaultRecipients()), false)).toBe('')
-		expect(notificationRecipientsIncomplete(step(defaultRecipients()), true)).toContain('Pick users or groups')
-		expect(notificationRecipientsIncomplete(step([...defaultRecipients(), { kind: 'group', id: 'beheerders' }]), true)).toBe('')
+		expect(notificationRecipientsIncomplete(step([]), false)).toBe(
+			'Pick who this notification tells.',
+		)
+		expect(
+			notificationRecipientsIncomplete(step(defaultRecipients()), false),
+		).toBe('')
+		expect(
+			notificationRecipientsIncomplete(step(defaultRecipients()), true),
+		).toContain('Pick users or groups')
+		expect(
+			notificationRecipientsIncomplete(
+				step([...defaultRecipients(), { kind: 'group', id: 'beheerders' }]),
+				true,
+			),
+		).toBe('')
 		expect(notificationRecipientsIncomplete(step(['admins']), true)).toBe('')
 		expect(notificationRecipientsIncomplete({ type: 'webhook' }, true)).toBe('')
 	})

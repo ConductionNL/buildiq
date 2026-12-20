@@ -34,10 +34,19 @@ describe('REQ-BQCV-019: a form can require sign-in at a trust level', () => {
 			client,
 		)
 
-		expect(result).toEqual({ objectId: 'pp-1', portalPath: '/portal', unavailable: false })
+		expect(result).toEqual({
+			objectId: 'pp-1',
+			portalPath: '/portal',
+			unavailable: false,
+		})
 		const [, payload] = client.post.mock.calls[0]
 		expect(payload.actions).toEqual([
-			{ type: 'create', register: 'intake', schema: 'request', minTrust: 'substantial' },
+			{
+				type: 'create',
+				register: 'intake',
+				schema: 'request',
+				minTrust: 'substantial',
+			},
 		])
 		expect(payload.collections).toEqual([
 			{ register: 'intake', schema: 'request', minTrust: 'substantial' },
@@ -48,7 +57,9 @@ describe('REQ-BQCV-019: a form can require sign-in at a trust level', () => {
 	it('a form raised from anonymous to a level loses its public create and keeps every other group', async () => {
 		const client = {
 			get: vi.fn().mockResolvedValue({
-				data: { authorization: { create: ['public', 'staff'], read: ['public'] } },
+				data: {
+					authorization: { create: ['public', 'staff'], read: ['public'] },
+				},
 			}),
 			patch: vi.fn().mockResolvedValue({ data: {} }),
 		}

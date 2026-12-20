@@ -133,7 +133,12 @@ async function resetPages(page: Page): Promise<void> {
 				body: JSON.stringify({ manifest: { ...current, pages } }),
 			})
 		},
-		{ url: MANIFEST, register: REGISTER, schema: CLIENT_SCHEMA, route: DETAIL_ROUTE },
+		{
+			url: MANIFEST,
+			register: REGISTER,
+			schema: CLIENT_SCHEMA,
+			route: DETAIL_ROUTE,
+		},
 	)
 }
 
@@ -172,7 +177,9 @@ test.describe('detail page related items', () => {
 
 		const objects = `${OR}/objects/${REGISTER}`
 		ids.acme = idOf(
-			await create(request, `${objects}/${CLIENT_SCHEMA}`, { name: 'Acme Bouw' }),
+			await create(request, `${objects}/${CLIENT_SCHEMA}`, {
+				name: 'Acme Bouw',
+			}),
 		)
 		ids.other = idOf(
 			await create(request, `${objects}/${CLIENT_SCHEMA}`, {
@@ -241,7 +248,9 @@ test.describe('detail page related items', () => {
 		await row.getByLabel('Register').selectOption({ label: 'PW CRM' })
 		// The select by role: the Columns field's label also mentions the
 		// schema, so a bare getByLabel('Schema') matched two controls.
-		await row.getByRole('combobox', { name: /^Schema/ }).selectOption({ label: 'Request' })
+		await row
+			.getByRole('combobox', { name: /^Schema/ })
+			.selectOption({ label: 'Request' })
 		await row
 			.getByLabel('Field that points at this record')
 			.selectOption('client')

@@ -228,7 +228,13 @@ export default {
 				const count = Array.isArray(fragment.widgets)
 					? fragment.widgets.length
 					: 0
-				return n('buildiq', '{count} widget in this section', '{count} widgets in this section', count, { count })
+				return n(
+					'buildiq',
+					'{count} widget in this section',
+					'{count} widgets in this section',
+					count,
+					{ count },
+				)
 			}
 			return (fragment && fragment.widgetKey) || t('buildiq', 'Single widget')
 		},

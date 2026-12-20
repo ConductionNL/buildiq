@@ -15,7 +15,8 @@ const NcButtonStub = {
 	name: 'NcButton',
 	props: ['variant', 'pressed'],
 	emits: ['click'],
-	template: '<button :data-variant="variant" :aria-pressed="pressed ? \'true\' : \'false\'" @click="$emit(\'click\')"><slot /></button>',
+	template:
+		'<button :data-variant="variant" :aria-pressed="pressed ? \'true\' : \'false\'" @click="$emit(\'click\')"><slot /></button>',
 }
 
 const WizardStub = {
@@ -35,7 +36,10 @@ function mountWith(route, router) {
 }
 
 function routerMock() {
-	return { replace: vi.fn(() => Promise.resolve()), push: vi.fn(() => Promise.resolve()) }
+	return {
+		replace: vi.fn(() => Promise.resolve()),
+		push: vi.fn(() => Promise.resolve()),
+	}
 }
 
 describe('VirtualAppsActions', () => {
@@ -53,15 +57,32 @@ describe('VirtualAppsActions', () => {
 
 	it('offers all, virtual and hybrid in that order', () => {
 		const wrapper = mountWith({ query: {} }, routerMock())
-		expect(wrapper.vm.filterOptions.map((o) => o.value)).toEqual(['all', 'virtual', 'hybrid'])
-		const labels = wrapper.findAll('.ob-va-actions__filter button').map((b) => b.text())
+		expect(wrapper.vm.filterOptions.map((o) => o.value)).toEqual([
+			'all',
+			'virtual',
+			'hybrid',
+		])
+		const labels = wrapper
+			.findAll('.ob-va-actions__filter button')
+			.map((b) => b.text())
 		expect(labels).toEqual(['All', 'Virtual', 'Hybrid'])
 	})
 
 	it('marks only the active filter button as pressed and secondary', () => {
-		const buttons = mountWith({ query: { filter: 'hybrid' } }, routerMock()).findAll('.ob-va-actions__filter button')
-		expect(buttons.map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'false', 'true'])
-		expect(buttons.map((b) => b.attributes('data-variant'))).toEqual(['tertiary', 'tertiary', 'secondary'])
+		const buttons = mountWith(
+			{ query: { filter: 'hybrid' } },
+			routerMock(),
+		).findAll('.ob-va-actions__filter button')
+		expect(buttons.map((b) => b.attributes('aria-pressed'))).toEqual([
+			'false',
+			'false',
+			'true',
+		])
+		expect(buttons.map((b) => b.attributes('data-variant'))).toEqual([
+			'tertiary',
+			'tertiary',
+			'secondary',
+		])
 	})
 
 	it('writes the filter query when a filter button is clicked', async () => {
@@ -89,17 +110,23 @@ describe('VirtualAppsActions', () => {
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.showWizard).toBe(false)
 		expect(router.push).toHaveBeenCalledTimes(1)
-		expect(router.push).toHaveBeenCalledWith({ name: 'VirtualAppDetail', params: { objectId: 'uuid-1' } })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'VirtualAppDetail',
+			params: { objectId: 'uuid-1' },
+		})
 	})
 
-	it.each([[undefined], [''], [null]])('only closes the wizard for a created event with uuid %j', (uuid) => {
-		const router = routerMock()
-		const wrapper = mountWith({ query: {} }, router)
-		wrapper.vm.showWizard = true
-		wrapper.vm.onWizardCreated(uuid)
-		expect(wrapper.vm.showWizard).toBe(false)
-		expect(router.push).not.toHaveBeenCalled()
-	})
+	it.each([[undefined], [''], [null]])(
+		'only closes the wizard for a created event with uuid %j',
+		(uuid) => {
+			const router = routerMock()
+			const wrapper = mountWith({ query: {} }, router)
+			wrapper.vm.showWizard = true
+			wrapper.vm.onWizardCreated(uuid)
+			expect(wrapper.vm.showWizard).toBe(false)
+			expect(router.push).not.toHaveBeenCalled()
+		},
+	)
 
 	it('closes the wizard without a router', () => {
 		const wrapper = mountWith({ query: {} }, undefined)

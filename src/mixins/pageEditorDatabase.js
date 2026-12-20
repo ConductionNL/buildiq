@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: EUPL-1.2
-import { databaseWriteSetting, fetchConnectedDatabases } from '../composables/useConnectedDatabases.js'
+import {
+	databaseWriteSetting,
+	fetchConnectedDatabases,
+} from '../composables/useConnectedDatabases.js'
 
 /**
  * What a page editor needs to follow a connected database's write setting:
@@ -89,7 +92,9 @@ export const pageEditorDatabaseMixin = {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#scenario-a-read-only-database-gets-no-add-button
 		 */
 		lockWriteActions() {
-			const open = this.writeActionKeys.filter((key) => this.config[key] !== false)
+			const open = this.writeActionKeys.filter(
+				(key) => this.config[key] !== false,
+			)
 			if (open.length === 0) {
 				return
 			}

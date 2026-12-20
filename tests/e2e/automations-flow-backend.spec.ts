@@ -77,7 +77,10 @@ function uuidOf(body: Record<string, any>): string {
  * @return {Promise<void>}
  */
 async function expectOk(resp: APIResponse, what: string): Promise<void> {
-	expect(resp.ok(), `${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`).toBeTruthy()
+	expect(
+		resp.ok(),
+		`${what}: ${resp.status()} ${(await resp.text()).slice(0, 300)}`,
+	).toBeTruthy()
 }
 
 /**
@@ -93,11 +96,15 @@ async function productionVersion(request: APIRequestContext): Promise<string> {
 	)
 	await expectOk(resp, 'list the app versions')
 	const versions = await resp.json()
-	const production = (Array.isArray(versions) ? versions : []).find((v: any) => v?.slug === 'production')
+	const production = (Array.isArray(versions) ? versions : []).find(
+		(v: any) => v?.slug === 'production',
+	)
 	const uuid = uuidOf(production ?? {})
 	expect(uuid, `${APP_SLUG} needs a production version`).not.toBe('')
 	const register = String(production?.register ?? '')
-	expect(register, `${APP_SLUG}'s production version names its register`).not.toBe('')
+	expect(register, `${APP_SLUG}'s production version names its register`).not.toBe(
+		'',
+	)
 	RECORDS = `/index.php/apps/openregister/api/objects/${register}/${SCHEMA}`
 	return uuid
 }
@@ -109,7 +116,10 @@ async function productionVersion(request: APIRequestContext): Promise<string> {
  * @param {object} definition The automation, without slug/app/version.
  * @return {Promise<string>} The automation uuid.
  */
-async function createAutomation(request: APIRequestContext, definition: Record<string, any>): Promise<string> {
+async function createAutomation(
+	request: APIRequestContext,
+	definition: Record<string, any>,
+): Promise<string> {
 	const versionUuid = await productionVersion(request)
 	const resp = await request.post(`${BASE_URL}${AUTOMATIONS}`, {
 		headers: HEADERS,
@@ -126,11 +136,15 @@ async function createAutomation(request: APIRequestContext, definition: Record<s
 	created.push(uuid)
 
 	await expectOk(
-		await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/compile`, { headers: HEADERS }),
+		await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/compile`, {
+			headers: HEADERS,
+		}),
 		'compile it to a flow',
 	)
 	await expectOk(
-		await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/enable`, { headers: HEADERS }),
+		await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/enable`, {
+			headers: HEADERS,
+		}),
 		'enable it',
 	)
 	return uuid
@@ -143,8 +157,13 @@ async function createAutomation(request: APIRequestContext, definition: Record<s
  * @param {string} uuid The automation uuid.
  * @return {Promise<void>}
  */
-async function disableAutomation(request: APIRequestContext, uuid: string): Promise<void> {
-	await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/disable`, { headers: HEADERS })
+async function disableAutomation(
+	request: APIRequestContext,
+	uuid: string,
+): Promise<void> {
+	await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/disable`, {
+		headers: HEADERS,
+	})
 }
 
 /**
@@ -154,8 +173,14 @@ async function disableAutomation(request: APIRequestContext, uuid: string): Prom
  * @param {string} title The record title.
  * @return {Promise<string>} The record uuid.
  */
-async function createRecord(request: APIRequestContext, title: string): Promise<string> {
-	const resp = await request.post(`${BASE_URL}${RECORDS}`, { headers: HEADERS, data: { title } })
+async function createRecord(
+	request: APIRequestContext,
+	title: string,
+): Promise<string> {
+	const resp = await request.post(`${BASE_URL}${RECORDS}`, {
+		headers: HEADERS,
+		data: { title },
+	})
 	await expectOk(resp, `create a ${SCHEMA} record`)
 	const uuid = uuidOf(await resp.json())
 	expect(uuid).not.toBe('')
@@ -172,12 +197,22 @@ async function createRecord(request: APIRequestContext, title: string): Promise<
  * @param {string} message The assertion message.
  * @return {Promise<void>}
  */
-async function expectField(request: APIRequestContext, uuid: string, field: string, expected: string, message: string): Promise<void> {
+async function expectField(
+	request: APIRequestContext,
+	uuid: string,
+	field: string,
+	expected: string,
+	message: string,
+): Promise<void> {
 	await expect
 		.poll(
 			async () => {
-				const resp = await request.get(`${BASE_URL}${RECORDS}/${uuid}`, { headers: HEADERS })
-				return resp.ok() ? ((await resp.json())?.[field] ?? null) : `HTTP ${resp.status()}`
+				const resp = await request.get(`${BASE_URL}${RECORDS}/${uuid}`, {
+					headers: HEADERS,
+				})
+				return resp.ok()
+					? ((await resp.json())?.[field] ?? null)
+					: `HTTP ${resp.status()}`
 			},
 			// The trigger queues the flow; OpenRegister's flow worker (a
 			// background job) runs it, so allow for the next worker pass.
@@ -187,7 +222,8 @@ async function expectField(request: APIRequestContext, uuid: string, field: stri
 }
 
 const RULE_SETS = '/index.php/apps/openregister/api/objects/buildiq/rule-set'
-const DECISION_TABLES = '/index.php/apps/openregister/api/objects/decision-tables/decision-table'
+const DECISION_TABLES =
+	'/index.php/apps/openregister/api/objects/decision-tables/decision-table'
 
 /** The uuid of the rule set this run created, and its table's key. */
 const ruleSetState = { uuid: '', tableKey: '' }
@@ -201,20 +237,38 @@ const ruleSetState = { uuid: '', tableKey: '' }
 async function createRuleSet(request: APIRequestContext): Promise<void> {
 	const ruleSet = await request.post(`${BASE_URL}${RULE_SETS}`, {
 		headers: HEADERS,
-		data: { slug: RULE_SET, name: `PW flow table ${RUN_ID}`, ruleType: 'decision-table', version: '1.0.0' },
+		data: {
+			slug: RULE_SET,
+			name: `PW flow table ${RUN_ID}`,
+			ruleType: 'decision-table',
+			version: '1.0.0',
+		},
 	})
 	await expectOk(ruleSet, `create rule set ${RULE_SET}`)
 	ruleSetState.uuid = uuidOf(await ruleSet.json())
 
-	const table = await request.put(`${BASE_URL}/index.php/apps/buildiq/api/rules/${RULE_SET}/decision-table`, {
-		headers: HEADERS,
-		data: {
-			hitPolicy: 'first',
-			inputColumns: [{ name: 'title', type: 'string', expressionPath: 'title' }],
-			outputColumns: [{ name: 'decision', type: 'string', defaultValue: 'deny' }],
-			rules: [{ conditions: { title: '-' }, values: { decision: 'deny' }, label: 'Every record' }],
+	const table = await request.put(
+		`${BASE_URL}/index.php/apps/buildiq/api/rules/${RULE_SET}/decision-table`,
+		{
+			headers: HEADERS,
+			data: {
+				hitPolicy: 'first',
+				inputColumns: [
+					{ name: 'title', type: 'string', expressionPath: 'title' },
+				],
+				outputColumns: [
+					{ name: 'decision', type: 'string', defaultValue: 'deny' },
+				],
+				rules: [
+					{
+						conditions: { title: '-' },
+						values: { decision: 'deny' },
+						label: 'Every record',
+					},
+				],
+			},
 		},
-	})
+	)
 	await expectOk(table, `store the decision table of ${RULE_SET}`)
 	ruleSetState.tableKey = String((await table.json())?.key ?? '')
 }
@@ -226,16 +280,24 @@ async function createRuleSet(request: APIRequestContext): Promise<void> {
  */
 async function removeRuleSet(request: APIRequestContext): Promise<void> {
 	if (ruleSetState.tableKey !== '') {
-		const rows = await request.get(`${BASE_URL}${DECISION_TABLES}`, { headers: HEADERS, params: { key: ruleSetState.tableKey } })
+		const rows = await request.get(`${BASE_URL}${DECISION_TABLES}`, {
+			headers: HEADERS,
+			params: { key: ruleSetState.tableKey },
+		})
 		const body = rows.ok() ? await rows.json() : {}
-		for (const row of (body?.results ?? [])) {
+		for (const row of body?.results ?? []) {
 			if (row?.key === ruleSetState.tableKey) {
-				await request.delete(`${BASE_URL}${DECISION_TABLES}/${uuidOf(row)}`, { headers: HEADERS })
+				await request.delete(
+					`${BASE_URL}${DECISION_TABLES}/${uuidOf(row)}`,
+					{ headers: HEADERS },
+				)
 			}
 		}
 	}
 	if (ruleSetState.uuid !== '') {
-		await request.delete(`${BASE_URL}${RULE_SETS}/${ruleSetState.uuid}`, { headers: HEADERS })
+		await request.delete(`${BASE_URL}${RULE_SETS}/${ruleSetState.uuid}`, {
+			headers: HEADERS,
+		})
 	}
 }
 
@@ -244,64 +306,91 @@ test.describe('automations run as OpenRegister flows', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const uuid of created) {
-			await request.delete(`${BASE_URL}${AUTOMATIONS}/${uuid}`, { headers: HEADERS }).catch(() => {})
+			await request
+				.delete(`${BASE_URL}${AUTOMATIONS}/${uuid}`, { headers: HEADERS })
+				.catch(() => {})
 		}
 		await removeRuleSet(request).catch(() => {})
 	})
 
-	test('REQ-BQAR-002: a record step on object created writes a record', async ({ request }) => {
+	test('REQ-BQAR-002: a record step on object created writes a record', async ({
+		request,
+	}) => {
 		const uuid = await createAutomation(request, {
 			slug: `pw-flow-record-${RUN_ID}`,
 			name: `PW flow record step ${RUN_ID}`,
 			trigger: { type: 'object-created', schema: SCHEMA },
-			actions: [{
-				type: 'object-op',
-				operation: 'update',
-				schema: SCHEMA,
-				match: { uuid: '{{uuid}}' },
-				fieldMapping: { body: 'Written by the flow for {{title}}' },
-			}],
+			actions: [
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: '{{uuid}}' },
+					fieldMapping: { body: 'Written by the flow for {{title}}' },
+				},
+			],
 		})
 
 		const title = `pw-flow-record-${RUN_ID}`
 		const record = await createRecord(request, title)
-		await expectField(request, record, 'body', `Written by the flow for ${title}`, 'the record step must write the record')
+		await expectField(
+			request,
+			record,
+			'body',
+			`Written by the flow for ${title}`,
+			'the record step must write the record',
+		)
 		await disableAutomation(request, uuid)
 	})
 
-	test('REQ-BQAR-005: a rule decision writes the table\'s decision onto the record', async ({ request }) => {
+	test("REQ-BQAR-005: a rule decision writes the table's decision onto the record", async ({
+		request,
+	}) => {
 		await createRuleSet(request)
 		const uuid = await createAutomation(request, {
 			slug: `pw-flow-decision-${RUN_ID}`,
 			name: `PW flow rule decision ${RUN_ID}`,
 			trigger: { type: 'object-created', schema: SCHEMA },
-			actions: [{
-				type: 'rule-decision',
-				ruleSetSlug: RULE_SET,
-				inputMapping: { title: 'title' },
-				outputMapping: { decision: 'body' },
-			}],
+			actions: [
+				{
+					type: 'rule-decision',
+					ruleSetSlug: RULE_SET,
+					inputMapping: { title: 'title' },
+					outputMapping: { decision: 'body' },
+				},
+			],
 		})
 
 		const record = await createRecord(request, `pw-flow-decision-${RUN_ID}`)
-		await expectField(request, record, 'body', 'deny', 'the rule decision must write the table\'s decision')
+		await expectField(
+			request,
+			record,
+			'body',
+			'deny',
+			"the rule decision must write the table's decision",
+		)
 		await disableAutomation(request, uuid)
 	})
 
-	test('REQ-BQAR-006: a manual automation runs from a record; an outsider is refused', async ({ request, playwright }) => {
+	test('REQ-BQAR-006: a manual automation runs from a record; an outsider is refused', async ({
+		request,
+		playwright,
+	}) => {
 		const uuid = await createAutomation(request, {
 			slug: `pw-flow-manual-${RUN_ID}`,
 			name: `PW flow manual run ${RUN_ID}`,
 			// A manual automation is offered on the records of its trigger's
 			// schema: the listing below asks for that schema's automations.
 			trigger: { type: 'manual', schema: SCHEMA },
-			actions: [{
-				type: 'object-op',
-				operation: 'update',
-				schema: SCHEMA,
-				match: { uuid: '{{uuid}}' },
-				fieldMapping: { body: 'Run by hand' },
-			}],
+			actions: [
+				{
+					type: 'object-op',
+					operation: 'update',
+					schema: SCHEMA,
+					match: { uuid: '{{uuid}}' },
+					fieldMapping: { body: 'Run by hand' },
+				},
+			],
 		})
 		const record = await createRecord(request, `pw-flow-manual-${RUN_ID}`)
 
@@ -309,12 +398,21 @@ test.describe('automations run as OpenRegister flows', () => {
 		const outsider = await playwright.request.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: OUTSIDER_USER, password: OUTSIDER_PASS, send: 'always' },
+			httpCredentials: {
+				username: OUTSIDER_USER,
+				password: OUTSIDER_PASS,
+				send: 'always',
+			},
 			extraHTTPHeaders: HEADERS,
 		})
 		try {
-			const refused = await outsider.post(`${AUTOMATIONS}/${uuid}/run`, { data: { object: record } })
-			expect(refused.status(), 'a colleague without a role on the app is refused').toBe(403)
+			const refused = await outsider.post(`${AUTOMATIONS}/${uuid}/run`, {
+				data: { object: record },
+			})
+			expect(
+				refused.status(),
+				'a colleague without a role on the app is refused',
+			).toBe(403)
 		} finally {
 			await outsider.dispose()
 		}
@@ -323,17 +421,34 @@ test.describe('automations run as OpenRegister flows', () => {
 			`${BASE_URL}${AUTOMATIONS}/manual?app=${encodeURIComponent(APP_SLUG)}&schema=${encodeURIComponent(SCHEMA)}`,
 			{ headers: HEADERS },
 		)
-		test.skip(listing.status() === 503, 'OpenRegister cannot start a manual flow for an app user yet (503)')
+		test.skip(
+			listing.status() === 503,
+			'OpenRegister cannot start a manual flow for an app user yet (503)',
+		)
 		await expectOk(listing, 'list the manual automations')
-		const listed = ((await listing.json())?.results ?? []).map((row: any) => uuidOf(row))
-		expect(listed, 'the enabled manual automation is offered on the record').toContain(uuid)
+		const listed = ((await listing.json())?.results ?? []).map((row: any) =>
+			uuidOf(row),
+		)
+		expect(
+			listed,
+			'the enabled manual automation is offered on the record',
+		).toContain(uuid)
 
 		const run = await request.post(`${BASE_URL}${AUTOMATIONS}/${uuid}/run`, {
 			headers: HEADERS,
 			data: { object: record },
 		})
-		expect(run.status(), `starting the flow: ${(await run.text()).slice(0, 300)}`).toBe(202)
-		await expectField(request, record, 'body', 'Run by hand', 'the manual run must write the record')
+		expect(
+			run.status(),
+			`starting the flow: ${(await run.text()).slice(0, 300)}`,
+		).toBe(202)
+		await expectField(
+			request,
+			record,
+			'body',
+			'Run by hand',
+			'the manual run must write the record',
+		)
 		await disableAutomation(request, uuid)
 	})
 })

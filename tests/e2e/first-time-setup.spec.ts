@@ -48,7 +48,10 @@ const OUTSIDER = { id: 'rbac-outsider', pass: 'RbacOutsider-1!' }
  * @return The value.
  */
 async function readKey(request: APIRequestContext, key: string): Promise<string> {
-	const resp = await request.get(`${CONFIG}/${key}?format=json`, { headers: OCS, failOnStatusCode: false })
+	const resp = await request.get(`${CONFIG}/${key}?format=json`, {
+		headers: OCS,
+		failOnStatusCode: false,
+	})
 	if (resp.status() !== 200) {
 		return ''
 	}
@@ -62,7 +65,10 @@ async function readKey(request: APIRequestContext, key: string): Promise<string>
  * @param key The key.
  */
 async function deleteKey(request: APIRequestContext, key: string): Promise<void> {
-	await request.delete(`${CONFIG}/${key}`, { headers: OCS, failOnStatusCode: false })
+	await request.delete(`${CONFIG}/${key}`, {
+		headers: OCS,
+		failOnStatusCode: false,
+	})
 }
 
 /**
@@ -72,8 +78,16 @@ async function deleteKey(request: APIRequestContext, key: string): Promise<void>
  * @param key The key.
  * @param value The value.
  */
-async function writeKey(request: APIRequestContext, key: string, value: string): Promise<void> {
-	await request.post(`${CONFIG}/${key}`, { headers: OCS, form: { value }, failOnStatusCode: false })
+async function writeKey(
+	request: APIRequestContext,
+	key: string,
+	value: string,
+): Promise<void> {
+	await request.post(`${CONFIG}/${key}`, {
+		headers: OCS,
+		form: { value },
+		failOnStatusCode: false,
+	})
 }
 
 // The admin's own "tour seen" preference. ci-seed sets it far above any real
@@ -84,17 +98,30 @@ const TOUR_PREF = `${BASE_URL}/index.php/apps/buildiq/api/preferences/walkthroug
 // the tour back on every later run unless it is cleared too.
 const TOUR_PROGRESS_PREF = `${TOUR_PREF}-progress`
 
-async function readTourPref(request: APIRequestContext, url: string = TOUR_PREF): Promise<string> {
+async function readTourPref(
+	request: APIRequestContext,
+	url: string = TOUR_PREF,
+): Promise<string> {
 	const resp = await request.get(url, { headers: OCS, failOnStatusCode: false })
 	if (resp.status() !== 200) {
 		return ''
 	}
 	const value = (await resp.json())?.value
-	return value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')
+	return value !== null && typeof value === 'object'
+		? JSON.stringify(value)
+		: String(value ?? '')
 }
 
-async function writeTourPref(request: APIRequestContext, value: string, url: string = TOUR_PREF): Promise<void> {
-	await request.put(url, { headers: OCS, data: { value }, failOnStatusCode: false })
+async function writeTourPref(
+	request: APIRequestContext,
+	value: string,
+	url: string = TOUR_PREF,
+): Promise<void> {
+	await request.put(url, {
+		headers: OCS,
+		data: { value },
+		failOnStatusCode: false,
+	})
 }
 
 /**
@@ -104,12 +131,24 @@ async function writeTourPref(request: APIRequestContext, value: string, url: str
  * @param title The step title to reach.
  */
 async function advanceTo(page: Page, title: string): Promise<void> {
-	const dialog = page.getByRole('dialog').filter({ hasText: /Welcome to Buildiq|Load example data|Remote template marketplace|All set/ })
+	const dialog = page.getByRole('dialog').filter({
+		hasText:
+			/Welcome to Buildiq|Load example data|Remote template marketplace|All set/,
+	})
 	for (let i = 0; i < 6; i++) {
-		if (await dialog.getByText(title).first().isVisible().catch(() => false)) {
+		if (
+			await dialog
+				.getByText(title)
+				.first()
+				.isVisible()
+				.catch(() => false)
+		) {
 			return
 		}
-		await dialog.getByRole('button', { name: /^(Next|Skip|Continue)$/i }).first().click()
+		await dialog
+			.getByRole('button', { name: /^(Next|Skip|Continue)$/i })
+			.first()
+			.click()
 	}
 	await expect(dialog.getByText(title).first()).toBeVisible()
 }
@@ -140,28 +179,45 @@ test.describe.serial('first-time setup', () => {
 		await writeTourPref(request, savedTourProgress, TOUR_PROGRESS_PREF)
 	})
 
-	test('a non-admin on an unconfigured instance gets neither the wizard nor the tour', async ({ browser }) => {
+	test('a non-admin on an unconfigured instance gets neither the wizard nor the tour', async ({
+		browser,
+	}) => {
 		// Task 4.3: the setup status is admin-only, so a non-admin must not meet a wizard they cannot finish.
-		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
 		const page = await context.newPage()
 		await suppressSupportDialog(page)
-		await page.goto(`${BASE_URL}/index.php/login`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/index.php/login`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await page.locator('#user').fill(OUTSIDER.id)
 		await page.locator('#password').fill(OUTSIDER.pass)
 		await page.locator('#password').press('Enter')
-		await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30_000 })
+		await page.waitForURL((url) => !url.pathname.includes('/login'), {
+			timeout: 30_000,
+		})
 
-		const status = await page.request.get(`${BASE_URL}/index.php/apps/buildiq/api/setup/status`, { failOnStatusCode: false })
+		const status = await page.request.get(
+			`${BASE_URL}/index.php/apps/buildiq/api/setup/status`,
+			{ failOnStatusCode: false },
+		)
 		expect(status.status()).toBe(403)
 
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('#content, #app-content-vue, .app-content').first()).toBeVisible({ timeout: 30_000 })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(
+			page.locator('#content, #app-content-vue, .app-content').first(),
+		).toBeVisible({ timeout: 30_000 })
 		await expect(page.getByText('Welcome to Buildiq')).toHaveCount(0)
 		await expect(page.getByText('Build the pet store')).toHaveCount(0)
 		await context.close()
 	})
 
-	test('an admin completes the wizard, finds the templates, and the tour reaches create-app', async ({ page }) => {
+	test('an admin completes the wizard, finds the templates, and the tour reaches create-app', async ({
+		page,
+	}) => {
 		// Task 5.2. The wizard, the tour and the Marketplace each wait up to
 		// 30 s, so the whole walk needs more than the 30 s default.
 		test.setTimeout(180_000)
@@ -171,45 +227,86 @@ test.describe.serial('first-time setup', () => {
 		// has neither.
 		await page.addInitScript(() => {
 			for (const key of Object.keys(window.localStorage)) {
-				if (/^cn-(setup-wizard-dismissed|walkthrough-seen|walkthrough-progress):buildiq/.test(key)) {
+				if (
+					/^cn-(setup-wizard-dismissed|walkthrough-seen|walkthrough-progress):buildiq/.test(
+						key,
+					)
+				) {
 					window.localStorage.removeItem(key)
 				}
 			}
 		})
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 
-		await expect(page.getByText('Welcome to Buildiq').first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText('Welcome to Buildiq').first()).toBeVisible({
+			timeout: 30_000,
+		})
 		await advanceTo(page, 'All set')
-		await page.getByRole('button', { name: /^(Finish|Done|Close|Get started)$/i }).first().click()
+		await page
+			.getByRole('button', { name: /^(Finish|Done|Close|Get started)$/i })
+			.first()
+			.click()
 		await expect(page.getByText('Welcome to Buildiq')).toHaveCount(0)
 
-		const status = await page.request.get(`${BASE_URL}/index.php/apps/buildiq/api/setup/status`, { headers: OCS })
+		const status = await page.request.get(
+			`${BASE_URL}/index.php/apps/buildiq/api/setup/status`,
+			{ headers: OCS },
+		)
 		expect(status.status()).toBe(200)
 		expect(await readKey(page.request, 'setup_completed_version')).toBe('1')
 
 		// The tour starts once setup is complete.
-		await expect(page.getByText('Build the pet store').first()).toBeVisible({ timeout: 30_000 })
-		await page.getByRole('button', { name: /^(Next|Start|Let's go)$/i }).first().click()
-		await page.locator('.app-navigation').getByRole('link', { name: /^\s*Apps\s*$/ }).first().click()
-		await page.getByRole('button', { name: /Add app/i }).first().click()
-		await expect(page.getByText('Name it Pet Store').first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText('Build the pet store').first()).toBeVisible({
+			timeout: 30_000,
+		})
+		await page
+			.getByRole('button', { name: /^(Next|Start|Let's go)$/i })
+			.first()
+			.click()
+		await page
+			.locator('.app-navigation')
+			.getByRole('link', { name: /^\s*Apps\s*$/ })
+			.first()
+			.click()
+		await page
+			.getByRole('button', { name: /Add app/i })
+			.first()
+			.click()
+		await expect(page.getByText('Name it Pet Store').first()).toBeVisible({
+			timeout: 30_000,
+		})
 		await page.keyboard.press('Escape')
 
 		// The Marketplace lists the starter templates the seed step installed.
-		const templates = await page.request.get(`${BASE_URL}/index.php/apps/openregister/api/objects/buildiq/application-template`, {
-			headers: OCS,
-			failOnStatusCode: false,
-		})
-		test.fail(templates.status() !== 200, 'The template schema slug differs on this instance.')
-		const rows = ((await templates.json())?.results ?? []) as Array<Record<string, unknown>>
+		const templates = await page.request.get(
+			`${BASE_URL}/index.php/apps/openregister/api/objects/buildiq/application-template`,
+			{
+				headers: OCS,
+				failOnStatusCode: false,
+			},
+		)
+		test.fail(
+			templates.status() !== 200,
+			'The template schema slug differs on this instance.',
+		)
+		const rows = ((await templates.json())?.results ?? []) as Array<
+			Record<string, unknown>
+		>
 		expect(rows.length).toBeGreaterThan(0)
 		// Follow the navigation's Marketplace link. Its address is read rather
 		// than clicked: the tour, still on its create-app step, keeps the
 		// Create app dialog open over the navigation (it reopens when closed).
-		const marketplace = page.locator('.app-navigation').getByRole('link', { name: /^\s*Marketplace\s*$/ }).first()
+		const marketplace = page
+			.locator('.app-navigation')
+			.getByRole('link', { name: /^\s*Marketplace\s*$/ })
+			.first()
 		const href = await marketplace.getAttribute('href')
 		expect(href, 'the navigation links the Marketplace').toBeTruthy()
 		await page.goto(`${BASE_URL}${href}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByText(String(rows[0].name ?? rows[0].title ?? '')).first()).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByText(String(rows[0].name ?? rows[0].title ?? '')).first(),
+		).toBeVisible({ timeout: 30_000 })
 	})
 })

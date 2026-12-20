@@ -34,6 +34,7 @@ use RuntimeException;
  * Tests for resolving optional services.
  *
  * @covers \OCA\Buildiq\Service\ContainerLocator
+ * @uses \OCA\Buildiq\AppInfo\OpenRegisterAutoloader
  */
 final class ContainerLocatorTest extends TestCase {
 

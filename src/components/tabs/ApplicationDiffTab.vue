@@ -199,7 +199,9 @@ export default {
 				(v) => v.promotesTo && v.promotesTo === production.id,
 			)
 			return (
-				options.find((o) => o.slug === selectedSlug && o.id !== production.id)
+				options.find(
+					(o) => o.slug === selectedSlug && o.id !== production.id,
+				)
 				|| (upstream && options.find((o) => o.id === rowUuid(upstream)))
 				|| options.find((o) => o.id !== production.id)
 			)

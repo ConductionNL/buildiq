@@ -37,7 +37,10 @@
 				:key="field._key"
 				:ref="`row-${field.name}`"
 				class="buildiq-field-editor__row"
-				:class="{ 'buildiq-field-editor__row--refused': !!sourceRefusals[field.name] }">
+				:class="{
+					'buildiq-field-editor__row--refused':
+						!!sourceRefusals[field.name],
+				}">
 				<div class="buildiq-field-editor__handle">
 					<NcButton
 						variant="tertiary"
@@ -123,7 +126,8 @@
 								<option value="">
 									{{ t('buildiq', 'None') }}
 								</option>
-								<optgroup :label="t('buildiq', 'JSON Schema formats')">
+								<optgroup
+									:label="t('buildiq', 'JSON Schema formats')">
 									<option
 										v-for="name in jsonSchemaFormats"
 										:key="name"
@@ -145,7 +149,12 @@
 							</select>
 						</label>
 						<NcTextField
-							v-if="field.type === 'string' && (otherFormatRows.includes(index) || formatChoice(field.validation.format) === '__other')"
+							v-if="
+								field.type === 'string'
+								&& (otherFormatRows.includes(index)
+									|| formatChoice(field.validation.format)
+										=== '__other')
+							"
 							:modelValue="field.validation.format || ''"
 							:label="t('buildiq', 'Format (optional)')"
 							placeholder="email, uri, date, …"
@@ -190,7 +199,9 @@
 							v-if="field.type !== 'longtext'"
 							:modelValue="field.generated || null"
 							:schemaSlug="schemaSlug"
-							@update:modelValue="updateField(index, 'generated', $event)" />
+							@update:modelValue="
+								updateField(index, 'generated', $event)
+							" />
 					</template>
 
 					<!-- number / integer -->
@@ -247,7 +258,11 @@
 						v-else-if="isChoice(field)"
 						class="buildiq-field-editor__choice">
 						<NcCheckboxRadioSwitch
-							:modelValue="field.validation.conceptScheme === undefined ? 'inline' : 'shared'"
+							:modelValue="
+								field.validation.conceptScheme === undefined
+									? 'inline'
+									: 'shared'
+							"
 							value="inline"
 							type="radio"
 							:name="'choice-source-' + field._key"
@@ -255,7 +270,11 @@
 							{{ t('buildiq', 'Enter the options here') }}
 						</NcCheckboxRadioSwitch>
 						<NcCheckboxRadioSwitch
-							:modelValue="field.validation.conceptScheme === undefined ? 'inline' : 'shared'"
+							:modelValue="
+								field.validation.conceptScheme === undefined
+									? 'inline'
+									: 'shared'
+							"
 							value="shared"
 							type="radio"
 							:name="'choice-source-' + field._key"
@@ -263,20 +282,36 @@
 							{{ t('buildiq', 'Use a shared list') }}
 						</NcCheckboxRadioSwitch>
 
-						<template v-if="field.validation.conceptScheme === undefined">
+						<template
+							v-if="field.validation.conceptScheme === undefined">
 							<ol class="buildiq-field-editor__options">
 								<li
-									v-for="(option, position) in field.validation.options || []"
+									v-for="(option, position) in field.validation
+										.options || []"
 									:key="position"
 									class="buildiq-field-editor__option">
 									<NcTextField
 										:modelValue="option.value"
 										:label="t('buildiq', 'Value')"
-										@update:modelValue="updateOption(index, position, 'value', $event)" />
+										@update:modelValue="
+											updateOption(
+												index,
+												position,
+												'value',
+												$event,
+											)
+										" />
 									<NcTextField
 										:modelValue="option.label"
 										:label="t('buildiq', 'Label')"
-										@update:modelValue="updateOption(index, position, 'label', $event)" />
+										@update:modelValue="
+											updateOption(
+												index,
+												position,
+												'label',
+												$event,
+											)
+										" />
 									<NcButton
 										variant="tertiary"
 										:aria-label="t('buildiq', 'Move option up')"
@@ -288,8 +323,15 @@
 									</NcButton>
 									<NcButton
 										variant="tertiary"
-										:aria-label="t('buildiq', 'Move option down')"
-										:disabled="position === (field.validation.options || []).length - 1"
+										:aria-label="
+											t('buildiq', 'Move option down')
+										"
+										:disabled="
+											position
+											=== (field.validation.options || [])
+												.length
+												- 1
+										"
 										@click="moveOption(index, position, 1)">
 										<template #icon>
 											<ChevronDownIcon :size="20" />
@@ -316,28 +358,45 @@
 						<template v-else>
 							<NcSelect
 								:inputLabel="t('buildiq', 'Shared list')"
-								:modelValue="schemeOption(field.validation.conceptScheme)"
+								:modelValue="
+									schemeOption(field.validation.conceptScheme)
+								"
 								:options="schemes"
 								:loading="schemesLoading"
 								label="label"
 								trackBy="value"
 								@open="loadSchemes"
 								@update:modelValue="pickScheme(index, $event)" />
-							<p v-if="schemesError" class="buildiq-field-editor__note" role="alert">
+							<p
+								v-if="schemesError"
+								class="buildiq-field-editor__note"
+								role="alert">
 								{{ schemesError }}
 							</p>
 							<ul
-								v-if="(schemeOptions[field.validation.conceptScheme] || []).length"
+								v-if="
+									(
+										schemeOptions[field.validation.conceptScheme]
+										|| []
+									).length
+								"
 								class="buildiq-field-editor__shared-options"
 								:aria-label="t('buildiq', 'Options in this list')">
 								<li
-									v-for="shared in schemeOptions[field.validation.conceptScheme]"
+									v-for="shared in schemeOptions[
+										field.validation.conceptScheme
+									]"
 									:key="shared.value">
 									{{ shared.label }}
 								</li>
 							</ul>
 							<p class="buildiq-field-editor__note">
-								{{ t('buildiq', 'The options come from the shared list, so an option added to it later is offered without saving this schema again.') }}
+								{{
+									t(
+										'buildiq',
+										'The options come from the shared list, so an option added to it later is offered without saving this schema again.',
+									)
+								}}
 							</p>
 						</template>
 					</div>
@@ -346,7 +405,12 @@
 					<p
 						v-else-if="field.type === 'user' || field.type === 'users'"
 						class="buildiq-field-editor__note">
-						{{ t('buildiq', 'Stores the Nextcloud user id; the form shows a searchable list of users.') }}
+						{{
+							t(
+								'buildiq',
+								'Stores the Nextcloud user id; the form shows a searchable list of users.',
+							)
+						}}
 					</p>
 
 					<!-- array -->
@@ -442,13 +506,33 @@
 					<!-- several choices, files or users: how many -->
 					<template v-if="isMany(field)">
 						<NcTextField
-							:modelValue="field.validation.minItems != null ? String(field.validation.minItems) : ''"
+							:modelValue="
+								field.validation.minItems != null
+									? String(field.validation.minItems)
+									: ''
+							"
 							:label="t('buildiq', 'Min items')"
-							@update:modelValue="updateValidation(index, 'minItems', toIntOrNull($event))" />
+							@update:modelValue="
+								updateValidation(
+									index,
+									'minItems',
+									toIntOrNull($event),
+								)
+							" />
 						<NcTextField
-							:modelValue="field.validation.maxItems != null ? String(field.validation.maxItems) : ''"
+							:modelValue="
+								field.validation.maxItems != null
+									? String(field.validation.maxItems)
+									: ''
+							"
 							:label="t('buildiq', 'Max items')"
-							@update:modelValue="updateValidation(index, 'maxItems', toIntOrNull($event))" />
+							@update:modelValue="
+								updateValidation(
+									index,
+									'maxItems',
+									toIntOrNull($event),
+								)
+							" />
 					</template>
 				</div>
 
@@ -472,7 +556,7 @@
 									:name="`source-${field._key}`"
 									value="typed"
 									:checked="!field.source"
-									@change="setSourceKind(index, 'typed')">
+									@change="setSourceKind(index, 'typed')" />
 								{{ t('buildiq', 'Typed in') }}
 							</label>
 							<label>
@@ -481,7 +565,7 @@
 									:name="`source-${field._key}`"
 									value="registry"
 									:checked="!!field.source"
-									@change="setSourceKind(index, 'registry')">
+									@change="setSourceKind(index, 'registry')" />
 								{{ t('buildiq', 'From a registry') }}
 							</label>
 						</div>
@@ -508,10 +592,15 @@
 									<span
 										class="buildiq-field-editor__provider-option"
 										:data-testid="`provider-option-${option.value}`">
-										<span class="buildiq-field-editor__provider-name">{{ option.label }}</span>
+										<span
+											class="buildiq-field-editor__provider-name"
+											>{{ option.label }}</span
+										>
 										<span
 											v-if="option.subname"
-											class="buildiq-field-editor__provider-subname">{{ option.subname }}</span>
+											class="buildiq-field-editor__provider-subname"
+											>{{ option.subname }}</span
+										>
 									</span>
 								</template>
 							</NcSelect>
@@ -522,7 +611,9 @@
 										:name="`source-mode-${field._key}`"
 										value="live"
 										:checked="field.source.mode !== 'default'"
-										@change="updateSource(index, 'mode', 'live')">
+										@change="
+											updateSource(index, 'mode', 'live')
+										" />
 									{{ t('buildiq', 'Look it up every time') }}
 								</label>
 								<label>
@@ -531,7 +622,9 @@
 										:name="`source-mode-${field._key}`"
 										value="default"
 										:checked="field.source.mode === 'default'"
-										@change="updateSource(index, 'mode', 'default')">
+										@change="
+											updateSource(index, 'mode', 'default')
+										" />
 									{{ t('buildiq', 'Use it as a starting value') }}
 								</label>
 							</div>
@@ -540,7 +633,12 @@
 
 					<template v-else-if="propertySources.loaded">
 						<p class="buildiq-field-editor__source-note">
-							{{ t('buildiq', 'Registry lookups need the integriq app.') }}
+							{{
+								t(
+									'buildiq',
+									'Registry lookups need the integriq app.',
+								)
+							}}
 						</p>
 					</template>
 
@@ -567,7 +665,9 @@
 					:groups="availableGroups"
 					:required="!!field.required"
 					:schemaAuthorization="schemaAuthorization"
-					@update:authorization="updateField(index, 'authorization', $event)" />
+					@update:authorization="
+						updateField(index, 'authorization', $event)
+					" />
 
 				<div class="buildiq-field-editor__actions">
 					<NcButton variant="error" @click="requestRemove(index)">
@@ -604,7 +704,10 @@ import DeleteFieldDialog from '../../modals/DeleteFieldDialog.vue'
 import FieldAccessSection from './FieldAccessSection.vue'
 import GeneratedNumberSettings from './GeneratedNumberSettings.vue'
 import { relationPickerMixin } from '../../mixins/relationPicker.js'
-import { listConceptSchemes, listSchemeOptions } from '../../services/conceptSchemes.js'
+import {
+	listConceptSchemes,
+	listSchemeOptions,
+} from '../../services/conceptSchemes.js'
 import { dutchFormatOptions, isDutchFormat } from '../../services/dutchFormats.js'
 import {
 	PROPERTY_SOURCE_KEY,
@@ -621,7 +724,17 @@ import {
 } from './generatedNumber.js'
 
 // The JSON Schema string formats the schema field editor lists before the Dutch ones.
-const JSON_SCHEMA_FORMATS = ['email', 'uri', 'date', 'date-time', 'time', 'uuid', 'hostname', 'ipv4', 'ipv6']
+const JSON_SCHEMA_FORMATS = [
+	'email',
+	'uri',
+	'date',
+	'date-time',
+	'time',
+	'uuid',
+	'hostname',
+	'ipv4',
+	'ipv6',
+]
 
 // The row types that take an automatic number (REQ-OBSD-009): single-line text,
 // which the named types call `text` and a formatted text row `string`.
@@ -875,7 +988,11 @@ export default {
 			if (current.source) {
 				return
 			}
-			this.updateField(index, 'source', { provider: '', mode: 'live', config: {} })
+			this.updateField(index, 'source', {
+				provider: '',
+				mode: 'live',
+				config: {},
+			})
 		},
 
 		/**
@@ -996,7 +1113,10 @@ export default {
 		 */
 		addOption(index) {
 			this.patchValidation(index, (validation) => {
-				validation.options = [...(validation.options || []), { value: '', label: '' }]
+				validation.options = [
+					...(validation.options || []),
+					{ value: '', label: '' },
+				]
 			})
 		},
 
@@ -1012,7 +1132,9 @@ export default {
 		 */
 		updateOption(index, position, key, value) {
 			this.patchValidation(index, (validation) => {
-				const options = (validation.options || []).map((option) => ({ ...option }))
+				const options = (validation.options || []).map((option) => ({
+					...option,
+				}))
 				if (options[position]) {
 					options[position][key] = value
 				}
@@ -1052,7 +1174,9 @@ export default {
 		 */
 		removeOption(index, position) {
 			this.patchValidation(index, (validation) => {
-				validation.options = (validation.options || []).filter((_, i) => i !== position)
+				validation.options = (validation.options || []).filter(
+					(_, i) => i !== position,
+				)
 			})
 		},
 
@@ -1084,7 +1208,13 @@ export default {
 			if (!slug) {
 				return null
 			}
-			return this.schemes.find((o) => o.value === slug) || { value: slug, label: slug, uri: '' }
+			return (
+				this.schemes.find((o) => o.value === slug) || {
+					value: slug,
+					label: slug,
+					uri: '',
+				}
+			)
 		},
 
 		/**
@@ -1103,7 +1233,10 @@ export default {
 				this.schemesError = ''
 				this.schemesLoaded = true
 			} catch {
-				this.schemesError = this.t('buildiq', 'The shared lists could not be loaded.')
+				this.schemesError = this.t(
+					'buildiq',
+					'The shared lists could not be loaded.',
+				)
 			} finally {
 				this.schemesLoading = false
 			}
@@ -1122,7 +1255,10 @@ export default {
 			}
 			try {
 				const options = await listSchemeOptions(option.uri)
-				this.schemeOptions = { ...this.schemeOptions, [option.value]: options }
+				this.schemeOptions = {
+					...this.schemeOptions,
+					[option.value]: options,
+				}
 			} catch {
 				this.schemeOptions = { ...this.schemeOptions, [option.value]: [] }
 			}
@@ -1136,7 +1272,12 @@ export default {
 		 */
 		async loadSharedLists() {
 			const slugs = this.fields
-				.filter((field) => this.isChoice(field) && field.validation && field.validation.conceptScheme)
+				.filter(
+					(field) =>
+						this.isChoice(field)
+						&& field.validation
+						&& field.validation.conceptScheme,
+				)
 				.map((field) => field.validation.conceptScheme)
 			if (slugs.length === 0) {
 				return
@@ -1300,7 +1441,9 @@ export default {
 			if (!format) {
 				return ''
 			}
-			return JSON_SCHEMA_FORMATS.includes(format) || isDutchFormat(format) ? format : '__other'
+			return JSON_SCHEMA_FORMATS.includes(format) || isDutchFormat(format)
+				? format
+				: '__other'
 		},
 
 		/**
@@ -1312,7 +1455,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-form-dutch-field-formats/specs/form-dutch-field-formats/spec.md#requirement-the-form-designer-offers-dutch-formats-for-a-field-req-bqdf-001
 		 */
 		onFormatChoice(index, choice) {
-			this.otherFormatRows = this.otherFormatRows.filter((row) => row !== index)
+			this.otherFormatRows = this.otherFormatRows.filter(
+				(row) => row !== index,
+			)
 			if (choice === '__other') {
 				this.otherFormatRows = [...this.otherFormatRows, index]
 				return
@@ -1464,7 +1609,10 @@ export function schemaToFields(schema) {
  * A `truthy` key is copied when its value is truthy, a `present` key whenever
  * it is not null or undefined.
  */
-const STRING_KEYS = { truthy: ['format', 'pattern'], present: ['minLength', 'maxLength'] }
+const STRING_KEYS = {
+	truthy: ['format', 'pattern'],
+	present: ['minLength', 'maxLength'],
+}
 const TEXT_KEYS = { truthy: ['pattern'], present: ['minLength', 'maxLength'] }
 const ARRAY_KEYS = { truthy: [], present: ['minItems', 'maxItems'] }
 const VALIDATION_KEYS = {
@@ -1517,7 +1665,14 @@ const CHOICE_KEYS = ['enum', 'x-enum-labels', 'conceptScheme']
 const USER_KEYS = ['referenceType', 'format']
 
 /** The item keys a list-like named type owns. */
-const ITEM_KEYS = ['type', 'format', 'referenceType', 'enum', 'x-enum-labels', 'conceptScheme']
+const ITEM_KEYS = [
+	'type',
+	'format',
+	'referenceType',
+	'enum',
+	'x-enum-labels',
+	'conceptScheme',
+]
 
 /**
  * The editor row for one loaded property.
@@ -1536,7 +1691,10 @@ function fieldFromProperty(name, prop, isRequired) {
 		name,
 		type,
 		required: isRequired,
-		default: prop.default !== null && prop.default !== undefined ? prop.default : null,
+		default:
+			prop.default !== null && prop.default !== undefined
+				? prop.default
+				: null,
 		description: prop.description || '',
 		validation: validationFromProperty(prop, type),
 		// REQ-OBSD-009: the automatic-number setting, only on a field that has one.
@@ -1639,7 +1797,9 @@ function singleTypeOf(prop) {
 	if (!prop.format) {
 		return 'text'
 	}
-	const formatted = Object.keys(TYPE_FORMATS).find((named) => TYPE_FORMATS[named] === prop.format)
+	const formatted = Object.keys(TYPE_FORMATS).find(
+		(named) => TYPE_FORMATS[named] === prop.format,
+	)
 	return formatted || 'string'
 }
 
@@ -1651,7 +1811,8 @@ function singleTypeOf(prop) {
  * @return {string} The named type.
  */
 function listTypeOf(items) {
-	const itemType = items && typeof items === 'object' ? singleTypeOf(items) : 'string'
+	const itemType =
+		items && typeof items === 'object' ? singleTypeOf(items) : 'string'
 	const several = { file: 'files', user: 'users', choice: 'choices' }
 	return several[itemType] || 'array'
 }
@@ -1706,11 +1867,17 @@ function choiceFromProperty(prop) {
 	if (prop.conceptScheme) {
 		return { conceptScheme: String(prop.conceptScheme) }
 	}
-	const labels = prop['x-enum-labels'] && typeof prop['x-enum-labels'] === 'object' ? prop['x-enum-labels'] : {}
+	const labels =
+		prop['x-enum-labels'] && typeof prop['x-enum-labels'] === 'object'
+			? prop['x-enum-labels']
+			: {}
 	return {
 		options: (Array.isArray(prop.enum) ? prop.enum : []).map((value) => ({
 			value: String(value),
-			label: labels[value] !== null && labels[value] !== undefined ? String(labels[value]) : '',
+			label:
+				labels[value] !== null && labels[value] !== undefined
+					? String(labels[value])
+					: '',
 		})),
 	}
 }
@@ -1741,7 +1908,8 @@ function copyKeys(target, source, keys) {
 		if (source[key]) target[key] = source[key]
 	}
 	for (const key of keys.present) {
-		if (source[key] !== null && source[key] !== undefined) target[key] = source[key]
+		if (source[key] !== null && source[key] !== undefined)
+			target[key] = source[key]
 	}
 }
 
@@ -1869,7 +2037,10 @@ function propertyFromField(field, schemaSlug = '') {
 	prop.type = propertyTypeOf(field.type)
 	if (field.type === 'array') {
 		// A list loaded as several choices, users or files drops their item slots.
-		const itemSlots = raw.type === 'array' && listTypeOf(raw.items) !== 'array' ? ITEM_KEYS : ['type']
+		const itemSlots =
+			raw.type === 'array' && listTypeOf(raw.items) !== 'array'
+				? ITEM_KEYS
+				: ['type']
 		prop.items = {
 			...withoutKeys(raw.items, itemSlots),
 			type: v.itemsType || 'string',
@@ -1937,7 +2108,9 @@ function writeAuthorization(prop, field) {
  * @return {boolean} True when the type takes a source.
  */
 function takesSourceType(type) {
-	return type !== 'relation' && PROPERTY_SOURCE_TYPES.includes(propertyTypeOf(type))
+	return (
+		type !== 'relation' && PROPERTY_SOURCE_TYPES.includes(propertyTypeOf(type))
+	)
 }
 
 /**
@@ -2043,11 +2216,15 @@ function writeChoice(target, v) {
 		target.conceptScheme = v.conceptScheme
 		return
 	}
-	const options = (v.options || []).filter((option) => option && String(option.value) !== '')
+	const options = (v.options || []).filter(
+		(option) => option && String(option.value) !== '',
+	)
 	target.enum = options.map((option) => String(option.value))
 	const labelled = options.filter((option) => option.label)
 	if (labelled.length > 0) {
-		target['x-enum-labels'] = Object.fromEntries(labelled.map((option) => [String(option.value), option.label]))
+		target['x-enum-labels'] = Object.fromEntries(
+			labelled.map((option) => [String(option.value), option.label]),
+		)
 	}
 }
 
@@ -2085,7 +2262,11 @@ function baseProperty(field, raw) {
 	if (field.description) {
 		prop.description = field.description
 	}
-	if (field.default !== null && field.default !== undefined && field.default !== '') {
+	if (
+		field.default !== null
+		&& field.default !== undefined
+		&& field.default !== ''
+	) {
 		prop.default = field.default
 	}
 	return prop
@@ -2113,7 +2294,11 @@ function writeRelation(prop, raw, v, name) {
 		return
 	}
 	prop.type = 'array'
-	prop.items = { ...withoutKeys(raw.items, ['type', '$ref']), type: 'string', ...ref }
+	prop.items = {
+		...withoutKeys(raw.items, ['type', '$ref']),
+		type: 'string',
+		...ref,
+	}
 }
 
 /**

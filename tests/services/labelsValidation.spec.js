@@ -11,13 +11,28 @@
 import { describe, expect, it } from 'vitest'
 import { validateLabels } from '../../src/services/manifestValidation/labels.js'
 
-const page = (overrides) => ({ id: 'P', route: '/p', type: 'index', title: 'P', config: {}, ...overrides })
+function page(overrides) {
+	return {
+		id: 'P',
+		route: '/p',
+		type: 'index',
+		title: 'P',
+		config: {},
+		...overrides,
+	}
+}
 
 describe('validateLabels', () => {
 	it('names an action on an index page whose label is left empty', () => {
 		const manifest = {
 			pages: [
-				page({ actions: [{ id: 'approve', label: 'Approve' }, { id: 'reject', label: '  ' }, { id: 'archive' }] }),
+				page({
+					actions: [
+						{ id: 'approve', label: 'Approve' },
+						{ id: 'reject', label: '  ' },
+						{ id: 'archive' },
+					],
+				}),
 			],
 		}
 		expect(validateLabels(manifest)).toEqual([
@@ -31,7 +46,11 @@ describe('validateLabels', () => {
 			pages: [
 				page({
 					config: {
-						actions: [{ id: 'a', title: 'Open' }, { id: 'b', ariaLabel: 'Delete' }, { label: '' }],
+						actions: [
+							{ id: 'a', title: 'Open' },
+							{ id: 'b', ariaLabel: 'Delete' },
+							{ label: '' },
+						],
 						headerActions: [{ id: 'h', label: '' }],
 						rowActions: [{ id: 'r', label: 'Edit' }],
 					},
@@ -49,7 +68,13 @@ describe('validateLabels', () => {
 			pages: [
 				page({
 					type: 'dashboard',
-					config: { widgets: [{ id: 'w1', type: 'stat', title: 'Open cases' }, { id: 'w2', type: 'chart', title: '' }, { id: 'w3', type: 'divider' }] },
+					config: {
+						widgets: [
+							{ id: 'w1', type: 'stat', title: 'Open cases' },
+							{ id: 'w2', type: 'chart', title: '' },
+							{ id: 'w3', type: 'divider' },
+						],
+					},
 				}),
 			],
 		}
@@ -59,19 +84,49 @@ describe('validateLabels', () => {
 	})
 
 	it('warns about a form field with a blank label, and stays quiet when every field has one', () => {
-		const labelled = { pages: [page({ type: 'form', config: { fields: [{ key: 'name', label: 'Name' }, { key: 'email', label: 'E-mail' }] } })] }
+		const labelled = {
+			pages: [
+				page({
+					type: 'form',
+					config: {
+						fields: [
+							{ key: 'name', label: 'Name' },
+							{ key: 'email', label: 'E-mail' },
+						],
+					},
+				}),
+			],
+		}
 		expect(validateLabels(labelled)).toEqual([])
 
-		const blank = { pages: [page({ type: 'form', config: { fields: [{ key: 'name', label: 'Name' }, { key: 'email', label: '' }] } })] }
+		const blank = {
+			pages: [
+				page({
+					type: 'form',
+					config: {
+						fields: [
+							{ key: 'name', label: 'Name' },
+							{ key: 'email', label: '' },
+						],
+					},
+				}),
+			],
+		}
 		expect(validateLabels(blank)).toEqual([
 			'/pages/0/config/fields/1: buildiq.labels.warning.field-needs-a-label "email"',
 		])
 	})
 
 	it('reads fields only on form pages and tolerates malformed input', () => {
-		expect(validateLabels({ pages: [page({ config: { fields: [{ key: 'x', label: '' }] } })] })).toEqual([])
+		expect(
+			validateLabels({
+				pages: [page({ config: { fields: [{ key: 'x', label: '' }] } })],
+			}),
+		).toEqual([])
 		expect(validateLabels(null)).toEqual([])
 		expect(validateLabels({ pages: 'none' })).toEqual([])
-		expect(validateLabels({ pages: [null, page({ actions: 'x', config: null })] })).toEqual([])
+		expect(
+			validateLabels({ pages: [null, page({ actions: 'x', config: null })] }),
+		).toEqual([])
 	})
 })

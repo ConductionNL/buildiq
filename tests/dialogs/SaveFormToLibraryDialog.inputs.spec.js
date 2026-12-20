@@ -58,14 +58,21 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 	},
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const schemaList = {
-	results: [{ id: 7, slug: 'subsidies-aanvraag', properties: { naam: { type: 'string' } } }],
+	results: [
+		{
+			id: 7,
+			slug: 'subsidies-aanvraag',
+			properties: { naam: { type: 'string' } },
+		},
+	],
 }
 
 const FORM = { name: 'Aanvraag', fields: [{ name: 'naam' }] }
@@ -123,11 +130,15 @@ describe('SaveFormToLibraryDialog inputs', () => {
 	it('says the schema could not be read when it is absent or the request fails', async () => {
 		axios.get.mockResolvedValueOnce({ data: { results: [] } })
 		const absent = await mountWith()
-		expect(absent.find('[role="alert"]').text()).toBe('The schema this form saves into could not be read.')
+		expect(absent.find('[role="alert"]').text()).toBe(
+			'The schema this form saves into could not be read.',
+		)
 
 		axios.get.mockRejectedValueOnce(new Error('offline'))
 		const failing = await mountWith()
-		expect(failing.find('[role="alert"]').text()).toBe('The schema this form saves into could not be read.')
+		expect(failing.find('[role="alert"]').text()).toBe(
+			'The schema this form saves into could not be read.',
+		)
 		expect(failing.vm.loadingSchema).toBe(false)
 	})
 
@@ -146,7 +157,9 @@ describe('SaveFormToLibraryDialog inputs', () => {
 		const wrapper = await mountWith()
 
 		await byLabel(wrapper, 'Description').setValue('Voor de energietoeslag')
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', { id: 'intake', label: 'Intake' })
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', { id: 'intake', label: 'Intake' })
 		await byLabel(wrapper, 'Publisher').setValue('Gemeente Voorbeeld')
 		await wrapper.vm.$nextTick()
 		await wrapper.vm.save()
@@ -157,7 +170,9 @@ describe('SaveFormToLibraryDialog inputs', () => {
 			publisher: 'Gemeente Voorbeeld',
 		})
 
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', null)
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', null)
 		expect(wrapper.vm.category).toBe('')
 	})
 

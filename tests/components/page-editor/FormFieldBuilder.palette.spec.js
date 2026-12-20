@@ -16,7 +16,10 @@ const FIELDS = [
 ]
 
 function mountBuilder(modelValue = FIELDS, props = {}) {
-	return mount(FormFieldBuilder, { props: { modelValue, showLogic: true, ...props }, attachTo: document.body })
+	return mount(FormFieldBuilder, {
+		props: { modelValue, showLogic: true, ...props },
+		attachTo: document.body,
+	})
 }
 
 function lastEmit(wrapper) {
@@ -28,7 +31,9 @@ describe('FormFieldBuilder palette', () => {
 	it('shows every field type with its name', () => {
 		const wrapper = mountBuilder()
 		expect(wrapper.find('[data-testid="palette-file"]').text()).toContain('File')
-		expect(wrapper.find('[data-testid="palette-child-records"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="palette-child-records"]').exists()).toBe(
+			true,
+		)
 	})
 
 	it('is not shown in the flat settings-page layout', () => {
@@ -40,7 +45,11 @@ describe('FormFieldBuilder palette', () => {
 		const wrapper = mountBuilder()
 		await wrapper.find('[data-testid="palette-date"]').trigger('dragstart')
 		await wrapper.find('[data-testid="drop-slot-1"]').trigger('drop')
-		expect(lastEmit(wrapper).map((f) => f.key || f.type)).toEqual(['naam', 'date', 'email'])
+		expect(lastEmit(wrapper).map((f) => f.key || f.type)).toEqual([
+			'naam',
+			'date',
+			'email',
+		])
 		expect(lastEmit(wrapper)[1]).toEqual({ key: '', label: '', type: 'date' })
 	})
 
@@ -78,7 +87,9 @@ describe('FormFieldBuilder palette', () => {
 		expect(lastEmit(wrapper).map((f) => f.key)).toEqual(['email', 'naam'])
 		await wrapper.findAll('[aria-label="Move field up"]')[1].trigger('click')
 		expect(lastEmit(wrapper).map((f) => f.key)).toEqual(['email', 'naam'])
-		expect(wrapper.findAll('[aria-label="Move field up"]')[0].element.disabled).toBe(true)
+		expect(
+			wrapper.findAll('[aria-label="Move field up"]')[0].element.disabled,
+		).toBe(true)
 	})
 
 	it('keeps an open details panel on its field when the field moves', async () => {
@@ -91,21 +102,43 @@ describe('FormFieldBuilder palette', () => {
 
 describe('FormFieldBuilder field settings', () => {
 	it('shows file settings for a file field and writes them on the field', async () => {
-		const wrapper = mountBuilder([{ key: 'foto', label: 'Foto van de schade', type: 'file' }])
+		const wrapper = mountBuilder([
+			{ key: 'foto', label: 'Foto van de schade', type: 'file' },
+		])
 		await wrapper.find('.form-field-builder__disclosure').trigger('click')
 		await wrapper.find('[data-testid="file-capture"]').setValue('environment')
-		expect(lastEmit(wrapper)).toEqual([{ key: 'foto', label: 'Foto van de schade', type: 'file', capture: 'environment' }])
+		expect(lastEmit(wrapper)).toEqual([
+			{
+				key: 'foto',
+				label: 'Foto van de schade',
+				type: 'file',
+				capture: 'environment',
+			},
+		])
 	})
 
 	it('shows child-records settings with the register schemas', async () => {
 		const schemas = [
 			{ slug: 'order', title: 'Order', properties: {} },
-			{ slug: 'order-line', title: 'OrderLine', properties: { order: { $ref: 'order' }, product: {} } },
+			{
+				slug: 'order-line',
+				title: 'OrderLine',
+				properties: { order: { $ref: 'order' }, product: {} },
+			},
 		]
-		const wrapper = mountBuilder([{ key: 'lines', label: 'Lines', type: 'child-records' }], { schemas, parentSchema: 'order' })
+		const wrapper = mountBuilder(
+			[{ key: 'lines', label: 'Lines', type: 'child-records' }],
+			{ schemas, parentSchema: 'order' },
+		)
 		await wrapper.find('.form-field-builder__disclosure').trigger('click')
 		await wrapper.find('[data-testid="child-schema"]').setValue('order-line')
-		expect(lastEmit(wrapper)[0]).toEqual({ key: 'lines', label: 'Lines', type: 'child-records', schema: 'order-line', parentField: 'order' })
+		expect(lastEmit(wrapper)[0]).toEqual({
+			key: 'lines',
+			label: 'Lines',
+			type: 'child-records',
+			schema: 'order-line',
+			parentField: 'order',
+		})
 	})
 
 	it('writes assign rules from "Fill in from another answer" and summarises them', async () => {
@@ -116,8 +149,25 @@ describe('FormFieldBuilder field settings', () => {
 		const wrapper = mountBuilder(fields)
 		await wrapper.findAll('.form-field-builder__disclosure')[1].trigger('click')
 		await wrapper.find('[data-testid="assign-add"]').trigger('click')
-		expect(lastEmit(wrapper)[1].assign).toEqual([{ when: { op: 'eq' }, value: '' }])
-		await wrapper.setProps({ modelValue: [fields[0], { ...fields[1], assign: [{ when: { field: 'country', op: 'eq', value: 'NL' }, value: 'EUR' }] }] })
-		expect(wrapper.findAll('.form-field-builder__summary')[1].text()).toContain('filled in from another answer')
+		expect(lastEmit(wrapper)[1].assign).toEqual([
+			{ when: { op: 'eq' }, value: '' },
+		])
+		await wrapper.setProps({
+			modelValue: [
+				fields[0],
+				{
+					...fields[1],
+					assign: [
+						{
+							when: { field: 'country', op: 'eq', value: 'NL' },
+							value: 'EUR',
+						},
+					],
+				},
+			],
+		})
+		expect(wrapper.findAll('.form-field-builder__summary')[1].text()).toContain(
+			'filled in from another answer',
+		)
 	})
 })

@@ -250,7 +250,9 @@ export default {
 		 * @spec openspec/specs/page-layout-per-type/spec.md (REQ-OBPL-002)
 		 */
 		audienceNeedsRef() {
-			return ['group', 'team', 'user', 'organisation'].includes(this.audienceKind)
+			return ['group', 'team', 'user', 'organisation'].includes(
+				this.audienceKind,
+			)
 		},
 
 		/**

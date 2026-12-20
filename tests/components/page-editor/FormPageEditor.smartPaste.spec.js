@@ -80,55 +80,107 @@ async function applyLastEmit(wrapper) {
 // @spec openspec/specs/form-smart-paste/spec.md#requirement-a-maker-turns-on-smart-paste-for-chosen-fields-req-bqsp-001
 describe('FormPageEditor: fill from pasted text', () => {
 	it('lets a maker switch it on for naam, adres and telefoon on a create form', async () => {
-		const wrapper = mountEditor({ title: 'Nieuwe klant', mode: 'create', fields: FIELDS, keep: 1 })
-		expect(wrapper.find('[data-testid="smart-paste-field-naam"]').exists()).toBe(false)
+		const wrapper = mountEditor({
+			title: 'Nieuwe klant',
+			mode: 'create',
+			fields: FIELDS,
+			keep: 1,
+		})
+		expect(wrapper.find('[data-testid="smart-paste-field-naam"]').exists()).toBe(
+			false,
+		)
 
 		await wrapper.find('[data-testid="smart-paste-enabled"]').setValue(true)
-		expect(await applyLastEmit(wrapper)).toMatchObject({ smartPaste: { enabled: true, fields: [] }, keep: 1 })
+		expect(await applyLastEmit(wrapper)).toMatchObject({
+			smartPaste: { enabled: true, fields: [] },
+			keep: 1,
+		})
 
 		// Ticked out of order: the setting keeps the form's own field order.
-		await wrapper.find('[data-testid="smart-paste-field-telefoon"]').setValue(true)
+		await wrapper
+			.find('[data-testid="smart-paste-field-telefoon"]')
+			.setValue(true)
 		await applyLastEmit(wrapper)
 		await wrapper.find('[data-testid="smart-paste-field-naam"]').setValue(true)
 		await applyLastEmit(wrapper)
 		await wrapper.find('[data-testid="smart-paste-field-adres"]').setValue(true)
 		const saved = await applyLastEmit(wrapper)
 
-		expect(saved.smartPaste).toEqual({ enabled: true, fields: ['naam', 'adres', 'telefoon'], handler: 'buildiq-smart-paste' })
+		expect(saved.smartPaste).toEqual({
+			enabled: true,
+			fields: ['naam', 'adres', 'telefoon'],
+			handler: 'buildiq-smart-paste',
+		})
 		expect(saved.title).toBe('Nieuwe klant')
 	})
 
 	it('offers only fields the fill can set', async () => {
-		const wrapper = mountEditor({ mode: 'edit', fields: FIELDS, smartPaste: { enabled: true, fields: [] } })
-		expect(wrapper.find('[data-testid="smart-paste-field-adres"]').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="smart-paste-field-bijlage"]').exists()).toBe(false)
+		const wrapper = mountEditor({
+			mode: 'edit',
+			fields: FIELDS,
+			smartPaste: { enabled: true, fields: [] },
+		})
+		expect(
+			wrapper.find('[data-testid="smart-paste-field-adres"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="smart-paste-field-bijlage"]').exists(),
+		).toBe(false)
 	})
 
 	it('writes the hint, and drops it again when cleared', async () => {
-		const wrapper = mountEditor({ mode: 'create', fields: FIELDS, smartPaste: { enabled: true, fields: ['naam'] } })
-		await wrapper.find('[data-testid="smart-paste-hint"]').setValue('Paste an email or letter')
-		expect((await applyLastEmit(wrapper)).smartPaste).toEqual({ enabled: true, fields: ['naam'], hint: 'Paste an email or letter', handler: 'buildiq-smart-paste' })
+		const wrapper = mountEditor({
+			mode: 'create',
+			fields: FIELDS,
+			smartPaste: { enabled: true, fields: ['naam'] },
+		})
+		await wrapper
+			.find('[data-testid="smart-paste-hint"]')
+			.setValue('Paste an email or letter')
+		expect((await applyLastEmit(wrapper)).smartPaste).toEqual({
+			enabled: true,
+			fields: ['naam'],
+			hint: 'Paste an email or letter',
+			handler: 'buildiq-smart-paste',
+		})
 
 		await wrapper.find('[data-testid="smart-paste-hint"]').setValue('')
-		expect((await applyLastEmit(wrapper)).smartPaste).toEqual({ enabled: true, fields: ['naam'], handler: 'buildiq-smart-paste' })
+		expect((await applyLastEmit(wrapper)).smartPaste).toEqual({
+			enabled: true,
+			fields: ['naam'],
+			handler: 'buildiq-smart-paste',
+		})
 	})
 
 	it('unticking a field and switching off keep the rest of the setting', async () => {
-		const wrapper = mountEditor({ mode: 'create', fields: FIELDS, smartPaste: { enabled: true, fields: ['naam', 'adres'] } })
+		const wrapper = mountEditor({
+			mode: 'create',
+			fields: FIELDS,
+			smartPaste: { enabled: true, fields: ['naam', 'adres'] },
+		})
 		await wrapper.find('[data-testid="smart-paste-field-naam"]').setValue(false)
 		expect((await applyLastEmit(wrapper)).smartPaste.fields).toEqual(['adres'])
 
 		await wrapper.find('[data-testid="smart-paste-enabled"]').setValue(false)
-		expect((await applyLastEmit(wrapper)).smartPaste).toEqual({ enabled: false, fields: ['adres'], handler: 'buildiq-smart-paste' })
+		expect((await applyLastEmit(wrapper)).smartPaste).toEqual({
+			enabled: false,
+			fields: ['adres'],
+			handler: 'buildiq-smart-paste',
+		})
 	})
 
 	// @spec openspec/specs/form-smart-paste/spec.md#requirement-smart-paste-is-validated-req-bqsp-002
 	it('keeps the switch off on a public form and says why', async () => {
-		for (const config of [{ mode: 'public', fields: FIELDS }, { fields: FIELDS }]) {
+		for (const config of [
+			{ mode: 'public', fields: FIELDS },
+			{ fields: FIELDS },
+		]) {
 			const wrapper = mountEditor(config)
 			const toggle = wrapper.find('[data-testid="smart-paste-enabled"]')
 			expect(toggle.attributes('disabled')).toBeDefined()
-			expect(wrapper.find('[data-testid="smart-paste-public"]').text()).toBe('Only signed-in forms can use AI.')
+			expect(wrapper.find('[data-testid="smart-paste-public"]').text()).toBe(
+				'Only signed-in forms can use AI.',
+			)
 
 			wrapper.vm.setSmartPasteEnabled(true)
 			expect(wrapper.emitted('update:config')).toBeUndefined()
@@ -137,7 +189,11 @@ describe('FormPageEditor: fill from pasted text', () => {
 	})
 
 	it('lets a maker switch it off on a form that became public', async () => {
-		const wrapper = mountEditor({ mode: 'public', fields: FIELDS, smartPaste: { enabled: true, fields: ['naam'] } })
+		const wrapper = mountEditor({
+			mode: 'public',
+			fields: FIELDS,
+			smartPaste: { enabled: true, fields: ['naam'] },
+		})
 		const toggle = wrapper.find('[data-testid="smart-paste-enabled"]')
 		expect(toggle.attributes('disabled')).toBeUndefined()
 		await toggle.setValue(false)
@@ -150,11 +206,20 @@ describe('FormPageEditor: fill from pasted text', () => {
 			unregister: vi.fn(),
 			errorFor: (key) =>
 				key === 'smartPaste'
-					? { hasError: true, message: 'buildiq.formLogic.error.smart-paste-unknown-field(telefoon)' }
+					? {
+							hasError: true,
+							message:
+								'buildiq.formLogic.error.smart-paste-unknown-field(telefoon)',
+						}
 					: { hasError: false, message: '' },
 		}
-		const wrapper = mountEditor({ mode: 'create', fields: FIELDS }, { pageEditorValidator: validator })
+		const wrapper = mountEditor(
+			{ mode: 'create', fields: FIELDS },
+			{ pageEditorValidator: validator },
+		)
 		expect(validator.register).toHaveBeenCalledWith('smartPaste')
-		expect(wrapper.find('[data-testid="form-smart-paste"]').text()).toContain('smart-paste-unknown-field(telefoon)')
+		expect(wrapper.find('[data-testid="form-smart-paste"]').text()).toContain(
+			'smart-paste-unknown-field(telefoon)',
+		)
 	})
 })

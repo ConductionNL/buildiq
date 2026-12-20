@@ -16,7 +16,10 @@ import { describe, expect, it } from 'vitest'
 
 const V2 = 'https://conduction.nl/schemas/app-manifest-v2.schema.json'
 const SOURCE = { register: 'permits', schema: 'permit' }
-const ENDPOINT = { url: '/apps/openconnector/api/endpoint/permits', responsePath: 'results' }
+const ENDPOINT = {
+	url: '/apps/openconnector/api/endpoint/permits',
+	responsePath: 'results',
+}
 
 /**
  * A v2 manifest with one dashboard page holding the given grid widget.
@@ -29,7 +32,15 @@ function v2With(widget) {
 		$schema: V2,
 		version: '1.0.0',
 		menu: [],
-		pages: [{ id: 'kpis', route: '/kpis', type: 'dashboard', title: 'KPIs', widgets: [widget] }],
+		pages: [
+			{
+				id: 'kpis',
+				route: '/kpis',
+				type: 'dashboard',
+				title: 'KPIs',
+				widgets: [widget],
+			},
+		],
 	}
 }
 
@@ -40,7 +51,15 @@ function v2With(widget) {
  * @return {object} the widget entry.
  */
 function stat(content) {
-	return { id: 'open-permits', widgetKey: 'stat', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2, props: { title: 'Open permits', content } }
+	return {
+		id: 'open-permits',
+		widgetKey: 'stat',
+		gridX: 0,
+		gridY: 0,
+		gridWidth: 4,
+		gridHeight: 2,
+		props: { title: 'Open permits', content },
+	}
 }
 
 /**
@@ -50,12 +69,16 @@ function stat(content) {
  * @return {string[]} the matching errors.
  */
 function bindingErrors(manifest) {
-	return validateManifest(manifest).errors.filter((e) => /exactly one of the two data bindings/.test(String(e)))
+	return validateManifest(manifest).errors.filter((e) =>
+		/exactly one of the two data bindings/.test(String(e)),
+	)
 }
 
 describe('one data binding per widget (REQ-CWR-002)', () => {
 	it('rejects a widget that declares a source and an endpointSource, naming the widget', () => {
-		const errors = bindingErrors(v2With(stat({ source: SOURCE, endpointSource: ENDPOINT })))
+		const errors = bindingErrors(
+			v2With(stat({ source: SOURCE, endpointSource: ENDPOINT })),
+		)
 
 		expect(errors).toHaveLength(1)
 		expect(errors[0]).toContain('pages[0]/widgets[0]')
@@ -73,6 +96,10 @@ describe('one data binding per widget (REQ-CWR-002)', () => {
 	it('does not count the empty source the widget editor seeds as a binding', () => {
 		const seeded = { register: '', schema: '' }
 
-		expect(bindingErrors(v2With(stat({ source: seeded, endpointSource: ENDPOINT })))).toEqual([])
+		expect(
+			bindingErrors(
+				v2With(stat({ source: seeded, endpointSource: ENDPOINT })),
+			),
+		).toEqual([])
 	})
 })

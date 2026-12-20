@@ -182,7 +182,9 @@ function isAnonymous(caller) {
  * @return {'owner'|'editor'|'viewer'|'none'}
  */
 function roleIn(permissions, holds) {
-	const role = ROLE_BUCKETS.find(([bucket]) => holdsAny(permissions[bucket], holds))
+	const role = ROLE_BUCKETS.find(([bucket]) =>
+		holdsAny(permissions[bucket], holds),
+	)
 	return role ? role[1] : 'none'
 }
 

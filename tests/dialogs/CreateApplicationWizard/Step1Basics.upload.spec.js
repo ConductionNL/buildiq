@@ -33,9 +33,24 @@ import { clearCopilotHealthCache } from '../../../src/composables/useCopilot.js'
 async function mountStep1() {
 	const wrapper = mount(Step1Basics, {
 		propsData: {
-			payload: { name: '', slug: '', description: '', icon: null, iconDark: null, versions: [] },
+			payload: {
+				name: '',
+				slug: '',
+				description: '',
+				icon: null,
+				iconDark: null,
+				versions: [],
+			},
 		},
-		global: { stubs: { CopilotGenerateDialog: { props: ['open'], template: '<div class="copilot-dialog" :data-open="String(open)" />' } } },
+		global: {
+			stubs: {
+				CopilotGenerateDialog: {
+					props: ['open'],
+					template:
+						'<div class="copilot-dialog" :data-open="String(open)" />',
+				},
+			},
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -66,7 +81,9 @@ describe('Step1Basics — AI entry point', () => {
 		expect(get).toHaveBeenCalledWith('/apps/buildiq/api/copilot/health')
 		const button = wrapper.find('[data-testid="copilot-generate-button"]')
 		expect(button.exists()).toBe(true)
-		expect(wrapper.find('[data-testid="copilot-admin-hint"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="copilot-admin-hint"]').exists()).toBe(
+			false,
+		)
 
 		await button.trigger('click')
 		expect(wrapper.vm.showCopilotDialog).toBe(true)
@@ -77,8 +94,12 @@ describe('Step1Basics — AI entry point', () => {
 		vi.stubGlobal('OC', { isUserAdmin: () => true })
 		const wrapper = await mountStep1()
 
-		expect(wrapper.find('[data-testid="copilot-generate-button"]').exists()).toBe(false)
-		expect(wrapper.find('[data-testid="copilot-admin-hint"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="copilot-generate-button"]').exists(),
+		).toBe(false)
+		expect(wrapper.find('[data-testid="copilot-admin-hint"]').exists()).toBe(
+			true,
+		)
 		expect(wrapper.vm.aiSettingsUrl).toBe('/settings/admin/ai')
 	})
 
@@ -88,7 +109,9 @@ describe('Step1Basics — AI entry point', () => {
 		const wrapper = await mountStep1()
 
 		expect(wrapper.vm.showAdminHint).toBe(false)
-		expect(wrapper.find('[data-testid="copilot-admin-hint"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="copilot-admin-hint"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('re-emits a copilot-created app slug', async () => {
@@ -110,15 +133,18 @@ describe('Step1Basics — SVG upload', () => {
 		get.mockReset().mockRejectedValue(new Error('no provider in tests'))
 		readerResult = ''
 		readerFails = false
-		vi.stubGlobal('FileReader', class {
-			readAsText() {
-				if (readerFails) {
-					this.onerror()
-				} else {
-					this.onload({ target: { result: readerResult } })
+		vi.stubGlobal(
+			'FileReader',
+			class {
+				readAsText() {
+					if (readerFails) {
+						this.onerror()
+					} else {
+						this.onload({ target: { result: readerResult } })
+					}
 				}
-			}
-		})
+			},
+		)
 	})
 
 	afterEach(() => {
@@ -165,7 +191,9 @@ describe('Step1Basics — SVG upload', () => {
 
 		wrapper.vm.onUploadSvg(changeEvent({ type: '', name: 'ICON.SVG' }))
 
-		expect(wrapper.emitted('update:payload')).toContainEqual([{ iconValue: '<svg/>' }])
+		expect(wrapper.emitted('update:payload')).toContainEqual([
+			{ iconValue: '<svg/>' },
+		])
 	})
 
 	it('refuses a file that is not an SVG', async () => {
