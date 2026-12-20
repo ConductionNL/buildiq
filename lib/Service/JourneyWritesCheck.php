@@ -93,6 +93,11 @@ class JourneyWritesCheck implements JourneyWritesCheckInterface {
 	public const TARGET_INVALID = 'write-target-invalid';
 
 	/**
+	 * The message of a product whose target lacks a register or a schema, after the product.
+	 */
+	private const NEEDS_TARGET = ': the target needs a register and a schema.';
+
+	/**
 	 * Finding code: a bundle write that repeats; a bundle is written once (REQ-BQMP-003).
 	 *
 	 * @var string
@@ -239,41 +244,69 @@ class JourneyWritesCheck implements JourneyWritesCheckInterface {
 	 */
 	private function destinationFindings(array $write, array $mapping, array $options): array {
 		$targets = $write['targets'] ?? null;
-		if (is_array($targets) === false || $targets === [] || array_is_list($targets) === true) {
-			return $this->destinations->check(
-				register: (string)($write['register'] ?? ''),
-				schema: (string)($write['schema'] ?? ''),
-				mapping: $mapping,
-				options: $options
-			);
+		$input = ['mapping' => $mapping, 'options' => $options];
+		if (is_array($targets) === false || array_is_list($targets) === true) {
+			return $this->checkAgainst(destination: $write, input: $input);
 		}
 
 		$out = [];
 		foreach ($targets as $product => $target) {
-			if (is_array($target) === false || (string)($target['register'] ?? '') === '' || (string)($target['schema'] ?? '') === '') {
-				$out[] = [
-					'product'  => (string)$product,
-					'property' => '',
-					'code'     => self::TARGET_INVALID,
-					'message'  => sprintf('%s: the target needs a register and a schema.', $product),
-				];
+			if (self::isCompleteTarget(target: $target) === false) {
+				$out[] = ['product' => (string)$product, 'property' => '', 'code' => self::TARGET_INVALID, 'message' => $product . self::NEEDS_TARGET];
 				continue;
 			}
 
-			$found = $this->destinations->check(
-				register: (string)$target['register'],
-				schema: (string)$target['schema'],
-				mapping: $mapping,
-				options: $options
-			);
-			foreach ($found as $finding) {
-				$finding['message'] = sprintf('%s: %s', $product, (string)($finding['message'] ?? ''));
-				$out[] = ['product' => (string)$product] + $finding;
-			}
+			$out = array_merge($out, self::forProduct(product: (string)$product, findings: $this->checkAgainst(destination: $target, input: $input)));
 		}
 
 		return $out;
 	}//end destinationFindings()
+
+	/**
+	 * What OpenRegister's validator finds on the mapping against one destination.
+	 *
+	 * @param array<string, mixed>                       $destination The register and schema to check against.
+	 * @param array{mapping: array<string, mixed>, options: array<string, string>} $input The mapping and the validator options.
+	 *
+	 * @return array<int, array<string, mixed>> The findings.
+	 */
+	private function checkAgainst(array $destination, array $input): array {
+		return $this->destinations->check(
+			register: (string)($destination['register'] ?? ''),
+			schema: (string)($destination['schema'] ?? ''),
+			mapping: $input['mapping'],
+			options: $input['options']
+		);
+	}//end checkAgainst()
+
+	/**
+	 * Whether a product's target names both a register and a schema.
+	 *
+	 * @param mixed $target The product's target.
+	 *
+	 * @return bool
+	 */
+	private static function isCompleteTarget(mixed $target): bool {
+		return is_array($target) === true && (string)($target['register'] ?? '') !== '' && (string)($target['schema'] ?? '') !== '';
+	}//end isCompleteTarget()
+
+	/**
+	 * The validator's findings for one product, each naming the product.
+	 *
+	 * @param string                           $product  The product.
+	 * @param array<int, array<string, mixed>> $findings The validator's findings.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function forProduct(string $product, array $findings): array {
+		$out = [];
+		foreach ($findings as $finding) {
+			$finding['message'] = sprintf('%s: %s', $product, (string)($finding['message'] ?? ''));
+			$out[] = ['product' => $product] + $finding;
+		}
+
+		return $out;
+	}//end forProduct()
 
 	/**
 	 * The refusals on a write's repeat settings: `forEach` names an answer, `targetBy`
