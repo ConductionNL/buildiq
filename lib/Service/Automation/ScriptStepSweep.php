@@ -100,7 +100,7 @@ class ScriptStepSweep {
 	private function sweep(array $automations): array {
 		$counts = ['disabled' => 0, 'failed' => 0];
 		foreach ($automations as $automation) {
-			if (($automation['enabled'] ?? false) !== true || ScriptSteps::holds(automation: $automation) === false) {
+			if ($this->isSweepable(automation: $automation) === false) {
 				continue;
 			}
 
@@ -114,6 +114,19 @@ class ScriptStepSweep {
 
 		return $counts;
 	}//end sweep()
+
+	/**
+	 * Whether an automation is enabled and holds a script step, so the sweep disables it.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 *
+	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ScriptSteps is a pure read.
+	 */
+	private function isSweepable(array $automation): bool {
+		return ($automation['enabled'] ?? false) === true && ScriptSteps::holds(automation: $automation) === true;
+	}//end isSweepable()
 
 	/**
 	 * Remove one automation's artefacts and store it disabled with the reason.

@@ -131,7 +131,17 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 			return null;
 		}
 
-		$value = ($envelope['value'] ?? null);
+		return self::numberOf(value: ($envelope['value'] ?? null));
+	}//end scalarOf()
+
+	/**
+	 * An int or float as it is, a numeric string as its number, anything else null.
+	 *
+	 * @param mixed $value The envelope's value.
+	 *
+	 * @return int|float|null
+	 */
+	private static function numberOf(mixed $value): int|float|null {
 		if (is_int($value) === true || is_float($value) === true) {
 			return $value;
 		}
@@ -141,5 +151,5 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 		}
 
 		return null;
-	}//end scalarOf()
+	}//end numberOf()
 }//end class

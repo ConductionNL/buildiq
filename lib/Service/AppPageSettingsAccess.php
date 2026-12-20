@@ -105,7 +105,7 @@ final class AppPageSettingsAccess {
 	 */
 	private function roleGrant(array $application, array $roles): array {
 		$caller = $this->userSession->getUser();
-		$appUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
+		$appUuid = self::appUuidOf(application: $application);
 		if ($caller === null || $appUuid === '') {
 			return ['error' => 'not_found', 'status' => 404];
 		}
@@ -119,6 +119,17 @@ final class AppPageSettingsAccess {
 			'canSave' => $this->hasRole(application: $application, caller: $caller, roles: self::SAVE_ROLES),
 		];
 	}//end roleGrant()
+
+	/**
+	 * The application's uuid: its id, else its uuid, else an empty string.
+	 *
+	 * @param array<string, mixed> $application The application record.
+	 *
+	 * @return string
+	 */
+	private static function appUuidOf(array $application): string {
+		return (string)($application['id'] ?? $application['uuid'] ?? '');
+	}//end appUuidOf()
 
 	/**
 	 * Whether the caller holds one of the roles on the Application.

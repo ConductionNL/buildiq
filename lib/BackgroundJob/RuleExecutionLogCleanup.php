@@ -159,8 +159,7 @@ class RuleExecutionLogCleanup extends TimedJob {
 	 */
 	private function expiredUuid(mixed $row, string $cutoff): ?string {
 		$data = ObjectRecord::serialised(object: $row);
-		$timestamp = (string)($data['timestamp'] ?? '');
-		if ($timestamp === '' || $timestamp >= $cutoff) {
+		if (self::isExpired(data: $data, cutoff: $cutoff) === false) {
 			return null;
 		}
 
@@ -171,4 +170,17 @@ class RuleExecutionLogCleanup extends TimedJob {
 
 		return $uuid;
 	}//end expiredUuid()
+
+	/**
+	 * Whether a log row carries a timestamp from before the cutoff.
+	 *
+	 * @param array<string, mixed> $data   The serialised log row.
+	 * @param string               $cutoff The oldest timestamp that is kept.
+	 *
+	 * @return bool
+	 */
+	private static function isExpired(array $data, string $cutoff): bool {
+		$timestamp = (string)($data['timestamp'] ?? '');
+		return $timestamp !== '' && $timestamp < $cutoff;
+	}//end isExpired()
 }//end class

@@ -140,11 +140,7 @@ class ListAppsHandler extends AbstractToolHandler {
 	 * @return array{limit?: int, statusFilter?: string, error?: string}
 	 */
 	private function validateArgs(array $args): array {
-		$limit = self::ITEMS_CAP;
-		if (isset($args['limit']) === true) {
-			$limit = (int)$args['limit'];
-		}
-
+		$limit = self::limitOf(args: $args);
 		if ($limit < 1 || $limit > 50) {
 			return ['error' => "Invalid limit {$limit}."];
 		}
@@ -156,6 +152,21 @@ class ListAppsHandler extends AbstractToolHandler {
 
 		return ['limit' => $limit, 'statusFilter' => $statusFilter];
 	}//end validateArgs()
+
+	/**
+	 * The requested limit, or the items cap when none is given.
+	 *
+	 * @param array<string, mixed> $args The tool arguments.
+	 *
+	 * @return int
+	 */
+	private static function limitOf(array $args): int {
+		if (isset($args['limit']) === true) {
+			return (int)$args['limit'];
+		}
+
+		return self::ITEMS_CAP;
+	}//end limitOf()
 
 	/**
 	 * Map a raw Application object/array into the compact representation returned by listApps.

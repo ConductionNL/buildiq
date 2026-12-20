@@ -145,6 +145,22 @@ final class FormDestinationControllerGapsTest extends TestCase {
 	}//end testAMalformedPermissionsBlockIsMatchedAsEmpty()
 
 	/**
+	 * A well-formed permissions block is matched as the app declares it.
+	 *
+	 * @return void
+	 */
+	public function testAPermissionsListIsMatchedAsDeclared(): void {
+		$declared = [['principal' => 'group:staff', 'role' => 'editors']];
+		$this->applications->method('findApplication')->willReturn(['slug' => 'demo', 'permissions' => $declared]);
+		$this->permissions->method('resolveUserGroups')->willReturn(['staff']);
+		$this->permissions->expects($this->once())->method('matchesCaller')
+			->with($declared, $this->isInstanceOf(className: IUser::class), ['staff'], true, ['owners', 'editors'])
+			->willReturn(false);
+
+		self::assertSame(expected: 403, actual: $this->controller(appSlug: 'demo', signedIn: true)->check()->getStatus());
+	}//end testAPermissionsListIsMatchedAsDeclared()
+
+	/**
 	 * The controller over a request for this app slug.
 	 *
 	 * @param string $appSlug  The posted app slug.

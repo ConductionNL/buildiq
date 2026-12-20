@@ -36,6 +36,7 @@ use OCA\Buildiq\Kernel\Contracts\ManifestFormDestinationsInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -147,6 +148,8 @@ class FormDestinationController extends Controller {
 	 * @param string $appSlug The Application's slug.
 	 *
 	 * @return bool True for an owner, an editor or an admin.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LiveVersionWriteGuard::permissionsOf is a pure read.
 	 */
 	private function mayEdit(string $appSlug): bool {
 		$user = $this->userSession->getUser();
@@ -159,13 +162,8 @@ class FormDestinationController extends Controller {
 			return $this->permissions->isAdmin($user);
 		}
 
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
 		return $this->permissions->matchesCaller(
-			permissions: $permissions,
+			permissions: LiveVersionWriteGuard::permissionsOf(application: $application),
 			caller: $user,
 			userGroups: $this->permissions->resolveUserGroups($user),
 			allowAdminBypass: true,
