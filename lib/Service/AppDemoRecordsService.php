@@ -97,8 +97,25 @@ class AppDemoRecordsService {
 			return null;
 		}
 
-		$listed = self::listed(application: $application);
-		$result = ['created' => 0, 'skipped' => [], 'failed' => 0];
+		$made = $this->fillRegister(register: $register);
+		$listed = array_merge(self::listed(application: $application), $made['listed']);
+		if ($made['created'] > 0) {
+			$application[self::MARKER] = $listed;
+			$this->saveApplication(applicationUuid: $applicationUuid, application: $application);
+		}
+
+		return ['created' => $made['created'], 'skipped' => $made['skipped'], 'failed' => $made['failed'], 'total' => count($listed)];
+	}//end fill()
+
+	/**
+	 * Create demo records in every schema of the register.
+	 *
+	 * @param string $register The app's production register.
+	 *
+	 * @return array{created: int, skipped: list<string>, failed: int, listed: list<mixed>}
+	 */
+	private function fillRegister(string $register): array {
+		$result = ['created' => 0, 'skipped' => [], 'failed' => 0, 'listed' => []];
 		foreach ($this->schemas(register: $register) as $schema) {
 			$slug = (string)$schema->getSlug();
 			$records = $this->recordsFor(schema: $schema);
@@ -108,19 +125,13 @@ class AppDemoRecordsService {
 			}
 
 			$made = $this->createAll(where: ['register' => $register, 'schema' => $slug], records: $records);
-			array_push($listed, ...$made['listed']);
+			array_push($result['listed'], ...$made['listed']);
 			$result['created'] += count($made['listed']);
 			$result['failed']  += $made['failed'];
 		}
 
-		if ($result['created'] > 0) {
-			$application[self::MARKER] = $listed;
-			$this->saveApplication(applicationUuid: $applicationUuid, application: $application);
-		}
-
-		$result['total'] = count($listed);
 		return $result;
-	}//end fill()
+	}//end fillRegister()
 
 	/**
 	 * Create one schema's demo records: the marker entries of those made, and
