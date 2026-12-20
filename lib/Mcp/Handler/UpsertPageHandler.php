@@ -43,9 +43,6 @@ class UpsertPageHandler extends AbstractToolHandler {
 	 * @param array<string, mixed> $args Tool arguments (appSlug, versionSlug, pageId, title, type, route, config).
 	 *
 	 * @return array<string, mixed>
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ManifestPageShape is a pure shape
-	 * builder with no collaborators and no state.
 	 */
 	#[\Override]
 	public function handle(array $args): array {
@@ -54,25 +51,32 @@ class UpsertPageHandler extends AbstractToolHandler {
 			return $this->errorResult(error: 'invalid_arguments', message: $validation['error']);
 		}
 
-		$appSlug = $validation['appSlug'];
-		$pageId = $validation['pageId'];
-
-		$rbacError = $this->requireWriteRole(appSlug: $appSlug);
+		$rbacError = $this->requireWriteRole(appSlug: $validation['appSlug']);
 		if ($rbacError !== null) {
 			return $rbacError;
 		}
 
+		return $this->upsertPageLogged(validation: $validation);
+	}//end handle()
+
+	/**
+	 * Run the upsert; a failure is logged and answered as upsert_failed.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function upsertPageLogged(array $validation): array {
 		try {
 			return $this->upsertPage(validation: $validation);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'Buildiq MCP: upsertPage failed',
-				['appSlug' => $appSlug, 'pageId' => $pageId, 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
+				['appSlug' => $validation['appSlug'], 'pageId' => $validation['pageId'], 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 			return $this->errorResult(error: 'upsert_failed', message: 'Failed to upsert page. See server logs for details.');
 		}//end try
-
-	}//end handle()
+	}//end upsertPageLogged()
 
 	/**
 	 * Insert or replace the page and save the version manifest.
@@ -82,53 +86,77 @@ class UpsertPageHandler extends AbstractToolHandler {
 	 * @return array<string, mixed>
 	 */
 	private function upsertPage(array $validation): array {
-		$appSlug = $validation['appSlug'];
-		$versionSlug = $validation['versionSlug'];
-		$pageId = $validation['pageId'];
-
-		$loaded = $this->loadManifestForEdit(appSlug: $appSlug, versionSlug: $versionSlug);
+		$loaded = $this->loadManifestForEdit(appSlug: $validation['appSlug'], versionSlug: $validation['versionSlug']);
 		if (isset($loaded['isError']) === true) {
 			return $loaded;
 		}
 
-		$manifest = $loaded['manifest'];
-		$pages = (array)($manifest['pages'] ?? []);
+		$written = $this->manifestWithPage(manifest: $loaded['manifest'], validation: $validation);
 
+		// H4: enforce pages-per-manifest (100) and total manifest size (256 KB).
+		// Cap is applied after upsert so updates to existing pages always pass.
+		$capError = $this->appendCapError(manifest: $written['manifest'], replaced: $written['replaced']);
+		if ($capError !== null) {
+			return $capError;
+		}
+
+		$written['saved'] = $this->saveVersionManifest(
+			objectService: $this->objectService,
+			version: $loaded['version'],
+			manifest: $written['manifest']
+		);
+
+		return $this->upsertResult(validation: $validation, written: $written);
+	}//end upsertPage()
+
+	/**
+	 * The manifest with the validated page inserted or replaced.
+	 *
+	 * @param array<string, mixed> $manifest   The version manifest.
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return array{manifest: array<string, mixed>, page: array<string, mixed>, replaced: bool}
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ManifestPageShape is a pure shape rule.
+	 */
+	private function manifestWithPage(array $manifest, array $validation): array {
 		// Shared with CopilotService::applyUpsertPage() so the page reviewed
 		// and the page stored are the same one. See ManifestPageShape for
 		// the per-type fields the canonical validator insists on.
 		$newPage = ManifestPageShape::normalise(page: [
-			'id' => $pageId,
+			'id' => $validation['pageId'],
 			'route' => $validation['route'],
 			'type' => $validation['type'],
 			'title' => $validation['title'],
 			'config' => $validation['config'],
 		]);
 
-		[$pages, $replaced] = $this->upsertPageInList(pages: $pages, newPage: $newPage);
-
+		[$pages, $replaced] = $this->upsertPageInList(pages: (array)($manifest['pages'] ?? []), newPage: $newPage);
 		$manifest['pages'] = array_values($pages);
 
-		// H4: enforce pages-per-manifest (100) and total manifest size (256 KB).
-		// Cap is applied after upsert so updates to existing pages always pass.
-		$capError = $this->appendCapError(manifest: $manifest, replaced: $replaced);
-		if ($capError !== null) {
-			return $capError;
-		}
+		return ['manifest' => $manifest, 'page' => $newPage, 'replaced' => $replaced];
+	}//end manifestWithPage()
 
-		$saved = $this->saveVersionManifest(objectService: $this->objectService, version: $loaded['version'], manifest: $manifest);
-
-		$outcome = $this->upsertOutcome(replaced: $replaced);
+	/**
+	 * The tool result for a saved upsert.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $written    The manifest, page, replaced flag and saved version.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function upsertResult(array $validation, array $written): array {
+		$outcome = $this->upsertOutcome(replaced: $written['replaced']);
 		if ($validation['codeNotice'] !== null) {
 			$outcome['notice'] = $validation['codeNotice'];
 		}
 
 		return $outcome + [
-			'page' => $newPage,
-			'pageCount' => count($pages),
-			'version' => $this->versionSummary(saved: $saved, versionSlug: $versionSlug),
+			'page' => $written['page'],
+			'pageCount' => count($written['manifest']['pages']),
+			'version' => $this->versionSummary(saved: $written['saved'], versionSlug: $validation['versionSlug']),
 		];
-	}//end upsertPage()
+	}//end upsertResult()
 
 	/**
 	 * Validate and extract typed arguments for upsertPage.
