@@ -197,23 +197,9 @@ final class ListenerRegistrar {
 		// whichever per-app register that automation targets — both created at
 		// runtime. Declaring anything here would silently stop the listener
 		// firing for every automation authored after this line was written.
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
-
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectDeletedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectTransitionedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
+		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class, ObjectTransitionedEvent::class] as $event) {
+			$context->registerEventListener(event: $event, listener: AutomationApprovalTriggerListener::class);
+		}
 	}//end registerApprovalTriggers()
 
 	/**
