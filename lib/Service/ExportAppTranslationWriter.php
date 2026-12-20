@@ -92,21 +92,33 @@ class ExportAppTranslationWriter {
 				continue;
 			}
 
-			$strings = [];
-			foreach ((array)($labels[$language] ?? []) as $text => $translation) {
-				if (is_string($translation) === true && trim($translation) !== '' && (string)$text !== '') {
-					$strings[(string)$text] = $translation;
-				}
-			}
-
+			$strings = self::translatedStrings(labels: ($labels[$language] ?? []));
 			if ($strings !== []) {
-				ksort($strings, SORT_STRING);
 				$catalogues[$language] = $strings;
 			}
 		}
 
 		return $catalogues;
 	}//end catalogues()
+
+	/**
+	 * One language's non-empty translations, keyed by source text in string order.
+	 *
+	 * @param mixed $labels The language's labels: source text to translation.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function translatedStrings(mixed $labels): array {
+		$strings = [];
+		foreach ((array)$labels as $text => $translation) {
+			if (is_string($translation) === true && trim($translation) !== '' && (string)$text !== '') {
+				$strings[(string)$text] = $translation;
+			}
+		}
+
+		ksort($strings, SORT_STRING);
+		return $strings;
+	}//end translatedStrings()
 
 	/**
 	 * The template's own strings for a language, empty when it ships none.
