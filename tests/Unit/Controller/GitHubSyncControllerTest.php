@@ -492,6 +492,33 @@ class GitHubSyncControllerTest extends TestCase {
 	}//end testPullActsAsTheSessionUserAndReportsTheOutcome()
 
 	/**
+	 * pull: the applier's warning for a skills channel skipped for a missing
+	 * credential scope is answered at the top level of the pull response, the
+	 * same shape the shop install answers with.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#both-install-paths-surface-the-same-top-level-warning
+	 */
+	public function testPullSurfacesTheSkippedSkillsWarningAtTheTopLevel(): void {
+		$warning = ['code' => 'credential-missing-hermiq-scope', 'channel' => 'skills', 'message' => 'This repository declares 3 skill(s) but the credential lacks hermiq scope.'];
+		$this->authenticate(uid: 'alice');
+		$this->syncService->method('loadApplicationBySlug')->willReturn(
+			['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice']]]
+		);
+		$this->request->method('getParam')->willReturnMap([['ref', null, 'main']]);
+		$this->syncService->method('pull')->willReturn(
+			['outcome' => 'ok', 'versionUuid' => 'v-9', 'channels' => ['warnings' => [$warning]], 'warnings' => [$warning]]
+		);
+
+		$response = $this->controller()->pull(slug: 'permit-tracker');
+
+		self::assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		self::assertSame(expected: [$warning], actual: $response->getData()['warnings']);
+
+	}//end testPullSurfacesTheSkippedSkillsWarningAtTheTopLevel()
+
+	/**
 	 * pull: a session that has ended by the time the pull runs pulls with no acting user,
 	 * and an outcome-less result reads as unreachable.
 	 *

@@ -185,6 +185,9 @@ channel's nested `reason` field to learn something needs fixing.
 - **AND** `created + skipped + failed` equals five
 
 #### Scenario: Both install paths surface the same top-level warning
+
+@e2e exclude covered by the shared applier chain (phpunit): tests/Unit/Service/AppChannelApplierTest.php::testSkillsAreSkippedWithASpecificReasonWhenTheCredentialLacksHermiqScope (the one warning), tests/Unit/Controller/CreateFromTemplateTest.php::testInstallHandsTheNewApplicationToTheChannelApplier (install seam answers the applier's warnings top level), tests/Unit/Service/GitHubAppSyncPullChannelsTest.php::testPullHandsTheLinkedRepoAndLocalApplicationToTheApplier (pull answers them top level), tests/Unit/Controller/ShopControllerTest.php::testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel, tests/Unit/Controller/GitHubSyncControllerTest.php::testPullSurfacesTheSkippedSkillsWarningAtTheTopLevel
+
 - **WHEN** `ShopController::githubInstall()` installs a repo whose skills channel is
   skipped for a missing credential scope
 - **THEN** the response's `data.warnings` carries that warning
