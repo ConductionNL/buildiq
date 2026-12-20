@@ -205,28 +205,57 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
 		}
 
+		$ruleSet = $this->activeRuleSet(slug: $slug);
+		if ($ruleSet === null) {
+			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
+		}
+
+		if (self::isCallableBy(app: $app, ruleSet: $ruleSet) === false) {
+			return ['status' => 'not-allowed', 'ruleSet' => null];
+		}
+
+		return ['status' => 'ok', 'ruleSet' => $ruleSet];
+
+	}//end resolveForApp()
+
+	/**
+	 * The one active rule set with the slug, or null when there is none or more than one.
+	 *
+	 * @param string $slug The rule set slug.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function activeRuleSet(string $slug): ?array {
 		$active = array_values(
 			array_filter(
 				$this->reader->findAsSystem(schema: self::RULE_SET_SCHEMA, filters: ['slug' => $slug]),
 				static fn (array $row): bool => ($row['slug'] ?? null) === $slug && ($row['status'] ?? '') === 'active'
 			)
 		);
+		if (count($active) > 1) {
+			$this->logger->warning('Buildiq: more than one active rule set has slug "' . $slug . '"; another app is not given either');
+		}
+
 		if (count($active) !== 1) {
-			if (count($active) > 1) {
-				$this->logger->warning('Buildiq: more than one active rule set has slug "' . $slug . '"; another app is not given either');
-			}
-
-			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
+			return null;
 		}
 
-		$callableBy = $active[0]['callableBy'] ?? [];
-		if (trim($app) === '' || is_array($callableBy) === false || in_array($app, $callableBy, true) === false) {
-			return ['status' => 'not-allowed', 'ruleSet' => null];
-		}
+		return $active[0];
+	}//end activeRuleSet()
 
-		return ['status' => 'ok', 'ruleSet' => $active[0]];
+	/**
+	 * Whether the rule set lists the app among those that may call it.
+	 *
+	 * @param string              $app     The calling app id.
+	 * @param array<string,mixed> $ruleSet The rule set.
+	 *
+	 * @return bool
+	 */
+	private static function isCallableBy(string $app, array $ruleSet): bool {
+		$callableBy = ($ruleSet['callableBy'] ?? []);
 
-	}//end resolveForApp()
+		return trim($app) !== '' && is_array($callableBy) === true && in_array($app, $callableBy, true) === true;
+	}//end isCallableBy()
 
 	/**
 	 * Evaluate a rule set that {@see resolveForApp()} gave another app.
