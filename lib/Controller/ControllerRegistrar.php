@@ -206,8 +206,7 @@ final class ControllerRegistrar {
 			'OCA\\Buildiq\\Controller\\MetricsController',
 			static function ($c) {
 				self::requireOpenRegister(appManager: $c->get(IAppManager::class));
-				$class = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController';
-				return new $class(
+				return new ('OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController')(
 					appName: AppIdentity::APP_ID,
 					request: $c->get('OCP\\IRequest'),
 					manifestLoader: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),

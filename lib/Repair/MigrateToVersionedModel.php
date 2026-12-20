@@ -201,18 +201,30 @@ class MigrateToVersionedModel implements IRepairStep {
 			// continue — assume the worst and skip rather than blow away
 			// data that we may not own. Not persisted: a transient read
 			// failure (e.g. DB hiccup) should not become a permanent skip.
-			$output->warning(
-				'Migrated-to-versioned-model: could not determine schema state (' . $e->getMessage() . '); skipping for safety.'
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel short-circuit detection failed',
-				['exception' => $e]
-			);
+			$this->reportUnreadableState(output: $output, error: $e);
 			return true;
 		}
 
 		return false;
 	}//end stopsEarly()
+
+	/**
+	 * Report that the schema state could not be read, so the run skips for safety.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 * @param Throwable $error What the state read threw.
+	 *
+	 * @return void
+	 */
+	private function reportUnreadableState(IOutput $output, Throwable $error): void {
+		$output->warning(
+			'Migrated-to-versioned-model: could not determine schema state (' . $error->getMessage() . '); skipping for safety.'
+		);
+		$this->logger->error(
+			'Buildiq: MigrateToVersionedModel short-circuit detection failed',
+			['exception' => $error]
+		);
+	}//end reportUnreadableState()
 
 	/**
 	 * Whether a recorded done or failed state means this run is skipped (reported on the output).
