@@ -1696,21 +1696,15 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			}
 
 			[$schema, $config] = $target;
-			$map = $this->orArray(value: $config['x-openregister-notifications'] ?? null);
-
-			$keepKeys = array_map(static fn (array $entry): string => (string)$entry['key'], ($bySchema[$schemaSlug] ?? []));
-			foreach (($priorBySchema[$schemaSlug] ?? []) as $oldKey) {
-				if (in_array($oldKey, $keepKeys, true) === false) {
-					unset($map[$oldKey]);
-				}
-			}
-
+			$config['x-openregister-notifications'] = self::notificationMap(
+				map: $this->orArray(value: $config['x-openregister-notifications'] ?? null),
+				planned: ($bySchema[$schemaSlug] ?? []),
+				priorKeys: ($priorBySchema[$schemaSlug] ?? [])
+			);
 			foreach (($bySchema[$schemaSlug] ?? []) as $entry) {
-				$map[$entry['key']] = $entry['entry'];
 				$result[] = ['schema' => $schemaSlug, 'key' => $entry['key']];
 			}
 
-			$config['x-openregister-notifications'] = $map;
 			$schema->setConfiguration($config);
 			$this->schemaMapper->update($schema);
 		}//end foreach
@@ -2846,4 +2840,29 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $payload;
 	}//end approvalChainPayload()
+
+	/**
+	 * A schema's notification map with the stale prior entries removed and the
+	 * planned ones written.
+	 *
+	 * @param array<string,mixed> $map The schema's current notification map.
+	 * @param array<int,array<string,mixed>> $planned The planned entries for this schema.
+	 * @param array<int,string> $priorKeys The keys this automation wrote before.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function notificationMap(array $map, array $planned, array $priorKeys): array {
+		$keepKeys = array_map(static fn (array $entry): string => (string)$entry['key'], $planned);
+		foreach ($priorKeys as $oldKey) {
+			if (in_array($oldKey, $keepKeys, true) === false) {
+				unset($map[$oldKey]);
+			}
+		}
+
+		foreach ($planned as $entry) {
+			$map[$entry['key']] = $entry['entry'];
+		}
+
+		return $map;
+	}//end notificationMap()
 }//end class
