@@ -270,10 +270,21 @@ class WidgetItemProjector implements WidgetItemProjectorInterface {
 			return false;
 		}
 
-		$register = (string)($dataSource['register'] ?? '');
-		$schema = (string)($dataSource['schema'] ?? '');
-		return ($register !== '' && $schema !== '');
+		return self::namesRegisterAndSchema(dataSource: $dataSource);
 	}//end isProjectable()
+
+	/**
+	 * Whether the data source names both a register and a schema.
+	 *
+	 * @param array<string,mixed> $dataSource The widget's data source.
+	 *
+	 * @return bool
+	 */
+	private static function namesRegisterAndSchema(array $dataSource): bool {
+		$register = (string)($dataSource['register'] ?? '');
+		$schema   = (string)($dataSource['schema'] ?? '');
+		return ($register !== '' && $schema !== '');
+	}//end namesRegisterAndSchema()
 
 	/**
 	 * Whether the data source aggregates to a single number.

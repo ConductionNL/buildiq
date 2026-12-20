@@ -166,15 +166,27 @@ final class ApplicationStories {
 		}
 
 		$clean = ['id' => self::text(value: ($story['id'] ?? null), field: 'id'), 'role' => $role, 'goal' => $goal];
-		$benefit = self::text(value: ($story['benefit'] ?? null), field: 'benefit');
-		if ($benefit !== '') {
-			$clean['benefit'] = $benefit;
-		}
-
+		$clean += self::benefitOf(story: $story);
 		$clean['servedBy'] = self::sanitiseServedBy(servedBy: ($story['servedBy'] ?? []));
 
 		return $clean;
 	}//end sanitiseStory()
+
+	/**
+	 * The story's benefit as a one-key array, or [] when it states none.
+	 *
+	 * @param array<string,mixed> $story The story.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function benefitOf(array $story): array {
+		$benefit = self::text(value: ($story['benefit'] ?? null), field: 'benefit');
+		if ($benefit === '') {
+			return [];
+		}
+
+		return ['benefit' => $benefit];
+	}//end benefitOf()
 
 	/**
 	 * The well-formed `servedBy` references, capped.

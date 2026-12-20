@@ -154,6 +154,20 @@ final class PageLayoutValidator {
 			);
 		}
 
+		self::assertAudienceRef(kind: $kind, audience: $audience);
+	}//end assertAudience()
+
+	/**
+	 * Refuse an audience of a kind that names one principal but has no ref.
+	 *
+	 * @param string              $kind     The audience kind.
+	 * @param array<string,mixed> $audience The audience.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the ref is missing.
+	 */
+	private static function assertAudienceRef(string $kind, array $audience): void {
 		if (in_array($kind, ['group', 'team', 'user', 'organisation'], true) === true && (string)($audience['ref'] ?? '') === '') {
 			// Without a ref this override would match nobody and be published,
 			// correct-looking, and never applied.
@@ -161,7 +175,7 @@ final class PageLayoutValidator {
 				sprintf('An audience of kind "%s" has to say which one; without a ref it matches nobody.', $kind)
 			);
 		}
-	}//end assertAudience()
+	}//end assertAudienceRef()
 
 	/**
 	 * Refuse an override that cannot say what it was cut against (REQ-OBSO-002).

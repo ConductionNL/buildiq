@@ -175,7 +175,7 @@ class PopulateApplicationPermissions implements IRepairStep {
 				continue;
 			}
 
-			$uuid = $this->extractUuid(application: $applicationArray);
+			$uuid = ObjectRecord::uuid(record: $applicationArray);
 			if ($uuid === null) {
 				$output->warning('Skipping an Application without a resolvable UUID.');
 				continue;
@@ -286,40 +286,4 @@ class PopulateApplicationPermissions implements IRepairStep {
 
 		return empty($owners) === true;
 	}//end needsMigration()
-
-	/**
-	 * Extract the OR uuid from a normalised Application array.
-	 *
-	 * Per the memory rule, OR serialises uuid into the "@self.id" key
-	 * (canonical), the "@self.uuid" key (legacy), or top-level uuid.
-	 *
-	 * @param array<string, mixed> $application The Application data
-	 *
-	 * @return string|null The uuid, or null when missing
-	 */
-	private function extractUuid(array $application): ?string {
-		foreach ([self::selfIdOf(application: $application), ($application['uuid'] ?? null)] as $candidate) {
-			if (is_string($candidate) === true && $candidate !== '') {
-				return $candidate;
-			}
-		}
-
-		return null;
-	}//end extractUuid()
-
-	/**
-	 * The id (or else uuid) in the application's @self block, or null without one.
-	 *
-	 * @param array<string,mixed> $application The application object.
-	 *
-	 * @return mixed
-	 */
-	private static function selfIdOf(array $application): mixed {
-		$self = ($application['@self'] ?? []);
-		if (is_array($self) === false) {
-			return null;
-		}
-
-		return ($self['id'] ?? ($self['uuid'] ?? null));
-	}//end selfIdOf()
 }//end class
