@@ -413,6 +413,30 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	}//end testRollbackReportsWhatResisted()
 
 	/**
+	 * A snapshot of an existing version keeps its manifest for the rollback;
+	 * a version that is not there snapshots no manifest.
+	 *
+	 * @return void
+	 */
+	public function testASnapshotKeepsTheVersionsManifest(): void {
+		$version = ['uuid' => 'v-1', 'id' => 'v-1', 'slug' => 'development', 'manifest' => ['pages' => [['id' => 'home']]]];
+		$this->objectService->method('searchObjectsBySlug')->willReturnOnConsecutiveCalls(
+			[['id' => 'app-1', 'uuid' => 'app-1', 'slug' => 'a']],
+			[$version],
+			[]
+		);
+
+		self::assertSame(
+			['appSlug' => 'a', 'versionSlug' => 'development', 'version' => $version, 'manifest' => ['pages' => [['id' => 'home']]]],
+			self::call($this->service(), 'snapshotOf', appSlug: 'a', versionSlug: 'development')
+		);
+		self::assertSame(
+			['appSlug' => 'b', 'versionSlug' => 'development', 'version' => null, 'manifest' => null],
+			self::call($this->service(), 'snapshotOf', appSlug: 'b', versionSlug: 'development')
+		);
+	}//end testASnapshotKeepsTheVersionsManifest()
+
+	/**
 	 * Stories attach to the createApp step; a plan with stories but no createApp is unchanged.
 	 *
 	 * @return void

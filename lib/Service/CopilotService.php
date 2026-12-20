@@ -1173,41 +1173,12 @@ class CopilotService implements CopilotServiceInterface {
 			$agent = $this->requireAgent(agentId: $agentId);
 		}
 
-		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
-		if ($agent !== null) {
-			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
-			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
-		}
-
 		try {
-			$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
-			if ($violations !== []) {
-				throw new CopilotException(
-					errorCode: 'plan_invalid',
-					message: (string)($violations[0]['message'] ?? 'The plan is invalid.'),
-					httpStatus: 422,
-					context: ['violations' => $violations]
-				);
-			}
-
-			if ($agent !== null) {
-				$this->assertWithinMaxActionsPerRun(agent: $agent, plan: $plan);
-			}
+			$this->assertPlanValidFor(plan: $plan, agent: $agent);
 		} catch (CopilotException $e) {
-			if ($agent !== null) {
-				$this->agentRunLogger->log(
-					agent: $agent,
-					userId: $userId,
-					prompt: $prompt,
-					plan: $plan,
-					toolCalls: [],
-					outcome: 'plan-rejected',
-					traceId: $this->traceId
-				);
-			}
-
+			$this->logRejectedExecutePlan(plan: $plan, agent: $agent, userId: $userId, prompt: $prompt);
 			throw $e;
-		}//end try
+		}
 
 		return $agent;
 	}//end resolveAgentForExecute()
@@ -2220,19 +2191,7 @@ class CopilotService implements CopilotServiceInterface {
 			}
 
 			$seen[$key] = true;
-			$version = $this->loadRawVersion(appSlug: $targetSlug, versionSlug: $versionSlug);
-
-			$snapshotManifest = null;
-			if ($version !== null) {
-				$snapshotManifest = (array)($version['manifest'] ?? []);
-			}
-
-			$snapshots[] = [
-				'appSlug' => $targetSlug,
-				'versionSlug' => $versionSlug,
-				'version' => $version,
-				'manifest' => $snapshotManifest,
-			];
+			$snapshots[] = $this->snapshotOf(appSlug: $targetSlug, versionSlug: $versionSlug);
 		}//end foreach
 
 		return $snapshots;
@@ -2380,4 +2339,87 @@ class CopilotService implements CopilotServiceInterface {
 		$uuid = $item['uuid'] ?? $item['id'] ?? ($item['@self']['uuid'] ?? ($item['@self']['id'] ?? ''));
 		return (string)$uuid;
 	}//end extractUuid()
+
+	/**
+	 * Validate a plan against the tools the agent (or the bare copilot) may use,
+	 * and against the agent's action cap.
+	 *
+	 * @param array<string, mixed> $plan The reviewed plan.
+	 * @param array<string, mixed>|null $agent The resolved agent, or null.
+	 *
+	 * @return void
+	 *
+	 * @throws CopilotException On an invalid plan or one over the agent's cap.
+	 */
+	private function assertPlanValidFor(array $plan, ?array $agent): void {
+		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
+		if ($agent !== null) {
+			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
+			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
+		}
+
+		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
+		if ($violations !== []) {
+			throw new CopilotException(
+				errorCode: 'plan_invalid',
+				message: (string)($violations[0]['message'] ?? 'The plan is invalid.'),
+				httpStatus: 422,
+				context: ['violations' => $violations]
+			);
+		}
+
+		if ($agent !== null) {
+			$this->assertWithinMaxActionsPerRun(agent: $agent, plan: $plan);
+		}
+	}//end assertPlanValidFor()
+
+	/**
+	 * Log a rejected plan on the agent's run history; the bare copilot keeps none.
+	 *
+	 * @param array<string, mixed> $plan The rejected plan.
+	 * @param array<string, mixed>|null $agent The resolved agent, or null.
+	 * @param string $userId Acting user's UID.
+	 * @param string $prompt The user brief for this turn.
+	 *
+	 * @return void
+	 */
+	private function logRejectedExecutePlan(array $plan, ?array $agent, string $userId, string $prompt): void {
+		if ($agent === null) {
+			return;
+		}
+
+		$this->agentRunLogger->log(
+			agent: $agent,
+			userId: $userId,
+			prompt: $prompt,
+			plan: $plan,
+			toolCalls: [],
+			outcome: 'plan-rejected',
+			traceId: $this->traceId
+		);
+	}//end logRejectedExecutePlan()
+
+	/**
+	 * The restorable snapshot of one existing (appSlug, versionSlug) pair.
+	 *
+	 * @param string $appSlug The application slug.
+	 * @param string $versionSlug The version slug.
+	 *
+	 * @return array{appSlug: string, versionSlug: string, version: array<string, mixed>|null, manifest: array<string, mixed>|null}
+	 */
+	private function snapshotOf(string $appSlug, string $versionSlug): array {
+		$version = $this->loadRawVersion(appSlug: $appSlug, versionSlug: $versionSlug);
+
+		$snapshotManifest = null;
+		if ($version !== null) {
+			$snapshotManifest = (array)($version['manifest'] ?? []);
+		}
+
+		return [
+			'appSlug' => $appSlug,
+			'versionSlug' => $versionSlug,
+			'version' => $version,
+			'manifest' => $snapshotManifest,
+		];
+	}//end snapshotOf()
 }//end class
