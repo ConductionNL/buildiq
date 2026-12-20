@@ -319,37 +319,32 @@ class SetupController extends Controller {
 		try {
 			$result = $this->setup->seedService->seed();
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: setup seed-templates action failed',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('Buildiq: setup seed-templates action failed', ['exception' => $e->getMessage()]);
 
-			return new JSONResponse(
-				['success' => false, 'message' => 'Template seeding failed unexpectedly.'],
-				Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Template seeding failed unexpectedly.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		if (empty($result['errors']) === false) {
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Seeded ' . $result['seeded'] . ' template(s) with errors: ' . implode('; ', $result['errors']),
-					'detail' => $result,
-				],
-				Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
-
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => 'Seeded ' . $result['seeded'] . ' template(s), updated ' . $result['updated']
-					. ', skipped ' . $result['skipped'] . ' already present.',
-				'detail' => $result,
-			]
-		);
+		return $this->seedOutcome(result: $result);
 	}//end seedTemplates()
+
+	/**
+	 * Turn a seed result into the response: the counts, or a 422 naming the errors.
+	 *
+	 * @param array<string,mixed> $result The seed result.
+	 *
+	 * @return JSONResponse
+	 */
+	private function seedOutcome(array $result): JSONResponse {
+		if (empty($result['errors']) === false) {
+			$message = 'Seeded ' . $result['seeded'] . ' template(s) with errors: ' . implode('; ', $result['errors']);
+
+			return new JSONResponse(['success' => false, 'message' => $message, 'detail' => $result], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+		$message = 'Seeded ' . $result['seeded'] . ' template(s), updated ' . $result['updated'] . ', skipped ' . $result['skipped'] . ' already present.';
+
+		return new JSONResponse(['success' => true, 'message' => $message, 'detail' => $result]);
+	}//end seedOutcome()
 
 	/**
 	 * Import the dataset a card's Load button posted as `dataset`, or the
