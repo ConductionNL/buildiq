@@ -311,35 +311,51 @@ final class ExportJobPipeline {
 
 		$credentialId = (string)($job['githubCredentialId'] ?? '');
 		if ($credentialId === '') {
-			throw new RuntimeException(
-				'Buildiq RunExportJob: a GitHub export needs a broker credential; '
-				. 'ExportJob ' . $jobUuid . ' has none.'
-			);
+			throw new RuntimeException('Buildiq RunExportJob: a GitHub export needs a broker credential; ExportJob ' . $jobUuid . ' has none.');
 		}
 
+		return $this->githubPushService->push(
+			jobUuid: $jobUuid,
+			treeDir: $this->exportService->scratchTreeDir(jobUuid: $jobUuid),
+			access: new BrokerAccess(credentialId: $credentialId, actingUserId: self::actingUserOf(job: $job)),
+			target: self::pushTarget(job: $job)
+		);
+	}//end maybePush()
+
+	/**
+	 * The user the push acts for: who requested the export, else the job's owner; null when neither is known.
+	 *
+	 * @param array<string,mixed> $job The ExportJob.
+	 *
+	 * @return string|null
+	 */
+	private static function actingUserOf(array $job): ?string {
 		$requestedBy = (string)($job['requestedBy'] ?? '');
 		if ($requestedBy === '') {
 			$requestedBy = (string)($job['owner'] ?? '');
 		}
 
-		$actingUserId = null;
-		if ($requestedBy !== '') {
-			$actingUserId = $requestedBy;
+		if ($requestedBy === '') {
+			return null;
 		}
 
-		$treeDir = $this->exportService->scratchTreeDir(jobUuid: $jobUuid);
+		return $requestedBy;
+	}//end actingUserOf()
 
-		return $this->githubPushService->push(
-			jobUuid: $jobUuid,
-			treeDir: $treeDir,
-			access: new BrokerAccess(credentialId: $credentialId, actingUserId: $actingUserId),
-			target: new PushTarget(
-				org: (string)($job['githubOrg'] ?? ''),
-				repo: (string)($job['githubRepo'] ?? ''),
-				visibility: (string)($job['githubVisibility'] ?? 'private')
-			)
+	/**
+	 * The repository a GitHub export pushes to.
+	 *
+	 * @param array<string,mixed> $job The ExportJob.
+	 *
+	 * @return PushTarget
+	 */
+	private static function pushTarget(array $job): PushTarget {
+		return new PushTarget(
+			org: (string)($job['githubOrg'] ?? ''),
+			repo: (string)($job['githubRepo'] ?? ''),
+			visibility: (string)($job['githubVisibility'] ?? 'private')
 		);
-	}//end maybePush()
+	}//end pushTarget()
 
 	/**
 	 * Assemble the side-fields merged on a successful run.
