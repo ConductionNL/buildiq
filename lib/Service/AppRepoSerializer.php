@@ -305,66 +305,38 @@ class AppRepoSerializer {
 
 		$out = [];
 		foreach ($bindings as $binding) {
-			if (count($out) >= self::MAX_CHANNEL_ENTRIES) {
+			if (is_array($binding) === false || count($out) >= self::MAX_CHANNEL_ENTRIES) {
 				continue;
 			}
 
-			$blob = $this->dataRegisterBlob(binding: $binding);
-			if ($blob !== null) {
-				$out[$blob['slug']] = $blob;
+			$registerSlug = (string)($binding['register'] ?? '');
+			if ($this->payloadSafety->isSafeSlug(slug: $registerSlug) === false) {
+				$this->logger->warning(
+					'Buildiq AppRepoSerializer: rejected unsafe data-register slug.',
+					['slug' => $registerSlug]
+				);
+				continue;
 			}
-		}
+
+			try {
+				$register = $this->registerMapper->find($registerSlug, _multitenancy: false);
+			} catch (Throwable $e) {
+				$this->logger->debug(
+					'Buildiq AppRepoSerializer: bound data register "' . $registerSlug . '" not resolvable: ' . $e->getMessage()
+				);
+				continue;
+			}
+
+			$out[$registerSlug] = [
+				'slug' => $registerSlug,
+				'title' => (string)$register->getTitle(),
+				'label' => (string)($binding['label'] ?? ''),
+				'schemas' => $this->registerSchemaDefinitions(schemaIds: (array)$register->getSchemas()),
+			];
+		}//end foreach
 
 		return $out;
 	}//end collectDataRegisters()
-
-	/**
-	 * The schema-definition blob of one bound data register, or null when the binding is malformed,
-	 * names an unsafe slug or a register that does not resolve.
-	 *
-	 * @param mixed $binding One entry of the application's `dataRegisters`.
-	 *
-	 * @return array<string,mixed>|null
-	 */
-	private function dataRegisterBlob(mixed $binding): ?array {
-		if (is_array($binding) === false) {
-			return null;
-		}
-
-		$registerSlug = (string)($binding['register'] ?? '');
-		$register = $this->boundRegister(registerSlug: $registerSlug);
-		if ($register === null) {
-			return null;
-		}
-
-		return [
-			'slug' => $registerSlug,
-			'title' => (string)$register->getTitle(),
-			'label' => (string)($binding['label'] ?? ''),
-			'schemas' => $this->registerSchemaDefinitions(schemaIds: (array)$register->getSchemas()),
-		];
-	}//end dataRegisterBlob()
-
-	/**
-	 * The register a binding names, or null when the slug is unsafe or the register does not resolve.
-	 *
-	 * @param string $registerSlug The bound register slug.
-	 *
-	 * @return object|null
-	 */
-	private function boundRegister(string $registerSlug): ?object {
-		if ($this->payloadSafety->isSafeSlug(slug: $registerSlug) === false) {
-			$this->logger->warning('Buildiq AppRepoSerializer: rejected unsafe data-register slug.', ['slug' => $registerSlug]);
-			return null;
-		}
-
-		try {
-			return $this->registerMapper->find($registerSlug, _multitenancy: false);
-		} catch (Throwable $e) {
-			$this->logger->debug('Buildiq AppRepoSerializer: bound data register "' . $registerSlug . '" not resolvable: ' . $e->getMessage());
-			return null;
-		}
-	}//end boundRegister()
 
 	/**
 	 * The schema definitions of a register's schemas, keyed and sorted by slug.
