@@ -232,12 +232,10 @@ class ProductionVersionGuardListener implements IEventListener {
 			}
 		}
 
-		if (isset($object['id']) === true && is_string($object['id']) === true) {
-			return $object['id'];
-		}
-
-		if (isset($object['uuid']) === true && is_string($object['uuid']) === true) {
-			return $object['uuid'];
+		foreach (['id', 'uuid'] as $key) {
+			if (is_string($object[$key] ?? null) === true) {
+				return $object[$key];
+			}
 		}
 
 		return '';

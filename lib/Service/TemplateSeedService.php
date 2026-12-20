@@ -370,11 +370,9 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/tasks.md#task-11
 	 */
 	private function validateFixture(array $data, string $slug): ?string {
-		$required = ['slug', 'title', 'description', 'useCase', 'category', 'manifest', 'version'];
-		foreach ($required as $key) {
-			if (isset($data[$key]) === false || $data[$key] === '') {
-				return 'Template "' . $slug . '" missing required field: ' . $key;
-			}
+		$missing = self::missingField(data: $data);
+		if ($missing !== null) {
+			return 'Template "' . $slug . '" missing required field: ' . $missing;
 		}
 
 		if (($data['slug'] ?? '') !== $slug) {
@@ -391,6 +389,23 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 
 		return null;
 	}//end validateFixture()
+
+	/**
+	 * The first required fixture field that is absent or empty, or null.
+	 *
+	 * @param array<string,mixed> $data The decoded fixture.
+	 *
+	 * @return string|null
+	 */
+	private static function missingField(array $data): ?string {
+		foreach (['slug', 'title', 'description', 'useCase', 'category', 'manifest', 'version'] as $key) {
+			if (isset($data[$key]) === false || $data[$key] === '') {
+				return $key;
+			}
+		}
+
+		return null;
+	}//end missingField()
 
 	/**
 	 * Find an existing template by slug.
@@ -416,21 +431,7 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 				return null;
 			}
 
-			$first = reset($results);
-			if (is_array($first) === true) {
-				return $first;
-			}
-
-			if (is_object($first) === true && method_exists($first, 'jsonSerialize') === true) {
-				$serialised = $first->jsonSerialize();
-				if (is_array($serialised) === true) {
-					return $serialised;
-				}
-
-				return null;
-			}
-
-			return null;
+			return self::asRecord(entry: reset($results));
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: template lookup failed — treating as absent',
@@ -439,4 +440,26 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 			return null;
 		}//end try
 	}//end findBySlug()
+
+	/**
+	 * A lookup result as a plain record, or null when it is neither an array nor serialisable.
+	 *
+	 * @param mixed $entry The first result.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private static function asRecord(mixed $entry): ?array {
+		if (is_array($entry) === true) {
+			return $entry;
+		}
+
+		if (is_object($entry) === true && method_exists($entry, 'jsonSerialize') === true) {
+			$serialised = $entry->jsonSerialize();
+			if (is_array($serialised) === true) {
+				return $serialised;
+			}
+		}
+
+		return null;
+	}//end asRecord()
 }//end class
