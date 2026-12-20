@@ -248,22 +248,30 @@ class GitHubSyncController extends Controller {
 			return $application;
 		}
 
+		return new JSONResponse(data: $this->statusData(application: $application), statusCode: Http::STATUS_OK);
+	}//end status()
+
+	/**
+	 * The sync status of one application.
+	 *
+	 * @param array<string,mixed> $application The application.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function statusData(array $application): array {
 		$brokerAvailable = $this->syncService->isBrokerAvailable();
 
-		return new JSONResponse(
-			data: [
-				'githubRepo' => ($application['githubRepo'] ?? null),
-				'githubDefaultBranch' => ($application['githubDefaultBranch'] ?? null),
-				// Production pushes to the default branch, every other version to its own (lifecycle-git-branches).
-				'productionVersion' => ($application['productionVersion'] ?? null),
-				'lastPushedSha' => $this->lastPushedSha(application: $application),
-				'lastPulledSha' => null,
-				'brokerCredentialAvailable' => $brokerAvailable,
-				'publishAvailable' => $brokerAvailable,
-			],
-			statusCode: Http::STATUS_OK
-		);
-	}//end status()
+		return [
+			'githubRepo' => ($application['githubRepo'] ?? null),
+			'githubDefaultBranch' => ($application['githubDefaultBranch'] ?? null),
+			// Production pushes to the default branch, every other version to its own (lifecycle-git-branches).
+			'productionVersion' => ($application['productionVersion'] ?? null),
+			'lastPushedSha' => $this->lastPushedSha(application: $application),
+			'lastPulledSha' => null,
+			'brokerCredentialAvailable' => $brokerAvailable,
+			'publishAvailable' => $brokerAvailable,
+		];
+	}//end statusData()
 
 	/**
 	 * Owner-gate helper: load the app (404) then require the OWNER role (403).

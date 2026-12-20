@@ -136,6 +136,17 @@ class RegistrationFormController extends Controller {
 			return $scope;
 		}
 
+		return $this->targetOf(scope: $scope);
+	}//end target()
+
+	/**
+	 * The target schema of one admin scope, or the failure answer.
+	 *
+	 * @param AuthoringScope $scope The register and schema the admin works on.
+	 *
+	 * @return JSONResponse
+	 */
+	private function targetOf(AuthoringScope $scope): JSONResponse {
 		try {
 			$target = $this->authoring->targetFor(
 				$scope->register,
@@ -147,7 +158,7 @@ class RegistrationFormController extends Controller {
 		}
 
 		return new JSONResponse($target, Http::STATUS_OK);
-	}//end target()
+	}//end targetOf()
 
 	/**
 	 * Store one form.
