@@ -32,6 +32,7 @@ namespace OCA\Buildiq\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationRunRecorderInterface;
 use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Service\Flow\FlowRunOptions;
@@ -163,27 +164,48 @@ class ManualAutomationRun {
 			return null;
 		}
 
-		try {
-			$record = $this->objectService->find(id: $objectUuid);
-		} catch (Throwable) {
-			return null;
-		}
-
+		$record = $this->findRecord(objectUuid: $objectUuid);
 		if ($record === null) {
 			return null;
 		}
 
-		$schema = (string)($record->getSchema() ?? '');
 		if ($this->isOfSchema(record: $record, schemaSlug: $schemaSlug) === false) {
 			return null;
 		}
 
+		return self::subjectOf(record: $record, objectUuid: $objectUuid);
+	}//end readableSubject()
+
+	/**
+	 * The uuid, register and schema of a record, as a run's subject.
+	 *
+	 * @param ObjectEntityInterface $record     The record.
+	 * @param string                $objectUuid The uuid it was asked for by.
+	 *
+	 * @return array{uuid:string,register:string,schema:string}
+	 */
+	private static function subjectOf(ObjectEntityInterface $record, string $objectUuid): array {
 		return [
 			'uuid' => (string)($record->getUuid() ?? $objectUuid),
 			'register' => (string)($record->getRegister() ?? ''),
-			'schema' => $schema,
+			'schema' => (string)($record->getSchema() ?? ''),
 		];
-	}//end readableSubject()
+	}//end subjectOf()
+
+	/**
+	 * The record as the caller may read it, or null when it is absent, not theirs or the read fails.
+	 *
+	 * @param string $objectUuid The record's uuid.
+	 *
+	 * @return ObjectEntityInterface|null
+	 */
+	private function findRecord(string $objectUuid): ?ObjectEntityInterface {
+		try {
+			return $this->objectService->find(id: $objectUuid);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end findRecord()
 
 	/**
 	 * Whether the record is of the automation's schema; any schema when it names none.

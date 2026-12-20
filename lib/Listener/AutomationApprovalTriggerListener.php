@@ -62,6 +62,7 @@ namespace OCA\Buildiq\Listener;
 
 use OCA\Buildiq\Service\AutomationRunLog;
 use OCA\Buildiq\Service\AutomationRunRecorder;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\Task\ResolvedChain;
 use OCA\OpenRegister\Service\Task\SequenceAnchor;
@@ -385,32 +386,58 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	 * @return array<string, mixed>|null The compiled template, or null.
 	 */
 	private function resolveTemplate(string $schemaSlug, string $chainName): ?array {
-		try {
-			$schema = $this->schemaMapper->find($schemaSlug, _multitenancy: false);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq: AutomationApprovalTriggerListener could not load schema "' . $schemaSlug . '": ' . $e->getMessage());
-			return null;
-		}
-
-		if ($schema->getId() === null) {
+		$schema = $this->findSchema(schemaSlug: $schemaSlug);
+		if ($schema === null) {
 			return null;
 		}
 
 		$template = $this->compileChain(schema: $schema, chainName: $chainName);
-		if ($template === false) {
-			return null;
+		if (is_array($template) === true) {
+			return $template;
 		}
 
-		if (is_array($template) === false) {
-			$this->logger->warning(
-				'Buildiq: AutomationApprovalTriggerListener found no approval chain "' . $chainName . '" declared on schema "'
-				. $schemaSlug . '" — the automation may need recompiling.'
-			);
-			return null;
+		if ($template !== false) {
+			$this->warnNoChain(schemaSlug: $schemaSlug, chainName: $chainName);
 		}
 
-		return $template;
+		return null;
 	}//end resolveTemplate()
+
+	/**
+	 * Log that the schema declares no approval chain of this name.
+	 *
+	 * @param string $schemaSlug The automation's `trigger.schema`.
+	 * @param string $chainName  The `provenance.approvalChainName`.
+	 *
+	 * @return void
+	 */
+	private function warnNoChain(string $schemaSlug, string $chainName): void {
+		$this->logger->warning(
+			'Buildiq: AutomationApprovalTriggerListener found no approval chain "' . $chainName . '" declared on schema "'
+			. $schemaSlug . '" — the automation may need recompiling.'
+		);
+	}//end warnNoChain()
+
+	/**
+	 * The trigger schema when it is stored (has an id); null, logged when it cannot be loaded.
+	 *
+	 * @param string $schemaSlug The automation's `trigger.schema`.
+	 *
+	 * @return Schema|null
+	 */
+	private function findSchema(string $schemaSlug): ?Schema {
+		try {
+			$schema = $this->schemaMapper->find($schemaSlug, _multitenancy: false);
+			if ($schema->getId() === null) {
+				return null;
+			}
+
+			return $schema;
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq: AutomationApprovalTriggerListener could not load schema "' . $schemaSlug . '": ' . $e->getMessage());
+			return null;
+		}
+	}//end findSchema()
 
 	/**
 	 * The approval chain compiled from the schema's annotation, or false when compiling threw.
