@@ -289,7 +289,7 @@ class AppOverrideDeltaValidator {
 				continue;
 			}
 
-			if (isset($entry[$keyField]) === false || is_string($entry[$keyField]) === false || $entry[$keyField] === '') {
+			if ($this->lacksId(entry: $entry, keyField: $keyField) === true) {
 				$violations[] = $path . '[' . $index . '] entry is missing a string "' . $keyField . '" (page/widget entries must carry ids for keyed merge)';
 			}
 
@@ -297,6 +297,20 @@ class AppOverrideDeltaValidator {
 		}//end foreach
 
 	}//end validateEntryList()
+
+	/**
+	 * Whether an entry has no non-empty string under its key field.
+	 *
+	 * @param array<int|string, mixed> $entry    The list entry.
+	 * @param string                   $keyField The field that identifies an entry of this list.
+	 *
+	 * @return bool
+	 */
+	private function lacksId(array $entry, string $keyField): bool {
+		$id = ($entry[$keyField] ?? null);
+
+		return is_string($id) === false || $id === '';
+	}//end lacksId()
 
 	/**
 	 * Determine whether a delta branch (e.g. `pages` or `menu`) contributes at

@@ -168,7 +168,7 @@ class IconService implements IconServiceInterface {
 
 		// Operate-organisation-scoped-apps REQ-BQOS-002: an app the caller may
 		// not see answers exactly as an unknown slug does.
-		if ($application !== null && $mayServe !== null && $mayServe($application) !== true) {
+		if ($this->isHidden(application: $application, mayServe: $mayServe) === true) {
 			$entity = null;
 			$application = null;
 		}
@@ -179,6 +179,18 @@ class IconService implements IconServiceInterface {
 
 		return $this->resolveIconLight(application: $application, entity: $entity);
 	}//end getIconStream()
+
+	/**
+	 * Whether the caller may not see the app: a check exists and it refuses.
+	 *
+	 * @param array<string, mixed>|null $application The Application, or null when unknown.
+	 * @param \Closure|null             $mayServe    The visibility check, or null.
+	 *
+	 * @return bool
+	 */
+	private function isHidden(?array $application, ?\Closure $mayServe): bool {
+		return $application !== null && $mayServe !== null && $mayServe($application) !== true;
+	}//end isHidden()
 
 	/**
 	 * Fetch the Application entity by slug, as OpenRegister returned it.

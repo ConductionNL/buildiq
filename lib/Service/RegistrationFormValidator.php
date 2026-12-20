@@ -232,7 +232,7 @@ final class RegistrationFormValidator {
 	 */
 	private function assertChannel(array $form, ?array $targetChannels): void {
 		$channel = (string)($form['channel'] ?? '');
-		if ($channel === '' || $targetChannels === null || $targetChannels === []) {
+		if ($channel === '' || $this->declaresNoChannels(targetChannels: $targetChannels) === true) {
 			// No channel, or a consumer that declares none: a form without a
 			// channel serves every channel, which is the documented fallback.
 			return;
@@ -250,6 +250,17 @@ final class RegistrationFormValidator {
 	}//end assertChannel()
 
 	/**
+	 * Whether the consumer declares no accepted channels.
+	 *
+	 * @param array<int, string>|null $targetChannels The accepted channels, or null.
+	 *
+	 * @return bool
+	 */
+	private function declaresNoChannels(?array $targetChannels): bool {
+		return $targetChannels === null || $targetChannels === [];
+	}//end declaresNoChannels()
+
+	/**
 	 * Refuse a second form with the same name on the same type (REQ-OBRF-004).
 	 *
 	 * @param array<string, mixed> $form The form.
@@ -260,28 +271,36 @@ final class RegistrationFormValidator {
 	 * @throws InvalidArgumentException When the name is taken.
 	 */
 	private function assertNameIsFree(array $form, array $existing): void {
-		$key = $this->tupleKey(form: $form);
-		$name = (string)$form['name'];
-		$selfId = (string)($form['id'] ?? '');
-
 		foreach ($existing as $candidate) {
-			if (is_array($candidate) === false || $this->tupleKey(form: $candidate) !== $key) {
-				continue;
+			if ($this->clashesWith(candidate: $candidate, form: $form) === true) {
+				throw new InvalidArgumentException(
+					sprintf('A form called "%s" already exists for this type; rename this one or edit that one.', (string)$form['name'])
+				);
 			}
-
-			if ((string)($candidate['name'] ?? '') !== $name) {
-				continue;
-			}
-
-			if ($selfId !== '' && (string)($candidate['id'] ?? '') === $selfId) {
-				continue;
-			}
-
-			throw new InvalidArgumentException(
-				sprintf('A form called "%s" already exists for this type; rename this one or edit that one.', $name)
-			);
 		}
 	}//end assertNameIsFree()
+
+	/**
+	 * Whether a stored form is another form with the same name on the same type.
+	 *
+	 * @param mixed                $candidate A stored form.
+	 * @param array<string, mixed> $form      The form being saved.
+	 *
+	 * @return bool
+	 */
+	private function clashesWith(mixed $candidate, array $form): bool {
+		if (is_array($candidate) === false || $this->tupleKey(form: $candidate) !== $this->tupleKey(form: $form)) {
+			return false;
+		}
+
+		if ((string)($candidate['name'] ?? '') !== (string)$form['name']) {
+			return false;
+		}
+
+		$selfId = (string)($form['id'] ?? '');
+
+		return $selfId === '' || (string)($candidate['id'] ?? '') !== $selfId;
+	}//end clashesWith()
 
 	/**
 	 * Refuse a second default for the same audience and channel, naming the form

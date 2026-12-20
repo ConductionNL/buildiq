@@ -189,23 +189,39 @@ final class KnowledgePassages {
 		$room = $budget;
 		$passages = [];
 		foreach ($rows as $row) {
-			if (is_array($row) === false || ($row['entity_type'] ?? '') !== 'file') {
+			$found = self::passageOf(row: $row, names: $names);
+			if ($found === null || mb_strlen($found['chunk']) > $room) {
 				continue;
 			}
 
-			$fileName = ($names[(string)($row['entity_id'] ?? '')] ?? null);
-			$chunk = trim((string)($row['chunk_text'] ?? ''));
-			$length = mb_strlen($chunk);
-			if ($fileName === null || $chunk === '' || $length > $room) {
-				continue;
-			}
-
-			$room -= $length;
-			$passages[$fileName][] = $chunk;
+			$room -= mb_strlen($found['chunk']);
+			$passages[$found['file']][] = $found['chunk'];
 		}
 
 		return $passages;
 	}//end passages()
+
+	/**
+	 * The file name and text a facade row carries, or null when it is not a usable file passage.
+	 *
+	 * @param mixed                 $row   One facade row.
+	 * @param array<string, string> $names File id to file name.
+	 *
+	 * @return array{file: string, chunk: string}|null
+	 */
+	private static function passageOf(mixed $row, array $names): ?array {
+		if (is_array($row) === false || ($row['entity_type'] ?? '') !== 'file') {
+			return null;
+		}
+
+		$fileName = ($names[(string)($row['entity_id'] ?? '')] ?? null);
+		$chunk = trim((string)($row['chunk_text'] ?? ''));
+		if ($fileName === null || $chunk === '') {
+			return null;
+		}
+
+		return ['file' => $fileName, 'chunk' => $chunk];
+	}//end passageOf()
 
 	/**
 	 * The facade when it is registered and available, else null.
