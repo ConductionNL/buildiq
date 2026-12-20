@@ -374,8 +374,12 @@ class GitHubSyncController extends Controller {
 		}
 
 		$permissions = ($application['permissions'] ?? []);
+		if (is_array($permissions) === false) {
+			$permissions = [];
+		}
+
 		return $this->permissionResolver->matchesCaller(
-			permissions: (is_array($permissions) === true) ? $permissions : [],
+			permissions: $permissions,
 			caller: $caller,
 			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
 			allowAdminBypass: false,
