@@ -196,18 +196,8 @@ final class KeyedListMerger {
 			return $sequence;
 		}
 
-		$ordered = [];
-		foreach ($order as $id) {
-			if (array_key_exists($id, $byId) === true) {
-				$ordered[] = $id;
-			}
-		}
-
-		foreach ($sequence as $item) {
-			if (is_string($item) === false || array_key_exists($item, $byId) === false) {
-				continue;
-			}
-
+		$ordered = self::knownIds(ids: $order, byId: $byId);
+		foreach (self::knownIds(ids: array_filter($sequence, 'is_string'), byId: $byId) as $item) {
 			if (in_array($item, $ordered, true) === false) {
 				$ordered[] = $item;
 			}
@@ -215,6 +205,25 @@ final class KeyedListMerger {
 
 		return $ordered;
 	}//end requestedOrder()
+
+	/**
+	 * The ids that an entry answers to, in the given order.
+	 *
+	 * @param array<array-key, string> $ids  The ids.
+	 * @param array<string, mixed>     $byId The entries by id.
+	 *
+	 * @return list<string> The known ids.
+	 */
+	private static function knownIds(array $ids, array $byId): array {
+		$known = [];
+		foreach ($ids as $id) {
+			if (array_key_exists($id, $byId) === true) {
+				$known[] = $id;
+			}
+		}
+
+		return $known;
+	}//end knownIds()
 
 	/**
 	 * Turn the sequence back into a list, with anything the patch added and the

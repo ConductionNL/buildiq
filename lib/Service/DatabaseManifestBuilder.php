@@ -229,11 +229,7 @@ class DatabaseManifestBuilder {
 
 		$columns = [];
 		foreach ($properties as $name => $property) {
-			if (is_string($name) === false || $name === '' || is_array($property) === false) {
-				continue;
-			}
-
-			if ($this->isScalar(property: $property) === false) {
+			if ($this->isColumn(name: $name, property: $property) === false) {
 				continue;
 			}
 
@@ -245,6 +241,20 @@ class DatabaseManifestBuilder {
 
 		return $columns;
 	}//end columnsOf()
+
+	/**
+	 * Whether a property becomes a column: a named, scalar property.
+	 *
+	 * @param mixed $name     The property name.
+	 * @param mixed $property The property.
+	 *
+	 * @return bool True for a column.
+	 *
+	 * @psalm-assert-if-true non-empty-string $name
+	 */
+	private function isColumn(mixed $name, mixed $property): bool {
+		return is_string($name) === true && $name !== '' && is_array($property) === true && $this->isScalar(property: $property) === true;
+	}//end isColumn()
 
 	/**
 	 * Whether a property shows as a single cell: a scalar type, or a nullable one.
