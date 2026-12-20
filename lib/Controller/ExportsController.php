@@ -470,8 +470,12 @@ class ExportsController extends Controller {
 	 */
 	private function resolveApplicationUuid(string $applicationSlug): string {
 		try {
-			$service = $this->slugSearchingObjectService();
-			if ($service === null) {
+			if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+				return '';
+			}
+
+			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+			if (method_exists($service, 'searchObjectsBySlug') === false) {
 				return '';
 			}
 
@@ -497,7 +501,11 @@ class ExportsController extends Controller {
 
 			// OR serialises the object id both at the top level and under `@self`.
 			$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
-			return is_string($uuid) === true ? $uuid : '';
+			if (is_string($uuid) === false) {
+				return '';
+			}
+
+			return $uuid;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Buildiq export: could not resolve application UUID: ' . $e->getMessage());
 			return '';
@@ -913,22 +921,4 @@ class ExportsController extends Controller {
 
 		return ($this->archives?->read(jobUuid: $uuid) ?? false);
 	}//end archiveBytes()
-
-	/**
-	 * OpenRegister's ObjectService when it is installed and can search by slug.
-	 *
-	 * @return object|null The service, or null when it is absent or too old.
-	 */
-	private function slugSearchingObjectService(): ?object {
-		if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
-			return null;
-		}
-
-		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-		if (method_exists($service, 'searchObjectsBySlug') === false) {
-			return null;
-		}
-
-		return $service;
-	}//end slugSearchingObjectService()
 }//end class
