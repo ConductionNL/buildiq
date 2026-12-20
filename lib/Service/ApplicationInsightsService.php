@@ -1066,35 +1066,35 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-19
 	 */
 	private function countAttachedFiles(string $registerSlug, array $schemaIds): int {
-		if (empty($schemaIds) === true) {
-			return 0;
-		}
-
-		if (method_exists($this->auditTrailMapper, 'getStatisticsGroupedBySchema') === false) {
+		if (empty($schemaIds) === true || method_exists($this->auditTrailMapper, 'getStatisticsGroupedBySchema') === false) {
 			return 0;
 		}
 
 		try {
-			$stats = $this->auditTrailMapper->getStatisticsGroupedBySchema($schemaIds);
-
-			$total = 0;
-			foreach ($stats as $row) {
-				if (is_array($row) === false) {
-					continue;
-				}
-
-				$total += (int)($row['size'] ?? 0);
-			}
-
-			return $total;
+			return self::sumSizes(stats: $this->auditTrailMapper->getStatisticsGroupedBySchema($schemaIds));
 		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq: countAttachedFiles fallback failed: {message}',
-				['message' => $e->getMessage()]
-			);
+			$this->logger->debug('Buildiq: countAttachedFiles fallback failed: {message}', ['message' => $e->getMessage()]);
 			return 0;
 		}
 	}//end countAttachedFiles()
+
+	/**
+	 * The summed `size` of the statistics rows; a row that is not an array counts for nothing.
+	 *
+	 * @param iterable<mixed> $stats The audit-trail statistics grouped by schema.
+	 *
+	 * @return int
+	 */
+	private static function sumSizes(iterable $stats): int {
+		$total = 0;
+		foreach ($stats as $row) {
+			if (is_array($row) === true) {
+				$total += (int)($row['size'] ?? 0);
+			}
+		}
+
+		return $total;
+	}//end sumSizes()
 
 	/**
 	 * Audit-events KPI: total audit-trail rows scoped to the schema-set
