@@ -83,24 +83,37 @@ final class ApplicationStories {
 				continue;
 			}
 
-			$servedBy = [];
-			foreach ((array)($story['servedBy'] ?? []) as $index) {
-				if (is_int($index) === false) {
-					continue;
-				}
-
-				$reference = self::stepReference(step: ($steps[$index] ?? null));
-				if ($reference !== null) {
-					$servedBy[] = $reference;
-				}
-			}
-
-			$story['servedBy'] = $servedBy;
+			$story['servedBy'] = self::stepReferences(indexes: (array)($story['servedBy'] ?? []), steps: $steps);
 			$named[] = $story;
 		}
 
 		return self::sanitise(stories: $named);
 	}//end fromPlan()
+
+	/**
+	 * The references of the steps a story names by index; an index that is not
+	 * an integer or names no referable step is dropped.
+	 *
+	 * @param array<array-key, mixed> $indexes The story's `servedBy` step indexes.
+	 * @param array<int, mixed>       $steps   The plan's steps, in order.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function stepReferences(array $indexes, array $steps): array {
+		$references = [];
+		foreach ($indexes as $index) {
+			if (is_int($index) === false) {
+				continue;
+			}
+
+			$reference = self::stepReference(step: ($steps[$index] ?? null));
+			if ($reference !== null) {
+				$references[] = $reference;
+			}
+		}
+
+		return $references;
+	}//end stepReferences()
 
 	/**
 	 * Keep only well-formed stories, trimmed and capped.

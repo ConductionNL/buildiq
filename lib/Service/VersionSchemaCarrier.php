@@ -170,13 +170,8 @@ class VersionSchemaCarrier {
 			$definition[$field] = $sourceSchema->{'get' . ucfirst($field)}();
 		}
 
-		try {
-			$existing = $this->schemaMapper->find($targetSlug, _rbac: false, _multitenancy: false);
-		} catch (Throwable $e) {
-			$existing = null;
-		}
-
-		if ($existing instanceof Schema && (string)$existing->getSlug() === $targetSlug) {
+		$existing = $this->targetSchema(targetSlug: $targetSlug);
+		if ($existing !== null) {
 			$existing->hydrate($definition);
 			$updated = $this->schemaMapper->update($existing);
 			if ($updated instanceof Schema) {
@@ -189,6 +184,27 @@ class VersionSchemaCarrier {
 		$definition['slug'] = $targetSlug;
 		return $this->schemaMapper->createFromArray($definition);
 	}//end syncTargetSchema()
+
+	/**
+	 * The target version's schema with exactly this slug, or null when there is none.
+	 *
+	 * @param string $targetSlug Slug of the target version's counterpart.
+	 *
+	 * @return Schema|null
+	 */
+	private function targetSchema(string $targetSlug): ?Schema {
+		try {
+			$existing = $this->schemaMapper->find($targetSlug, _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if ($existing instanceof Schema && (string)$existing->getSlug() === $targetSlug) {
+			return $existing;
+		}
+
+		return null;
+	}//end targetSchema()
 
 	/**
 	 * The schema slug prefix a per-version register namespaces its schemas with.
