@@ -322,10 +322,7 @@ class SpreadsheetAppSource {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public static function checkedColumns(array $header): array {
-		$columns = array_map(static fn (string $cell): string => trim($cell), $header);
-		while ($columns !== [] && end($columns) === '') {
-			array_pop($columns);
-		}
+		$columns = self::trimmedColumns(header: $header);
 
 		if ($columns === []) {
 			throw new InvalidArgumentException('The file has no header row. Put the column names in the first row.');
@@ -335,6 +332,37 @@ class SpreadsheetAppSource {
 			throw new InvalidArgumentException(sprintf('The file has more than %d columns.', self::MAX_COLUMNS));
 		}
 
+		self::assertNamedAndDistinct(columns: $columns);
+
+		return array_values($columns);
+	}//end checkedColumns()
+
+	/**
+	 * The header cells trimmed, without trailing empty ones.
+	 *
+	 * @param array<int,string> $header The header row.
+	 *
+	 * @return array<int,string> The trimmed columns.
+	 */
+	private static function trimmedColumns(array $header): array {
+		$columns = array_map(static fn (string $cell): string => trim($cell), $header);
+		while ($columns !== [] && end($columns) === '') {
+			array_pop($columns);
+		}
+
+		return $columns;
+	}//end trimmedColumns()
+
+	/**
+	 * Refuse a column without a name or one that appears twice.
+	 *
+	 * @param array<int,string> $columns The trimmed columns.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a column is unnamed or repeated.
+	 */
+	private static function assertNamedAndDistinct(array $columns): void {
 		$seen = [];
 		foreach ($columns as $index => $column) {
 			if ($column === '') {
@@ -346,10 +374,8 @@ class SpreadsheetAppSource {
 			}
 
 			$seen[mb_strtolower($column)] = true;
-		}
-
-		return array_values($columns);
-	}//end checkedColumns()
+		}//end foreach
+	}//end assertNamedAndDistinct()
 
 	/**
 	 * The schema the header row makes: one text field per column, exportable.
