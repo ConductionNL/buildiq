@@ -109,7 +109,7 @@ final class AutomationRunHistory {
 	 */
 	public function runsFor(array $automation): array {
 		$key = $this->keys->forAutomation(automation: $automation);
-		if ($this->reader === null || $key === '' || self::executesInOpenRegister(automation: $automation) === false) {
+		if ($this->hasRecordedRuns(automation: $automation, key: $key) === false) {
 			return [];
 		}
 
@@ -124,6 +124,19 @@ final class AutomationRunHistory {
 
 		return $this->page->newestFirst(runs: $runs);
 	}//end runsFor()
+
+	/**
+	 * Whether OpenRegister holds recorded runs for this automation: a reader is
+	 * wired, the automation has a key and it runs inside OpenRegister.
+	 *
+	 * @param array<string,mixed> $automation The automation.
+	 * @param string              $key        The automation's run key.
+	 *
+	 * @return bool
+	 */
+	private function hasRecordedRuns(array $automation, string $key): bool {
+		return $this->reader !== null && $key !== '' && self::executesInOpenRegister(automation: $automation) === true;
+	}//end hasRecordedRuns()
 
 	/**
 	 * One page of an automation's runs: those the run log recorded and those OpenRegister recorded.

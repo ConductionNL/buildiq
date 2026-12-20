@@ -238,7 +238,7 @@ final class ApprovalFormDeclaration {
 	 */
 	private static function shapeRefusal(array $property): ?string {
 		$type = $property['type'] ?? null;
-		if ($type === 'array' || (is_array($type) === true && in_array('array', $type, true) === true)) {
+		if (self::isListType(type: $type) === true) {
 			return 'it is a list';
 		}
 
@@ -248,6 +248,17 @@ final class ApprovalFormDeclaration {
 
 		return null;
 	}//end shapeRefusal()
+
+	/**
+	 * Whether a JSON-schema type is, or includes, array.
+	 *
+	 * @param mixed $type The property's type.
+	 *
+	 * @return bool
+	 */
+	private static function isListType(mixed $type): bool {
+		return $type === 'array' || (is_array($type) === true && in_array('array', $type, true) === true);
+	}//end isListType()
 
 	/**
 	 * Whether a property points at another object.

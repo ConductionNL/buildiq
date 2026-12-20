@@ -342,12 +342,23 @@ class CopilotController extends Controller {
 			return null;
 		}
 
-		if (is_int($raw) === true || (is_string($raw) === true && ctype_digit($raw) === true)) {
+		if (self::isWholeNumber(raw: $raw) === true) {
 			return (int)$raw;
 		}
 
 		return 0;
 	}//end resolveOptionalFileId()
+
+	/**
+	 * Whether the value is an int or a string of digits only.
+	 *
+	 * @param mixed $raw The value.
+	 *
+	 * @return bool
+	 */
+	private static function isWholeNumber(mixed $raw): bool {
+		return is_int($raw) === true || (is_string($raw) === true && ctype_digit($raw) === true);
+	}//end isWholeNumber()
 
 	/**
 	 * Read the `{summary, steps}` plan payload from the request body.

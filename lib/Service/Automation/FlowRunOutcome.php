@@ -240,12 +240,28 @@ final class FlowRunOutcome {
 			return $error;
 		}
 
+		$fromLog = self::logReason(log: $log);
+		if ($fromLog !== '') {
+			return $fromLog;
+		}
+
+		return self::NO_REASON;
+	}//end reasonOf()
+
+	/**
+	 * The first error a log entry states, or '' when none does.
+	 *
+	 * @param array<int|string,mixed> $log The run log.
+	 *
+	 * @return string
+	 */
+	private static function logReason(array $log): string {
 		foreach ($log as $entry) {
 			if (is_array($entry) === true && trim((string)($entry['error'] ?? '')) !== '') {
 				return (string)$entry['error'];
 			}
 		}
 
-		return self::NO_REASON;
-	}//end reasonOf()
+		return '';
+	}//end logReason()
 }//end class

@@ -132,17 +132,22 @@ class AppOverrideDeltaValidator {
 			return false;
 		}
 
-		$pagesRenderable = $this->branchHasRenderableEntries(node: ($delta['pages'] ?? null));
-		$menuRenderable = $this->branchHasRenderableEntries(node: ($delta['menu'] ?? null));
-
 		// Over an empty base, an untouched branch contributes nothing. The app
 		// is blanked iff neither touched branch leaves anything renderable.
-		if ($pagesRenderable === true || $menuRenderable === true) {
-			return false;
-		}
-
-		return true;
+		return $this->leavesSomethingRenderable(delta: $delta) === false;
 	}//end wouldBlankApp()
+
+	/**
+	 * Whether the delta's pages or menu branch keeps at least one renderable entry.
+	 *
+	 * @param array<string,mixed> $delta The override delta.
+	 *
+	 * @return bool
+	 */
+	private function leavesSomethingRenderable(array $delta): bool {
+		return $this->branchHasRenderableEntries(node: ($delta['pages'] ?? null)) === true
+			|| $this->branchHasRenderableEntries(node: ($delta['menu'] ?? null)) === true;
+	}//end leavesSomethingRenderable()
 
 	/**
 	 * Recursively collect delta-shape violations from a node.
