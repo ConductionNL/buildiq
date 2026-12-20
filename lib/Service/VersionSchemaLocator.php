@@ -174,19 +174,33 @@ class VersionSchemaLocator {
 			}
 
 			$versionSlugs[] = $versionSlug;
-			try {
-				$register = $this->registerMapper->find($registerSlug, _multitenancy: false);
-			} catch (Throwable $e) {
-				continue;
-			}
-
-			foreach (($register->getSchemas() ?? []) as $schemaId) {
-				$listed[(string)$schemaId] = true;
-			}
+			$listed += $this->schemaIdsListedBy(registerSlug: $registerSlug);
 		}
 
 		return [$versionSlugs, $listed];
 	}//end listedSchemas()
+
+	/**
+	 * The schema ids a register lists, as keys; none when the register cannot be read.
+	 *
+	 * @param string $registerSlug The register.
+	 *
+	 * @return array<string,bool>
+	 */
+	private function schemaIdsListedBy(string $registerSlug): array {
+		try {
+			$register = $this->registerMapper->find($registerSlug, _multitenancy: false);
+		} catch (Throwable $e) {
+			return [];
+		}
+
+		$listed = [];
+		foreach (($register->getSchemas() ?? []) as $schemaId) {
+			$listed[(string)$schemaId] = true;
+		}
+
+		return $listed;
+	}//end schemaIdsListedBy()
 
 	/**
 	 * The `{name}` parts of the listed schemas named `{app}-{version}-{name}`.
