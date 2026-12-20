@@ -226,11 +226,7 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-008)
 	 */
 	public function orderFields(array $fields, array $sections): array {
-		$order = [];
-		foreach ($sections as $index => $section) {
-			$order[(string)$section['name']] = $index;
-		}
-
+		$order = self::sectionOrder(sections: $sections);
 		usort(
 			$fields,
 			static function (array $a, array $b) use ($order): int {
@@ -248,6 +244,22 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 		// Usort already reindexes, so the list needs no second pass.
 		return $fields;
 	}//end orderFields()
+
+	/**
+	 * Each section's position, by section name.
+	 *
+	 * @param array<int,array<string,mixed>> $sections The sections in display order.
+	 *
+	 * @return array<string,int>
+	 */
+	private static function sectionOrder(array $sections): array {
+		$order = [];
+		foreach ($sections as $index => $section) {
+			$order[(string)$section['name']] = $index;
+		}
+
+		return $order;
+	}//end sectionOrder()
 
 	/**
 	 * Put the defaults at the front, keeping the rest in their stored order.

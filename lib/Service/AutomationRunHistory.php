@@ -240,12 +240,7 @@ final class AutomationRunHistory {
 		$run    = array_merge(
 			['id' => self::runId(outcome: $outcome), 'source' => self::SOURCE],
 			self::automationFields(automation: $automation, objectId: self::objectIdOf(outcome: $outcome)),
-			[
-				'startedAt' => (string)($outcome['at'] ?? ''),
-				'durationMs' => null,
-				'outcome' => $result,
-				'steps' => [self::stepOf(outcome: $outcome, result: $result)],
-			]
+			self::timingFields(outcome: $outcome, result: $result)
 		);
 		if ($reason !== '' && $result !== 'succeeded') {
 			$run['reason'] = $reason;
@@ -253,6 +248,23 @@ final class AutomationRunHistory {
 
 		return $run;
 	}//end runOf()
+
+	/**
+	 * When a run started, how it ended and its one step.
+	 *
+	 * @param array<string,mixed> $outcome The recorded outcome.
+	 * @param string              $result  The run's result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function timingFields(array $outcome, string $result): array {
+		return [
+			'startedAt' => (string)($outcome['at'] ?? ''),
+			'durationMs' => null,
+			'outcome' => $result,
+			'steps' => [self::stepOf(outcome: $outcome, result: $result)],
+		];
+	}//end timingFields()
 
 	/**
 	 * The id of the object an outcome is about, or '' when it names none.
