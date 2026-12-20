@@ -444,10 +444,21 @@ class AppRecordsImporter {
 		}
 
 		$slug = substr($path, strlen(self::DATA_PREFIX), -strlen(self::EXTENSION));
-		if ($slug === '' || str_contains($slug, '/') === true) {
+		if (self::isFlatSlug(slug: $slug) === false) {
 			return null;
 		}
 
 		return $slug;
 	}//end schemaSlugOf()
+
+	/**
+	 * Whether a slug is non-empty and sits directly in `data/` (no sub-folder).
+	 *
+	 * @param string $slug The slug read from the path.
+	 *
+	 * @return bool
+	 */
+	private static function isFlatSlug(string $slug): bool {
+		return $slug !== '' && str_contains($slug, '/') === false;
+	}//end isFlatSlug()
 }//end class
