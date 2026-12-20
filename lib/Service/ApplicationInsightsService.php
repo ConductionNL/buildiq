@@ -500,33 +500,9 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 		}
 
 		try {
-			$from = new DateTime(sprintf('-%d hours', $hours));
-			$till = new DateTime();
+			[$count, $buckets] = $this->tallyRegisters(registerIds: $registerIds, hours: $hours);
 
-			$count = 0;
-			$buckets = [];
-			foreach ($registerIds as $registerId) {
-				$chart = $this->auditTrailMapper->getActionChartData(
-					from: $from,
-					till: $till,
-					registerId: (int)$registerId,
-					schemaId: null
-				);
-				$count += $this->sumChartSeries(chart: $chart);
-				$this->mergeChartIntoBuckets(chart: $chart, buckets: $buckets);
-			}
-
-			ksort($buckets);
-
-			$timeline = [];
-			foreach ($buckets as $date => $eventCount) {
-				$timeline[] = [
-					'timestamp' => sprintf('%sT00:00:00Z', $date),
-					'eventCount' => (int)$eventCount,
-				];
-			}
-
-			return [$count, $timeline];
+			return [$count, $this->timelineOf(buckets: $buckets)];
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				'Buildiq: auditByRegisters failed: {message}',
@@ -535,6 +511,28 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return [0, []];
 		}//end try
 	}//end auditByRegisters()
+
+	/**
+	 * The audit events of the registers over the window: the total and the per-date buckets.
+	 *
+	 * @param array<int, int> $registerIds Register IDs to aggregate over.
+	 * @param int             $hours       Window hours.
+	 *
+	 * @return array{0: int, 1: array<string, int>}
+	 */
+	private function tallyRegisters(array $registerIds, int $hours): array {
+		$from = new DateTime(sprintf('-%d hours', $hours));
+		$till = new DateTime();
+		$count = 0;
+		$buckets = [];
+		foreach ($registerIds as $registerId) {
+			$chart = $this->auditTrailMapper->getActionChartData(from: $from, till: $till, registerId: (int)$registerId, schemaId: null);
+			$count += $this->sumChartSeries(chart: $chart);
+			$this->mergeChartIntoBuckets(chart: $chart, buckets: $buckets);
+		}
+
+		return [$count, $buckets];
+	}//end tallyRegisters()
 
 	/**
 	 * Resolve the OpenRegister registers belonging to an installed app.
