@@ -252,7 +252,11 @@ class ManifestWidgetRoleFilter {
 	 * @return string|null A non-empty string id.
 	 */
 	private function removedId(mixed $widget): ?string {
-		$id = (is_array($widget) === true ? ($widget['id'] ?? null) : null);
+		if (is_array($widget) === false) {
+			return null;
+		}
+
+		$id = ($widget['id'] ?? null);
 		if (is_string($id) === true && $id !== '') {
 			return $id;
 		}
