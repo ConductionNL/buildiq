@@ -470,12 +470,8 @@ class ExportsController extends Controller {
 	 */
 	private function resolveApplicationUuid(string $applicationSlug): string {
 		try {
-			if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
-				return '';
-			}
-
-			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-			if (method_exists($service, 'searchObjectsBySlug') === false) {
+			$service = $this->slugSearchingObjectService();
+			if ($service === null) {
 				return '';
 			}
 
@@ -497,15 +493,7 @@ class ExportsController extends Controller {
 				return '';
 			}
 
-			$app = ObjectRecord::serialised(object: $apps[0]);
-
-			// OR serialises the object id both at the top level and under `@self`.
-			$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
-			if (is_string($uuid) === false) {
-				return '';
-			}
-
-			return $uuid;
+			return $this->uuidOfApplication(app: ObjectRecord::serialised(object: $apps[0]));
 		} catch (\Throwable $e) {
 			$this->logger->warning('Buildiq export: could not resolve application UUID: ' . $e->getMessage());
 			return '';
@@ -921,4 +909,39 @@ class ExportsController extends Controller {
 
 		return ($this->archives?->read(jobUuid: $uuid) ?? false);
 	}//end archiveBytes()
+
+	/**
+	 * The UUID of a serialised Application; OR serialises the object id both
+	 * at the top level and under `@self`.
+	 *
+	 * @param array<string,mixed> $app Serialised Application.
+	 *
+	 * @return string The UUID, or '' when it carries none.
+	 */
+	private function uuidOfApplication(array $app): string {
+		$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
+		if (is_string($uuid) === false) {
+			return '';
+		}
+
+		return $uuid;
+	}//end uuidOfApplication()
+
+	/**
+	 * OpenRegister's ObjectService when it is installed and can search by slug.
+	 *
+	 * @return object|null The service, or null when it is absent or too old.
+	 */
+	private function slugSearchingObjectService(): ?object {
+		if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			return null;
+		}
+
+		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+		if (method_exists($service, 'searchObjectsBySlug') === false) {
+			return null;
+		}
+
+		return $service;
+	}//end slugSearchingObjectService()
 }//end class
