@@ -186,6 +186,8 @@ CSS variables only (per ADR-010 — no hardcoded colours).
 
 #### Scenario: Filtering by category narrows the gallery
 
+@e2e exclude covered by tests/components/blockCatalogue.golden.spec.js > 'switching to Blocks and picking a category shows only that category's blocks' (vitest)
+
 - **WHEN** a user opens `/apps/buildiq/templates` and switches to the "Blocks"
   tab, then selects a `category` in its filter
 - **THEN** the gallery shows only the `ComponentBlock`s in that category
@@ -357,6 +359,8 @@ flow lives in a separate change.
 **ID:** REQ-OBTC-008
 
 #### Scenario: Gallery hides edit controls on a seeded template
+
+@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'offers no edit or delete control on a card: the clone or install action is the only one' (vitest)
 
 - **WHEN** a user views a card in the gallery
 - **THEN** no "Edit template" or "Delete template" control is

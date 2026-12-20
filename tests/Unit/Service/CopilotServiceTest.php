@@ -2221,6 +2221,8 @@ class CopilotServiceTest extends TestCase {
 	 * A file the user cannot read is 404 and no text task is scheduled.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/ai-copilot/spec.md#someone-elses-file-is-not-read
 	 */
 	public function testPlanAnswers404ForAnUnreadableDocument(): void {
 		$this->wireTaskProcessingManager();
@@ -2241,6 +2243,8 @@ class CopilotServiceTest extends TestCase {
 	 * A type that cannot be read yet is refused naming the accepted types, before the model.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/ai-copilot/spec.md#a-pdf-is-refused-naming-the-types-that-work
 	 */
 	public function testPlanRefusesAnUnsupportedDocumentType(): void {
 		$this->wireTaskProcessingManager();
@@ -2262,6 +2266,8 @@ class CopilotServiceTest extends TestCase {
 	 * A document over 60,000 characters is refused naming the limit, never cut.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/ai-copilot/spec.md#a-long-document-is-refused-not-cut
 	 */
 	public function testPlanRefusesAnOversizedDocument(): void {
 		$this->wireTaskProcessingManager();

@@ -380,6 +380,39 @@ class ShopControllerTest extends TestCase {
 	}//end testGithubInstallParseFailureIsUnprocessable()
 
 	/**
+	 * githubInstall: a skills channel skipped for a missing credential scope
+	 * reaches the caller as a top-level `warnings` entry of the install answer,
+	 * exactly as the shared install seam reported it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#both-install-paths-surface-the-same-top-level-warning
+	 */
+	public function testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel(): void {
+		$warning = ['code' => 'credential-missing-hermiq-scope', 'channel' => 'skills', 'message' => 'This repository declares 3 skill(s) but the credential lacks hermiq scope.'];
+		$this->authenticate();
+		$this->request->method('getParam')->willReturnMap(
+			[
+				['owner', null, 'ConductionNL'],
+				['repo', null, 'buildiq'],
+				['ref', null, 'main'],
+				['name', null, 'Demo'],
+				['slug', null, 'demo-app'],
+			]
+		);
+		$this->catalogService->method('fetchRepoFiles')->willReturn(['manifest.json' => '{}']);
+		$this->repoParser->method('parse')->willReturn(['slug' => 'demo', 'manifest' => ['pages' => []]]);
+		$this->appsController->expects(self::once())->method('installFromTemplateArray')
+			->willReturn(['status' => Http::STATUS_CREATED, 'data' => ['slug' => 'demo-app', 'channels' => [], 'warnings' => [$warning]]]);
+
+		$response = $this->controller()->githubInstall();
+
+		self::assertSame(Http::STATUS_CREATED, $response->getStatus());
+		self::assertSame([$warning], $response->getData()['warnings']);
+
+	}//end testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel()
+
+	/**
 	 * githubInstall hands the install seam the parsed template, the requested
 	 * name and slug, the session user as owner, and the repo and credential
 	 * the template was fetched with. A missing credential stays null.

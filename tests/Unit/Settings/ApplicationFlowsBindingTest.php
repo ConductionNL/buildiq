@@ -142,4 +142,28 @@ class ApplicationFlowsBindingTest extends TestCase {
 		$this->assertArrayNotHasKey('$ref', $flow['items']['properties']['flow']);
 
 	}//end testADanglingFlowUuidStillValidates()
+	/**
+	 * `flows` has the shape of `dataRegisters`: an array of objects with a `label` and exactly one
+	 * required reference field (`register` there, `flow` here).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#the-new-binding-is-shaped-like-dataregisters
+	 */
+	public function testFlowsIsShapedLikeDataRegisters(): void {
+		$properties = self::application()['properties'];
+		$references = [];
+		foreach (['dataRegisters', 'flows'] as $binding) {
+			$property = $properties[$binding];
+			$this->assertSame('array', $property['type'], $binding);
+			$this->assertSame('object', $property['items']['type'], $binding);
+			$this->assertArrayHasKey('label', $property['items']['properties'], $binding);
+			$this->assertNotContains('label', $property['items']['required'], $binding);
+			$this->assertCount(1, $property['items']['required'], $binding);
+			$references[$binding] = $property['items']['required'][0];
+		}
+
+		$this->assertSame(['dataRegisters' => 'register', 'flows' => 'flow'], $references);
+
+	}//end testFlowsIsShapedLikeDataRegisters()
 }//end class

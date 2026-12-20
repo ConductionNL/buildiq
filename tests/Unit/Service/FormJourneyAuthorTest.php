@@ -224,6 +224,39 @@ final class FormJourneyAuthorTest extends TestCase {
 	}//end testAuthoringStoresUnderTheDerivedId()
 
 	/**
+	 * A field added to the form after its journey was authored: authoring again answers
+	 * the same journey id, and the stored journey now writes the new field.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#the-form-changed
+	 */
+	public function testAFormThatChangedIsAuthoredUnderTheSameJourney(): void {
+		$changed = $this->form();
+		$changed['fields'][] = ['name' => 'foto', 'label' => 'Foto', 'type' => 'text'];
+		$this->objects->method('find')->willReturnOnConsecutiveCalls(
+			$this->entity(uuid: 'f-1', data: $this->form()),
+			$this->entity(uuid: 'f-1', data: $changed)
+		);
+		$this->writes->method('findings')->willReturn([]);
+		$saved = [];
+		$this->objects->method('saveObject')->willReturnCallback(
+			function (array $object, $options) use (&$saved): ObjectEntityInterface {
+				$saved[] = $object;
+				return $this->entity(uuid: (string)$options->uuid, data: $object);
+			}
+		);
+
+		$first  = $this->author->author(formId: 'f-1');
+		$second = $this->author->author(formId: 'f-1');
+
+		$this->assertSame(expected: $first['journeyRef'], actual: $second['journeyRef']);
+		$fieldsOf = static fn (array $journey): array => array_column($journey['steps'][0]['writes'][0]['mapping']['fields'], 'field');
+		$this->assertSame(expected: ['omschrijving', 'locatie'], actual: $fieldsOf($saved[0]));
+		$this->assertSame(expected: ['omschrijving', 'locatie', 'foto'], actual: $fieldsOf($saved[1]));
+	}//end testAFormThatChangedIsAuthoredUnderTheSameJourney()
+
+	/**
 	 * A refused write stores nothing and hands the findings back.
 	 *
 	 * @return void

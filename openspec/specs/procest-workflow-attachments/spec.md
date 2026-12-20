@@ -63,6 +63,8 @@ The system SHALL provide `WorkflowAttachmentDialog.vue` (standalone dialog in `s
 
 #### Scenario: Detach leaves existing data intact
 
+@e2e exclude covered by tests/components/WorkflowAttachmentsSection.spec.js > 'detaching edits only the manifest: no request is sent, so no case or object changes' (vitest)
+
 - **GIVEN** an attachment with five objects already linked to cases
 - **WHEN** the builder detaches it and confirms the warning
 - **THEN** the `workflows[]` entry is removed from the manifest
@@ -154,6 +156,8 @@ The system SHALL provide a single shared helper `buildProcestCaseUrl(zaakUuid)` 
 
 #### Scenario: No inline deep-link construction
 
+@e2e exclude covered by tests/scripts/procestDeepLinks.spec.js > 'builds a case URL only in the helper' (vitest)
+
 - **WHEN** the buildiq source tree is scanned for Procest frontend URLs
 - **THEN** every occurrence outside `buildProcestCaseUrl` and its tests resolves through the helper
 
@@ -162,6 +166,8 @@ The system SHALL provide a single shared helper `buildProcestCaseUrl(zaakUuid)` 
 When a manifest contains at least one `workflows[]` attachment, the save flow SHALL ensure `"procest"` is present exactly once in the manifest v2 `dependencies[]` array. At design time, when `useAppStatus('procest')` reports the app missing or disabled, the Workflows section SHALL render its add action disabled with the i18n hint `buildiq.workflow.hint.procest-missing` (existing attachments remain listed and detachable). At runtime on an instance without Procest: CnAppRoot's standard dependency gate applies for end users; if a surface renders regardless, the status panel SHALL show an "integration unavailable" state and the on-create trigger SHALL skip the case start with a single logged warning — object creation itself MUST proceed normally. No buildiq surface SHALL hard-fail, blank, or throw because Procest is absent.
 
 #### Scenario: Dependency auto-added on save
+
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'save() adds procest and openconnector to the dependencies once, also on a second save' (vitest)
 
 - **WHEN** the builder saves a manifest containing its first workflow attachment
 - **THEN** the persisted manifest's `dependencies` array contains `"procest"` exactly once

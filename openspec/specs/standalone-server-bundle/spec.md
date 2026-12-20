@@ -30,6 +30,8 @@ SHALL carry a `deploy/` folder.
 
 #### Scenario: The dialog says what the server needs
 
+@e2e exclude covered by tests/dialogs/ExportDialog.spec.js > 'shows what the server needs only for the Own server target, from the server' (vitest) and tests/Unit/Service/ServerBundleWriterTest.php::testRequirementsReadTheTemplateAndTheInstalledOpenRegister (phpunit)
+
 - **GIVEN** a builder instance running OpenRegister 1.14.2 and an app template that needs Nextcloud 32 and PHP 8.3
 - **WHEN** the maker chooses the target "Own server"
 - **THEN** the dialog lists Nextcloud 32 or newer, OpenRegister 1.14.2 or newer, PHP 8.3 or newer and the database, each with why it is needed
@@ -44,6 +46,8 @@ SHALL carry a `deploy/` folder.
 @e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testExportWithoutTheServerBundleHasNoDeployFolder (phpunit)
 
 #### Scenario: Other exports carry no server bundle either
+
+@e2e exclude covered by tests/dialogs/ExportDialog.spec.js > 'sends the server bundle choice with the Own server target only' (vitest) and tests/Unit/Service/ExportServiceTest.php::testExportWithoutTheServerBundleHasNoDeployFolder (phpunit)
 
 - **GIVEN** a maker exporting with the target "Push to GitHub", or with the target "Own server" and "Docker Compose file" switched off
 - **WHEN** the export finishes
@@ -87,6 +91,8 @@ fetched the installer SHALL fail with the version it looked for and SHALL NOT fa
 back to another version.
 
 #### Scenario: The bundle names the OpenRegister version
+
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn (phpunit)
 
 - **GIVEN** a builder instance running OpenRegister 1.14.2
 - **WHEN** a maker exports `vergunningen` with the server bundle

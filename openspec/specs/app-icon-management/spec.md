@@ -277,11 +277,15 @@ later served as an `<img>` under `IconController`'s `default-src 'none'` CSP),
 the value MUST be sanitized regardless.
 
 #### Scenario: Malicious SVG is sanitized before preview
+
+@e2e exclude covered by tests/utils/iconCatalogues.spec.js > 'strips a <script> element from author SVG' (vitest)
 - **WHEN** an author supplies an SVG containing a `<script>` element or an event
   handler attribute
 - **THEN** `resolveAppIcon` returns SVG with the script/handler removed, and the
   preview renders no executable content
 
 #### Scenario: Valid SVG icon is preserved
+
+@e2e exclude covered by tests/utils/iconCatalogues.spec.js > 'preserves a benign author SVG' (vitest)
 - **WHEN** an author supplies a well-formed decorative SVG
 - **THEN** the sanitized SVG renders identically as an icon

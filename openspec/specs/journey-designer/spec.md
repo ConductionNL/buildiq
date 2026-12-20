@@ -56,6 +56,8 @@ offering only the operators the canonical schema accepts.
 
 #### Scenario: A rule referencing an unanswered-by-then field is refused
 
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'does not send a journey the local checks refuse' (vitest)
+
 - **GIVEN** a rule on step two referencing a field first asked on step three
 - **WHEN** the journey is saved
 - **THEN** it is refused, naming the field and the step ordering
@@ -116,11 +118,15 @@ saving.
 
 #### Scenario: The preview is the renderer, not an approximation
 
+@e2e exclude covered by tests/services/journeyPreview.spec.js > 'mounts the real CnJourney with the rendered journey and its own store' (vitest)
+
 - **GIVEN** a journey previewed in the designer and rendered in the portal
 - **WHEN** the two are compared
 - **THEN** the step sequence, fields, validation and branch behaviour match
 
 #### Scenario: Previewing writes nothing
+
+@e2e exclude covered by tests/services/journeyPreview.spec.js > 'advances through a step with writes without any request' (vitest)
 
 - **GIVEN** a preview of a journey whose step declares `writes[]`
 - **WHEN** the preview is advanced through that step
@@ -185,6 +191,8 @@ on creation of a record in that target's register and schema, and SHALL warn
 
 #### Scenario: A product without a process is flagged
 
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'says which product starts no process' (vitest)
+
 - **GIVEN** targets where only `parkeervergunning` has a flow on record creation
 - **WHEN** the maker opens the writes editor
 - **THEN** `afvalcontainer` shows "This product starts no process."
@@ -235,6 +243,9 @@ A form's journey SHALL be keyed by the form and the destination it writes to. Au
 **ID:** REQ-BQFJ-002
 
 #### Scenario: The form changed
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAFormThatChangedIsAuthoredUnderTheSameJourney (phpunit)
+
 - **GIVEN** a form whose journey was authored as `j-1`
 - **WHEN** a field is added to the form and its journey is authored again
 - **THEN** the answer names `j-1` and the journey asks the new field

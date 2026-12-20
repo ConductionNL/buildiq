@@ -384,6 +384,8 @@ it.
 
 #### Scenario: Someone else's file is not read
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanAnswers404ForAnUnreadableDocument (phpunit)
+
 - **GIVEN** a file id that belongs to another user and is not shared with the maker
 - **WHEN** the maker's plan request carries that id
 - **THEN** the endpoint answers 404 and no text task is scheduled
@@ -397,11 +399,15 @@ names the limit, and SHALL NOT be cut.
 
 #### Scenario: A long document is refused, not cut
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRefusesAnOversizedDocument (phpunit) and tests/dialogs/CopilotGenerateDialog.spec.js > 'shows the server refusal for an unsupported or oversized document' (vitest)
+
 - **GIVEN** a maker with a 70,000 character Markdown file in their Files
 - **WHEN** they pick it in "Generate with AI" and click Generate
 - **THEN** the dialog says the document is longer than 60,000 characters and no text task is scheduled
 
 #### Scenario: A PDF is refused naming the types that work
+
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRefusesAnUnsupportedDocumentType (phpunit) and tests/dialogs/CopilotGenerateDialog.spec.js > 'shows the server refusal for an unsupported or oversized document' (vitest)
 
 - **GIVEN** OpenRegister does not yet serve the text of a PDF
 - **WHEN** a maker picks a PDF and clicks Generate

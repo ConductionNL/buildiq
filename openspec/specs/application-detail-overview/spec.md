@@ -53,6 +53,8 @@ spec. The redundant Overview sidebar tab entry SHALL be removed from
 
 #### Scenario: Hero icon comes from the Application record
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'shows the Application's own icon, the same for every selected version' (vitest)
+
 - **GIVEN** an Application with an icon file attached via OR's file relation
 - **WHEN** the page renders
 - **THEN** the hero strip displays that icon (not a per-version icon)

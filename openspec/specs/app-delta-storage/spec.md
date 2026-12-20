@@ -22,6 +22,8 @@ the legacy `manifest` blob with no `baseRef`.
 
 #### Scenario: Delta-mode version persists baseRef and minimal delta
 
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'edits the delta merged over the base, and saves only the difference' (a version with a baseRef PATCHes only manifestDelta, holding the changed pages by id, no manifest blob) + tests/services/deltaEditing.spec.js > 'saves only what an edit changed, and base plus that delta is the edited manifest' (vitest)
+
 - **WHEN** a built app extends a base and a single page is edited
 - **THEN** its `ApplicationVersion` SHALL store a `baseRef` naming the base
 - **AND** a `manifestDelta` containing only the changed page keyed by its `page.id`
@@ -139,6 +141,8 @@ delta)`, so the preview equals what the server later resolves.
 - **AND** the editor preview SHALL render the merged base + delta result
 
 #### Scenario: Preview equals served result
+
+@e2e exclude covered by tests/Unit/Service/ManifestDeltaMergerTest.php::testItMatchesTheJsUtil (phpunit) and tests/utils/manifestDeltaMergeFixtures.spec.js > '%s' (vitest), both pinned to tests/fixtures/manifest-delta-merge.json
 
 - **WHEN** the editor previews a delta-mode app via `mergeManifestDelta`
 - **THEN** the previewed manifest SHALL equal the manifest the server resolves for

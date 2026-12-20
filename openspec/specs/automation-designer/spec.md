@@ -573,6 +573,8 @@ Without integriq the webhook kind SHALL be disabled with the reason.
 
 #### Scenario: A maker posts new requests to the planning system
 
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testAWebhookCallsAConfiguredSource (phpunit)
+
 - **GIVEN** an integriq source `planning` the maker may use
 - **WHEN** they add a webhook step with source `planning`, path `/intake` and a payload template, and save
 - **THEN** the compiled flow holds an `openconnector.source-call` node with source `planning` and endpoint `/intake`
@@ -586,6 +588,8 @@ SHALL compile to an `openregister.decision-table` node and a filter on its
 result, so the actions run only when the rule set says so.
 
 #### Scenario: Only large claims start the step
+
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testAFeelConditionGatesTheSteps (phpunit)
 
 - **GIVEN** a manual automation with condition `bedrag > 1000` and a record step
 - **WHEN** an app user runs it on a claim of 500
@@ -647,6 +651,8 @@ with the reason recorded and shown on the automations page.
 
 #### Scenario: A transition webhook is disabled and says why
 
+@e2e exclude covered by tests/Unit/Repair/MoveStuckAutomationsToFlowsTest.php::testMovesDisablesAndLeavesAlone (phpunit) and tests/components/AutomationsPage.spec.js > 'REQ-BQAR-007: a disabled automation says why it was disabled' (vitest)
+
 - **GIVEN** an automation compiled before this change with a lifecycle transition trigger and a webhook step
 - **WHEN** the app upgrades
 - **THEN** its lifecycle record is gone, the automation is disabled, and the automations page says "Record and webhook steps cannot run on a lifecycle transition yet."
@@ -658,6 +664,8 @@ The actions menu of the app detail page SHALL offer "Business rules" next to
 that page SHALL list the rule sets owned by the app and the global ones.
 
 #### Scenario: A maker finds the app's rule sets
+
+@e2e exclude covered by tests/components/ApplicationDetailActionsAutomations.spec.js > 'opens the business rules page with this app preselected' and tests/components/RuleSetsPage.spec.js > 'lists the rule sets the app owns and the global ones' (vitest)
 
 - **GIVEN** a maker on the detail page of app `permits`
 - **WHEN** they choose "Business rules" in the actions menu
@@ -704,6 +712,8 @@ NOT abort the automation.
 - **THEN** the same run is updated with the decision step and the document step, and its outcome becomes `succeeded`
 
 #### Scenario: A recorder failure does not stop the automation
+
+@e2e exclude covered by tests/Unit/Service/Automation/ManualAutomationRunCoverageTest.php::testARecorderThatCannotWriteDoesNotStopTheRun and tests/Unit/Service/AutomationRunRecorderTest.php::testAFailingWriteDoesNotThrow (phpunit)
 
 - **GIVEN** the `automation-run` schema cannot be written
 - **WHEN** an automation runs
@@ -882,11 +892,15 @@ An automation whose trigger is a lifecycle transition SHALL run when a record of
 
 #### Scenario: A record moves to the status the automation listens for
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAStatusChangeAutomationListensToItsTransitionOnly (phpunit)
+
 - **GIVEN** an automation on the schema `request` with the trigger "transition submitted to in review" and the action "send a notification to the group reviewers"
 - **WHEN** a request moves from submitted to in review
 - **THEN** the automation runs once and the reviewers get the notification
 
 #### Scenario: Another transition does not start it
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAStatusChangeAutomationListensToItsTransitionOnly (phpunit)
 
 - **WHEN** a request moves from in review to closed
 - **THEN** the automation does not run

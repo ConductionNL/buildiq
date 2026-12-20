@@ -147,6 +147,8 @@ user activates **Save** (REQ-OBSD-006). Live validation feedback
 
 #### Scenario: Reordering two properties is reflected on reload
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-003: moving body above title is saved as x-property-order and renders that way on reload' + tests/components/schema-editor/FieldEditor.rows.spec.js > 'move up / down swap neighbours; the first cannot go up and the last cannot go down' (vitest)
+
 - **WHEN** the user drags property `body` above property `title`
 - **AND** clicks Save
 - **AND** the user reloads the schema detail view
@@ -180,6 +182,8 @@ declarative engine on schema reload (chain spec
 **ID:** REQ-OBSD-004
 
 #### Scenario: Author a draft → published → archived lifecycle
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-004: a draft -> published -> archived lifecycle saves as one declarative x-openregister-lifecycle block' (vitest)
 
 - **WHEN** the user adds three states (`draft`, `published`,
   `archived`) and three transitions (`draft → published`,

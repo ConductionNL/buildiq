@@ -179,6 +179,8 @@ final class AutomationRunRecorderTest extends TestCase {
 	/**
 	 * A failing write is logged at error, names the automation, and is not thrown.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-recorder-failure-does-not-stop-the-automation
+	 *
 	 * @return void
 	 */
 	public function testAFailingWriteDoesNotThrow(): void {

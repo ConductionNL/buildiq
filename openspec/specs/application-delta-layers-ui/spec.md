@@ -127,6 +127,8 @@ the dashboard or detail page. The create flow SHALL write a new
 
 #### Scenario: Modals are isolated files
 
+@e2e exclude covered by tests/scripts/modalIsolation.spec.js > 'renders no modal or dialog markup outside src/modals and src/dialogs' (vitest)
+
 - **WHEN** the dashboard or detail page renders its create/edit/rollback affordances
 - **THEN** each modal/dialog lives in its own `src/modals/` or `src/dialogs/` file
   and is imported by the parent (no inline `<NcModal>`/`<NcDialog>` markup)

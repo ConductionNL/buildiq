@@ -2015,6 +2015,10 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * OpenRegister's notifications dialect fires it on that transition only,
 	 * so another transition does not start it.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-record-moves-to-the-status-the-automation-listens-for
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#another-transition-does-not-start-it
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/automation-designer/spec.md#requirement-a-status-change-starts-an-automation-req-bqcv-028

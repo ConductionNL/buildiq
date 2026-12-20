@@ -12,6 +12,9 @@ import { mount } from '@vue/test-utils'
  * template download.
  *
  * Spec: buildiq-data-import-wizard (tasks 2.1).
+ *
+ * @spec openspec/specs/data-import-wizard/spec.md#uploading-a-spreadsheet-creates-a-schema-and-rows-via-openregister
+ * @spec openspec/specs/data-import-wizard/spec.md#import-targets-the-active-versions-register-only
  */
 import { describe, expect, it, vi } from 'vitest'
 

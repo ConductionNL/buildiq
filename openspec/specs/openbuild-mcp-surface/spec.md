@@ -48,6 +48,9 @@ An outside agent SHALL first submit its intended steps as a plan, which writes n
 @e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderPlanGateTest.php::testAWriteWithoutPlanIdBecomesAPendingPlan and ::testWithoutAPlanStoreEveryWriteIsRefused (phpunit)
 
 #### Scenario: A person approves the agent's plan and it is built
+
+@e2e exclude covered by the approval chain (phpunit + vitest): tests/components/copilot/AgentPlanReview.spec.js > 'approves the plan and says the agent may go ahead' (the editor approves), tests/Unit/Service/AgentPlanServiceTest.php::testAnOwnerApprovesAndTheApprovalIsSigned and ::testAnApprovedStepRunsOnceForTheSubmitter (each approved step is let through), tests/Unit/Mcp/BuildiqToolProviderPlanGateTest.php::testAnAuthorisedStepRunsTheSameHandler, tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testAppendsANewEntryUnderTheLock and tests/Unit/Mcp/Handler/UpsertMenuItemHandlerTest.php::testAppendsANewEntryUnderTheLock (page and menu item saved on the development version)
+
 - GIVEN an agent submitted a plan that adds a page and a menu item
 - WHEN an editor of the app approves it and the agent calls the two tools for those steps
 - THEN the page and the menu item are in the app's development version

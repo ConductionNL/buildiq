@@ -28,12 +28,16 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 
 #### Scenario: A call without a body keeps working
 
+@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testAPartialImportNamesWhatLandedAndWhatWasSkipped (phpunit)
+
 - GIVEN a dataset was stored through `/api/setup/config`
 - WHEN `/api/setup/action/load-demo-data` is called without a body
 - THEN the stored dataset is loaded
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
 
 #### Scenario: A failed load leaves the step open
+
+@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testAFailedCardLoadStoresNothing (phpunit)
 
 - GIVEN the load of the posted dataset fails
 - WHEN the server answers
@@ -45,6 +49,8 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 `GET /api/setup/status` MUST report a `done` state for every step id in `manifest.setup.steps`.
 
 #### Scenario: The status ids match the manifest
+
+@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testStatusReportsEveryManifestStepId (phpunit)
 
 - GIVEN the Buildiq manifest
 - WHEN an administrator reads `/api/setup/status`

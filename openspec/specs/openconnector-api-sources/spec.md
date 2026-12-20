@@ -57,6 +57,8 @@ The page designer SHALL extend the index-page and dashboard-widget data-binding 
 
 #### Scenario: Toggling back to OpenRegister clears the binding after confirmation
 
+@e2e exclude covered by tests/components/DataSourceOriginToggle.spec.js > 'switching back to OpenRegister with a mapping asks first and clears on accept' (vitest)
+
 - **GIVEN** an index page with a complete connector binding including three mapped fields
 - **WHEN** the builder flips the origin toggle to `OpenRegister`
 - **THEN** a confirm dialog warns that the connector mapping will be discarded
@@ -109,6 +111,8 @@ Buildiq SHALL NOT store, render, request, or transmit any external-API credentia
 When a virtual app contains at least one connector binding, the system SHALL ensure `"openconnector"` is present in the manifest v2 `dependencies[]` array on save (and SHALL remove it on save when the last connector binding is deleted, unless the builder added it manually). At design time, when `useAppStatus('openconnector')` reports the app missing or disabled, the origin toggle's OpenConnector option SHALL render disabled with the i18n hint `buildiq.connector.hint.openconnector-missing`, and an "enter endpoint path manually" escape hatch SHALL allow authoring an unverified binding (marked with a non-blocking warning). At runtime, a missing OpenConnector SHALL surface through CnAppRoot's standard dependency gate; if a page nevertheless renders (e.g. dependency check bypassed), the resolver's 404 SHALL produce the per-widget error state of REQ-OCAS-006, never a blank page or uncaught exception.
 
 #### Scenario: Dependency auto-added on save
+
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'save() adds procest and openconnector to the dependencies once, also on a second save' (vitest)
 
 - **WHEN** the builder saves a manifest whose only connector binding was just added
 - **THEN** the persisted manifest's `dependencies` array contains `"openconnector"` exactly once

@@ -7,6 +7,9 @@ import { mount } from '@vue/test-utils'
  * (harden-xss-dos-csrf, docudesk-document-templates). The preview is authored
  * in a (possibly shared) Docudesk template and rendered via v-html in this
  * user's session, so it MUST be DOMPurify-sanitized before binding.
+ *
+ * @spec openspec/specs/docudesk-document-templates/spec.md#injected-script-in-a-preview-is-neutralized
+ * @spec openspec/specs/docudesk-document-templates/spec.md#benign-preview-markup-renders-unchanged
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
