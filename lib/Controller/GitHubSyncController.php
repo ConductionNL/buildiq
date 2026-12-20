@@ -178,6 +178,21 @@ class GitHubSyncController extends Controller {
 			return $gate;
 		}
 
+		$params = $this->pullParams();
+		if ($params instanceof JSONResponse) {
+			return $params;
+		}
+
+		return $this->runPull(application: $gate, params: $params);
+	}//end pull()
+
+	/**
+	 * The pull's ref and optional credential id from the request, or the 400
+	 * refusal when either is malformed.
+	 *
+	 * @return array{ref: string, credentialId: string|null}|JSONResponse
+	 */
+	private function pullParams(): array|JSONResponse {
 		$ref = (string)($this->request->getParam('ref') ?? '');
 		if (preg_match(self::REF_PATTERN, $ref) !== 1) {
 			return $this->error(code: 'invalid_ref', status: Http::STATUS_BAD_REQUEST);
@@ -188,11 +203,24 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'invalid_credential', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		return ['ref' => $ref, 'credentialId' => $credentialId];
+	}//end pullParams()
+
+	/**
+	 * Pull the linked repository into the application and answer the outcome;
+	 * a repository that does not parse answers 422 with the parse findings.
+	 *
+	 * @param array<string, mixed>                           $application The owner-checked application.
+	 * @param array{ref: string, credentialId: string|null} $params      The validated ref and credential id.
+	 *
+	 * @return JSONResponse
+	 */
+	private function runPull(array $application, array $params): JSONResponse {
 		try {
 			$result = $this->syncService->pull(
-				application: $gate,
-				ref: $ref,
-				credentialId: $credentialId,
+				application: $application,
+				ref: $params['ref'],
+				credentialId: $params['credentialId'],
 				actingUserId: $this->uid()
 			);
 		} catch (AppRepoParseException $e) {
@@ -202,7 +230,7 @@ class GitHubSyncController extends Controller {
 		$this->connectionReporter?->reportGitHubSync(outcome: (string)($result['outcome'] ?? GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE));
 
 		return $this->outcomeResponse(result: $result, okStatus: Http::STATUS_OK);
-	}//end pull()
+	}//end runPull()
 
 	/**
 	 * Report linkage, provenance, and feature-detection flags (viewer-readable).

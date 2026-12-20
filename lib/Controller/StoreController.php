@@ -378,33 +378,57 @@ class StoreController extends Controller {
 			return $this->storeError(code: 'invalid_template_slug', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		$newApp = $this->newAppParams();
+		if ($newApp === null) {
+			return $this->storeError(code: 'invalid_request', status: Http::STATUS_BAD_REQUEST, detail: 'name and kebab-case slug required');
+		}
+
+		$newApp['ownerUid'] = $user->getUID();
+		return $this->cloneTemplate(templateSlug: $templateSlug, newApp: $newApp);
+	}//end install()
+
+	/**
+	 * The new app's name and slug from the request, or null when the name is
+	 * empty or the slug is not kebab-case.
+	 *
+	 * @return array{name: string, slug: string}|null
+	 */
+	private function newAppParams(): ?array {
 		$name = (string)($this->request->getParam('name') ?? '');
 		$newSlug = (string)($this->request->getParam('slug') ?? '');
 		if ($name === '' || preg_match(self::SLUG_PATTERN, $newSlug) !== 1) {
-			return $this->storeError(
-				code: 'invalid_request',
-				status: Http::STATUS_BAD_REQUEST,
-				detail: 'name and kebab-case slug required'
-			);
+			return null;
 		}
 
-		// Resolves the FULL payload (manifest + companionSchemas) the clone
-		// path needs; returns null on an unresolvable slug or a store error.
+		return ['name' => $name, 'slug' => $newSlug];
+	}//end newAppParams()
+
+	/**
+	 * Clone a store template into a new app owned by the caller.
+	 *
+	 * Resolves the FULL payload (manifest + companionSchemas) the clone path
+	 * needs, then reuses the exact local clone path (companion namespacing,
+	 * manifest rewrite, per-app register, owner-tagged persist). The seam
+	 * returns a {status, data} result; this action owns the JSONResponse.
+	 *
+	 * @param string                                              $templateSlug The validated template slug.
+	 * @param array{name: string, slug: string, ownerUid: string} $newApp       The new app's name, slug and owner.
+	 *
+	 * @return JSONResponse
+	 */
+	private function cloneTemplate(string $templateSlug, array $newApp): JSONResponse {
 		$template = $this->resolveForInstall(slug: $templateSlug);
 		if ($template === null) {
 			return $this->storeError(code: 'template_not_found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		// Reuse the exact local clone path (companion namespacing, manifest
-		// rewrite, per-app register, owner-tagged persist). The seam returns a
-		// {status, data} result; this thin action owns the JSONResponse.
 		$result = $this->appsController->installFromTemplateArray(
 			template: $template,
-			name: $name,
-			newSlug: $newSlug,
-			ownerUid: $user->getUID()
+			name: $newApp['name'],
+			newSlug: $newApp['slug'],
+			ownerUid: $newApp['ownerUid']
 		);
 
 		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
-	}//end install()
+	}//end cloneTemplate()
 }//end class

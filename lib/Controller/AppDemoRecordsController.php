@@ -36,6 +36,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use OCP\IUser;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -147,25 +148,36 @@ class AppDemoRecordsController extends Controller {
 			return new JSONResponse(data: ['error' => 'not_found'], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
+		if ($this->isMaker(user: $user, application: $application) === true) {
+			return $application;
+		}
+
+		return new JSONResponse(data: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'], statusCode: Http::STATUS_FORBIDDEN);
+	}//end admitted()
+
+	/**
+	 * Whether the user holds a maker role on the application (an admin passes).
+	 *
+	 * @param IUser                $user        The signed-in user.
+	 * @param array<string, mixed> $application The application.
+	 *
+	 * @return bool
+	 */
+	private function isMaker(IUser $user, array $application): bool {
 		$permissions = ($application['permissions'] ?? []);
 		if (is_array($permissions) === false) {
 			$permissions = [];
 		}
 
 		$groups = $this->caller->permissionResolver->resolveUserGroups($user);
-		$isMaker = $this->caller->permissionResolver->matchesCaller(
+		return $this->caller->permissionResolver->matchesCaller(
 			permissions: $permissions,
 			caller: $user,
 			userGroups: $groups,
 			allowAdminBypass: true,
 			roles: self::MAKER_ROLES
 		);
-		if ($isMaker === true) {
-			return $application;
-		}
-
-		return new JSONResponse(data: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'], statusCode: Http::STATUS_FORBIDDEN);
-	}//end admitted()
+	}//end isMaker()
 
 	/**
 	 * The 500 answer of a fill or removal that threw, logged with what failed.
