@@ -34,6 +34,8 @@ use Psr\Log\LoggerInterface;
  * Binds the services behind the top bar and the dashboard widgets.
  *
  * Each is bound explicitly rather than autowired; the reason sits on its method.
+ *
+ * @spec openspec/specs/app-composition-bindings/spec.md
  */
 final class DashboardServiceBindings {
 
@@ -48,7 +50,7 @@ final class DashboardServiceBindings {
 	 */
 	public function register(IRegistrationContext $context): void {
 		$this->bindPublishedApplicationProvider(context: $context);
-		$this->bindAppNavigation(context: $context);
+		(new AppNavigationBinding())->register(context: $context);
 		$this->bindWidgetRegistrar(context: $context);
 		$this->bindWidgetItemProjector(context: $context);
 		$this->bindAggregationGateway(context: $context);
@@ -76,34 +78,6 @@ final class DashboardServiceBindings {
 			)
 		);
 	}//end bindPublishedApplicationProvider()
-
-	/**
-	 * Bind the top bar service.
-	 *
-	 * AppNavigationService takes the shared provider explicitly, because its own
-	 * constructor keeps the object service for the fallback path.
-	 *
-	 * @param IRegistrationContext $context The registration context
-	 *
-	 * @return void
-	 */
-	private function bindAppNavigation(IRegistrationContext $context): void {
-		$context->registerService(
-			AppNavigationService::class,
-			static fn ($c): AppNavigationService => new AppNavigationService(
-				objectService: $c->get(ObjectServiceInterface::class),
-				urlGenerator: $c->get('OCP\\IURLGenerator'),
-				caller: $c->get(CallerContext::class),
-				appConfig: $c->get('OCP\\IAppConfig'),
-				logger: $c->get(LoggerInterface::class),
-				published: new PublishedApps(
-					applicationProvider: $c->get(PublishedApplicationProvider::class),
-					visibilityResolver: $c->get(AppVisibilityResolver::class),
-					organisationGuard: $c->get(AppOrganisationGuard::class)
-				)
-			)
-		);
-	}//end bindAppNavigation()
 
 	/**
 	 * Bind the dashboard widget registrar.
