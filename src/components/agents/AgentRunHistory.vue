@@ -313,7 +313,7 @@ export default {
 
 .agent-run-history__outcome-badge--applied {
 	background: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .agent-run-history__outcome-badge--rolled-back,

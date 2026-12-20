@@ -174,6 +174,8 @@ SHALL consume the same `useRole(application)` composable.
 
 #### Scenario: Editor cannot publish
 
+@e2e exclude covered by tests/modals/AppSettingsModal.switches.spec.js > 'lets an owner publish, and shows an editor a disabled switch that says why' (vitest)
+
 - **WHEN** a user with only `editor` role on an Application opens it
 - **THEN** the Save button SHALL be enabled
 - **AND** the Publish button SHALL be hidden (or disabled with a
