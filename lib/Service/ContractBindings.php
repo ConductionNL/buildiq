@@ -132,6 +132,18 @@ final class ContractBindings {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	private function registerAToE(IRegistrationContext $context): void {
+		$this->registerAppContracts(context: $context);
+		$this->registerAutomationAndExportContracts(context: $context);
+	}//end registerAToE()
+
+	/**
+	 * Alias one slice of the A to E contracts to their implementations.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 */
+	private function registerAppContracts(IRegistrationContext $context): void {
 		$context->registerServiceAlias(AppCatalogueInterface::class, AppCatalogue::class);
 		$context->registerServiceAlias(AppChannelApplierInterface::class, AppChannelApplier::class);
 		$context->registerServiceAlias(AppHealthServiceInterface::class, AppHealthService::class);
@@ -145,6 +157,16 @@ final class ContractBindings {
 		$context->registerServiceAlias(ApplicationDeletionServiceInterface::class, ApplicationDeletionService::class);
 		$context->registerServiceAlias(ApplicationInsightsServiceInterface::class, ApplicationInsightsService::class);
 		$context->registerServiceAlias(ApplicationVersionServiceInterface::class, ApplicationVersionService::class);
+	}//end registerAppContracts()
+
+	/**
+	 * Alias one slice of the A to E contracts to their implementations.
+	 *
+	 * @param IRegistrationContext $context Registration context
+	 *
+	 * @return void
+	 */
+	private function registerAutomationAndExportContracts(IRegistrationContext $context): void {
 		$context->registerServiceAlias(AutomationCompilerServiceInterface::class, AutomationCompilerService::class);
 		$context->registerServiceAlias(AutomationWriteServiceInterface::class, AutomationWriteService::class);
 		$context->registerServiceAlias(ConditionActionExecutorInterface::class, ConditionActionExecutor::class);
@@ -158,7 +180,7 @@ final class ContractBindings {
 		$context->registerServiceAlias(ExportArchiveStoreInterface::class, ExportArchiveStore::class);
 		$context->registerServiceAlias(ExportJobServiceInterface::class, ExportJobService::class);
 		$context->registerServiceAlias(ExportServiceInterface::class, ExportService::class);
-	}//end registerAToE()
+	}//end registerAutomationAndExportContracts()
 
 	/**
 	 * Alias the contracts from F to Z to their implementations.
