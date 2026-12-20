@@ -2118,10 +2118,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 */
 	private function applyApprovalChain(?array $planned, ?string $priorName, string $fallbackSchemaSlug): ?string {
 		if ($planned === null) {
-			if ($priorName !== null && $priorName !== '') {
-				$this->removeApprovalChain(name: $priorName, schemaSlug: $fallbackSchemaSlug);
-			}
-
+			$this->removePriorApprovalChain(priorName: $priorName, schemaSlug: $fallbackSchemaSlug);
 			return null;
 		}
 
@@ -2139,16 +2136,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$payload = [
-			'name' => (string)$planned['name'],
-			'schemaId' => (int)$schemaId,
-			'steps' => [self::approvalStep(planned: $planned)],
-			'enabled' => (bool)($planned['enabled'] ?? true),
-		];
-		if (is_array($planned['hold'] ?? null) === true) {
-			$payload['gate'] = $planned['hold'];
-		}
-
+		$payload = self::approvalChainPayload(planned: $planned, schemaId: (int)$schemaId);
 		$this->upsertApprovalChain(payload: $payload, schemaId: (int)$schemaId);
 		$this->cleanupStaleApprovalChain(priorName: $priorName, currentName: $payload['name'], schemaSlug: $schemaSlug);
 
@@ -2822,4 +2810,40 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $live;
 	}//end liveChainRow()
+
+	/**
+	 * Remove the chain an automation used to declare, when it named one.
+	 *
+	 * @param string|null $priorName The chain name from the prior provenance.
+	 * @param string $schemaSlug The schema slug the chain was scoped to.
+	 *
+	 * @return void
+	 */
+	private function removePriorApprovalChain(?string $priorName, string $schemaSlug): void {
+		if ($priorName !== null && $priorName !== '') {
+			$this->removeApprovalChain(name: $priorName, schemaSlug: $schemaSlug);
+		}
+	}//end removePriorApprovalChain()
+
+	/**
+	 * The approval-chain payload for a planned approval on a schema.
+	 *
+	 * @param array<string,mixed> $planned The planned approval.
+	 * @param int $schemaId The schema id the chain is scoped to.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function approvalChainPayload(array $planned, int $schemaId): array {
+		$payload = [
+			'name' => (string)$planned['name'],
+			'schemaId' => $schemaId,
+			'steps' => [self::approvalStep(planned: $planned)],
+			'enabled' => (bool)($planned['enabled'] ?? true),
+		];
+		if (is_array($planned['hold'] ?? null) === true) {
+			$payload['gate'] = $planned['hold'];
+		}
+
+		return $payload;
+	}//end approvalChainPayload()
 }//end class
