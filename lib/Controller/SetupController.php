@@ -414,15 +414,7 @@ class SetupController extends Controller {
 		// numbers cannot be told apart from an import that wrote nothing — and
 		// neither can a count that merely repeats what was asked for. An
 		// operator who got part of the dataset must see the gap.
-		$message = $this->importedMessage(imported: $imported);
-
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => $message,
-				'detail' => $imported,
-			]
-		);
+		return new JSONResponse(['success' => true, 'message' => $this->importedMessage(imported: $imported), 'detail' => $imported]);
 	}//end installDataset()
 
 	/**
