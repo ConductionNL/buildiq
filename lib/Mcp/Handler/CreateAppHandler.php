@@ -46,14 +46,7 @@ class CreateAppHandler extends AbstractToolHandler {
 	 */
 	#[\Override]
 	public function handle(array $args): array {
-		$spec = [
-			'slug' => (string)($args['slug'] ?? ''),
-			'name' => (string)($args['name'] ?? ''),
-			'description' => (string)($args['description'] ?? ''),
-			'preset' => (string)($args['preset'] ?? 'dev-prod'),
-			'stories' => ($args['stories'] ?? []),
-		];
-
+		$spec = self::specOf(args: $args);
 		$argError = $this->validateArgs(slug: $spec['slug'], name: $spec['name'], preset: $spec['preset']);
 		if ($argError !== null) {
 			return $this->errorResult(error: 'invalid_arguments', message: $argError);
@@ -82,12 +75,7 @@ class CreateAppHandler extends AbstractToolHandler {
 				['stories' => ApplicationStories::sanitise(stories: $spec['stories'])] + $spec
 			);
 
-			return [
-				'success' => true,
-				'created' => true,
-				'app' => ['uuid' => $appUuid, 'slug' => $spec['slug'], 'name' => $spec['name'], 'preset' => $spec['preset']],
-				'sources' => [$this->sourceDescriptor(uuid: $appUuid, slug: $spec['slug'], label: $spec['name'])],
-			];
+			return $this->createdResult(spec: $spec, appUuid: $appUuid);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'Buildiq MCP: createApp failed',
@@ -96,6 +84,40 @@ class CreateAppHandler extends AbstractToolHandler {
 			return $this->errorResult(error: 'create_failed', message: 'Failed to create virtual app. See server logs for details.');
 		}
 	}//end create()
+
+	/**
+	 * The tool result for a created app.
+	 *
+	 * @param array<string, mixed> $spec    The validated app spec.
+	 * @param string               $appUuid The uuid of the new app.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function createdResult(array $spec, string $appUuid): array {
+		return [
+			'success' => true,
+			'created' => true,
+			'app' => ['uuid' => $appUuid, 'slug' => $spec['slug'], 'name' => $spec['name'], 'preset' => $spec['preset']],
+			'sources' => [$this->sourceDescriptor(uuid: $appUuid, slug: $spec['slug'], label: $spec['name'])],
+		];
+	}//end createdResult()
+
+	/**
+	 * The app spec the tool arguments describe, with their defaults.
+	 *
+	 * @param array<string, mixed> $args Tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function specOf(array $args): array {
+		return [
+			'slug' => (string)($args['slug'] ?? ''),
+			'name' => (string)($args['name'] ?? ''),
+			'description' => (string)($args['description'] ?? ''),
+			'preset' => (string)($args['preset'] ?? 'dev-prod'),
+			'stories' => ($args['stories'] ?? []),
+		];
+	}//end specOf()
 
 	/**
 	 * Validate the arguments for createApp, returning an error string or null on success.
