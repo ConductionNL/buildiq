@@ -693,7 +693,9 @@ export default {
 			// and drop anything empty.
 			const groups = Array.isArray(options)
 				? options
-						.map((o) => (typeof o === 'string' ? o : (o?.value ?? o?.label)))
+						.map((o) =>
+							typeof o === 'string' ? o : (o?.value ?? o?.label),
+						)
 						.filter((g) => g !== undefined && g !== null && g !== '')
 				: []
 			this.emitRowChange(op, { op, kind: 'group', groups })

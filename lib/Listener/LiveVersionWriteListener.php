@@ -124,8 +124,8 @@ class LiveVersionWriteListener implements IEventListener {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function changedVersion(ObjectUpdatingEvent $event): ?array {
-		$old = $event->getOldObject();
-		if ($old === null || $this->isApplicationVersion(entity: $event->getNewObject()) === false) {
+		$old = $this->oldVersion(event: $event);
+		if ($old === null) {
 			return null;
 		}
 
@@ -135,14 +135,41 @@ class LiveVersionWriteListener implements IEventListener {
 		}
 
 		$before = (ObjectRecord::entityData(entity: $old)['manifest'] ?? []);
-		if (is_array($before) === true
-			&& $this->versions->hashManifest(manifest: $before) === $this->versions->hashManifest(manifest: $after['manifest'])
-		) {
+		if ($this->sameManifest(before: $before, after: $after['manifest']) === true) {
 			return null;
 		}
 
 		return $after;
 	}//end changedVersion()
+
+	/**
+	 * The object before the write, when the write updates an ApplicationVersion; else null.
+	 *
+	 * @param ObjectUpdatingEvent $event The update event.
+	 *
+	 * @return object|null
+	 */
+	private function oldVersion(ObjectUpdatingEvent $event): ?object {
+		$old = $event->getOldObject();
+		if ($old === null || $this->isApplicationVersion(entity: $event->getNewObject()) === false) {
+			return null;
+		}
+
+		return $old;
+	}//end oldVersion()
+
+	/**
+	 * Whether the stored manifest before the write hashes the same as the one written.
+	 *
+	 * @param mixed                $before The manifest before the write.
+	 * @param array<string, mixed> $after  The manifest written.
+	 *
+	 * @return bool
+	 */
+	private function sameManifest(mixed $before, array $after): bool {
+		return is_array($before) === true
+			&& $this->versions->hashManifest(manifest: $before) === $this->versions->hashManifest(manifest: $after);
+	}//end sameManifest()
 
 	/**
 	 * Whether the caller may write this version: it is not the app's production version, or they own the app.

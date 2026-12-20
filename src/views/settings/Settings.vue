@@ -7,7 +7,12 @@
 	<div class="bq-admin-general cn-settings-cards">
 		<CnSettingsSection
 			:name="t('buildiq', 'Register')"
-			:description="t('buildiq', 'The OpenRegister register where buildiq keeps apps, versions and exports.')">
+			:description="
+				t(
+					'buildiq',
+					'The OpenRegister register where buildiq keeps apps, versions and exports.',
+				)
+			">
 			<form @submit.prevent="saveRegister">
 				<div class="form-group bq-admin-general__field">
 					<NcSelect
@@ -19,11 +24,21 @@
 						label="label" />
 				</div>
 				<div class="bq-admin-general__actions">
-					<span v-if="savedSection === 'register'" class="success-message" role="status">
+					<span
+						v-if="savedSection === 'register'"
+						class="success-message"
+						role="status">
 						{{ t('buildiq', 'Settings saved successfully') }}
 					</span>
-					<NcButton variant="primary" type="submit" :disabled="saving !== ''">
-						{{ saving === 'register' ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
+					<NcButton
+						variant="primary"
+						type="submit"
+						:disabled="saving !== ''">
+						{{
+							saving === 'register'
+								? t('buildiq', 'Saving…')
+								: t('buildiq', 'Save')
+						}}
 					</NcButton>
 				</div>
 			</form>
@@ -34,68 +49,113 @@
 		<CnSettingsSection
 			id="section-store"
 			:name="t('buildiq', 'Template registry')"
-				:description="t('buildiq', 'Connect a remote registry to browse and install shared templates from a marketplace. The same is in the Remote template marketplace step of the Buildiq setup.')">
-				<form @submit.prevent="saveRegistry">
-					<div class="form-group bq-admin-general__field">
-						<label for="registry_url">{{ t('buildiq', 'Registry URL') }}</label>
-						<input
-							id="registry_url"
-							v-model="form.registry_url"
-							type="text"
-							:placeholder="t('buildiq', 'https://store.example.com')" />
-					</div>
+			:description="
+				t(
+					'buildiq',
+					'Connect a remote registry to browse and install shared templates from a marketplace. The same is in the Remote template marketplace step of the Buildiq setup.',
+				)
+			">
+			<form @submit.prevent="saveRegistry">
+				<div class="form-group bq-admin-general__field">
+					<label for="registry_url">{{
+						t('buildiq', 'Registry URL')
+					}}</label>
+					<input
+						id="registry_url"
+						v-model="form.registry_url"
+						type="text"
+						:placeholder="t('buildiq', 'https://store.example.com')" />
+				</div>
 
-					<div class="form-group bq-admin-general__field">
-						<label for="registry_register">{{ t('buildiq', 'Register segment') }}</label>
-						<input
-							id="registry_register"
-							v-model="form.registry_register"
-							type="text"
-							:placeholder="t('buildiq', 'buildiq')" />
-					</div>
+				<div class="form-group bq-admin-general__field">
+					<label for="registry_register">{{
+						t('buildiq', 'Register segment')
+					}}</label>
+					<input
+						id="registry_register"
+						v-model="form.registry_register"
+						type="text"
+						:placeholder="t('buildiq', 'buildiq')" />
+				</div>
 
-					<div class="form-group bq-admin-general__field">
-						<label for="registry_token">{{ t('buildiq', 'Read token (write-only)') }}</label>
-						<input
-							id="registry_token"
-							v-model="form.registry_token"
-							type="password"
-							autocomplete="new-password"
-							:placeholder="tokenPlaceholder" />
-						<span v-if="tokenIsSet" class="settings-help">
-							{{ t('buildiq', 'A token is set. Leave blank to keep the current token.') }}
-						</span>
-					</div>
-					<div class="bq-admin-general__actions">
-						<span v-if="savedSection === 'registry'" class="success-message" role="status">
-							{{ t('buildiq', 'Settings saved successfully') }}
-						</span>
-						<NcButton variant="primary" type="submit" :disabled="saving !== ''">
-							{{ saving === 'registry' ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
-						</NcButton>
-					</div>
-				</form>
+				<div class="form-group bq-admin-general__field">
+					<label for="registry_token">{{
+						t('buildiq', 'Read token (write-only)')
+					}}</label>
+					<input
+						id="registry_token"
+						v-model="form.registry_token"
+						type="password"
+						autocomplete="new-password"
+						:placeholder="tokenPlaceholder" />
+					<span v-if="tokenIsSet" class="settings-help">
+						{{
+							t(
+								'buildiq',
+								'A token is set. Leave blank to keep the current token.',
+							)
+						}}
+					</span>
+				</div>
+				<div class="bq-admin-general__actions">
+					<span
+						v-if="savedSection === 'registry'"
+						class="success-message"
+						role="status">
+						{{ t('buildiq', 'Settings saved successfully') }}
+					</span>
+					<NcButton
+						variant="primary"
+						type="submit"
+						:disabled="saving !== ''">
+						{{
+							saving === 'registry'
+								? t('buildiq', 'Saving…')
+								: t('buildiq', 'Save')
+						}}
+					</NcButton>
+				</div>
+			</form>
 		</CnSettingsSection>
 
 		<CnSettingsSection
 			id="section-features"
 			:name="t('buildiq', 'Features')"
-			:description="t('buildiq', 'What app owners may do in buildiq. Every switch is off by default.')">
+			:description="
+				t(
+					'buildiq',
+					'What app owners may do in buildiq. Every switch is off by default.',
+				)
+			">
 			<form @submit.prevent="saveFeatures">
 				<div class="form-group">
-					<NcCheckboxRadioSwitch v-model="form.allow_offline_apps" type="switch">
+					<NcCheckboxRadioSwitch
+						v-model="form.allow_offline_apps"
+						type="switch">
 						{{ t('buildiq', 'Let apps work offline') }}
 					</NcCheckboxRadioSwitch>
 					<p class="settings-help bq-admin-general__switch-help">
-						{{ t('buildiq', 'An app whose maker chose records or forms to take along keeps them on the device and syncs forms filled in offline.') }}
+						{{
+							t(
+								'buildiq',
+								'An app whose maker chose records or forms to take along keeps them on the device and syncs forms filled in offline.',
+							)
+						}}
 					</p>
 				</div>
 				<div class="form-group">
-					<NcCheckboxRadioSwitch v-model="form.allow_script_steps" type="switch">
+					<NcCheckboxRadioSwitch
+						v-model="form.allow_script_steps"
+						type="switch">
 						{{ t('buildiq', 'Allow script steps in automations') }}
 					</NcCheckboxRadioSwitch>
 					<p class="settings-help bq-admin-general__switch-help">
-						{{ t('buildiq', 'App owners may add a script step to an automation. The script runs only in the OpenRegister code runner. Turning it off disables every automation with a script step.') }}
+						{{
+							t(
+								'buildiq',
+								'App owners may add a script step to an automation. The script runs only in the OpenRegister code runner. Turning it off disables every automation with a script step.',
+							)
+						}}
 					</p>
 				</div>
 				<!-- "Allow code on pages" (pages-custom-code, REQ-BQCC-005): off by
@@ -105,15 +165,30 @@
 						{{ t('buildiq', 'Allow code on pages') }}
 					</NcCheckboxRadioSwitch>
 					<p class="settings-help bq-admin-general__switch-help">
-						{{ t('buildiq', 'App owners then write their own HTML, CSS and JavaScript on a page, and computed columns and fields. The code runs in a sandbox without network. Off: code shows a placeholder and computed values stay empty.') }}
+						{{
+							t(
+								'buildiq',
+								'App owners then write their own HTML, CSS and JavaScript on a page, and computed columns and fields. The code runs in a sandbox without network. Off: code shows a placeholder and computed values stay empty.',
+							)
+						}}
 					</p>
 				</div>
 				<div class="bq-admin-general__actions">
-					<span v-if="savedSection === 'features'" class="success-message" role="status">
+					<span
+						v-if="savedSection === 'features'"
+						class="success-message"
+						role="status">
 						{{ t('buildiq', 'Settings saved successfully') }}
 					</span>
-					<NcButton variant="primary" type="submit" :disabled="saving !== ''">
-						{{ saving === 'features' ? t('buildiq', 'Saving…') : t('buildiq', 'Save') }}
+					<NcButton
+						variant="primary"
+						type="submit"
+						:disabled="saving !== ''">
+						{{
+							saving === 'features'
+								? t('buildiq', 'Saving…')
+								: t('buildiq', 'Save')
+						}}
 					</NcButton>
 				</div>
 			</form>
@@ -123,7 +198,10 @@
 			:name="t('buildiq', 'Health')"
 			:description="t('buildiq', 'What buildiq needs.')">
 			<ul class="bq-admin-general__health">
-				<li v-for="item in healthItems" :key="item.id" class="bq-admin-general__health-item">
+				<li
+					v-for="item in healthItems"
+					:key="item.id"
+					class="bq-admin-general__health-item">
 					<span class="bq-admin-general__health-text">
 						<strong>{{ item.title }}</strong>
 						<span class="settings-help">{{ item.meta }}</span>
@@ -139,9 +217,16 @@
 
 		<CnSettingsSection
 			:name="t('buildiq', 'Language model')"
-			:description="t('buildiq', 'The model behind every AI feature of buildiq.')">
+			:description="
+				t('buildiq', 'The model behind every AI feature of buildiq.')
+			">
 			<p class="bq-admin-general__para">
-				{{ t('buildiq', 'Every AI feature of buildiq (copilot, generate with AI, agents) uses the model Nextcloud Task Processing provides. Self-hosted or cloud is the administrator\'s choice in Nextcloud; buildiq keeps no key.') }}
+				{{
+					t(
+						'buildiq',
+						"Every AI feature of buildiq (copilot, generate with AI, agents) uses the model Nextcloud Task Processing provides. Self-hosted or cloud is the administrator's choice in Nextcloud; buildiq keeps no key.",
+					)
+				}}
 			</p>
 			<p class="settings-help" role="status">
 				{{ languageModelStatus }}
@@ -207,10 +292,19 @@ export default {
 		registerOptions() {
 			const options = this.registers.map((r) => ({
 				id: r.slug,
-				label: r.title && r.title !== r.slug ? `${r.slug} (${r.title})` : r.slug,
+				label:
+					r.title && r.title !== r.slug
+						? `${r.slug} (${r.title})`
+						: r.slug,
 			}))
-			if (this.form.register !== '' && !options.some((o) => o.id === this.form.register)) {
-				options.unshift({ id: this.form.register, label: this.form.register })
+			if (
+				this.form.register !== ''
+				&& !options.some((o) => o.id === this.form.register)
+			) {
+				options.unshift({
+					id: this.form.register,
+					label: this.form.register,
+				})
 			}
 			return options
 		},
@@ -228,7 +322,10 @@ export default {
 			 * @spec openspec/changes/admin-general-board-cards/tasks.md#task-2.2
 			 */
 			get() {
-				return this.registerOptions.find((o) => o.id === this.form.register) || null
+				return (
+					this.registerOptions.find((o) => o.id === this.form.register)
+					|| null
+				)
 			},
 
 			/**
@@ -278,7 +375,10 @@ export default {
 					title: t('buildiq', 'Background jobs'),
 					meta: this.cronMeta(),
 					ok: this.cronAge() !== null && this.cronAge() <= CRON_LATE_AFTER,
-					problem: this.lastCron > 0 ? t('buildiq', 'Late') : t('buildiq', 'Missing'),
+					problem:
+						this.lastCron > 0
+							? t('buildiq', 'Late')
+							: t('buildiq', 'Missing'),
 				},
 			]
 		},
@@ -297,9 +397,15 @@ export default {
 				return t('buildiq', 'A text model answers through Task Processing.')
 			}
 			if (this.aiHealth.reason === 'no_provider') {
-				return t('buildiq', 'No text model is set up in Nextcloud Task Processing. The AI features stay off until an administrator adds one.')
+				return t(
+					'buildiq',
+					'No text model is set up in Nextcloud Task Processing. The AI features stay off until an administrator adds one.',
+				)
 			}
-			return t('buildiq', 'This Nextcloud has no Task Processing. The AI features stay off.')
+			return t(
+				'buildiq',
+				'This Nextcloud has no Task Processing. The AI features stay off.',
+			)
 		},
 	},
 
@@ -333,14 +439,24 @@ export default {
 		 */
 		async loadRegisters() {
 			try {
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/registers'), {
-					params: { _limit: 1000 },
-					headers: { 'OCS-APIREQUEST': 'true' },
-				})
-				const rows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
+				const { data } = await axios.get(
+					generateUrl('/apps/openregister/api/registers'),
+					{
+						params: { _limit: 1000 },
+						headers: { 'OCS-APIREQUEST': 'true' },
+					},
+				)
+				const rows = Array.isArray(data)
+					? data
+					: Array.isArray(data?.results)
+						? data.results
+						: []
 				this.registers = rows
 					.filter((r) => r && typeof r.slug === 'string' && r.slug !== '')
-					.map((r) => ({ slug: r.slug, title: typeof r.title === 'string' ? r.title : '' }))
+					.map((r) => ({
+						slug: r.slug,
+						title: typeof r.title === 'string' ? r.title : '',
+					}))
 			} catch {
 				this.registers = []
 			}
@@ -384,9 +500,19 @@ export default {
 				return t('buildiq', 'last run less than a minute ago')
 			}
 			if (minutes < 120) {
-				return n('buildiq', 'last run %n minute ago', 'last run %n minutes ago', minutes)
+				return n(
+					'buildiq',
+					'last run %n minute ago',
+					'last run %n minutes ago',
+					minutes,
+				)
 			}
-			return n('buildiq', 'last run %n hour ago', 'last run %n hours ago', Math.floor(minutes / 60))
+			return n(
+				'buildiq',
+				'last run %n hour ago',
+				'last run %n hours ago',
+				Math.floor(minutes / 60),
+			)
 		},
 
 		/**
@@ -414,8 +540,10 @@ export default {
 			}
 			const result = await this.persist('registry', payload)
 			if (result) {
-				this.tokenIsSet = !!result.registry_token_set
-					|| (this.tokenIsSet && this.form.registry_token.trim().length === 0)
+				this.tokenIsSet =
+					!!result.registry_token_set
+					|| (this.tokenIsSet
+						&& this.form.registry_token.trim().length === 0)
 				this.form.registry_token = ''
 			}
 		},

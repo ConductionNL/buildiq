@@ -66,6 +66,8 @@ SHALL be visible to exactly the users who may see that version's insights.
 
 #### Scenario: A user without insight access does not see the section
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationHealthSection.load.spec.js > 'shows no section at all when the server refuses the insights (%i)' (vitest)
+
 - **GIVEN** a user who may not see the insights of the production version of `vergunningen`
 - **WHEN** they open the app detail page
 - **THEN** no "Performance and errors" section is shown

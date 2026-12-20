@@ -21,7 +21,8 @@ vi.mock('@nextcloud/axios', () => ({
 }))
 
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => '/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		'/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key]),
 }))
 
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
@@ -45,18 +46,35 @@ const CnLogsPageStandIn = {
 		}
 	},
 	render() {
-		return h('ul', this.rows.map((row) => h('li', `${row.created} ${row.userName} ${row.action}`)))
+		return h(
+			'ul',
+			this.rows.map((row) =>
+				h('li', `${row.created} ${row.userName} ${row.action}`),
+			),
+		)
 	},
 }
 
 vi.mock('@conduction/nextcloud-vue', () => ({ CnLogsPage: CnLogsPageStandIn }))
 
-const { default: BuildiqLogsPage } = await import('../../../src/components/runtime/BuildiqLogsPage.vue')
+const { default: BuildiqLogsPage } =
+	await import('../../../src/components/runtime/BuildiqLogsPage.vue')
 
-const FEED = '/index.php/apps/openregister/api/audit-trails/readable?register=7&schema=12&limit=100'
+const FEED =
+	'/index.php/apps/openregister/api/audit-trails/readable?register=7&schema=12&limit=100'
 const CHANGES = [
-	{ created: '2026-11-24T10:15:00+00:00', userName: 'Sanne', action: 'update', objectUuid: 'p-2' },
-	{ created: '2026-11-23T09:00:00+00:00', userName: 'Olaf', action: 'create', objectUuid: 'p-1' },
+	{
+		created: '2026-11-24T10:15:00+00:00',
+		userName: 'Sanne',
+		action: 'update',
+		objectUuid: 'p-2',
+	},
+	{
+		created: '2026-11-23T09:00:00+00:00',
+		userName: 'Olaf',
+		action: 'create',
+		objectUuid: 'p-1',
+	},
 ]
 
 /**
@@ -71,7 +89,9 @@ function answer({ schemaMissing = false } = {}) {
 			return Promise.resolve({ data: { id: 7, slug: 'permits-register' } })
 		}
 		if (url === '/index.php/apps/openregister/api/schemas/permit') {
-			return schemaMissing ? Promise.reject(new Error('404')) : Promise.resolve({ data: { id: 12, slug: 'permit' } })
+			return schemaMissing
+				? Promise.reject(new Error('404'))
+				: Promise.resolve({ data: { id: 12, slug: 'permit' } })
 		}
 		if (url === FEED) {
 			return Promise.resolve({ data: { results: CHANGES, nextCursor: null } })
@@ -87,7 +107,13 @@ describe('BuildiqLogsPage (REQ-BQCV-010)', () => {
 
 	it('lists the recent changes to permits, newest first', async () => {
 		answer()
-		const wrapper = mount(BuildiqLogsPage, { props: { register: 'permits-register', schema: 'permit', title: 'Activity' } })
+		const wrapper = mount(BuildiqLogsPage, {
+			props: {
+				register: 'permits-register',
+				schema: 'permit',
+				title: 'Activity',
+			},
+		})
 		await flushPromises()
 
 		const page = wrapper.findComponent(CnLogsPageStandIn)
@@ -95,7 +121,12 @@ describe('BuildiqLogsPage (REQ-BQCV-010)', () => {
 		expect(page.props('register')).toBe('')
 		expect(page.props('schema')).toBe('')
 		expect(page.props('title')).toBe('Activity')
-		expect(page.props('columns').map((column) => column.key)).toEqual(['created', 'userName', 'action', 'objectUuid'])
+		expect(page.props('columns').map((column) => column.key)).toEqual([
+			'created',
+			'userName',
+			'action',
+			'objectUuid',
+		])
 		expect(wrapper.findAll('li').map((li) => li.text())).toEqual([
 			'2026-11-24T10:15:00+00:00 Sanne update',
 			'2026-11-23T09:00:00+00:00 Olaf create',
@@ -104,30 +135,42 @@ describe('BuildiqLogsPage (REQ-BQCV-010)', () => {
 
 	it('uses numeric ids as they are', async () => {
 		axiosGet.mockResolvedValue({ data: { results: [] } })
-		const wrapper = mount(BuildiqLogsPage, { props: { register: '7', schema: '12' } })
+		const wrapper = mount(BuildiqLogsPage, {
+			props: { register: '7', schema: '12' },
+		})
 		await flushPromises()
 
 		expect(wrapper.findComponent(CnLogsPageStandIn).props('source')).toBe(FEED)
 		expect(axiosGet).toHaveBeenCalledTimes(1)
 	})
 
-	it('falls back to the schema\'s records when the schema cannot be resolved', async () => {
+	it("falls back to the schema's records when the schema cannot be resolved", async () => {
 		answer({ schemaMissing: true })
 		const columns = [{ key: 'title', label: 'Title' }]
-		const wrapper = mount(BuildiqLogsPage, { props: { register: 'permits-register', schema: 'permit', columns } })
+		const wrapper = mount(BuildiqLogsPage, {
+			props: { register: 'permits-register', schema: 'permit', columns },
+		})
 		await flushPromises()
 
 		const page = wrapper.findComponent(CnLogsPageStandIn)
-		expect([page.props('register'), page.props('schema'), page.props('source')]).toEqual(['permits-register', 'permit', ''])
+		expect([
+			page.props('register'),
+			page.props('schema'),
+			page.props('source'),
+		]).toEqual(['permits-register', 'permit', ''])
 		expect(page.props('columns')).toEqual(columns)
 	})
 
 	it('keeps a source the maker set and resolves nothing', async () => {
 		axiosGet.mockResolvedValue({ data: { results: [] } })
-		const wrapper = mount(BuildiqLogsPage, { props: { source: '/apps/other/api/logs' } })
+		const wrapper = mount(BuildiqLogsPage, {
+			props: { source: '/apps/other/api/logs' },
+		})
 		await flushPromises()
 
-		expect(wrapper.findComponent(CnLogsPageStandIn).props('source')).toBe('/apps/other/api/logs')
+		expect(wrapper.findComponent(CnLogsPageStandIn).props('source')).toBe(
+			'/apps/other/api/logs',
+		)
 		expect(axiosGet).toHaveBeenCalledWith('/apps/other/api/logs')
 		expect(axiosGet).toHaveBeenCalledTimes(1)
 	})

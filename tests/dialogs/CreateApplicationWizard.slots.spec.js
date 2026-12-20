@@ -14,7 +14,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CreateApplicationWizard from '../../src/dialogs/CreateApplicationWizard.vue'
 
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), patch: vi.fn() } }))
-vi.mock('../../src/utils/iconCatalogues.js', () => ({ resolveAppIcon: vi.fn(() => '') }))
+vi.mock('../../src/utils/iconCatalogues.js', () => ({
+	resolveAppIcon: vi.fn(() => ''),
+}))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
 	generateUrl: (url) => url,
@@ -71,12 +73,22 @@ describe('CreateApplicationWizard step slots', () => {
 	it('hands every step its payload and writes its updates back', async () => {
 		const wrapper = mountWizard()
 
-		expect(wrapper.findComponent({ name: 'Step1Basics' }).props('payload')).toEqual({ name: 'B' })
-		expect(wrapper.findComponent({ name: 'Step4Review' }).props('payload')).toEqual({ name: 'R' })
+		expect(
+			wrapper.findComponent({ name: 'Step1Basics' }).props('payload'),
+		).toEqual({ name: 'B' })
+		expect(
+			wrapper.findComponent({ name: 'Step4Review' }).props('payload'),
+		).toEqual({ name: 'R' })
 
-		wrapper.findComponent({ name: 'Step1Basics' }).vm.$emit('update:payload', { name: 'Permits' })
-		wrapper.findComponent({ name: 'Step3Custom' }).vm.$emit('update:payload', { pages: ['a'] })
-		wrapper.findComponent({ name: 'Step2Preset' }).vm.$emit('update:payload', { preset: 'custom' })
+		wrapper
+			.findComponent({ name: 'Step1Basics' })
+			.vm.$emit('update:payload', { name: 'Permits' })
+		wrapper
+			.findComponent({ name: 'Step3Custom' })
+			.vm.$emit('update:payload', { pages: ['a'] })
+		wrapper
+			.findComponent({ name: 'Step2Preset' })
+			.vm.$emit('update:payload', { preset: 'custom' })
 		await wrapper.vm.$nextTick()
 
 		expect(setStepData).toHaveBeenCalledWith({ name: 'Permits' })
@@ -89,11 +101,16 @@ describe('CreateApplicationWizard step slots', () => {
 		const push = vi.fn().mockResolvedValue()
 		const wrapper = mountWizard({ $router: { push } })
 
-		wrapper.findComponent({ name: 'Step1Basics' }).vm.$emit('aiAppCreated', 'permits')
+		wrapper
+			.findComponent({ name: 'Step1Basics' })
+			.vm.$emit('aiAppCreated', 'permits')
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.emitted('update:show')).toEqual([[false]])
-		expect(push).toHaveBeenCalledWith({ name: 'PageDesigner', params: { slug: 'permits' } })
+		expect(push).toHaveBeenCalledWith({
+			name: 'PageDesigner',
+			params: { slug: 'permits' },
+		})
 		expect(wrapper.emitted('created')).toEqual([[]])
 	})
 
@@ -119,6 +136,8 @@ describe('CreateApplicationWizard step slots', () => {
 			'/apps/openregister/api/objects/buildiq/built-app/app-1',
 			{ icon: { ref: 'icon.svg' } },
 		)
-		expect(axios.post.mock.invocationCallOrder[0]).toBeLessThan(axios.patch.mock.invocationCallOrder[0])
+		expect(axios.post.mock.invocationCallOrder[0]).toBeLessThan(
+			axios.patch.mock.invocationCallOrder[0],
+		)
 	})
 })

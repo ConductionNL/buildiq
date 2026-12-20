@@ -429,11 +429,17 @@ describe('ExternalFormAccessDialog', () => {
 			trackLinkAction: { enabled: true },
 			...extra,
 		})
-		const provisioned = { objectId: 'pp-2', portalPath: '/portal/two', unavailable: false }
+		const provisioned = {
+			objectId: 'pp-2',
+			portalPath: '/portal/two',
+			unavailable: false,
+		}
 
 		it('an anonymous enable grants, re-checks, provisions and emits the whole entry, in that order', async () => {
 			const calls = []
-			service.enablePublicCreate.mockImplementation(async (a) => { calls.push(['grant', a]) })
+			service.enablePublicCreate.mockImplementation(async (a) => {
+				calls.push(['grant', a])
+			})
 			destination.checkFormDestinations.mockImplementation(async (m) => {
 				calls.push(['check', m.runtime])
 				return { accepted: true, findings: [] }
@@ -450,8 +456,14 @@ describe('ExternalFormAccessDialog', () => {
 			expect(calls).toEqual([
 				['check', {}],
 				['grant', { schema: 'report', publicRead: true }],
-				['check', { externalForms: [{ pageId: 'page-1', status: 'enabled' }] }],
-				['provision', { register: 'intake', schema: 'report', objectId: 'pp-1' }],
+				[
+					'check',
+					{ externalForms: [{ pageId: 'page-1', status: 'enabled' }] },
+				],
+				[
+					'provision',
+					{ register: 'intake', schema: 'report', objectId: 'pp-1' },
+				],
 			])
 			expect(wrapper.emitted().save[0][0]).toEqual({
 				id: 'ef-1',
@@ -467,17 +479,32 @@ describe('ExternalFormAccessDialog', () => {
 				honeypot: '_hp',
 			})
 			expect(Object.keys(wrapper.emitted().save[0][0])).toEqual([
-				'id', 'pageId', 'register', 'schema', 'status', 'publicRead', 'organisationScope',
-				'minTrust', 'portalPage', 'trackLinkAction', 'honeypot',
+				'id',
+				'pageId',
+				'register',
+				'schema',
+				'status',
+				'publicRead',
+				'organisationScope',
+				'minTrust',
+				'portalPage',
+				'trackLinkAction',
+				'honeypot',
 			])
 			expect(wrapper.vm.saved).toBe(true)
 			expect(wrapper.vm.saving).toBe(false)
-			expect(wrapper.vm.savedPortalUrl).toBe(window.location.origin + '/portal/two')
+			expect(wrapper.vm.savedPortalUrl).toBe(
+				window.location.origin + '/portal/two',
+			)
 			expect(wrapper.vm.portalHint).toBe(false)
 		})
 
 		it('a raised level on a form that already had a level revokes nothing and grants nothing', async () => {
-			service.provisionPortalPage.mockResolvedValue({ objectId: null, portalPath: null, unavailable: true })
+			service.provisionPortalPage.mockResolvedValue({
+				objectId: null,
+				portalPath: null,
+				unavailable: true,
+			})
 			const wrapper = factory({ entry: linkedEntry({ minTrust: 'low' }) })
 			await wrapper.setProps({ open: true })
 			wrapper.vm.onMinTrustChange('high')
@@ -487,7 +514,10 @@ describe('ExternalFormAccessDialog', () => {
 			expect(service.enablePublicCreate).not.toHaveBeenCalled()
 			expect(destination.checkFormDestinations).toHaveBeenCalledTimes(1)
 			expect(service.provisionPortalPage).toHaveBeenCalledWith({
-				register: 'intake', schema: 'report', objectId: 'pp-1', minTrust: 'high',
+				register: 'intake',
+				schema: 'report',
+				objectId: 'pp-1',
+				minTrust: 'high',
 			})
 			const saved = wrapper.emitted().save[0][0]
 			expect(saved.portalPage).toBeNull()
@@ -518,7 +548,10 @@ describe('ExternalFormAccessDialog', () => {
 
 			expect(destination.checkFormDestinations).not.toHaveBeenCalled()
 			expect(service.enablePublicCreate).not.toHaveBeenCalled()
-			expect(service.revokePublicCreate).toHaveBeenCalledWith({ schema: 'report', removeRead: true })
+			expect(service.revokePublicCreate).toHaveBeenCalledWith({
+				schema: 'report',
+				removeRead: true,
+			})
 			expect(service.draftPortalPage).toHaveBeenCalledWith('pp-1')
 			expect(wrapper.emitted().save[0][0]).toEqual({
 				id: 'ef-1',
@@ -560,10 +593,17 @@ describe('ExternalFormAccessDialog', () => {
 			await wrapper.setProps({ open: true })
 			await wrapper.vm.onDisable()
 
-			expect(service.revokePublicCreate).toHaveBeenCalledWith({ schema: 'report', removeRead: false })
+			expect(service.revokePublicCreate).toHaveBeenCalledWith({
+				schema: 'report',
+				removeRead: false,
+			})
 			const saved = wrapper.emitted().save[0][0]
 			expect(saved.id).toMatch(/^ef-/)
-			expect(saved).toMatchObject({ status: 'disabled', organisationScope: null, portalPage: null })
+			expect(saved).toMatchObject({
+				status: 'disabled',
+				organisationScope: null,
+				portalPage: null,
+			})
 		})
 
 		it('a failed disable surfaces its own message and emits nothing', async () => {
@@ -572,7 +612,9 @@ describe('ExternalFormAccessDialog', () => {
 			await wrapper.setProps({ open: true })
 			await wrapper.vm.onDisable()
 
-			expect(wrapper.vm.errorMessage).toContain('Could not disable external access')
+			expect(wrapper.vm.errorMessage).toContain(
+				'Could not disable external access',
+			)
 			expect(service.draftPortalPage).not.toHaveBeenCalled()
 			expect(wrapper.emitted().save).toBeUndefined()
 			expect(wrapper.vm.saving).toBe(false)
@@ -586,7 +628,9 @@ describe('ExternalFormAccessDialog', () => {
 			wrapper.vm.enabled = true
 			await wrapper.vm.onSave()
 
-			expect(wrapper.vm.errorMessage).toContain('Could not provision external access')
+			expect(wrapper.vm.errorMessage).toContain(
+				'Could not provision external access',
+			)
 			expect(wrapper.emitted().save).toBeUndefined()
 			expect(wrapper.vm.saved).toBe(false)
 		})

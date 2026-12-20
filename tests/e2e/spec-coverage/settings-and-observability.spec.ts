@@ -40,7 +40,9 @@ test('REQ-OBS-001 — unauthenticated settings read is gated (401 or 302 without
 }) => {
 	// @e2e settings-and-observability::unauthenticated-read
 	const ctx = await anonymousContext(playwright)
-	const res = await ctx.get('/index.php/apps/buildiq/api/settings', { maxRedirects: 0 })
+	const res = await ctx.get('/index.php/apps/buildiq/api/settings', {
+		maxRedirects: 0,
+	})
 	await ctx.dispose()
 	expect([401, 302]).toContain(res.status())
 })

@@ -79,14 +79,7 @@ class RuleSetActivationRecompiler {
 			return $counts;
 		}
 
-		try {
-			$automations = AutomationRecords::all(objectService: $this->objectService);
-		} catch (Throwable $e) {
-			$this->logger->warning('RuleSetActivationRecompiler: automations could not be read after activating "' . $slug . '": ' . $e->getMessage());
-			return $counts;
-		}
-
-		foreach ($automations as $automation) {
+		foreach ($this->automations(slug: $slug) as $automation) {
 			if (self::copiesOtherVersion(automation: $automation, slug: $slug, version: $version) === false) {
 				continue;
 			}
@@ -101,6 +94,24 @@ class RuleSetActivationRecompiler {
 
 		return $counts;
 	}//end recompileReferencing()
+
+	/**
+	 * Every automation; none when they cannot be read.
+	 *
+	 * @param string $slug The activated rule set, named in the warning.
+	 *
+	 * @return iterable<array<string, mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords is a pure coercion with no collaborators.
+	 */
+	private function automations(string $slug): iterable {
+		try {
+			return AutomationRecords::all(objectService: $this->objectService);
+		} catch (Throwable $e) {
+			$this->logger->warning('RuleSetActivationRecompiler: automations could not be read after activating "' . $slug . '": ' . $e->getMessage());
+			return [];
+		}
+	}//end automations()
 
 	/**
 	 * Whether an automation's provenance names the rule set at another version.

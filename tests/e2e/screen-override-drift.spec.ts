@@ -41,10 +41,15 @@ test.describe('screen overrides', () => {
 		// route answers PaginatedResult's `{items, results, total, nextCursor}`
 		// envelope and drops every other key, so no consumer receives them.
 		// Marked as an expected failure so it turns red once they arrive.
-		test.fail(true, 'OpenRegister drops appliedLayers and withheld from the leaf answer')
+		test.fail(
+			true,
+			'OpenRegister drops appliedLayers and withheld from the leaf answer',
+		)
 
 		const host = await createLeafHost(request)
-		const response = await request.get(host.leafPath(LEAF_ID), { headers: HEADERS })
+		const response = await request.get(host.leafPath(LEAF_ID), {
+			headers: HEADERS,
+		})
 		await host.dispose()
 
 		test.skip(

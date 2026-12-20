@@ -61,6 +61,18 @@ final class SpreadsheetHeaderReader {
 	private const SEPARATORS = [';', "\t"];
 
 	/**
+	 * Construct the reader.
+	 *
+	 * @param string $xlsReader The XLS reader class, the library's own unless a test swaps in a stand-in.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		private readonly string $xlsReader = self::XLS_READER,
+	) {
+	}//end __construct()
+
+	/**
 	 * The header row of a file of the given type.
 	 *
 	 * @param string $bytes     The file contents.
@@ -114,6 +126,17 @@ final class SpreadsheetHeaderReader {
 			return [];
 		}
 
+		return array_map('strval', str_getcsv($line, self::separatorOf(line: $line), '"', ''));
+	}//end csv()
+
+	/**
+	 * The separator that occurs most often in the header line; a comma on a tie.
+	 *
+	 * @param string $line The header line.
+	 *
+	 * @return string
+	 */
+	private static function separatorOf(string $line): string {
 		$separator = ',';
 		foreach (self::SEPARATORS as $candidate) {
 			if (substr_count($line, $candidate) > substr_count($line, $separator)) {
@@ -121,8 +144,8 @@ final class SpreadsheetHeaderReader {
 			}
 		}
 
-		return array_map('strval', str_getcsv($line, $separator, '"', ''));
-	}//end csv()
+		return $separator;
+	}//end separatorOf()
 
 	/**
 	 * The first row of an XLS (BIFF) workbook, read with the spreadsheet library OpenRegister ships.
@@ -136,7 +159,7 @@ final class SpreadsheetHeaderReader {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
 	 */
 	public function xls(string $path): array {
-		$reader = self::XLS_READER;
+		$reader = $this->xlsReader;
 		if (class_exists($reader) === false) {
 			throw new InvalidArgumentException('XLS files cannot be read on this instance. Save the file as XLSX or CSV.');
 		}

@@ -378,12 +378,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			return [$owner, $repo];
 		}
 
-		$origin = ($template['templateOrigin'] ?? []);
-		$slug = '';
-		if (is_array($origin) === true) {
-			$slug = (string)($origin['repo'] ?? '');
-		}
-
+		$slug = $this->originRepoSlug(template: $template);
 		$parts = explode('/', $slug);
 		if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
 			return [(string)$owner, (string)$repo];
@@ -391,6 +386,22 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 		return [$parts[0], $parts[1]];
 	}//end coordinatesFor()
+
+	/**
+	 * The `owner/repo` slug the template says it came from, or an empty string.
+	 *
+	 * @param array<string,mixed> $template The parsed template.
+	 *
+	 * @return string The origin repo slug, possibly empty.
+	 */
+	private function originRepoSlug(array $template): string {
+		$origin = ($template['templateOrigin'] ?? []);
+		if (is_array($origin) === false) {
+			return '';
+		}
+
+		return (string)($origin['repo'] ?? '');
+	}//end originRepoSlug()
 
 	/**
 	 * Read one channel from the template, tolerating its absence (a v1 repo).
@@ -589,11 +600,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 		$names = [];
 		foreach ($node as $key => $value) {
 			if ($key === 'credentialRef' && is_array($value) === true) {
-				$name = (string)($value['credentialName'] ?? '');
-				if ($name !== '') {
-					$names[] = $name;
-				}
-
+				$names = array_merge($names, $this->credentialNameOf(ref: $value));
 				continue;
 			}
 
@@ -602,6 +609,22 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 		return array_values(array_unique($names));
 	}//end credentialNames()
+
+	/**
+	 * The credential name one `credentialRef` carries, as a list of zero or one.
+	 *
+	 * @param array<mixed> $ref The `credentialRef` node.
+	 *
+	 * @return array<int,string> The name, or an empty list when it is blank.
+	 */
+	private function credentialNameOf(array $ref): array {
+		$name = (string)($ref['credentialName'] ?? '');
+		if ($name === '') {
+			return [];
+		}
+
+		return [$name];
+	}//end credentialNameOf()
 
 	/**
 	 * Whether a credential of this name resolves on the instance.

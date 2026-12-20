@@ -218,8 +218,14 @@ final class AutomationCleanupListenerTest extends TestCase {
 
 		$this->compiler->method('remove')->willThrowException(new \RuntimeException('boom'));
 
-		$this->listener->handle($event);
-		$this->addToAssertionCount(1);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'Buildiq: AutomationCleanupListener failed to remove compiled artifacts for deleted automation "broken": boom',
+			$this->callback(static fn (array $context): bool => ($context['exception'] ?? null) instanceof \RuntimeException)
+		);
+		$listener = new AutomationCleanupListener($logger, $this->compiler, $this->slugs, $this->contract);
+
+		$listener->handle($event);
 
 	}//end testCompilerFailureIsSwallowed()
 

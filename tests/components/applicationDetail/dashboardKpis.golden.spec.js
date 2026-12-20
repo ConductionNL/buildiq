@@ -23,7 +23,11 @@ vi.mock('@nextcloud/router', () => ({
 
 import ApplicationDetailDashboard from '../../../src/components/applicationDetail/ApplicationDetailDashboard.vue'
 
-const route = { name: 'VirtualAppDetail', params: { objectId: 'app-uuid' }, query: {} }
+const route = {
+	name: 'VirtualAppDetail',
+	params: { objectId: 'app-uuid' },
+	query: {},
+}
 
 /**
  * @param {object} application the application record.
@@ -34,19 +38,37 @@ async function kpiRow(application, state) {
 	const wrapper = shallowMount(ApplicationDetailDashboard, {
 		props: { object: application, objectId: 'app-uuid' },
 		global: {
-			mocks: { $router: { push: vi.fn(), replace: vi.fn().mockResolvedValue(undefined) }, $route: route },
+			mocks: {
+				$router: {
+					push: vi.fn(),
+					replace: vi.fn().mockResolvedValue(undefined),
+				},
+				$route: route,
+			},
 		},
 	})
 	await wrapper.setData(state)
-	return wrapper.find('.ob-detail-dashboard__kpis').html()
+	let html = wrapper
+		.find('.ob-detail-dashboard__kpis')
+		.html()
 		.replace(/ data-v-[0-9a-f]+=""/g, '')
-		.replace(/<!--(?!v-if-->)[\s\S]*?-->/g, '')
-		.replace(/>\s+</g, '><')
+	// Comments are removed until none is left, so a split marker cannot survive.
+	let previous
+	do {
+		previous = html
+		html = html.replace(/<!--(?!v-if-->)[\s\S]*?-->/g, '')
+	} while (html !== previous)
+	return html.replace(/>\s+</g, '><')
 }
 
 const PLAIN = { uuid: 'app-uuid', slug: 'hello-world', name: 'Hello World' }
 const HYBRID = { ...PLAIN, appType: 'hybrid' }
-const KPIS = { activeUsers: 3, objectCount: 12, filesCount: 2048, auditEventCount: 7 }
+const KPIS = {
+	activeUsers: 3,
+	objectCount: 12,
+	filesCount: 2048,
+	auditEventCount: 7,
+}
 
 describe('ApplicationDetailDashboard KPI row', () => {
 	it('renders the loading cards without a register', async () => {
@@ -58,6 +80,8 @@ describe('ApplicationDetailDashboard KPI row', () => {
 	})
 
 	it('renders the cards with an error', async () => {
-		expect(await kpiRow(HYBRID, { loaded: true, error: 'boom', kpis: KPIS })).toMatchSnapshot()
+		expect(
+			await kpiRow(HYBRID, { loaded: true, error: 'boom', kpis: KPIS }),
+		).toMatchSnapshot()
 	})
 })

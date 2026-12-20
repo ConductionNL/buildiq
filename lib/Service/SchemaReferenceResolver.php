@@ -88,8 +88,9 @@ class SchemaReferenceResolver {
 	/**
 	 * Collect every schema id still claimed by a register, as strings.
 	 *
-	 * Unfiltered on purpose (`_rbac`/`_multitenancy` off): a schema shared with a
-	 * register the caller cannot see is still shared, and a filtered scan would
+	 * Unfiltered on purpose (`_multitenancy` off; OpenRegister's
+	 * RegisterMapper::findAll() applies no RBAC and takes no `_rbac`): a schema
+	 * shared with a register the caller cannot see is still shared, and a filtered scan would
 	 * report it as unreferenced and delete it out from under that register.
 	 *
 	 * A slug entry in `register.schemas` is resolved to its real id(s) via
@@ -104,11 +105,9 @@ class SchemaReferenceResolver {
 	 * @spec openspec/specs/application-detail-ui/spec.md
 	 */
 	public function heldByOtherRegisters(): array {
-		$registers = $this->registerMapper->findAll(_rbac: false, _multitenancy: false);
-
 		$ids = [];
 		$slugs = [];
-		foreach ($registers as $register) {
+		foreach ($this->registerMapper->findAll(filters: [], _multitenancy: false) as $register) {
 			foreach (($register->getSchemas() ?? []) as $schemaId) {
 				if (is_numeric($schemaId) === true) {
 					$ids[] = (string)$schemaId;
@@ -119,14 +118,28 @@ class SchemaReferenceResolver {
 			}
 		}
 
-		if ($slugs !== []) {
-			foreach ($this->schemaMapper->findIdsBySlugs($slugs) as $matchingIds) {
-				foreach ($matchingIds as $id) {
-					$ids[] = $id;
-				}
+		return array_values(array_unique(array_merge($ids, $this->idsOfSlugs(slugs: $slugs))));
+	}//end heldByOtherRegisters()
+
+	/**
+	 * The schema ids carrying any of the slugs.
+	 *
+	 * @param array<int, string> $slugs The schema slugs.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function idsOfSlugs(array $slugs): array {
+		$ids = [];
+		if ($slugs === []) {
+			return $ids;
+		}
+
+		foreach ($this->schemaMapper->findIdsBySlugs($slugs) as $matchingIds) {
+			foreach ($matchingIds as $id) {
+				$ids[] = $id;
 			}
 		}
 
-		return array_values(array_unique($ids));
-	}//end heldByOtherRegisters()
+		return $ids;
+	}//end idsOfSlugs()
 }//end class

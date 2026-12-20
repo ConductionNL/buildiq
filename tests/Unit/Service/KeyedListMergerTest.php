@@ -78,6 +78,17 @@ class KeyedListMergerTest extends TestCase {
 	}//end testIdlessEntriesAreCarriedAndNonArraysDropped()
 
 	/**
+	 * A non-array patch for an id the base lacks adds nothing.
+	 *
+	 * @return void
+	 */
+	public function testANonArrayPatchForAnUnknownIdAddsNothing(): void {
+		$merged = (new KeyedListMerger())->apply([['id' => 'a']], ['z' => 'junk'], [], new LayoutDeltaService());
+
+		$this->assertSame([['id' => 'a']], $merged);
+	}//end testANonArrayPatchForAnUnknownIdAddsNothing()
+
+	/**
 	 * Ordered ids come first, unknown ids are ignored, the rest keep their order; id-less entries do not survive a reorder.
 	 *
 	 * @return void

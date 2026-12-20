@@ -423,8 +423,16 @@ describe('TemplateGallery: the shared catalogue section (REQ-BQRS-001, REQ-BQRS-
 			outcome: 'ok',
 			source: 'store.example.nl',
 			cards: [
-				{ slug: 'vergunningen-volgen', title: 'Vergunningen volgen', category: 'government-services' },
-				{ slug: 'schouwronde', title: 'Schouwronde', category: 'field-work' },
+				{
+					slug: 'vergunningen-volgen',
+					title: 'Vergunningen volgen',
+					category: 'government-services',
+				},
+				{
+					slug: 'schouwronde',
+					title: 'Schouwronde',
+					category: 'field-work',
+				},
 			],
 		}
 	})
@@ -468,23 +476,33 @@ describe('TemplateGallery: the shared catalogue section (REQ-BQRS-001, REQ-BQRS-
 			const { wrapper, $router } = await mountGallery({ tab: 'x' })
 			const note = wrapper.find('[data-testid="catalogue-setup-note"]')
 			expect(note.exists()).toBe(true)
-			expect(note.text()).toContain('Connect a shared template catalogue in the Buildiq setup.')
-			await wrapper.find('[data-testid="catalogue-setup-open"]').trigger('click')
-			expect($router.push).toHaveBeenCalledWith({ query: { tab: 'x', setup: 'store' } })
+			expect(note.text()).toContain(
+				'Connect a shared template catalogue in the Buildiq setup.',
+			)
+			await wrapper
+				.find('[data-testid="catalogue-setup-open"]')
+				.trigger('click')
+			expect($router.push).toHaveBeenCalledWith({
+				query: { tab: 'x', setup: 'store' },
+			})
 		})
 
 		it('shows a non-admin no note', async () => {
 			asAdmin(false)
 			storeResponse = { outcome: 'not_configured', cards: [] }
 			const { wrapper } = await mountGallery()
-			expect(wrapper.find('[data-testid="catalogue-setup-note"]').exists()).toBe(false)
+			expect(
+				wrapper.find('[data-testid="catalogue-setup-note"]').exists(),
+			).toBe(false)
 		})
 
 		it('shows no note once a catalogue is configured', async () => {
 			asAdmin(true)
 			storeResponse = { outcome: 'ok', source: 'store.example.nl', cards: [] }
 			const { wrapper } = await mountGallery()
-			expect(wrapper.find('[data-testid="catalogue-setup-note"]').exists()).toBe(false)
+			expect(
+				wrapper.find('[data-testid="catalogue-setup-note"]').exists(),
+			).toBe(false)
 			storeResponse = { outcome: 'not_configured', cards: [] }
 		})
 	})

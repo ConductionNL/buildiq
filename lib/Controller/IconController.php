@@ -219,12 +219,8 @@ class IconController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T02
 	 */
 	private function pngOf(mixed $stream, string $mimeType): ?string {
-		if (is_resource($stream) === false) {
-			return null;
-		}
-
-		$bytes = stream_get_contents($stream);
-		if (is_string($bytes) === false || $bytes === '') {
+		$bytes = self::streamBytes(stream: $stream);
+		if ($bytes === '') {
 			return null;
 		}
 
@@ -238,6 +234,26 @@ class IconController extends Controller {
 
 		return $this->rasteriser->toPng(svg: $bytes);
 	}//end pngOf()
+
+	/**
+	 * The bytes of an uploaded stream, or '' when it is no stream or cannot be read.
+	 *
+	 * @param mixed $stream The uploaded stream.
+	 *
+	 * @return string
+	 */
+	private static function streamBytes(mixed $stream): string {
+		if (is_resource($stream) === false) {
+			return '';
+		}
+
+		$bytes = stream_get_contents($stream);
+		if (is_string($bytes) === false) {
+			return '';
+		}
+
+		return $bytes;
+	}//end streamBytes()
 
 	/**
 	 * Shared icon-response builder.
@@ -274,17 +290,38 @@ class IconController extends Controller {
 			$this->logger->error(
 				'IconController: unexpected error for slug "' . $slug . '": ' . $e->getMessage()
 			);
-			$response = new Response();
-			$response->setStatus(Http::STATUS_INTERNAL_SERVER_ERROR);
-			return $response;
+			return $this->statusResponse(status: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
 		if ($stream === null) {
-			$response = new Response();
-			$response->setStatus(Http::STATUS_NOT_FOUND);
-			return $response;
+			return $this->statusResponse(status: Http::STATUS_NOT_FOUND);
 		}
 
+		return $this->iconStreamResponse(stream: $stream, mimeType: $mimeType);
+	}//end buildIconResponse()
+
+	/**
+	 * An empty response carrying only a status.
+	 *
+	 * @param int $status The HTTP status.
+	 *
+	 * @return Response
+	 */
+	private function statusResponse(int $status): Response {
+		$response = new Response();
+		$response->setStatus($status);
+		return $response;
+	}//end statusResponse()
+
+	/**
+	 * The icon bytes with their content type, cache policy and SVG hardening headers.
+	 *
+	 * @param resource $stream The icon stream.
+	 * @param string $mimeType The icon's content type.
+	 *
+	 * @return StreamResponse
+	 */
+	private function iconStreamResponse(mixed $stream, string $mimeType): StreamResponse {
 		$response = new StreamResponse($stream);
 		$response->setStatus(Http::STATUS_OK);
 		$response->addHeader('Content-Type', $mimeType);
@@ -294,5 +331,5 @@ class IconController extends Controller {
 		$response->addHeader('X-Content-Type-Options', 'nosniff');
 
 		return $response;
-	}//end buildIconResponse()
+	}//end iconStreamResponse()
 }//end class

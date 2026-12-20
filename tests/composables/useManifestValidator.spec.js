@@ -198,15 +198,21 @@ describe('useManifestValidator', () => {
 
 	// experience-multilingual-apps (T07): buildiq's own i18n checks join the
 	// library's errors, so the side panel lists an unknown language code.
-	it('adds buildiq\'s i18n language-code checks to the library errors', () => {
+	it("adds buildiq's i18n language-code checks to the library errors", () => {
 		validateSpy.mockImplementation(() => ({
 			valid: false,
-			errors: ['i18n/labels/fr: language "fr" is not declared in i18n.languages'],
+			errors: [
+				'i18n/labels/fr: language "fr" is not declared in i18n.languages',
+			],
 		}))
 		const v = useManifestValidator()
 		v.validate({
 			pages: [],
-			i18n: { sourceLanguage: 'nl', languages: ['english'], labels: { fr: {} } },
+			i18n: {
+				sourceLanguage: 'nl',
+				languages: ['english'],
+				labels: { fr: {} },
+			},
 		})
 		vi.advanceTimersByTime(300)
 		expect(v.errors.value).toEqual([
@@ -227,7 +233,10 @@ describe('useManifestValidator — the offline block (pages-installable-offline-
 		vi.useRealTimers()
 	})
 
-	const pages = [{ id: 'report', type: 'form' }, { id: 'list', type: 'index' }]
+	const pages = [
+		{ id: 'report', type: 'form' },
+		{ id: 'list', type: 'index' },
+	]
 
 	/**
 	 * Validate a manifest and settle the debounce.
@@ -243,14 +252,31 @@ describe('useManifestValidator — the offline block (pages-installable-offline-
 	}
 
 	it('accepts a block within the caps that names form pages', () => {
-		expect(errorsOf({
-			pages,
-			offline: { takeAlong: [{ schema: 'inspection', filter: { assignee: '@me' }, limit: 500, ttlHours: 72 }], forms: ['report'] },
-		})).toEqual([])
+		expect(
+			errorsOf({
+				pages,
+				offline: {
+					takeAlong: [
+						{
+							schema: 'inspection',
+							filter: { assignee: '@me' },
+							limit: 500,
+							ttlHours: 72,
+						},
+					],
+					forms: ['report'],
+				},
+			}),
+		).toEqual([])
 	})
 
 	it('marks a limit over 500, a lifetime over 72 hours and a missing schema', () => {
-		expect(errorsOf({ pages, offline: { takeAlong: [{ schema: '', limit: 501, ttlHours: 73 }] } })).toEqual([
+		expect(
+			errorsOf({
+				pages,
+				offline: { takeAlong: [{ schema: '', limit: 501, ttlHours: 73 }] },
+			}),
+		).toEqual([
 			'/offline/takeAlong/0/schema: buildiq.offline.error.schema-required',
 			'/offline/takeAlong/0/limit: buildiq.offline.error.limit-range',
 			'/offline/takeAlong/0/ttlHours: buildiq.offline.error.ttl-range',
@@ -258,7 +284,9 @@ describe('useManifestValidator — the offline block (pages-installable-offline-
 	})
 
 	it('marks an offline form that is not a form page, and unknown keys', () => {
-		expect(errorsOf({ pages, offline: { forms: ['list', 'gone'], extra: true } })).toEqual([
+		expect(
+			errorsOf({ pages, offline: { forms: ['list', 'gone'], extra: true } }),
+		).toEqual([
 			'/offline/extra: buildiq.offline.error.unknown-key',
 			'/offline/forms/0: buildiq.offline.error.not-a-form-page',
 			'/offline/forms/1: buildiq.offline.error.not-a-form-page',
@@ -266,12 +294,23 @@ describe('useManifestValidator — the offline block (pages-installable-offline-
 	})
 
 	it('marks a block, a list or a filter of the wrong shape', () => {
-		expect(errorsOf({ offline: [] })).toEqual(['/offline: buildiq.offline.error.not-object'])
+		expect(errorsOf({ offline: [] })).toEqual([
+			'/offline: buildiq.offline.error.not-object',
+		])
 		expect(errorsOf({ offline: { takeAlong: {}, forms: 'report' } })).toEqual([
 			'/offline/takeAlong: buildiq.offline.error.not-array',
 			'/offline/forms: buildiq.offline.error.not-array',
 		])
-		expect(errorsOf({ offline: { takeAlong: [{ schema: 's', filter: 'x', limit: 1, ttlHours: 1 }, 'x'] } })).toEqual([
+		expect(
+			errorsOf({
+				offline: {
+					takeAlong: [
+						{ schema: 's', filter: 'x', limit: 1, ttlHours: 1 },
+						'x',
+					],
+				},
+			}),
+		).toEqual([
 			'/offline/takeAlong/0/filter: buildiq.offline.error.filter-not-object',
 			'/offline/takeAlong/1: buildiq.offline.error.entry-not-object',
 		])

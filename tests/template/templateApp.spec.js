@@ -17,10 +17,30 @@ const manifest = {
 	id: 'greeter',
 	name: 'Greeter',
 	version: '1.0.0',
-	menu: [{ id: 'MessagesMenu', label: 'Messages', icon: 'MessageTextOutline', route: 'Messages', order: 10 }],
+	menu: [
+		{
+			id: 'MessagesMenu',
+			label: 'Messages',
+			icon: 'MessageTextOutline',
+			route: 'Messages',
+			order: 10,
+		},
+	],
 	pages: [
-		{ id: 'Messages', route: '/', type: 'index', title: 'Messages', config: { register: 'greeter', schema: 'message' } },
-		{ id: 'MessageDetail', route: '/messages/:id', type: 'detail', title: 'Message', config: { register: 'greeter', schema: 'message' } },
+		{
+			id: 'Messages',
+			route: '/',
+			type: 'index',
+			title: 'Messages',
+			config: { register: 'greeter', schema: 'message' },
+		},
+		{
+			id: 'MessageDetail',
+			route: '/messages/:id',
+			type: 'detail',
+			title: 'Message',
+			config: { register: 'greeter', schema: 'message' },
+		},
 	],
 }
 
@@ -38,7 +58,10 @@ describe('exported app shell', () => {
 	})
 
 	it('routes the menu entry and a detail URL to their pages', async () => {
-		const router = createRouter({ history: createMemoryHistory(), routes: routesFromManifest(manifest, CnPageRenderer) })
+		const router = createRouter({
+			history: createMemoryHistory(),
+			routes: routesFromManifest(manifest, CnPageRenderer),
+		})
 
 		await router.push({ name: manifest.menu[0].route })
 		expect(router.currentRoute.value.path).toBe('/')

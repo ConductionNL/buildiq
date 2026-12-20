@@ -170,12 +170,7 @@ class ConnectedDatabaseReader {
 		$bySlug = $this->tablesBySlug(schemaIds: $schemaIds);
 
 		$chosen = [];
-		foreach ($tables as $table) {
-			$slug = trim((string)$table);
-			if ($slug === '' || isset($chosen[$slug]) === true) {
-				continue;
-			}
-
+		foreach ($this->distinctSlugs(tables: $tables) as $slug) {
 			if (isset($bySlug[$slug]) === false) {
 				throw new InvalidArgumentException(sprintf('The table "%s" is not part of the register "%s".', $slug, $register));
 			}
@@ -189,6 +184,19 @@ class ConnectedDatabaseReader {
 
 		return array_values($chosen);
 	}//end chosenTables()
+
+	/**
+	 * The ticked table slugs, trimmed, without blanks, in the order given.
+	 *
+	 * @param list<string> $tables The ticked table slugs.
+	 *
+	 * @return list<string>
+	 */
+	private function distinctSlugs(array $tables): array {
+		$slugs = array_map(static fn (mixed $table): string => trim((string)$table), $tables);
+
+		return array_values(array_filter($slugs, static fn (string $slug): bool => $slug !== ''));
+	}//end distinctSlugs()
 
 	/**
 	 * The register's tables by slug; a schema that cannot be read is left out.

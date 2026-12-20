@@ -207,4 +207,29 @@ class AppTemplateCaptureTest extends TestCase {
 
 		$this->assertSame([['slug' => 'permit', 'title' => 'Permit']], $template['companionSchemas']);
 	}//end testASchemaWithoutASlugIsLeftOut()
+
+	/**
+	 * A relatedSchema reference is renamed like a schema reference; a mapped
+	 * slug under another key, and a non-string schema value, are left alone.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-apps-copy-app-and-page/specs/copy-app-page-and-form/spec.md#requirement-a-maker-copies-an-app-req-bqcp-001
+	 */
+	public function testARelatedSchemaReferenceIsRenamedToo(): void {
+		$node = [
+			'field' => ['relatedSchema' => 'old', 'schema' => 'old', 'title' => 'old'],
+			'list'  => ['schema' => ['old']],
+		];
+
+		$cloned = (new AppTemplateCapture())->rewriteSchemaRefs(node: $node, map: ['old' => 'new']);
+
+		$this->assertSame(
+			expected: [
+				'field' => ['relatedSchema' => 'new', 'schema' => 'new', 'title' => 'old'],
+				'list'  => ['schema' => ['old']],
+			],
+			actual: $cloned
+		);
+	}//end testARelatedSchemaReferenceIsRenamedToo()
 }//end class

@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use Throwable;
 
@@ -84,29 +85,49 @@ class VersionDataSourceResolver {
 			$pairs = $this->pagePairs(manifest: $manifest);
 		}
 
+		return $this->sourcesOf(pairs: $pairs);
+	}//end resolve()
+
+	/**
+	 * The unique data sources of register/schema pairs; a schema that does not
+	 * resolve, or has no id, is left out.
+	 *
+	 * @param iterable<array{0: string, 1: mixed}> $pairs Register slug and schema reference pairs.
+	 *
+	 * @return array<int, array{register: string, schemaId: int, schemaSlug: string}> Unique data sources.
+	 */
+	private function sourcesOf(iterable $pairs): array {
 		$sources = [];
 		foreach ($pairs as [$register, $schemaRef]) {
-			try {
-				$schema = $this->schemaMapper->find($schemaRef, _multitenancy: false);
-			} catch (Throwable $e) {
+			$schema = $this->schemaOrNull(schemaRef: $schemaRef);
+			if ($schema === null) {
 				continue;
 			}
 
 			$schemaId = (int)$schema->getId();
 			$key = $register . '#' . $schemaId;
-			if ($schemaId === 0 || isset($sources[$key]) === true) {
-				continue;
+			if ($schemaId !== 0 && isset($sources[$key]) === false) {
+				$sources[$key] = ['register' => $register, 'schemaId' => $schemaId, 'schemaSlug' => (string)$schema->getSlug()];
 			}
-
-			$sources[$key] = [
-				'register' => $register,
-				'schemaId' => $schemaId,
-				'schemaSlug' => (string)$schema->getSlug(),
-			];
 		}
 
 		return array_values($sources);
-	}//end resolve()
+	}//end sourcesOf()
+
+	/**
+	 * A schema by reference, or null when it does not resolve.
+	 *
+	 * @param mixed $schemaRef The schema id or slug.
+	 *
+	 * @return Schema|null The schema.
+	 */
+	private function schemaOrNull(mixed $schemaRef): ?Schema {
+		try {
+			return $this->schemaMapper->find($schemaRef, _multitenancy: false);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end schemaOrNull()
 
 	/**
 	 * Data sources of a version that has its own register.
@@ -141,18 +162,61 @@ class VersionDataSourceResolver {
 	private function pagePairs(?array $manifest): array {
 		$pairs = [];
 		foreach ((array)($manifest['pages'] ?? []) as $page) {
-			$config = [];
-			if (is_array($page) === true && is_array($page['config'] ?? null) === true) {
-				$config = $page['config'];
-			}
-
-			$register = ($config['register'] ?? '');
-			$schema = ($config['schema'] ?? '');
-			if (is_string($register) === true && $register !== '' && is_scalar($schema) === true && (string)$schema !== '') {
-				$pairs[] = [$register, (string)$schema];
+			$pair = $this->pairOf(page: $page);
+			if ($pair !== null) {
+				$pairs[] = $pair;
 			}
 		}
 
 		return $pairs;
 	}//end pagePairs()
+
+	/**
+	 * The (register, schema ref) pair one page declares, or null when it names neither.
+	 *
+	 * @param mixed $page One manifest page.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private function pairOf(mixed $page): ?array {
+		$config   = self::configOf(page: $page);
+		$register = ($config['register'] ?? '');
+		$schema   = ($config['schema'] ?? '');
+		if (is_string($register) === false || is_scalar($schema) === false) {
+			return null;
+		}
+
+		return self::pairFrom(register: $register, schema: (string)$schema);
+	}//end pairOf()
+
+	/**
+	 * The config block of a manifest page, empty when it has none.
+	 *
+	 * @param mixed $page One manifest page.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function configOf(mixed $page): array {
+		if (is_array($page) === true && is_array($page['config'] ?? null) === true) {
+			return $page['config'];
+		}
+
+		return [];
+	}//end configOf()
+
+	/**
+	 * The pair, or null when either side is blank.
+	 *
+	 * @param string $register The register ref.
+	 * @param string $schema   The schema ref.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private static function pairFrom(string $register, string $schema): ?array {
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return [$register, $schema];
+	}//end pairFrom()
 }//end class

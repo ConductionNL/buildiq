@@ -17,21 +17,32 @@ import FieldEditor, {
 } from '../../../src/components/schema-editor/FieldEditor.vue'
 
 const stubs = {
-	NcButton: { name: 'NcButton', template: '<button><slot name="icon" /><slot /></button>' },
-	NcTextField: { name: 'NcTextField', props: ['modelValue', 'label'], template: '<input />' },
+	NcButton: {
+		name: 'NcButton',
+		template: '<button><slot name="icon" /><slot /></button>',
+	},
+	NcTextField: {
+		name: 'NcTextField',
+		props: ['modelValue', 'label'],
+		template: '<input />',
+	},
 	NcSelect: {
 		name: 'NcSelect',
 		props: ['inputLabel', 'modelValue', 'options', 'clearable'],
 		emits: ['update:modelValue'],
 		template: '<div class="nc-select-stub" :data-label="inputLabel" />',
 	},
-	NcCheckboxRadioSwitch: { name: 'NcCheckboxRadioSwitch', template: '<label><slot /></label>' },
+	NcCheckboxRadioSwitch: {
+		name: 'NcCheckboxRadioSwitch',
+		template: '<label><slot /></label>',
+	},
 	DeleteFieldDialog: { name: 'DeleteFieldDialog', template: '<div />' },
 }
 
 /** A `t` that fills placeholders, so the keyed-on line can be read. */
 const mocks = {
-	t: (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? vars[name] : all)),
+	t: (_app, key, vars = {}) =>
+		key.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? vars[name] : all)),
 }
 
 const AVAILABLE = {
@@ -68,31 +79,58 @@ function lastFields(wrapper) {
 
 describe('FieldEditor value source', () => {
 	it('declares a KvK field, live, with an empty config', async () => {
-		const wrapper = mountWith({ kvkNummer: { type: 'string', title: 'KvK-nummer' } })
+		const wrapper = mountWith({
+			kvkNummer: { type: 'string', title: 'KvK-nummer' },
+		})
 
 		await wrapper.find('input[value="registry"]').trigger('change')
 		await wrapper.setProps({ fields: lastFields(wrapper) })
-		const registry = wrapper.findAllComponents({ name: 'NcSelect' }).find((s) => s.props('inputLabel') === 'Registry')
-		expect(registry.props('options')).toEqual([{ value: 'kvk', label: 'KvK organisation', subname: 'keyed on kvkNummer' }])
+		const registry = wrapper
+			.findAllComponents({ name: 'NcSelect' })
+			.find((s) => s.props('inputLabel') === 'Registry')
+		expect(registry.props('options')).toEqual([
+			{
+				value: 'kvk',
+				label: 'KvK organisation',
+				subname: 'keyed on kvkNummer',
+			},
+		])
 		registry.vm.$emit('update:modelValue', { value: 'kvk' })
 		await wrapper.setProps({ fields: lastFields(wrapper) })
 
 		expect(fieldsToSchema(lastFields(wrapper)).properties.kvkNummer).toEqual({
 			title: 'KvK-nummer',
 			type: 'string',
-			'x-openregister-property-source': { provider: 'kvk', mode: 'live', config: {} },
+			'x-openregister-property-source': {
+				provider: 'kvk',
+				mode: 'live',
+				config: {},
+			},
 		})
-		expect(wrapper.find('[data-testid="field-source-summary-kvkNummer"]').text()).toBe('Format: KvK organisation, live')
+		expect(
+			wrapper.find('[data-testid="field-source-summary-kvkNummer"]').text(),
+		).toBe('Format: KvK organisation, live')
 	})
 
 	it('writes the starting-value mode and carries an existing config through', async () => {
 		const wrapper = mountWith({
-			adres: { type: 'object', 'x-openregister-property-source': { provider: 'bag', mode: 'live', config: { x: 1 } } },
+			adres: {
+				type: 'object',
+				'x-openregister-property-source': {
+					provider: 'bag',
+					mode: 'live',
+					config: { x: 1 },
+				},
+			},
 		})
 
 		await wrapper.find('input[value="default"]').trigger('change')
 
-		expect(fieldsToSchema(lastFields(wrapper)).properties.adres['x-openregister-property-source']).toEqual({
+		expect(
+			fieldsToSchema(lastFields(wrapper)).properties.adres[
+				'x-openregister-property-source'
+			],
+		).toEqual({
 			provider: 'bag',
 			mode: 'default',
 			config: { x: 1 },
@@ -101,23 +139,43 @@ describe('FieldEditor value source', () => {
 
 	it('going back to typed in removes the declaration', async () => {
 		const wrapper = mountWith({
-			kvkNummer: { type: 'string', 'x-openregister-property-source': { provider: 'kvk', mode: 'live', config: {} } },
+			kvkNummer: {
+				type: 'string',
+				'x-openregister-property-source': {
+					provider: 'kvk',
+					mode: 'live',
+					config: {},
+				},
+			},
 		})
 
 		await wrapper.find('input[value="typed"]').trigger('change')
 
-		expect(fieldsToSchema(lastFields(wrapper)).properties.kvkNummer).toEqual({ type: 'string' })
+		expect(fieldsToSchema(lastFields(wrapper)).properties.kvkNummer).toEqual({
+			type: 'string',
+		})
 	})
 
 	it('offers no section for a number, and changing to integer drops the declaration', async () => {
 		const wrapper = mountWith({ aantal: { type: 'integer' } })
-		expect(wrapper.find('[data-testid="field-source-aantal"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="field-source-aantal"]').exists()).toBe(
+			false,
+		)
 
 		const declared = mountWith({
-			kvkNummer: { type: 'string', 'x-openregister-property-source': { provider: 'kvk', mode: 'live', config: {} } },
+			kvkNummer: {
+				type: 'string',
+				'x-openregister-property-source': {
+					provider: 'kvk',
+					mode: 'live',
+					config: {},
+				},
+			},
 		})
 		declared.vm.updateField(0, 'type', 'integer')
-		expect(fieldsToSchema(lastFields(declared)).properties.kvkNummer).toEqual({ type: 'integer' })
+		expect(fieldsToSchema(lastFields(declared)).properties.kvkNummer).toEqual({
+			type: 'integer',
+		})
 	})
 
 	it('without integriq shows the note and the source read-only, and a save keeps it', () => {
@@ -128,32 +186,63 @@ describe('FieldEditor value source', () => {
 		}
 		const wrapper = mountWith(properties, UNAVAILABLE)
 
-		expect(wrapper.find('[data-testid="field-source-adres"]').text()).toContain('Registry lookups need the integriq app.')
+		expect(wrapper.find('[data-testid="field-source-adres"]').text()).toContain(
+			'Registry lookups need the integriq app.',
+		)
 		expect(wrapper.find('input[value="registry"]').exists()).toBe(false)
-		expect(wrapper.find('[data-testid="field-source-summary-adres"]').text()).toBe('Format: bag, starting value')
+		expect(
+			wrapper.find('[data-testid="field-source-summary-adres"]').text(),
+		).toBe('Format: bag, starting value')
 
 		wrapper.vm.updateField(0, 'description', 'new')
-		expect(fieldsToSchema(lastFields(wrapper)).properties.adres['x-openregister-property-source']).toEqual(declaration)
+		expect(
+			fieldsToSchema(lastFields(wrapper)).properties.adres[
+				'x-openregister-property-source'
+			],
+		).toEqual(declaration)
 	})
 
 	it('carries a declaration that is not an object through untouched', () => {
-		const fields = schemaToFields({ properties: { odd: { type: 'string', 'x-openregister-property-source': 'kvk' } } })
+		const fields = schemaToFields({
+			properties: {
+				odd: { type: 'string', 'x-openregister-property-source': 'kvk' },
+			},
+		})
 
-		expect(fieldsToSchema(fields).properties.odd['x-openregister-property-source']).toBe('kvk')
+		expect(
+			fieldsToSchema(fields).properties.odd['x-openregister-property-source'],
+		).toBe('kvk')
 	})
 
 	it('shows a refusal on the field it names', () => {
 		const wrapper = mount(FieldEditor, {
 			props: {
-				fields: schemaToFields({ properties: { kvkNummer: { type: 'string' }, naam: { type: 'string' } } }),
+				fields: schemaToFields({
+					properties: {
+						kvkNummer: { type: 'string' },
+						naam: { type: 'string' },
+					},
+				}),
 				propertySources: AVAILABLE,
-				sourceRefusals: { kvkNummer: ["'x-openregister-property-source' at 'kvkNummer' must name a provider."] },
+				sourceRefusals: {
+					kvkNummer: [
+						"'x-openregister-property-source' at 'kvkNummer' must name a provider.",
+					],
+				},
 			},
 			global: { stubs, mocks },
 		})
 
-		expect(wrapper.find('[data-testid="field-source-kvkNummer"] [role="alert"]').text()).toContain('must name a provider')
-		expect(wrapper.find('[data-testid="field-source-naam"] [role="alert"]').exists()).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="field-source-kvkNummer"] [role="alert"]')
+				.text(),
+		).toContain('must name a provider')
+		expect(
+			wrapper
+				.find('[data-testid="field-source-naam"] [role="alert"]')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('renders each registry option whole, so its accessible name is the label', async () => {
@@ -162,12 +251,24 @@ describe('FieldEditor value source', () => {
 			NcSelect: {
 				name: 'NcSelect',
 				props: ['inputLabel', 'modelValue', 'options', 'clearable'],
-				template: '<ul :data-label="inputLabel"><li v-for="o in options" :key="o.value" role="option"><slot name="option" v-bind="o">{{ o.label }}</slot></li></ul>',
+				template:
+					'<ul :data-label="inputLabel"><li v-for="o in options" :key="o.value" role="option"><slot name="option" v-bind="o">{{ o.label }}</slot></li></ul>',
 			},
 		}
 		const wrapper = mount(FieldEditor, {
 			props: {
-				fields: schemaToFields({ properties: { kvkNummer: { type: 'string', 'x-openregister-property-source': { provider: 'kvk', mode: 'live', config: {} } } } }),
+				fields: schemaToFields({
+					properties: {
+						kvkNummer: {
+							type: 'string',
+							'x-openregister-property-source': {
+								provider: 'kvk',
+								mode: 'live',
+								config: {},
+							},
+						},
+					},
+				}),
 				propertySources: AVAILABLE,
 			},
 			global: { stubs: optionStubs, mocks },
@@ -175,8 +276,14 @@ describe('FieldEditor value source', () => {
 
 		const option = wrapper.find('[data-testid="provider-option-kvk"]')
 		expect(option.exists()).toBe(true)
-		expect(option.find('.buildiq-field-editor__provider-name').text()).toBe('KvK organisation')
-		expect(option.find('.buildiq-field-editor__provider-name').findAll('span')).toHaveLength(0)
-		expect(option.find('.buildiq-field-editor__provider-subname').text()).toBe('keyed on kvkNummer')
+		expect(option.find('.buildiq-field-editor__provider-name').text()).toBe(
+			'KvK organisation',
+		)
+		expect(
+			option.find('.buildiq-field-editor__provider-name').findAll('span'),
+		).toHaveLength(0)
+		expect(option.find('.buildiq-field-editor__provider-subname').text()).toBe(
+			'keyed on kvkNummer',
+		)
 	})
 })

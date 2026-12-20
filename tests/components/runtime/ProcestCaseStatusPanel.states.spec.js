@@ -104,7 +104,9 @@ describe('ProcestCaseStatusPanel states', () => {
 		state.current = fakeProcest({ noAccess: true, detailError: 'boom' })
 		const wrapper = mountPanel()
 		expect(wrapper.text()).toBe('You do not have access to this case.')
-		expect(wrapper.find('.procest-case-status-panel__state--error').exists()).toBe(false)
+		expect(
+			wrapper.find('.procest-case-status-panel__state--error').exists(),
+		).toBe(false)
 	})
 
 	it('retries the detail load with the link reference from the error state', async () => {
@@ -122,7 +124,9 @@ describe('ProcestCaseStatusPanel states', () => {
 	it('offers to start a case for an unlinked object and passes the object on', async () => {
 		const object = { title: 'Permit' }
 		const wrapper = mountPanel({ object })
-		expect(wrapper.text()).toContain('No Dossiq case is linked to this object yet.')
+		expect(wrapper.text()).toContain(
+			'No Dossiq case is linked to this object yet.',
+		)
 		const button = wrapper.find('button')
 		expect(button.text()).toBe('Start case')
 		expect(button.attributes('disabled')).toBeUndefined()
@@ -143,9 +147,16 @@ describe('ProcestCaseStatusPanel states', () => {
 
 	it('renders the linked case with identification, timeline and deep link', () => {
 		state.current = fakeProcest({
-			caseDetail: { identificatie: 'Z-2026-1', uuid: UUID, statusName: 'Open' },
+			caseDetail: {
+				identificatie: 'Z-2026-1',
+				uuid: UUID,
+				statusName: 'Open',
+			},
 			statusHistory: [
-				{ statustypeOmschrijving: 'Received', datumStatusGezet: '2026-01-01' },
+				{
+					statustypeOmschrijving: 'Received',
+					datumStatusGezet: '2026-01-01',
+				},
 				{ statustype: 'Checked', created: '2026-01-02' },
 				{ naam: 'Named' },
 				{ status: 'Raw' },
@@ -153,7 +164,9 @@ describe('ProcestCaseStatusPanel states', () => {
 			],
 		})
 		const wrapper = mountPanel()
-		expect(wrapper.find('.procest-case-status-panel__title').text()).toBe('Z-2026-1')
+		expect(wrapper.find('.procest-case-status-panel__title').text()).toBe(
+			'Z-2026-1',
+		)
 		const names = wrapper
 			.findAll('.procest-case-status-panel__status-name')
 			.map((n) => n.text())
@@ -194,6 +207,8 @@ describe('ProcestCaseStatusPanel states', () => {
 			attachment: { linkProperty: 'zaak' },
 		})
 		expect(wrapper.vm.hasLinkedCase).toBe(true)
-		expect(wrapper.find('.procest-case-status-panel__title').text()).toBe('Linked case')
+		expect(wrapper.find('.procest-case-status-panel__title').text()).toBe(
+			'Linked case',
+		)
 	})
 })

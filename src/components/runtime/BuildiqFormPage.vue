@@ -128,7 +128,8 @@ export default {
 		 * @spec openspec/specs/form-smart-paste/spec.md#requirement-the-authored-behaviour-is-fixed-for-the-renderer-req-bqsp-003
 		 */
 		formComponents() {
-			const inherited = this.$attrs.customComponents || this.cnCustomComponents || {}
+			const inherited =
+				this.$attrs.customComponents || this.cnCustomComponents || {}
 			return { ...inherited, [SMART_PASTE_HANDLER]: smartPasteHandler }
 		},
 
@@ -143,7 +144,9 @@ export default {
 			if (!setting || typeof setting !== 'object') {
 				return null
 			}
-			return setting.handler ? setting : { ...setting, handler: SMART_PASTE_HANDLER }
+			return setting.handler
+				? setting
+				: { ...setting, handler: SMART_PASTE_HANDLER }
 		},
 
 		/**
@@ -188,7 +191,9 @@ export default {
 		 * @return {?object}
 		 */
 		check() {
-			return this.eligibility && this.eligibility.ruleSet ? this.eligibility : null
+			return this.eligibility && this.eligibility.ruleSet
+				? this.eligibility
+				: null
 		},
 	},
 
@@ -216,11 +221,16 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-forms-live-values-and-checks/specs/form-live-values/spec.md#requirement-a-field-can-be-calculated-from-a-rule-set-req-bqlv-002
 		 */
 		async calculateField(key, answers) {
-			const calc = calculationOf(this.fields.find((field) => field && field.key === key))
+			const calc = calculationOf(
+				this.fields.find((field) => field && field.key === key),
+			)
 			if (calc === null) {
 				throw new Error('Field ' + key + ' is not calculated')
 			}
-			const result = await evaluatePreview(calc.ruleSet, pickAnswers(answers, calc.inputs))
+			const result = await evaluatePreview(
+				calc.ruleSet,
+				pickAnswers(answers, calc.inputs),
+			)
 			return result ? result[calc.output] : undefined
 		},
 

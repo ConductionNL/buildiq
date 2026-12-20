@@ -291,7 +291,10 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 
 	beforeEach(() => {
 		// The refusals are built in script code: fill in their placeholders.
-		globalThis.t = (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+		globalThis.t = (_app, key, vars = {}) =>
+			key.replace(/\{(\w+)\}/g, (match, name) =>
+				name in vars ? String(vars[name]) : match,
+			)
 		axios.get.mockReset()
 		axios.post.mockReset()
 		axios.put.mockReset()
@@ -309,7 +312,10 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 	 * @return {object}
 	 */
 	function pick(name, text) {
-		const target = { files: [{ name, text: () => Promise.resolve(text) }], value: name }
+		const target = {
+			files: [{ name, text: () => Promise.resolve(text) }],
+			value: name,
+		}
 		return { target }
 	}
 
@@ -318,7 +324,14 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		name: 'Formulierbouwer',
 		enabledTools: ['buildiq.upsertPage'],
 		maxActionsPerRun: 10,
-		knowledge: [{ fileName: 'old.md', addedBy: 'bob', addedAt: '2026-11-01T10:00:00Z', characters: 38000 }],
+		knowledge: [
+			{
+				fileName: 'old.md',
+				addedBy: 'bob',
+				addedAt: '2026-11-01T10:00:00Z',
+				characters: 38000,
+			},
+		],
 	}
 
 	it('adds a Markdown file and uploads it to the agent object on save', async () => {
@@ -330,7 +343,9 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		await flush()
 
 		expect(event.target.value).toBe('')
-		expect(wrapper.findAll('[data-testid="agent-knowledge-item"]')).toHaveLength(1)
+		expect(wrapper.findAll('[data-testid="agent-knowledge-item"]')).toHaveLength(
+			1,
+		)
 		expect(wrapper.text()).toContain('huisstijl-formulieren.md')
 		expect(wrapper.vm.knowledge[0]).toMatchObject({
 			fileName: 'huisstijl-formulieren.md',
@@ -341,13 +356,22 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		await wrapper.find('[data-testid="agent-save-button"]').trigger('click')
 		await flush()
 
-		expect(axios.put.mock.calls[0][1].knowledge.map((k) => k.fileName)).toEqual(['huisstijl-formulieren.md'])
+		expect(axios.put.mock.calls[0][1].knowledge.map((k) => k.fileName)).toEqual([
+			'huisstijl-formulieren.md',
+		])
 		expect(axios.post).toHaveBeenCalledWith(
 			'/apps/openregister/api/objects/buildiq/buildAgent/agent-1/files',
-			{ name: 'huisstijl-formulieren.md', content: 'Labels in sentence case.' },
+			{
+				name: 'huisstijl-formulieren.md',
+				content: 'Labels in sentence case.',
+			},
 		)
 		// Only the copilot health probe (T08) reads on open; nothing is listed on save.
-		expect(axios.get.mock.calls.map(([url]) => url).filter((url) => !String(url).endsWith('/api/copilot/health'))).toEqual([])
+		expect(
+			axios.get.mock.calls
+				.map(([url]) => url)
+				.filter((url) => !String(url).endsWith('/api/copilot/health')),
+		).toEqual([])
 		expect(wrapper.emitted('saved')).toBeTruthy()
 	})
 
@@ -362,7 +386,9 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		await flush()
 
 		expect(axios.post).toHaveBeenCalledTimes(2)
-		expect(axios.post.mock.calls[0][0]).toBe('/apps/openregister/api/objects/buildiq/buildAgent')
+		expect(axios.post.mock.calls[0][0]).toBe(
+			'/apps/openregister/api/objects/buildiq/buildAgent',
+		)
 		expect(axios.post.mock.calls[1]).toEqual([
 			'/apps/openregister/api/objects/buildiq/buildAgent/new-agent-uuid/files',
 			{ name: 'notes.txt', content: 'Hello' },
@@ -379,41 +405,64 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		expect(wrapper.vm.knowledge.map((k) => k.fileName)).toEqual(['old.md'])
 		const error = wrapper.find('[data-testid="agent-knowledge-error"]')
 		expect(error.exists()).toBe(true)
-		expect(error.text()).toContain('extra.md has 5,000 characters, but only 2,000 characters of room are left.')
+		expect(error.text()).toContain(
+			'extra.md has 5,000 characters, but only 2,000 characters of room are left.',
+		)
 		expect(wrapper.vm.pendingKnowledge).toEqual({})
 	})
 
 	it('T08: with knowledge search on, a file over the budget is added and the hint says why', async () => {
-		axios.get.mockImplementation((url) => Promise.resolve(
-			String(url).endsWith('/api/copilot/health')
-				? { data: { status: 'ok', knowledgeRetrieval: true } }
-				: { data: { results: [] } },
-		))
+		axios.get.mockImplementation((url) =>
+			Promise.resolve(
+				String(url).endsWith('/api/copilot/health')
+					? { data: { status: 'ok', knowledgeRetrieval: true } }
+					: { data: { results: [] } },
+			),
+		)
 		const wrapper = factory(existing)
 		await openDialog(wrapper)
 		await flush()
 
 		expect(wrapper.vm.knowledgeRetrieval).toBe(true)
-		expect(wrapper.find('[data-testid="agent-knowledge-retrieval"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="agent-knowledge-retrieval"]').exists(),
+		).toBe(true)
 
 		await wrapper.vm.onKnowledgePick(pick('handboek.md', 'x'.repeat(50000)))
 		await flush()
 
 		expect(wrapper.vm.knowledgeError).toBe('')
-		expect(wrapper.vm.knowledge.map((k) => k.fileName)).toEqual(['old.md', 'handboek.md'])
+		expect(wrapper.vm.knowledge.map((k) => k.fileName)).toEqual([
+			'old.md',
+			'handboek.md',
+		])
 	})
 
 	it('T08: a failed health probe keeps the budget', async () => {
-		axios.get.mockImplementation((url) => (String(url).endsWith('/api/copilot/health')
-			? Promise.reject(Object.assign(new Error('503'), { response: { status: 503, data: { status: 'unavailable', reason: 'no_provider' } } }))
-			: Promise.resolve({ data: { results: [] } })))
+		axios.get.mockImplementation((url) =>
+			String(url).endsWith('/api/copilot/health')
+				? Promise.reject(
+						Object.assign(new Error('503'), {
+							response: {
+								status: 503,
+								data: {
+									status: 'unavailable',
+									reason: 'no_provider',
+								},
+							},
+						}),
+					)
+				: Promise.resolve({ data: { results: [] } }),
+		)
 		const wrapper = factory(existing)
 		await openDialog(wrapper)
 		await flush()
 
 		expect(wrapper.vm.knowledgeRetrieval).toBe(false)
 		await wrapper.vm.onKnowledgePick(pick('extra.md', 'x'.repeat(5000)))
-		expect(wrapper.vm.knowledgeError).toContain('only 2,000 characters of room are left')
+		expect(wrapper.vm.knowledgeError).toContain(
+			'only 2,000 characters of room are left',
+		)
 	})
 
 	it('refuses a type other than text or Markdown, and a name already listed', async () => {
@@ -421,15 +470,26 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		await openDialog(wrapper)
 
 		await wrapper.vm.onKnowledgePick(pick('handbook.pdf', '%PDF'))
-		expect(wrapper.vm.knowledgeError).toBe('Only text (.txt) and Markdown (.md) files can be added as knowledge.')
+		expect(wrapper.vm.knowledgeError).toBe(
+			'Only text (.txt) and Markdown (.md) files can be added as knowledge.',
+		)
 
 		await wrapper.vm.onKnowledgePick(pick('old.md', 'again'))
-		expect(wrapper.vm.knowledgeError).toBe('old.md is already in this agent\'s knowledge.')
+		expect(wrapper.vm.knowledgeError).toBe(
+			"old.md is already in this agent's knowledge.",
+		)
 		expect(wrapper.vm.knowledge).toHaveLength(1)
 	})
 
 	it('removes a stored file and detaches it from the agent object on save', async () => {
-		axios.get.mockResolvedValue({ data: { results: [{ id: 7, title: 'old.md' }, { id: 8, title: 'other.md' }] } })
+		axios.get.mockResolvedValue({
+			data: {
+				results: [
+					{ id: 7, title: 'old.md' },
+					{ id: 8, title: 'other.md' },
+				],
+			},
+		})
 		const wrapper = factory(existing)
 		await openDialog(wrapper)
 
@@ -441,9 +501,13 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 		await flush()
 
 		expect(axios.put.mock.calls[0][1].knowledge).toEqual([])
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/buildiq/buildAgent/agent-1/files')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/buildAgent/agent-1/files',
+		)
 		expect(axios.delete).toHaveBeenCalledTimes(1)
-		expect(axios.delete).toHaveBeenCalledWith('/apps/openregister/api/objects/buildiq/buildAgent/agent-1/files/7')
+		expect(axios.delete).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/buildAgent/agent-1/files/7',
+		)
 	})
 
 	it('removing a file added in this dialog uploads nothing', async () => {
@@ -457,7 +521,11 @@ describe('AgentEditDialog knowledge (REQ-BQAG-001)', () => {
 
 		expect(axios.post).not.toHaveBeenCalled()
 		// Only the copilot health probe (T08) reads on open; nothing is listed on save.
-		expect(axios.get.mock.calls.map(([url]) => url).filter((url) => !String(url).endsWith('/api/copilot/health'))).toEqual([])
+		expect(
+			axios.get.mock.calls
+				.map(([url]) => url)
+				.filter((url) => !String(url).endsWith('/api/copilot/health')),
+		).toEqual([])
 		expect(axios.delete).not.toHaveBeenCalled()
 	})
 })

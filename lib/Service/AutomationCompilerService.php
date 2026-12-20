@@ -203,6 +203,16 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private const CHANGE_GATE_CLASS = 'OCA\\OpenRegister\\Listener\\ChangeGateListener';
 
 	/**
+	 * OpenRegister's approval chain installer, which names a chain's task template.
+	 */
+	private const CHAIN_INSTALLER_CLASS = 'OCA\\OpenRegister\\Service\\ApprovalChainAnnotationInstaller';
+
+	/**
+	 * OpenRegister's task sequence mapper, which finds a template's newest run.
+	 */
+	private const TASK_SEQUENCE_MAPPER_CLASS = 'OCA\\OpenRegister\\Db\\TaskSequenceMapper';
+
+	/**
 	 * Canonical id of the document app (`docudesk` renamed to `filinq`).
 	 *
 	 * Never compared against `IAppManager` directly: both ids are in the
@@ -733,6 +743,33 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 */
 	#[\Override]
 	public function remove(array $automation, array $provenance): void {
+		$this->removeDeclared(automation: $automation, provenance: $provenance);
+
+		$ruleSetSlug = self::nonEmptyString(value: $provenance['ruleSetSlug'] ?? null);
+		if ($ruleSetSlug !== null) {
+			$this->removeRuleSet(ruleSetSlug: $ruleSetSlug);
+		}
+
+		$approvalChainName = self::nonEmptyString(value: $provenance['approvalChainName'] ?? null);
+		if ($approvalChainName !== null) {
+			$this->removeApprovalChain(
+				name: $approvalChainName,
+				schemaSlug: (string)($automation['trigger']['schema'] ?? '')
+			);
+		}
+
+		$this->removeRuntime(automation: $automation, provenance: $provenance);
+	}//end remove()
+
+	/**
+	 * Remove the notifications, lifecycle actions and schedules the provenance lists.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return void
+	 */
+	private function removeDeclared(array $automation, array $provenance): void {
 		$this->applyNotifications(planned: [], priorKeys: $this->orArray(value: $provenance['notificationKeys'] ?? null));
 		$this->applyLifecycleActions(
 			slug: (string)($automation['slug'] ?? ''),
@@ -744,31 +781,42 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			plannedEntries: [],
 			priorScheduleIds: $this->orArray(value: $provenance['scheduleIds'] ?? null)
 		);
+	}//end removeDeclared()
 
-		$ruleSetSlug = ($provenance['ruleSetSlug'] ?? null);
-		if (is_string($ruleSetSlug) === true && $ruleSetSlug !== '') {
-			$this->removeRuleSet(ruleSetSlug: $ruleSetSlug);
-		}
-
-		$approvalChainName = ($provenance['approvalChainName'] ?? null);
-		if (is_string($approvalChainName) === true && $approvalChainName !== '') {
-			$this->removeApprovalChain(
-				name: $approvalChainName,
-				schemaSlug: (string)($automation['trigger']['schema'] ?? '')
-			);
-		}
-
+	/**
+	 * Remove the inbound triggers and the flow the provenance lists.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return void
+	 */
+	private function removeRuntime(array $automation, array $provenance): void {
 		$inbound = $this->orArray(value: $provenance['inbound'] ?? null);
 		if ($inbound !== []) {
 			$this->inbound()->remove(prior: $inbound);
 		}
 
-		$flowUuid = ($provenance['flowUuid'] ?? null);
-		if (is_string($flowUuid) === true && $flowUuid !== '') {
+		$flowUuid = self::nonEmptyString(value: $provenance['flowUuid'] ?? null);
+		if ($flowUuid !== null) {
 			$this->flowBackend()->remove(flowUuid: $flowUuid, versionUuid: (string)($automation['versionUuid'] ?? ''));
 		}
+	}//end removeRuntime()
 
-	}//end remove()
+	/**
+	 * The value when it is a non-empty string, else null.
+	 *
+	 * @param mixed $value A provenance entry.
+	 *
+	 * @return string|null
+	 */
+	private static function nonEmptyString(mixed $value): ?string {
+		if (is_string($value) === true && $value !== '') {
+			return $value;
+		}
+
+		return null;
+	}//end nonEmptyString()
 
 	/**
 	 * Save, enable or disable and bind the planned flow, removing the prior one
@@ -820,30 +868,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}
 
 		try {
-			$live = [
-				'notifications' => $this->fetchLiveNotifications(
-					keys: $this->orArray(value: $provenance['notificationKeys'] ?? null)
-				),
-				'lifecycleActions' => $this->fetchLiveLifecycleActions(
-					slug: (string)($automation['slug'] ?? ''),
-					marked: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
-				),
-				'schedules' => $this->fetchLiveSchedules(
-					versionUuid: (string)($automation['versionUuid'] ?? ''),
-					ids: $this->orArray(value: $provenance['scheduleIds'] ?? null)
-				),
-				'ruleSet' => $this->fetchLiveRuleSet(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
-				'conditionActionRule' => $this->fetchLiveConditionActionRule(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
-				'approvalChain' => $this->fetchLiveApprovalChain(
-					schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
-					name: ($provenance['approvalChainName'] ?? null)
-				),
-			];
-
-			$flowUuid = $this->orNullString(value: $provenance['flowUuid'] ?? null);
-			if ($flowUuid !== null) {
-				$live['flow'] = $this->flowBackend()->live(flowUuid: $flowUuid);
-			}
+			$live = $this->fetchLivePlan(automation: $automation, provenance: $provenance);
 		} catch (Throwable $e) {
 			// A fetch failure means live state cannot be confirmed —
 			// fail safe by reporting drift so the operator is prompted to
@@ -1140,25 +1165,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				// automation-approval-steps) — a second `approval` action in
 				// the same automation would overwrite this entry, matching
 				// the "exactly one step per approval action" v1 scope.
-				$plan['approvalChain'] = [
-					'name' => 'aut-' . $input->slug,
-					'schema' => (string)($input->trigger['schema'] ?? ''),
-					'assigneeGroup' => (string)($action['assigneeGroup'] ?? ''),
-					'enabled' => $input->enabled,
-				];
-				// Logic-approval-task-form D3: the form rides on the chain's
-				// single position, and so in the compiled hash.
-				$form = ApprovalFormDeclaration::chainForm(action: $action);
-				if ($form !== null) {
-					$plan['approvalChain']['form'] = $form;
-				}
-
-				// Automation-approval-holds-the-change D2: a hold rides on the chain as its change gate.
-				$gate = ApprovalHoldDeclaration::gate(action: $action, triggerType: $input->triggerType);
-				if ($gate !== null) {
-					$plan['approvalChain']['hold'] = $gate;
-				}
-
+				$plan['approvalChain'] = self::plannedApprovalChain(input: $input, action: $action);
 				continue;
 			}
 
@@ -1215,24 +1222,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$type = (string)($action['type'] ?? '');
 		$marker = 'aut-' . $input->slug;
-		if ($type === 'object-op') {
-			$body = [
-				'type' => 'related-object-upsert',
-				'operation' => (string)($action['operation'] ?? 'create'),
-				'schema' => (string)($action['schema'] ?? ''),
-				'fieldMapping' => (array)($action['fieldMapping'] ?? []),
-				'marker' => $marker,
-			];
-		} elseif ($type === 'webhook') {
-			$body = [
-				'type' => 'webhook-dispatch',
-				'url' => (string)($action['url'] ?? ''),
-				'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
-				'marker' => $marker,
-			];
-		} else {
+		$body = $this->lifecycleActionBody(action: $action, marker: $marker);
+		if ($body === null) {
 			return null;
 		}
 
@@ -1658,21 +1650,15 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			}
 
 			[$schema, $config] = $target;
-			$map = $this->orArray(value: $config['x-openregister-notifications'] ?? null);
-
-			$keepKeys = array_map(static fn (array $entry): string => (string)$entry['key'], ($bySchema[$schemaSlug] ?? []));
-			foreach (($priorBySchema[$schemaSlug] ?? []) as $oldKey) {
-				if (in_array($oldKey, $keepKeys, true) === false) {
-					unset($map[$oldKey]);
-				}
-			}
-
+			$config['x-openregister-notifications'] = self::notificationMap(
+				map: $this->orArray(value: $config['x-openregister-notifications'] ?? null),
+				planned: ($bySchema[$schemaSlug] ?? []),
+				priorKeys: ($priorBySchema[$schemaSlug] ?? [])
+			);
 			foreach (($bySchema[$schemaSlug] ?? []) as $entry) {
-				$map[$entry['key']] = $entry['entry'];
 				$result[] = ['schema' => $schemaSlug, 'key' => $entry['key']];
 			}
 
-			$config['x-openregister-notifications'] = $map;
 			$schema->setConfiguration($config);
 			$this->schemaMapper->update($schema);
 		}//end foreach
@@ -1835,27 +1821,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			priorScheduleIds: $priorScheduleIds
 		);
 
-		if ($schedules === []) {
-			unset($manifest['schedules']);
-		} else {
-			$manifest['schedules'] = array_values($schedules);
-		}
-
-		$version['manifest'] = $manifest;
-
-		try {
-			$this->objectService->saveObject(
-				object: $version,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'applicationVersion'),
-					uuid: $versionUuid
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: AutomationCompilerService failed to save schedules onto ApplicationVersion "' . $versionUuid . '": ' . $e->getMessage()
-			);
-		}
+		$version['manifest'] = self::withSchedules(manifest: $manifest, schedules: $schedules);
+		$this->saveScheduledVersion(version: $version, versionUuid: $versionUuid);
 
 		return $plannedIds;
 	}//end applySchedules()
@@ -2080,10 +2047,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 */
 	private function applyApprovalChain(?array $planned, ?string $priorName, string $fallbackSchemaSlug): ?string {
 		if ($planned === null) {
-			if ($priorName !== null && $priorName !== '') {
-				$this->removeApprovalChain(name: $priorName, schemaSlug: $fallbackSchemaSlug);
-			}
-
+			$this->removePriorApprovalChain(priorName: $priorName, schemaSlug: $fallbackSchemaSlug);
 			return null;
 		}
 
@@ -2101,16 +2065,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$payload = [
-			'name' => (string)$planned['name'],
-			'schemaId' => (int)$schemaId,
-			'steps' => [self::approvalStep(planned: $planned)],
-			'enabled' => (bool)($planned['enabled'] ?? true),
-		];
-		if (is_array($planned['hold'] ?? null) === true) {
-			$payload['gate'] = $planned['hold'];
-		}
-
+		$payload = self::approvalChainPayload(planned: $planned, schemaId: (int)$schemaId);
 		$this->upsertApprovalChain(payload: $payload, schemaId: (int)$schemaId);
 		$this->cleanupStaleApprovalChain(priorName: $priorName, currentName: $payload['name'], schemaSlug: $schemaSlug);
 
@@ -2174,17 +2129,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$chains = [];
 		}
 
-		// The declared shape ApprovalChainAnnotationInstaller::compile() reads:
-		// one `approvers` entry per ordered position, each carrying a role. The
-		// compiler assigns `order` itself, so it is not written here.
-		$approvers = [];
-		foreach ((array)($payload['steps'] ?? []) as $step) {
-			$role = trim((string)($step['role'] ?? ''));
-			if ($role !== '') {
-				$approvers[] = self::approverEntry(role: $role, step: (array)$step);
-			}
-		}
-
+		$approvers = self::declaredApprovers(steps: (array)($payload['steps'] ?? []));
 		if ($approvers === []) {
 			$this->logger->warning(
 				'Buildiq: AutomationCompilerService declared no approver role for approval chain "' . $payload['name'] . '".'
@@ -2192,16 +2137,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return;
 		}
 
-		$chains[(string)$payload['name']] = [
-			'approvers' => $approvers,
-			'enabled' => (bool)($payload['enabled'] ?? true),
-		];
-		// Automation-approval-holds-the-change D2: the write waits for the
-		// chain, and approval applies it.
-		if (is_array($payload['gate'] ?? null) === true) {
-			$chains[(string)$payload['name']]['gate'] = $payload['gate'];
-			$chains[(string)$payload['name']]['onApprove'] = 'applyChange';
-		}
+		$chains[(string)$payload['name']] = self::declaredChain(approvers: $approvers, payload: $payload);
 		$config[self::APPROVAL_CHAINS_KEY] = $chains;
 
 		$this->saveSchemaConfiguration(
@@ -2340,16 +2276,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				continue;
 			}
 
-			$target = $this->configuredSchema(slug: $schemaSlug);
-			if ($target === null) {
-				continue;
-			}
-
-			$config = $target[1];
-			$lifecycle = $this->orArray(value: $config['x-openregister-lifecycle'] ?? null);
-			$transitions = $this->orArray(value: $lifecycle['transitions'] ?? null);
-			$actions = $this->orArray(value: $transitions[$tName]['actions'] ?? null);
-
+			$actions = $this->liveTransitionActions(schemaSlug: $schemaSlug, transition: $tName);
 			foreach ($actions as $a) {
 				if (is_array($a) === true && ($a['marker'] ?? null) === $marker) {
 					$result[] = ['schema' => $schemaSlug, 'transition' => $tName, 'marker' => $marker, 'action' => $a];
@@ -2381,19 +2308,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$manifest = $this->orArray(value: $version['manifest'] ?? null);
 		$schedules = $this->orArray(value: $manifest['schedules'] ?? null);
 
-		$result = [];
-		foreach ($schedules as $s) {
-			$id = null;
-			if (is_array($s) === true) {
-				$id = ($s['id'] ?? null);
-			}
-
-			if (is_string($id) === true && in_array($id, $ids, true) === true) {
-				$result[] = $s;
-			}
-		}
-
-		return $result;
+		return array_values(
+			array_filter(
+				$schedules,
+				static fn (mixed $schedule): bool => in_array(self::scheduleId(schedule: $schedule), $ids, true)
+			)
+		);
 	}//end fetchLiveSchedules()
 
 	/**
@@ -2413,14 +2333,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		return [
-			'slug' => (string)($ruleSet['slug'] ?? ''),
-			'name' => (string)($ruleSet['name'] ?? ''),
-			'version' => (string)($ruleSet['version'] ?? ''),
-			'status' => (string)($ruleSet['status'] ?? ''),
-			'ruleType' => (string)($ruleSet['ruleType'] ?? ''),
-			'ownerApp' => (string)($ruleSet['ownerApp'] ?? ''),
-		];
+		return self::stringFields(row: $ruleSet, keys: ['slug', 'name', 'version', 'status', 'ruleType', 'ownerApp']);
 
 	}//end fetchLiveRuleSet()
 
@@ -2464,24 +2377,22 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$declared = $this->declaredApprovalChains(schemaSlug: $schemaSlug);
-		if ($declared === null) {
+		$spec = $this->declaredChainSpec(schemaSlug: $schemaSlug, name: $name);
+		if ($spec === null) {
 			return null;
 		}
 
-		$chains = $declared[1];
-		$spec = null;
-		if (is_array($chains) === true) {
-			$spec = ($chains[$name] ?? null);
-		}
+		return self::liveChainRow(name: $name, spec: $spec);
+	}//end fetchLiveApprovalChain()
 
-		if (is_array($spec) === false) {
-			return null;
-		}
-
-		// Reported in the retired row's shape, so every caller and every
-		// drift-comparison keeps working: `approvers` is the declared form of
-		// what used to be the chain's `steps` column.
+	/**
+	 * The ordered role steps of a live chain, read back from its declared approvers.
+	 *
+	 * @param array<string,mixed> $spec The live chain's spec.
+	 *
+	 * @return list<array{order: int, role: string}> The steps, numbered from 1.
+	 */
+	private static function liveApprovalSteps(array $spec): array {
 		$steps = [];
 		$order = 1;
 		foreach ((array)($spec['approvers'] ?? []) as $approver) {
@@ -2492,24 +2403,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			}
 		}
 
-		$live = [
-			'name' => $name,
-			'steps' => $steps,
-			'enabled' => (bool)($spec['enabled'] ?? true),
-		];
-		$form = self::liveApprovalForm(spec: $spec);
-		if ($form !== null) {
-			$live['form'] = $form;
-		}
-
-		// A gate changed outside buildiq shows as drift.
-		if (is_array($spec['gate']['change'] ?? null) === true) {
-			$live['hold'] = ['change' => $spec['gate']['change']];
-		}
-
-		return $live;
-
-	}//end fetchLiveApprovalChain()
+		return $steps;
+	}//end liveApprovalSteps()
 
 	/**
 	 * The first position's form of a live chain, read back in the compiled shape.
@@ -2553,34 +2448,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @return object|null The newest sequence, or null when none has run.
 	 */
 	private function newestSequenceFor(int $schemaId, string $chainName): ?object {
-		$installer = 'OCA\\OpenRegister\\Service\\ApprovalChainAnnotationInstaller';
-		$mapper = 'OCA\\OpenRegister\\Db\\TaskSequenceMapper';
-		if ($schemaId === 0 || class_exists($installer) === false || class_exists($mapper) === false) {
+		if ($schemaId === 0 || class_exists(self::CHAIN_INSTALLER_CLASS) === false || class_exists(self::TASK_SEQUENCE_MAPPER_CLASS) === false) {
 			return null;
 		}
 
 		try {
-			// Narrowed through locals rather than chained off get(): the
-			// container returns `object`, so a chained call is unverifiable and
-			// phpstan says so. assert() rather than a docblock, matching
-			// AutomationApprovalTriggerListener — phpcs forbids an inline doc
-			// block in a method body, and assert costs nothing in production.
-			$compiler = $this->container->get($installer);
-			assert(is_object($compiler) && method_exists($compiler, 'templateIdFor'));
-			// Positional, not named: phpstan narrows a container `get()` result to
-			// stdClass, and named arguments on a method it cannot resolve are an
-			// error rather than a warning.
-			$templateId = (string)$compiler->templateIdFor($schemaId, $chainName);
-
-			$sequences = $this->container->get($mapper);
-			assert(is_object($sequences) && method_exists($sequences, 'findNewestForTemplate'));
-			$found = $sequences->findNewestForTemplate($templateId);
-
-			if (is_object($found) === false) {
-				return null;
-			}
-
-			return $found;
+			return $this->findNewestSequence(schemaId: $schemaId, chainName: $chainName);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: AutomationCompilerService could not read the approval state of "' . $chainName . '": ' . $e->getMessage()
@@ -2751,4 +2624,417 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return ObjectRecord::toArray(object: $results[0]);
 	}//end findOneObject()
+
+	/**
+	 * The declared spec of one approval chain on a schema.
+	 *
+	 * @param string $schemaSlug The schema slug the chain is scoped to.
+	 * @param string $name The chain name.
+	 *
+	 * @return array<string,mixed>|null Null when the schema declares no such chain.
+	 */
+	private function declaredChainSpec(string $schemaSlug, string $name): ?array {
+		$declared = $this->declaredApprovalChains(schemaSlug: $schemaSlug);
+		if ($declared === null || is_array($declared[1]) === false) {
+			return null;
+		}
+
+		$spec = ($declared[1][$name] ?? null);
+		if (is_array($spec) === false) {
+			return null;
+		}
+
+		return $spec;
+	}//end declaredChainSpec()
+
+	/**
+	 * A declared chain reported in the retired row's shape, so every caller and
+	 * every drift-comparison keeps working: `approvers` is the declared form of
+	 * what used to be the chain's `steps` column.
+	 *
+	 * @param string $name The chain name.
+	 * @param array<string,mixed> $spec The declared chain spec.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function liveChainRow(string $name, array $spec): array {
+		$live = [
+			'name' => $name,
+			'steps' => self::liveApprovalSteps(spec: $spec),
+			'enabled' => (bool)($spec['enabled'] ?? true),
+		];
+		$form = self::liveApprovalForm(spec: $spec);
+		if ($form !== null) {
+			$live['form'] = $form;
+		}
+
+		// A gate changed outside buildiq shows as drift.
+		if (is_array($spec['gate']['change'] ?? null) === true) {
+			$live['hold'] = ['change' => $spec['gate']['change']];
+		}
+
+		return $live;
+	}//end liveChainRow()
+
+	/**
+	 * Remove the chain an automation used to declare, when it named one.
+	 *
+	 * @param string|null $priorName The chain name from the prior provenance.
+	 * @param string $schemaSlug The schema slug the chain was scoped to.
+	 *
+	 * @return void
+	 */
+	private function removePriorApprovalChain(?string $priorName, string $schemaSlug): void {
+		if ($priorName !== null && $priorName !== '') {
+			$this->removeApprovalChain(name: $priorName, schemaSlug: $schemaSlug);
+		}
+	}//end removePriorApprovalChain()
+
+	/**
+	 * The approval-chain payload for a planned approval on a schema.
+	 *
+	 * @param array<string,mixed> $planned The planned approval.
+	 * @param int $schemaId The schema id the chain is scoped to.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function approvalChainPayload(array $planned, int $schemaId): array {
+		$payload = [
+			'name' => (string)$planned['name'],
+			'schemaId' => $schemaId,
+			'steps' => [self::approvalStep(planned: $planned)],
+			'enabled' => (bool)($planned['enabled'] ?? true),
+		];
+		if (is_array($planned['hold'] ?? null) === true) {
+			$payload['gate'] = $planned['hold'];
+		}
+
+		return $payload;
+	}//end approvalChainPayload()
+
+	/**
+	 * A schema's notification map with the stale prior entries removed and the
+	 * planned ones written.
+	 *
+	 * @param array<string,mixed> $map The schema's current notification map.
+	 * @param array<int,array<string,mixed>> $planned The planned entries for this schema.
+	 * @param array<int,string> $priorKeys The keys this automation wrote before.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function notificationMap(array $map, array $planned, array $priorKeys): array {
+		$keepKeys = array_map(static fn (array $entry): string => (string)$entry['key'], $planned);
+		foreach ($priorKeys as $oldKey) {
+			if (in_array($oldKey, $keepKeys, true) === false) {
+				unset($map[$oldKey]);
+			}
+		}
+
+		foreach ($planned as $entry) {
+			$map[$entry['key']] = $entry['entry'];
+		}
+
+		return $map;
+	}//end notificationMap()
+
+	/**
+	 * The declared shape ApprovalChainAnnotationInstaller::compile() reads:
+	 * one `approvers` entry per ordered position, each carrying a role. The
+	 * compiler assigns `order` itself, so it is not written here.
+	 *
+	 * @param array<mixed> $steps The chain payload's steps.
+	 *
+	 * @return array<int,array<string,mixed>> One entry per step with a role.
+	 */
+	private static function declaredApprovers(array $steps): array {
+		$approvers = [];
+		foreach ($steps as $step) {
+			$role = trim((string)($step['role'] ?? ''));
+			if ($role !== '') {
+				$approvers[] = self::approverEntry(role: $role, step: (array)$step);
+			}
+		}
+
+		return $approvers;
+	}//end declaredApprovers()
+
+	/**
+	 * One declared chain entry. Automation-approval-holds-the-change D2: with a
+	 * gate the write waits for the chain, and approval applies it.
+	 *
+	 * @param array<int,array<string,mixed>> $approvers The declared approvers.
+	 * @param array<string,mixed> $payload The chain payload.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function declaredChain(array $approvers, array $payload): array {
+		$chain = [
+			'approvers' => $approvers,
+			'enabled' => (bool)($payload['enabled'] ?? true),
+		];
+		if (is_array($payload['gate'] ?? null) === true) {
+			$chain['gate'] = $payload['gate'];
+			$chain['onApprove'] = 'applyChange';
+		}
+
+		return $chain;
+	}//end declaredChain()
+
+	/**
+	 * A manifest carrying these schedules; an empty list drops the key.
+	 *
+	 * @param array<string,mixed> $manifest The version manifest.
+	 * @param array<mixed> $schedules The merged schedule entries.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function withSchedules(array $manifest, array $schedules): array {
+		unset($manifest['schedules']);
+		if ($schedules !== []) {
+			$manifest['schedules'] = array_values($schedules);
+		}
+
+		return $manifest;
+	}//end withSchedules()
+
+	/**
+	 * Save an ApplicationVersion whose schedules changed; a failure is logged.
+	 *
+	 * @param array<string,mixed> $version The version data.
+	 * @param string $versionUuid The version UUID.
+	 *
+	 * @return void
+	 */
+	private function saveScheduledVersion(array $version, string $versionUuid): void {
+		try {
+			$this->objectService->saveObject(
+				object: $version,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'applicationVersion'),
+					uuid: $versionUuid
+				)
+			);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: AutomationCompilerService failed to save schedules onto ApplicationVersion "' . $versionUuid . '": ' . $e->getMessage()
+			);
+		}
+	}//end saveScheduledVersion()
+
+	/**
+	 * The planned approval chain of one `approval` action.
+	 *
+	 * @param CompileInput $input The compile input.
+	 * @param array<string,mixed> $action The approval action.
+	 *
+	 * @return array<string,mixed>
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApprovalFormDeclaration and ApprovalHoldDeclaration are pure readers.
+	 */
+	private static function plannedApprovalChain(CompileInput $input, array $action): array {
+		$chain = [
+			'name' => 'aut-' . $input->slug,
+			'schema' => (string)($input->trigger['schema'] ?? ''),
+			'assigneeGroup' => (string)($action['assigneeGroup'] ?? ''),
+			'enabled' => $input->enabled,
+		];
+		// Logic-approval-task-form D3: the form rides on the chain's
+		// single position, and so in the compiled hash.
+		$form = ApprovalFormDeclaration::chainForm(action: $action);
+		if ($form !== null) {
+			$chain['form'] = $form;
+		}
+
+		// Automation-approval-holds-the-change D2: a hold rides on the chain as its change gate.
+		$gate = ApprovalHoldDeclaration::gate(action: $action, triggerType: $input->triggerType);
+		if ($gate !== null) {
+			$chain['hold'] = $gate;
+		}
+
+		return $chain;
+	}//end plannedApprovalChain()
+
+	/**
+	 * The live artifacts of an automation, in the shape its compiled hash was taken over.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function fetchLivePlan(array $automation, array $provenance): array {
+		$live = $this->liveConfigArtifacts(automation: $automation, provenance: $provenance) + [
+			'ruleSet' => $this->fetchLiveRuleSet(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
+			'conditionActionRule' => $this->fetchLiveConditionActionRule(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
+			'approvalChain' => $this->fetchLiveApprovalChain(
+				schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
+				name: ($provenance['approvalChainName'] ?? null)
+			),
+		];
+
+		$flowUuid = $this->orNullString(value: $provenance['flowUuid'] ?? null);
+		if ($flowUuid !== null) {
+			$live['flow'] = $this->flowBackend()->live(flowUuid: $flowUuid);
+		}
+
+		return $live;
+	}//end fetchLivePlan()
+
+	/**
+	 * The dialect body of one `object-op` or `webhook` lifecycle action, or null for any other action type.
+	 *
+	 * @param array<string,mixed> $action The action record.
+	 * @param string $marker The automation's marker.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function lifecycleActionBody(array $action, string $marker): ?array {
+		return match ((string)($action['type'] ?? '')) {
+			'object-op' => self::objectOpBody(action: $action) + ['marker' => $marker],
+			'webhook' => self::webhookBody(action: $action) + ['marker' => $marker],
+			default => null,
+		};
+	}//end lifecycleActionBody()
+
+	/**
+	 * The actions a configured schema's lifecycle carries on one transition, or none when the schema is not configured.
+	 *
+	 * @param string $schemaSlug The schema slug.
+	 * @param string $transition The transition name.
+	 *
+	 * @return array<mixed>
+	 */
+	private function liveTransitionActions(string $schemaSlug, string $transition): array {
+		$target = $this->configuredSchema(slug: $schemaSlug);
+		if ($target === null) {
+			return [];
+		}
+
+		$lifecycle = $this->orArray(value: $target[1]['x-openregister-lifecycle'] ?? null);
+		$transitions = $this->orArray(value: $lifecycle['transitions'] ?? null);
+		return $this->orArray(value: $transitions[$transition]['actions'] ?? null);
+	}//end liveTransitionActions()
+
+	/**
+	 * The named fields of a row as strings, an absent field as the empty string.
+	 *
+	 * @param array<string,mixed> $row The row.
+	 * @param array<int,string> $keys The field names, in output order.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function stringFields(array $row, array $keys): array {
+		$fields = [];
+		foreach ($keys as $key) {
+			$fields[$key] = (string)($row[$key] ?? '');
+		}
+
+		return $fields;
+	}//end stringFields()
+
+	/**
+	 * The live notifications, lifecycle actions and schedules an automation's provenance names.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function liveConfigArtifacts(array $automation, array $provenance): array {
+		return [
+			'notifications' => $this->fetchLiveNotifications(keys: $this->orArray(value: $provenance['notificationKeys'] ?? null)),
+			'lifecycleActions' => $this->fetchLiveLifecycleActions(
+				slug: (string)($automation['slug'] ?? ''),
+				marked: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
+			),
+			'schedules' => $this->fetchLiveSchedules(
+				versionUuid: (string)($automation['versionUuid'] ?? ''),
+				ids: $this->orArray(value: $provenance['scheduleIds'] ?? null)
+			),
+		];
+	}//end liveConfigArtifacts()
+
+	/**
+	 * The dialect body of an `object-op` lifecycle action, without its marker.
+	 *
+	 * @param array<string,mixed> $action The action record.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function objectOpBody(array $action): array {
+		return [
+			'type' => 'related-object-upsert',
+			'operation' => (string)($action['operation'] ?? 'create'),
+			'schema' => (string)($action['schema'] ?? ''),
+			'fieldMapping' => (array)($action['fieldMapping'] ?? []),
+		];
+	}//end objectOpBody()
+
+	/**
+	 * The dialect body of a `webhook` lifecycle action, without its marker.
+	 *
+	 * @param array<string,mixed> $action The action record.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function webhookBody(array $action): array {
+		return [
+			'type' => 'webhook-dispatch',
+			'url' => (string)($action['url'] ?? ''),
+			'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
+		];
+	}//end webhookBody()
+
+	/**
+	 * The newest task sequence of a chain's template, asked of OpenRegister's installer and mapper.
+	 *
+	 * @param int    $schemaId  The schema the chain is declared on.
+	 * @param string $chainName The chain key.
+	 *
+	 * @return object|null The newest sequence, or null when none has run.
+	 *
+	 * @throws Throwable When OpenRegister cannot answer.
+	 */
+	private function findNewestSequence(int $schemaId, string $chainName): ?object {
+		// Narrowed through locals rather than chained off get(): the
+		// container returns `object`, so a chained call is unverifiable and
+		// phpstan says so. assert() rather than a docblock, matching
+		// AutomationApprovalTriggerListener — phpcs forbids an inline doc
+		// block in a method body, and assert costs nothing in production.
+		$compiler = $this->container->get(self::CHAIN_INSTALLER_CLASS);
+		assert(is_object($compiler) && method_exists($compiler, 'templateIdFor'));
+		// Positional, not named: phpstan narrows a container `get()` result to
+		// stdClass, and named arguments on a method it cannot resolve are an
+		// error rather than a warning.
+		$templateId = (string)$compiler->templateIdFor($schemaId, $chainName);
+
+		$sequences = $this->container->get(self::TASK_SEQUENCE_MAPPER_CLASS);
+		assert(is_object($sequences) && method_exists($sequences, 'findNewestForTemplate'));
+		$found = $sequences->findNewestForTemplate($templateId);
+
+		if (is_object($found) === false) {
+			return null;
+		}
+
+		return $found;
+	}//end findNewestSequence()
+
+	/**
+	 * A manifest schedule's id, or null when it has no string id.
+	 *
+	 * @param mixed $schedule The schedule entry.
+	 *
+	 * @return string|null
+	 */
+	private static function scheduleId(mixed $schedule): ?string {
+		$id = null;
+		if (is_array($schedule) === true) {
+			$id = ($schedule['id'] ?? null);
+		}
+
+		if (is_string($id) === true) {
+			return $id;
+		}
+
+		return null;
+	}//end scheduleId()
 }//end class

@@ -14,27 +14,47 @@ vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 
 import axios from '@nextcloud/axios'
-import { labelText, listConceptSchemes, listSchemeOptions } from '../../src/services/conceptSchemes.js'
+import {
+	labelText,
+	listConceptSchemes,
+	listSchemeOptions,
+} from '../../src/services/conceptSchemes.js'
 
 describe('conceptSchemes', () => {
 	beforeEach(() => {
 		axios.get.mockReset()
 	})
 
-	it('lists the vocabulary register\'s schemes by title, keyed by slug', async () => {
+	it("lists the vocabulary register's schemes by title, keyed by slug", async () => {
 		axios.get.mockResolvedValue({
 			data: {
 				results: [
-					{ '@self': { slug: 'gemeenten' }, title: { nl: 'Gemeenten', en: 'Municipalities' }, uri: 'https://example.org/gemeenten' },
-					{ '@self': { slug: 'beroepen' }, title: 'Beroepen', uri: 'https://example.org/beroepen' },
+					{
+						'@self': { slug: 'gemeenten' },
+						title: { nl: 'Gemeenten', en: 'Municipalities' },
+						uri: 'https://example.org/gemeenten',
+					},
+					{
+						'@self': { slug: 'beroepen' },
+						title: 'Beroepen',
+						uri: 'https://example.org/beroepen',
+					},
 					{ '@self': {}, title: 'No slug', uri: 'u' },
 				],
 			},
 		})
 
 		expect(await listConceptSchemes()).toEqual([
-			{ value: 'beroepen', label: 'Beroepen', uri: 'https://example.org/beroepen' },
-			{ value: 'gemeenten', label: 'Gemeenten', uri: 'https://example.org/gemeenten' },
+			{
+				value: 'beroepen',
+				label: 'Beroepen',
+				uri: 'https://example.org/beroepen',
+			},
+			{
+				value: 'gemeenten',
+				label: 'Gemeenten',
+				uri: 'https://example.org/gemeenten',
+			},
 		])
 		expect(axios.get).toHaveBeenCalledWith(
 			'/index.php/apps/openregister/api/objects/vocabulary/conceptScheme',
@@ -42,9 +62,14 @@ describe('conceptSchemes', () => {
 		)
 	})
 
-	it('lists one scheme\'s options by notation and preferred label', async () => {
+	it("lists one scheme's options by notation and preferred label", async () => {
 		axios.get.mockResolvedValue({
-			data: { results: [{ notation: '0363', prefLabel: { nl: 'Amsterdam' } }, { uri: 'u:x', prefLabel: '' }] },
+			data: {
+				results: [
+					{ notation: '0363', prefLabel: { nl: 'Amsterdam' } },
+					{ uri: 'u:x', prefLabel: '' },
+				],
+			},
 		})
 
 		expect(await listSchemeOptions('https://example.org/gemeenten')).toEqual([

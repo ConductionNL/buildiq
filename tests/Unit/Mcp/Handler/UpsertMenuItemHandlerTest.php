@@ -227,7 +227,30 @@ class UpsertMenuItemHandlerTest extends TestCase {
 		self::assertSame(expected: 'home', actual: $captured['manifest']['menu'][0]['id']);
 		self::assertArrayNotHasKey(key: '@self', array: $captured);
 		self::assertArrayNotHasKey(key: 'id', array: $captured);
+		self::assertSame(expected: 5, actual: $captured['manifest']['menu'][1]['order']);
+		self::assertSame(
+			expected: ['id' => 'cases', 'label' => 'Cases', 'icon' => 'icon-folder', 'route' => 'cases', 'order' => 5],
+			actual: $captured['manifest']['menu'][1]
+		);
 	}//end testAppendsANewEntryUnderTheLock()
+
+	/**
+	 * An item without an order is placed at order 100, after the usual entries.
+	 *
+	 * @return void
+	 */
+	public function testAnItemWithoutAnOrderGetsOrderOneHundred(): void {
+		$this->arrange(permissions: ['editors' => ['user:alice']], entries: [['id' => 'home', 'label' => 'Home', 'route' => 'home', 'order' => 0]]);
+		$captured = null;
+		$this->captureSave(captured: $captured);
+
+		$args = $this->args();
+		unset($args['order']);
+		$result = $this->handler->handle(args: $args);
+
+		self::assertTrue(condition: $result['success']);
+		self::assertSame(expected: 100, actual: $captured['manifest']['menu'][1]['order']);
+	}//end testAnItemWithoutAnOrderGetsOrderOneHundred()
 
 	/**
 	 * An entry with the same id in another case is replaced, not duplicated.

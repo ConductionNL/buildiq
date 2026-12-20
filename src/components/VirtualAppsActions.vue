@@ -50,9 +50,7 @@
 			v-model:show="showWizard"
 			@created="onWizardCreated" />
 
-		<ImportAppDialog
-			v-model:open="showImport"
-			@imported="onImported" />
+		<ImportAppDialog v-model:open="showImport" @imported="onImported" />
 	</div>
 </template>
 
@@ -65,7 +63,9 @@ import ImportAppDialog from '../dialogs/ImportAppDialog.vue'
 // The wizard (and the icon catalogues it builds) loads the first time it
 // opens, not with the page.
 // @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
-const CreateApplicationWizard = defineAsyncComponent(() => import('../dialogs/CreateApplicationWizard.vue'))
+const CreateApplicationWizard = defineAsyncComponent(
+	() => import('../dialogs/CreateApplicationWizard.vue'),
+)
 
 /**
  * The route's query with `filter` set to a value, or cleared for 'all'; the
@@ -183,10 +183,26 @@ export default {
 			const records = app && app.records ? app.records.schemas || [] : []
 			records.forEach((line) => {
 				if (line.imported > 0) {
-					showSuccess(n('buildiq', '%n {schema} record imported', '%n {schema} records imported', line.imported, { schema: line.schema }))
+					showSuccess(
+						n(
+							'buildiq',
+							'%n {schema} record imported',
+							'%n {schema} records imported',
+							line.imported,
+							{ schema: line.schema },
+						),
+					)
 				}
 				if (line.failed > 0) {
-					showWarning(n('buildiq', '%n {schema} record failed to import', '%n {schema} records failed to import', line.failed, { schema: line.schema }))
+					showWarning(
+						n(
+							'buildiq',
+							'%n {schema} record failed to import',
+							'%n {schema} records failed to import',
+							line.failed,
+							{ schema: line.schema },
+						),
+					)
 				}
 			})
 			this.onWizardCreated(app ? app.uuid : undefined)

@@ -38,6 +38,7 @@ use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\IUser;
 use OCP\IUserSession;
 
 /**
@@ -84,12 +85,7 @@ class PageBootReadsListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
-			return;
-		}
-
-		$response = $event->getResponse();
-		if ($response->getApp() !== AppIdentity::APP_ID || $response->getTemplateName() !== self::PAGE_TEMPLATE) {
+		if ($this->isSignedInAppPage(event: $event) === false) {
 			return;
 		}
 
@@ -98,6 +94,17 @@ class PageBootReadsListener implements IEventListener {
 			return;
 		}
 
+		$this->provideBootState(user: $user);
+	}//end handle()
+
+	/**
+	 * Hand the page the walkthrough preferences and, when there is one, the setup status.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return void
+	 */
+	private function provideBootState(IUser $user): void {
 		$this->initialState->provideInitialState(
 			key: 'walkthrough_preferences',
 			data: $this->bootReads->walkthroughPreferences(user: $user)
@@ -106,5 +113,21 @@ class PageBootReadsListener implements IEventListener {
 		if ($status !== null) {
 			$this->initialState->provideInitialState(key: 'setup_status', data: $status);
 		}
-	}//end handle()
+	}//end provideBootState()
+
+	/**
+	 * Whether the event renders buildiq's own page for a signed-in user.
+	 *
+	 * @param Event $event Dispatched event.
+	 *
+	 * @return bool
+	 */
+	private function isSignedInAppPage(Event $event): bool {
+		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
+			return false;
+		}
+
+		$response = $event->getResponse();
+		return $response->getApp() === AppIdentity::APP_ID && $response->getTemplateName() === self::PAGE_TEMPLATE;
+	}//end isSignedInAppPage()
 }//end class

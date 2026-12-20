@@ -22,7 +22,10 @@ import { generateUrl } from '@nextcloud/router'
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-settings-page-req-bqcv-011
  */
 export function pageSettingsUrl(slug, pageId) {
-	return generateUrl('/apps/buildiq/api/applications/{slug}/page-settings/{pageId}', { slug, pageId })
+	return generateUrl(
+		'/apps/buildiq/api/applications/{slug}/page-settings/{pageId}',
+		{ slug, pageId },
+	)
 }
 
 /**
@@ -39,9 +42,13 @@ export function pageSettingsUrl(slug, pageId) {
 export async function fetchPageSettings(slug, pageId) {
 	try {
 		const { data } = await axios.get(pageSettingsUrl(slug, pageId))
-		const values = data && data.values && typeof data.values === 'object' && !Array.isArray(data.values)
-			? data.values
-			: {}
+		const values =
+			data
+			&& data.values
+			&& typeof data.values === 'object'
+			&& !Array.isArray(data.values)
+				? data.values
+				: {}
 		return { values, canSave: Boolean(data && data.canSave) }
 	} catch {
 		return { values: {}, canSave: false }

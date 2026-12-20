@@ -14,11 +14,17 @@ import { describe, expect, it } from 'vitest'
 import FormLayoutBuilder from '../../src/components/page-editor/fields/FormLayoutBuilder.vue'
 
 function rename(sections, fields, index, label) {
-	const wrapper = mount(FormLayoutBuilder, { props: { sections, fields, properties: [] } })
+	const wrapper = mount(FormLayoutBuilder, {
+		props: { sections, fields, properties: [] },
+	})
 	wrapper.vm.renameSection(index, label)
 	const s = wrapper.emitted('update:sections')
 	const f = wrapper.emitted('update:fields')
-	return { sections: s[s.length - 1][0], fields: f ? f[f.length - 1][0] : null, emittedFields: !!f }
+	return {
+		sections: s[s.length - 1][0],
+		fields: f ? f[f.length - 1][0] : null,
+		emittedFields: !!f,
+	}
 }
 
 const field = (name, section) => ({ name, label: name, section, order: 1 })
@@ -31,18 +37,34 @@ describe('FormLayoutBuilder renameSection', () => {
 			0,
 			'Uw adres',
 		)
-		expect(out.sections[0]).toMatchObject({ name: 'uw-adres', label: 'Uw adres' })
+		expect(out.sections[0]).toMatchObject({
+			name: 'uw-adres',
+			label: 'Uw adres',
+		})
 		expect(out.fields[0].section).toBe('uw-adres')
 	})
 
 	it('keeps a reference set by hand', () => {
-		const out = rename([{ name: 'eigen', label: 'Uw gegevens', order: 1 }], [field('naam', 'eigen')], 0, 'Iets anders')
-		expect(out.sections[0]).toMatchObject({ name: 'eigen', label: 'Iets anders' })
+		const out = rename(
+			[{ name: 'eigen', label: 'Uw gegevens', order: 1 }],
+			[field('naam', 'eigen')],
+			0,
+			'Iets anders',
+		)
+		expect(out.sections[0]).toMatchObject({
+			name: 'eigen',
+			label: 'Iets anders',
+		})
 		expect(out.emittedFields).toBe(false)
 	})
 
 	it('names a section without a heading after its first one', () => {
-		const out = rename([{ name: 'whatever', label: '', order: 1 }], [], 0, 'Nieuw')
+		const out = rename(
+			[{ name: 'whatever', label: '', order: 1 }],
+			[],
+			0,
+			'Nieuw',
+		)
 		expect(out.sections[0].name).toBe('nieuw')
 	})
 
@@ -67,6 +89,8 @@ describe('FormLayoutBuilder renameSection', () => {
 
 	it('treats a missing section as one without a heading', () => {
 		const out = rename([{ name: 'a', label: 'A', order: 1 }], [], 3, 'Extra')
-		expect(out.sections.some((s) => s.label === 'Extra' && s.name === 'extra')).toBe(true)
+		expect(
+			out.sections.some((s) => s.label === 'Extra' && s.name === 'extra'),
+		).toBe(true)
 	})
 })

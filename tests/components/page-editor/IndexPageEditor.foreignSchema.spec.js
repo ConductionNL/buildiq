@@ -43,8 +43,11 @@ vi.mock('@nextcloud/axios', () => {
 	}
 })
 
-const IndexPageEditor = (await import('../../../src/components/page-editor/IndexPageEditor.vue')).default
-const { registerScope } = await import('../../../src/composables/useRegisterPicker.js')
+const IndexPageEditor = (
+	await import('../../../src/components/page-editor/IndexPageEditor.vue')
+).default
+const { registerScope } =
+	await import('../../../src/composables/useRegisterPicker.js')
 
 const OWN = 'buildiq-vergunningen-development'
 const OTHER = 'buildiq-klantbeeld-production'
@@ -61,7 +64,9 @@ const RESPONSES = {
 		{ id: 2, slug: OTHER, title: 'Klantbeeld' },
 		{ id: 3, slug: OWN, title: 'Vergunningen' },
 	],
-	[`/apps/openregister/api/registers/${OWN}/schemas`]: [{ id: 40, slug: 'permit', title: 'Permit', properties: {} }],
+	[`/apps/openregister/api/registers/${OWN}/schemas`]: [
+		{ id: 40, slug: 'permit', title: 'Permit', properties: {} },
+	],
 	[`/apps/openregister/api/registers/${OTHER}/schemas`]: [PERSON],
 }
 
@@ -112,7 +117,7 @@ function optionValues(select) {
 	return select.findAll('option').map((option) => option.element.value)
 }
 
-describe('IndexPageEditor binds a page to another app\'s schema (REQ-BQCV-023)', () => {
+describe("IndexPageEditor binds a page to another app's schema (REQ-BQCV-023)", () => {
 	let originalFetch
 
 	beforeEach(() => {
@@ -126,13 +131,13 @@ describe('IndexPageEditor binds a page to another app\'s schema (REQ-BQCV-023)',
 		global.fetch = originalFetch
 	})
 
-	it('lists every register the maker may read, the app\'s own first', async () => {
+	it("lists every register the maker may read, the app's own first", async () => {
 		const wrapper = await editor()
 		const [registerSelect] = wrapper.findAll('select')
 		expect(optionValues(registerSelect)).toEqual(['', OWN, 'buildiq', OTHER])
 	})
 
-	it('picks klantbeeld\'s register and the person schema and saves only the binding', async () => {
+	it("picks klantbeeld's register and the person schema and saves only the binding", async () => {
 		const wrapper = await editor()
 		await wrapper.findAll('select')[0].setValue(OTHER)
 		await flushPromises()
@@ -143,12 +148,15 @@ describe('IndexPageEditor binds a page to another app\'s schema (REQ-BQCV-023)',
 		await flushPromises()
 
 		// The page reads klantbeeld's person records in place.
-		expect(wrapper.props('config')).toEqual({ register: OTHER, schema: 'person' })
+		expect(wrapper.props('config')).toEqual({
+			register: OTHER,
+			schema: 'person',
+		})
 		// The schema's own fields are offered as columns.
 		expect(wrapper.vm.schemaProperties).toEqual(PERSON.properties)
 	})
 
-	it('copies nothing into the app\'s register and changes no schema', async () => {
+	it("copies nothing into the app's register and changes no schema", async () => {
 		const wrapper = await editor()
 		await wrapper.findAll('select')[0].setValue(OTHER)
 		await flushPromises()
@@ -157,14 +165,30 @@ describe('IndexPageEditor binds a page to another app\'s schema (REQ-BQCV-023)',
 
 		expect(fetchCalls.length).toBeGreaterThan(0)
 		expect(fetchCalls.every((call) => call.method === 'GET')).toBe(true)
-		expect(fetchCalls.some((call) => call.url.includes(`/registers/${OWN}/`))).toBe(false)
+		expect(
+			fetchCalls.some((call) => call.url.includes(`/registers/${OWN}/`)),
+		).toBe(false)
 		expect(axiosCalls.filter((call) => call.method !== 'get')).toEqual([])
-		expect(RESPONSES[`/apps/openregister/api/registers/${OWN}/schemas`].map((s) => s.slug)).toEqual(['permit'])
-		expect(RESPONSES[`/apps/openregister/api/registers/${OTHER}/schemas`]).toEqual([PERSON])
+		expect(
+			RESPONSES[`/apps/openregister/api/registers/${OWN}/schemas`].map(
+				(s) => s.slug,
+			),
+		).toEqual(['permit'])
+		expect(
+			RESPONSES[`/apps/openregister/api/registers/${OTHER}/schemas`],
+		).toEqual([PERSON])
 	})
 
-	it('puts the other app\'s register in the scope the built app loads its data sources from', () => {
-		const manifest = { pages: [{ id: 'people', type: 'index', config: { register: OTHER, schema: 'person' } }] }
+	it("puts the other app's register in the scope the built app loads its data sources from", () => {
+		const manifest = {
+			pages: [
+				{
+					id: 'people',
+					type: 'index',
+					config: { register: OTHER, schema: 'person' },
+				},
+			],
+		}
 		expect(registerScope(OWN, manifest)).toEqual([OWN, OTHER])
 	})
 })

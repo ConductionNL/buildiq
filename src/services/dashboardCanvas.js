@@ -27,10 +27,13 @@ const GEOMETRY = ['gridX', 'gridY', 'gridWidth', 'gridHeight']
  */
 export function dashboardCanvasPage(config) {
 	const source = config || {}
-	return toCnPage({
-		widgets: Array.isArray(source.widgets) ? source.widgets : [],
-		layout: Array.isArray(source.layout) ? source.layout : [],
-	}, 'manifest-dashboard')
+	return toCnPage(
+		{
+			widgets: Array.isArray(source.widgets) ? source.widgets : [],
+			layout: Array.isArray(source.layout) ? source.layout : [],
+		},
+		'manifest-dashboard',
+	)
 }
 
 /**
@@ -79,13 +82,19 @@ export function fromDashboardCanvas(canvas, config) {
 	const source = config || {}
 	const defs = Array.isArray(source.widgets) ? source.widgets : []
 	const layout = Array.isArray(source.layout) ? source.layout : []
-	const byCanvasId = new Map(layout.map((item, index) => [canvasIdOf(item, index), item]))
+	const byCanvasId = new Map(
+		layout.map((item, index) => [canvasIdOf(item, index), item]),
+	)
 	const usedDefIds = new Set(defs.map((def) => def && def.id))
-	let nextLayoutId = layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1
+	let nextLayoutId =
+		layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0)
+		+ 1
 
 	const newDefs = []
 	const nextLayout = []
-	for (const widget of (canvas && Array.isArray(canvas.widgets) ? canvas.widgets : [])) {
+	for (const widget of canvas && Array.isArray(canvas.widgets)
+		? canvas.widgets
+		: []) {
 		const original = byCanvasId.get(String(widget.id))
 		const geometry = {}
 		for (const key of GEOMETRY) {
@@ -109,8 +118,14 @@ export function fromDashboardCanvas(canvas, config) {
 
 	const placedBefore = new Set(layout.map((item) => item && item.widgetId))
 	const placedNow = new Set(nextLayout.map((item) => item.widgetId))
-	const keptDefs = defs.filter((def) => !def || !placedBefore.has(def.id) || placedNow.has(def.id))
-	const next = { ...source, widgets: [...keptDefs, ...newDefs], layout: nextLayout }
+	const keptDefs = defs.filter(
+		(def) => !def || !placedBefore.has(def.id) || placedNow.has(def.id),
+	)
+	const next = {
+		...source,
+		widgets: [...keptDefs, ...newDefs],
+		layout: nextLayout,
+	}
 	for (const key of ['widgets', 'layout']) {
 		if (next[key].length === 0) {
 			delete next[key]

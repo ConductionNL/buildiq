@@ -27,12 +27,14 @@ const STUBS = {
 		name: 'CnDialog',
 		props: ['name', 'subtitle', 'size'],
 		emits: ['closing'],
-		template: '<div class="nc-modal-stub"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
+		template:
+			'<div class="nc-modal-stub"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
-		template: '<button class="nc-button-stub" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button class="nc-button-stub" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcTextArea: {
 		name: 'NcTextArea',
@@ -69,7 +71,9 @@ describe('AutomationTestPanelModal rendering', () => {
 		wrapper.vm.running = true
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.find('[data-testid="dry-run-button"]').text()).toBe('Running…')
+		expect(wrapper.find('[data-testid="dry-run-button"]').text()).toBe(
+			'Running…',
+		)
 	})
 
 	it('lists each would-be action when the condition matched', async () => {
@@ -85,9 +89,14 @@ describe('AutomationTestPanelModal rendering', () => {
 
 		const items = wrapper.findAll('[data-testid="dry-run-action"]')
 		expect(items).toHaveLength(2)
-		expect(items.map((li) => li.text())).toEqual(['notify owner', 'open approval'])
+		expect(items.map((li) => li.text())).toEqual([
+			'notify owner',
+			'open approval',
+		])
 		// The approval-state line renders for a non-"none" state.
-		expect(wrapper.find('[data-testid="dry-run-approval-state"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="dry-run-approval-state"]').exists()).toBe(
+			true,
+		)
 	})
 
 	it('renders the error note when a run fails', async () => {
@@ -107,7 +116,9 @@ describe('AutomationTestPanelModal rendering', () => {
 
 	it('binds the payload field to payloadText', async () => {
 		const wrapper = mountModal()
-		wrapper.findComponent({ name: 'NcTextArea' }).vm.$emit('update:modelValue', '{"a":1}')
+		wrapper
+			.findComponent({ name: 'NcTextArea' })
+			.vm.$emit('update:modelValue', '{"a":1}')
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.payloadText).toBe('{"a":1}')

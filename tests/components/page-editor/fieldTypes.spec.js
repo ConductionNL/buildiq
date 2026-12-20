@@ -21,21 +21,41 @@ import {
 import { DEVICE_FIELD_TYPES } from '../../../src/services/deviceFields.js'
 
 function optionValues(wrapper) {
-	const select = wrapper.findAll('select').find((s) => s.findAll('option').some((o) => o.element.value === 'date'))
+	const select = wrapper
+		.findAll('select')
+		.find((s) => s.findAll('option').some((o) => o.element.value === 'date'))
 	return select.findAll('option').map((o) => o.element.value)
 }
 
 describe('FIELD_TYPES', () => {
 	it('adds file, child-records, the product list and scan to the six plain types', () => {
-		expect([...FIELD_TYPES]).toEqual(['string', 'number', 'boolean', 'select', 'textarea', 'date', 'file', 'child-records', 'product-list', 'scan'])
+		expect([...FIELD_TYPES]).toEqual([
+			'string',
+			'number',
+			'boolean',
+			'select',
+			'textarea',
+			'date',
+			'file',
+			'child-records',
+			'product-list',
+			'scan',
+		])
 	})
 
 	it('is offered by both form builders, the field builder adding the device fields', () => {
-		const pageBuilder = mount(FormFieldBuilder, { props: { modelValue: [{ key: 'a', label: 'A', type: 'string' }] } })
-		const layoutBuilder = mount(FormLayoutBuilder, { props: { fields: [{ name: 'a', label: 'A' }] } })
+		const pageBuilder = mount(FormFieldBuilder, {
+			props: { modelValue: [{ key: 'a', label: 'A', type: 'string' }] },
+		})
+		const layoutBuilder = mount(FormLayoutBuilder, {
+			props: { fields: [{ name: 'a', label: 'A' }] },
+		})
 		// forms-signature-audio-and-location REQ-BQSA-001: the form field builder
 		// offers signature, audio and location after the shared types.
-		expect(optionValues(pageBuilder)).toEqual([...FIELD_TYPES, ...DEVICE_FIELD_TYPES])
+		expect(optionValues(pageBuilder)).toEqual([
+			...FIELD_TYPES,
+			...DEVICE_FIELD_TYPES,
+		])
 		expect(optionValues(layoutBuilder)).toEqual([...FIELD_TYPES])
 	})
 
@@ -67,18 +87,37 @@ describe('parentReferenceFields', () => {
 	const order = { id: 7, slug: 'order', title: 'Order' }
 
 	it('finds the child property whose $ref names the parent by slug, id or path', () => {
-		const line = { properties: {
-			order: { type: 'string', $ref: '#/components/schemas/order' },
-			product: { type: 'string' },
-			alsoOrder: { type: 'object', $ref: 7 },
-			viaItems: { type: 'array', items: { $ref: 'https://x/api/schemas/ORDER' } },
-		} }
-		expect(parentReferenceFields(line, order)).toEqual(['order', 'alsoOrder', 'viaItems'])
+		const line = {
+			properties: {
+				order: { type: 'string', $ref: '#/components/schemas/order' },
+				product: { type: 'string' },
+				alsoOrder: { type: 'object', $ref: 7 },
+				viaItems: {
+					type: 'array',
+					items: { $ref: 'https://x/api/schemas/ORDER' },
+				},
+			},
+		}
+		expect(parentReferenceFields(line, order)).toEqual([
+			'order',
+			'alsoOrder',
+			'viaItems',
+		])
 	})
 
 	it('finds nothing when no property points back, or without a parent', () => {
-		expect(parentReferenceFields({ properties: { customer: { $ref: 'customer' } } }, order)).toEqual([])
-		expect(parentReferenceFields({ properties: { order: { $ref: 'order' } } }, null)).toEqual([])
+		expect(
+			parentReferenceFields(
+				{ properties: { customer: { $ref: 'customer' } } },
+				order,
+			),
+		).toEqual([])
+		expect(
+			parentReferenceFields(
+				{ properties: { order: { $ref: 'order' } } },
+				null,
+			),
+		).toEqual([])
 	})
 })
 

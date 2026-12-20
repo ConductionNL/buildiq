@@ -79,6 +79,23 @@ class AppList extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
+		$rows = $this->catalogueRows();
+
+		if ((bool)$input->getOption('json') === true) {
+			$output->writeln((string)json_encode($rows, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)));
+			return Command::SUCCESS;
+		}
+
+		$this->renderTable(output: $output, rows: $rows);
+		return Command::SUCCESS;
+	}//end execute()
+
+	/**
+	 * One row per catalogue app: slug, name and its versions.
+	 *
+	 * @return array<int, array{slug: string, name: string, versions: mixed}>
+	 */
+	private function catalogueRows(): array {
 		$rows = [];
 		foreach ($this->catalogue->apps() as $app) {
 			$rows[] = [
@@ -88,11 +105,18 @@ class AppList extends Command {
 			];
 		}
 
-		if ((bool)$input->getOption('json') === true) {
-			$output->writeln((string)json_encode($rows, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)));
-			return Command::SUCCESS;
-		}
+		return $rows;
+	}//end catalogueRows()
 
+	/**
+	 * Print the rows as a Slug / Name / Versions table.
+	 *
+	 * @param OutputInterface $output The console output.
+	 * @param array<int, array{slug: string, name: string, versions: mixed}> $rows The catalogue rows.
+	 *
+	 * @return void
+	 */
+	private function renderTable(OutputInterface $output, array $rows): void {
 		$table = new Table($output);
 		$table->setHeaders(['Slug', 'Name', 'Versions']);
 		foreach ($rows as $row) {
@@ -100,8 +124,7 @@ class AppList extends Command {
 		}
 
 		$table->render();
-		return Command::SUCCESS;
-	}//end execute()
+	}//end renderTable()
 
 	/**
 	 * The versions as one cell: `slug (status)` each, comma-separated.

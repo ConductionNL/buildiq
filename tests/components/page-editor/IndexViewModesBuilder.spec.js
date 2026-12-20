@@ -34,14 +34,19 @@ function lastConfig(wrapper) {
 }
 
 function select(wrapper, field) {
-	return wrapper.findAllComponents(NcSelectStub).find((s) => s.attributes('data-field') === field)
+	return wrapper
+		.findAllComponents(NcSelectStub)
+		.find((s) => s.attributes('data-field') === field)
 }
 
 describe('IndexViewModesBuilder', () => {
 	it('ticking Calendar writes viewModes with table kept', async () => {
 		const wrapper = mountBuilder({ columns: ['titel'] })
 		await wrapper.find('input[data-mode="calendar"]').setValue(true)
-		expect(lastConfig(wrapper)).toEqual({ columns: ['titel'], viewModes: ['table', 'calendar'] })
+		expect(lastConfig(wrapper)).toEqual({
+			columns: ['titel'],
+			viewModes: ['table', 'calendar'],
+		})
 	})
 
 	it('picking the date field writes calendar.dateField, offered from the date properties', async () => {
@@ -50,7 +55,10 @@ describe('IndexViewModesBuilder', () => {
 		expect(date.props('options')).toEqual(['inspectiedatum'])
 		expect(date.props('inputLabel')).toBe('Calendar date field')
 		date.vm.$emit('update:modelValue', 'inspectiedatum')
-		expect(lastConfig(wrapper)).toEqual({ viewModes: ['table', 'calendar'], calendar: { dateField: 'inspectiedatum' } })
+		expect(lastConfig(wrapper)).toEqual({
+			viewModes: ['table', 'calendar'],
+			calendar: { dateField: 'inspectiedatum' },
+		})
 	})
 
 	it('a calendar without a date field shows the finding', () => {
@@ -59,12 +67,18 @@ describe('IndexViewModesBuilder', () => {
 	})
 
 	it('a field the schema lacks shows the finding', () => {
-		const wrapper = mountBuilder({ viewModes: ['table', 'calendar'], calendar: { dateField: 'gone' } })
+		const wrapper = mountBuilder({
+			viewModes: ['table', 'calendar'],
+			calendar: { dateField: 'gone' },
+		})
 		expect(wrapper.text()).toContain('The schema has no field with this name.')
 	})
 
 	it('unticking Calendar removes config.calendar and the viewModes key', async () => {
-		const wrapper = mountBuilder({ viewModes: ['table', 'calendar'], calendar: { dateField: 'inspectiedatum' } })
+		const wrapper = mountBuilder({
+			viewModes: ['table', 'calendar'],
+			calendar: { dateField: 'inspectiedatum' },
+		})
 		await wrapper.find('input[data-mode="calendar"]').setValue(false)
 		expect(lastConfig(wrapper)).toEqual({})
 	})
@@ -75,19 +89,37 @@ describe('IndexViewModesBuilder', () => {
 		const status = select(wrapper, 'board.statusField')
 		expect(status.props('options')).toEqual(['status'])
 		status.vm.$emit('update:modelValue', 'status')
-		expect(lastConfig(wrapper)).toEqual({ viewModes: ['table', 'board'], board: { statusField: 'status', moveHandler: 'board-move' } })
+		expect(lastConfig(wrapper)).toEqual({
+			viewModes: ['table', 'board'],
+			board: { statusField: 'status', moveHandler: 'board-move' },
+		})
 	})
 
 	it('names the board move handler only while a status field is set', async () => {
-		const wrapper = mountBuilder({ viewModes: ['table', 'board'], board: { statusField: 'status', swimlaneField: 'behandelaar', moveHandler: 'board-move' } })
+		const wrapper = mountBuilder({
+			viewModes: ['table', 'board'],
+			board: {
+				statusField: 'status',
+				swimlaneField: 'behandelaar',
+				moveHandler: 'board-move',
+			},
+		})
 		select(wrapper, 'board.statusField').vm.$emit('update:modelValue', null)
-		expect(lastConfig(wrapper)).toEqual({ viewModes: ['table', 'board'], board: { swimlaneField: 'behandelaar' } })
+		expect(lastConfig(wrapper)).toEqual({
+			viewModes: ['table', 'board'],
+			board: { swimlaneField: 'behandelaar' },
+		})
 	})
 
 	it('date axis needs both dates, and clearing the last field drops the block', async () => {
-		const wrapper = mountBuilder({ viewModes: ['table', 'dateAxis'], dateAxis: { startField: 'inspectiedatum' } })
+		const wrapper = mountBuilder({
+			viewModes: ['table', 'dateAxis'],
+			dateAxis: { startField: 'inspectiedatum' },
+		})
 		expect(wrapper.text()).toContain('The date axis needs an end date field.')
-		expect(wrapper.text()).not.toContain('The date axis needs a start date field.')
+		expect(wrapper.text()).not.toContain(
+			'The date axis needs a start date field.',
+		)
 		select(wrapper, 'dateAxis.startField').vm.$emit('update:modelValue', null)
 		expect(lastConfig(wrapper)).toEqual({ viewModes: ['table', 'dateAxis'] })
 	})

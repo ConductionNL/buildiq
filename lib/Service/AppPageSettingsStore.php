@@ -126,15 +126,7 @@ final class AppPageSettingsStore {
 			throw new InvalidArgumentException('invalid_page_id');
 		}
 
-		foreach ($values as $key => $value) {
-			if (is_string($key) === false || preg_match(self::FIELD_KEY, $key) !== 1) {
-				throw new InvalidArgumentException('invalid_option_key');
-			}
-
-			if (is_object($value) === true) {
-				throw new InvalidArgumentException('invalid_option_value');
-			}
-		}
+		$this->assertOptions(values: $values);
 
 		$encoded = json_encode($values);
 		if ($encoded === false || strlen($encoded) > self::MAX_BYTES) {
@@ -147,6 +139,27 @@ final class AppPageSettingsStore {
 
 		return $values;
 	}//end save()
+
+	/**
+	 * Refuse an option key that is not a plain field key, and an option value that is an object.
+	 *
+	 * @param array<string,mixed> $values The values keyed by option key.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a key or a value is refused.
+	 */
+	private function assertOptions(array $values): void {
+		foreach ($values as $key => $value) {
+			if (is_string($key) === false || preg_match(self::FIELD_KEY, $key) !== 1) {
+				throw new InvalidArgumentException('invalid_option_key');
+			}
+
+			if (is_object($value) === true) {
+				throw new InvalidArgumentException('invalid_option_value');
+			}
+		}
+	}//end assertOptions()
 
 	/**
 	 * Every saved page of an app, keyed by page id.

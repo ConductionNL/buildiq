@@ -153,20 +153,40 @@ class ManifestDeltaMerger {
 	 */
 	private function mergeChild(string $key, mixed $base, mixed $delta, string $path, array &$orphans): mixed {
 		$keyField = (self::KEYED_ARRAYS[$key] ?? null);
-		if ($keyField !== null
-			&& $this->shape->isList(value: $delta) === true
-			&& $this->shape->isList(value: $base) === true
-			&& $this->allKeyed(entries: $delta, keyField: $keyField) === true
-		) {
+		if ($keyField !== null && $this->bothLists(base: $base, delta: $delta) === true && $this->allKeyed(entries: $delta, keyField: $keyField) === true) {
 			return $this->mergeKeyedArray(base: $base, delta: $delta, keyField: $keyField, path: $path, orphans: $orphans);
 		}
 
-		if ($this->shape->isObject(value: $delta) === true && $this->shape->isObject(value: $base) === true) {
+		if ($this->bothObjects(base: $base, delta: $delta) === true) {
 			return $this->mergeValue(base: $base, delta: $delta, path: $path, orphans: $orphans);
 		}
 
 		return $delta;
 	}//end mergeChild()
+
+	/**
+	 * Whether the base and the delta are both lists.
+	 *
+	 * @param mixed $base  The base value.
+	 * @param mixed $delta The delta value.
+	 *
+	 * @return bool
+	 */
+	private function bothLists(mixed $base, mixed $delta): bool {
+		return $this->shape->isList(value: $delta) === true && $this->shape->isList(value: $base) === true;
+	}//end bothLists()
+
+	/**
+	 * Whether the base and the delta are both objects.
+	 *
+	 * @param mixed $base  The base value.
+	 * @param mixed $delta The delta value.
+	 *
+	 * @return bool
+	 */
+	private function bothObjects(mixed $base, mixed $delta): bool {
+		return $this->shape->isObject(value: $delta) === true && $this->shape->isObject(value: $base) === true;
+	}//end bothObjects()
 
 	/**
 	 * Whether every entry of a delta list is an object carrying its key.
@@ -304,27 +324,41 @@ class ManifestDeltaMerger {
 	 * @return list<mixed> The reordered entries.
 	 */
 	private function applyOrder(array $entries, array $order, string $keyField): array {
-		$byKey = $this->firstByKey(entries: $entries, keyField: $keyField);
+		$picked = $this->pickInOrder(
+			byKey: $this->firstByKey(entries: $entries, keyField: $keyField),
+			order: $order
+		);
 
-		$result = [];
-		$used = [];
-		foreach ($order as $key) {
-			$lookup = $this->shape->lookupOf(value: $key);
-			if ($lookup !== null && array_key_exists($lookup, $byKey) === true && isset($used[$lookup]) === false) {
-				$result[] = $byKey[$lookup];
-				$used[$lookup] = true;
-			}
-		}
-
+		$result = array_values($picked);
 		foreach ($entries as $entry) {
 			$lookup = $this->shape->lookupOf(value: $this->shape->fieldOf(entry: $entry, keyField: $keyField));
-			if ($lookup === null || isset($used[$lookup]) === false) {
+			if ($lookup === null || array_key_exists($lookup, $picked) === false) {
 				$result[] = $entry;
 			}
 		}
 
 		return $result;
 	}//end applyOrder()
+
+	/**
+	 * The entries the order names, once each, in the order's sequence.
+	 *
+	 * @param array<string, mixed> $byKey The first entry for each lookup key.
+	 * @param list<mixed>          $order The wanted key sequence.
+	 *
+	 * @return array<string, mixed> The picked entries by lookup key.
+	 */
+	private function pickInOrder(array $byKey, array $order): array {
+		$picked = [];
+		foreach ($order as $key) {
+			$lookup = $this->shape->lookupOf(value: $key);
+			if ($lookup !== null && array_key_exists($lookup, $byKey) === true) {
+				$picked[$lookup] = $byKey[$lookup];
+			}
+		}
+
+		return $picked;
+	}//end pickInOrder()
 
 	/**
 	 * The first entry for each lookup key.

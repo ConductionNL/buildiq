@@ -105,7 +105,6 @@ class VersionSchemaCarrier {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-63
 	 */
 	public function carrySchemas(array $source, array $target): array {
-		$maps = ['schemaSlugs' => [], 'schemaIds' => []];
 		$sourceRegisterSlug = (string)($source['register'] ?? '');
 		$targetRegisterSlug = (string)($target['register'] ?? '');
 
@@ -114,44 +113,89 @@ class VersionSchemaCarrier {
 				'Buildiq: carrySchemas skipped, source and target do not have two distinct registers'
 				. ' (source=' . $sourceRegisterSlug . ', target=' . $targetRegisterSlug . ').'
 			);
-			return $maps;
+			return ['schemaSlugs' => [], 'schemaIds' => []];
 		}
 
+		return $this->carryBetween(sourceRegisterSlug: $sourceRegisterSlug, targetRegisterSlug: $targetRegisterSlug);
+	}//end carrySchemas()
+
+	/**
+	 * Carry the source register's schemas into the target register (see carrySchemas()).
+	 *
+	 * @param string $sourceRegisterSlug The source version's register slug
+	 * @param string $targetRegisterSlug The target version's register slug
+	 *
+	 * @return array{schemaSlugs: array<string,string>, schemaIds: array<string,string>} Source to target maps
+	 */
+	private function carryBetween(string $sourceRegisterSlug, string $targetRegisterSlug): array {
 		$sourceRegister = $this->registerMapper->find($sourceRegisterSlug, _multitenancy: false);
 		$targetRegister = $this->registerMapper->find($targetRegisterSlug, _multitenancy: false);
 
-		$sourceStem = $this->schemaStem(registerSlug: $sourceRegisterSlug);
-		$targetStem = $this->schemaStem(registerSlug: $targetRegisterSlug);
-		$targetSchemaIds = [];
+		$carried = $this->carriedSchemas(
+			schemaIds: (array)($sourceRegister->getSchemas() ?? []),
+			stems: [$this->schemaStem(registerSlug: $sourceRegisterSlug), $this->schemaStem(registerSlug: $targetRegisterSlug)]
+		);
 
-		foreach ((array)($sourceRegister->getSchemas() ?? []) as $sourceSchemaId) {
-			$sourceSchema = $this->schemaMapper->find($sourceSchemaId, _rbac: false, _multitenancy: false);
-			$sourceSlug = (string)$sourceSchema->getSlug();
-
-			if ($sourceStem === '' || str_starts_with($sourceSlug, $sourceStem) === false) {
-				// Not namespaced to the source version: a shared schema.
-				$targetSchemaIds[] = $sourceSchemaId;
-				continue;
-			}
-
-			$targetSlug = $targetStem . substr($sourceSlug, strlen($sourceStem));
-			$targetSchema = $this->syncTargetSchema(sourceSchema: $sourceSchema, targetSlug: $targetSlug);
-
-			$targetSchemaIds[] = $targetSchema->getId();
-			$maps['schemaSlugs'][$sourceSlug] = $targetSlug;
-			$maps['schemaIds'][(string)$sourceSchema->getId()] = (string)$targetSchema->getId();
-		}//end foreach
-
-		$targetRegister->setSchemas(array_values(array_unique($targetSchemaIds)));
+		$targetRegister->setSchemas(array_values(array_unique($carried['ids'])));
 		$this->registerMapper->update($targetRegister);
 
 		$this->logger->info(
 			'Buildiq: carrySchemas: target register ' . $targetRegisterSlug
-			. ' now holds ' . count($targetSchemaIds) . ' schemas carried over from ' . $sourceRegisterSlug . '.'
+			. ' now holds ' . count($carried['ids']) . ' schemas carried over from ' . $sourceRegisterSlug . '.'
 		);
 
-		return $maps;
-	}//end carrySchemas()
+		return $carried['maps'];
+	}//end carryBetween()
+
+	/**
+	 * The target register's schema ids and the source-to-target maps.
+	 *
+	 * @param array<mixed>               $schemaIds The source register's schema ids
+	 * @param array{0: string, 1: string} $stems     The source and target schema slug stems
+	 *
+	 * @return array{ids: array<mixed>, maps: array{schemaSlugs: array<string,string>, schemaIds: array<string,string>}}
+	 */
+	private function carriedSchemas(array $schemaIds, array $stems): array {
+		$maps = ['schemaSlugs' => [], 'schemaIds' => []];
+		$targetSchemaIds = [];
+
+		foreach ($schemaIds as $sourceSchemaId) {
+			// A schema not namespaced to the source version is shared and kept as is.
+			$carried = $this->carryOne(sourceSchemaId: $sourceSchemaId, stems: $stems);
+			$targetSchemaIds[] = ($carried['targetId'] ?? $sourceSchemaId);
+			if ($carried !== null) {
+				$maps['schemaSlugs'][$carried['sourceSlug']] = $carried['targetSlug'];
+				$maps['schemaIds'][$carried['sourceId']] = (string)$carried['targetId'];
+			}
+		}
+
+		return ['ids' => $targetSchemaIds, 'maps' => $maps];
+	}//end carriedSchemas()
+
+	/**
+	 * Carry one schema into the target version, or null for a shared schema.
+	 *
+	 * @param mixed                       $sourceSchemaId The source version's schema id
+	 * @param array{0: string, 1: string} $stems          The source and target schema slug stems
+	 *
+	 * @return array{sourceSlug: string, sourceId: string, targetSlug: string, targetId: mixed}|null The carried pair, or null.
+	 */
+	private function carryOne(mixed $sourceSchemaId, array $stems): ?array {
+		$sourceSchema = $this->schemaMapper->find($sourceSchemaId, _rbac: false, _multitenancy: false);
+		$sourceSlug = (string)$sourceSchema->getSlug();
+		if ($stems[0] === '' || str_starts_with($sourceSlug, $stems[0]) === false) {
+			return null;
+		}
+
+		$targetSlug = $stems[1] . substr($sourceSlug, strlen($stems[0]));
+		$targetSchema = $this->syncTargetSchema(sourceSchema: $sourceSchema, targetSlug: $targetSlug);
+		return [
+			'sourceSlug' => $sourceSlug,
+			'sourceId' => (string)$sourceSchema->getId(),
+			'targetSlug' => $targetSlug,
+			'targetId' => $targetSchema->getId(),
+		];
+	}//end carryOne()
 
 	/**
 	 * Give the target version's schema the source schema's definition.
@@ -170,13 +214,8 @@ class VersionSchemaCarrier {
 			$definition[$field] = $sourceSchema->{'get' . ucfirst($field)}();
 		}
 
-		try {
-			$existing = $this->schemaMapper->find($targetSlug, _rbac: false, _multitenancy: false);
-		} catch (Throwable $e) {
-			$existing = null;
-		}
-
-		if ($existing instanceof Schema && (string)$existing->getSlug() === $targetSlug) {
+		$existing = $this->targetSchema(targetSlug: $targetSlug);
+		if ($existing !== null) {
 			$existing->hydrate($definition);
 			$updated = $this->schemaMapper->update($existing);
 			if ($updated instanceof Schema) {
@@ -189,6 +228,27 @@ class VersionSchemaCarrier {
 		$definition['slug'] = $targetSlug;
 		return $this->schemaMapper->createFromArray($definition);
 	}//end syncTargetSchema()
+
+	/**
+	 * The target version's schema with exactly this slug, or null when there is none.
+	 *
+	 * @param string $targetSlug Slug of the target version's counterpart.
+	 *
+	 * @return Schema|null
+	 */
+	private function targetSchema(string $targetSlug): ?Schema {
+		try {
+			$existing = $this->schemaMapper->find($targetSlug, _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if ($existing instanceof Schema && (string)$existing->getSlug() === $targetSlug) {
+			return $existing;
+		}
+
+		return null;
+	}//end targetSchema()
 
 	/**
 	 * The schema slug prefix a per-version register namespaces its schemas with.
@@ -266,31 +326,60 @@ class VersionSchemaCarrier {
 	 * @return mixed The value to write
 	 */
 	private function rewireValue(mixed $key, mixed $value, string $sourceRegister, string $targetRegister, array $maps): mixed {
-		if (is_string($value) === false && is_int($value) === false) {
+		$text = $this->scalarText(value: $value);
+		if ($text === null) {
 			return $value;
 		}
 
-		$asString = (string)$value;
-		if ($key === 'register') {
-			if ($sourceRegister !== '' && $asString === $sourceRegister) {
-				return $targetRegister;
-			}
-
-			return $value;
+		if ($key !== 'register') {
+			return $this->rewiredSchema(value: $value, maps: $maps);
 		}
 
-		if (isset($maps['schemaSlugs'][$asString]) === true) {
-			return $maps['schemaSlugs'][$asString];
+		if ($sourceRegister !== '' && $text === $sourceRegister) {
+			return $targetRegister;
 		}
 
-		if (isset($maps['schemaIds'][$asString]) === false) {
+		return $value;
+	}//end rewireValue()
+
+	/**
+	 * A string or integer value as text; null for any other value.
+	 *
+	 * @param mixed $value The value in the source manifest
+	 *
+	 * @return string|null The value as text, or null
+	 */
+	private function scalarText(mixed $value): ?string {
+		if (is_string($value) === true || is_int($value) === true) {
+			return (string)$value;
+		}
+
+		return null;
+	}//end scalarText()
+
+	/**
+	 * The target counterpart of one `schema` value: by slug first, then by id
+	 * (an integer id stays an integer).
+	 *
+	 * @param string|int $value The schema value in the source manifest
+	 * @param array{schemaSlugs: array<string,string>, schemaIds: array<string,string>} $maps Source to target schema maps
+	 *
+	 * @return string|int The value to write
+	 */
+	private function rewiredSchema(string|int $value, array $maps): string|int {
+		$text = (string)$value;
+		if (isset($maps['schemaSlugs'][$text]) === true) {
+			return $maps['schemaSlugs'][$text];
+		}
+
+		if (isset($maps['schemaIds'][$text]) === false) {
 			return $value;
 		}
 
 		if (is_int($value) === true) {
-			return (int)$maps['schemaIds'][$asString];
+			return (int)$maps['schemaIds'][$text];
 		}
 
-		return $maps['schemaIds'][$asString];
-	}//end rewireValue()
+		return $maps['schemaIds'][$text];
+	}//end rewiredSchema()
 }//end class

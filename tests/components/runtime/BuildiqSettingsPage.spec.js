@@ -23,11 +23,13 @@ vi.mock('@nextcloud/axios', () => ({
 }))
 
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => '/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		'/index.php' + path.replace(/\{(\w+)\}/g, (_, key) => params[key]),
 }))
 
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (key === 'builderSlug' ? 'permits' : fallback),
+	loadState: (app, key, fallback) =>
+		key === 'builderSlug' ? 'permits' : fallback,
 }))
 
 const CnSettingsPageStandIn = {
@@ -46,15 +48,34 @@ const CnSettingsPageStandIn = {
 		},
 	},
 	render() {
-		return h('div', { class: 'settings-stand-in' }, JSON.stringify(this.initialValues))
+		return h(
+			'div',
+			{ class: 'settings-stand-in' },
+			JSON.stringify(this.initialValues),
+		)
 	},
 }
 
-vi.mock('@conduction/nextcloud-vue', () => ({ CnSettingsPage: CnSettingsPageStandIn }))
+vi.mock('@conduction/nextcloud-vue', () => ({
+	CnSettingsPage: CnSettingsPageStandIn,
+}))
 
-const { default: BuildiqSettingsPage } = await import('../../../src/components/runtime/BuildiqSettingsPage.vue')
+const { default: BuildiqSettingsPage } =
+	await import('../../../src/components/runtime/BuildiqSettingsPage.vue')
 
-const SECTIONS = [{ title: 'Replies', fields: [{ key: 'replyPeriod', type: 'number', label: 'Reply period (days)', default: 14 }] }]
+const SECTIONS = [
+	{
+		title: 'Replies',
+		fields: [
+			{
+				key: 'replyPeriod',
+				type: 'number',
+				label: 'Reply period (days)',
+				default: 14,
+			},
+		],
+	},
+]
 const URL = '/index.php/apps/buildiq/api/applications/permits/page-settings/settings'
 
 /**
@@ -77,7 +98,9 @@ describe('BuildiqSettingsPage (REQ-BQCV-011)', () => {
 	})
 
 	it('shows the reply period a user saved earlier on the next visit', async () => {
-		axiosGet.mockResolvedValue({ data: { values: { replyPeriod: 21 }, canSave: true } })
+		axiosGet.mockResolvedValue({
+			data: { values: { replyPeriod: 21 }, canSave: true },
+		})
 		const wrapper = mountPage()
 		await flushPromises()
 
@@ -94,17 +117,23 @@ describe('BuildiqSettingsPage (REQ-BQCV-011)', () => {
 		const wrapper = mountPage()
 		await flushPromises()
 
-		await wrapper.findComponent(CnSettingsPageStandIn).vm.save({ replyPeriod: 30 })
+		await wrapper
+			.findComponent(CnSettingsPageStandIn)
+			.vm.save({ replyPeriod: 30 })
 
 		expect(axiosPut).toHaveBeenCalledWith(URL, { replyPeriod: 30 })
 	})
 
 	it('hides the save bar from a user who may not save', async () => {
-		axiosGet.mockResolvedValue({ data: { values: { replyPeriod: 21 }, canSave: false } })
+		axiosGet.mockResolvedValue({
+			data: { values: { replyPeriod: 21 }, canSave: false },
+		})
 		const wrapper = mountPage()
 		await flushPromises()
 
-		expect(wrapper.findComponent(CnSettingsPageStandIn).props('showSaveBar')).toBe(false)
+		expect(
+			wrapper.findComponent(CnSettingsPageStandIn).props('showSaveBar'),
+		).toBe(false)
 	})
 
 	it('offers no save when the saved values cannot be read', async () => {
@@ -122,6 +151,8 @@ describe('BuildiqSettingsPage (REQ-BQCV-011)', () => {
 		await flushPromises()
 
 		expect(axiosGet).not.toHaveBeenCalled()
-		expect(wrapper.findComponent(CnSettingsPageStandIn).props('saveEndpoint')).toBe('/apps/other/api/settings')
+		expect(
+			wrapper.findComponent(CnSettingsPageStandIn).props('saveEndpoint'),
+		).toBe('/apps/other/api/settings')
 	})
 })

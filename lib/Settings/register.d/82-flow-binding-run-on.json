@@ -5,6 +5,8 @@
 			"Application": {
 				"properties": {
 					"flows": {
+						"title": "Flows",
+						"description": "OpenRegister flows this Application is composed of. Read by the export so an exported app carries the flows that make it do anything; absent means the app binds none. A binding whose UUID resolves to nothing MUST NOT make the Application invalid: deleting a flow is ordinary. And is reported by the consumer rather than dropped at write time. There is deliberately no sibling `agents` binding: agents already point at their application via `agent.applicationSlug`.",
 						"items": {
 							"properties": {
 								"runOn": {

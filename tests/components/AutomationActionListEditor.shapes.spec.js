@@ -105,7 +105,12 @@ describe('AutomationActionListEditor emittedValue', () => {
 		]
 		expect(vm.emittedValue()).toEqual([
 			{ type: 'send-notification', subject: { en: 'E', nl: 'N' } },
-			{ type: 'object-op', operation: 'update', schema: 's', fieldMapping: { a: 1 } },
+			{
+				type: 'object-op',
+				operation: 'update',
+				schema: 's',
+				fieldMapping: { a: 1 },
+			},
 			{ type: 'object-op', operation: 'update', schema: 's' },
 			{ type: 'object-op', operation: 'update', schema: 's' },
 			{ type: 'webhook', url: 'u', payloadTemplate: { b: 2 } },
@@ -119,8 +124,17 @@ describe('AutomationActionListEditor emittedValue', () => {
 	it('round-trips stored actions through the editor shape', () => {
 		const stored = [
 			{ type: 'send-notification', subject: { en: 'a', nl: 'b' } },
-			{ type: 'object-op', operation: 'create', schema: 'x', fieldMapping: { f: 1 } },
-			{ type: 'webhook', url: 'https://example.test', payloadTemplate: { p: true } },
+			{
+				type: 'object-op',
+				operation: 'create',
+				schema: 'x',
+				fieldMapping: { f: 1 },
+			},
+			{
+				type: 'webhook',
+				url: 'https://example.test',
+				payloadTemplate: { p: true },
+			},
 		]
 		expect(editorOn(stored).emittedValue()).toEqual(stored)
 	})

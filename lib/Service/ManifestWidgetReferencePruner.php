@@ -78,11 +78,7 @@ class ManifestWidgetReferencePruner {
 
 		$kept = [];
 		foreach ($entries as $entry) {
-			$widgetId = $entry;
-			if (is_array($entry) === true) {
-				$widgetId = ($entry['widgetId'] ?? null);
-			}
-
+			$widgetId = self::widgetIdOf(entry: $entry);
 			if (is_string($widgetId) === true && isset($removedIds[$widgetId]) === true) {
 				continue;
 			}
@@ -92,6 +88,21 @@ class ManifestWidgetReferencePruner {
 
 		return $kept;
 	}//end dropReferences()
+
+	/**
+	 * The widget an entry refers to: the entry itself, or its widgetId when it is a map.
+	 *
+	 * @param mixed $entry One entry.
+	 *
+	 * @return mixed
+	 */
+	private static function widgetIdOf(mixed $entry): mixed {
+		if (is_array($entry) === true) {
+			return ($entry['widgetId'] ?? null);
+		}
+
+		return $entry;
+	}//end widgetIdOf()
 
 	/**
 	 * Prune the `content.tabs[]` of every tabs widget in a list. A uniform
@@ -106,18 +117,30 @@ class ManifestWidgetReferencePruner {
 	 */
 	private function pruneTabsInWidgets(array $widgets, bool $uniform, array $removedIds): array {
 		foreach ($widgets as $index => $widget) {
-			if ($uniform === true && isset($widget['props']['content']['tabs']) === true) {
-				$widgets[$index]['props']['content']['tabs'] = $this->dropReferences(
-					entries: $widget['props']['content']['tabs'],
-					removedIds: $removedIds
-				);
-			}
-
-			if ($uniform === false && isset($widget['content']['tabs']) === true) {
-				$widgets[$index]['content']['tabs'] = $this->dropReferences(entries: $widget['content']['tabs'], removedIds: $removedIds);
-			}
+			$widgets[$index] = $this->pruneWidgetTabs(widget: $widget, uniform: $uniform, removedIds: $removedIds);
 		}
 
 		return $widgets;
 	}//end pruneTabsInWidgets()
+
+	/**
+	 * Prune the `content.tabs[]` of one widget.
+	 *
+	 * @param mixed $widget The widget entry.
+	 * @param bool $uniform True for a uniform `widgets[]` entry.
+	 * @param array<string, true> $removedIds Ids of removed widgets.
+	 *
+	 * @return mixed The widget with its tab list pruned.
+	 */
+	private function pruneWidgetTabs(mixed $widget, bool $uniform, array $removedIds): mixed {
+		if ($uniform === true && isset($widget['props']['content']['tabs']) === true) {
+			$widget['props']['content']['tabs'] = $this->dropReferences(entries: $widget['props']['content']['tabs'], removedIds: $removedIds);
+		}
+
+		if ($uniform === false && isset($widget['content']['tabs']) === true) {
+			$widget['content']['tabs'] = $this->dropReferences(entries: $widget['content']['tabs'], removedIds: $removedIds);
+		}
+
+		return $widget;
+	}//end pruneWidgetTabs()
 }//end class

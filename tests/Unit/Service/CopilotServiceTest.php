@@ -948,6 +948,37 @@ class CopilotServiceTest extends TestCase {
 	}//end testPlanRejectsWhenMaxActionsPerRunExceeded()
 
 	/**
+	 * Execute re-checks the agent's `maxActionsPerRun` cap on the posted plan:
+	 * a plan over the cap is refused before any step runs, and the agent's
+	 * run log records the rejected plan with the original prompt.
+	 *
+	 * @return void
+	 */
+	public function testExecuteRejectsAPlanOverTheAgentsActionCap(): void {
+		$this->wireAgent(agentId: 'agent-1', agent: ['enabledTools' => ['buildiq.upsertPage'], 'maxActionsPerRun' => 1]);
+		$this->wireCaller(uid: 'alice');
+		$plan = [
+			'summary' => 'x',
+			'steps' => [
+				['tool' => 'buildiq.upsertPage', 'arguments' => ['appSlug' => 'tool-library', 'pageId' => 'a', 'title' => 'A', 'type' => 'index', 'route' => '/a']],
+				['tool' => 'buildiq.upsertPage', 'arguments' => ['appSlug' => 'tool-library', 'pageId' => 'b', 'title' => 'B', 'type' => 'index', 'route' => '/b']],
+			],
+		];
+
+		$this->objectService->expects(self::never())->method('saveObject');
+		$this->agentRunLogger->expects(self::once())->method('log')
+			->with(self::anything(), 'alice', 'the brief', self::isType('array'), [], 'plan-rejected');
+
+		try {
+			$this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'the brief');
+			self::fail('A plan over the cap must be refused.');
+		} catch (CopilotException $e) {
+			self::assertSame('plan_invalid', $e->getErrorCode());
+			self::assertStringContainsString('max_actions_per_run', $e->getMessage());
+		}
+	}//end testExecuteRejectsAPlanOverTheAgentsActionCap()
+
+	/**
 	 * plan() throws 404 for an unknown agentId, before any LLM call is made.
 	 *
 	 * @return void

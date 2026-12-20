@@ -89,12 +89,7 @@ class AppDelete extends Command {
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$slug = (string)$input->getArgument('slug');
-		$app = $this->catalogue->app(slug: $slug);
-		$uuid = null;
-		if ($app !== null) {
-			$uuid = ObjectRecord::uuid(record: $app);
-		}
-
+		$uuid = $this->uuidOf(slug: $slug);
 		if ($uuid === null) {
 			$output->writeln('<error>No app with the slug "' . $slug . '".</error>');
 			return Command::INVALID;
@@ -109,22 +104,63 @@ class AppDelete extends Command {
 
 		$orphaned = $this->deletion->deleteApplication(appUuid: $uuid, appSlug: $slug, deleteData: $deleteData);
 		if ($orphaned !== []) {
-			$output->writeln('<error>Deleted "' . $slug . '", but these could not be removed:</error>');
-			foreach ($orphaned as $resource) {
-				$output->writeln('  - ' . $resource);
-			}
-
+			$output->writeln($this->orphanLines(slug: $slug, orphaned: $orphaned));
 			return Command::FAILURE;
 		}
 
+		$output->writeln($this->deletedLine(slug: $slug, deleteData: $deleteData));
+		return Command::SUCCESS;
+	}//end execute()
+
+	/**
+	 * The uuid of the app with this slug, or null when there is none.
+	 *
+	 * @param string $slug The app slug.
+	 *
+	 * @return string|null The uuid.
+	 */
+	private function uuidOf(string $slug): ?string {
+		$app = $this->catalogue->app(slug: $slug);
+		if ($app === null) {
+			return null;
+		}
+
+		return ObjectRecord::uuid(record: $app);
+	}//end uuidOf()
+
+	/**
+	 * The error lines naming what could not be removed.
+	 *
+	 * @param string       $slug     The app slug.
+	 * @param array<mixed> $orphaned The resources left behind.
+	 *
+	 * @return array<int,string> One line each.
+	 */
+	private function orphanLines(string $slug, array $orphaned): array {
+		$lines = ['<error>Deleted "' . $slug . '", but these could not be removed:</error>'];
+		foreach ($orphaned as $resource) {
+			$lines[] = '  - ' . $resource;
+		}
+
+		return $lines;
+	}//end orphanLines()
+
+	/**
+	 * The success line, saying whether the data went too.
+	 *
+	 * @param string $slug       The app slug.
+	 * @param bool   $deleteData Whether the data was deleted too.
+	 *
+	 * @return string The line.
+	 */
+	private function deletedLine(string $slug, bool $deleteData): string {
 		$kept = ' Its registers and records were kept.';
 		if ($deleteData === true) {
 			$kept = ' Its registers and records were deleted too.';
 		}
 
-		$output->writeln('<info>Deleted the app "' . $slug . '" and its versions.' . $kept . '</info>');
-		return Command::SUCCESS;
-	}//end execute()
+		return '<info>Deleted the app "' . $slug . '" and its versions.' . $kept . '</info>';
+	}//end deletedLine()
 
 	/**
 	 * Ask whether to go on; no answer (a non-interactive run) is no.

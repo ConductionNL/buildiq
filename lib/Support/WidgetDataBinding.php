@@ -94,12 +94,37 @@ final class WidgetDataBinding {
 
 		// Nothing is invented: without a register AND a schema at the top level
 		// there is no binding to lift, and the widget stays as it was written.
-		$register = ($widgetConfig['register'] ?? null);
-		$schema = ($widgetConfig['schema'] ?? null);
-		if (is_string($register) === false || trim($register) === '' || $schema === null || $schema === '') {
+		if (self::bindsData(widgetConfig: $widgetConfig) === false) {
 			return $widgetConfig;
 		}
 
+		$widgetConfig[$key] = self::bindingOf(widgetConfig: $widgetConfig);
+
+		return $widgetConfig;
+	}//end apply()
+
+	/**
+	 * Whether the settings name a register and a schema at the top level.
+	 *
+	 * @param array<string, mixed> $widgetConfig The settings bag.
+	 *
+	 * @return bool
+	 */
+	private static function bindsData(array $widgetConfig): bool {
+		$register = ($widgetConfig['register'] ?? null);
+		$schema   = ($widgetConfig['schema'] ?? null);
+
+		return is_string($register) === true && trim($register) !== '' && $schema !== null && $schema !== '';
+	}//end bindsData()
+
+	/**
+	 * The binding keys the settings carry, in the binding's own key order.
+	 *
+	 * @param array<string, mixed> $widgetConfig The settings bag.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function bindingOf(array $widgetConfig): array {
 		$binding = [];
 		foreach (self::BINDING_KEYS as $bindingKey) {
 			if (array_key_exists($bindingKey, $widgetConfig) === true) {
@@ -107,8 +132,6 @@ final class WidgetDataBinding {
 			}
 		}
 
-		$widgetConfig[$key] = $binding;
-
-		return $widgetConfig;
-	}//end apply()
+		return $binding;
+	}//end bindingOf()
 }//end class

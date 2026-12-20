@@ -143,7 +143,8 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 	let createdUuid = ''
 	try {
 		const cloned = page.waitForResponse(
-			(r) => r.url().includes('/api/applications/from-template/permit-tracker')
+			(r) =>
+				r.url().includes('/api/applications/from-template/permit-tracker')
 				&& r.request().method() === 'POST',
 			{ timeout: 30_000 },
 		)
@@ -152,20 +153,28 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 		const body = await response.json().catch(() => ({}))
 		createdUuid = idOf(body)
 		expect(response.ok(), 'cloning permit-tracker must succeed').toBeTruthy()
-		expect(body.slug, 'the clone is created under the slug the user chose').toBe(slug)
+		expect(body.slug, 'the clone is created under the slug the user chose').toBe(
+			slug,
+		)
 
 		// THEN the browser leaves the gallery for the new app. No page editor
 		// route is registered in this build, so the app falls back to the Apps
 		// manager (TemplateGallery.redirectAfterClone), as the requirement's
 		// fallback clause allows.
-		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), { timeout: 20_000 })
+		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), {
+			timeout: 20_000,
+		})
 
 		// AND the clone carries the template's pages.
-		const manifest = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${slug}/manifest`)
+		const manifest = await api(
+			page,
+			'GET',
+			`/index.php/apps/buildiq/api/applications/${slug}/manifest`,
+		)
 		expect(manifest.status, 'the cloned app has a manifest').toBe(200)
 		expect(
 			(manifest.json?.pages ?? []).length,
-			'the cloned manifest carries the template\'s pages',
+			"the cloned manifest carries the template's pages",
 		).toBeGreaterThan(0)
 	} finally {
 		await deleteApp(page, createdUuid)

@@ -18,7 +18,8 @@ vi.mock('@nextcloud/axios', () => ({
 	default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
-const IconUploadSection = (await import('../../src/dialogs/IconUploadSection.vue')).default
+const IconUploadSection = (await import('../../src/dialogs/IconUploadSection.vue'))
+	.default
 
 const BASE = '/apps/openregister/api/objects/buildiq/built-app/app-uuid'
 
@@ -40,7 +41,9 @@ describe('IconUploadSection — inputs', () => {
 	})
 
 	it('addresses the object by @self id, then uuid, then id', () => {
-		expect(mountSection({ '@self': { id: 'a' }, uuid: 'b', id: 'c' }).vm.objectUuid).toBe('a')
+		expect(
+			mountSection({ '@self': { id: 'a' }, uuid: 'b', id: 'c' }).vm.objectUuid,
+		).toBe('a')
 		expect(mountSection({ uuid: 'b', id: 'c' }).vm.objectUuid).toBe('b')
 		expect(mountSection({ id: 'c' }).vm.objectUuid).toBe('c')
 		expect(mountSection({}).vm.objectUuid).toBe('')
@@ -49,8 +52,12 @@ describe('IconUploadSection — inputs', () => {
 	it('builds cache-busted preview URLs from the slug, and none without an object', async () => {
 		const wrapper = mountSection()
 		await wrapper.setData({ lightNonce: 5, darkNonce: 6 })
-		expect(wrapper.vm.iconLightUrl).toBe('/index.php/apps/buildiq/icons/shop.svg?v=5')
-		expect(wrapper.vm.iconDarkUrl).toBe('/index.php/apps/buildiq/icons/shop-dark.svg?v=6')
+		expect(wrapper.vm.iconLightUrl).toBe(
+			'/index.php/apps/buildiq/icons/shop.svg?v=5',
+		)
+		expect(wrapper.vm.iconDarkUrl).toBe(
+			'/index.php/apps/buildiq/icons/shop-dark.svg?v=6',
+		)
 
 		const bare = mountSection({ slug: 'shop' })
 		expect(bare.vm.iconLightUrl).toBeNull()
@@ -59,11 +66,21 @@ describe('IconUploadSection — inputs', () => {
 	})
 
 	it('takes the icon refs from the application and follows it when it changes', async () => {
-		const wrapper = mountSection({ id: 'x', slug: 's', icon: { ref: 'app-icon.svg' } })
+		const wrapper = mountSection({
+			id: 'x',
+			slug: 's',
+			icon: { ref: 'app-icon.svg' },
+		})
 		expect(wrapper.vm.lightRef).toBe('app-icon.svg')
 		expect(wrapper.vm.darkRef).toBeNull()
 
-		await wrapper.setProps({ application: { id: 'x', slug: 's', iconDark: { ref: 'app-icon-dark.svg' } } })
+		await wrapper.setProps({
+			application: {
+				id: 'x',
+				slug: 's',
+				iconDark: { ref: 'app-icon-dark.svg' },
+			},
+		})
 
 		expect(wrapper.vm.lightRef).toBeNull()
 		expect(wrapper.vm.darkRef).toBe('app-icon-dark.svg')
@@ -79,16 +96,21 @@ describe('IconUploadSection — inputs', () => {
 	it.each([
 		['light', 'onLightFileChange', 'lightError', 'lightInput'],
 		['dark', 'onDarkFileChange', 'darkError', 'darkInput'],
-	])('refuses a non-svg %s file without uploading and clears the input', async (_v, handler, errorKey, input) => {
-		const wrapper = mountSection()
-		wrapper.vm.$refs[input].value = ''
+	])(
+		'refuses a non-svg %s file without uploading and clears the input',
+		async (_v, handler, errorKey, input) => {
+			const wrapper = mountSection()
+			wrapper.vm.$refs[input].value = ''
 
-		await wrapper.vm[handler](fileEvent({ name: 'logo.png' }))
+			await wrapper.vm[handler](fileEvent({ name: 'logo.png' }))
 
-		expect(wrapper.vm[errorKey]).toBe('Only .svg files are accepted')
-		expect(axios.post).not.toHaveBeenCalled()
-		expect(wrapper.find('.ob-icon-section__error').text()).toBe('Only .svg files are accepted')
-	})
+			expect(wrapper.vm[errorKey]).toBe('Only .svg files are accepted')
+			expect(axios.post).not.toHaveBeenCalled()
+			expect(wrapper.find('.ob-icon-section__error').text()).toBe(
+				'Only .svg files are accepted',
+			)
+		},
+	)
 
 	it('refuses an empty file selection', async () => {
 		const wrapper = mountSection()
@@ -99,18 +121,30 @@ describe('IconUploadSection — inputs', () => {
 	it.each([
 		['onLightFileChange', 'app-icon.svg', 'icon'],
 		['onDarkFileChange', 'app-icon-dark.svg', 'iconDark'],
-	])('%s uploads an svg into its own slot and clears an earlier error', async (handler, filename, field) => {
-		const wrapper = mountSection()
-		await wrapper.setData({ lightError: 'old', darkError: 'old' })
+	])(
+		'%s uploads an svg into its own slot and clears an earlier error',
+		async (handler, filename, field) => {
+			const wrapper = mountSection()
+			await wrapper.setData({ lightError: 'old', darkError: 'old' })
 
-		await wrapper.vm[handler](fileEvent(svg))
-		await flushPromises()
+			await wrapper.vm[handler](fileEvent(svg))
+			await flushPromises()
 
-		expect(axios.post).toHaveBeenCalledWith(`${BASE}/files`, { name: filename, content: '<svg/>' })
-		expect(axios.patch).toHaveBeenCalledWith(BASE, { [field]: { ref: filename } })
-		expect(wrapper.emitted('updated')).toEqual([[{ field, ref: filename }]])
-		expect(handler === 'onLightFileChange' ? wrapper.vm.lightError : wrapper.vm.darkError).toBe('')
-	})
+			expect(axios.post).toHaveBeenCalledWith(`${BASE}/files`, {
+				name: filename,
+				content: '<svg/>',
+			})
+			expect(axios.patch).toHaveBeenCalledWith(BASE, {
+				[field]: { ref: filename },
+			})
+			expect(wrapper.emitted('updated')).toEqual([[{ field, ref: filename }]])
+			expect(
+				handler === 'onLightFileChange'
+					? wrapper.vm.lightError
+					: wrapper.vm.darkError,
+			).toBe('')
+		},
+	)
 
 	it.each([
 		['removeLightIcon', 'icon'],

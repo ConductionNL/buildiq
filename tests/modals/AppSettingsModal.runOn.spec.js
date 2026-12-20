@@ -26,13 +26,30 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :disabled="disabled || undefined" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled || undefined" @click="$emit(\'click\')"><slot /></button>',
 	},
-	NcCheckboxRadioSwitch: { name: 'NcCheckboxRadioSwitch', props: ['modelValue'], template: '<label><slot /></label>' },
-	NcTextField: { name: 'NcTextField', props: ['modelValue', 'label'], template: '<input>' },
+	NcCheckboxRadioSwitch: {
+		name: 'NcCheckboxRadioSwitch',
+		props: ['modelValue'],
+		template: '<label><slot /></label>',
+	},
+	NcTextField: {
+		name: 'NcTextField',
+		props: ['modelValue', 'label'],
+		template: '<input>',
+	},
 	NcSelect: {
 		name: 'NcSelect',
-		props: ['modelValue', 'options', 'multiple', 'disabled', 'loading', 'inputLabel', 'clearable'],
+		props: [
+			'modelValue',
+			'options',
+			'multiple',
+			'disabled',
+			'loading',
+			'inputLabel',
+			'clearable',
+		],
 		emits: ['update:modelValue'],
 		template: '<div class="select" />',
 	},
@@ -40,7 +57,10 @@ const stubs = {
 
 const ARCHIVE = 'flow-archive'
 const WRAPPER = { flow: 'w-1', label: 'aut-attach-permits-abc', sourceUuid: ARCHIVE }
-const SCHEMAS = [{ label: 'Vergunning', value: 'vergunning' }, { label: 'Zaak', value: 'zaak' }]
+const SCHEMAS = [
+	{ label: 'Vergunning', value: 'vergunning' },
+	{ label: 'Zaak', value: 'zaak' },
+]
 const AVAILABLE = [
 	{ label: 'Archiveer dossier', value: ARCHIVE },
 	{ label: 'Stuur bevestiging', value: 'flow-send' },
@@ -76,7 +96,9 @@ function mountModal(runOn = [], props = {}) {
  * @return {Array<import('@vue/test-utils').VueWrapper>}
  */
 function selects(wrapper, label) {
-	return wrapper.findAllComponents({ name: 'NcSelect' }).filter((select) => select.props('inputLabel') === label)
+	return wrapper
+		.findAllComponents({ name: 'NcSelect' })
+		.filter((select) => select.props('inputLabel') === label)
 }
 
 /**
@@ -94,11 +116,20 @@ describe('AppSettingsModal "Run on" editor', () => {
 	it('shows one block per bound flow, never one for a wrapper, and keeps wrappers out of the picker', () => {
 		const wrapper = mountModal()
 
-		expect(wrapper.find(`[data-test="app-settings-run-on-${ARCHIVE}"]`).exists()).toBe(true)
-		expect(wrapper.find('[data-test="app-settings-run-on-w-1"]').exists()).toBe(false)
+		expect(
+			wrapper.find(`[data-test="app-settings-run-on-${ARCHIVE}"]`).exists(),
+		).toBe(true)
+		expect(wrapper.find('[data-test="app-settings-run-on-w-1"]').exists()).toBe(
+			false,
+		)
 		const picker = selects(wrapper, 'Flows this app is made of')[0]
-		expect(picker.props('options').map((option) => option.value)).toEqual([ARCHIVE, 'flow-send'])
-		expect(picker.props('modelValue')).toEqual([{ label: 'Archiveer dossier', value: ARCHIVE }])
+		expect(picker.props('options').map((option) => option.value)).toEqual([
+			ARCHIVE,
+			'flow-send',
+		])
+		expect(picker.props('modelValue')).toEqual([
+			{ label: 'Archiveer dossier', value: ARCHIVE },
+		])
 		expect(wrapper.text()).toContain('Not wired yet.')
 	})
 
@@ -108,33 +139,59 @@ describe('AppSettingsModal "Run on" editor', () => {
 		await wrapper.find('[data-test="app-settings-run-on-add"]').trigger('click')
 
 		expect(lastFlows(wrapper)).toEqual([
-			{ flow: ARCHIVE, label: 'Archiveer dossier', runOn: [{ schema: 'vergunning', event: 'object.updated' }] },
+			{
+				flow: ARCHIVE,
+				label: 'Archiveer dossier',
+				runOn: [{ schema: 'vergunning', event: 'object.updated' }],
+			},
 			WRAPPER,
 		])
 	})
 
-	it('lists only the app version\'s schemas and changes an entry\'s schema and when', async () => {
-		const wrapper = mountModal([{ schema: 'vergunning', event: 'object.updated' }])
+	it("lists only the app version's schemas and changes an entry's schema and when", async () => {
+		const wrapper = mountModal([
+			{ schema: 'vergunning', event: 'object.updated' },
+		])
 		const [schema] = selects(wrapper, 'Schema')
 		const [when] = selects(wrapper, 'When')
 
 		expect(schema.props('options')).toEqual(SCHEMAS)
-		expect(schema.props('modelValue')).toEqual({ label: 'Vergunning', value: 'vergunning' })
-		expect(when.props('modelValue')).toEqual({ label: 'Updated', value: 'object.updated' })
+		expect(schema.props('modelValue')).toEqual({
+			label: 'Vergunning',
+			value: 'vergunning',
+		})
+		expect(when.props('modelValue')).toEqual({
+			label: 'Updated',
+			value: 'object.updated',
+		})
 
 		await schema.vm.$emit('update:modelValue', { label: 'Zaak', value: 'zaak' })
-		expect(lastFlows(wrapper)[0].runOn).toEqual([{ schema: 'zaak', event: 'object.updated' }])
+		expect(lastFlows(wrapper)[0].runOn).toEqual([
+			{ schema: 'zaak', event: 'object.updated' },
+		])
 
-		await when.vm.$emit('update:modelValue', { label: 'From a record', value: 'from-record' })
-		expect(lastFlows(wrapper)[0].runOn).toEqual([{ schema: 'vergunning', mode: 'from-record' }])
+		await when.vm.$emit('update:modelValue', {
+			label: 'From a record',
+			value: 'from-record',
+		})
+		expect(lastFlows(wrapper)[0].runOn).toEqual([
+			{ schema: 'vergunning', mode: 'from-record' },
+		])
 	})
 
 	it('removes an entry', async () => {
-		const wrapper = mountModal([{ schema: 'vergunning', event: 'object.updated' }, { schema: 'zaak', mode: 'from-record' }])
+		const wrapper = mountModal([
+			{ schema: 'vergunning', event: 'object.updated' },
+			{ schema: 'zaak', mode: 'from-record' },
+		])
 
-		await wrapper.findAll('[data-test="app-settings-run-on-remove"]')[0].trigger('click')
+		await wrapper
+			.findAll('[data-test="app-settings-run-on-remove"]')[0]
+			.trigger('click')
 
-		expect(lastFlows(wrapper)[0].runOn).toEqual([{ schema: 'zaak', mode: 'from-record' }])
+		expect(lastFlows(wrapper)[0].runOn).toEqual([
+			{ schema: 'zaak', mode: 'from-record' },
+		])
 	})
 
 	it('cannot add an entry when the app has no schemas', async () => {
@@ -147,11 +204,14 @@ describe('AppSettingsModal "Run on" editor', () => {
 		expect(wrapper.emitted('update:flows')).toBeUndefined()
 	})
 
-	it('keeps a flow\'s entries when another flow is picked, and drops nothing of the wrapper', async () => {
+	it("keeps a flow's entries when another flow is picked, and drops nothing of the wrapper", async () => {
 		const runOn = [{ schema: 'vergunning', event: 'object.created' }]
 		const wrapper = mountModal(runOn)
 
-		await selects(wrapper, 'Flows this app is made of')[0].vm.$emit('update:modelValue', [AVAILABLE[0], AVAILABLE[1]])
+		await selects(wrapper, 'Flows this app is made of')[0].vm.$emit(
+			'update:modelValue',
+			[AVAILABLE[0], AVAILABLE[1]],
+		)
 
 		expect(lastFlows(wrapper)).toEqual([
 			{ flow: ARCHIVE, label: 'Archiveer dossier', runOn },
@@ -164,22 +224,47 @@ describe('AppSettingsModal "Run on" editor', () => {
 describe('flowBindings', () => {
 	it('tells a wrapper from a bound flow', () => {
 		expect(isWrapperBinding(WRAPPER)).toBe(true)
-		expect(isWrapperBinding({ flow: 'x', label: 'aut-attach-permits-abc' })).toBe(false)
-		expect(isWrapperBinding({ flow: 'x', label: 'Archiveer', sourceUuid: 'published' })).toBe(false)
+		expect(
+			isWrapperBinding({ flow: 'x', label: 'aut-attach-permits-abc' }),
+		).toBe(false)
+		expect(
+			isWrapperBinding({
+				flow: 'x',
+				label: 'Archiveer',
+				sourceUuid: 'published',
+			}),
+		).toBe(false)
 		expect(isWrapperBinding(null)).toBe(false)
 	})
 
 	it('builds entries in the stored shape, one of event and mode', () => {
-		expect(runOnEntry('zaak', 'from-record')).toEqual({ schema: 'zaak', mode: 'from-record' })
-		expect(runOnEntry('zaak', 'object.deleted')).toEqual({ schema: 'zaak', event: 'object.deleted' })
-		expect(runOnEntry('zaak', 'object.archived')).toEqual({ schema: 'zaak', event: 'object.updated' })
-		expect(runOnWhen({ schema: 'zaak', mode: 'from-record' })).toBe('from-record')
+		expect(runOnEntry('zaak', 'from-record')).toEqual({
+			schema: 'zaak',
+			mode: 'from-record',
+		})
+		expect(runOnEntry('zaak', 'object.deleted')).toEqual({
+			schema: 'zaak',
+			event: 'object.deleted',
+		})
+		expect(runOnEntry('zaak', 'object.archived')).toEqual({
+			schema: 'zaak',
+			event: 'object.updated',
+		})
+		expect(runOnWhen({ schema: 'zaak', mode: 'from-record' })).toBe(
+			'from-record',
+		)
 		expect(runOnWhen({ schema: 'zaak' })).toBe('')
 	})
 
-	it('replaces one flow\'s entries and nobody else\'s', () => {
-		const bindings = [{ flow: 'a', runOn: [] }, { flow: 'b' }, { ...WRAPPER, flow: 'a' }]
-		expect(withRunOn(bindings, 'a', [{ schema: 'zaak', event: 'object.created' }])).toEqual([
+	it("replaces one flow's entries and nobody else's", () => {
+		const bindings = [
+			{ flow: 'a', runOn: [] },
+			{ flow: 'b' },
+			{ ...WRAPPER, flow: 'a' },
+		]
+		expect(
+			withRunOn(bindings, 'a', [{ schema: 'zaak', event: 'object.created' }]),
+		).toEqual([
 			{ flow: 'a', runOn: [{ schema: 'zaak', event: 'object.created' }] },
 			{ flow: 'b' },
 			{ ...WRAPPER, flow: 'a' },

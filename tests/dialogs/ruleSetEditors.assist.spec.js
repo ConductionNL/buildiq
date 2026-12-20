@@ -10,7 +10,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn(), get: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { post: vi.fn(), put: vi.fn(), get: vi.fn() },
+}))
 
 import axios from '@nextcloud/axios'
 import ConditionActionRuleEditor from '../../src/dialogs/ConditionActionRuleEditor.vue'
@@ -25,7 +27,10 @@ const AssistStub = {
 
 const stubs = {
 	NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
-	NcButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+	NcButton: {
+		emits: ['click'],
+		template: '<button @click="$emit(\'click\')"><slot /></button>',
+	},
 	NcTextField: { template: '<input class="tf" />' },
 	NcTextArea: { template: '<textarea />' },
 	NcSelect: { template: '<div />' },
@@ -35,14 +40,23 @@ const stubs = {
 	CopilotAssistButton: AssistStub,
 }
 
-const mountWith = (Editor, ruleSet) => mount(Editor, { props: { ruleSet }, global: { stubs } })
+function mountWith(Editor, ruleSet) {
+	return mount(Editor, { props: { ruleSet }, global: { stubs } })
+}
 
 describe('ConditionActionRuleEditor — Ask AI', () => {
 	it('sits beside the condition, scoped to the owner app, and stages an accepted condition', async () => {
-		const wrapper = mountWith(ConditionActionRuleEditor, { ownerApp: 'permits', condition: 'applicant.age > 1' })
+		const wrapper = mountWith(ConditionActionRuleEditor, {
+			ownerApp: 'permits',
+			condition: 'applicant.age > 1',
+		})
 		const button = wrapper.findComponent(AssistStub)
 
-		expect(button.props()).toMatchObject({ target: 'feel-condition', appSlug: 'permits', current: 'applicant.age > 1' })
+		expect(button.props()).toMatchObject({
+			target: 'feel-condition',
+			appSlug: 'permits',
+			current: 'applicant.age > 1',
+		})
 
 		button.vm.$emit('accept', 'applicant.age < 18')
 		await wrapper.vm.$nextTick()
@@ -66,7 +80,13 @@ describe('DecisionTableEditor — Ask AI', () => {
 			{ name: ' ', type: 'string', expressionPath: '' },
 			{ name: 'country', type: 'string', expressionPath: 'applicant.country' },
 		],
-		rules: [{ conditions: { age: '>= 18', country: "in ('NL', 'BE')" }, values: { decision: 'approve' }, label: 'adults' }],
+		rules: [
+			{
+				conditions: { age: '>= 18', country: "in ('NL', 'BE')" },
+				values: { decision: 'approve' },
+				label: 'adults',
+			},
+		],
 	})
 
 	it('gives each row and the add-rule action a button with the column names and paths', () => {
@@ -77,28 +97,48 @@ describe('DecisionTableEditor — Ask AI', () => {
 		for (const button of buttons) {
 			expect(button.props('target')).toBe('decision-rule')
 			expect(button.props('appSlug')).toBe('permits')
-			expect(button.props('context')).toEqual({ columns: ['age', 'country'], paths: ['applicant.age', 'applicant.country'] })
+			expect(button.props('context')).toEqual({
+				columns: ['age', 'country'],
+				paths: ['applicant.age', 'applicant.country'],
+			})
 		}
-		expect(buttons[0].props('current')).toEqual({ conditions: { age: '>= 18', country: "in ('NL', 'BE')" }, decision: 'approve' })
+		expect(buttons[0].props('current')).toEqual({
+			conditions: { age: '>= 18', country: "in ('NL', 'BE')" },
+			decision: 'approve',
+		})
 	})
 
 	it('replaces a row with an accepted proposal, keeping its label', async () => {
 		const wrapper = mountWith(DecisionTableEditor, ruleSet())
 
-		wrapper.findAllComponents(AssistStub)[0].vm.$emit('accept', { conditions: { age: '>= 21' }, decision: 'review' })
+		wrapper
+			.findAllComponents(AssistStub)[0]
+			.vm.$emit('accept', { conditions: { age: '>= 21' }, decision: 'review' })
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.vm.staged.rules).toEqual([{ conditions: { age: '>= 21' }, values: { decision: 'review' }, label: 'adults' }])
+		expect(wrapper.vm.staged.rules).toEqual([
+			{
+				conditions: { age: '>= 21' },
+				values: { decision: 'review' },
+				label: 'adults',
+			},
+		])
 	})
 
 	it('appends a proposed row and saves nothing', async () => {
 		const wrapper = mountWith(DecisionTableEditor, ruleSet())
 
-		wrapper.findAllComponents(AssistStub)[1].vm.$emit('accept', { conditions: { age: '< 18' }, decision: 'reject' })
+		wrapper
+			.findAllComponents(AssistStub)[1]
+			.vm.$emit('accept', { conditions: { age: '< 18' }, decision: 'reject' })
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.staged.rules).toHaveLength(2)
-		expect(wrapper.vm.staged.rules[1]).toEqual({ conditions: { age: '< 18' }, values: { decision: 'reject' }, label: '' })
+		expect(wrapper.vm.staged.rules[1]).toEqual({
+			conditions: { age: '< 18' },
+			values: { decision: 'reject' },
+			label: '',
+		})
 		expect(axios.post).not.toHaveBeenCalled()
 		expect(axios.put).not.toHaveBeenCalled()
 	})

@@ -175,37 +175,15 @@ class WidgetItemProjector implements WidgetItemProjectorInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function projectRows(WidgetDescriptor $descriptor, int $limit): WidgetItems {
-		$params = $this->objectsRequestParams(dataSource: $descriptor->dataSource, limit: $limit);
-		$rowLimit = $params['_limit'];
-		unset($params['_limit']);
-
-		try {
-			$rows = $this->objectService->findAll(
-				config: [
-					'filters' => $params,
-					'limit' => $rowLimit,
-				]
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: row projection for dashboard widget ' . $descriptor->id
-				. ' failed: ' . $e->getMessage(),
-				['exception' => $e]
-			);
+		$rows = $this->readRows(descriptor: $descriptor, limit: $limit);
+		if ($rows === null) {
 			return $this->emptyState(descriptor: $descriptor);
 		}
 
 		$link = $this->appPageLink(descriptor: $descriptor);
 		$items = [];
 		foreach ($rows as $row) {
-			$normalised = ObjectRecord::toArray(object: $row);
-			$items[] = new WidgetItem(
-				title: $this->rowTitle(row: $normalised),
-				subtitle: (string)($normalised['description'] ?? ''),
-				link: $link,
-				iconUrl: '',
-				sinceId: (string)($normalised['updated'] ?? $normalised['created'] ?? '')
-			);
+			$items[] = $this->rowItem(row: ObjectRecord::toArray(object: $row), link: $link);
 		}
 
 		if ($items === []) {
@@ -214,6 +192,48 @@ class WidgetItemProjector implements WidgetItemProjectorInterface {
 
 		return new WidgetItems(items: $items);
 	}//end projectRows()
+
+	/**
+	 * Read the widget's rows, or null (logged) when the read fails.
+	 *
+	 * @param WidgetDescriptor $descriptor The promoted widget.
+	 * @param int              $limit      Row limit.
+	 *
+	 * @return iterable<mixed>|null The rows, or null.
+	 */
+	private function readRows(WidgetDescriptor $descriptor, int $limit): ?iterable {
+		$params = $this->objectsRequestParams(dataSource: $descriptor->dataSource, limit: $limit);
+		$rowLimit = $params['_limit'];
+		unset($params['_limit']);
+
+		try {
+			return $this->objectService->findAll(config: ['filters' => $params, 'limit' => $rowLimit]);
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: row projection for dashboard widget ' . $descriptor->id . ' failed: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return null;
+		}
+	}//end readRows()
+
+	/**
+	 * One dashboard item for a normalised row.
+	 *
+	 * @param array<string, mixed> $row  The row.
+	 * @param string               $link The app page link.
+	 *
+	 * @return WidgetItem The item.
+	 */
+	private function rowItem(array $row, string $link): WidgetItem {
+		return new WidgetItem(
+			title: $this->rowTitle(row: $row),
+			subtitle: (string)($row['description'] ?? ''),
+			link: $link,
+			iconUrl: '',
+			sinceId: (string)($row['updated'] ?? $row['created'] ?? '')
+		);
+	}//end rowItem()
 
 	/**
 	 * Project an aggregating data source into a single item whose title is the number.
@@ -236,15 +256,8 @@ class WidgetItemProjector implements WidgetItemProjectorInterface {
 			return $this->emptyState(descriptor: $descriptor);
 		}
 
-		return new WidgetItems(
-			items: [
-				new WidgetItem(
-					title: (string)$value,
-					subtitle: $descriptor->title,
-					link: $this->appPageLink(descriptor: $descriptor)
-				),
-			]
-		);
+		$item = new WidgetItem(title: (string)$value, subtitle: $descriptor->title, link: $this->appPageLink(descriptor: $descriptor));
+		return new WidgetItems(items: [$item]);
 	}//end projectAggregate()
 
 	/**
@@ -277,10 +290,21 @@ class WidgetItemProjector implements WidgetItemProjectorInterface {
 			return false;
 		}
 
-		$register = (string)($dataSource['register'] ?? '');
-		$schema = (string)($dataSource['schema'] ?? '');
-		return ($register !== '' && $schema !== '');
+		return self::namesRegisterAndSchema(dataSource: $dataSource);
 	}//end isProjectable()
+
+	/**
+	 * Whether the data source names both a register and a schema.
+	 *
+	 * @param array<string,mixed> $dataSource The widget's data source.
+	 *
+	 * @return bool
+	 */
+	private static function namesRegisterAndSchema(array $dataSource): bool {
+		$register = (string)($dataSource['register'] ?? '');
+		$schema   = (string)($dataSource['schema'] ?? '');
+		return ($register !== '' && $schema !== '');
+	}//end namesRegisterAndSchema()
 
 	/**
 	 * Whether the data source aggregates to a single number.

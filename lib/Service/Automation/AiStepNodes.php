@@ -198,16 +198,67 @@ final class AiStepNodes {
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */
 	public function build(array $action, int $index): array {
-		if ($this->schema === '') {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'An AI step writes onto the record that started the automation, so its trigger must name a schema.'
-			);
-		}
+		$step = $this->validatedStep(action: $action);
+		// The written fields are checked first: their refusal names the label to fix.
+		$fields = $this->writtenFields(action: $action, preset: $step['preset'], sources: $step['sources']);
+		$id = 'step-' . ($index + 1);
 
-		$preset = (string)($action['preset'] ?? '');
-		if (in_array($preset, self::PRESETS, true) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick what the AI step does: ' . implode(', ', self::PRESETS) . '.');
-		}
+		return [
+			$this->agentNode(id: $id, step: $step + ['action' => $action]),
+			$this->writeNode(id: $id . '-write', fields: $fields),
+		];
+	}//end build()
+
+	/**
+	 * The agent turn of an AI step.
+	 *
+	 * @param string               $id   The node id.
+	 * @param array<string, mixed> $step The validated step (preset, agent, sources) and its action.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function agentNode(string $id, array $step): array {
+		return [
+			'id' => $id,
+			'type' => self::AGENT_NODE,
+			'config' => [
+				'agentId' => $step['agent'],
+				'prompt' => $this->prompts->prompt(action: $step['action'], preset: $step['preset'], sources: $step['sources']),
+				'output' => self::ANSWER_KEY,
+				'expectJson' => in_array($step['preset'], ['classify', 'extract'], true),
+			],
+		];
+	}//end agentNode()
+
+	/**
+	 * The node that writes the answer onto the record that started the run.
+	 *
+	 * @param string               $id     The node id.
+	 * @param array<string, mixed> $fields The fields it writes.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) recordWriteNode is a pure node shape shared by the step builders.
+	 */
+	private function writeNode(string $id, array $fields): array {
+		return AutomationFlowBuilder::recordWriteNode(
+			id: $id,
+			target: ['register' => $this->register, 'schema' => $this->schema, 'fields' => $fields]
+		);
+	}//end writeNode()
+
+	/**
+	 * The AI step's preset, agent and source fields, refused when incomplete.
+	 *
+	 * @param array<string, mixed> $action The action.
+	 *
+	 * @return array{preset: string, agent: string, sources: array<mixed>}
+	 *
+	 * @throws UnsupportedAutomationCombinationException For a step that is incomplete.
+	 */
+	private function validatedStep(array $action): array {
+		$this->assertSchemaNamed();
+		$preset = $this->presetOf(action: $action);
 
 		$agent = trim((string)($action['agent'] ?? ''));
 		if ($agent === '') {
@@ -219,33 +270,41 @@ final class AiStepNodes {
 			throw new UnsupportedAutomationCombinationException(message: 'Pick at least one field the AI step reads.');
 		}
 
-		$fields = $this->writtenFields(action: $action, preset: $preset, sources: $sources);
-		$id = 'step-' . ($index + 1);
+		return ['preset' => $preset, 'agent' => $agent, 'sources' => $sources];
+	}//end validatedStep()
 
-		return [
-			[
-				'id' => $id,
-				'type' => self::AGENT_NODE,
-				'config' => [
-					'agentId' => $agent,
-					'prompt' => $this->prompts->prompt(action: $action, preset: $preset, sources: $sources),
-					'output' => self::ANSWER_KEY,
-					'expectJson' => in_array($preset, ['classify', 'extract'], true),
-				],
-			],
-			[
-				'id' => $id . '-write',
-				'type' => 'openregister.object-write',
-				'config' => [
-					'register' => $this->register,
-					'schema' => $this->schema,
-					'operation' => 'update',
-					'match' => ['uuid' => AutomationFlowBuilder::RECORD_ID],
-					'fields' => $fields,
-				],
-			],
-		];
-	}//end build()
+	/**
+	 * The AI step's preset, refused when it is not one buildiq knows.
+	 *
+	 * @param array<string, mixed> $action The action.
+	 *
+	 * @return string The preset.
+	 *
+	 * @throws UnsupportedAutomationCombinationException For an unknown preset.
+	 */
+	private function presetOf(array $action): string {
+		$preset = (string)($action['preset'] ?? '');
+		if (in_array($preset, self::PRESETS, true) === false) {
+			throw new UnsupportedAutomationCombinationException(message: 'Pick what the AI step does: ' . implode(', ', self::PRESETS) . '.');
+		}
+
+		return $preset;
+	}//end presetOf()
+
+	/**
+	 * Refuse an AI step whose trigger names no schema.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException When the trigger names no schema.
+	 */
+	private function assertSchemaNamed(): void {
+		if ($this->schema === '') {
+			throw new UnsupportedAutomationCombinationException(
+				message: 'An AI step writes onto the record that started the automation, so its trigger must name a schema.'
+			);
+		}
+	}//end assertSchemaNamed()
 
 	/**
 	 * The trigger a flow on `object-updated` starts on: the update of the AI

@@ -63,7 +63,9 @@ function nameOf(item, index) {
  * @return {boolean}
  */
 function actionUnlabelled(action) {
-	return isBlank(action.label) && isBlank(action.title) && isBlank(action.ariaLabel)
+	return (
+		isBlank(action.label) && isBlank(action.title) && isBlank(action.ariaLabel)
+	)
 }
 
 /**
@@ -92,7 +94,9 @@ function listWarnings(list, path, kind, unlabelled) {
 	const out = []
 	list.forEach((item, index) => {
 		if (isPlainObject(item) && unlabelled(item)) {
-			out.push(`${path}/${index}: buildiq.labels.warning.${kind}-needs-a-label "${nameOf(item, index)}"`)
+			out.push(
+				`${path}/${index}: buildiq.labels.warning.${kind}-needs-a-label "${nameOf(item, index)}"`,
+			)
 		}
 	})
 	return out
@@ -114,14 +118,42 @@ export function validateLabels(manifest) {
 			return
 		}
 		const base = `/pages/${pIndex}`
-		warnings.push(...listWarnings(page.actions, `${base}/actions`, 'action', actionUnlabelled))
+		warnings.push(
+			...listWarnings(
+				page.actions,
+				`${base}/actions`,
+				'action',
+				actionUnlabelled,
+			),
+		)
 		const config = isPlainObject(page.config) ? page.config : {}
 		for (const key of ACTION_LISTS) {
-			warnings.push(...listWarnings(config[key], `${base}/config/${key}`, 'action', actionUnlabelled))
+			warnings.push(
+				...listWarnings(
+					config[key],
+					`${base}/config/${key}`,
+					'action',
+					actionUnlabelled,
+				),
+			)
 		}
-		warnings.push(...listWarnings(config.widgets, `${base}/config/widgets`, 'widget', declaredBlank))
+		warnings.push(
+			...listWarnings(
+				config.widgets,
+				`${base}/config/widgets`,
+				'widget',
+				declaredBlank,
+			),
+		)
 		if (page.type === 'form') {
-			warnings.push(...listWarnings(config.fields, `${base}/config/fields`, 'field', declaredBlank))
+			warnings.push(
+				...listWarnings(
+					config.fields,
+					`${base}/config/fields`,
+					'field',
+					declaredBlank,
+				),
+			)
 		}
 	})
 	return warnings

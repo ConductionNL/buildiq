@@ -979,28 +979,7 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		try {
-			$version = $this->objectService->find(
-				id: $versionUuid,
-				options: new ObjectFindOptions(
-					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-				)
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($version === null) {
-			return null;
-		}
-
-		$register = (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
-		if ($register !== '') {
-			return $register;
-		}
-
-		return null;
+		return $this->registerOfVersion(versionUuid: $versionUuid);
 	}//end resolveProductionRegister()
 
 	/**
@@ -1104,12 +1083,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return bool True only when the caller is an owner principal
 	 */
 	private function isOwnerStrict(array $application, IUser $user): bool {
-		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
-		if (in_array($user->getUID(), $authorised['users'], true) === true) {
-			return true;
-		}
-
-		return (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0);
+		return $this->holdsAnyRole(application: $application, user: $user, roles: ['owners']);
 	}//end isOwnerStrict()
 
 	/**
@@ -1213,12 +1187,7 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: $roles);
-		if (in_array($user->getUID(), $authorised['users'], true) === true) {
-			return null;
-		}
-
-		if (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0) {
+		if ($this->holdsAnyRole(application: $application, user: $user, roles: $roles) === true) {
 			return null;
 		}
 
@@ -1253,26 +1222,7 @@ class ApplicationVersionsController extends Controller {
 		if ($this->auditTrailMapper !== null) {
 			try {
 				// Attempt to find the Application entity for the audit-trail key.
-				$appEntity = null;
-				try {
-					$registerId = $this->registerMapper->find(
-						ApplicationVersionServiceInterface::REGISTER_SLUG,
-						_multitenancy: false
-					)->getId();
-					$schemaId = $this->schemaMapper->find(
-						ApplicationVersionServiceInterface::APPLICATION_SCHEMA,
-						_multitenancy: false
-					)->getId();
-					$rows = $this->objectService->searchObjects(
-						query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], 'slug' => $slug]
-					);
-					if (is_array($rows) === true && $rows !== [] && $rows[0] instanceof ObjectEntity) {
-						$appEntity = $rows[0];
-					}
-				} catch (Throwable $_e) {
-					// Entity lookup failure must not abort the bypass audit.
-				}
-
+				$appEntity = $this->findApplicationEntity(slug: $slug);
 				if ($appEntity instanceof ObjectEntity) {
 					$this->auditTrailMapper->recordObjectEvent(
 						event: new ObjectAuditEvent(object: $appEntity, action: self::EVENT_ADMIN_BYPASS, context: $context)
@@ -1410,4 +1360,88 @@ class ApplicationVersionsController extends Controller {
 
 		return new JSONResponse(data: $body, statusCode: $status);
 	}//end errorResponse()
+
+	/**
+	 * The Application entity with this slug, for the admin-bypass audit key.
+	 *
+	 * A lookup failure yields null: it must not abort the bypass audit.
+	 *
+	 * @param string $slug The Application slug
+	 *
+	 * @return ObjectEntity|null The entity, or null when absent or unreadable
+	 */
+	private function findApplicationEntity(string $slug): ?ObjectEntity {
+		try {
+			$registerId = $this->registerMapper->find(
+				ApplicationVersionServiceInterface::REGISTER_SLUG,
+				_multitenancy: false
+			)->getId();
+			$schemaId = $this->schemaMapper->find(
+				ApplicationVersionServiceInterface::APPLICATION_SCHEMA,
+				_multitenancy: false
+			)->getId();
+			$rows = $this->objectService->searchObjects(
+				query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], 'slug' => $slug]
+			);
+		} catch (Throwable $_e) {
+			return null;
+		}
+
+		if (is_array($rows) === true && ($rows[0] ?? null) instanceof ObjectEntity) {
+			return $rows[0];
+		}
+
+		return null;
+	}//end findApplicationEntity()
+
+	/**
+	 * The register slug an ApplicationVersion object carries.
+	 *
+	 * @param string $versionUuid The ApplicationVersion UUID
+	 *
+	 * @return string|null The register slug, or null when the version is unreadable or has none
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function registerOfVersion(string $versionUuid): ?string {
+		try {
+			$version = $this->objectService->find(
+				id: $versionUuid,
+				options: new ObjectFindOptions(
+					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+				)
+			);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if ($version === null) {
+			return null;
+		}
+
+		$register = (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
+		if ($register !== '') {
+			return $register;
+		}
+
+		return null;
+	}//end registerOfVersion()
+
+	/**
+	 * Whether the user, directly or through a group, holds one of the roles.
+	 *
+	 * @param array<string,mixed> $application Normalised Application data
+	 * @param IUser $user The calling user
+	 * @param array<int,string> $roles Role names to accept
+	 *
+	 * @return bool True when the user or one of their groups is in a role bucket
+	 */
+	private function holdsAnyRole(array $application, IUser $user, array $roles): bool {
+		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: $roles);
+		if (in_array($user->getUID(), $authorised['users'], true) === true) {
+			return true;
+		}
+
+		return (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0);
+	}//end holdsAnyRole()
 }//end class

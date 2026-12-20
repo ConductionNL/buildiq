@@ -55,6 +55,13 @@ final class XlsxHeaderReader {
 	private const RELATIONSHIPS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 	/**
+	 * The first sheet's path inside `xl/` when the workbook does not name it.
+	 *
+	 * @var string
+	 */
+	private const DEFAULT_SHEET = 'worksheets/sheet1.xml';
+
+	/**
 	 * The first row of the workbook's first sheet, as text.
 	 *
 	 * @param string $path The workbook file.
@@ -113,27 +120,50 @@ final class XlsxHeaderReader {
 	 * @return string The sheet's path inside `xl/`; `worksheets/sheet1.xml` when it is not named.
 	 */
 	private function firstSheetTarget(?SimpleXMLElement $workbook, ?SimpleXMLElement $rels): string {
-		$sheets = [];
-		if ($workbook !== null) {
-			$sheets = $this->nodes(node: $workbook, path: '//*[local-name()="sheet"]');
+		if ($workbook === null || $rels === null) {
+			return self::DEFAULT_SHEET;
 		}
 
-		$relId = '';
-		if (($sheets[0] ?? null) !== null) {
-			$relId = (string)($sheets[0]->attributes(self::RELATIONSHIPS)['id'] ?? '');
+		return $this->namedSheetTarget(workbook: $workbook, rels: $rels);
+	}//end firstSheetTarget()
+
+	/**
+	 * Where the first sheet the workbook names lives, through its relationship.
+	 *
+	 * @param SimpleXMLElement $workbook The workbook part.
+	 * @param SimpleXMLElement $rels     The workbook's relationships.
+	 *
+	 * @return string The sheet's path inside `xl/`; `worksheets/sheet1.xml` when it is not named.
+	 */
+	private function namedSheetTarget(SimpleXMLElement $workbook, SimpleXMLElement $rels): string {
+		$relId = $this->firstSheetRelId(workbook: $workbook);
+		if (preg_match('/^[A-Za-z0-9_-]+$/', $relId) !== 1) {
+			return self::DEFAULT_SHEET;
 		}
 
-		$relations = [];
-		if ($rels !== null && preg_match('/^[A-Za-z0-9_-]+$/', $relId) === 1) {
-			$relations = $this->nodes(node: $rels, path: '//*[local-name()="Relationship"][@Id="' . $relId . '"]');
-		}
-
+		$relations = $this->nodes(node: $rels, path: '//*[local-name()="Relationship"][@Id="' . $relId . '"]');
 		if (($relations[0] ?? null) === null) {
-			return 'worksheets/sheet1.xml';
+			return self::DEFAULT_SHEET;
 		}
 
 		return ltrim(str_replace('/xl/', '', (string)$relations[0]['Target']), '/');
-	}//end firstSheetTarget()
+	}//end namedSheetTarget()
+
+	/**
+	 * The relationship id of the workbook's first sheet, or ''.
+	 *
+	 * @param SimpleXMLElement $workbook The workbook part.
+	 *
+	 * @return string The relationship id.
+	 */
+	private function firstSheetRelId(SimpleXMLElement $workbook): string {
+		$sheets = $this->nodes(node: $workbook, path: '//*[local-name()="sheet"]');
+		if (($sheets[0] ?? null) === null) {
+			return '';
+		}
+
+		return (string)($sheets[0]->attributes(self::RELATIONSHIPS)['id'] ?? '');
+	}//end firstSheetRelId()
 
 	/**
 	 * A workbook's shared strings, in order.
@@ -235,7 +265,7 @@ final class XlsxHeaderReader {
 	 * @return SimpleXMLElement|null
 	 */
 	private function xml(string|false $xml): ?SimpleXMLElement {
-		if (is_string($xml) === false || $xml === '' || stripos($xml, '<!DOCTYPE') !== false) {
+		if (self::isPlainXml(xml: $xml) === false) {
 			return null;
 		}
 
@@ -250,4 +280,17 @@ final class XlsxHeaderReader {
 
 		return $doc;
 	}//end xml()
+
+	/**
+	 * Whether the part is a non-empty string without a DOCTYPE (a DOCTYPE could declare entities).
+	 *
+	 * @param string|false $xml The part as read from the archive.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true string $xml
+	 */
+	private static function isPlainXml(string|false $xml): bool {
+		return is_string($xml) === true && $xml !== '' && stripos($xml, '<!DOCTYPE') === false;
+	}//end isPlainXml()
 }//end class

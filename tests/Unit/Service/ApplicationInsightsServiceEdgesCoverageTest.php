@@ -125,7 +125,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 		$this->wireHybrid(slug: 'pipelinq');
 		$own   = $this->register(app: 'pipelinq', id: 5, schemas: [10, '11', 'x', 10]);
 		$empty = $this->register(app: 'pipelinq', id: 6, schemas: []);
-		$this->registerMapper->method('findAll')->with(false, false)->willReturn(['not-an-object', $own, $empty]);
+		$this->registerMapper->method('findAll')->with([], false)->willReturn(['not-an-object', $own, $empty]);
 		$this->objectService->method('count')->willReturn(2);
 
 		$charts = [];
@@ -420,7 +420,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	public function testHybridOnAnOlderAuditMapperReportsZeroUsersAndFiles(): void {
 		$this->wireHybrid(slug: 'pipelinq');
 		$own = $this->register(app: 'pipelinq', id: 5, schemas: [10, 11]);
-		$this->registerMapper->method('findAll')->with(false, false)->willReturn([$own]);
+		$this->registerMapper->method('findAll')->with([], false)->willReturn([$own]);
 		$this->objectService->method('count')->willReturn(2);
 		$this->audit->method('getActionChartData')->willReturn(['labels' => [], 'series' => []]);
 		$audit = $this->audit;

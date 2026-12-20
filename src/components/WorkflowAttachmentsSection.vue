@@ -174,7 +174,10 @@ export default {
 		 */
 		onDialogSave(payload) {
 			const entry = payload.entry
-			let next = writeWorkflows(this.manifest, upsertById(this.attachments, entry))
+			let next = writeWorkflows(
+				this.manifest,
+				upsertById(this.attachments, entry),
+			)
 			if (payload.addStatusTab) {
 				next = addStatusTab(next, entry)
 			}

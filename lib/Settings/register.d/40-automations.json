@@ -611,18 +611,22 @@
 								"description": "The integriq objects that start the flow from outside, by schema slug: `event_subscription` for an email-received trigger, `endpoint`, `rule` and `consumer` for a webhook-called trigger (logic-email-and-webhook-triggers D2, D3). Absent for every other trigger. Remove deletes exactly these.",
 								"properties": {
 									"event_subscription": {
+										"title": "Mailbox Subscription",
 										"type": "string",
 										"description": "UUID of the mailbox subscription."
 									},
 									"endpoint": {
+										"title": "Webhook Endpoint",
 										"type": "string",
 										"description": "UUID of the webhook endpoint."
 									},
 									"rule": {
+										"title": "Endpoint Rule",
 										"type": "string",
 										"description": "UUID of the endpoint rule that starts the flow."
 									},
 									"consumer": {
+										"title": "Consumer",
 										"type": "string",
 										"description": "UUID of the consumer whose credential integriq checks."
 									}
@@ -700,11 +704,13 @@
 						"properties": {
 							"schema": {
 								"type": "string",
-								"title": "Schema"
+								"title": "Schema",
+								"description": "Slug of the schema of the object the run acted on."
 							},
 							"uuid": {
 								"type": "string",
-								"title": "Object"
+								"title": "Object",
+								"description": "UUID of the object the run acted on."
 							}
 						}
 					},
@@ -744,11 +750,13 @@
 							"properties": {
 								"action": {
 									"type": "string",
-									"title": "Action"
+									"title": "Action",
+									"description": "The automation action this step ran."
 								},
 								"outcome": {
 									"type": "string",
 									"title": "Outcome",
+									"description": "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.",
 									"enum": [
 										"succeeded",
 										"failed",
@@ -759,7 +767,8 @@
 								},
 								"message": {
 									"type": "string",
-									"title": "Message"
+									"title": "Message",
+									"description": "What the step reported, shown in the run history."
 								}
 							}
 						}

@@ -23,14 +23,24 @@ import {
 	OFFLINE_TTL_MAX,
 } from '../../src/services/offlineManifest.js'
 
-const SCHEMA_PATH = resolve(process.cwd(), 'node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json')
-const offlineSchema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8')).properties.offline
-const validateWithLibrary = new Ajv2020({ strict: false, allErrors: true }).compile(offlineSchema)
+const SCHEMA_PATH = resolve(
+	process.cwd(),
+	'node_modules/@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json',
+)
+const offlineSchema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8')).properties
+	.offline
+const validateWithLibrary = new Ajv2020({ strict: false, allErrors: true }).compile(
+	offlineSchema,
+)
 
 const pages = [{ id: 'report', type: 'form', route: '/report' }]
 
 function takeAlongs(count) {
-	return Array.from({ length: count }, (unused, index) => ({ schema: `schema-${index}`, limit: 10, ttlHours: 1 }))
+	return Array.from({ length: count }, (unused, index) => ({
+		schema: `schema-${index}`,
+		limit: 10,
+		ttlHours: 1,
+	}))
 }
 
 describe('the offline block against the library manifest schema', () => {
@@ -50,18 +60,26 @@ describe('the offline block against the library manifest schema', () => {
 			forms: ['report', 'report', ' '],
 		})
 		expect(validateWithLibrary(block)).toBe(true)
-		expect(block.takeAlong[1]).toMatchObject({ limit: OFFLINE_LIMIT_MAX, ttlHours: OFFLINE_TTL_MAX })
+		expect(block.takeAlong[1]).toMatchObject({
+			limit: OFFLINE_LIMIT_MAX,
+			ttlHours: OFFLINE_TTL_MAX,
+		})
 	})
 
 	it('buildiq caps each take-along the way the library does', () => {
 		const entry = offlineSchema.properties.takeAlong.items.properties
 		expect(OFFLINE_LIMIT_MAX).toBe(entry.limit.maximum)
 		expect(OFFLINE_TTL_MAX).toBe(entry.ttlHours.maximum)
-		expect(OFFLINE_TAKE_ALONG_MAX).toBe(offlineSchema.properties.takeAlong.maxItems)
+		expect(OFFLINE_TAKE_ALONG_MAX).toBe(
+			offlineSchema.properties.takeAlong.maxItems,
+		)
 	})
 
 	it('accepts as many take-alongs as the library allows', () => {
-		const offline = { takeAlong: takeAlongs(OFFLINE_TAKE_ALONG_MAX), forms: ['report'] }
+		const offline = {
+			takeAlong: takeAlongs(OFFLINE_TAKE_ALONG_MAX),
+			forms: ['report'],
+		}
 		expect(validateWithLibrary(offline)).toBe(true)
 		expect(validateOffline({ pages, offline })).toEqual([])
 	})
@@ -69,11 +87,21 @@ describe('the offline block against the library manifest schema', () => {
 	it('marks one take-along more than the library allows, as the library does', () => {
 		const offline = { takeAlong: takeAlongs(OFFLINE_TAKE_ALONG_MAX + 1) }
 		expect(validateWithLibrary(offline)).toBe(false)
-		expect(validateOffline({ pages, offline })).toEqual(['/offline/takeAlong: buildiq.offline.error.too-many'])
+		expect(validateOffline({ pages, offline })).toEqual([
+			'/offline/takeAlong: buildiq.offline.error.too-many',
+		])
 	})
 
 	it('a block buildiq marks for an out-of-range entry is refused by the library too', () => {
-		const offline = { takeAlong: [{ schema: 'inspection', limit: OFFLINE_LIMIT_MAX + 1, ttlHours: OFFLINE_TTL_MAX + 1 }] }
+		const offline = {
+			takeAlong: [
+				{
+					schema: 'inspection',
+					limit: OFFLINE_LIMIT_MAX + 1,
+					ttlHours: OFFLINE_TTL_MAX + 1,
+				},
+			],
+		}
 		expect(validateWithLibrary(offline)).toBe(false)
 		expect(validateOffline({ pages, offline })).toEqual([
 			'/offline/takeAlong/0/limit: buildiq.offline.error.limit-range',

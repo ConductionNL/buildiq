@@ -74,26 +74,51 @@ class SvgRasteriser {
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T02
 	 */
 	public function toPng(string $svg, int $size=self::TOUCH_ICON_SIZE): ?string {
-		if (trim($svg) === '' || $size < 1 || $this->available() === false) {
+		if ($this->canRender(svg: $svg, size: $size) === false) {
 			return null;
 		}
 
 		try {
-			$image = new \Imagick();
-			$image->setBackgroundColor(new \ImagickPixel('transparent'));
-			$image->readImageBlob($svg);
-			$image->setImageFormat('png32');
-			$image->resizeImage($size, $size, \Imagick::FILTER_LANCZOS, 1, true);
-			$png = $image->getImageBlob();
-			$image->clear();
+			return $this->render(svg: $svg, size: $size);
 		} catch (Throwable $e) {
 			return null;
 		}
+	}//end toPng()
 
+	/**
+	 * Whether a rasterisation can be attempted: non-blank markup, a positive edge and Imagick present.
+	 *
+	 * @param string $svg  The SVG markup.
+	 * @param int    $size The edge in pixels.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T02
+	 */
+	private function canRender(string $svg, int $size): bool {
+		return trim($svg) !== '' && $size >= 1 && $this->available() === true;
+	}//end canRender()
+
+	/**
+	 * Rasterise the SVG to a square transparent PNG with Imagick.
+	 *
+	 * @param string $svg  The SVG markup.
+	 * @param int    $size The edge in pixels.
+	 *
+	 * @return string|null The PNG bytes, or null when Imagick produced none.
+	 */
+	private function render(string $svg, int $size): ?string {
+		$image = new \Imagick();
+		$image->setBackgroundColor(new \ImagickPixel('transparent'));
+		$image->readImageBlob($svg);
+		$image->setImageFormat('png32');
+		$image->resizeImage($size, $size, \Imagick::FILTER_LANCZOS, 1, true);
+		$png = $image->getImageBlob();
+		$image->clear();
 		if ($png === '') {
 			return null;
 		}
 
 		return $png;
-	}//end toPng()
+	}//end render()
 }//end class

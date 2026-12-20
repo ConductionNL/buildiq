@@ -449,7 +449,12 @@ describe('PreviewSandbox: smart paste with a sample answer', () => {
 						{ key: 'adres', label: 'Adres', type: 'textarea' },
 						{ key: 'telefoon', label: 'Telefoon', type: 'string' },
 						{ key: 'opmerking', label: 'Opmerking', type: 'string' },
-						{ key: 'soort', label: 'Soort', type: 'select', options: [{ value: 'b', label: 'Bedrijf' }] },
+						{
+							key: 'soort',
+							label: 'Soort',
+							type: 'select',
+							options: [{ value: 'b', label: 'Bedrijf' }],
+						},
 					],
 					...config,
 				},
@@ -468,25 +473,54 @@ describe('PreviewSandbox: smart paste with a sample answer', () => {
 
 	it('shows Paste to fill on the form and proposes sample values for the allowed fields only', async () => {
 		const wrapper = await onFormPage(
-			formPage({ mode: 'create', smartPaste: { enabled: true, fields: ['naam', 'adres', 'telefoon', 'soort'], hint: 'Plak een e-mail' } }),
+			formPage({
+				mode: 'create',
+				smartPaste: {
+					enabled: true,
+					fields: ['naam', 'adres', 'telefoon', 'soort'],
+					hint: 'Plak een e-mail',
+				},
+			}),
 		)
 		const host = wrapper.element
-		const toggle = host.querySelector('[data-testid="smart-paste-preview-toggle"]')
+		const toggle = host.querySelector(
+			'[data-testid="smart-paste-preview-toggle"]',
+		)
 		expect(toggle).not.toBe(null)
 		expect(toggle.getAttribute('aria-expanded')).toBe('false')
-		expect(host.querySelector('[data-testid="smart-paste-proposal-naam"]')).toBe(null)
+		expect(host.querySelector('[data-testid="smart-paste-proposal-naam"]')).toBe(
+			null,
+		)
 
 		// The preview's guard lets the disclosure through, unlike an action button.
-		toggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+		toggle.dispatchEvent(
+			new window.MouseEvent('click', { bubbles: true, cancelable: true }),
+		)
 		await flushPromises()
 
 		expect(toggle.getAttribute('aria-expanded')).toBe('true')
-		expect(host.querySelector('#smart-paste-preview-panel').textContent).toContain('Plak een e-mail')
-		expect(host.querySelector('[data-testid="smart-paste-proposal-naam"]').textContent).toContain('Sample value')
-		expect(host.querySelector('[data-testid="smart-paste-proposal-naam"]').textContent).toContain('Suggestion')
-		expect(host.querySelector('[data-testid="smart-paste-proposal-adres"]').textContent).toContain('Sample text from the pasted message')
-		expect(host.querySelector('[data-testid="smart-paste-proposal-soort"]').textContent).toContain('Bedrijf')
-		expect(host.querySelector('[data-testid="smart-paste-proposal-opmerking"]')).toBe(null)
+		expect(
+			host.querySelector('#smart-paste-preview-panel').textContent,
+		).toContain('Plak een e-mail')
+		expect(
+			host.querySelector('[data-testid="smart-paste-proposal-naam"]')
+				.textContent,
+		).toContain('Sample value')
+		expect(
+			host.querySelector('[data-testid="smart-paste-proposal-naam"]')
+				.textContent,
+		).toContain('Suggestion')
+		expect(
+			host.querySelector('[data-testid="smart-paste-proposal-adres"]')
+				.textContent,
+		).toContain('Sample text from the pasted message')
+		expect(
+			host.querySelector('[data-testid="smart-paste-proposal-soort"]')
+				.textContent,
+		).toContain('Bedrijf')
+		expect(
+			host.querySelector('[data-testid="smart-paste-proposal-opmerking"]'),
+		).toBe(null)
 		wrapper.unmount()
 	})
 
@@ -497,13 +531,22 @@ describe('PreviewSandbox: smart paste with a sample answer', () => {
 			{ mode: 'create', smartPaste: { enabled: false, fields: ['naam'] } },
 		]) {
 			const wrapper = await onFormPage(formPage(config))
-			expect(wrapper.element.querySelector('[data-testid="smart-paste-preview"]')).toBe(null)
+			expect(
+				wrapper.element.querySelector('[data-testid="smart-paste-preview"]'),
+			).toBe(null)
 			wrapper.unmount()
 		}
 
-		const wrapper = mountSandbox(formPage({ mode: 'create', smartPaste: { enabled: true, fields: ['naam'] } }))
+		const wrapper = mountSandbox(
+			formPage({
+				mode: 'create',
+				smartPaste: { enabled: true, fields: ['naam'] },
+			}),
+		)
 		await flushPromises()
-		expect(wrapper.element.querySelector('[data-testid="smart-paste-preview"]')).toBe(null)
+		expect(
+			wrapper.element.querySelector('[data-testid="smart-paste-preview"]'),
+		).toBe(null)
 		wrapper.unmount()
 	})
 })

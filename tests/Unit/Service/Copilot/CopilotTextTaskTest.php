@@ -179,6 +179,21 @@ final class CopilotTextTaskTest extends TestCase {
 	}//end testAFailedTaskCarriesTheProvidersMessage()
 
 	/**
+	 * A cancelled task is final: it is reported at once, not waited for.
+	 *
+	 * @return void
+	 */
+	public function testACancelledTaskIsReportedAtOnce(): void {
+		$this->manager->method('scheduleTask')->willReturnCallback(static function (Task $task): void {
+			$task->setId(42);
+		});
+		$this->manager->method('getTask')->willReturn(self::task(status: Task::STATUS_CANCELLED, error: 'Cancelled by the user'));
+		$this->manager->expects($this->never())->method('cancelTask');
+
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'Cancelled by the user');
+	}//end testACancelledTaskIsReportedAtOnce()
+
+	/**
 	 * A task nobody picks up is given up on after the budget and cancelled.
 	 *
 	 * @return void

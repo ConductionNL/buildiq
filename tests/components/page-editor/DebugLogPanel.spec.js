@@ -95,7 +95,12 @@ describe('DebugLogPanel', () => {
 				'Register r does not exist',
 			],
 			[
-				{ kind: 'binding', problem: 'missing-property', property: 'p', schema: 's' },
+				{
+					kind: 'binding',
+					problem: 'missing-property',
+					property: 'p',
+					schema: 's',
+				},
 				'p is not a field of schema s',
 			],
 			[
@@ -106,7 +111,10 @@ describe('DebugLogPanel', () => {
 				{ kind: 'render-error', component: 'CnBar', what: 'boom' },
 				'CnBar failed to draw: boom',
 			],
-			[{ kind: 'other', component: 'CnBaz', what: 'x' }, 'CnBaz failed to draw: x'],
+			[
+				{ kind: 'other', component: 'CnBaz', what: 'x' },
+				'CnBaz failed to draw: x',
+			],
 		])('describes %j as %j', (entry, sentence) => {
 			expect(mountPanel().vm.describe(entry)).toBe(sentence)
 		})

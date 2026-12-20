@@ -167,49 +167,47 @@ class ApplicationPublishController extends Controller {
 	public function destroy(string $appUuid): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				data: ['error' => 'unauthenticated'],
-				statusCode: Http::STATUS_UNAUTHORIZED
-			);
+			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
-			$application = $this->loadApplication(uuid: $appUuid);
-			if ($application === null) {
-				return new JSONResponse(
-					data: ['error' => 'not_found', 'detail' => 'Application ' . $appUuid . ' not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
-			}
-
-			$this->assertOwner(application: $application, user: $user);
-
-			$orphaned = $this->deletionService->deleteApplication(
-				appUuid: $appUuid,
-				appSlug: (string)($application['slug'] ?? ''),
-				deleteData: $this->wantsDataPurge()
-			);
-
-			return new JSONResponse(
-				data: ['deleted' => true, 'orphanedResources' => $orphaned],
-				statusCode: Http::STATUS_OK
-			);
+			return $this->deleteAs(user: $user, appUuid: $appUuid);
 		} catch (InsufficientPermissionException $e) {
-			return new JSONResponse(
-				data: ['error' => 'forbidden', 'detail' => $e->getMessage()],
-				statusCode: Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(data: ['error' => 'forbidden', 'detail' => $e->getMessage()], statusCode: Http::STATUS_FORBIDDEN);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: delete failed for {uuid}: {message}',
 				['uuid' => $appUuid, 'message' => $e->getMessage(), 'exception' => $e]
 			);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'detail' => $e->getMessage()],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return new JSONResponse(data: ['error' => 'internal_error', 'detail' => $e->getMessage()], statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end destroy()
+
+	/**
+	 * Delete the application for its owner and answer what was left behind.
+	 *
+	 * @param IUser  $user    The caller.
+	 * @param string $appUuid Parent Application UUID.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @throws InsufficientPermissionException When the caller is not an owner.
+	 */
+	private function deleteAs(IUser $user, string $appUuid): JSONResponse {
+		$application = $this->loadApplication(uuid: $appUuid);
+		if ($application === null) {
+			return new JSONResponse(data: ['error' => 'not_found', 'detail' => 'Application ' . $appUuid . ' not found'], statusCode: Http::STATUS_NOT_FOUND);
+		}
+
+		$this->assertOwner(application: $application, user: $user);
+		$orphaned = $this->deletionService->deleteApplication(
+			appUuid: $appUuid,
+			appSlug: (string)($application['slug'] ?? ''),
+			deleteData: $this->wantsDataPurge()
+		);
+
+		return new JSONResponse(data: ['deleted' => true, 'orphanedResources' => $orphaned], statusCode: Http::STATUS_OK);
+	}//end deleteAs()
 
 	/**
 	 * Resolve the destructive data-purge opt-in from the request, safe-by-default.
@@ -439,21 +437,8 @@ class ApplicationPublishController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function ensureBuiltAppRoute(string $slug, string $applicationUuid): void {
-		try {
-			$existing = $this->objectService->find(
-				id: $slug,
-				options: new ObjectFindOptions(
-					register: VersionPromotionServiceInterface::REGISTER_SLUG,
-					schema: 'built-app-route'
-				)
-			);
-			$existingData = ObjectRecord::toArray(object: $existing);
-			$existingTarget = (string)($existingData['applicationUuid'] ?? '');
-			if ($existingTarget === $applicationUuid) {
-				return;
-			}
-		} catch (Throwable $e) {
-			// No existing route for this slug — fall through to create one.
+		if ($this->routePointsAt(slug: $slug, applicationUuid: $applicationUuid) === true) {
+			return;
 		}
 
 		try {
@@ -471,6 +456,32 @@ class ApplicationPublishController extends Controller {
 			);
 		}
 	}//end ensureBuiltAppRoute()
+
+	/**
+	 * Whether the slug already has a built-app route to this application.
+	 *
+	 * @param string $slug            The application's kebab-case slug.
+	 * @param string $applicationUuid The Application UUID the route should point at.
+	 *
+	 * @return bool False when the route is missing, unreadable or points elsewhere.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function routePointsAt(string $slug, string $applicationUuid): bool {
+		try {
+			$existing = $this->objectService->find(
+				id: $slug,
+				options: new ObjectFindOptions(
+					register: VersionPromotionServiceInterface::REGISTER_SLUG,
+					schema: 'built-app-route'
+				)
+			);
+
+			return (string)(ObjectRecord::toArray(object: $existing)['applicationUuid'] ?? '') === $applicationUuid;
+		} catch (Throwable $e) {
+			// No existing route for this slug: the caller creates one.
+			return false;
+		}
+	}//end routePointsAt()
 
 	/**
 	 * Load the Application object by UUID.

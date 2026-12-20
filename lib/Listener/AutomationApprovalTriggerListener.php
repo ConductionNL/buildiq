@@ -62,6 +62,7 @@ namespace OCA\Buildiq\Listener;
 
 use OCA\Buildiq\Service\AutomationRunLog;
 use OCA\Buildiq\Service\AutomationRunRecorder;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\Task\ResolvedChain;
 use OCA\OpenRegister\Service\Task\SequenceAnchor;
@@ -275,43 +276,21 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
 	private function initializeFor(array $automation, string $objectUuid): bool {
-		$provenance = $automation['provenance'] ?? [];
-		if (is_array($provenance) === false) {
-			$provenance = [];
-		}
-
-		$chainName = (string)($provenance['approvalChainName'] ?? '');
+		$chainName = $this->chainNameOf(automation: $automation);
 		if ($chainName === '') {
 			return false;
 		}
 
-		$template = $this->resolveTemplate(
-			schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
-			chainName: $chainName
-		);
+		$template = $this->usableTemplate(automation: $automation, chainName: $chainName);
 		if ($template === null) {
 			return false;
 		}
 
-		$templateId = (string)($template['templateId'] ?? '');
-		if ($templateId === '') {
-			$this->logger->warning(
-				'Buildiq: AutomationApprovalTriggerListener compiled a template with no id for chain "' . $chainName . '".'
-			);
-			return false;
-		}
-
-		try {
-			$existing = $this->sequenceMapper()->findForAnchor($objectUuid, $templateId);
-		} catch (Throwable $e) {
-			$existing = [];
-		}
-
-		if ($existing !== []) {
-			// Already initialised for this object — do not open a second
-			// sequence (v1 has no resubmission-cycle handling; that is the
-			// gate-listener's job for the BLOCKING approval-chains flow,
-			// out of this change's scope).
+		// Already initialised for this object — do not open a second
+		// sequence (v1 has no resubmission-cycle handling; that is the
+		// gate-listener's job for the BLOCKING approval-chains flow,
+		// out of this change's scope).
+		if ($this->alreadyInitialised(objectUuid: $objectUuid, templateId: (string)$template['templateId']) === true) {
 			return false;
 		}
 
@@ -333,6 +312,65 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	}//end initializeFor()
 
 	/**
+	 * The approval chain name an automation was compiled from, empty when none.
+	 *
+	 * @param array<string,mixed> $automation The automation object.
+	 *
+	 * @return string The chain name.
+	 */
+	private function chainNameOf(array $automation): string {
+		$provenance = $automation['provenance'] ?? [];
+		if (is_array($provenance) === false) {
+			return '';
+		}
+
+		return (string)($provenance['approvalChainName'] ?? '');
+	}//end chainNameOf()
+
+	/**
+	 * The compiled template of the chain, only when it carries an id.
+	 *
+	 * @param array<string,mixed> $automation The automation object.
+	 * @param string              $chainName  The approval chain name.
+	 *
+	 * @return array<string,mixed>|null The template, or null (logged when it has no id).
+	 */
+	private function usableTemplate(array $automation, string $chainName): ?array {
+		$template = $this->resolveTemplate(
+			schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
+			chainName: $chainName
+		);
+		if ($template === null) {
+			return null;
+		}
+
+		if ((string)($template['templateId'] ?? '') === '') {
+			$this->logger->warning(
+				'Buildiq: AutomationApprovalTriggerListener compiled a template with no id for chain "' . $chainName . '".'
+			);
+			return null;
+		}
+
+		return $template;
+	}//end usableTemplate()
+
+	/**
+	 * Whether a task sequence already exists for the object and template.
+	 *
+	 * @param string $objectUuid The anchoring object uuid.
+	 * @param string $templateId The template id.
+	 *
+	 * @return bool True when one exists; a failed lookup counts as none.
+	 */
+	private function alreadyInitialised(string $objectUuid, string $templateId): bool {
+		try {
+			return $this->sequenceMapper()->findForAnchor($objectUuid, $templateId) !== [];
+		} catch (Throwable) {
+			return false;
+		}
+	}//end alreadyInitialised()
+
+	/**
 	 * Compile the approval template for {@see initializeFor()}, logging (but
 	 * never throwing) on any resolution failure.
 	 *
@@ -348,36 +386,77 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	 * @return array<string, mixed>|null The compiled template, or null.
 	 */
 	private function resolveTemplate(string $schemaSlug, string $chainName): ?array {
+		$schema = $this->findSchema(schemaSlug: $schemaSlug);
+		if ($schema === null) {
+			return null;
+		}
+
+		$template = $this->compileChain(schema: $schema, chainName: $chainName);
+		if (is_array($template) === true) {
+			return $template;
+		}
+
+		if ($template !== false) {
+			$this->warnNoChain(schemaSlug: $schemaSlug, chainName: $chainName);
+		}
+
+		return null;
+	}//end resolveTemplate()
+
+	/**
+	 * Log that the schema declares no approval chain of this name.
+	 *
+	 * @param string $schemaSlug The automation's `trigger.schema`.
+	 * @param string $chainName  The `provenance.approvalChainName`.
+	 *
+	 * @return void
+	 */
+	private function warnNoChain(string $schemaSlug, string $chainName): void {
+		$this->logger->warning(
+			'Buildiq: AutomationApprovalTriggerListener found no approval chain "' . $chainName . '" declared on schema "'
+			. $schemaSlug . '" — the automation may need recompiling.'
+		);
+	}//end warnNoChain()
+
+	/**
+	 * The trigger schema when it is stored (has an id); null, logged when it cannot be loaded.
+	 *
+	 * @param string $schemaSlug The automation's `trigger.schema`.
+	 *
+	 * @return Schema|null
+	 */
+	private function findSchema(string $schemaSlug): ?Schema {
 		try {
 			$schema = $this->schemaMapper->find($schemaSlug, _multitenancy: false);
+			if ($schema->getId() === null) {
+				return null;
+			}
+
+			return $schema;
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq: AutomationApprovalTriggerListener could not load schema "' . $schemaSlug . '": ' . $e->getMessage());
 			return null;
 		}
+	}//end findSchema()
 
-		if ($schema->getId() === null) {
-			return null;
-		}
-
+	/**
+	 * The approval chain compiled from the schema's annotation, or false when compiling threw.
+	 *
+	 * @param object $schema    The trigger schema.
+	 * @param string $chainName The approval chain's name.
+	 *
+	 * @return mixed
+	 */
+	private function compileChain(object $schema, string $chainName): mixed {
 		try {
-			$template = $this->annotationInstaller()->compile($schema, $chainName);
+			return $this->annotationInstaller()->compile($schema, $chainName);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: AutomationApprovalTriggerListener could not compile approval chain "' . $chainName . '": ' . $e->getMessage()
 			);
-			return null;
+			return false;
 		}
-
-		if (is_array($template) === false) {
-			$this->logger->warning(
-				'Buildiq: AutomationApprovalTriggerListener found no approval chain "' . $chainName . '" declared on schema "'
-				. $schemaSlug . '" — the automation may need recompiling.'
-			);
-			return null;
-		}
-
-		return $template;
-	}//end resolveTemplate()
+	}//end compileChain()
 	/**
 	 * The run log, built at use time from the same lazily resolved object
 	 * service: a listener cannot constructor-inject the recorder's published

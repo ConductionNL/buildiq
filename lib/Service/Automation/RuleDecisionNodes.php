@@ -138,27 +138,32 @@ final class RuleDecisionNodes {
 	 * @param array<string, string> $outputMapping Output column => field.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) recordWriteNode is a pure node shape shared by the step builders.
 	 */
 	private function writeNode(string $id, array $outputMapping): array {
+		return AutomationFlowBuilder::recordWriteNode(
+			id: $id,
+			target: ['register' => $this->register, 'schema' => $this->schema, 'fields' => $this->templateFields(outputMapping: $outputMapping)]
+		);
+	}//end writeNode()
+
+	/**
+	 * Each mapped output field as its own `{{field}}` template, sorted by field.
+	 *
+	 * @param array<int,string> $outputMapping The output field names.
+	 *
+	 * @return array<string,string>
+	 */
+	private function templateFields(array $outputMapping): array {
 		$fields = [];
 		foreach ($outputMapping as $field) {
 			$fields[$field] = '{{' . $field . '}}';
 		}
 
 		ksort($fields);
-
-		return [
-			'id' => $id,
-			'type' => 'openregister.object-write',
-			'config' => [
-				'register' => $this->register,
-				'schema' => $this->schema,
-				'operation' => 'update',
-				'match' => ['uuid' => AutomationFlowBuilder::RECORD_ID],
-				'fields' => $fields,
-			],
-		];
-	}//end writeNode()
+		return $fields;
+	}//end templateFields()
 
 	/**
 	 * Where each table output is written: the action's own mapping, or its one
@@ -183,6 +188,20 @@ final class RuleDecisionNodes {
 			throw new UnsupportedAutomationCombinationException(message: 'Pick the field the rule decision is written to.');
 		}
 
+		return [self::singleOutput(action: $action, ruleSet: $ruleSet) => $field];
+	}//end outputMapping()
+
+	/**
+	 * The one output a rule set decides; a rule set with more (or none) needs an explicit mapping.
+	 *
+	 * @param array<string, mixed> $action  The rule-decision action.
+	 * @param array<string, mixed> $ruleSet The rule set.
+	 *
+	 * @return string
+	 *
+	 * @throws UnsupportedAutomationCombinationException When the rule set does not decide exactly one output.
+	 */
+	private static function singleOutput(array $action, array $ruleSet): string {
 		$outputs = array_values((array)($ruleSet['outputs'] ?? []));
 		if (count($outputs) !== 1) {
 			$slug = trim((string)($action['ruleSetSlug'] ?? ''));
@@ -191,6 +210,6 @@ final class RuleDecisionNodes {
 			);
 		}
 
-		return [(string)$outputs[0] => $field];
-	}//end outputMapping()
+		return (string)$outputs[0];
+	}//end singleOutput()
 }//end class

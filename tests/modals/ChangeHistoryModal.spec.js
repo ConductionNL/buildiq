@@ -46,12 +46,14 @@ const STUBS = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant'],
-		template: '<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcEmptyContent: {
 		name: 'NcEmptyContent',
 		props: ['name', 'description'],
-		template: '<div class="nc-empty-stub"><span class="nc-empty-name">{{ name }}</span><slot name="icon" /></div>',
+		template:
+			'<div class="nc-empty-stub"><span class="nc-empty-name">{{ name }}</span><slot name="icon" /></div>',
 	},
 	NcNoteCard: {
 		name: 'NcNoteCard',
@@ -77,19 +79,37 @@ beforeEach(() => {
 })
 
 describe('ChangeHistoryModal', () => {
-	it('an owner sees sanne\'s save of the development version', async () => {
+	it("an owner sees sanne's save of the development version", async () => {
 		axiosMock.get.mockResolvedValue({
 			data: {
 				entries: [
-					{ at: '2026-11-24T10:15:00+00:00', user: 'sanne', userName: 'Sanne', action: 'update', object: 'version', version: 'development', versionName: 'Development' },
-					{ at: '2026-11-24T09:00:00+00:00', user: 'ruben', userName: null, action: 'create', object: 'application', version: null, versionName: null },
+					{
+						at: '2026-11-24T10:15:00+00:00',
+						user: 'sanne',
+						userName: 'Sanne',
+						action: 'update',
+						object: 'version',
+						version: 'development',
+						versionName: 'Development',
+					},
+					{
+						at: '2026-11-24T09:00:00+00:00',
+						user: 'ruben',
+						userName: null,
+						action: 'create',
+						object: 'application',
+						version: null,
+						versionName: null,
+					},
 				],
 			},
 		})
 
 		const wrapper = await mountOpen()
 
-		expect(axiosMock.get).toHaveBeenCalledWith('/apps/buildiq/api/applications/permits/history')
+		expect(axiosMock.get).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/permits/history',
+		)
 		const rows = wrapper.findAll('tbody tr')
 		expect(rows).toHaveLength(2)
 		const first = rows[0].findAll('td').map((cell) => cell.text())
@@ -104,7 +124,9 @@ describe('ChangeHistoryModal', () => {
 
 		const wrapper = await mountOpen()
 
-		expect(wrapper.find('.nc-note-stub').text()).toBe('You need a role on this app to see its change history.')
+		expect(wrapper.find('.nc-note-stub').text()).toBe(
+			'You need a role on this app to see its change history.',
+		)
 		expect(wrapper.findAll('tbody tr')).toHaveLength(0)
 	})
 
@@ -119,9 +141,20 @@ describe('ChangeHistoryModal', () => {
 	})
 
 	it('names a rollback and a deletion, and keeps a stamp Date cannot read', () => {
-		const vm = mount(ChangeHistoryModal, { props: { open: false, slug: 'permits' }, global: { stubs: STUBS } }).vm
-		expect(vm.subjectLabel({ action: 'revert', object: 'version', version: 'production' })).toBe('Version production rolled back')
-		expect(vm.subjectLabel({ action: 'delete', object: 'application' })).toBe('App settings deleted')
+		const vm = mount(ChangeHistoryModal, {
+			props: { open: false, slug: 'permits' },
+			global: { stubs: STUBS },
+		}).vm
+		expect(
+			vm.subjectLabel({
+				action: 'revert',
+				object: 'version',
+				version: 'production',
+			}),
+		).toBe('Version production rolled back')
+		expect(vm.subjectLabel({ action: 'delete', object: 'application' })).toBe(
+			'App settings deleted',
+		)
 		expect(vm.formatStamp('not a date')).toBe('not a date')
 		expect(vm.formatStamp(null)).toBe('')
 	})

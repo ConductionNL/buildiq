@@ -81,6 +81,8 @@ class ApplicationImportController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-the-archive-is-read-and-never-run-req-bqic-002
+	 * @no-admin-idor-exempt Creates a NEW app from the uploaded archive with the session user as owner; it reads
+	 *                        no stored object, so there is no other user's object to reach.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 10, period: 3600)]
@@ -121,6 +123,8 @@ class ApplicationImportController extends Controller {
 	 *                      401 signed out, 413 or 422 for a bad archive.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
+	 * @no-admin-idor-exempt Reads only the archive uploaded in this request and creates nothing; it takes no
+	 *                        object id, so there is no stored object to reach.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 30, period: 3600)]
@@ -170,7 +174,7 @@ class ApplicationImportController extends Controller {
 	 * @return string|null The path PHP stored the upload at.
 	 */
 	private static function uploadedPath(mixed $upload): ?string {
-		if (is_array($upload) === false || (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+		if (self::isCompleteUpload(upload: $upload) === false) {
 			return null;
 		}
 
@@ -181,4 +185,17 @@ class ApplicationImportController extends Controller {
 
 		return $path;
 	}//end uploadedPath()
+
+	/**
+	 * Whether the upload is a file entry that PHP received without an error.
+	 *
+	 * @param mixed $upload The $_FILES entry.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $upload
+	 */
+	private static function isCompleteUpload(mixed $upload): bool {
+		return is_array($upload) === true && (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK;
+	}//end isCompleteUpload()
 }//end class

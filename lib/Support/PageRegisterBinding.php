@@ -65,13 +65,25 @@ final class PageRegisterBinding {
 			return $config;
 		}
 
-		$schema = ($config['schema'] ?? null);
-		if (($register === null || $register === '') && is_string($schema) === true && $schema !== '') {
+		if (self::namesSchemaWithoutRegister(config: $config) === true) {
 			$config['register'] = $registerSlug;
 		}
 
 		return $config;
 	}//end forConfig()
+
+	/**
+	 * Whether the config names a schema but no register.
+	 *
+	 * @param array<string,mixed> $config The widget or page config.
+	 *
+	 * @return bool
+	 */
+	private static function namesSchemaWithoutRegister(array $config): bool {
+		$register = ($config['register'] ?? null);
+		$schema   = ($config['schema'] ?? null);
+		return ($register === null || $register === '') && is_string($schema) === true && $schema !== '';
+	}//end namesSchemaWithoutRegister()
 
 	/**
 	 * A manifest whose pages are pointed at the register (see forConfig()).

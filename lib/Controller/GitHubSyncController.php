@@ -46,6 +46,7 @@ use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Kernel\Contracts\SyncRequestParamsInterface;
 use OCA\Buildiq\Service\HelperFactory;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -108,17 +109,9 @@ class GitHubSyncController extends Controller {
 			return $gate;
 		}
 
-		$owner = (string)($this->request->getParam('owner') ?? '');
-		$name = (string)($this->request->getParam('name') ?? '');
-		$org = (string)($this->request->getParam('org') ?? '');
-		if (preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $owner) !== 1
-			|| preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $name) !== 1
-		) {
-			return $this->error(code: 'invalid_repo', status: Http::STATUS_BAD_REQUEST);
-		}
-
-		if ($org !== '' && preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $org) !== 1) {
-			return $this->error(code: 'invalid_org', status: Http::STATUS_BAD_REQUEST);
+		$refusal = $this->linkParamsRefusal();
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$linkage = $this->syncService->link(
@@ -128,6 +121,45 @@ class GitHubSyncController extends Controller {
 
 		return new JSONResponse(data: $linkage, statusCode: Http::STATUS_OK);
 	}//end link()
+
+	/**
+	 * The 400 refusal when the link request's owner, name or optional org is malformed, else null.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function linkParamsRefusal(): ?JSONResponse {
+		if ($this->isRepoPart(param: 'owner') === false || $this->isRepoPart(param: 'name') === false) {
+			return $this->error(code: 'invalid_repo', status: Http::STATUS_BAD_REQUEST);
+		}
+
+		return $this->orgRefusal();
+	}//end linkParamsRefusal()
+
+	/**
+	 * The 400 refusal when an optional org parameter is given but malformed, else null.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function orgRefusal(): ?JSONResponse {
+		if ((string)($this->request->getParam('org') ?? '') !== '' && $this->isRepoPart(param: 'org') === false) {
+			return $this->error(code: 'invalid_org', status: Http::STATUS_BAD_REQUEST);
+		}
+
+		return null;
+	}//end orgRefusal()
+
+	/**
+	 * Whether the named request parameter matches the owner/repo name pattern.
+	 *
+	 * @param string $param The request parameter name.
+	 *
+	 * @return bool
+	 */
+	private function isRepoPart(string $param): bool {
+		$value = (string)($this->request->getParam($param) ?? '');
+
+		return preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $value) === 1;
+	}//end isRepoPart()
 
 	/**
 	 * Publish (push) the chosen version to GitHub through the broker (owner-only).
@@ -151,15 +183,28 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'invalid_credential', status: Http::STATUS_BAD_REQUEST);
 		}
 
-		$result = $this->syncService->push(
-			application: $gate,
-			request: $this->params()->pushRequest(credentialId: $credentialId, actingUserId: $this->uid())
-		);
-
-		$this->connectionReporter?->reportGitHubSync(outcome: (string)($result['outcome'] ?? GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE));
+		$result = $this->pushAndReport(application: $gate, credentialId: $credentialId);
 
 		return $this->outcomeResponse(result: $result, okStatus: Http::STATUS_OK);
 	}//end push()
+
+	/**
+	 * Push the application and report the outcome to the connection reporter.
+	 *
+	 * @param array<string,mixed> $application  The owner-checked application.
+	 * @param string              $credentialId The validated credential id.
+	 *
+	 * @return array<string,mixed> The service result.
+	 */
+	private function pushAndReport(array $application, string $credentialId): array {
+		$result = $this->syncService->push(
+			application: $application,
+			request: $this->params()->pushRequest(credentialId: $credentialId, actingUserId: $this->uid())
+		);
+		$this->connectionReporter?->reportGitHubSync(outcome: (string)($result['outcome'] ?? GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE));
+
+		return $result;
+	}//end pushAndReport()
 
 	/**
 	 * Pull a ref into a new draft version (owner-only, never overwrites production).
@@ -178,6 +223,21 @@ class GitHubSyncController extends Controller {
 			return $gate;
 		}
 
+		$params = $this->pullParams();
+		if ($params instanceof JSONResponse) {
+			return $params;
+		}
+
+		return $this->runPull(application: $gate, params: $params);
+	}//end pull()
+
+	/**
+	 * The pull's ref and optional credential id from the request, or the 400
+	 * refusal when either is malformed.
+	 *
+	 * @return array{ref: string, credentialId: string|null}|JSONResponse
+	 */
+	private function pullParams(): array|JSONResponse {
 		$ref = (string)($this->request->getParam('ref') ?? '');
 		if (preg_match(self::REF_PATTERN, $ref) !== 1) {
 			return $this->error(code: 'invalid_ref', status: Http::STATUS_BAD_REQUEST);
@@ -188,11 +248,24 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'invalid_credential', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		return ['ref' => $ref, 'credentialId' => $credentialId];
+	}//end pullParams()
+
+	/**
+	 * Pull the linked repository into the application and answer the outcome;
+	 * a repository that does not parse answers 422 with the parse findings.
+	 *
+	 * @param array<string, mixed>                           $application The owner-checked application.
+	 * @param array{ref: string, credentialId: string|null} $params      The validated ref and credential id.
+	 *
+	 * @return JSONResponse
+	 */
+	private function runPull(array $application, array $params): JSONResponse {
 		try {
 			$result = $this->syncService->pull(
-				application: $gate,
-				ref: $ref,
-				credentialId: $credentialId,
+				application: $application,
+				ref: $params['ref'],
+				credentialId: $params['credentialId'],
 				actingUserId: $this->uid()
 			);
 		} catch (AppRepoParseException $e) {
@@ -202,7 +275,7 @@ class GitHubSyncController extends Controller {
 		$this->connectionReporter?->reportGitHubSync(outcome: (string)($result['outcome'] ?? GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE));
 
 		return $this->outcomeResponse(result: $result, okStatus: Http::STATUS_OK);
-	}//end pull()
+	}//end runPull()
 
 	/**
 	 * Report linkage, provenance, and feature-detection flags (viewer-readable).
@@ -220,22 +293,30 @@ class GitHubSyncController extends Controller {
 			return $application;
 		}
 
+		return new JSONResponse(data: $this->statusData(application: $application), statusCode: Http::STATUS_OK);
+	}//end status()
+
+	/**
+	 * The sync status of one application.
+	 *
+	 * @param array<string,mixed> $application The application.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function statusData(array $application): array {
 		$brokerAvailable = $this->syncService->isBrokerAvailable();
 
-		return new JSONResponse(
-			data: [
-				'githubRepo' => ($application['githubRepo'] ?? null),
-				'githubDefaultBranch' => ($application['githubDefaultBranch'] ?? null),
-				// Production pushes to the default branch, every other version to its own (lifecycle-git-branches).
-				'productionVersion' => ($application['productionVersion'] ?? null),
-				'lastPushedSha' => $this->lastPushedSha(application: $application),
-				'lastPulledSha' => null,
-				'brokerCredentialAvailable' => $brokerAvailable,
-				'publishAvailable' => $brokerAvailable,
-			],
-			statusCode: Http::STATUS_OK
-		);
-	}//end status()
+		return [
+			'githubRepo' => ($application['githubRepo'] ?? null),
+			'githubDefaultBranch' => ($application['githubDefaultBranch'] ?? null),
+			// Production pushes to the default branch, every other version to its own (lifecycle-git-branches).
+			'productionVersion' => ($application['productionVersion'] ?? null),
+			'lastPushedSha' => $this->lastPushedSha(application: $application),
+			'lastPulledSha' => null,
+			'brokerCredentialAvailable' => $brokerAvailable,
+			'publishAvailable' => $brokerAvailable,
+		];
+	}//end statusData()
 
 	/**
 	 * Owner-gate helper: load the app (404) then require the OWNER role (403).
@@ -271,24 +352,38 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'application_not_found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
-		$allowed = $this->permissionResolver->matchesCaller(
-			permissions: $permissions,
-			caller: $caller,
-			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
-			allowAdminBypass: false,
-			roles: $roles
-		);
+		$allowed = $this->roleAllowed(application: $application, roles: $roles);
 		if ($allowed === false) {
 			return $this->error(code: 'forbidden', status: Http::STATUS_FORBIDDEN);
 		}
 
 		return $application;
 	}//end requireRole()
+
+	/**
+	 * Whether the signed-in caller holds one of the roles on the application (no admin bypass).
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array<int,string>   $roles       The role buckets that authorise the call.
+	 *
+	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LiveVersionWriteGuard::permissionsOf is a pure read of the permissions block.
+	 */
+	private function roleAllowed(array $application, array $roles): bool {
+		$caller = $this->userSession->getUser();
+		if ($caller === null) {
+			return false;
+		}
+
+		return $this->permissionResolver->matchesCaller(
+			permissions: LiveVersionWriteGuard::permissionsOf(application: $application),
+			caller: $caller,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
+			allowAdminBypass: false,
+			roles: $roles
+		);
+	}//end roleAllowed()
 
 	/**
 	 * Map a service outcome array to a JSONResponse (ok → okStatus, else 4xx).

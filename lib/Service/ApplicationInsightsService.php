@@ -272,7 +272,14 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return null;
 		}
 
-		return $this->guardedInsights(request: new InsightsRequest(appUuid: $appUuid, versionUuid: $versionUuid, window: $window), caller: $caller);
+		// Null DENIES: the controller answers 404 and no payload leaves this service,
+		// whether authorisation refused or computing the insights failed.
+		$insights = $this->guardedInsights(request: new InsightsRequest(appUuid: $appUuid, versionUuid: $versionUuid, window: $window), caller: $caller);
+		if ($insights === null) {
+			return null;
+		}
+
+		return $insights;
 	}//end computeInsights()
 
 	/**
@@ -493,33 +500,9 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 		}
 
 		try {
-			$from = new DateTime(sprintf('-%d hours', $hours));
-			$till = new DateTime();
+			[$count, $buckets] = $this->tallyRegisters(registerIds: $registerIds, hours: $hours);
 
-			$count = 0;
-			$buckets = [];
-			foreach ($registerIds as $registerId) {
-				$chart = $this->auditTrailMapper->getActionChartData(
-					from: $from,
-					till: $till,
-					registerId: (int)$registerId,
-					schemaId: null
-				);
-				$count += $this->sumChartSeries(chart: $chart);
-				$this->mergeChartIntoBuckets(chart: $chart, buckets: $buckets);
-			}
-
-			ksort($buckets);
-
-			$timeline = [];
-			foreach ($buckets as $date => $eventCount) {
-				$timeline[] = [
-					'timestamp' => sprintf('%sT00:00:00Z', $date),
-					'eventCount' => (int)$eventCount,
-				];
-			}
-
-			return [$count, $timeline];
+			return [$count, $this->timelineOf(buckets: $buckets)];
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				'Buildiq: auditByRegisters failed: {message}',
@@ -528,6 +511,28 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return [0, []];
 		}//end try
 	}//end auditByRegisters()
+
+	/**
+	 * The audit events of the registers over the window: the total and the per-date buckets.
+	 *
+	 * @param array<int, int> $registerIds Register IDs to aggregate over.
+	 * @param int             $hours       Window hours.
+	 *
+	 * @return array{0: int, 1: array<string, int>}
+	 */
+	private function tallyRegisters(array $registerIds, int $hours): array {
+		$from = new DateTime(sprintf('-%d hours', $hours));
+		$till = new DateTime();
+		$count = 0;
+		$buckets = [];
+		foreach ($registerIds as $registerId) {
+			$chart = $this->auditTrailMapper->getActionChartData(from: $from, till: $till, registerId: (int)$registerId, schemaId: null);
+			$count += $this->sumChartSeries(chart: $chart);
+			$this->mergeChartIntoBuckets(chart: $chart, buckets: $buckets);
+		}
+
+		return [$count, $buckets];
+	}//end tallyRegisters()
 
 	/**
 	 * Resolve the OpenRegister registers belonging to an installed app.
@@ -547,8 +552,25 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return [];
 		}
 
+		$out = [];
+		foreach ($this->allRegisters() as $register) {
+			$entry = $this->installedRegisterEntry(register: $register, appSlug: $appSlug);
+			if ($entry !== null) {
+				$out[] = $entry;
+			}
+		}
+
+		return $out;
+	}//end resolveInstalledAppRegisters()
+
+	/**
+	 * Every register the mapper knows, or none when the lookup fails.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private function allRegisters(): array {
 		try {
-			$registers = $this->registerMapper->findAll(_rbac: false, _multitenancy: false);
+			return $this->registerMapper->findAll(filters: [], _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				'Buildiq: resolveInstalledAppRegisters findAll failed: {message}',
@@ -556,34 +578,47 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			);
 			return [];
 		}
+	}//end allRegisters()
 
-		$out = [];
-		foreach ($registers as $register) {
-			// NB: getApplication() is a magic getter (Entity __call), so a
-			// method_exists() guard would skip every register — don't add one.
-			if (is_object($register) === false) {
-				continue;
+	/**
+	 * The register id and schema ids of a register that belongs to the app, or null for any other.
+	 *
+	 * NB: getApplication() is a magic getter (Entity __call), so a method_exists()
+	 * guard would skip every register: don't add one.
+	 *
+	 * @param mixed  $register The register entity.
+	 * @param string $appSlug  The installed app id.
+	 *
+	 * @return array{registerId: int, schemaIds: array<int, int>}|null
+	 */
+	private function installedRegisterEntry(mixed $register, string $appSlug): ?array {
+		if (is_object($register) === false || (string)$register->getApplication() !== $appSlug) {
+			return null;
+		}
+
+		return [
+			'registerId' => (int)$register->getId(),
+			'schemaIds' => self::numericIds(values: (array)$register->getSchemas()),
+		];
+	}//end installedRegisterEntry()
+
+	/**
+	 * The distinct numeric values as ints, in first-seen order.
+	 *
+	 * @param array<int|string, mixed> $values The raw schema ids.
+	 *
+	 * @return array<int, int>
+	 */
+	private static function numericIds(array $values): array {
+		$ids = [];
+		foreach ($values as $value) {
+			if (is_numeric($value) === true) {
+				$ids[] = (int)$value;
 			}
+		}
 
-			if ((string)$register->getApplication() !== $appSlug) {
-				continue;
-			}
-
-			$schemaIds = [];
-			foreach ((array)$register->getSchemas() as $schemaId) {
-				if (is_numeric($schemaId) === true) {
-					$schemaIds[] = (int)$schemaId;
-				}
-			}
-
-			$out[] = [
-				'registerId' => (int)$register->getId(),
-				'schemaIds' => array_values(array_unique($schemaIds)),
-			];
-		}//end foreach
-
-		return $out;
-	}//end resolveInstalledAppRegisters()
+		return array_values(array_unique($ids));
+	}//end numericIds()
 
 	/**
 	 * Derive the schema-set for the version per REQ-OBAI-003.
@@ -1029,35 +1064,35 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-19
 	 */
 	private function countAttachedFiles(string $registerSlug, array $schemaIds): int {
-		if (empty($schemaIds) === true) {
-			return 0;
-		}
-
-		if (method_exists($this->auditTrailMapper, 'getStatisticsGroupedBySchema') === false) {
+		if (empty($schemaIds) === true || method_exists($this->auditTrailMapper, 'getStatisticsGroupedBySchema') === false) {
 			return 0;
 		}
 
 		try {
-			$stats = $this->auditTrailMapper->getStatisticsGroupedBySchema($schemaIds);
-
-			$total = 0;
-			foreach ($stats as $row) {
-				if (is_array($row) === false) {
-					continue;
-				}
-
-				$total += (int)($row['size'] ?? 0);
-			}
-
-			return $total;
+			return self::sumSizes(stats: $this->auditTrailMapper->getStatisticsGroupedBySchema($schemaIds));
 		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq: countAttachedFiles fallback failed: {message}',
-				['message' => $e->getMessage()]
-			);
+			$this->logger->debug('Buildiq: countAttachedFiles fallback failed: {message}', ['message' => $e->getMessage()]);
 			return 0;
 		}
 	}//end countAttachedFiles()
+
+	/**
+	 * The summed `size` of the statistics rows; a row that is not an array counts for nothing.
+	 *
+	 * @param iterable<mixed> $stats The audit-trail statistics grouped by schema.
+	 *
+	 * @return int
+	 */
+	private static function sumSizes(iterable $stats): int {
+		$total = 0;
+		foreach ($stats as $row) {
+			if (is_array($row) === true) {
+				$total += (int)($row['size'] ?? 0);
+			}
+		}
+
+		return $total;
+	}//end sumSizes()
 
 	/**
 	 * Audit-events KPI: total audit-trail rows scoped to the schema-set
@@ -1115,33 +1150,32 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 	 * @return int
 	 */
 	private function sumChartSeries(mixed $chart): int {
-		if (is_array($chart) === false) {
-			return 0;
-		}
-
-		$series = ($chart['series'] ?? []);
-		if (is_array($series) === false) {
+		if (is_array($chart) === false || is_array($chart['series'] ?? null) === false) {
 			return 0;
 		}
 
 		$total = 0;
-		foreach ($series as $seriesEntry) {
-			if (is_array($seriesEntry) === false) {
-				continue;
-			}
-
-			$data = ($seriesEntry['data'] ?? []);
-			if (is_array($data) === false) {
-				continue;
-			}
-
-			foreach ($data as $count) {
-				$total += (int)$count;
-			}
+		foreach ($chart['series'] as $seriesEntry) {
+			$total += self::sumSeriesData(seriesEntry: $seriesEntry);
 		}
 
 		return $total;
 	}//end sumChartSeries()
+
+	/**
+	 * The sum of the counts in one chart series, 0 when it carries no data list.
+	 *
+	 * @param mixed $seriesEntry One entry of the chart's `series`.
+	 *
+	 * @return int
+	 */
+	private static function sumSeriesData(mixed $seriesEntry): int {
+		if (is_array($seriesEntry) === false || is_array($seriesEntry['data'] ?? null) === false) {
+			return 0;
+		}
+
+		return (int)array_sum(array_map('intval', $seriesEntry['data']));
+	}//end sumSeriesData()
 
 	/**
 	 * Activity timeline (REQ-OBAI-005): one bucket per (date, total-events)

@@ -84,27 +84,68 @@ class AppHealthSamples {
 
 		$kept = [];
 		foreach (array_slice(array_values($pages), 0, self::MAX_PAGES) as $page) {
-			if (is_array($page) === false || is_string($page['pageId'] ?? null) === false || preg_match(self::PAGE_ID, $page['pageId']) !== 1) {
-				continue;
-			}
-
-			$sample = ['pageId' => $page['pageId']];
-			$total = 0;
-			foreach (self::COUNTS as $count) {
-				$sample[$count] = $this->count(value: $page[$count] ?? 0, max: $this->maxFor(count: $count));
-				$total += $sample[$count];
-			}
-
-			if ($total > 0) {
-				// Derived here, never taken from the post: the request failure
-				// metric sums one field (REQ-BQDM-007).
-				$sample['failures'] = ($sample['failures4xx'] + $sample['failures5xx']);
+			$sample = $this->sampleOf(page: $page);
+			if ($sample !== null) {
 				$kept[] = $sample;
 			}
 		}
 
 		return $kept;
 	}//end sanitise()
+
+	/**
+	 * The sample one posted page may become; null for a page without a valid
+	 * id or with nothing counted.
+	 *
+	 * @param mixed $page One posted page.
+	 *
+	 * @return array<string, int|string>|null The `{pageId, ...counts, failures}` sample.
+	 */
+	private function sampleOf(mixed $page): ?array {
+		if (self::hasPageId(page: $page) === false) {
+			return null;
+		}
+
+		$counts = $this->countsOf(page: $page);
+		if (array_sum($counts) <= 0) {
+			return null;
+		}
+
+		// Derived here, never taken from the post: the request failure
+		// metric sums one field (REQ-BQDM-007).
+		$sample = ['pageId' => $page['pageId']] + $counts;
+		$sample['failures'] = ($sample['failures4xx'] + $sample['failures5xx']);
+		return $sample;
+	}//end sampleOf()
+
+	/**
+	 * Whether a posted page is an array with a well-formed page id.
+	 *
+	 * @param mixed $page One posted page.
+	 *
+	 * @return bool True for a page with a valid id.
+	 *
+	 * @psalm-assert-if-true array{pageId: string} $page
+	 */
+	private static function hasPageId(mixed $page): bool {
+		return is_array($page) === true && is_string($page['pageId'] ?? null) === true && preg_match(self::PAGE_ID, $page['pageId']) === 1;
+	}//end hasPageId()
+
+	/**
+	 * A posted page's known counts, each capped.
+	 *
+	 * @param array<string, mixed> $page One posted page.
+	 *
+	 * @return array<string, int> Count name => capped value.
+	 */
+	private function countsOf(array $page): array {
+		$counts = [];
+		foreach (self::COUNTS as $count) {
+			$counts[$count] = $this->count(value: $page[$count] ?? 0, max: $this->maxFor(count: $count));
+		}
+
+		return $counts;
+	}//end countsOf()
 
 	/**
 	 * What a window of stored samples adds up to.
@@ -116,18 +157,7 @@ class AppHealthSamples {
 	 * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/built-app-health-monitoring/spec.md#requirement-the-app-detail-page-shows-the-app-s-health-req-bqdm-006
 	 */
 	public function aggregate(iterable $samples): array {
-		$total = array_fill_keys(self::COUNTS, 0);
-		$pages = [];
-		foreach ($samples as $sample) {
-			$pageId = (string)($sample['pageId'] ?? '');
-			$pages[$pageId] ??= array_fill_keys(self::COUNTS, 0);
-			foreach (self::COUNTS as $count) {
-				$value = (int)($sample[$count] ?? 0);
-				$total[$count] += $value;
-				$pages[$pageId][$count] += $value;
-			}
-		}
-
+		[$total, $pages] = $this->totals(samples: $samples);
 		$rows = $this->pageRows(pages: $pages);
 
 		$failures = $total['failures4xx'] + $total['failures5xx'];
@@ -145,6 +175,29 @@ class AppHealthSamples {
 			'slowestPages' => array_slice($rows, 0, self::SLOWEST),
 		];
 	}//end aggregate()
+
+	/**
+	 * The counters summed over all samples, and per page.
+	 *
+	 * @param iterable<array<string, mixed>> $samples The samples.
+	 *
+	 * @return array{0: array<string, int>, 1: array<string, array<string, int>>} The totals and the per-page counters.
+	 */
+	private function totals(iterable $samples): array {
+		$total = array_fill_keys(self::COUNTS, 0);
+		$pages = [];
+		foreach ($samples as $sample) {
+			$pageId = (string)($sample['pageId'] ?? '');
+			$pages[$pageId] ??= array_fill_keys(self::COUNTS, 0);
+			foreach (self::COUNTS as $count) {
+				$value = (int)($sample[$count] ?? 0);
+				$total[$count] += $value;
+				$pages[$pageId][$count] += $value;
+			}
+		}
+
+		return [$total, $pages];
+	}//end totals()
 
 	/**
 	 * One row per page that loaded at least once, slowest average first.

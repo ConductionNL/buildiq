@@ -47,6 +47,7 @@ namespace OCA\Buildiq\Lifecycle;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
@@ -294,6 +295,8 @@ class ApplicationVersionOwnerGuard implements LifecycleTransitionGuardInterface 
 	 * @param array<string, mixed> $version The ApplicationVersion payload.
 	 *
 	 * @return array<string, mixed>|null The parent Application data, or null when unresolvable.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function loadParentApplication(array $version): ?array {
 		$applicationUuid = ($version['application'] ?? null);
@@ -302,30 +305,44 @@ class ApplicationVersionOwnerGuard implements LifecycleTransitionGuardInterface 
 		}
 
 		try {
-			$entity = $this->objectService->find(
-				id: $applicationUuid,
-				options: new ObjectFindOptions(
-					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-					schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
-				)
-			);
+			$entity = $this->findApplication(uuid: $applicationUuid);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'Buildiq ApplicationVersionOwnerGuard: failed to load parent Application: ' . $e->getMessage(),
-				['application' => $applicationUuid]
-			);
+			$this->logParentLoadFailed(applicationUuid: $applicationUuid, reason: $e->getMessage());
 			return null;
 		}
 
-		if ($entity === null) {
-			return null;
-		}
-
-		$data = $entity->jsonSerialize();
-		if (is_array($data) === false) {
-			return null;
-		}
-
-		return $data;
+		return ObjectRecord::arrayOrNull(object: $entity);
 	}//end loadParentApplication()
+
+	/**
+	 * Look up an Application object by uuid.
+	 *
+	 * @param string $uuid The Application uuid.
+	 *
+	 * @return mixed The object, or null when it does not exist.
+	 */
+	private function findApplication(string $uuid): mixed {
+		return $this->objectService->find(
+			id: $uuid,
+			options: new ObjectFindOptions(
+				register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+				schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
+			)
+		);
+	}//end findApplication()
+
+	/**
+	 * Log that the parent Application of a version could not be loaded.
+	 *
+	 * @param string $applicationUuid The parent Application uuid.
+	 * @param string $reason          The failure message.
+	 *
+	 * @return void
+	 */
+	private function logParentLoadFailed(string $applicationUuid, string $reason): void {
+		$this->logger->warning(
+			'Buildiq ApplicationVersionOwnerGuard: failed to load parent Application: ' . $reason,
+			['application' => $applicationUuid]
+		);
+	}//end logParentLoadFailed()
 }//end class

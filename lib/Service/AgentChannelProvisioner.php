@@ -125,7 +125,7 @@ class AgentChannelProvisioner {
 			return;
 		}
 
-		if ($applicationSlug === null || $applicationSlug === '') {
+		if (in_array($applicationSlug, [null, ''], true) === true) {
 			$report->skipChannel(channel: self::CHANNEL, reason: 'no-local-application-context');
 			return;
 		}

@@ -79,7 +79,6 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 	private function upsertMenuItem(array $validation): array {
 		$appSlug = $validation['appSlug'];
 		$versionSlug = $validation['versionSlug'];
-		$id = $validation['id'];
 
 		$loaded = $this->loadManifestForEdit(appSlug: $appSlug, versionSlug: $versionSlug);
 		if (isset($loaded['isError']) === true) {
@@ -89,13 +88,7 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 		$manifest = $loaded['manifest'];
 		$menu = (array)($manifest['menu'] ?? []);
 
-		$newItem = [
-			'id' => $id,
-			'label' => $validation['label'],
-			'icon' => $validation['icon'],
-			'route' => $validation['route'],
-			'order' => $validation['order'],
-		];
+		$newItem = $this->menuItemOf(validation: $validation);
 
 		[$menu, $replaced] = $this->upsertMenuItemInList(menu: $menu, newItem: $newItem);
 
@@ -118,6 +111,23 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 	}//end upsertMenuItem()
 
 	/**
+	 * The menu item described by the validated arguments.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function menuItemOf(array $validation): array {
+		return [
+			'id' => $validation['id'],
+			'label' => $validation['label'],
+			'icon' => $validation['icon'],
+			'route' => $validation['route'],
+			'order' => $validation['order'],
+		];
+	}//end menuItemOf()
+
+	/**
 	 * Validate and extract typed arguments for upsertMenuItem.
 	 *
 	 * @param array<string, mixed> $args Raw tool arguments.
@@ -128,45 +138,59 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 	 * no collaborators and no state.
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$versionSlug = (string)($args['versionSlug'] ?? 'development');
-		$id = (string)($args['id'] ?? '');
-		$label = (string)($args['label'] ?? '');
-		$icon = (string)($args['icon'] ?? '');
-		$route = trim((string)($args['route'] ?? ''));
-		$order = 100;
-		if (isset($args['order']) === true) {
-			$order = (int)$args['order'];
-		}
-
-		$refusal = $this->firstArgumentRefusal(appSlug: $appSlug, required: ['id' => $id, 'label' => $label, 'route' => $route]);
+		$item    = self::itemArgs(args: $args);
+		$refusal = $this->firstArgumentRefusal(appSlug: $item['appSlug'], required: ['id' => $item['id'], 'label' => $item['label'], 'route' => $item['route']])
+			?? self::routeRefusal(route: $item['route']);
 		if ($refusal !== null) {
 			return ['error' => $refusal];
 		}
 
-		// A menu item targets a route by NAME, and the runtime names every route
-		// after its page id, so a bare page id is the canonical value here and a
-		// path is accepted too. Only a scheme or a host is refused, which is what
-		// the injection guard in issue #167 was actually for.
-		if (ManifestRoute::isValidMenuTarget(route: $route) === false) {
-			return [
-				'error' => "Invalid route '{$route}'. "
-				. 'A menu route is a page id, or a path starting with \'/\', '
-				. 'and may contain only safe path characters.',
-			];
-		}
-
-		return [
-			'appSlug' => $appSlug,
-			'versionSlug' => $versionSlug,
-			'id' => $id,
-			'label' => $label,
-			'icon' => $icon,
-			'route' => $route,
-			'order' => $order,
-		];
+		return $item;
 
 	}//end validateArgs()
+
+	/**
+	 * The menu item arguments with their defaults: version development, order 100.
+	 *
+	 * @param array<string, mixed> $args Raw tool arguments.
+	 *
+	 * @return array{appSlug:string,versionSlug:string,id:string,label:string,icon:string,route:string,order:int}
+	 */
+	private static function itemArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'versionSlug' => (string)($args['versionSlug'] ?? 'development'),
+			'id' => (string)($args['id'] ?? ''),
+			'label' => (string)($args['label'] ?? ''),
+			'icon' => (string)($args['icon'] ?? ''),
+			'route' => trim((string)($args['route'] ?? '')),
+			'order' => (int)($args['order'] ?? 100),
+		];
+	}//end itemArgs()
+
+	/**
+	 * Why a menu route is refused; null when it is a valid menu target.
+	 *
+	 * A menu item targets a route by NAME, and the runtime names every route
+	 * after its page id, so a bare page id is the canonical value here and a
+	 * path is accepted too. Only a scheme or a host is refused, which is what
+	 * the injection guard in issue #167 was actually for.
+	 *
+	 * @param string $route The trimmed route.
+	 *
+	 * @return string|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ManifestRoute is a pure route check.
+	 */
+	private static function routeRefusal(string $route): ?string {
+		if (ManifestRoute::isValidMenuTarget(route: $route) === true) {
+			return null;
+		}
+
+		return "Invalid route '{$route}'. "
+			. 'A menu route is a page id, or a path starting with \'/\', '
+			. 'and may contain only safe path characters.';
+	}//end routeRefusal()
 
 	/**
 	 * Upsert a menu item in the menu list using case-insensitive id matching ({@see ManifestEntryList}).

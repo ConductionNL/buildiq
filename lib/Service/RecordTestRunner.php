@@ -90,13 +90,8 @@ class RecordTestRunner {
 			return self::result(outcome: AppTestSuiteService::FAILED, message: self::NO_REGISTER);
 		}
 
-		$record = $test['record'] ?? [];
-		if (is_array($record) === false) {
-			$record = [];
-		}
-
 		try {
-			$verdict = self::validate(records: $records, record: $record, register: $register, schema: (string)($test['schema'] ?? ''));
+			$verdict = self::validate(records: $records, record: self::recordOf(test: $test), register: $register, schema: (string)($test['schema'] ?? ''));
 		} catch (Throwable $e) {
 			return self::result(outcome: AppTestSuiteService::FAILED, message: 'The record could not be checked: ' . $e->getMessage());
 		}
@@ -233,11 +228,7 @@ class RecordTestRunner {
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-a-maker-writes-record-tests-req-bqrt-003
 	 */
 	private static function refusedFields(mixed $verdict): ?array {
-		$answer = $verdict;
-		if ($verdict instanceof JsonSerializable) {
-			$answer = $verdict->jsonSerialize();
-		}
-
+		$answer = self::answerOf(verdict: $verdict);
 		if (is_array($answer) === false) {
 			return [];
 		}
@@ -247,13 +238,23 @@ class RecordTestRunner {
 			return null;
 		}
 
-		$fields = [];
-		foreach ($errors as $error) {
-			$fields[] = self::fieldOf(error: $error);
+		return array_values(array_unique(array_map(self::fieldOf(...), $errors)));
+	}//end refusedFields()
+
+	/**
+	 * The validator's verdict as plain data.
+	 *
+	 * @param mixed $verdict The verdict.
+	 *
+	 * @return mixed
+	 */
+	private static function answerOf(mixed $verdict): mixed {
+		if ($verdict instanceof JsonSerializable) {
+			return $verdict->jsonSerialize();
 		}
 
-		return array_values(array_unique($fields));
-	}//end refusedFields()
+		return $verdict;
+	}//end answerOf()
 
 	/**
 	 * The property one refusal names, or `(record)` when it names none.
@@ -301,4 +302,20 @@ class RecordTestRunner {
 	private static function result(string $outcome, string $message): array {
 		return ['outcome' => $outcome, 'message' => $message];
 	}//end result()
+
+	/**
+	 * The record a test checks, or an empty one when the test carries none.
+	 *
+	 * @param array<string, mixed> $test The record test.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function recordOf(array $test): array {
+		$record = ($test['record'] ?? []);
+		if (is_array($record) === false) {
+			return [];
+		}
+
+		return $record;
+	}//end recordOf()
 }//end class

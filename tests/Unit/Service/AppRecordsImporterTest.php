@@ -458,6 +458,7 @@ class AppRecordsImporterTest extends TestCase {
 			'data/nested/x.jsonl' => 'n',
 			'data/.jsonl' => 'e',
 			'data/readme.txt' => 't',
+			'xxxxxother.jsonl' => 'o',
 			'schemas/permit.json' => '{}',
 		];
 

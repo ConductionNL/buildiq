@@ -469,16 +469,8 @@ class CopilotService implements CopilotServiceInterface {
 			];
 		}
 
-		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
-		$instructionsPrefix = null;
-		if ($agent !== null) {
-			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
-			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
-			$instructionsPrefix = (string)($agent['instructions'] ?? '');
-			// REQ-BQAG-002: read only after the caller's role on the agent's app is confirmed above.
-			// T08: with OpenRegister's vector facade, the passages that match the brief.
-			$this->knowledge = $this->knowledgeReader->read(agent: $agent, query: $brief);
-		}
+		// REQ-BQAG-002: the agent's knowledge is read only after the caller's role on its app is confirmed above.
+		[$effectiveDescriptors, $instructionsPrefix] = $this->agentScope(agent: $agent, brief: $brief);
 
 		$plan = $this->requestPlanFromLlm(
 			brief: $brief,
@@ -492,16 +484,7 @@ class CopilotService implements CopilotServiceInterface {
 		$plan = $this->applyTargetVersion(plan: $plan, versionSlug: $versionSlug);
 		$plan = $this->normalisePlan(plan: $plan);
 
-		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
-		if ($violations !== []) {
-			throw new CopilotException(
-				errorCode: 'plan_invalid',
-				message: (string)($violations[0]['message'] ?? 'The generated plan is invalid.'),
-				httpStatus: 422,
-				context: ['violations' => $violations]
-			);
-		}
-
+		$this->assertPlanValid(plan: $plan, toolDescriptors: $effectiveDescriptors);
 		if ($agent !== null) {
 			$this->assertWithinMaxActionsPerRun(agent: $agent, plan: $plan);
 		}
@@ -516,6 +499,55 @@ class CopilotService implements CopilotServiceInterface {
 			'manifests' => $manifests,
 		];
 	}//end planWithinContext()
+
+	/**
+	 * The tool descriptors and instructions prefix a plan request runs with: every
+	 * tool and no prefix for the bare copilot; for an agent its enabled tools and
+	 * its instructions, and its knowledge passages matching the brief (T08, with
+	 * OpenRegister's vector facade) are loaded.
+	 *
+	 * @param array<string, mixed>|null $agent The resolved `Agent` record, or null.
+	 * @param string                    $brief The user's brief.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: string|null}
+	 */
+	private function agentScope(?array $agent, string $brief): array {
+		$descriptors = $this->toolProvider->getToolDescriptors();
+		if ($agent === null) {
+			return [$descriptors, null];
+		}
+
+		$this->knowledge = $this->knowledgeReader->read(agent: $agent, query: $brief);
+
+		return [
+			$this->narrowDescriptors(descriptors: $descriptors, enabledTools: (array)($agent['enabledTools'] ?? [])),
+			(string)($agent['instructions'] ?? ''),
+		];
+	}//end agentScope()
+
+	/**
+	 * Refuse a plan the validator finds violations in, naming the first.
+	 *
+	 * @param array<string, mixed>             $plan            The normalised plan.
+	 * @param array<int, array<string, mixed>> $toolDescriptors The tools the plan may use.
+	 *
+	 * @return void
+	 *
+	 * @throws CopilotException With `plan_invalid` (422) and every violation.
+	 */
+	private function assertPlanValid(array $plan, array $toolDescriptors): void {
+		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $toolDescriptors);
+		if ($violations === []) {
+			return;
+		}
+
+		throw new CopilotException(
+			errorCode: 'plan_invalid',
+			message: (string)($violations[0]['message'] ?? 'The generated plan is invalid.'),
+			httpStatus: 422,
+			context: ['violations' => $violations]
+		);
+	}//end assertPlanValid()
 
 	/**
 	 * Give the plan's `buildiq.createApp` step the plan's stories, with each
@@ -612,17 +644,9 @@ class CopilotService implements CopilotServiceInterface {
 		$steps = (array)($plan['steps'] ?? []);
 		foreach ($steps as $index => $step) {
 			$tool = (string)($step['tool'] ?? '');
-			if (in_array(needle: $tool, haystack: self::VERSION_SCOPED_TOOLS, strict: true) === false) {
-				continue;
+			if (in_array(needle: $tool, haystack: self::VERSION_SCOPED_TOOLS, strict: true) === true) {
+				$steps[$index]['arguments'] = self::withDefaultVersion(args: (array)($step['arguments'] ?? []), versionSlug: $versionSlug);
 			}
-
-			$args = (array)($step['arguments'] ?? []);
-			if (($args['versionSlug'] ?? '') !== '') {
-				continue;
-			}
-
-			$args['versionSlug'] = $versionSlug;
-			$steps[$index]['arguments'] = $args;
 		}
 
 		$plan['steps'] = $steps;
@@ -764,16 +788,11 @@ class CopilotService implements CopilotServiceInterface {
 			$args = (array)($step['arguments'] ?? []);
 			$slug = strtolower(trim((string)($args['slug'] ?? '')));
 			$appSlug = (string)($args['appSlug'] ?? '');
-			$versionSlug = (string)($args['versionSlug'] ?? 'development');
 			if ($slug === '' || $appSlug === '') {
 				continue;
 			}
 
-			if ($versionSlug === '') {
-				$versionSlug = 'development';
-			}
-
-			$slugs[$appSlug . '@' . $versionSlug][$slug] = ['required' => self::requiredNames(args: $args)];
+			$slugs[$appSlug . '@' . self::versionSlugOf(args: $args)][$slug] = ['required' => self::requiredNames(args: $args)];
 		}
 
 		return $slugs;
@@ -1052,11 +1071,7 @@ class CopilotService implements CopilotServiceInterface {
 
 			$predicted = $this->applyStepToManifest(tool: $tool, args: $args, manifest: $manifests[$key]['predicted']);
 
-			$capMessage = $this->manifestCapViolation(manifest: $predicted, pageId: (string)($args['pageId'] ?? ''));
-			if ($capMessage !== null) {
-				throw new CopilotException(errorCode: 'plan_invalid', message: $capMessage, httpStatus: 422);
-			}
-
+			$this->assertWithinManifestCaps(manifest: $predicted, pageId: (string)($args['pageId'] ?? ''));
 			$manifests[$key]['predicted'] = $predicted;
 		}//end foreach
 
@@ -1141,41 +1156,12 @@ class CopilotService implements CopilotServiceInterface {
 			$agent = $this->requireAgent(agentId: $agentId);
 		}
 
-		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
-		if ($agent !== null) {
-			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
-			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
-		}
-
 		try {
-			$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
-			if ($violations !== []) {
-				throw new CopilotException(
-					errorCode: 'plan_invalid',
-					message: (string)($violations[0]['message'] ?? 'The plan is invalid.'),
-					httpStatus: 422,
-					context: ['violations' => $violations]
-				);
-			}
-
-			if ($agent !== null) {
-				$this->assertWithinMaxActionsPerRun(agent: $agent, plan: $plan);
-			}
+			$this->assertPlanValidFor(plan: $plan, agent: $agent);
 		} catch (CopilotException $e) {
-			if ($agent !== null) {
-				$this->agentRunLogger->log(
-					agent: $agent,
-					userId: $userId,
-					prompt: $prompt,
-					plan: $plan,
-					toolCalls: [],
-					outcome: 'plan-rejected',
-					traceId: $this->traceId
-				);
-			}
-
+			$this->logRejectedExecutePlan(plan: $plan, agent: $agent, userId: $userId, prompt: $prompt);
 			throw $e;
-		}//end try
+		}
 
 		return $agent;
 	}//end resolveAgentForExecute()
@@ -2018,12 +2004,9 @@ class CopilotService implements CopilotServiceInterface {
 		$pageId = (string)($args['pageId'] ?? '');
 		$pages = (array)($manifest['pages'] ?? []);
 
-		$pageIdLc = strtolower($pageId);
-		foreach ($pages as $i => $page) {
-			if (is_array($page) === false || strtolower((string)($page['id'] ?? '')) !== $pageIdLc) {
-				continue;
-			}
-
+		$index = self::pageIndex(pages: $pages, pageId: $pageId);
+		if ($index !== null) {
+			$page = $pages[$index];
 			// Shared with AddWidgetHandler so the manifest shown on the review
 			// screen and the manifest that gets stored cannot disagree about
 			// the widget's id, title or placement.
@@ -2036,8 +2019,7 @@ class CopilotService implements CopilotServiceInterface {
 					title: (string)($args['title'] ?? '')
 				)
 			);
-			$pages[$i] = $page;
-			break;
+			$pages[$index] = $page;
 		}
 
 		$manifest['pages'] = $pages;
@@ -2111,18 +2093,9 @@ class CopilotService implements CopilotServiceInterface {
 			return null;
 		}
 
-		$pageIdLc = strtolower($pageId);
-		foreach ($pages as $page) {
-			if (is_array($page) === false || strtolower((string)($page['id'] ?? '')) !== $pageIdLc) {
-				continue;
-			}
-
-			$widgets = (array)(($page['config']['widgets'] ?? []));
-			if (count($widgets) > 50) {
-				return 'Page exceeds maximum of 50 widgets.';
-			}
-
-			break;
+		$index = self::pageIndex(pages: $pages, pageId: $pageId);
+		if ($index !== null && count((array)($pages[$index]['config']['widgets'] ?? [])) > 50) {
+			return 'Page exceeds maximum of 50 widgets.';
 		}
 
 		return null;
@@ -2188,19 +2161,7 @@ class CopilotService implements CopilotServiceInterface {
 			}
 
 			$seen[$key] = true;
-			$version = $this->loadRawVersion(appSlug: $targetSlug, versionSlug: $versionSlug);
-
-			$snapshotManifest = null;
-			if ($version !== null) {
-				$snapshotManifest = (array)($version['manifest'] ?? []);
-			}
-
-			$snapshots[] = [
-				'appSlug' => $targetSlug,
-				'versionSlug' => $versionSlug,
-				'version' => $version,
-				'manifest' => $snapshotManifest,
-			];
+			$snapshots[] = $this->snapshotOf(appSlug: $targetSlug, versionSlug: $versionSlug);
 		}//end foreach
 
 		return $snapshots;
@@ -2348,4 +2309,155 @@ class CopilotService implements CopilotServiceInterface {
 		$uuid = $item['uuid'] ?? $item['id'] ?? ($item['@self']['uuid'] ?? ($item['@self']['id'] ?? ''));
 		return (string)$uuid;
 	}//end extractUuid()
+
+	/**
+	 * Validate a plan against the tools the agent (or the bare copilot) may use,
+	 * and against the agent's action cap.
+	 *
+	 * @param array<string, mixed> $plan The reviewed plan.
+	 * @param array<string, mixed>|null $agent The resolved agent, or null.
+	 *
+	 * @return void
+	 *
+	 * @throws CopilotException On an invalid plan or one over the agent's cap.
+	 */
+	private function assertPlanValidFor(array $plan, ?array $agent): void {
+		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
+		if ($agent !== null) {
+			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
+			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
+		}
+
+		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
+		if ($violations !== []) {
+			throw new CopilotException(
+				errorCode: 'plan_invalid',
+				message: (string)($violations[0]['message'] ?? 'The plan is invalid.'),
+				httpStatus: 422,
+				context: ['violations' => $violations]
+			);
+		}
+
+		if ($agent !== null) {
+			$this->assertWithinMaxActionsPerRun(agent: $agent, plan: $plan);
+		}
+	}//end assertPlanValidFor()
+
+	/**
+	 * Log a rejected plan on the agent's run history; the bare copilot keeps none.
+	 *
+	 * @param array<string, mixed> $plan The rejected plan.
+	 * @param array<string, mixed>|null $agent The resolved agent, or null.
+	 * @param string $userId Acting user's UID.
+	 * @param string $prompt The user brief for this turn.
+	 *
+	 * @return void
+	 */
+	private function logRejectedExecutePlan(array $plan, ?array $agent, string $userId, string $prompt): void {
+		if ($agent === null) {
+			return;
+		}
+
+		$this->agentRunLogger->log(
+			agent: $agent,
+			userId: $userId,
+			prompt: $prompt,
+			plan: $plan,
+			toolCalls: [],
+			outcome: 'plan-rejected',
+			traceId: $this->traceId
+		);
+	}//end logRejectedExecutePlan()
+
+	/**
+	 * The restorable snapshot of one existing (appSlug, versionSlug) pair.
+	 *
+	 * @param string $appSlug The application slug.
+	 * @param string $versionSlug The version slug.
+	 *
+	 * @return array{appSlug: string, versionSlug: string, version: array<string, mixed>|null, manifest: array<string, mixed>|null}
+	 */
+	private function snapshotOf(string $appSlug, string $versionSlug): array {
+		$version = $this->loadRawVersion(appSlug: $appSlug, versionSlug: $versionSlug);
+
+		$snapshotManifest = null;
+		if ($version !== null) {
+			$snapshotManifest = (array)($version['manifest'] ?? []);
+		}
+
+		return [
+			'appSlug' => $appSlug,
+			'versionSlug' => $versionSlug,
+			'version' => $version,
+			'manifest' => $snapshotManifest,
+		];
+	}//end snapshotOf()
+
+	/**
+	 * Refuse a predicted manifest that breaks a manifest cap.
+	 *
+	 * @param array<string, mixed> $manifest The predicted manifest.
+	 * @param string $pageId The page the step touched, '' for none.
+	 *
+	 * @return void
+	 *
+	 * @throws CopilotException (422) When a cap is exceeded.
+	 */
+	private function assertWithinManifestCaps(array $manifest, string $pageId): void {
+		$capMessage = $this->manifestCapViolation(manifest: $manifest, pageId: $pageId);
+		if ($capMessage !== null) {
+			throw new CopilotException(errorCode: 'plan_invalid', message: $capMessage, httpStatus: 422);
+		}
+	}//end assertWithinManifestCaps()
+
+	/**
+	 * The key of the first page whose id matches, ignoring case, or null when none does.
+	 *
+	 * @param array<int|string, mixed> $pages Manifest pages.
+	 * @param string $pageId The page id.
+	 *
+	 * @return int|string|null
+	 */
+	private static function pageIndex(array $pages, string $pageId): int|string|null {
+		$pageIdLc = strtolower($pageId);
+		foreach ($pages as $index => $page) {
+			if (is_array($page) === true && strtolower((string)($page['id'] ?? '')) === $pageIdLc) {
+				return $index;
+			}
+		}
+
+		return null;
+	}//end pageIndex()
+
+	/**
+	 * The version a step's arguments target, `development` when they name none.
+	 *
+	 * @param array<string, mixed> $args The step's arguments.
+	 *
+	 * @return string
+	 */
+	private static function versionSlugOf(array $args): string {
+		$versionSlug = (string)($args['versionSlug'] ?? '');
+		if ($versionSlug === '') {
+			return 'development';
+		}
+
+		return $versionSlug;
+	}//end versionSlugOf()
+
+	/**
+	 * A step's arguments with a version filled in when they name none.
+	 *
+	 * @param array<string, mixed> $args The step's arguments.
+	 * @param string $versionSlug The version to fill in.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withDefaultVersion(array $args, string $versionSlug): array {
+		if (($args['versionSlug'] ?? '') === '') {
+			$args['versionSlug'] = $versionSlug;
+		}
+
+		return $args;
+	}//end withDefaultVersion()
 }//end class

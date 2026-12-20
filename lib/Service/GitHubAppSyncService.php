@@ -1127,6 +1127,18 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			);
 		}
 
+		return $this->productionOrFirstVersion(application: $application, versions: $versions);
+	}//end resolveVersion()
+
+	/**
+	 * The version the application's `productionVersion` points at, else the first version.
+	 *
+	 * @param array<string,mixed>            $application The Application object.
+	 * @param array<int,array<string,mixed>> $versions    Its versions, not empty.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function productionOrFirstVersion(array $application, array $versions): array {
 		$production = (string)($application['productionVersion'] ?? '');
 		if ($production !== '') {
 			$found = $this->firstVersionWhere(
@@ -1139,7 +1151,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		}
 
 		return $versions[0];
-	}//end resolveVersion()
+	}//end productionOrFirstVersion()
 
 	/**
 	 * The version rows of one Application, serialised.

@@ -69,7 +69,11 @@ describe('searchGithub', () => {
 	})
 
 	it.each([
-		[{ cards: [{ id: 1 }], outcome: 'rate_limited' }, [{ id: 1 }], 'rate_limited'],
+		[
+			{ cards: [{ id: 1 }], outcome: 'rate_limited' },
+			[{ id: 1 }],
+			'rate_limited',
+		],
 		[{ cards: 'nope' }, [], 'ok'],
 		[null, [], 'ok'],
 	])('reads %j', async (data, cards, outcome) => {
@@ -94,7 +98,10 @@ describe('searchGithub', () => {
 
 describe('importText', () => {
 	it.each([
-		[new FormImportError('invalid-form'), 'This file is a form export, but the form in it is not complete.'],
+		[
+			new FormImportError('invalid-form'),
+			'This file is a form export, but the form in it is not complete.',
+		],
 		[new FormImportError('not-a-form'), 'This file is not a form export.'],
 		[new SyntaxError('bad json'), 'This file is not a form export.'],
 	])('refuses with %s', async (refusal, message) => {

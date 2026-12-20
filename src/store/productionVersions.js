@@ -171,7 +171,12 @@ function indexProductionVersions(rows) {
  * @return {boolean}
  */
 function isResolvedVersion(uuid, detail) {
-	return typeof uuid === 'string' && uuid !== '' && Boolean(detail) && typeof detail === 'object'
+	return (
+		typeof uuid === 'string'
+		&& uuid !== ''
+		&& Boolean(detail)
+		&& typeof detail === 'object'
+	)
 }
 
 /**

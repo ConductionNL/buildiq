@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
+use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -278,6 +279,8 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 * @param string $value The filter value (the app UUID).
 	 *
 	 * @return array<int,array<string,mixed>> Normalised child object arrays.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function findChildren(string $schema, string $field, string $value): array {
 		try {
@@ -301,18 +304,11 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 
 		$out = [];
 		foreach ($results as $item) {
-			if (is_array($item) === true) {
-				$out[] = $item;
-				continue;
+			$normalised = ObjectRecord::arrayOrNull(object: $item);
+			if ($normalised !== null) {
+				$out[] = $normalised;
 			}
-
-			if (is_object($item) === true && method_exists($item, 'jsonSerialize') === true) {
-				$serialised = $item->jsonSerialize();
-				if (is_array($serialised) === true) {
-					$out[] = $serialised;
-				}
-			}
-		}//end foreach
+		}
 
 		return $out;
 	}//end findChildren()

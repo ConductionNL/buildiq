@@ -189,6 +189,23 @@ class ManifestWidgetRoleFilterTest extends TestCase {
 	}//end testUniformWidgetsAndTabReferencesAreFiltered()
 
 	/**
+	 * A removed widget with an empty id is not recorded, so an empty tab reference stays.
+	 *
+	 * @return void
+	 */
+	public function testARemovedWidgetWithAnEmptyIdPrunesNoTabReference(): void {
+		$tabs = $this->widget(id: 'tabs');
+		$tabs['widgetKey'] = 'tabs';
+		$tabs['props'] = ['content' => ['tabs' => ['']]];
+		$hidden = $this->widget(id: '', roles: ['finance']);
+		$page = ['id' => 'Case', 'type' => 'detail', 'widgets' => [$tabs, $hidden]];
+
+		$result = $this->buildFilter(userGroups: ['vets'])->filterPage(page: $page, caller: $this->buildCaller());
+
+		self::assertSame(expected: [''], actual: $result['widgets'][0]['props']['content']['tabs']);
+	}//end testARemovedWidgetWithAnEmptyIdPrunesNoTabReference()
+
+	/**
 	 * Legacy `config.widgets[]` entries are filtered and their
 	 * `config.layout[]` rows go with them; a legacy tabs widget's
 	 * `content.tabs[]` is pruned too.

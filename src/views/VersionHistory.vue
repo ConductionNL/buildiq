@@ -91,10 +91,12 @@
 						@click="askMerge(row)">
 						{{ t('buildiq', 'Merge into') }}
 					</button>
-					<small
-						v-if="row.githubBranch"
-						class="version-history__branch">
-						{{ t('buildiq', 'Git branch: {branch}', { branch: row.githubBranch }) }}
+					<small v-if="row.githubBranch" class="version-history__branch">
+						{{
+							t('buildiq', 'Git branch: {branch}', {
+								branch: row.githubBranch,
+							})
+						}}
 					</small>
 					<button
 						v-if="appSlug"
@@ -228,7 +230,13 @@ function releaseFailureMessage(e) {
  */
 export function failedTestRunOf(e) {
 	const data = e && e.response && e.response.data
-	if (e && e.response && e.response.status === 422 && data && data.error === 'release_tests_failed') {
+	if (
+		e
+		&& e.response
+		&& e.response.status === 422
+		&& data
+		&& data.error === 'release_tests_failed'
+	) {
 		return data.testRun || { report: [] }
 	}
 	return null
@@ -597,16 +605,24 @@ export default {
 			}
 			try {
 				await axios.post(
-					generateUrl('/apps/buildiq/api/applications/{slug}/versions/{versionSlug}/branch', {
-						slug: this.appSlug,
-						versionSlug: this.rowSlug(source),
-					}),
+					generateUrl(
+						'/apps/buildiq/api/applications/{slug}/versions/{versionSlug}/branch',
+						{
+							slug: this.appSlug,
+							versionSlug: this.rowSlug(source),
+						},
+					),
 					{ name: name.trim() },
 				)
-				showSuccess(t('buildiq', 'Branch “{name}” started.', { name: name.trim() }))
+				showSuccess(
+					t('buildiq', 'Branch “{name}” started.', { name: name.trim() }),
+				)
 				await this.refresh()
 			} catch (e) {
-				showError(responseDetailOf(e) || t('buildiq', 'The branch could not be started.'))
+				showError(
+					responseDetailOf(e)
+						|| t('buildiq', 'The branch could not be started.'),
+				)
 			}
 		},
 
@@ -630,7 +646,8 @@ export default {
 		 */
 		mergeTargets(row) {
 			return this.versions.filter(
-				(other) => this.rowSlug(other) !== this.rowSlug(row)
+				(other) =>
+					this.rowSlug(other) !== this.rowSlug(row)
 					&& this.rowStatus(other) === 'draft'
 					&& !this.isProduction(other),
 			)

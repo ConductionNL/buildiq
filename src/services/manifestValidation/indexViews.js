@@ -43,8 +43,12 @@ export const VIEW_FIELDS = {
  * @spec openspec/changes/archive/2026-11-24-pages-index-calendar-and-manual-order/specs/page-editor-coverage/spec.md#requirement-an-index-page-can-offer-a-calendar-view-req-pec-008
  */
 export function viewModesOf(config) {
-	const declared = Array.isArray(config && config.viewModes) ? config.viewModes : []
-	return ['table'].concat(VIEW_MODES.filter((mode) => mode !== 'table' && declared.includes(mode)))
+	const declared = Array.isArray(config && config.viewModes)
+		? config.viewModes
+		: []
+	return ['table'].concat(
+		VIEW_MODES.filter((mode) => mode !== 'table' && declared.includes(mode)),
+	)
 }
 
 /**
@@ -63,10 +67,13 @@ export function validateIndexViewConfig(config, pointer, properties = null) {
 		if (!modes.includes(mode)) {
 			continue
 		}
-		const block = (config && typeof config[mode] === 'object' && config[mode]) || {}
+		const block =
+			(config && typeof config[mode] === 'object' && config[mode]) || {}
 		for (const field of fields.required) {
 			if (typeof block[field] !== 'string' || block[field].trim() === '') {
-				errors.push(`${pointer}/${mode}/${field}: buildiq.indexViews.error.${mode}-${field}-required`)
+				errors.push(
+					`${pointer}/${mode}/${field}: buildiq.indexViews.error.${mode}-${field}-required`,
+				)
 			}
 		}
 		if (properties === null || typeof properties !== 'object') {
@@ -74,8 +81,14 @@ export function validateIndexViewConfig(config, pointer, properties = null) {
 		}
 		for (const field of fields.required.concat(fields.optional)) {
 			const name = block[field]
-			if (typeof name === 'string' && name.trim() !== '' && !Object.hasOwn(properties, name)) {
-				errors.push(`${pointer}/${mode}/${field}: buildiq.indexViews.error.field-unknown`)
+			if (
+				typeof name === 'string'
+				&& name.trim() !== ''
+				&& !Object.hasOwn(properties, name)
+			) {
+				errors.push(
+					`${pointer}/${mode}/${field}: buildiq.indexViews.error.field-unknown`,
+				)
 			}
 		}
 	}
@@ -92,7 +105,12 @@ export function validateIndexViewConfig(config, pointer, properties = null) {
 export function validateIndexViews(manifest) {
 	const pages = manifest && Array.isArray(manifest.pages) ? manifest.pages : []
 	return pages.flatMap((page, idx) => {
-		if (!page || page.type !== 'index' || !page.config || typeof page.config !== 'object') {
+		if (
+			!page
+			|| page.type !== 'index'
+			|| !page.config
+			|| typeof page.config !== 'object'
+		) {
 			return []
 		}
 		return validateIndexViewConfig(page.config, `/pages/${idx}/config`)
@@ -107,11 +125,26 @@ export function validateIndexViews(manifest) {
  */
 export function indexViewMessages() {
 	return {
-		'buildiq.indexViews.error.calendar-dateField-required': t('buildiq', 'The calendar needs a date field.'),
-		'buildiq.indexViews.error.board-statusField-required': t('buildiq', 'The board needs a status field.'),
-		'buildiq.indexViews.error.dateAxis-startField-required': t('buildiq', 'The date axis needs a start date field.'),
-		'buildiq.indexViews.error.dateAxis-endField-required': t('buildiq', 'The date axis needs an end date field.'),
-		'buildiq.indexViews.error.field-unknown': t('buildiq', 'The schema has no field with this name.'),
+		'buildiq.indexViews.error.calendar-dateField-required': t(
+			'buildiq',
+			'The calendar needs a date field.',
+		),
+		'buildiq.indexViews.error.board-statusField-required': t(
+			'buildiq',
+			'The board needs a status field.',
+		),
+		'buildiq.indexViews.error.dateAxis-startField-required': t(
+			'buildiq',
+			'The date axis needs a start date field.',
+		),
+		'buildiq.indexViews.error.dateAxis-endField-required': t(
+			'buildiq',
+			'The date axis needs an end date field.',
+		),
+		'buildiq.indexViews.error.field-unknown': t(
+			'buildiq',
+			'The schema has no field with this name.',
+		),
 	}
 }
 
@@ -122,7 +155,9 @@ export function indexViewMessages() {
  * @return {boolean}
  */
 function isDate(property) {
-	return !!property && (property.format === 'date' || property.format === 'date-time')
+	return (
+		!!property && (property.format === 'date' || property.format === 'date-time')
+	)
 }
 
 /**
@@ -143,7 +178,11 @@ export function propertiesOfKind(properties, kind) {
 				return isDate(property)
 			}
 			if (kind === 'status') {
-				return Array.isArray(property.enum) || !!property.lifecycle || !!property['x-lifecycle']
+				return (
+					Array.isArray(property.enum)
+					|| !!property.lifecycle
+					|| !!property['x-lifecycle']
+				)
 			}
 			if (kind === 'text') {
 				return property.type === 'string' && !isDate(property)

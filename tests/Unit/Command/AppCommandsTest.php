@@ -107,6 +107,7 @@ class AppCommandsTest extends TestCase {
 		$tester = self::tester(new AppList($this->catalogue));
 		$this->assertSame(0, $tester->execute([]));
 		$display = $tester->getDisplay();
+		$this->assertMatchesRegularExpression('/Slug\s+\|\s+Name\s+\|\s+Versions/', $display);
 		$this->assertStringContainsString('vergunningen', $display);
 		$this->assertStringContainsString('development (draft), production (published), v1-1 (published)', $display);
 		$this->assertStringContainsString('meldingen', $display);

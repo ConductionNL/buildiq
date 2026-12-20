@@ -82,24 +82,35 @@ class OpenRegisterAutomationOutcomeReader {
 		}
 
 		try {
-			$service = $this->container->get(AutomationRecordService::class);
-			if (($service instanceof AutomationRecordService) === false) {
-				return [];
-			}
-
-			$records = $service->find(new AutomationRecordFilter(keyPrefix: $keyPrefix, limit: self::READ_LIMIT));
-
-			$outcomes = [];
-			foreach ($records as $record) {
-				$outcomes[] = AutomationOutcome::fromRecord(record: $record);
-			}
-
-			return $outcomes;
+			return $this->readOutcomes(keyPrefix: $keyPrefix);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq: automation outcomes could not be read from OpenRegister', ['exception' => $e->getMessage()]);
 			return [];
-		}//end try
+		}
 	}//end outcomes()
+
+	/**
+	 * Read the outcomes under a key prefix from OpenRegister's automation records.
+	 *
+	 * @param string $keyPrefix The automation's key prefix.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationOutcome::fromRecord() is OpenRegister's one mapping to the outcome shape; it has no instance form.
+	 */
+	private function readOutcomes(string $keyPrefix): array {
+		$service = $this->container->get(AutomationRecordService::class);
+		if (($service instanceof AutomationRecordService) === false) {
+			return [];
+		}
+
+		$outcomes = [];
+		foreach ($service->find(new AutomationRecordFilter(keyPrefix: $keyPrefix, limit: self::READ_LIMIT)) as $record) {
+			$outcomes[] = AutomationOutcome::fromRecord(record: $record);
+		}
+
+		return $outcomes;
+	}//end readOutcomes()
 
 	/**
 	 * Whether this OpenRegister records automation outcomes.

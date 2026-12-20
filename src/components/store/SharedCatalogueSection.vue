@@ -15,7 +15,10 @@
 		<h2 id="shared-catalogue-heading" class="template-gallery__section-title">
 			{{ t('buildiq', 'Shared catalogue') }}
 		</h2>
-		<p v-if="source" class="shared-catalogue__lead" data-testid="shared-catalogue-source">
+		<p
+			v-if="source"
+			class="shared-catalogue__lead"
+			data-testid="shared-catalogue-source">
 			{{ t('buildiq', 'From {source}', { source }) }}
 		</p>
 
@@ -30,7 +33,12 @@
 			v-if="unreachable"
 			type="warning"
 			data-testid="shared-catalogue-unreachable">
-			{{ t('buildiq', 'The shared catalogue could not be reached. Try again later.') }}
+			{{
+				t(
+					'buildiq',
+					'The shared catalogue could not be reached. Try again later.',
+				)
+			}}
 		</NcNoteCard>
 
 		<div v-else-if="loading" class="template-gallery__loading">
@@ -40,7 +48,9 @@
 
 		<NcEmptyContent
 			v-else-if="visibleCards.length === 0"
-			:name="t('buildiq', 'No templates in the catalogue match your search')" />
+			:name="
+				t('buildiq', 'No templates in the catalogue match your search')
+			" />
 
 		<ul v-else class="template-gallery__grid">
 			<li
@@ -182,7 +192,10 @@ export default {
 			const term = this.query.trim()
 			const params = term ? { q: term } : {}
 			try {
-				const resp = await axios.get(generateUrl('/apps/buildiq/api/store/templates'), { params })
+				const resp = await axios.get(
+					generateUrl('/apps/buildiq/api/store/templates'),
+					{ params },
+				)
 				const data = resp?.data || {}
 				this.outcome = String(data.outcome || '')
 				this.source = String(data.source || '')

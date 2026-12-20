@@ -357,7 +357,10 @@ export async function useLibraryForm(input, client = defaultAxios) {
  * @throws {Error} `missing-properties` when properties are missing and not confirmed.
  */
 async function ensureSchemaProperties(input, client) {
-	const { missing, missingNames } = planLibraryFormUse(input.template, input.schema)
+	const { missing, missingNames } = planLibraryFormUse(
+		input.template,
+		input.schema,
+	)
 	if (missingNames.length === 0) {
 		return missingNames
 	}

@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Mcp\Handler;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
@@ -194,14 +195,7 @@ abstract class AbstractToolHandler {
 				// _fields are in play, which would otherwise skip the audit; find()
 				// returns a hydrated ObjectEntity regardless, at parity with the
 				// Copilot path (harden-rules-authz-and-audit-parity, L2 / #3).
-				$appEntity = null;
-				try {
-					$appEntity = $this->objectService->find((string)($app['uuid'] ?? ($app['id'] ?? '')));
-				} catch (\Throwable $e) {
-					$appEntity = null;
-				}
-
-				$this->recordAdminBypass(appEntity: $appEntity, appSlug: $appSlug, uid: $uid);
+				$this->recordAdminBypass(appEntity: $this->appEntityOf(app: $app), appSlug: $appSlug, uid: $uid);
 			}
 
 			return null;
@@ -298,6 +292,8 @@ abstract class AbstractToolHandler {
 	 * @param array<string, mixed> $app Application data array.
 	 *
 	 * @return array{isError: true, error: string, message: string}|null Null on allow.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LiveVersionWriteGuard::permissionsOf is a pure read of the permissions block.
 	 */
 	protected function requireAnyRoleOnApp(array $app): ?array {
 		$uid = $this->requireAuthenticatedUser();
@@ -309,23 +305,15 @@ abstract class AbstractToolHandler {
 		// Organisation scope before any role (REQ-BQOS-002): another
 		// organisation's scoped app answers as an app that does not exist.
 		if ($this->visibleToOrganisation(app: $app, caller: $caller) === false) {
-			$slug = (string)($app['slug'] ?? '');
-			return $this->errorResult(error: 'not_found', message: "No published virtual app found for slug '{$slug}'.");
+			return $this->errorResult(error: 'not_found', message: "No published virtual app found for slug '" . (string)($app['slug'] ?? '') . "'.");
 		}
 
-		$permissions = ($app['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
+		$permissions = LiveVersionWriteGuard::permissionsOf(application: $app);
 		if ($this->hasAnyRole(app: $app, permissions: $permissions, caller: $caller, uid: $uid) === true) {
 			return null;
 		}
 
-		return $this->errorResult(
-			error: 'forbidden',
-			message: 'You do not have access to this application.'
-		);
+		return $this->errorResult(error: 'forbidden', message: 'You do not have access to this application.');
 
 	}//end requireAnyRoleOnApp()
 
@@ -593,46 +581,12 @@ abstract class AbstractToolHandler {
 	 * @return array{isError: true, error: string, message: string}|null Null on pass.
 	 */
 	protected function checkManifestCaps(array $manifest, ?int $pageIdx = null): ?array {
-		// 256 KB total size cap.
-		$json = json_encode($manifest);
-		if ($json !== false && strlen($json) > 256 * 1024) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum size of 256 KB.'
-			);
+		$message = self::manifestCapMessage(manifest: $manifest, pageIdx: $pageIdx);
+		if ($message === null) {
+			return null;
 		}
 
-		// 100 pages per manifest.
-		$pages = (array)($manifest['pages'] ?? []);
-		if (count($pages) > 100) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum of 100 pages.'
-			);
-		}
-
-		// 30 menu items per manifest.
-		$menu = (array)($manifest['menu'] ?? []);
-		if (count($menu) > 30) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum of 30 menu items.'
-			);
-		}
-
-		// 50 widgets per page (only when a specific page is being written).
-		if ($pageIdx !== null && isset($pages[$pageIdx]) === true) {
-			$pageConfig = (array)($pages[$pageIdx]['config'] ?? []);
-			$widgets = (array)($pageConfig['widgets'] ?? []);
-			if (count($widgets) > 50) {
-				return $this->errorResult(
-					error: 'invalid_arguments',
-					message: 'Page exceeds maximum of 50 widgets.'
-				);
-			}
-		}
-
-		return null;
+		return $this->errorResult(error: 'invalid_arguments', message: $message);
 	}//end checkManifestCaps()
 
 	/**
@@ -708,6 +662,21 @@ abstract class AbstractToolHandler {
 
 		return [$cleaned, 'Code and expressions were left out (' . implode(', ', $removed) . '): app owners write code on a page.'];
 	}//end withoutCode()
+
+	/**
+	 * withoutCode() for a config argument as the tool received it: anything but an array reads as [].
+	 *
+	 * @param mixed $config The config argument.
+	 *
+	 * @return array{0: array<mixed>, 1: string|null}
+	 */
+	protected function withoutCodeArg(mixed $config): array {
+		if (is_array($config) === false) {
+			$config = [];
+		}
+
+		return $this->withoutCode(config: $config);
+	}//end withoutCodeArg()
 
 	/**
 	 * The leading keys of a successful upsert result.
@@ -909,4 +878,61 @@ abstract class AbstractToolHandler {
 			multitenancy: false
 		);
 	}//end appsWithSlug()
+
+	/**
+	 * The first manifest cap a manifest breaks, as its message, or null when it keeps every cap:
+	 * 256 KB in total, 100 pages, 30 menu items and, for the page being written, 50 widgets.
+	 *
+	 * @param array<string,mixed> $manifest The manifest about to be stored.
+	 * @param int|null $pageIdx Index of the page being written, or null.
+	 *
+	 * @return string|null
+	 */
+	private static function manifestCapMessage(array $manifest, ?int $pageIdx): ?string {
+		$json = json_encode($manifest);
+		$pages = (array)($manifest['pages'] ?? []);
+		$caps = [
+			'Manifest exceeds maximum size of 256 KB.' => ($json !== false && strlen($json) > 256 * 1024),
+			'Manifest exceeds maximum of 100 pages.' => (count($pages) > 100),
+			'Manifest exceeds maximum of 30 menu items.' => (count((array)($manifest['menu'] ?? [])) > 30),
+			'Page exceeds maximum of 50 widgets.' => (self::pageWidgetCount(pages: $pages, pageIdx: $pageIdx) > 50),
+		];
+		$broken = array_search(true, $caps, true);
+		if (is_string($broken) === true) {
+			return $broken;
+		}
+
+		return null;
+	}//end manifestCapMessage()
+
+	/**
+	 * The app as a hydrated ObjectEntity for an audit write, or null when it cannot be found.
+	 *
+	 * @param array<string,mixed> $app The app as found by slug.
+	 *
+	 * @return mixed
+	 */
+	private function appEntityOf(array $app): mixed {
+		try {
+			return $this->objectService->find((string)($app['uuid'] ?? ($app['id'] ?? '')));
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}//end appEntityOf()
+
+	/**
+	 * How many widgets the page being written carries, 0 when no page is being written.
+	 *
+	 * @param array<int|string,mixed> $pages The manifest's pages.
+	 * @param int|null $pageIdx Index of the page being written, or null.
+	 *
+	 * @return int
+	 */
+	private static function pageWidgetCount(array $pages, ?int $pageIdx): int {
+		if ($pageIdx === null) {
+			return 0;
+		}
+
+		return count((array)($pages[$pageIdx]['config']['widgets'] ?? []));
+	}//end pageWidgetCount()
 }//end class

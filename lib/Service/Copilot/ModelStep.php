@@ -161,14 +161,10 @@ final class ModelStep {
 	 */
 	private function toArray(string $status, array $answer): array {
 		[$output, $refusal] = $answer;
-		$kind = 'repair';
-		if ($this->attempt === 1) {
-			$kind = 'plan';
-		}
 
 		return [
 			'attempt'         => $this->attempt,
-			'kind'            => $kind,
+			'kind'            => $this->kind(),
 			'startedAt'       => $this->startedAt->format(DATE_ATOM),
 			'durationMs'      => max(0, (int)round((microtime(true) - $this->clock) * 1000.0)),
 			'status'          => $status,
@@ -179,4 +175,17 @@ final class ModelStep {
 			'refusal'         => $refusal,
 		];
 	}//end toArray()
+
+	/**
+	 * The first attempt plans, every later one repairs.
+	 *
+	 * @return string
+	 */
+	private function kind(): string {
+		if ($this->attempt === 1) {
+			return 'plan';
+		}
+
+		return 'repair';
+	}//end kind()
 }//end class

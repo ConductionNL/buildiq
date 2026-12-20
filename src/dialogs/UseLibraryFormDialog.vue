@@ -284,9 +284,7 @@ export default {
 			const fields =
 				(this.template && this.template.form && this.template.form.fields)
 				|| []
-			return fields
-				.map(fieldDisplayName)
-				.filter((label) => label !== '')
+			return fields.map(fieldDisplayName).filter((label) => label !== '')
 		},
 
 		/**
@@ -446,7 +444,9 @@ export default {
 		 * @return {boolean}
 		 */
 		choiceComplete() {
-			return !this.working && !!this.template && !!this.version && !!this.schema
+			return (
+				!this.working && !!this.template && !!this.version && !!this.schema
+			)
 		},
 
 		/**

@@ -100,35 +100,72 @@ class DataRegisterExportBundler {
 				continue;
 			}
 
-			$registerSlug = (string)($binding['register'] ?? '');
-			if ($registerSlug === '') {
-				continue;
-			}
-
-			try {
-				$register = $this->registerMapper->find($registerSlug, _multitenancy: false);
-			} catch (Throwable $e) {
-				// Dangling reference — no schemas bundled (Non-Goals precedent).
-				$this->logger->info(
-					'Buildiq export: dataRegisters binding "' . $registerSlug . '" did not resolve to a register — '
-					. 'no schema definitions bundled: ' . $e->getMessage()
-				);
-				continue;
-			}
-
-			$schemaDefinitions = $this->resolveRegisterSchemaDefinitions(register: $register, registerSlug: $registerSlug);
-
-			if (is_dir($targetDir) === false) {
-				mkdir($targetDir, 0o755, true);
-			}
-
-			$this->writeSchemaFile(targetDir: $targetDir, registerSlug: $registerSlug, schemaDefinitions: $schemaDefinitions);
-
-			if (((bool)($binding['includeData'] ?? false)) === true) {
-				$this->writeSeedDataFile(targetDir: $targetDir, registerSlug: $registerSlug, register: $register);
-			}
-		}//end foreach
+			$this->bundleOne(targetDir: $targetDir, binding: $binding);
+		}
 	}//end bundle()
+
+	/**
+	 * Bundle one dataRegisters binding: its schema file, and its seed data
+	 * when the export includes data. A binding without a register slug, or
+	 * one that does not resolve, bundles nothing.
+	 *
+	 * @param string $targetDir The data-registers directory of the export.
+	 * @param array<array-key,mixed> $binding One binding + its includeData choice.
+	 *
+	 * @return void
+	 */
+	private function bundleOne(string $targetDir, array $binding): void {
+		$registerSlug = (string)($binding['register'] ?? '');
+		$register     = $this->findRegister(registerSlug: $registerSlug);
+		if ($register === null) {
+			return;
+		}
+
+		$schemaDefinitions = $this->resolveRegisterSchemaDefinitions(register: $register, registerSlug: $registerSlug);
+		self::ensureDir(dir: $targetDir);
+		$this->writeSchemaFile(targetDir: $targetDir, registerSlug: $registerSlug, schemaDefinitions: $schemaDefinitions);
+
+		if (((bool)($binding['includeData'] ?? false)) === true) {
+			$this->writeSeedDataFile(targetDir: $targetDir, registerSlug: $registerSlug, register: $register);
+		}
+	}//end bundleOne()
+
+	/**
+	 * Create a directory (and its parents) when it does not exist.
+	 *
+	 * @param string $dir The directory.
+	 *
+	 * @return void
+	 */
+	private static function ensureDir(string $dir): void {
+		if (is_dir($dir) === false) {
+			mkdir($dir, 0o755, true);
+		}
+	}//end ensureDir()
+
+	/**
+	 * The register a binding names, or null when it names none or a dangling
+	 * reference (logged; no schemas bundled, Non-Goals precedent).
+	 *
+	 * @param string $registerSlug The register slug.
+	 *
+	 * @return Register|null The register.
+	 */
+	private function findRegister(string $registerSlug): ?Register {
+		if ($registerSlug === '') {
+			return null;
+		}
+
+		try {
+			return $this->registerMapper->find($registerSlug, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->info(
+				'Buildiq export: dataRegisters binding "' . $registerSlug . '" did not resolve to a register — '
+				. 'no schema definitions bundled: ' . $e->getMessage()
+			);
+			return null;
+		}
+	}//end findRegister()
 
 	/**
 	 * Resolve an already-loaded data register's schema definitions (JSON

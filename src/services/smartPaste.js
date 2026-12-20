@@ -33,7 +33,9 @@ export const SMART_PASTE_MAX_TEXT = 10000
  */
 export async function smartPasteAvailable() {
 	try {
-		const { data } = await axios.get(generateUrl('/apps/hermiq/api/assistant/form-fill/available'))
+		const { data } = await axios.get(
+			generateUrl('/apps/hermiq/api/assistant/form-fill/available'),
+		)
 		return !!data && data.available === true
 	} catch {
 		return false
@@ -49,13 +51,17 @@ export async function smartPasteAvailable() {
  */
 export function describeFields(fields) {
 	return (Array.isArray(fields) ? fields : [])
-		.filter((field) => field && typeof field.key === 'string' && field.key !== '')
+		.filter(
+			(field) => field && typeof field.key === 'string' && field.key !== '',
+		)
 		.slice(0, 50)
 		.map((field) => ({
 			key: field.key,
 			label: String(field.label || field.key).slice(0, 200),
 			type: String(field.type || 'string').toLowerCase(),
-			options: Array.isArray(field.options) ? field.options.slice(0, 100).map(String) : [],
+			options: Array.isArray(field.options)
+				? field.options.slice(0, 100).map(String)
+				: [],
 		}))
 }
 
@@ -73,12 +79,20 @@ export async function smartPasteFill(text, fields) {
 	if (descriptors.length === 0 || pasted.trim() === '') {
 		return { values: {}, notice: '' }
 	}
-	const { data } = await axios.post(generateUrl('/apps/hermiq/api/assistant/form-fill'), {
-		text: pasted,
-		fields: descriptors,
-		language: getLanguage() || 'nl',
-	})
-	if (!data || data.available !== true || typeof data.values !== 'object' || data.values === null) {
+	const { data } = await axios.post(
+		generateUrl('/apps/hermiq/api/assistant/form-fill'),
+		{
+			text: pasted,
+			fields: descriptors,
+			language: getLanguage() || 'nl',
+		},
+	)
+	if (
+		!data
+		|| data.available !== true
+		|| typeof data.values !== 'object'
+		|| data.values === null
+	) {
 		return { values: {}, notice: '' }
 	}
 	const allowed = new Set(descriptors.map((field) => field.key))
@@ -92,4 +106,7 @@ export async function smartPasteFill(text, fields) {
 }
 
 /** The handler as CnFormPage resolves it: `{ available, fill }`. */
-export const smartPasteHandler = Object.freeze({ available: smartPasteAvailable, fill: smartPasteFill })
+export const smartPasteHandler = Object.freeze({
+	available: smartPasteAvailable,
+	fill: smartPasteFill,
+})

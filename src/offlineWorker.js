@@ -13,27 +13,48 @@
  *
  * @spec openspec/specs/installable-offline-apps/spec.md#requirement-a-maker-declares-what-goes-offline-req-bqom-003
  */
-import { cacheNameFor, respondTo, staleCacheNames } from '@conduction/nextcloud-vue/src/offline/serviceWorker.js'
+import {
+	cacheNameFor,
+	respondTo,
+	staleCacheNames,
+} from '@conduction/nextcloud-vue/src/offline/serviceWorker.js'
 
 /* istanbul ignore next -- only reachable inside a real service worker. */
-if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' && typeof self.skipWaiting === 'function') {
-	const version = (typeof self.CN_OFFLINE_BUNDLE_VERSION === 'string') ? self.CN_OFFLINE_BUNDLE_VERSION : '0'
+if (
+	typeof self !== 'undefined'
+	&& typeof self.addEventListener === 'function'
+	&& typeof self.skipWaiting === 'function'
+) {
+	const version =
+		typeof self.CN_OFFLINE_BUNDLE_VERSION === 'string'
+			? self.CN_OFFLINE_BUNDLE_VERSION
+			: '0'
 	const cacheName = cacheNameFor(version)
 
 	self.addEventListener('install', () => self.skipWaiting())
 
 	self.addEventListener('activate', (event) => {
-		event.waitUntil((async () => {
-			const names = await caches.keys()
-			await Promise.all(staleCacheNames(names, cacheName).map((name) => caches.delete(name)))
-			await self.clients.claim()
-		})())
+		event.waitUntil(
+			(async () => {
+				const names = await caches.keys()
+				await Promise.all(
+					staleCacheNames(names, cacheName).map((name) =>
+						caches.delete(name),
+					),
+				)
+				await self.clients.claim()
+			})(),
+		)
 	})
 
 	self.addEventListener('fetch', (event) => {
-		event.respondWith((async () => {
-			const cache = await caches.open(cacheName)
-			return await respondTo(event.request, cache, (request) => fetch(request))
-		})())
+		event.respondWith(
+			(async () => {
+				const cache = await caches.open(cacheName)
+				return await respondTo(event.request, cache, (request) =>
+					fetch(request),
+				)
+			})(),
+		)
 	})
 }

@@ -89,9 +89,27 @@ test.describe('page layout authoring', () => {
 	}) => {
 		const schema = `e2e-panel-${Date.now()}`
 		const tabs = [
-			{ id: 'gegevens', kind: 'fieldGroup', label: 'Gegevens', order: 0, fields: ['title'] },
-			{ id: 'documenten', kind: 'leaf', label: 'Documenten', order: 1, ref: 'files' },
-			{ id: 'besluit', kind: 'fieldGroup', label: 'Besluit', order: 2, fields: ['title'] },
+			{
+				id: 'gegevens',
+				kind: 'fieldGroup',
+				label: 'Gegevens',
+				order: 0,
+				fields: ['title'],
+			},
+			{
+				id: 'documenten',
+				kind: 'leaf',
+				label: 'Documenten',
+				order: 1,
+				ref: 'files',
+			},
+			{
+				id: 'besluit',
+				kind: 'fieldGroup',
+				label: 'Besluit',
+				order: 2,
+				fields: ['title'],
+			},
 		]
 		const body = {
 			id: `${schema}-bouwvergunning`,
@@ -104,7 +122,11 @@ test.describe('page layout authoring', () => {
 			tabs,
 			taskList: {
 				columns: [{ field: 'title' }],
-				panel: { placement: 'side', tabs: ['gegevens', 'besluit'], collapsed: false },
+				panel: {
+					placement: 'side',
+					tabs: ['gegevens', 'besluit'],
+					collapsed: false,
+				},
 			},
 		}
 
@@ -112,13 +134,20 @@ test.describe('page layout authoring', () => {
 		test.skip(saved.status() === 404, 'buildiq is not installed here')
 		expect(saved.status(), await saved.text()).toBe(200)
 
-		const list = await request.get(`${API}?register=e2e-layouts&schema=${schema}`, { headers: HEADERS })
+		const list = await request.get(
+			`${API}?register=e2e-layouts&schema=${schema}`,
+			{ headers: HEADERS },
+		)
 		expect(list.status()).toBe(200)
 		const items = ((await list.json()).items ?? []) as Array<Record<string, any>>
 		const typed = items.find((item) => item.typeValue === 'bouwvergunning')
 		expect(typed, 'the layout is listed').toBeTruthy()
 		expect(typed!.status).toBe('published')
-		expect(typed!.taskList.panel).toEqual({ placement: 'side', tabs: ['gegevens', 'besluit'], collapsed: false })
+		expect(typed!.taskList.panel).toEqual({
+			placement: 'side',
+			tabs: ['gegevens', 'besluit'],
+			collapsed: false,
+		})
 
 		const unknownTab = await request.put(API, {
 			headers: HEADERS,
@@ -126,10 +155,16 @@ test.describe('page layout authoring', () => {
 				...body,
 				id: `${schema}-sloop`,
 				typeValue: 'sloopvergunning',
-				taskList: { columns: [{ field: 'title' }], panel: { placement: 'side', tabs: ['gegevens', 'bestaat-niet'] } },
+				taskList: {
+					columns: [{ field: 'title' }],
+					panel: { placement: 'side', tabs: ['gegevens', 'bestaat-niet'] },
+				},
 			},
 		})
-		expect(unknownTab.status(), 'a tab the layout does not declare was accepted').not.toBe(200)
+		expect(
+			unknownTab.status(),
+			'a tab the layout does not declare was accepted',
+		).not.toBe(200)
 		expect(await unknownTab.text()).toContain('bestaat-niet')
 	})
 

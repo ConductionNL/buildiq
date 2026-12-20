@@ -193,6 +193,20 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			return false;
 		}
 
+		$run = $this->withSteps(run: $run, result: $result);
+
+		return $this->write(record: $this->withOutcome(run: $run, result: $result), uuid: $runUuid) !== null;
+	}//end completeFromFlowRun()
+
+	/**
+	 * The run with every step the flow reported appended.
+	 *
+	 * @param array<string, mixed> $run The waiting run.
+	 * @param array<string, mixed> $result The flow result.
+	 *
+	 * @return array<string, mixed> The run with its steps.
+	 */
+	private function withSteps(array $run, array $result): array {
 		foreach ((array)($result['steps'] ?? []) as $step) {
 			$run = $this->step(
 				run: $run,
@@ -202,6 +216,18 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			);
 		}
 
+		return $run;
+	}//end withSteps()
+
+	/**
+	 * The run with the outcome, duration and reason of the flow result.
+	 *
+	 * @param array<string, mixed> $run The run with its steps.
+	 * @param array<string, mixed> $result The flow result.
+	 *
+	 * @return array<string, mixed> The completed run.
+	 */
+	private function withOutcome(array $run, array $result): array {
 		$run['outcome']    = (string)($result['outcome'] ?? 'failed');
 		$run['durationMs'] = $this->durationSince(startedAt: (string)($run['startedAt'] ?? ''));
 		if (is_int($result['durationMs'] ?? null) === true) {
@@ -213,8 +239,8 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			$run['reason'] = $reason;
 		}
 
-		return $this->write(record: $run, uuid: $runUuid) !== null;
-	}//end completeFromFlowRun()
+		return $run;
+	}//end withOutcome()
 
 	/**
 	 * The waiting runs of one automation that an OpenRegister flow run will
@@ -298,26 +324,39 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 		$cutoff  = gmdate('Y-m-d\TH:i:s', $now - (self::RETENTION_DAYS * 86400));
 		$deleted = 0;
 		foreach ($this->rows(filters: []) as $run) {
-			$uuid    = (string)($run['id'] ?? '');
-			$started = $this->page->startOf(run: $run);
-			if ($uuid === '' || $started === '' || $started >= $cutoff) {
+			$uuid = $this->page->expiredRunId(run: $run, cutoff: $cutoff);
+			if ($uuid === '') {
 				continue;
 			}
 
-			try {
-				$this->objectService->deleteObject(
-					new ObjectDeletion(uuid: $uuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG)),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->deleteRun(uuid: $uuid) === true) {
 				$deleted++;
-			} catch (Throwable $e) {
-				$this->logger->warning('Buildiq: an automation run could not be deleted', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
 			}
 		}
 
 		return $deleted;
 	}//end prune()
+
+	/**
+	 * Delete one run, logging instead of throwing when it cannot be deleted.
+	 *
+	 * @param string $uuid The run uuid.
+	 *
+	 * @return bool True when the run was deleted.
+	 */
+	private function deleteRun(string $uuid): bool {
+		try {
+			$this->objectService->deleteObject(
+				new ObjectDeletion(uuid: $uuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG)),
+				_rbac: false,
+				_multitenancy: false
+			);
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq: an automation run could not be deleted', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
+			return false;
+		}
+	}//end deleteRun()
 
 	/**
 	 * Every run of one automation, newest first.

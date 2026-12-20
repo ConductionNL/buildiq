@@ -16,25 +16,29 @@
 				:value="products.join(', ')"
 				type="text"
 				data-testid="product-list-products"
-				@change="emitWith({ products: split($event.target.value) })">
+				@change="emitWith({ products: split($event.target.value) })" />
 		</label>
 		<label class="product-list-settings__row">
-			<span>{{ t('buildiq', 'Details per product, separated by commas') }}</span>
+			<span>{{
+				t('buildiq', 'Details per product, separated by commas')
+			}}</span>
 			<input
 				:value="details.join(', ')"
 				type="text"
 				data-testid="product-list-details"
-				@change="emitWith({ details: split($event.target.value) })">
+				@change="emitWith({ details: split($event.target.value) })" />
 		</label>
 		<label class="product-list-settings__row">
-			<span>{{ t('buildiq', 'Most rows (at most {max})', { max: maxAllowed }) }}</span>
+			<span>{{
+				t('buildiq', 'Most rows (at most {max})', { max: maxAllowed })
+			}}</span>
 			<input
 				:value="current.maxItems"
 				type="number"
 				min="1"
 				:max="maxAllowed"
 				data-testid="product-list-max-items"
-				@change="emitWith({ maxItems: $event.target.value })">
+				@change="emitWith({ maxItems: $event.target.value })" />
 		</label>
 	</div>
 </template>
@@ -101,7 +105,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-forms-multi-product-request/specs/journey-designer/spec.md#requirement-the-parts-can-hang-under-one-bundle-req-bqmp-003
 		 */
 		split(text) {
-			return String(text).split(',').map((part) => part.trim()).filter((part) => part !== '')
+			return String(text)
+				.split(',')
+				.map((part) => part.trim())
+				.filter((part) => part !== '')
 		},
 
 		/**

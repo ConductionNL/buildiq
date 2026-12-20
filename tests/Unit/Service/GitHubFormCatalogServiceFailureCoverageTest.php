@@ -83,4 +83,29 @@ final class GitHubFormCatalogServiceFailureCoverageTest extends TestCase {
 			$service->searchForms(null, null)
 		);
 	}
+
+	/**
+	 * A repo whose form file has the export kind but no form object gives a card that cannot be installed.
+	 *
+	 * @return void
+	 */
+	public function testAFormFileWithoutAFormObjectIsNotInstallable(): void {
+		$catalog = $this->createMock(GitHubCatalogService::class);
+		$catalog->method('fetchTopic')->willReturn([
+			'ok' => true,
+			'items' => [['owner' => ['login' => 'gemeente'], 'name' => 'meldingen', 'default_branch' => 'main']],
+			'brokerUsed' => false,
+			'rateLimited' => false,
+		]);
+		$catalog->method('validRepo')->willReturn(true);
+		$catalog->method('fetchFileContents')->willReturn('{"kind": "form-template", "form": "not an object"}');
+
+		$service = new GitHubFormCatalogService($catalog, $this->createMock(ICacheFactory::class));
+		$cards   = $service->searchForms(null, null)['cards'];
+
+		self::assertCount(1, $cards);
+		self::assertSame('meldingen', $cards[0]['name']);
+		self::assertFalse($cards[0]['installable']);
+		self::assertNull($cards[0]['export']);
+	}
 }

@@ -166,7 +166,9 @@ describe('fetchDataSources — output shape', () => {
 			}
 			return {
 				ok: true,
-				json: async () => ({ results: [{ id: 'r-id' }, { slug: 'r2', title: 'R2' }] }),
+				json: async () => ({
+					results: [{ id: 'r-id' }, { slug: 'r2', title: 'R2' }],
+				}),
 			}
 		})
 		const { fetchDataSources } = useRegisterPicker()
@@ -188,9 +190,13 @@ describe('fetchDataSources — output shape', () => {
 
 	it('answers no registers when the register list fails or is empty', async () => {
 		global.fetch = vi.fn(async () => ({ ok: false, json: async () => ({}) }))
-		expect(await useRegisterPicker().fetchDataSources()).toEqual({ registers: [] })
+		expect(await useRegisterPicker().fetchDataSources()).toEqual({
+			registers: [],
+		})
 		global.fetch = vi.fn(async () => ({ ok: true, json: async () => [] }))
-		expect(await useRegisterPicker().fetchDataSources(['x'])).toEqual({ registers: [] })
+		expect(await useRegisterPicker().fetchDataSources(['x'])).toEqual({
+			registers: [],
+		})
 	})
 
 	it('answers no registers in scope when the scope names none of them', async () => {
@@ -209,13 +215,21 @@ describe('fetchRegisters — ordering edges', () => {
 	 * @return {void}
 	 */
 	function answer(list) {
-		global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ results: list }) }))
+		global.fetch = vi.fn(async () => ({
+			ok: true,
+			json: async () => ({ results: list }),
+		}))
 	}
 
 	it('hoists the per-app register by id, keeps the rest in order', async () => {
 		answer([{ id: 'a' }, { id: 'b' }, { slug: 'c' }, { id: 'p' }])
 		const { fetchRegisters } = useRegisterPicker({ appRegister: 'p' })
-		expect((await fetchRegisters()).map((r) => r.slug || r.id)).toEqual(['p', 'a', 'b', 'c'])
+		expect((await fetchRegisters()).map((r) => r.slug || r.id)).toEqual([
+			'p',
+			'a',
+			'b',
+			'c',
+		])
 	})
 
 	it('keeps the first declaration of a binding, labels with ?? and skips empty bindings', async () => {

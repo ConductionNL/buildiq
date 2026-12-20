@@ -131,16 +131,16 @@ describe('DetailPageEditor sidebar shape radios', () => {
 	})
 
 	it('the shape the config is in is the one shown as checked', () => {
-		expect(
-			field(mountEditor({}), 'Not set').element.checked,
-		).toBe(true)
+		expect(field(mountEditor({}), 'Not set').element.checked).toBe(true)
 		expect(
 			field(mountEditor({ sidebar: true }), 'Boolean form (legacy)').element
 				.checked,
 		).toBe(true)
 		expect(
-			field(mountEditor({ sidebar: { enabled: true } }), 'Object form (preferred)')
-				.element.checked,
+			field(
+				mountEditor({ sidebar: { enabled: true } }),
+				'Object form (preferred)',
+			).element.checked,
 		).toBe(true)
 	})
 })

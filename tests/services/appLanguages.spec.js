@@ -22,7 +22,10 @@ const dutchApp = {
 	i18n: {
 		sourceLanguage: 'nl',
 		languages: ['en', 'de'],
-		labels: { en: { Vergunningen: 'Permits', Status: 'Status' }, de: { Vergunningen: 'Genehmigungen' } },
+		labels: {
+			en: { Vergunningen: 'Permits', Status: 'Status' },
+			de: { Vergunningen: 'Genehmigungen' },
+		},
 	},
 }
 
@@ -42,21 +45,37 @@ describe('appLanguages', () => {
 	})
 
 	it('normalises a missing i18n block', () => {
-		expect(appI18n({}, 'en')).toEqual({ sourceLanguage: 'en', languages: [], labels: {} })
+		expect(appI18n({}, 'en')).toEqual({
+			sourceLanguage: 'en',
+			languages: [],
+			labels: {},
+		})
 		expect(appI18n(dutchApp).languages).toEqual(['en', 'de'])
 	})
 
 	it('adds English to a Dutch app (scenario: a maker adds English)', () => {
-		const next = withLanguages({ pages: [] }, { sourceLanguage: 'nl', languages: ['en'] })
+		const next = withLanguages(
+			{ pages: [] },
+			{ sourceLanguage: 'nl', languages: ['en'] },
+		)
 
-		expect(next.i18n).toEqual({ sourceLanguage: 'nl', languages: ['en'], labels: {} })
+		expect(next.i18n).toEqual({
+			sourceLanguage: 'nl',
+			languages: ['en'],
+			labels: {},
+		})
 	})
 
-	it('drops a removed language\'s translations and never translates into the written language', () => {
-		const next = withLanguages(dutchApp, { sourceLanguage: 'nl', languages: ['en', 'nl', 'en', 'bogus!'] })
+	it("drops a removed language's translations and never translates into the written language", () => {
+		const next = withLanguages(dutchApp, {
+			sourceLanguage: 'nl',
+			languages: ['en', 'nl', 'en', 'bogus!'],
+		})
 
 		expect(next.i18n.languages).toEqual(['en'])
-		expect(next.i18n.labels).toEqual({ en: { Vergunningen: 'Permits', Status: 'Status' } })
+		expect(next.i18n.labels).toEqual({
+			en: { Vergunningen: 'Permits', Status: 'Status' },
+		})
 		expect(dutchApp.i18n.labels.de).toEqual({ Vergunningen: 'Genehmigungen' })
 	})
 
@@ -73,7 +92,10 @@ describe('appLanguages', () => {
 
 	it('sets, trims and removes a translation, returning the same manifest when nothing changes', () => {
 		const set = withTranslation(dutchApp, 'de', 'Status', '  Zustand ')
-		expect(set.i18n.labels.de).toEqual({ Vergunningen: 'Genehmigungen', Status: 'Zustand' })
+		expect(set.i18n.labels.de).toEqual({
+			Vergunningen: 'Genehmigungen',
+			Status: 'Zustand',
+		})
 
 		const removed = withTranslation(set, 'de', 'Vergunningen', '')
 		expect(removed.i18n.labels.de).toEqual({ Status: 'Zustand' })
@@ -81,17 +103,31 @@ describe('appLanguages', () => {
 		const emptied = withTranslation(removed, 'de', 'Status', ' ')
 		expect(emptied.i18n.labels).not.toHaveProperty('de')
 
-		expect(withTranslation(dutchApp, 'en', 'Vergunningen', 'Permits')).toBe(dutchApp)
-		expect(withTranslation(dutchApp, 'fr', 'Vergunningen', 'Permis')).toBe(dutchApp)
+		expect(withTranslation(dutchApp, 'en', 'Vergunningen', 'Permits')).toBe(
+			dutchApp,
+		)
+		expect(withTranslation(dutchApp, 'fr', 'Vergunningen', 'Permis')).toBe(
+			dutchApp,
+		)
 		expect(withTranslation(dutchApp, 'de', 'Nieuw', '')).toBe(dutchApp)
 	})
 
 	it('counts what each language is missing (scenario: 4 of 64 left)', () => {
 		const texts = Array.from({ length: 64 }, (_, i) => `Label ${i}`)
-		const labels = Object.fromEntries(texts.slice(0, 60).map((text) => [text, `EN ${text}`]))
-		const manifest = { i18n: { sourceLanguage: 'nl', languages: ['en'], labels: { en: labels } } }
+		const labels = Object.fromEntries(
+			texts.slice(0, 60).map((text) => [text, `EN ${text}`]),
+		)
+		const manifest = {
+			i18n: {
+				sourceLanguage: 'nl',
+				languages: ['en'],
+				labels: { en: labels },
+			},
+		}
 
 		expect(missingCounts(manifest, texts)).toEqual({ en: 4 })
-		expect(missingCounts(dutchApp, ['Vergunningen', 'Status', 'Nieuw'])).toEqual({ en: 1, de: 2 })
+		expect(missingCounts(dutchApp, ['Vergunningen', 'Status', 'Nieuw'])).toEqual(
+			{ en: 1, de: 2 },
+		)
 	})
 })

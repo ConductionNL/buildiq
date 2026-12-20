@@ -275,7 +275,8 @@ class CopilotControllerTest extends TestCase {
 	}//end testPlanPassesAgentIdThrough()
 
 	/**
-	 * plan() passes a picked document id through, and a non-numeric one as id 0 (a file nobody can read).
+	 * plan() passes a picked document id through, as a digit string or as a JSON number,
+	 * and a non-numeric or negative one as id 0 (a file nobody can read).
 	 *
 	 * @return void
 	 */
@@ -289,12 +290,12 @@ class CopilotControllerTest extends TestCase {
 			}
 		);
 
-		foreach (['42' => 42, '' => null, 'abc' => 0] as $raw => $expected) {
+		foreach (['42', 7, '', 'abc', '-3'] as $raw) {
 			$request = $this->createMock(IRequest::class);
 			$request->method('getParam')->willReturnCallback(
 				static fn (string $name, mixed $default): mixed => match ($name) {
 					'brief' => '',
-					'documentFileId' => ($raw === '' ? null : (string)$raw),
+					'documentFileId' => ($raw === '' ? null : $raw),
 					default => $default,
 				}
 			);
@@ -308,7 +309,7 @@ class CopilotControllerTest extends TestCase {
 			self::assertSame(Http::STATUS_OK, $controller->plan()->getStatus());
 		}
 
-		self::assertSame([42, null, 0], $calls);
+		self::assertSame([42, 7, null, 0, 0], $calls);
 	}//end testPlanPassesTheDocumentFileIdThrough()
 
 	// -------------------------------------------------------------------

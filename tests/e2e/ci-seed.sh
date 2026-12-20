@@ -532,8 +532,19 @@ if [ -f "${SERVER_DIR}/occ" ]; then
 	# intercepting the pointer events. That is the very overlay this block
 	# exists to remove. The apps whose seed POSTS `skip-demo-data` were never
 	# affected: that action writes both keys itself.
+	#
+	# NOT FOR THE API-ONLY RUN. The Newman job runs this seed with
+	# SEED_REQUIRE_BUNDLE=0 and shows no wizard, while
+	# buildiq-store-unconfigured.postman_collection.json asserts the store
+	# answers `not_configured` because no registry is set. The fake
+	# registry_url made it `store_unreachable` there, so it is written for
+	# the UI run only.
+	setup_keys=("demo_dataset=none" "demo_data_decided=skipped" "setup_completed_version=1")
+	if [ "${SEED_REQUIRE_BUNDLE:-1}" = "1" ]; then
+		setup_keys=("registry_url=https://example.invalid/e2e-registry" "${setup_keys[@]}")
+	fi
 	ok=1
-	for kv in "registry_url=https://example.invalid/e2e-registry" "demo_dataset=none" "demo_data_decided=skipped" "setup_completed_version=1"; do
+	for kv in "${setup_keys[@]}"; do
 		if ! (cd "${SERVER_DIR}" && php occ config:app:set buildiq "${kv%%=*}" --value="${kv#*=}"); then
 			ok=0
 		fi
@@ -718,6 +729,22 @@ else
 	BUNDLE_INFO=""
 fi
 
+# buildiq-main.js is only the page entry since main-bundle-after-first-paint
+# (src/mainEntry.js): the webpack runtime plus an import() of the app, which
+# webpack emits as the `app` chunk (webpackChunkName "app", chunkFilename
+# `buildiq-[name].js` from @nextcloud/webpack-vue-config, served next to the
+# entry because output.publicPath is 'auto'). The size floor below therefore
+# belongs on that chunk, the file that actually carries the SPA.
+APP_CHUNK_INFO=""
+if [ -n "$BUNDLE_SRC" ]; then
+	APP_CHUNK_SRC="${BUNDLE_SRC%%\?*}"
+	APP_CHUNK_SRC="${APP_CHUNK_SRC%/*}/buildiq-app.js"
+	APP_CHUNK_INFO="$(curl -sS -o /dev/null \
+		-w '%{http_code} %{content_type} %{size_download}' \
+		-u "${USER_NAME}:${USER_PASS}" "${BASE}${APP_CHUNK_SRC}" || echo '000 - 0')"
+	echo "[ci-seed] warm app chunk ${APP_CHUNK_SRC} -> ${APP_CHUNK_INFO}"
+fi
+
 # On CI this is a GATE, not a warm-up.
 #
 # The single most likely way this job "succeeds" dishonestly is by passing
@@ -737,6 +764,8 @@ fi
 # The floor is deliberately far below the real figure (measured on run
 # 31040914410: 13,552,436 bytes) so it fires on a truncation or an empty file
 # without becoming a second, silently-drifting size budget to maintain.
+# Since main-bundle-after-first-paint the figure is the app chunk's, not
+# buildiq-main.js's: the entry served 69,454 bytes on run 49374282282.
 BUNDLE_MIN_BYTES=100000
 #
 # SEED_REQUIRE_BUNDLE=0 — for API-ONLY consumers of this script.
@@ -768,22 +797,35 @@ elif [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
 			;;
 	esac
 
-	# BUNDLE_INFO is "<code> <content_type> <size_download>"; take the third field.
-	BUNDLE_BYTES="$(printf '%s\n' "$BUNDLE_INFO" | awk '{print $3}')"
+	# The entry is small by design (see APP_CHUNK_INFO above); the app chunk is
+	# what must be real JavaScript of a real size.
+	case "$APP_CHUNK_INFO" in
+		200\ *javascript*)
+			echo "[ci-seed] app chunk verified as JavaScript."
+			;;
+		*)
+			echo "::error::The Buildiq app chunk (buildiq-app.js) did not serve as JavaScript (got: ${APP_CHUNK_INFO:-<not requested>})."
+			echo "::error::buildiq-main.js only imports it, so without it the SPA cannot mount."
+			exit 1
+			;;
+	esac
+
+	# APP_CHUNK_INFO is "<code> <content_type> <size_download>"; take the third field.
+	BUNDLE_BYTES="$(printf '%s\n' "$APP_CHUNK_INFO" | awk '{print $3}')"
 	case "$BUNDLE_BYTES" in
 		''|*[!0-9]*)
-			echo "::error::Could not read a byte count for the served bundle (got: ${BUNDLE_INFO})."
+			echo "::error::Could not read a byte count for the served app chunk (got: ${APP_CHUNK_INFO})."
 			exit 1
 			;;
 	esac
 	if [ "$BUNDLE_BYTES" -lt "$BUNDLE_MIN_BYTES" ]; then
-		echo "::error::The Buildiq frontend bundle served only ${BUNDLE_BYTES} bytes (floor: ${BUNDLE_MIN_BYTES})."
+		echo "::error::The Buildiq app chunk served only ${BUNDLE_BYTES} bytes (floor: ${BUNDLE_MIN_BYTES})."
 		echo "::error::Content-Type was JavaScript, so the check above passed — a truncated or empty bundle"
 		echo "::error::is served as 200 application/javascript and is indistinguishable from a good one by"
 		echo "::error::status and type alone. The SPA will not mount and every UI spec will blame its selector."
 		exit 1
 	fi
-	echo "[ci-seed] bundle size OK (${BUNDLE_BYTES} bytes >= ${BUNDLE_MIN_BYTES})."
+	echo "[ci-seed] app chunk size OK (${BUNDLE_BYTES} bytes >= ${BUNDLE_MIN_BYTES})."
 fi
 
 echo "[ci-seed] done."

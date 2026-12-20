@@ -45,6 +45,11 @@ use RuntimeException;
  */
 final class ExportJobPipeline {
 	/**
+	 * The job log line naming what the export carried.
+	 */
+	private const CONTENT_LOG = 'Exported %d pages, %d menu items, %d schemas and %d records.';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ExportServiceInterface $exportService File-generation pipeline.
@@ -87,52 +92,102 @@ final class ExportJobPipeline {
 			);
 		}
 
+		$target = $this->targetOf(job: $job, jobUuid: $jobUuid);
+		$this->generateZip(job: $job, target: $target);
+		$this->succeed(jobUuid: $jobUuid, job: $job);
+	}//end execute()
+
+	/**
+	 * The export target the job names.
+	 *
+	 * @param array<string, mixed> $job     The ExportJob record.
+	 * @param string               $jobUuid Job UUID.
+	 *
+	 * @return ExportTarget
+	 */
+	private function targetOf(array $job, string $jobUuid): ExportTarget {
 		$applicationUuid = (string)($job['applicationUuid'] ?? '');
-		$applicationVersion = (string)($job['applicationVersion'] ?? '0.1.0');
-		$applicationSlug = (string)($job['applicationSlug'] ?? 'exported-app');
-		$license = (string)($job['license'] ?? 'EUPL-1.2');
-
-		$dataRegisters = $this->listField(job: $job, key: 'dataRegisters');
-		$flows = $this->listField(job: $job, key: 'flows');
-
 		if ($applicationUuid === '') {
 			throw new RuntimeException(
 				sprintf('Buildiq RunExportJob: ExportJob %s has an empty applicationUuid', $jobUuid)
 			);
 		}
 
-		$target = new ExportTarget(
+		return new ExportTarget(
 			applicationUuid: $applicationUuid,
-			versionSlug: $applicationVersion,
+			versionSlug: (string)($job['applicationVersion'] ?? '0.1.0'),
 			jobUuid: $jobUuid,
 			// The application's own slug IS the agent lookup: agents carry
 			// `applicationSlug`, so there is no agent binding to pass.
-			applicationSlug: $applicationSlug
+			applicationSlug: (string)($job['applicationSlug'] ?? 'exported-app')
 		);
-		$source = $this->resolveSource(job: $job, target: $target);
+	}//end targetOf()
 
-		$context = $this->nameFromSource(source: $source, context: [
-			'appId' => $applicationSlug,
-			'appNamespace' => $this->slugToNamespace(slug: $applicationSlug),
-			'appName' => $this->slugToLabel(slug: $applicationSlug),
-			'appVersion' => $applicationVersion,
-			'authorName' => 'Buildiq Citizen Developer',
-			'authorEmail' => 'dev@conduction.nl',
-			'license' => $license,
-		]);
-
+	/**
+	 * Build the app ZIP of the job's application.
+	 *
+	 * @param array<string, mixed> $job    The ExportJob record.
+	 * @param ExportTarget         $target The export target.
+	 *
+	 * @return void
+	 */
+	private function generateZip(array $job, ExportTarget $target): void {
 		$this->exportService->generateAppZip(
 			target: $target,
-			contents: new ExportContents(
-				context: $context,
-				dataRegisters: $dataRegisters,
-				flows: $flows,
-				source: $source
-			),
+			contents: $this->contentsOf(job: $job, target: $target),
 			includeServerBundle: ($job['includeServerBundle'] ?? false) === true,
 			mobileBundleId: $this->mobileBundleId(job: $job)
 		);
+	}//end generateZip()
 
+	/**
+	 * What goes into the ZIP: the named context, the data registers, the flows and the source.
+	 *
+	 * @param array<string, mixed> $job    The ExportJob record.
+	 * @param ExportTarget         $target The export target.
+	 *
+	 * @return ExportContents
+	 */
+	private function contentsOf(array $job, ExportTarget $target): ExportContents {
+		$source = $this->resolveSource(job: $job, target: $target);
+
+		return new ExportContents(
+			context: $this->nameFromSource(source: $source, context: $this->baseContext(job: $job, target: $target)),
+			dataRegisters: $this->listField(job: $job, key: 'dataRegisters'),
+			flows: $this->listField(job: $job, key: 'flows'),
+			source: $source
+		);
+	}//end contentsOf()
+
+	/**
+	 * The template context before the source names anything.
+	 *
+	 * @param array<string, mixed> $job    The ExportJob record.
+	 * @param ExportTarget         $target The export target.
+	 *
+	 * @return array<string, string>
+	 */
+	private function baseContext(array $job, ExportTarget $target): array {
+		return [
+			'appId' => $target->applicationSlug,
+			'appNamespace' => $this->slugToNamespace(slug: $target->applicationSlug),
+			'appName' => $this->slugToLabel(slug: $target->applicationSlug),
+			'appVersion' => $target->versionSlug,
+			'authorName' => 'Buildiq Citizen Developer',
+			'authorEmail' => 'dev@conduction.nl',
+			'license' => (string)($job['license'] ?? 'EUPL-1.2'),
+		];
+	}//end baseContext()
+
+	/**
+	 * Push when asked, then drive the succeed transition with the result fields.
+	 *
+	 * @param string               $jobUuid Job UUID.
+	 * @param array<string, mixed> $job     The ExportJob record.
+	 *
+	 * @return void
+	 */
+	private function succeed(string $jobUuid, array $job): void {
 		// Name what could not be resolved on the job itself. A skip that only
 		// reaches the log reaches nobody: the operator reads the finished job.
 		$skipped = $this->exportService->lastSkipped();
@@ -148,7 +203,7 @@ final class ExportJobPipeline {
 
 		$this->exportJobService->transitionJob(jobUuid: $jobUuid, action: 'succeed', extraFields: $extra);
 		$this->logger->info('Buildiq export succeeded', ['jobUuid' => $jobUuid]);
-	}//end execute()
+	}//end succeed()
 
 	/**
 	 * An array field of the job record, or [] when it is absent or not an array.
@@ -244,17 +299,8 @@ final class ExportJobPipeline {
 			return [];
 		}
 
-		return [
-			'log' => [
-				sprintf(
-					'Exported %d pages, %d menu items, %d schemas and %d records.',
-					$content['pages'],
-					$content['menu'],
-					$content['schemas'],
-					$content['records']
-				),
-			],
-		];
+		$line = sprintf(self::CONTENT_LOG, $content['pages'], $content['menu'], $content['schemas'], $content['records']);
+		return ['log' => [$line]];
 	}//end contentLog()
 
 	/**
@@ -311,35 +357,51 @@ final class ExportJobPipeline {
 
 		$credentialId = (string)($job['githubCredentialId'] ?? '');
 		if ($credentialId === '') {
-			throw new RuntimeException(
-				'Buildiq RunExportJob: a GitHub export needs a broker credential; '
-				. 'ExportJob ' . $jobUuid . ' has none.'
-			);
+			throw new RuntimeException('Buildiq RunExportJob: a GitHub export needs a broker credential; ExportJob ' . $jobUuid . ' has none.');
 		}
 
+		return $this->githubPushService->push(
+			jobUuid: $jobUuid,
+			treeDir: $this->exportService->scratchTreeDir(jobUuid: $jobUuid),
+			access: new BrokerAccess(credentialId: $credentialId, actingUserId: self::actingUserOf(job: $job)),
+			target: self::pushTarget(job: $job)
+		);
+	}//end maybePush()
+
+	/**
+	 * The user the push acts for: who requested the export, else the job's owner; null when neither is known.
+	 *
+	 * @param array<string,mixed> $job The ExportJob.
+	 *
+	 * @return string|null
+	 */
+	private static function actingUserOf(array $job): ?string {
 		$requestedBy = (string)($job['requestedBy'] ?? '');
 		if ($requestedBy === '') {
 			$requestedBy = (string)($job['owner'] ?? '');
 		}
 
-		$actingUserId = null;
-		if ($requestedBy !== '') {
-			$actingUserId = $requestedBy;
+		if ($requestedBy === '') {
+			return null;
 		}
 
-		$treeDir = $this->exportService->scratchTreeDir(jobUuid: $jobUuid);
+		return $requestedBy;
+	}//end actingUserOf()
 
-		return $this->githubPushService->push(
-			jobUuid: $jobUuid,
-			treeDir: $treeDir,
-			access: new BrokerAccess(credentialId: $credentialId, actingUserId: $actingUserId),
-			target: new PushTarget(
-				org: (string)($job['githubOrg'] ?? ''),
-				repo: (string)($job['githubRepo'] ?? ''),
-				visibility: (string)($job['githubVisibility'] ?? 'private')
-			)
+	/**
+	 * The repository a GitHub export pushes to.
+	 *
+	 * @param array<string,mixed> $job The ExportJob.
+	 *
+	 * @return PushTarget
+	 */
+	private static function pushTarget(array $job): PushTarget {
+		return new PushTarget(
+			org: (string)($job['githubOrg'] ?? ''),
+			repo: (string)($job['githubRepo'] ?? ''),
+			visibility: (string)($job['githubVisibility'] ?? 'private')
 		);
-	}//end maybePush()
+	}//end pushTarget()
 
 	/**
 	 * Assemble the side-fields merged on a successful run.
@@ -358,16 +420,28 @@ final class ExportJobPipeline {
 			return $extra;
 		}
 
+		return $extra + self::githubFields(pushResult: $pushResult);
+	}//end buildSuccessFields()
+
+	/**
+	 * The repository and pull-request links of a GitHub push, the ones it has.
+	 *
+	 * @param array<string,mixed> $pushResult The push result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function githubFields(array $pushResult): array {
+		$fields = [];
 		if (isset($pushResult['repoUrl']) === true && $pushResult['repoUrl'] !== '') {
-			$extra['githubRepoUrl'] = $pushResult['repoUrl'];
+			$fields['githubRepoUrl'] = $pushResult['repoUrl'];
 		}
 
 		if (isset($pushResult['pullRequestUrl']) === true && $pushResult['pullRequestUrl'] !== '') {
-			$extra['githubPullRequestUrl'] = $pushResult['pullRequestUrl'];
+			$fields['githubPullRequestUrl'] = $pushResult['pullRequestUrl'];
 		}
 
-		return $extra;
-	}//end buildSuccessFields()
+		return $fields;
+	}//end githubFields()
 
 	/**
 	 * The bundle id the mobile app project is written with: null when the job asks for no project, empty for the default.

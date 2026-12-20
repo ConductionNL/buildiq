@@ -115,14 +115,27 @@ class PermissionResolver implements PermissionResolverInterface {
 
 		// Admin bypass — checked before the role scan so it short-circuits cleanly.
 		// Only applied when $allowAdminBypass is explicitly true (not null / false).
-		if ($allowAdminBypass === true && $this->groupManager->isAdmin($callerUid) === true) {
+		if ($this->bypassesAsAdmin(allowAdminBypass: $allowAdminBypass, uid: $callerUid) === true) {
 			return true;
 		}
 
-		// Collect user UIDs and group GIDs from the requested role buckets.
+		[$userSet, $groupSet] = $this->principalsIn(permissions: $permissions, roles: $roles);
+
+		// Direct UID match, else a group the caller shares with a bucket.
+		return (isset($userSet[$callerUid]) === true || self::sharesAGroup(userGroups: $userGroups, groupSet: $groupSet) === true);
+	}//end matchesCaller()
+
+	/**
+	 * The user UIDs and group GIDs the requested role buckets name.
+	 *
+	 * @param array<string, mixed> $permissions The Application's `permissions` object.
+	 * @param array<int, string>   $roles       Role bucket names to read.
+	 *
+	 * @return array{0: array<string, true>, 1: array<string, true>} The user set and the group set.
+	 */
+	private function principalsIn(array $permissions, array $roles): array {
 		$userSet = [];
 		$groupSet = [];
-
 		foreach ($roles as $role) {
 			$bucket = ($permissions[$role] ?? []);
 			if (is_array($bucket) === false) {
@@ -130,20 +143,22 @@ class PermissionResolver implements PermissionResolverInterface {
 			}
 
 			foreach ($bucket as $principal) {
-				$this->classifyPrincipal(
-					principal: $principal,
-					userSet: $userSet,
-					groupSet: $groupSet
-				);
-			}//end foreach
-		}//end foreach
-
-		// Direct UID match.
-		if (isset($userSet[$callerUid]) === true) {
-			return true;
+				$this->classifyPrincipal(principal: $principal, userSet: $userSet, groupSet: $groupSet);
+			}
 		}
 
-		// Group intersection.
+		return [$userSet, $groupSet];
+	}//end principalsIn()
+
+	/**
+	 * Whether one of the caller's groups is in the group set.
+	 *
+	 * @param array<int, string>  $userGroups The caller's group GIDs.
+	 * @param array<string, true> $groupSet   The GIDs the role buckets name.
+	 *
+	 * @return bool
+	 */
+	private static function sharesAGroup(array $userGroups, array $groupSet): bool {
 		foreach ($userGroups as $gid) {
 			if (isset($groupSet[$gid]) === true) {
 				return true;
@@ -151,7 +166,7 @@ class PermissionResolver implements PermissionResolverInterface {
 		}
 
 		return false;
-	}//end matchesCaller()
+	}//end sharesAGroup()
 
 	/**
 	 * Resolve the caller's group GID list from the current session user.
@@ -304,4 +319,16 @@ class PermissionResolver implements PermissionResolverInterface {
 		$groupSet[$principal] = true;
 
 	}//end classifyPrincipal()
+
+	/**
+	 * Whether the caller is an admin and the surface explicitly allows the admin bypass.
+	 *
+	 * @param bool|null $allowAdminBypass Only an explicit true allows the bypass.
+	 * @param string    $uid              The caller's uid.
+	 *
+	 * @return bool
+	 */
+	private function bypassesAsAdmin(?bool $allowAdminBypass, string $uid): bool {
+		return $allowAdminBypass === true && $this->groupManager->isAdmin($uid) === true;
+	}//end bypassesAsAdmin()
 }//end class

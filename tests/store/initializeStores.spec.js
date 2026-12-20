@@ -23,7 +23,8 @@ vi.mock('../../src/store/modules/settings.js', () => ({
 	useSettingsStore: () => stores.settings,
 }))
 
-const { initializeStores, useObjectStore, useSettingsStore } = await import('../../src/store/store.js')
+const { initializeStores, useObjectStore, useSettingsStore } =
+	await import('../../src/store/store.js')
 
 beforeEach(() => {
 	stores.object = { configure: vi.fn() }
@@ -40,7 +41,10 @@ describe('initializeStores', () => {
 			schemaBaseUrl: '/index.php/apps/openregister/api/schemas',
 		})
 		expect(stores.settings.fetchSettings).toHaveBeenCalledTimes(1)
-		expect(result).toEqual({ settingsStore: stores.settings, objectStore: stores.object })
+		expect(result).toEqual({
+			settingsStore: stores.settings,
+			objectStore: stores.object,
+		})
 		expect(result.settingsStore).toBe(stores.settings)
 		expect(result.objectStore).toBe(stores.object)
 	})

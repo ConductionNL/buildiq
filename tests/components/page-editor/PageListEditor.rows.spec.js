@@ -24,7 +24,11 @@ function added(pages, state) {
 	Object.assign(wrapper.vm, state)
 	wrapper.vm.confirmAdd()
 	const next = wrapper.emitted('update:pages')[0][0]
-	return { page: next[next.length - 1], selected: wrapper.emitted('select')[0][0], vm: wrapper.vm }
+	return {
+		page: next[next.length - 1],
+		selected: wrapper.emitted('select')[0][0],
+		vm: wrapper.vm,
+	}
 }
 
 describe('PageListEditor hasError', () => {
@@ -50,7 +54,10 @@ describe('PageListEditor hasError', () => {
 	})
 
 	it('treats a missing page as valid unless an id collides', () => {
-		const vm = mountEditor([{ route: '/x', type: 'index' }, { route: '/y', type: 'index' }]).vm
+		const vm = mountEditor([
+			{ route: '/x', type: 'index' },
+			{ route: '/y', type: 'index' },
+		]).vm
 		expect(vm.hasError(null, 0)).toBe(vm.duplicateIds.includes(null))
 		expect(vm.hasError(undefined, 0)).toBe(vm.duplicateIds.includes(undefined))
 	})
@@ -58,14 +65,19 @@ describe('PageListEditor hasError', () => {
 
 describe('PageListEditor confirmAdd naming', () => {
 	it('puts the first untyped index page on "/" and numbers its id', () => {
-		const { page, selected, vm } = added([{ id: 'x', route: '/x', type: 'detail' }], { addingType: 'index' })
+		const { page, selected, vm } = added(
+			[{ id: 'x', route: '/x', type: 'detail' }],
+			{ addingType: 'index' },
+		)
 		expect(page).toMatchObject({ id: 'index-page-2', route: '/', type: 'index' })
 		expect(selected).toBe(1)
 		expect(vm.addingType).toBe(null)
 	})
 
 	it('gives a second untyped index page its own route', () => {
-		const { page } = added([{ id: 'home', route: '/', type: 'index' }], { addingType: 'index' })
+		const { page } = added([{ id: 'home', route: '/', type: 'index' }], {
+			addingType: 'index',
+		})
 		expect(page.route).toBe('/index')
 	})
 

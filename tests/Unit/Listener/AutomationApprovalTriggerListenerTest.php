@@ -338,7 +338,13 @@ final class AutomationApprovalTriggerListenerTest extends TestCase {
 
 		$this->sequenceService->expects($this->never())->method('provision');
 
-		$this->listener->handle(
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'Buildiq: AutomationApprovalTriggerListener found no approval chain "aut-not-declared" declared on schema "permit-application"'
+			. ' — the automation may need recompiling.'
+		);
+
+		$this->listenerWithLogger($logger)->handle(
 			new ObjectCreatedEvent($this->objectEntity('permit-application', 'object-uuid-1'))
 		);
 
@@ -399,7 +405,12 @@ final class AutomationApprovalTriggerListenerTest extends TestCase {
 
 		$this->sequenceService->expects($this->never())->method('provision');
 
-		$this->listener->handle(
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'Buildiq: AutomationApprovalTriggerListener could not compile approval chain "aut-route-permit-application-for-approval": task engine unavailable'
+		);
+
+		$this->listenerWithLogger($logger)->handle(
 			new ObjectCreatedEvent($this->objectEntity('permit-application', 'object-uuid-1'))
 		);
 

@@ -63,7 +63,10 @@
 				</tr>
 			</thead>
 			<tbody>
-				<tr v-for="rs in shownRuleSets" :key="rs.slug" data-testid="rule-set-row">
+				<tr
+					v-for="rs in shownRuleSets"
+					:key="rs.slug"
+					data-testid="rule-set-row">
 					<td>{{ rs.name }}</td>
 					<td>{{ rs.ruleType }}</td>
 					<td>
@@ -197,7 +200,8 @@ export default {
 				return this.ruleSets
 			}
 			return this.ruleSets.filter((rs) => {
-				const owner = rs && typeof rs.ownerApp === 'string' ? rs.ownerApp.trim() : ''
+				const owner =
+					rs && typeof rs.ownerApp === 'string' ? rs.ownerApp.trim() : ''
 				return owner === '' || owner === this.appFilter
 			})
 		},
@@ -333,7 +337,9 @@ export default {
 			this.errorMessage = ''
 			let exported
 			try {
-				const url = generateUrl('/apps/buildiq/api/rules/{slug}/export', { slug: ruleSet.slug })
+				const url = generateUrl('/apps/buildiq/api/rules/{slug}/export', {
+					slug: ruleSet.slug,
+				})
 				const { data } = await axios.get(url)
 				exported = data
 			} catch {
@@ -404,12 +410,12 @@ export default {
 
 .rule-sets-page__status--active {
 	background-color: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .rule-sets-page__test--pass {
 	background-color: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .rule-sets-page__test--fail {

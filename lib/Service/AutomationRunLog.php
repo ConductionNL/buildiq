@@ -178,17 +178,9 @@ final class AutomationRunLog {
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-an-approval-run-waits-and-is-completed-by-the-decision
 	 */
 	public function approvalDecided(array $automation, string $objectUuid, bool $approved, array $followUps): void {
-		$decision = 'Rejected';
-		if ($approved === true) {
-			$decision = 'Approved';
-		}
-
-		$steps   = array_merge([['action' => 'approval', 'outcome' => 'succeeded', 'message' => $decision]], $followUps);
+		$steps   = array_merge([['action' => 'approval', 'outcome' => 'succeeded', 'message' => self::decisionOf(approved: $approved)]], $followUps);
 		$failure = $this->steps->firstFailure(steps: $steps);
-		$outcome = 'succeeded';
-		if ($failure !== null) {
-			$outcome = 'failed';
-		}
+		$outcome = self::outcomeFor(failure: $failure);
 
 		try {
 			$waiting = $this->waitingRun(automationUuid: self::idOf(automation: $automation), objectUuid: $objectUuid);
@@ -298,18 +290,42 @@ final class AutomationRunLog {
 		}
 
 		$page = $this->recorder->runsOf(automationUuid: $automationUuid, filters: ['outcome' => 'waiting'], limit: 100);
-		foreach ((array)($page['results'] ?? []) as $run) {
-			if (is_array($run) === false) {
-				continue;
-			}
+		return self::waitingRunIn(runs: (array)($page['results'] ?? []), objectUuid: $objectUuid);
+	}//end waitingRun()
 
-			if (($run['outcome'] ?? null) === 'waiting' && (string)($run['subject']['uuid'] ?? '') === $objectUuid) {
+	/**
+	 * The id of the first waiting run about this object in a page of runs, or null.
+	 *
+	 * @param array<int|string,mixed> $runs       The runs.
+	 * @param string                  $objectUuid The object's uuid.
+	 *
+	 * @return string|null
+	 */
+	private static function waitingRunIn(array $runs, string $objectUuid): ?string {
+		foreach ($runs as $run) {
+			if (self::isWaitingAbout(run: $run, objectUuid: $objectUuid) === true) {
 				return (string)($run['id'] ?? '');
 			}
 		}
 
 		return null;
-	}//end waitingRun()
+	}//end waitingRunIn()
+
+	/**
+	 * Whether a run is waiting and about this object.
+	 *
+	 * @param mixed  $run        One run.
+	 * @param string $objectUuid The object's uuid.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $run
+	 */
+	private static function isWaitingAbout(mixed $run, string $objectUuid): bool {
+		return is_array($run) === true
+			&& ($run['outcome'] ?? null) === 'waiting'
+			&& (string)($run['subject']['uuid'] ?? '') === $objectUuid;
+	}//end isWaitingAbout()
 
 	/**
 	 * The subject of a manual run: the automation's schema and the uuid the payload names.
@@ -360,4 +376,34 @@ final class AutomationRunLog {
 			['exception' => $error]
 		);
 	}//end failed()
+
+	/**
+	 * The decision word an approval run records.
+	 *
+	 * @param bool $approved Whether the approval was granted.
+	 *
+	 * @return string
+	 */
+	private static function decisionOf(bool $approved): string {
+		if ($approved === true) {
+			return 'Approved';
+		}
+
+		return 'Rejected';
+	}//end decisionOf()
+
+	/**
+	 * The outcome of a run whose steps had this first failure, or none.
+	 *
+	 * @param string|null $failure The first failure's message.
+	 *
+	 * @return string
+	 */
+	private static function outcomeFor(?string $failure): string {
+		if ($failure !== null) {
+			return 'failed';
+		}
+
+		return 'succeeded';
+	}//end outcomeFor()
 }//end class

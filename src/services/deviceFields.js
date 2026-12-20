@@ -60,7 +60,9 @@ export function longestAudioSeconds(cap = INLINE_FILE_CAP) {
  * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-the-value-lands-in-a-matching-property-req-bqsa-002
  */
 export function inlineCapOf(field) {
-	return Number.isFinite(field?.maxSize) && field.maxSize > 0 ? field.maxSize : INLINE_FILE_CAP
+	return Number.isFinite(field?.maxSize) && field.maxSize > 0
+		? field.maxSize
+		: INLINE_FILE_CAP
 }
 
 /**
@@ -94,7 +96,10 @@ export function deviceFieldProblems(field, mode) {
 	if (!DEVICE_FIELD_TYPES.includes(type)) {
 		return []
 	}
-	const placement = mode === 'public' && NOT_ON_PUBLIC_FORMS.includes(type) ? ['device-field-on-public-form'] : []
+	const placement =
+		mode === 'public' && NOT_ON_PUBLIC_FORMS.includes(type)
+			? ['device-field-on-public-form']
+			: []
 	return [...placement, ...OPTION_PROBLEMS[type](field)]
 }
 
@@ -105,7 +110,9 @@ export function deviceFieldProblems(field, mode) {
  * @return {Array<string>}
  */
 function signatureProblems(field) {
-	return field.allowTyped === false && field.allowDrawn === false ? ['signature-without-mode'] : []
+	return field.allowTyped === false && field.allowDrawn === false
+		? ['signature-without-mode']
+		: []
 }
 
 /**
@@ -126,10 +133,16 @@ function trimmed(value) {
  */
 function audioProblems(field) {
 	const seconds = audioSecondsOf(field)
-	if (!Number.isInteger(seconds) || seconds < AUDIO_MIN_SECONDS || seconds > AUDIO_MAX_SECONDS) {
+	if (
+		!Number.isInteger(seconds)
+		|| seconds < AUDIO_MIN_SECONDS
+		|| seconds > AUDIO_MAX_SECONDS
+	) {
 		return ['audio-length-out-of-range']
 	}
-	return seconds > longestAudioSeconds(inlineCapOf(field)) ? ['audio-length-too-long'] : []
+	return seconds > longestAudioSeconds(inlineCapOf(field))
+		? ['audio-length-too-long']
+		: []
 }
 
 /**
@@ -182,7 +195,9 @@ function fileTarget(key) {
  * @return {{[name: string]: {type: string}}}
  */
 function locationTargets(field) {
-	const names = ['latField', 'lngField', 'accuracyField'].map((option) => trimmed(field[option])).filter((name) => name !== '')
+	const names = ['latField', 'lngField', 'accuracyField']
+		.map((option) => trimmed(field[option]))
+		.filter((name) => name !== '')
 	return Object.fromEntries(names.map((name) => [name, { type: 'number' }]))
 }
 

@@ -304,7 +304,10 @@ describe('createLiveValuesBridge edges', () => {
 				null,
 				{ key: 'a', calculate: { ruleSet: 'r' } },
 				{ key: 'b', calculate: { output: 'o' } },
-				{ key: 'total', calculate: { ruleSet: 'sum', output: 'total', inputs: 'x' } },
+				{
+					key: 'total',
+					calculate: { ruleSet: 'sum', output: 'total', inputs: 'x' },
+				},
 			],
 			evaluate,
 			onChange,
@@ -423,7 +426,11 @@ describe('createLiveValuesBridge edges', () => {
 		const onChangeThis = vi.fn(function () {
 			return this
 		})
-		const bare = createLiveValuesBridge({ fields: [fee], evaluate, onChange: onChangeThis })
+		const bare = createLiveValuesBridge({
+			fields: [fee],
+			evaluate,
+			onChange: onChangeThis,
+		})
 		bare.answersChanged({ attendees: 9 })
 		await vi.advanceTimersByTimeAsync(400)
 		expect(onChangeThis.mock.results[0].value).toBeUndefined()

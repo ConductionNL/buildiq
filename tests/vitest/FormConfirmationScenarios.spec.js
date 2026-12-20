@@ -72,8 +72,12 @@ vi.mock('@conduction/nextcloud-vue', async (importOriginal) => ({
 	},
 }))
 
-const FormPageEditor = (await import('../../src/components/page-editor/FormPageEditor.vue')).default
-const BuildiqFormPage = (await import('../../src/components/runtime/BuildiqFormPage.vue')).default
+const FormPageEditor = (
+	await import('../../src/components/page-editor/FormPageEditor.vue')
+).default
+const BuildiqFormPage = (
+	await import('../../src/components/runtime/BuildiqFormPage.vue')
+).default
 
 /**
  * The text input inside the editor label that reads `label`.
@@ -102,14 +106,21 @@ describe('a visitor sees the confirmation after submitting (REQ-BQCV-012)', () =
 	})
 
 	it('writes the success message the maker types into config.successMessage', async () => {
-		const wrapper = mount(FormPageEditor, { props: { config: { mode: 'public', fields: [] } } })
+		const wrapper = mount(FormPageEditor, {
+			props: { config: { mode: 'public', fields: [] } },
+		})
 		await inputLabelled(wrapper, 'Success message').setValue(THANKS)
 
-		expect(wrapper.emitted('update:config').at(-1)[0]).toMatchObject({ mode: 'public', successMessage: THANKS })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toMatchObject({
+			mode: 'public',
+			successMessage: THANKS,
+		})
 	})
 
 	it('shows the saved success message when the page is opened again', () => {
-		const wrapper = mount(FormPageEditor, { props: { config: { successMessage: THANKS } } })
+		const wrapper = mount(FormPageEditor, {
+			props: { config: { successMessage: THANKS } },
+		})
 
 		expect(inputLabelled(wrapper, 'Success message').element.value).toBe(THANKS)
 	})

@@ -51,7 +51,13 @@ export function codeComponentsOf(manifest) {
 		const pageLabel = page.title || pageId
 		const found = []
 		if (page.type === 'custom' && isPlainObject(config.code)) {
-			found.push({ key: `/pages/${pIndex}/config/code`, pageId, id: pageId, label: pageLabel, code: config.code })
+			found.push({
+				key: `/pages/${pIndex}/config/code`,
+				pageId,
+				id: pageId,
+				label: pageLabel,
+				code: config.code,
+			})
 		}
 		objectsOf(config.widgets).forEach(([widget, wIndex]) => {
 			if (!hasCodeConfig(widget)) {
@@ -79,7 +85,11 @@ export function codeComponentsOf(manifest) {
 function pageConfigsOf(manifest) {
 	const pages = manifest && Array.isArray(manifest.pages) ? manifest.pages : []
 	return pages
-		.map((page, pIndex) => ({ page, config: page && isPlainObject(page.config) ? page.config : null, pIndex }))
+		.map((page, pIndex) => ({
+			page,
+			config: page && isPlainObject(page.config) ? page.config : null,
+			pIndex,
+		}))
 		.filter(({ config }) => config !== null)
 }
 
@@ -93,7 +103,9 @@ function objectsOf(list) {
 	if (!Array.isArray(list)) {
 		return []
 	}
-	return list.map((entry, index) => [entry, index]).filter(([entry]) => isPlainObject(entry))
+	return list
+		.map((entry, index) => [entry, index])
+		.filter(([entry]) => isPlainObject(entry))
 }
 
 /**
@@ -118,11 +130,19 @@ export function expressionsOf(manifest) {
 	const found = pageConfigsOf(manifest).flatMap(({ config, pIndex }) => {
 		const base = `/pages/${pIndex}/config`
 		return [
-			...objectsOf(config.columns).map(([column, cIndex]) => ({ key: `${base}/columns/${cIndex}/expression`, expression: column.expression })),
-			...objectsOf(config.fields).flatMap(([field, fIndex]) => fieldExpressionsOf(field, `${base}/fields/${fIndex}`)),
+			...objectsOf(config.columns).map(([column, cIndex]) => ({
+				key: `${base}/columns/${cIndex}/expression`,
+				expression: column.expression,
+			})),
+			...objectsOf(config.fields).flatMap(([field, fIndex]) =>
+				fieldExpressionsOf(field, `${base}/fields/${fIndex}`),
+			),
 		]
 	})
-	return found.filter(({ expression }) => typeof expression === 'string' && expression.trim() !== '')
+	return found.filter(
+		({ expression }) =>
+			typeof expression === 'string' && expression.trim() !== '',
+	)
 }
 
 /**
@@ -133,9 +153,14 @@ export function expressionsOf(manifest) {
  * @return {Array<{key: string, expression: *}>}
  */
 function fieldExpressionsOf(field, path) {
-	const found = [{ key: `${path}/expressionDefault`, expression: field.expressionDefault }]
+	const found = [
+		{ key: `${path}/expressionDefault`, expression: field.expressionDefault },
+	]
 	if (isPlainObject(field.visibleWhen)) {
-		found.push({ key: `${path}/visibleWhen/expression`, expression: field.visibleWhen.expression })
+		found.push({
+			key: `${path}/visibleWhen/expression`,
+			expression: field.visibleWhen.expression,
+		})
 	}
 	return found
 }
@@ -170,7 +195,9 @@ export function previewInputs(code, user) {
  */
 function isEvaluatedFrom(event, source) {
 	const message = event.data
-	return Boolean(message) && message.type === 'evaluated' && event.source === source
+	return (
+		Boolean(message) && message.type === 'evaluated' && event.source === source
+	)
 }
 
 /**
@@ -188,13 +215,18 @@ function isEvaluatedFrom(event, source) {
  * @return {{evaluate: (items: Array<object>, scope: object) => Promise<object>, dispose: () => void}}
  * @spec openspec/changes/archive/2026-11-24-pages-custom-code/tasks.md#t07
  */
-export function createEvaluatorClient(frameWindow, { timeout = EVALUATE_TIMEOUT_MS, host = window } = {}) {
+export function createEvaluatorClient(
+	frameWindow,
+	{ timeout = EVALUATE_TIMEOUT_MS, host = window } = {},
+) {
 	const pending = new Map()
 	let counter = 0
 
 	const onMessage = (event) => {
 		const message = event.data
-		const entry = isEvaluatedFrom(event, frameWindow()) ? pending.get(message.id) : undefined
+		const entry = isEvaluatedFrom(event, frameWindow())
+			? pending.get(message.id)
+			: undefined
 		if (!entry) {
 			return
 		}

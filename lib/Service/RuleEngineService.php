@@ -205,28 +205,57 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
 		}
 
+		$ruleSet = $this->activeRuleSet(slug: $slug);
+		if ($ruleSet === null) {
+			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
+		}
+
+		if (self::isCallableBy(app: $app, ruleSet: $ruleSet) === false) {
+			return ['status' => 'not-allowed', 'ruleSet' => null];
+		}
+
+		return ['status' => 'ok', 'ruleSet' => $ruleSet];
+
+	}//end resolveForApp()
+
+	/**
+	 * The one active rule set with the slug, or null when there is none or more than one.
+	 *
+	 * @param string $slug The rule set slug.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function activeRuleSet(string $slug): ?array {
 		$active = array_values(
 			array_filter(
 				$this->reader->findAsSystem(schema: self::RULE_SET_SCHEMA, filters: ['slug' => $slug]),
 				static fn (array $row): bool => ($row['slug'] ?? null) === $slug && ($row['status'] ?? '') === 'active'
 			)
 		);
+		if (count($active) > 1) {
+			$this->logger->warning('Buildiq: more than one active rule set has slug "' . $slug . '"; another app is not given either');
+		}
+
 		if (count($active) !== 1) {
-			if (count($active) > 1) {
-				$this->logger->warning('Buildiq: more than one active rule set has slug "' . $slug . '"; another app is not given either');
-			}
-
-			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
+			return null;
 		}
 
-		$callableBy = $active[0]['callableBy'] ?? [];
-		if (trim($app) === '' || is_array($callableBy) === false || in_array($app, $callableBy, true) === false) {
-			return ['status' => 'not-allowed', 'ruleSet' => null];
-		}
+		return $active[0];
+	}//end activeRuleSet()
 
-		return ['status' => 'ok', 'ruleSet' => $active[0]];
+	/**
+	 * Whether the rule set lists the app among those that may call it.
+	 *
+	 * @param string              $app     The calling app id.
+	 * @param array<string,mixed> $ruleSet The rule set.
+	 *
+	 * @return bool
+	 */
+	private static function isCallableBy(string $app, array $ruleSet): bool {
+		$callableBy = ($ruleSet['callableBy'] ?? []);
 
-	}//end resolveForApp()
+		return trim($app) !== '' && is_array($callableBy) === true && in_array($app, $callableBy, true) === true;
+	}//end isCallableBy()
 
 	/**
 	 * Evaluate a rule set that {@see resolveForApp()} gave another app.
@@ -604,35 +633,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return void
 	 */
 	private function persistLog(array $run, array $outcome): void {
-		$user = $this->userSession->getUser();
-		$userId = '';
-		if ($user !== null) {
-			$userId = $user->getUID();
-		}
-
-		$loggedInput = $run['payload'];
-		if ($run['maskPii'] === true) {
-			$loggedInput = $this->maskPii(payload: $run['payload']);
-		}
-
-		$log = [
-			'ruleSetId' => $run['ruleSetSlug'],
-			'ruleSetVersion' => $run['version'],
-			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
-			'triggerContext' => 'api',
-			'inputPayload' => $loggedInput,
-			'outputResult' => $outcome['result'],
-			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
-			'executionDurationMs' => $outcome['executionTime'],
-			'errors' => $outcome['errors'],
-			'userId' => $userId,
-			'archived' => false,
-		];
-		if ($run['callerApp'] !== '') {
-			// REQ-BQRX-002: an auditor sees which app used which rule set version.
-			$log['triggerContext'] = 'app';
-			$log['callerApp'] = $run['callerApp'];
-		}
+		$log = $this->logRecord(run: $run, outcome: $outcome);
 
 		try {
 			$this->objectService->saveObject(
@@ -649,6 +650,79 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		}
 
 	}//end persistLog()
+
+	/**
+	 * The RuleExecutionLog record of a run.
+	 *
+	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string} $run     The run.
+	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function logRecord(array $run, array $outcome): array {
+		$log = [
+			'ruleSetId' => $run['ruleSetSlug'],
+			'ruleSetVersion' => $run['version'],
+			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+			'triggerContext' => 'api',
+			'inputPayload' => $this->loggedInput(run: $run),
+			...self::outcomeFields(outcome: $outcome),
+			'userId' => ($this->userSession->getUser()?->getUID() ?? ''),
+			'archived' => false,
+		];
+
+		return $this->withCallerApp(log: $log, callerApp: $run['callerApp']);
+	}//end logRecord()
+
+	/**
+	 * The log fields that come from the evaluation outcome.
+	 *
+	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function outcomeFields(array $outcome): array {
+		return [
+			'outputResult' => $outcome['result'],
+			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
+			'executionDurationMs' => $outcome['executionTime'],
+			'errors' => $outcome['errors'],
+		];
+	}//end outcomeFields()
+
+	/**
+	 * The input payload as logged: masked when the run asks for it.
+	 *
+	 * @param array{payload:array<string,mixed>,maskPii:bool} $run The run.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function loggedInput(array $run): array {
+		if ($run['maskPii'] === true) {
+			return $this->maskPii(payload: $run['payload']);
+		}
+
+		return $run['payload'];
+	}//end loggedInput()
+
+	/**
+	 * Tag the log with the app that asked, so an auditor sees which app used which rule set version (REQ-BQRX-002).
+	 *
+	 * @param array<string,mixed> $log       The log record.
+	 * @param string              $callerApp The asking app, empty for the API.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withCallerApp(array $log, string $callerApp): array {
+		if ($callerApp === '') {
+			return $log;
+		}
+
+		$log['triggerContext'] = 'app';
+		$log['callerApp'] = $callerApp;
+
+		return $log;
+	}//end withCallerApp()
 
 	/**
 	 * Recursively mask configured PII fields in a payload.

@@ -13,7 +13,9 @@
 import { shallowMount } from '@vue/test-utils'
 import Ajv from 'ajv'
 import { describe, expect, it } from 'vitest'
-import FieldEditor, { fieldsToSchema } from '../../../src/components/schema-editor/FieldEditor.vue'
+import FieldEditor, {
+	fieldsToSchema,
+} from '../../../src/components/schema-editor/FieldEditor.vue'
 
 const t = (app, text) => text
 
@@ -40,11 +42,23 @@ async function edited(fields, edit) {
 }
 
 function row(name, type) {
-	return { _key: name, name, type, required: false, default: null, description: '', validation: {} }
+	return {
+		_key: name,
+		name,
+		type,
+		required: false,
+		default: null,
+		description: '',
+		validation: {},
+	}
 }
 
 function validator(schemaParts) {
-	return new Ajv({ allErrors: true }).compile({ type: 'object', properties: schemaParts.properties, required: schemaParts.required })
+	return new Ajv({ allErrors: true }).compile({
+		type: 'object',
+		properties: schemaParts.properties,
+		required: schemaParts.required,
+	})
 }
 
 describe('REQ-BQCV-021 field validation rules', () => {
@@ -52,12 +66,18 @@ describe('REQ-BQCV-021 field validation rules', () => {
 		const fields = await edited([row('postcode', 'string')], async (apply) => {
 			await apply((vm) => vm.updateField(0, 'required', true))
 			await apply((vm) => vm.updateValidation(0, 'maxLength', 7))
-			await apply((vm) => vm.updateValidation(0, 'pattern', '^[1-9][0-9]{3} ?[A-Z]{2}$'))
+			await apply((vm) =>
+				vm.updateValidation(0, 'pattern', '^[1-9][0-9]{3} ?[A-Z]{2}$'),
+			)
 		})
 
 		const schema = fieldsToSchema(fields)
 		expect(schema.required).toEqual(['postcode'])
-		expect(schema.properties.postcode).toMatchObject({ type: 'string', maxLength: 7, pattern: '^[1-9][0-9]{3} ?[A-Z]{2}$' })
+		expect(schema.properties.postcode).toMatchObject({
+			type: 'string',
+			maxLength: 7,
+			pattern: '^[1-9][0-9]{3} ?[A-Z]{2}$',
+		})
 
 		const validate = validator(schema)
 		expect(validate({ postcode: '12345' })).toBe(false)
@@ -74,7 +94,11 @@ describe('REQ-BQCV-021 field validation rules', () => {
 		})
 
 		const schema = fieldsToSchema(fields)
-		expect(schema.properties.age).toMatchObject({ type: 'integer', minimum: 0, maximum: 120 })
+		expect(schema.properties.age).toMatchObject({
+			type: 'integer',
+			minimum: 0,
+			maximum: 120,
+		})
 		expect(schema.required).toEqual([])
 
 		const validate = validator(schema)
@@ -89,6 +113,8 @@ describe('REQ-BQCV-021 field validation rules', () => {
 			await apply((vm) => vm.updateValidation(0, 'maxLength', null))
 		})
 
-		expect(fieldsToSchema(fields).properties.postcode).not.toHaveProperty('maxLength')
+		expect(fieldsToSchema(fields).properties.postcode).not.toHaveProperty(
+			'maxLength',
+		)
 	})
 })

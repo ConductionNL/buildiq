@@ -117,7 +117,31 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return;
 		}
 
-		$rows = $this->enumerateLegacyOverrides(schemaId: $schemaId);
+		$failed = $this->migrateRows(rows: $this->enumerateLegacyOverrides(schemaId: $schemaId), output: $output);
+
+		// Clean break: drop the legacy schema so the unified model is the single
+		// source of truth (D-RETIRE) — but ONLY when EVERY row migrated. Dropping
+		// the schema cascade-deletes any rows still under it, so a partial failure
+		// must retain the schema (and its un-migrated rows) for the next run to
+		// retry; otherwise un-migrated overrides would be silently destroyed.
+		if ($failed === 0) {
+			$this->dropLegacySchema(schemaId: $schemaId, output: $output);
+			return;
+		}
+
+		$this->reportRetainedSchema(failed: $failed, output: $output);
+
+	}//end run()
+
+	/**
+	 * Migrate every legacy row and report how many moved.
+	 *
+	 * @param iterable<array<string,mixed>> $rows The legacy AppOverride rows.
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return int The number of rows that failed to migrate.
+	 */
+	private function migrateRows(iterable $rows, IOutput $output): int {
 		$migrated = 0;
 		$failed = 0;
 		foreach ($rows as $row) {
@@ -131,16 +155,18 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 
 		$output->info('Migrate-app-overrides-to-hybrid: migrated ' . $migrated . ' override(s) to hybrid apps.');
 
-		// Clean break: drop the legacy schema so the unified model is the single
-		// source of truth (D-RETIRE) — but ONLY when EVERY row migrated. Dropping
-		// the schema cascade-deletes any rows still under it, so a partial failure
-		// must retain the schema (and its un-migrated rows) for the next run to
-		// retry; otherwise un-migrated overrides would be silently destroyed.
-		if ($failed === 0) {
-			$this->dropLegacySchema(schemaId: $schemaId, output: $output);
-			return;
-		}
+		return $failed;
+	}//end migrateRows()
 
+	/**
+	 * Report that the legacy schema was kept because some rows did not migrate.
+	 *
+	 * @param int $failed The number of rows that failed to migrate.
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return void
+	 */
+	private function reportRetainedSchema(int $failed, IOutput $output): void {
 		$output->warning(
 			'Migrate-app-overrides-to-hybrid: ' . $failed . ' override(s) failed to migrate; '
 			. 'retaining the app-override schema and its rows for retry (schema NOT dropped).'
@@ -148,8 +174,7 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 		$this->logger->warning(
 			'Buildiq: MigrateAppOverridesToHybrid: schema retained — ' . $failed . ' override(s) un-migrated'
 		);
-
-	}//end run()
+	}//end reportRetainedSchema()
 
 	/**
 	 * Resolve the numeric id of the legacy `app-override` schema, if present.
@@ -212,61 +237,123 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return false;
 		}
 
-		$delta = ($row['manifestDelta'] ?? []);
-		if (is_array($delta) === false) {
-			$delta = [];
+		if ($this->upsertOverride(row: $row, output: $output) === false) {
+			return false;
 		}
 
-		$baseRef = null;
-		if (isset($row['baseRef']) === true && is_array($row['baseRef']) === true) {
-			$encoded = json_encode($row['baseRef']);
-			if (is_string($encoded) === true) {
-				$baseRef = $encoded;
-			}
-		}
+		$this->deleteSource(row: $row, appId: $appId);
 
-		$updatedBy = (string)($row['updatedBy'] ?? '');
+		$output->info('Migrate-app-overrides-to-hybrid: migrated override \'' . $appId . '\' to a hybrid app.');
+		return true;
+	}//end migrateOne()
 
+	/**
+	 * Create or update the hybrid app for one legacy override row.
+	 *
+	 * @param array<string, mixed> $row The legacy AppOverride row.
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return bool True when the upsert succeeded; false (source row kept) when it threw.
+	 */
+	private function upsertOverride(array $row, IOutput $output): bool {
 		try {
 			// Repair steps run as the Anonymous system user, which cannot
 			// satisfy the Application schema's create:[admin] guard — write in
 			// system context so OR RBAC + multitenancy are bypassed.
 			$this->appOverrideService->upsert(
-				appId: $appId,
-				delta: $delta,
-				baseRef: $baseRef,
-				updatedBy: $updatedBy,
+				appId: (string)($row['appId'] ?? ''),
+				delta: $this->deltaOf(row: $row),
+				baseRef: $this->encodedBaseRef(row: $row),
+				updatedBy: (string)($row['updatedBy'] ?? ''),
 				systemContext: true
 			);
+
+			return true;
 		} catch (Throwable $e) {
-			$output->warning(
-				'Migrate-app-overrides-to-hybrid: FAILED to migrate override \'' . $appId . '\' (' . $e->getMessage() . '); source row preserved.'
-			);
-			$this->logger->error(
-				'Buildiq: MigrateAppOverridesToHybrid: upsert failed; preserving source row',
-				['appId' => $appId, 'exception' => $e->getMessage()]
-			);
+			$this->reportUpsertFailure(output: $output, failure: ['appId' => (string)($row['appId'] ?? ''), 'message' => $e->getMessage()]);
 			return false;
 		}//end try
+	}//end upsertOverride()
 
-		// Copy verified — delete the source AppOverride row (clean break).
-		$uuid = (string)($row['id'] ?? ($row['uuid'] ?? ($row['@self']['id'] ?? '')));
-		if ($uuid !== '') {
-			try {
-				// System-context delete — Anonymous cannot satisfy the
-				// app-override delete:[admin] guard during a repair run.
-				$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid), _rbac: false, _multitenancy: false);
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'Buildiq: MigrateAppOverridesToHybrid: migrated but failed to delete source row',
-					['appId' => $appId, 'exception' => $e->getMessage()]
-				);
-			}
+	/**
+	 * Report a failed upsert: the source row stays so the next run retries it.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 * @param array{appId: string, message: string} $failure The override and why it failed.
+	 *
+	 * @return void
+	 */
+	private function reportUpsertFailure(IOutput $output, array $failure): void {
+		$output->warning(
+			'Migrate-app-overrides-to-hybrid: FAILED to migrate override \'' . $failure['appId'] . '\' (' . $failure['message'] . '); source row preserved.'
+		);
+		$this->logger->error(
+			'Buildiq: MigrateAppOverridesToHybrid: upsert failed; preserving source row',
+			['appId' => $failure['appId'], 'exception' => $failure['message']]
+		);
+	}//end reportUpsertFailure()
+
+	/**
+	 * The manifest delta of an override row, [] when it is not an array.
+	 *
+	 * @param array<string,mixed> $row The AppOverride row.
+	 *
+	 * @return array<string,mixed> The delta.
+	 */
+	private function deltaOf(array $row): array {
+		$delta = ($row['manifestDelta'] ?? []);
+		if (is_array($delta) === false) {
+			return [];
 		}
 
-		$output->info('Migrate-app-overrides-to-hybrid: migrated override \'' . $appId . '\' to a hybrid app.');
-		return true;
-	}//end migrateOne()
+		return $delta;
+	}//end deltaOf()
+
+	/**
+	 * The row's base ref as a JSON string, null when it has none.
+	 *
+	 * @param array<string,mixed> $row The AppOverride row.
+	 *
+	 * @return string|null The encoded base ref.
+	 */
+	private function encodedBaseRef(array $row): ?string {
+		if (isset($row['baseRef']) === false || is_array($row['baseRef']) === false) {
+			return null;
+		}
+
+		$encoded = json_encode($row['baseRef']);
+		if (is_string($encoded) === false) {
+			return null;
+		}
+
+		return $encoded;
+	}//end encodedBaseRef()
+
+	/**
+	 * Delete the source AppOverride row once its copy is verified (clean break).
+	 *
+	 * @param array<string,mixed> $row   The AppOverride row.
+	 * @param string              $appId The override's app id, for the log.
+	 *
+	 * @return void
+	 */
+	private function deleteSource(array $row, string $appId): void {
+		$uuid = (string)($row['id'] ?? ($row['uuid'] ?? ($row['@self']['id'] ?? '')));
+		if ($uuid === '') {
+			return;
+		}
+
+		try {
+			// System-context delete — Anonymous cannot satisfy the
+			// app-override delete:[admin] guard during a repair run.
+			$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid), _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: MigrateAppOverridesToHybrid: migrated but failed to delete source row',
+				['appId' => $appId, 'exception' => $e->getMessage()]
+			);
+		}
+	}//end deleteSource()
 
 	/**
 	 * Drop the now-empty legacy `app-override` schema (best-effort).

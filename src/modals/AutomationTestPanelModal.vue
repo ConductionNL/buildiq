@@ -130,18 +130,22 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/design.md
 		 */
 		approvalFormLines() {
-			const actions = Array.isArray(this.automation.actions) ? this.automation.actions : []
+			const actions = Array.isArray(this.automation.actions)
+				? this.automation.actions
+				: []
 			return actions
 				.filter((action) => action && action.type === 'approval')
 				.map((action) => formFieldsOf(action).map((entry) => entry.field))
 				.filter((fields) => fields.length > 0)
-				.map((fields) => n(
-					'buildiq',
-					'asks for {count} field: {fields}',
-					'asks for {count} fields: {fields}',
-					fields.length,
-					{ count: fields.length, fields: fields.join(', ') },
-				))
+				.map((fields) =>
+					n(
+						'buildiq',
+						'asks for {count} field: {fields}',
+						'asks for {count} fields: {fields}',
+						fields.length,
+						{ count: fields.length, fields: fields.join(', ') },
+					),
+				)
 		},
 
 		/**

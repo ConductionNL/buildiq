@@ -49,7 +49,12 @@ export function generatedFromProperty(prop) {
  * @spec openspec/changes/data-generated-number-field/tasks.md#t01
  */
 export function newGeneratedSetting(schemaSlug) {
-	return { enabled: true, sequence: schemaSlug || '', format: DEFAULT_FORMAT, resetOn: 'never' }
+	return {
+		enabled: true,
+		sequence: schemaSlug || '',
+		format: DEFAULT_FORMAT,
+		resetOn: 'never',
+	}
 }
 
 /**

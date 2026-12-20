@@ -101,37 +101,33 @@ class ManualRunReconciler {
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
 	public function reconcile(string $automationUuid): int {
-		try {
-			$waiting = $this->runs->waitingOnFlowRuns(automationUuid: $automationUuid);
-		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: waiting automation runs could not be read', ['exception' => $e->getMessage()]);
-			return 0;
-		}
-
-		if ($waiting === []) {
-			return 0;
-		}
-
 		$plan      = null;
 		$completed = 0;
-		foreach ($waiting as $run) {
-			$result = $this->resultOf(
-				flowRunUuid: (string)$run['flowRun'],
-				plan: $plan,
-				automationUuid: $automationUuid
-			);
-			if ($result === null) {
-				continue;
-			}
-
-			$done = $this->runs->completeFromFlowRun(runUuid: (string)$run['id'], result: $result);
-			if ($done === true) {
+		foreach ($this->waitingRuns(automationUuid: $automationUuid) as $run) {
+			$result = $this->resultOf(flowRunUuid: (string)$run['flowRun'], plan: $plan, automationUuid: $automationUuid);
+			if ($result !== null && $this->runs->completeFromFlowRun(runUuid: (string)$run['id'], result: $result) === true) {
 				$completed++;
 			}
 		}
 
 		return $completed;
 	}//end reconcile()
+
+	/**
+	 * The automation's runs still waiting on a flow run; none when they cannot be read.
+	 *
+	 * @param string $automationUuid The automation.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function waitingRuns(string $automationUuid): array {
+		try {
+			return $this->runs->waitingOnFlowRuns(automationUuid: $automationUuid);
+		} catch (Throwable $e) {
+			$this->logger->error('Buildiq: waiting automation runs could not be read', ['exception' => $e->getMessage()]);
+			return [];
+		}
+	}//end waitingRuns()
 
 	/**
 	 * The outcome of one flow run, or null while it is still running.
@@ -154,18 +150,12 @@ class ManualRunReconciler {
 			return null;
 		}
 
-		$status = (string)$flowRun->getStatus();
-		if (in_array($status, self::TERMINAL, true) === false) {
+		$status = self::finishedStatus(flowRun: $flowRun);
+		if ($status === null) {
 			return null;
 		}
 
-		if (method_exists($flowRun, 'getOutcome') === true) {
-			$status = (string)$flowRun->getOutcome();
-		}
-
-		if ($plan === null) {
-			$plan = $this->planOf(automationUuid: $automationUuid);
-		}
+		$plan ??= $this->planOf(automationUuid: $automationUuid);
 
 		return FlowRunOutcome::fromFlowRun(
 			status: $status,
@@ -175,6 +165,25 @@ class ManualRunReconciler {
 			condition: $plan['condition']
 		);
 	}//end resultOf()
+
+	/**
+	 * The status a finished flow run reports (its outcome when it has one), or null while it is still running.
+	 *
+	 * @param object $flowRun The flow run.
+	 *
+	 * @return string|null
+	 */
+	private static function finishedStatus(object $flowRun): ?string {
+		if (in_array((string)$flowRun->getStatus(), self::TERMINAL, true) === false) {
+			return null;
+		}
+
+		if (method_exists($flowRun, 'getOutcome') === true) {
+			return (string)$flowRun->getOutcome();
+		}
+
+		return (string)$flowRun->getStatus();
+	}//end finishedStatus()
 
 	/**
 	 * The actions of the automation, in order, and its condition as written.
@@ -197,7 +206,17 @@ class ManualRunReconciler {
 			return $none;
 		}
 
-		$record  = AutomationRecords::toArray(object: $automation);
+		return self::planFrom(record: AutomationRecords::toArray(object: $automation));
+	}//end planOf()
+
+	/**
+	 * The action list and condition text of an automation record.
+	 *
+	 * @param array<string, mixed> $record The automation record.
+	 *
+	 * @return array{actions: list<array<mixed>>, condition: string}
+	 */
+	private static function planFrom(array $record): array {
 		$actions = ($record['actions'] ?? []);
 		if (is_array($actions) === false) {
 			$actions = [];
@@ -207,7 +226,7 @@ class ManualRunReconciler {
 			'actions' => array_values(array_filter($actions, 'is_array')),
 			'condition' => self::conditionText(condition: ($record['condition'] ?? null)),
 		];
-	}//end planOf()
+	}//end planFrom()
 
 	/**
 	 * A stored condition as a person wrote it: the FEEL expression, or the rule set it names.
@@ -222,14 +241,25 @@ class ManualRunReconciler {
 		}
 
 		if (($condition['type'] ?? 'feel') === 'rule-set') {
-			$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
-			if ($slug === '') {
-				return '';
-			}
-
-			return 'rule set ' . $slug;
+			return self::ruleSetText(condition: $condition);
 		}
 
 		return trim((string)($condition['expression'] ?? ''));
 	}//end conditionText()
+
+	/**
+	 * How a rule-set condition reads: "rule set <slug>", or '' without a slug.
+	 *
+	 * @param array<string,mixed> $condition The condition.
+	 *
+	 * @return string
+	 */
+	private static function ruleSetText(array $condition): string {
+		$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
+		if ($slug === '') {
+			return '';
+		}
+
+		return 'rule set ' . $slug;
+	}//end ruleSetText()
 }//end class

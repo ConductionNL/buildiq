@@ -154,6 +154,20 @@ final class PageLayoutValidator {
 			);
 		}
 
+		self::assertAudienceRef(kind: $kind, audience: $audience);
+	}//end assertAudience()
+
+	/**
+	 * Refuse an audience of a kind that names one principal but has no ref.
+	 *
+	 * @param string              $kind     The audience kind.
+	 * @param array<string,mixed> $audience The audience.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the ref is missing.
+	 */
+	private static function assertAudienceRef(string $kind, array $audience): void {
 		if (in_array($kind, ['group', 'team', 'user', 'organisation'], true) === true && (string)($audience['ref'] ?? '') === '') {
 			// Without a ref this override would match nobody and be published,
 			// correct-looking, and never applied.
@@ -161,7 +175,7 @@ final class PageLayoutValidator {
 				sprintf('An audience of kind "%s" has to say which one; without a ref it matches nobody.', $kind)
 			);
 		}
-	}//end assertAudience()
+	}//end assertAudienceRef()
 
 	/**
 	 * Refuse an override that cannot say what it was cut against (REQ-OBSO-002).
@@ -205,36 +219,56 @@ final class PageLayoutValidator {
 			return;
 		}
 
-		$key = $this->tupleKey(layout: $layout);
-		$selfId = (string)($layout['id'] ?? '');
-
 		foreach ($existing as $candidate) {
-			if (is_array($candidate) === false
-				|| (string)($candidate['status'] ?? '') !== 'published'
-				|| $this->tupleKey(layout: $candidate) !== $key
-			) {
-				continue;
+			if ($this->isRival(candidate: $candidate, layout: $layout) === true) {
+				throw self::taken(layout: $layout, rival: $candidate);
 			}
-
-			if ($selfId !== '' && (string)($candidate['id'] ?? '') === $selfId) {
-				continue;
-			}
-
-			$scope = ' type';
-			if ((string)($layout['typeValue'] ?? '') === '') {
-				$scope = ' schema';
-			}
-
-			throw new InvalidArgumentException(
-				sprintf(
-					'"%s" already covers this%s for the same audience (%s); retire it before publishing another.',
-					(string)($candidate['name'] ?? 'A published layout'),
-					$scope,
-					(string)($candidate['id'] ?? '?')
-				)
-			);
 		}
 	}//end assertUnique()
+
+	/**
+	 * Whether a stored layout is another published layout for the same tuple.
+	 *
+	 * @param mixed                $candidate A stored layout.
+	 * @param array<string, mixed> $layout    The layout being published.
+	 *
+	 * @return bool
+	 */
+	private function isRival(mixed $candidate, array $layout): bool {
+		if (is_array($candidate) === false
+			|| (string)($candidate['status'] ?? '') !== 'published'
+			|| $this->tupleKey(layout: $candidate) !== $this->tupleKey(layout: $layout)
+		) {
+			return false;
+		}
+
+		$selfId = (string)($layout['id'] ?? '');
+		return $selfId === '' || (string)($candidate['id'] ?? '') !== $selfId;
+	}//end isRival()
+
+	/**
+	 * The refusal naming the published layout that already covers the tuple.
+	 *
+	 * @param array<string, mixed> $layout The layout being published.
+	 * @param array<string, mixed> $rival  The published layout it collides with.
+	 *
+	 * @return InvalidArgumentException
+	 */
+	private static function taken(array $layout, array $rival): InvalidArgumentException {
+		$scope = ' type';
+		if ((string)($layout['typeValue'] ?? '') === '') {
+			$scope = ' schema';
+		}
+
+		return new InvalidArgumentException(
+			sprintf(
+				'"%s" already covers this%s for the same audience (%s); retire it before publishing another.',
+				(string)($rival['name'] ?? 'A published layout'),
+				$scope,
+				(string)($rival['id'] ?? '?')
+			)
+		);
+	}//end taken()
 
 
 
@@ -261,16 +295,33 @@ final class PageLayoutValidator {
 
 		$warnings = [];
 		foreach (($layout['tabs'] ?? []) as $tab) {
-			if (is_array($tab) === false || (string)($tab['kind'] ?? '') !== 'leaf') {
-				continue;
-			}
-
-			$ref = (string)($tab['ref'] ?? '');
-			if ($ref !== '' && in_array($ref, $knownLeafIds, true) === false) {
+			$ref = self::unknownLeafRef(tab: $tab, knownLeafIds: $knownLeafIds);
+			if ($ref !== '') {
 				$warnings[] = sprintf('No installed app offers the leaf "%s"; that tab will render empty until one does.', $ref);
 			}
 		}
 
 		return $warnings;
 	}//end unknownLeafWarnings()
+
+	/**
+	 * The leaf a leaf tab refers to when no installed app offers it; else ''.
+	 *
+	 * @param mixed             $tab          One tab of the layout.
+	 * @param array<int,string> $knownLeafIds The leaf ids the installed apps offer.
+	 *
+	 * @return string
+	 */
+	private static function unknownLeafRef(mixed $tab, array $knownLeafIds): string {
+		if (is_array($tab) === false || (string)($tab['kind'] ?? '') !== 'leaf') {
+			return '';
+		}
+
+		$ref = (string)($tab['ref'] ?? '');
+		if (in_array($ref, $knownLeafIds, true) === true) {
+			return '';
+		}
+
+		return $ref;
+	}//end unknownLeafRef()
 }//end class

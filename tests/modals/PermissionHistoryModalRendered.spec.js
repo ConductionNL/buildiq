@@ -45,15 +45,23 @@ const STUBS = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant'],
-		template: '<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcEmptyContent: {
 		name: 'NcEmptyContent',
 		props: ['name', 'description'],
-		template: '<div class="nc-empty-stub"><span class="nc-empty-name">{{ name }}</span><slot name="icon" /></div>',
+		template:
+			'<div class="nc-empty-stub"><span class="nc-empty-name">{{ name }}</span><slot name="icon" /></div>',
 	},
-	NcLoadingIcon: { name: 'NcLoadingIcon', template: '<span class="nc-loading-stub" />' },
-	HistoryIcon: { name: 'HistoryIcon', template: '<span class="history-icon-stub" />' },
+	NcLoadingIcon: {
+		name: 'NcLoadingIcon',
+		template: '<span class="nc-loading-stub" />',
+	},
+	HistoryIcon: {
+		name: 'HistoryIcon',
+		template: '<span class="history-icon-stub" />',
+	},
 }
 
 /**
@@ -93,7 +101,12 @@ describe('PermissionHistoryModal rendering', () => {
 		const wrapper = await mountModal({
 			loading: false,
 			entries: [
-				{ id: 'e1', actor: 'alice', timestamp: '', event: 'permissions.changed' },
+				{
+					id: 'e1',
+					actor: 'alice',
+					timestamp: '',
+					event: 'permissions.changed',
+				},
 				{ id: 'e2', actor: '', timestamp: '', event: 'rbac.admin_bypass' },
 			],
 		})
@@ -105,7 +118,10 @@ describe('PermissionHistoryModal rendering', () => {
 	})
 
 	it('emits update:open false when Close is clicked', async () => {
-		const wrapper = await mountModal({ loading: false, entries: [{ id: 'e1', timestamp: '' }] })
+		const wrapper = await mountModal({
+			loading: false,
+			entries: [{ id: 'e1', timestamp: '' }],
+		})
 		// The Close button and the dialog's own dismiss both route through onClose.
 		expect(wrapper.find('.nc-button-stub').text()).toBe('Close')
 		wrapper.vm.onClose()

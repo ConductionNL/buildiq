@@ -26,8 +26,22 @@ const { default: CalculationEditor } =
 	await import('../../../src/components/schema-editor/CalculationEditor.vue')
 
 const operators = [
-	{ op: 'prop', category: 'reference', arity: '1', operands: ['string'], result: 'any', description: 'Reads.' },
-	{ op: '*', category: 'arithmetic', arity: '1+', operands: ['number'], result: 'number', description: 'Multiplies.' },
+	{
+		op: 'prop',
+		category: 'reference',
+		arity: '1',
+		operands: ['string'],
+		result: 'any',
+		description: 'Reads.',
+	},
+	{
+		op: '*',
+		category: 'arithmetic',
+		arity: '1+',
+		operands: ['number'],
+		result: 'number',
+		description: 'Multiplies.',
+	},
 ]
 
 const stubs = {
@@ -35,13 +49,15 @@ const stubs = {
 		name: 'NcButton',
 		props: ['disabled', 'ariaLabel'],
 		emits: ['click'],
-		template: '<button :disabled="disabled" :aria-label="ariaLabel" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button :disabled="disabled" :aria-label="ariaLabel" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
 		props: ['modelValue', 'label', 'error', 'helperText'],
 		emits: ['update:modelValue'],
-		template: '<input class="tf" :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input class="tf" :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 	NcSelect: {
 		name: 'NcSelect',
@@ -102,14 +118,19 @@ function last(wrapper) {
 beforeEach(() => {
 	serviceMocks.loadOperatorCatalogue.mockReset()
 	serviceMocks.tryCalculation.mockReset()
-	serviceMocks.loadOperatorCatalogue.mockResolvedValue({ operators, categories: [] })
+	serviceMocks.loadOperatorCatalogue.mockResolvedValue({
+		operators,
+		categories: [],
+	})
 })
 
 describe('CalculationEditor controls', () => {
 	it('the type select writes the result type and keeps the expression', async () => {
 		const wrapper = await mountEditor()
 
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', 'string')
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', 'string')
 
 		expect(last(wrapper)).toEqual({ total: { ...total, type: 'string' } })
 	})
@@ -118,15 +139,25 @@ describe('CalculationEditor controls', () => {
 		const wrapper = await mountEditor()
 		const expression = { prop: 'quantity' }
 
-		wrapper.findComponent({ name: 'ExpressionNodeEditor' }).vm.$emit('update:node', expression)
+		wrapper
+			.findComponent({ name: 'ExpressionNodeEditor' })
+			.vm.$emit('update:node', expression)
 
 		expect(last(wrapper)).toEqual({ total: { type: 'number', expression } })
 	})
 
 	it('the Remove button drops the calculation', async () => {
-		const wrapper = await mountEditor({ propertyCalculations: { total, other: { type: 'date', expression: null } } })
+		const wrapper = await mountEditor({
+			propertyCalculations: {
+				total,
+				other: { type: 'date', expression: null },
+			},
+		})
 
-		const remove = wrapper.find('[data-calculation="total"]').findAll('button').find((b) => b.text() === 'Remove')
+		const remove = wrapper
+			.find('[data-calculation="total"]')
+			.findAll('button')
+			.find((b) => b.text() === 'Remove')
 		await remove.trigger('click')
 
 		expect(last(wrapper)).toEqual({ other: { type: 'date', expression: null } })
@@ -135,18 +166,25 @@ describe('CalculationEditor controls', () => {
 	it('a sample value typed per referenced field is what the trial sends', async () => {
 		serviceMocks.tryCalculation.mockResolvedValue({ ok: true, value: 12 })
 		const wrapper = await mountEditor()
-		const samples = wrapper.findAll('.buildiq-calculation-editor__trial input.tf')
+		const samples = wrapper.findAll(
+			'.buildiq-calculation-editor__trial input.tf',
+		)
 
 		expect(samples).toHaveLength(2)
 		await samples.at(0).setValue('3')
 		await samples.at(1).setValue('4')
 		expect(samples.at(0).element.value).toBe('3')
 
-		const tryButton = wrapper.findAll('.buildiq-calculation-editor__trial button').at(0)
+		const tryButton = wrapper
+			.findAll('.buildiq-calculation-editor__trial button')
+			.at(0)
 		await tryButton.trigger('click')
 		await new Promise((resolve) => setTimeout(resolve, 0))
 
-		expect(serviceMocks.tryCalculation).toHaveBeenCalledWith(total, { quantity: 3, unitPrice: 4 })
+		expect(serviceMocks.tryCalculation).toHaveBeenCalledWith(total, {
+			quantity: 3,
+			unitPrice: 4,
+		})
 	})
 
 	it('the new-name input explains a name that is not an identifier and keeps Add disabled', async () => {
@@ -155,17 +193,24 @@ describe('CalculationEditor controls', () => {
 		const add = wrapper.find('.buildiq-calculation-editor__add button')
 
 		await nameInput.setValue('2 totals')
-		expect(wrapper.vm.newNameError).toBe('Use letters, digits and underscores, starting with a letter.')
+		expect(wrapper.vm.newNameError).toBe(
+			'Use letters, digits and underscores, starting with a letter.',
+		)
 		expect(add.attributes('disabled')).toBeDefined()
 
 		await nameInput.setValue('vat')
 		expect(add.attributes('disabled')).toBeUndefined()
 		await add.trigger('click')
-		expect(last(wrapper)).toEqual({ total, vat: { type: 'number', expression: null } })
+		expect(last(wrapper)).toEqual({
+			total,
+			vat: { type: 'number', expression: null },
+		})
 	})
 
 	it('shows a register-file calculation formatted, and a value that cannot be formatted as empty', async () => {
-		const wrapper = await mountEditor({ calculations: { net: { type: 'number', expression: 'x' } } })
+		const wrapper = await mountEditor({
+			calculations: { net: { type: 'number', expression: 'x' } },
+		})
 		const circular = {}
 		circular.self = circular
 

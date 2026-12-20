@@ -154,6 +154,7 @@ class StoreControllerTest extends TestCase {
 		$response = $this->controller()->publish();
 
 		self::assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		self::assertSame(['outcome' => 'unauthenticated', 'slug' => ''], $response->getData());
 	}//end testAnonymousPublishIsRejected()
 
 	/**
@@ -171,6 +172,7 @@ class StoreControllerTest extends TestCase {
 		$response = $this->controller()->publish();
 
 		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame(['outcome' => 'forbidden', 'slug' => ''], $response->getData());
 	}//end testPublishRefusesAUserWhoMayNotPublish()
 
 	/**
@@ -210,6 +212,7 @@ class StoreControllerTest extends TestCase {
 		$response = $this->controller()->publish();
 
 		self::assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		self::assertSame(['outcome' => 'not_publishable', 'slug' => ''], $response->getData());
 	}//end testPublishWithoutAnItemIsABadRequest()
 
 	/**

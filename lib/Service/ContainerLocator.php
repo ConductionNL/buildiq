@@ -74,6 +74,17 @@ class ContainerLocator {
 			return null;
 		}
 
+		return $this->resolve(name: $name);
+	}//end get()
+
+	/**
+	 * The service the container gives for a known class name, or null (logged) when it cannot.
+	 *
+	 * @param string $name The class or interface name.
+	 *
+	 * @return object|null
+	 */
+	private function resolve(string $name): ?object {
 		try {
 			$service = $this->container->get($name);
 		} catch (Throwable $e) {
@@ -89,5 +100,5 @@ class ContainerLocator {
 		}
 
 		return $service;
-	}//end get()
+	}//end resolve()
 }//end class

@@ -13,9 +13,7 @@
   - schema's records, as before, rather than showing nothing.
   -->
 <template>
-	<CnLogsPage
-		v-if="ready"
-		v-bind="{ ...$attrs, ...pageProps }">
+	<CnLogsPage v-if="ready" v-bind="{ ...$attrs, ...pageProps }">
 		<template v-for="(_, name) in $slots" #[name]="slotProps">
 			<slot :name="name" v-bind="slotProps || {}" />
 		</template>
@@ -96,9 +94,19 @@ export default {
 		 */
 		pageProps() {
 			if (this.feed === null) {
-				return { register: this.register, schema: this.schema, source: this.source, columns: this.columns }
+				return {
+					register: this.register,
+					schema: this.schema,
+					source: this.source,
+					columns: this.columns,
+				}
 			}
-			return { register: '', schema: '', source: this.feed, columns: this.changeColumns() }
+			return {
+				register: '',
+				schema: '',
+				source: this.feed,
+				columns: this.changeColumns(),
+			}
 		},
 	},
 

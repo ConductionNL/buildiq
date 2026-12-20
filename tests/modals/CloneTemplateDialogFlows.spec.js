@@ -24,7 +24,8 @@ const { axiosMock } = vi.hoisted(() => ({ axiosMock: { post: vi.fn() } }))
 
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (_, k) => params[k]),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 
@@ -45,7 +46,11 @@ const stubs = {
  */
 async function openDialog(props = {}) {
 	const wrapper = mount(CloneTemplateDialog, {
-		propsData: { open: false, template: { slug: 'petstore', title: 'Pet Store' }, ...props },
+		propsData: {
+			open: false,
+			template: { slug: 'petstore', title: 'Pet Store' },
+			...props,
+		},
 		stubs,
 	})
 	await wrapper.setProps({ open: true })
@@ -71,20 +76,26 @@ describe('CloneTemplateDialog opening seed', () => {
 		[{ title: 'Only Title' }, 'Only Title', 'only-title'],
 		[{}, '', ''],
 		[null, '', ''],
-	])('seeds %j as name %j and slug %j and clears the rest', async (template, name, slug) => {
-		const wrapper = mount(CloneTemplateDialog, { propsData: { open: false, template }, stubs })
-		wrapper.vm.localDescription = 'old'
-		wrapper.vm.slugEdited = true
-		wrapper.vm.error = 'old'
-		wrapper.vm.submitting = true
-		await wrapper.setProps({ open: true })
-		expect(wrapper.vm.localName).toBe(name)
-		expect(wrapper.vm.localSlug).toBe(slug)
-		expect(wrapper.vm.localDescription).toBe('')
-		expect(wrapper.vm.slugEdited).toBe(false)
-		expect(wrapper.vm.error).toBe('')
-		expect(wrapper.vm.submitting).toBe(false)
-	})
+	])(
+		'seeds %j as name %j and slug %j and clears the rest',
+		async (template, name, slug) => {
+			const wrapper = mount(CloneTemplateDialog, {
+				propsData: { open: false, template },
+				stubs,
+			})
+			wrapper.vm.localDescription = 'old'
+			wrapper.vm.slugEdited = true
+			wrapper.vm.error = 'old'
+			wrapper.vm.submitting = true
+			await wrapper.setProps({ open: true })
+			expect(wrapper.vm.localName).toBe(name)
+			expect(wrapper.vm.localSlug).toBe(slug)
+			expect(wrapper.vm.localDescription).toBe('')
+			expect(wrapper.vm.slugEdited).toBe(false)
+			expect(wrapper.vm.error).toBe('')
+			expect(wrapper.vm.submitting).toBe(false)
+		},
+	)
 
 	it('leaves the fields alone on close', async () => {
 		const wrapper = await openDialog()
@@ -103,7 +114,9 @@ describe('CloneTemplateDialog submit', () => {
 		const wrapper = await openDialog()
 		wrapper.vm.localName = '  '
 		await wrapper.vm.submit()
-		expect(wrapper.vm.error).toBe('Provide a name and a kebab-case slug (max 32 chars).')
+		expect(wrapper.vm.error).toBe(
+			'Provide a name and a kebab-case slug (max 32 chars).',
+		)
 		expect(wrapper.vm.submitting).toBe(false)
 		expect(wrapper.emitted('submit')).toBeFalsy()
 	})
@@ -113,7 +126,11 @@ describe('CloneTemplateDialog submit', () => {
 		await fillValid(wrapper)
 		wrapper.vm.localDescription = ' about '
 		await wrapper.vm.submit()
-		expect(wrapper.emitted('submit')[0][0]).toEqual({ name: 'Pet Store', slug: 'pet-store', description: 'about' })
+		expect(wrapper.emitted('submit')[0][0]).toEqual({
+			name: 'Pet Store',
+			slug: 'pet-store',
+			description: 'about',
+		})
 		expect(wrapper.vm.submitting).toBe(true)
 		expect(wrapper.vm.error).toBe('')
 	})
@@ -123,47 +140,69 @@ describe('CloneTemplateDialog submit', () => {
 		const wrapper = await openDialog({ remote: true, remoteSlug: 'petstore' })
 		await fillValid(wrapper)
 		await wrapper.vm.submit()
-		expect(axiosMock.post).toHaveBeenCalledWith('/apps/buildiq/api/store/templates/petstore/install', {
-			name: 'Pet Store',
-			slug: 'pet-store',
-		})
+		expect(axiosMock.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/store/templates/petstore/install',
+			{
+				name: 'Pet Store',
+				slug: 'pet-store',
+			},
+		)
 		expect(wrapper.emitted('installed')[0][0]).toEqual({ uuid: 'x' })
 		expect(wrapper.emitted('close')).toBeTruthy()
 	})
 
 	const failures = [
-		['detail', { response: { data: { detail: 'D', error: 'E' } }, message: 'M' }, 'D'],
+		[
+			'detail',
+			{ response: { data: { detail: 'D', error: 'E' } }, message: 'M' },
+			'D',
+		],
 		['error', { response: { data: { error: 'E' } }, message: 'M' }, 'E'],
 		['message', { response: { data: {} }, message: 'M' }, 'M'],
 		['default', {}, 'Install failed.'],
 		['null', null, 'Install failed.'],
 	]
 
-	it.each(failures)('a failed remote install shows the %s', async (label, thrown, expected) => {
-		axiosMock.post.mockRejectedValueOnce(thrown)
-		const wrapper = await openDialog({ remote: true, remoteSlug: 'petstore' })
-		await fillValid(wrapper)
-		await wrapper.vm.submit()
-		expect(wrapper.vm.error).toBe(expected)
-		expect(wrapper.vm.submitting).toBe(false)
-		expect(wrapper.emitted('installed')).toBeFalsy()
-	})
+	it.each(failures)(
+		'a failed remote install shows the %s',
+		async (label, thrown, expected) => {
+			axiosMock.post.mockRejectedValueOnce(thrown)
+			const wrapper = await openDialog({
+				remote: true,
+				remoteSlug: 'petstore',
+			})
+			await fillValid(wrapper)
+			await wrapper.vm.submit()
+			expect(wrapper.vm.error).toBe(expected)
+			expect(wrapper.vm.submitting).toBe(false)
+			expect(wrapper.emitted('installed')).toBeFalsy()
+		},
+	)
 
-	it.each(failures)('a failed GitHub install shows the %s', async (label, thrown, expected) => {
-		axiosMock.post.mockRejectedValueOnce(thrown)
-		const wrapper = await openDialog({ github: true, githubRepo: { owner: 'o', repo: 'r' } })
-		await fillValid(wrapper)
-		await wrapper.vm.submit()
-		expect(wrapper.vm.error).toBe(expected)
-		expect(wrapper.vm.submitting).toBe(false)
-	})
+	it.each(failures)(
+		'a failed GitHub install shows the %s',
+		async (label, thrown, expected) => {
+			axiosMock.post.mockRejectedValueOnce(thrown)
+			const wrapper = await openDialog({
+				github: true,
+				githubRepo: { owner: 'o', repo: 'r' },
+			})
+			await fillValid(wrapper)
+			await wrapper.vm.submit()
+			expect(wrapper.vm.error).toBe(expected)
+			expect(wrapper.vm.submitting).toBe(false)
+		},
+	)
 
 	it.each([
 		[{ file: 'a.json', path: 'b.json', error: 'E' }, 'E (in a.json)'],
 		[{ path: 'b.json', detail: 'D' }, 'D (in b.json)'],
 	])('a failed GitHub install names the file of %j', async (data, expected) => {
 		axiosMock.post.mockRejectedValueOnce({ response: { data } })
-		const wrapper = await openDialog({ github: true, githubRepo: { owner: 'o', repo: 'r' } })
+		const wrapper = await openDialog({
+			github: true,
+			githubRepo: { owner: 'o', repo: 'r' },
+		})
 		await fillValid(wrapper)
 		await wrapper.vm.submit()
 		expect(wrapper.vm.error).toBe(expected)
@@ -171,16 +210,22 @@ describe('CloneTemplateDialog submit', () => {
 
 	it('passes the GitHub ref when the repository names one', async () => {
 		axiosMock.post.mockResolvedValueOnce({ data: {} })
-		const wrapper = await openDialog({ github: true, githubRepo: { owner: 'o', repo: 'r', ref: 'v1' } })
+		const wrapper = await openDialog({
+			github: true,
+			githubRepo: { owner: 'o', repo: 'r', ref: 'v1' },
+		})
 		await fillValid(wrapper)
 		await wrapper.vm.submit()
-		expect(axiosMock.post).toHaveBeenCalledWith('/apps/buildiq/api/shop/github/install', {
-			owner: 'o',
-			repo: 'r',
-			name: 'Pet Store',
-			slug: 'pet-store',
-			ref: 'v1',
-		})
+		expect(axiosMock.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/shop/github/install',
+			{
+				owner: 'o',
+				repo: 'r',
+				name: 'Pet Store',
+				slug: 'pet-store',
+				ref: 'v1',
+			},
+		)
 	})
 
 	it.each([[null], [{ owner: 'o' }], [{ repo: 'r' }]])(
@@ -189,7 +234,9 @@ describe('CloneTemplateDialog submit', () => {
 			const wrapper = await openDialog({ github: true, githubRepo })
 			await fillValid(wrapper)
 			await wrapper.vm.submit()
-			expect(wrapper.vm.error).toBe('This GitHub app is missing its repository identity.')
+			expect(wrapper.vm.error).toBe(
+				'This GitHub app is missing its repository identity.',
+			)
 			expect(wrapper.vm.submitting).toBe(false)
 			expect(axiosMock.post).not.toHaveBeenCalled()
 		},

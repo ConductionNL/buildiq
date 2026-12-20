@@ -108,11 +108,21 @@ class OpenApiController extends Controller {
 			return null;
 		}
 
-		$document = json_decode((string) file_get_contents($path), false);
+		return self::withInfo(document: json_decode((string) file_get_contents($path), false));
+	}//end document()
+
+	/**
+	 * The decoded document when it is an object with an info block, else null.
+	 *
+	 * @param mixed $document The decoded openapi.json.
+	 *
+	 * @return stdClass|null
+	 */
+	private static function withInfo(mixed $document): ?stdClass {
 		if ($document instanceof stdClass && ($document->info ?? null) instanceof stdClass) {
 			return $document;
 		}
 
 		return null;
-	}//end document()
+	}//end withInfo()
 }//end class

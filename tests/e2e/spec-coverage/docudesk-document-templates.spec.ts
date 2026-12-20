@@ -620,7 +620,11 @@ test('REQ-DDT-005 — runtime surface degrades without requests', async ({ page 
 		// Asked means a call: Nextcloud serves an installed app's own script, styles and
 		// translations on every page, and those are not requests to Docudesk.
 		const url = req.url()
-		if (url.includes('/apps/filinq/') && !/\/apps\/filinq\/(js|css|l10n|img)\//.test(url)) docudeskCalls.push(url)
+		if (
+			url.includes('/apps/filinq/')
+			&& !/\/apps\/filinq\/(js|css|l10n|img)\//.test(url)
+		)
+			docudeskCalls.push(url)
 	})
 
 	await openSeededRuntimeDetail(page)

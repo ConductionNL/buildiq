@@ -193,7 +193,10 @@ export default {
 		 */
 		onDialogSave(payload) {
 			const entry = payload.entry
-			let next = writeDocuments(this.manifest, upsertById(this.attachments, entry))
+			let next = writeDocuments(
+				this.manifest,
+				upsertById(this.attachments, entry),
+			)
 			if (payload.addActionsTab) {
 				next = addActionsTab(next, entry)
 			}

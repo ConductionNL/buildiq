@@ -30,7 +30,11 @@ const SearchPageEditor = (
 ).default
 
 const FACETS = [
-	{ key: 'status', label: 'Status', options: [{ value: 'open', label: 'Open' }, { value: 'closed' }] },
+	{
+		key: 'status',
+		label: 'Status',
+		options: [{ value: 'open', label: 'Open' }, { value: 'closed' }],
+	},
 	{ key: 'type' },
 ]
 
@@ -60,13 +64,20 @@ describe('SearchPageEditor facets', () => {
 	it('adding an option to a facet without options starts its list', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.addFacetOption(1)
-		expect(lastConfig(wrapper).facets[1]).toEqual({ key: 'type', options: [{ value: '' }] })
+		expect(lastConfig(wrapper).facets[1]).toEqual({
+			key: 'type',
+			options: [{ value: '' }],
+		})
 	})
 
 	it('adding an option appends after the existing ones', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.addFacetOption(0)
-		expect(lastConfig(wrapper).facets[0].options.map((o) => o.value)).toEqual(['open', 'closed', ''])
+		expect(lastConfig(wrapper).facets[0].options.map((o) => o.value)).toEqual([
+			'open',
+			'closed',
+			'',
+		])
 	})
 
 	it('removing an option keeps the others', () => {
@@ -79,7 +90,10 @@ describe('SearchPageEditor facets', () => {
 	it('sets an option field and clears it on empty or null', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.updateFacetOptionField(0, 1, 'label', 'Closed')
-		expect(lastConfig(wrapper).facets[0].options[1]).toEqual({ value: 'closed', label: 'Closed' })
+		expect(lastConfig(wrapper).facets[0].options[1]).toEqual({
+			value: 'closed',
+			label: 'Closed',
+		})
 
 		wrapper.vm.updateFacetOptionField(0, 0, 'label', '')
 		expect(lastConfig(wrapper).facets[0].options[0]).toEqual({ value: 'open' })
@@ -99,7 +113,10 @@ describe('SearchPageEditor facets', () => {
 		wrapper.vm.updateFacetOptionField(0, 0, 'value', 'pending')
 		wrapper.vm.removeFacetOption(0, 1)
 		wrapper.vm.updateFacetField(1, 'key', 'kind')
-		expect(FACETS[0].options).toEqual([{ value: 'open', label: 'Open' }, { value: 'closed' }])
+		expect(FACETS[0].options).toEqual([
+			{ value: 'open', label: 'Open' },
+			{ value: 'closed' },
+		])
 		expect(FACETS[1]).toEqual({ key: 'type' })
 	})
 

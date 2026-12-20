@@ -118,55 +118,13 @@ class RenameAgentSchemaSlug implements IRepairStep {
 	#[\Override]
 	public function run(IOutput $output): void {
 		$old = $this->schemaIds(slug: self::OLD_SLUG);
-		$new = $this->schemaIds(slug: self::NEW_SLUG);
-
-		if ($old === null || $new === null) {
-			$output->info('RenameAgentSchemaSlug: schema table unreadable; leaving the slug alone.');
+		$refusal = $this->refusal(ids: ['old' => $old, 'new' => $this->schemaIds(slug: self::NEW_SLUG)]);
+		if ($refusal !== [] || $old === null) {
+			$this->report(output: $output, refusal: $refusal);
 			return;
 		}
 
-		if ($old === []) {
-			$output->info('RenameAgentSchemaSlug: no buildiq-owned `agent` schema on this install; nothing to do.');
-			return;
-		}
-
-		if ($new !== []) {
-			// Both slugs present: each may own objects, and renaming would collide
-			// with the new row. Abandoning either set is not a call a repair step
-			// gets to make without being asked.
-			$this->logger->warning(
-				'RenameAgentSchemaSlug: both slugs exist; refusing to merge them.',
-				['old' => $old, 'new' => $new]
-			);
-			$output->warning(
-				'RenameAgentSchemaSlug: both `' . self::OLD_SLUG . '` and `' . self::NEW_SLUG
-				. '` exist; refusing to merge them. Resolve by hand.'
-			);
-			return;
-		}
-
-		if (count($old) > 1) {
-			$this->logger->warning(
-				'RenameAgentSchemaSlug: duplicate slugs; refusing to guess.',
-				['ids' => $old]
-			);
-			$output->warning('RenameAgentSchemaSlug: duplicate `' . self::OLD_SLUG . '` schemas; refusing to guess.');
-			return;
-		}
-
-		try {
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?',
-				[self::NEW_SLUG, $old[0]]
-			);
-		} catch (Exception $e) {
-			// Safe to fail: the import then creates a new schema rather than
-			// updating this one, which is the pre-existing behaviour. Loud,
-			// because the objects on the old schema stop being reachable.
-			$this->logger->error(
-				'RenameAgentSchemaSlug: slug rename failed; the import will create a second schema.',
-				['id' => $old[0], 'exception' => $e->getMessage()]
-			);
+		if ($this->renamed(id: $old[0]) === false) {
 			$output->warning('RenameAgentSchemaSlug: slug rename failed; see the log.');
 			return;
 		}
@@ -176,6 +134,100 @@ class RenameAgentSchemaSlug implements IRepairStep {
 			. self::NEW_SLUG . '`; its objects stay attached.'
 		);
 	}//end run()
+
+	/**
+	 * Why the slug is left alone, as an output level and message; [] when the
+	 * single old schema can be renamed.
+	 *
+	 * @param array{old: array<int, mixed>|null, new: array<int, mixed>|null} $ids Ids of the schemas with the old and
+	 *                                                                             the new slug, null when unreadable.
+	 *
+	 * @return array{0: 'info'|'warning', 1: string}|array{}
+	 */
+	private function refusal(array $ids): array {
+		$old = $ids['old'];
+		$new = $ids['new'];
+		if ($old === null || $new === null) {
+			return ['info', 'RenameAgentSchemaSlug: schema table unreadable; leaving the slug alone.'];
+		}
+
+		if ($old === []) {
+			return ['info', 'RenameAgentSchemaSlug: no buildiq-owned `agent` schema on this install; nothing to do.'];
+		}
+
+		$conflict = $this->conflict(old: $old, new: $new);
+		if ($conflict !== null) {
+			return ['warning', $conflict];
+		}
+
+		return [];
+	}//end refusal()
+
+	/**
+	 * The refusal when both slugs exist or the old slug is duplicated, logged; null otherwise.
+	 *
+	 * @param array<int, mixed> $old Ids of the schemas with the old slug.
+	 * @param array<int, mixed> $new Ids of the schemas with the new slug.
+	 *
+	 * @return string|null
+	 */
+	private function conflict(array $old, array $new): ?string {
+		if ($new !== []) {
+			// Both slugs present: each may own objects, and renaming would collide
+			// with the new row. Abandoning either set is not a call a repair step
+			// gets to make without being asked.
+			$this->logger->warning('RenameAgentSchemaSlug: both slugs exist; refusing to merge them.', ['old' => $old, 'new' => $new]);
+			return 'RenameAgentSchemaSlug: both `' . self::OLD_SLUG . '` and `' . self::NEW_SLUG . '` exist; refusing to merge them. Resolve by hand.';
+		}
+
+		if (count($old) > 1) {
+			$this->logger->warning('RenameAgentSchemaSlug: duplicate slugs; refusing to guess.', ['ids' => $old]);
+			return 'RenameAgentSchemaSlug: duplicate `' . self::OLD_SLUG . '` schemas; refusing to guess.';
+		}
+
+		return null;
+	}//end conflict()
+
+	/**
+	 * Write a refusal to the repair output at its level.
+	 *
+	 * @param IOutput           $output  Repair output.
+	 * @param array<int, string> $refusal The level and message.
+	 *
+	 * @return void
+	 */
+	private function report(IOutput $output, array $refusal): void {
+		$message = ($refusal[1] ?? '');
+		if (($refusal[0] ?? 'info') === 'info') {
+			$output->info($message);
+			return;
+		}
+
+		$output->warning($message);
+	}//end report()
+
+	/**
+	 * Rename the schema's slug; false when the update failed.
+	 *
+	 * @param mixed $id The schema id.
+	 *
+	 * @return bool
+	 */
+	private function renamed(mixed $id): bool {
+		try {
+			$this->db->executeStatement('UPDATE `*PREFIX*openregister_schemas` SET slug = ? WHERE id = ?', [self::NEW_SLUG, $id]);
+			return true;
+		} catch (Exception $e) {
+			// Safe to fail: the import then creates a new schema rather than
+			// updating this one, which is the pre-existing behaviour. Loud,
+			// because the objects on the old schema stop being reachable.
+			$this->logger->error(
+				'RenameAgentSchemaSlug: slug rename failed; the import will create a second schema.',
+				['id' => $id, 'exception' => $e->getMessage()]
+			);
+			return false;
+		}
+	}//end renamed()
 
 	/**
 	 * Ids of this application's schemas carrying the given slug.

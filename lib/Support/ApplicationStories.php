@@ -83,24 +83,37 @@ final class ApplicationStories {
 				continue;
 			}
 
-			$servedBy = [];
-			foreach ((array)($story['servedBy'] ?? []) as $index) {
-				if (is_int($index) === false) {
-					continue;
-				}
-
-				$reference = self::stepReference(step: ($steps[$index] ?? null));
-				if ($reference !== null) {
-					$servedBy[] = $reference;
-				}
-			}
-
-			$story['servedBy'] = $servedBy;
+			$story['servedBy'] = self::stepReferences(indexes: (array)($story['servedBy'] ?? []), steps: $steps);
 			$named[] = $story;
 		}
 
 		return self::sanitise(stories: $named);
 	}//end fromPlan()
+
+	/**
+	 * The references of the steps a story names by index; an index that is not
+	 * an integer or names no referable step is dropped.
+	 *
+	 * @param array<array-key, mixed> $indexes The story's `servedBy` step indexes.
+	 * @param array<int, mixed>       $steps   The plan's steps, in order.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function stepReferences(array $indexes, array $steps): array {
+		$references = [];
+		foreach ($indexes as $index) {
+			if (is_int($index) === false) {
+				continue;
+			}
+
+			$reference = self::stepReference(step: ($steps[$index] ?? null));
+			if ($reference !== null) {
+				$references[] = $reference;
+			}
+		}
+
+		return $references;
+	}//end stepReferences()
 
 	/**
 	 * Keep only well-formed stories, trimmed and capped.
@@ -153,15 +166,27 @@ final class ApplicationStories {
 		}
 
 		$clean = ['id' => self::text(value: ($story['id'] ?? null), field: 'id'), 'role' => $role, 'goal' => $goal];
-		$benefit = self::text(value: ($story['benefit'] ?? null), field: 'benefit');
-		if ($benefit !== '') {
-			$clean['benefit'] = $benefit;
-		}
-
+		$clean += self::benefitOf(story: $story);
 		$clean['servedBy'] = self::sanitiseServedBy(servedBy: ($story['servedBy'] ?? []));
 
 		return $clean;
 	}//end sanitiseStory()
+
+	/**
+	 * The story's benefit as a one-key array, or [] when it states none.
+	 *
+	 * @param array<string,mixed> $story The story.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function benefitOf(array $story): array {
+		$benefit = self::text(value: ($story['benefit'] ?? null), field: 'benefit');
+		if ($benefit === '') {
+			return [];
+		}
+
+		return ['benefit' => $benefit];
+	}//end benefitOf()
 
 	/**
 	 * The well-formed `servedBy` references, capped.
@@ -177,21 +202,12 @@ final class ApplicationStories {
 
 		$kept = [];
 		foreach ($servedBy as $reference) {
-			if (is_array($reference) === false || in_array(($reference['kind'] ?? null), self::SERVING_TOOLS, true) === false) {
+			$entry = self::servedByEntry(reference: $reference);
+			if ($entry === null) {
 				continue;
 			}
 
-			$referenceId = self::text(value: ($reference['id'] ?? null), field: 'id');
-			if ($referenceId === '') {
-				continue;
-			}
-
-			$title = self::text(value: ($reference['title'] ?? null), field: 'title');
-			if ($title === '') {
-				$title = $referenceId;
-			}
-
-			$kept[] = ['kind' => (string)$reference['kind'], 'id' => $referenceId, 'title' => $title];
+			$kept[] = $entry;
 			if (count($kept) >= self::MAX_SERVED_BY) {
 				break;
 			}
@@ -199,6 +215,45 @@ final class ApplicationStories {
 
 		return $kept;
 	}//end sanitiseServedBy()
+
+	/**
+	 * One well-formed `servedBy` reference, its title falling back to its id;
+	 * null for one of an unknown tool or without an id.
+	 *
+	 * @param mixed $reference One reference as given.
+	 *
+	 * @return array{kind: string, id: string, title: string}|null
+	 */
+	private static function servedByEntry(mixed $reference): ?array {
+		if (self::isServingReference(reference: $reference) === false) {
+			return null;
+		}
+
+		$referenceId = self::text(value: ($reference['id'] ?? null), field: 'id');
+		if ($referenceId === '') {
+			return null;
+		}
+
+		$title = self::text(value: ($reference['title'] ?? null), field: 'title');
+		if ($title === '') {
+			$title = $referenceId;
+		}
+
+		return ['kind' => (string)$reference['kind'], 'id' => $referenceId, 'title' => $title];
+	}//end servedByEntry()
+
+	/**
+	 * Whether a reference is an array naming one of the serving tools.
+	 *
+	 * @param mixed $reference One reference as given.
+	 *
+	 * @return bool True for a serving-tool reference.
+	 *
+	 * @psalm-assert-if-true array{kind: string} $reference
+	 */
+	private static function isServingReference(mixed $reference): bool {
+		return is_array($reference) === true && in_array(($reference['kind'] ?? null), self::SERVING_TOOLS, true) === true;
+	}//end isServingReference()
 
 	/**
 	 * The reference a schema or page step stands for, or null for any other step.
@@ -214,22 +269,46 @@ final class ApplicationStories {
 
 		$kind = self::SERVING_TOOLS[(string)$step['tool']];
 		$args = (array)($step['arguments'] ?? []);
-		$referenceId = (string)($args['slug'] ?? '');
-		if ($kind === 'page') {
-			$referenceId = (string)($args['pageId'] ?? '');
-		}
-
+		$referenceId = self::referenceIdOf(kind: $kind, args: $args);
 		if ($referenceId === '') {
 			return null;
 		}
 
+		return ['kind' => $kind, 'id' => $referenceId, 'title' => self::titleOr(args: $args, fallback: $referenceId)];
+	}//end stepReference()
+
+	/**
+	 * The step's title argument, or the fallback when it has none.
+	 *
+	 * @param array<string,mixed> $args     The step's arguments.
+	 * @param string              $fallback What to show without a title.
+	 *
+	 * @return string
+	 */
+	private static function titleOr(array $args, string $fallback): string {
 		$title = (string)($args['title'] ?? '');
 		if ($title === '') {
-			$title = $referenceId;
+			return $fallback;
 		}
 
-		return ['kind' => $kind, 'id' => $referenceId, 'title' => $title];
-	}//end stepReference()
+		return $title;
+	}//end titleOr()
+
+	/**
+	 * The id a serving step refers to: its pageId for a page, else its slug.
+	 *
+	 * @param string              $kind The kind of thing the step serves.
+	 * @param array<string,mixed> $args The step's arguments.
+	 *
+	 * @return string The id, or '' when the step names none.
+	 */
+	private static function referenceIdOf(string $kind, array $args): string {
+		if ($kind === 'page') {
+			return (string)($args['pageId'] ?? '');
+		}
+
+		return (string)($args['slug'] ?? '');
+	}//end referenceIdOf()
 
 	/**
 	 * A trimmed string capped at the field's length, '' for anything that is not a string.

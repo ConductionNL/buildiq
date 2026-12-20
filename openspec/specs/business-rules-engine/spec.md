@@ -259,6 +259,8 @@ The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `
 - **WHEN** the parser processes these
 - **THEN** they parse successfully and produce an evaluable condition object
 
+@e2e exclude covered by tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
+
 #### Scenario: Invalid syntax rejected
 
 - **GIVEN** expression `age = 18` (single `=` instead of `==`)

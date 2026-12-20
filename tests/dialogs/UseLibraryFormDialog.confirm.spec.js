@@ -11,23 +11,29 @@
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { useLibraryForm, planLibraryFormUse, saveRegistrationForm } = vi.hoisted(() => ({
-	useLibraryForm: vi.fn(),
-	planLibraryFormUse: vi.fn(() => ({ missing: {}, missingNames: [] })),
-	saveRegistrationForm: vi.fn(),
-}))
+const { useLibraryForm, planLibraryFormUse, saveRegistrationForm } = vi.hoisted(
+	() => ({
+		useLibraryForm: vi.fn(),
+		planLibraryFormUse: vi.fn(() => ({ missing: {}, missingNames: [] })),
+		saveRegistrationForm: vi.fn(),
+	}),
+)
 
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
 	generateUrl: (p) => p,
 }))
-vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(async () => ({ data: [] })) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: vi.fn(async () => ({ data: [] })) },
+}))
 vi.mock('../../src/services/formLibrary.js', () => ({
 	fetchRegisterSchemas: vi.fn(async () => []),
 	planLibraryFormUse,
 	useLibraryForm,
 }))
-vi.mock('../../src/services/formCapture.js', () => ({ boundProperties: () => ['naam'] }))
+vi.mock('../../src/services/formCapture.js', () => ({
+	boundProperties: () => ['naam'],
+}))
 vi.mock('../../src/services/registrationForms.js', () => ({ saveRegistrationForm }))
 
 import UseLibraryFormDialog from '../../src/dialogs/UseLibraryFormDialog.vue'
@@ -78,7 +84,10 @@ describe('UseLibraryFormDialog canConfirm', () => {
 	})
 
 	it('needs the missing properties to be added', async () => {
-		planLibraryFormUse.mockReturnValue({ missing: { a: {} }, missingNames: ['a'] })
+		planLibraryFormUse.mockReturnValue({
+			missing: { a: {} },
+			missingNames: ['a'],
+		})
 		const wrapper = ready()
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.canConfirm).toBe(false)
@@ -117,7 +126,11 @@ describe('UseLibraryFormDialog confirm', () => {
 			register: 'reg-1',
 			addProperties: true,
 			version: { slug: 'v1', register: 'reg-1' },
-			registration: { typeProperty: 'soort', typeValue: 'energie', targetApp: 'subsidies' },
+			registration: {
+				typeProperty: 'soort',
+				typeValue: 'energie',
+				targetApp: 'subsidies',
+			},
 			saveRegistrationForm,
 		})
 		expect(wrapper.emitted('used')[0][0]).toEqual({
@@ -138,14 +151,44 @@ describe('UseLibraryFormDialog confirm', () => {
 	}
 
 	it.each([
-		['a local error message', failure('Schema save failed'), 'Schema save failed'],
-		['missing-properties falls through to the default', failure('missing-properties'), 'Adding the form to the app failed.'],
-		['an empty message falls through to the default', failure(''), 'Adding the form to the app failed.'],
-		['response detail', failure('Request failed', { data: { detail: 'D', message: 'M', error: 'E' } }), 'D'],
-		['response message', failure('Request failed', { data: { message: 'M', error: 'E' } }), 'M'],
+		[
+			'a local error message',
+			failure('Schema save failed'),
+			'Schema save failed',
+		],
+		[
+			'missing-properties falls through to the default',
+			failure('missing-properties'),
+			'Adding the form to the app failed.',
+		],
+		[
+			'an empty message falls through to the default',
+			failure(''),
+			'Adding the form to the app failed.',
+		],
+		[
+			'response detail',
+			failure('Request failed', {
+				data: { detail: 'D', message: 'M', error: 'E' },
+			}),
+			'D',
+		],
+		[
+			'response message',
+			failure('Request failed', { data: { message: 'M', error: 'E' } }),
+			'M',
+		],
 		['response error', failure('Request failed', { data: { error: 'E' } }), 'E'],
-		['an empty response body', failure('Request failed', { data: {} }), 'Adding the form to the app failed.'],
-		['a response without data', failure('Request failed', {}), 'Adding the form to the app failed.'],
+		[
+			'an empty response body',
+			failure('Request failed', { data: {} }),
+			'Adding the form to the app failed.',
+		],
+		[
+			'a response without data',
+			failure('Request failed', {}),
+			'Adding the form to the app failed.',
+		],
 		['a null response keeps the message', failure('Offline', null), 'Offline'],
 		['a thrown null', null, 'Adding the form to the app failed.'],
 		['a thrown string', 'boom', 'Adding the form to the app failed.'],

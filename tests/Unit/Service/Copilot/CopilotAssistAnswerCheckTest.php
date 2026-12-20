@@ -337,4 +337,61 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 			);
 		}
 	}//end testColumnNamesAreCappedAtTwoHundred()
+
+	/**
+	 * A repeated column name counts once towards the cap, so the last distinct column still fits.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedColumnNameCountsOnce(): void {
+		$columns = ['x', 'x'];
+		for ($i = 0; $i < 200; $i++) {
+			$columns[] = 'c' . $i;
+		}
+
+		$textTask = $this->createMock(CopilotTextTask::class);
+		$textTask->method('manager')->willReturn(new stdClass());
+		$textTask->method('run')
+			->willReturn('{"value": {"conditions": {"c198": "> 1"}, "decision": "yes"}, "explanation": "x"}');
+
+		$result = $this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
+			target: 'decision-rule',
+			mode: 'write',
+			request: 'Use the last column',
+			current: '',
+			appSlug: 'permits',
+			context: ['columns' => $columns],
+			userId: 'alice'
+		);
+
+		$this->assertArrayHasKey('value', $result);
+	}//end testARepeatedColumnNameCountsOnce()
+
+	/**
+	 * A column name longer than 128 characters is not a column the rule may use.
+	 *
+	 * @return void
+	 */
+	public function testAnOverlongColumnNameIsNotOffered(): void {
+		$long = str_repeat('c', 129);
+		$textTask = $this->createMock(CopilotTextTask::class);
+		$textTask->method('manager')->willReturn(new stdClass());
+		$textTask->method('run')
+			->willReturn('{"value": {"conditions": {"' . $long . '": "> 1"}, "decision": "yes"}, "explanation": "x"}');
+
+		try {
+			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
+				target: 'decision-rule',
+				mode: 'write',
+				request: 'Use the long column',
+				current: '',
+				appSlug: 'permits',
+				context: ['columns' => ['age', $long]],
+				userId: 'alice'
+			);
+			$this->fail('Expected a refusal');
+		} catch (CopilotException $e) {
+			$this->assertSame('assist_invalid', $e->getErrorCode());
+		}
+	}//end testAnOverlongColumnNameIsNotOffered()
 }//end class

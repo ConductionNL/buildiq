@@ -23,13 +23,13 @@ vi.mock('@nextcloud/axios', () => ({
 import axios from '@nextcloud/axios'
 import RuleSetTestSandboxModal from '../../src/modals/RuleSetTestSandboxModal.vue'
 
-function field (name) {
-  return {
-	name,
-	props: ['modelValue', 'label'],
-	emits: ['update:modelValue'],
-	render: () => h('div'),
-}
+function field(name) {
+	return {
+		name,
+		props: ['modelValue', 'label'],
+		emits: ['update:modelValue'],
+		render: () => h('div'),
+	}
 }
 
 const stubs = {
@@ -37,7 +37,8 @@ const stubs = {
 		name: 'CnDialog',
 		props: ['name', 'subtitle', 'size'],
 		emits: ['closing'],
-		template: '<div class="modal"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
+		template:
+			'<div class="modal"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		props: ['disabled'],
@@ -67,8 +68,8 @@ async function mountModal() {
 }
 
 const buttons = (wrapper) => wrapper.findAll('button')
-function results (wrapper) {
-  return wrapper
+function results(wrapper) {
+	return wrapper
 		.findAll('[data-testid="test-case-row"] td:nth-child(3) span')
 		.map((s) => [s.text(), s.classes()[1]])
 }

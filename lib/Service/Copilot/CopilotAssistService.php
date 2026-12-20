@@ -383,24 +383,10 @@ class CopilotAssistService {
 			return [];
 		}
 
-		$names = [];
-		foreach ($raw as $name) {
-			if (is_string($name) === false) {
-				continue;
-			}
+		$trimmed = array_map('trim', array_filter($raw, 'is_string'));
+		$usable = array_filter($trimmed, static fn (string $name): bool => $name !== '' && mb_strlen($name) <= self::MAX_NAME_LENGTH);
 
-			$name = trim($name);
-			if ($name === '' || mb_strlen($name) > self::MAX_NAME_LENGTH || in_array($name, $names, true) === true) {
-				continue;
-			}
-
-			$names[] = $name;
-			if (count($names) >= self::MAX_NAMES) {
-				break;
-			}
-		}
-
-		return $names;
+		return array_slice(array_values(array_unique($usable)), 0, self::MAX_NAMES);
 	}//end nameList()
 
 	/**

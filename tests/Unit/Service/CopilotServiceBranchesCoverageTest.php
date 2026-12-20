@@ -413,6 +413,30 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	}//end testRollbackReportsWhatResisted()
 
 	/**
+	 * A snapshot of an existing version keeps its manifest for the rollback;
+	 * a version that is not there snapshots no manifest.
+	 *
+	 * @return void
+	 */
+	public function testASnapshotKeepsTheVersionsManifest(): void {
+		$version = ['uuid' => 'v-1', 'id' => 'v-1', 'slug' => 'development', 'manifest' => ['pages' => [['id' => 'home']]]];
+		$this->objectService->method('searchObjectsBySlug')->willReturnOnConsecutiveCalls(
+			[['id' => 'app-1', 'uuid' => 'app-1', 'slug' => 'a']],
+			[$version],
+			[]
+		);
+
+		self::assertSame(
+			['appSlug' => 'a', 'versionSlug' => 'development', 'version' => $version, 'manifest' => ['pages' => [['id' => 'home']]]],
+			self::call($this->service(), 'snapshotOf', appSlug: 'a', versionSlug: 'development')
+		);
+		self::assertSame(
+			['appSlug' => 'b', 'versionSlug' => 'development', 'version' => null, 'manifest' => null],
+			self::call($this->service(), 'snapshotOf', appSlug: 'b', versionSlug: 'development')
+		);
+	}//end testASnapshotKeepsTheVersionsManifest()
+
+	/**
 	 * Stories attach to the createApp step; a plan with stories but no createApp is unchanged.
 	 *
 	 * @return void
@@ -519,4 +543,22 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 
 		self::assertSame(['available' => false, 'reason' => 'unsupported_server'], $this->service()->health());
 	}//end testHealthWithoutTheTaskProcessingInterfaceIsUnsupported()
+
+	/**
+	 * An authored schema is keyed by the version its step names, and by `development` when the step names none or an empty one.
+	 *
+	 * @return void
+	 */
+	public function testAuthoredSchemasAreKeyedByTheirStepVersion(): void {
+		$steps = [
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'Case', 'appSlug' => 'crm', 'versionSlug' => 'production']],
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'lead', 'appSlug' => 'crm', 'versionSlug' => '']],
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'note', 'appSlug' => 'crm']],
+		];
+
+		$slugs = self::call($this->service(), 'authoredSchemaSlugs', $steps);
+
+		self::assertSame(['case'], array_keys($slugs['crm@production']));
+		self::assertSame(['lead', 'note'], array_keys($slugs['crm@development']));
+	}//end testAuthoredSchemasAreKeyedByTheirStepVersion()
 }//end class

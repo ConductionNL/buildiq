@@ -141,12 +141,7 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 			credentialId: $credentialId
 		);
 		if ($page['ok'] === false) {
-			$failure = GitHubCatalogService::OUTCOME_UNREACHABLE;
-			if ($page['rateLimited'] === true) {
-				$failure = GitHubCatalogService::OUTCOME_RATE_LIMITED;
-			}
-
-			return ['outcome' => $failure, 'cards' => [], 'brokerUsed' => $page['brokerUsed'], 'rateLimited' => $page['rateLimited']];
+			return $this->failedSearch(page: $page);
 		}
 
 		$cards = [];
@@ -167,6 +162,22 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		return $payload;
 	}//end searchForms()
+
+	/**
+	 * The answer for a topic search that failed: rate limited, or unreachable.
+	 *
+	 * @param array<string, mixed> $page The failed topic page.
+	 *
+	 * @return array{outcome: string, cards: array<int, array<string, mixed>>, brokerUsed: bool, rateLimited: bool}
+	 */
+	private function failedSearch(array $page): array {
+		$failure = GitHubCatalogService::OUTCOME_UNREACHABLE;
+		if ($page['rateLimited'] === true) {
+			$failure = GitHubCatalogService::OUTCOME_RATE_LIMITED;
+		}
+
+		return ['outcome' => $failure, 'cards' => [], 'brokerUsed' => $page['brokerUsed'], 'rateLimited' => $page['rateLimited']];
+	}//end failedSearch()
 
 	/**
 	 * One form card: the repository, and the form export its form.json holds.
@@ -230,13 +241,25 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 		}
 
 		$decoded = json_decode($contents, true);
-		if (is_array($decoded) === true
-			&& ($decoded['kind'] ?? null) === self::FORM_EXPORT_KIND
-			&& is_array($decoded['form'] ?? null) === true
-		) {
+		if (self::isFormExport(decoded: $decoded) === true) {
 			return $decoded;
 		}
 
 		return null;
 	}//end formExport()
+
+	/**
+	 * Whether decoded JSON is a form export: the export kind with a form object.
+	 *
+	 * @param mixed $decoded The decoded JSON.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $decoded
+	 */
+	private static function isFormExport(mixed $decoded): bool {
+		return is_array($decoded) === true
+			&& ($decoded['kind'] ?? null) === self::FORM_EXPORT_KIND
+			&& is_array($decoded['form'] ?? null) === true;
+	}//end isFormExport()
 }//end class

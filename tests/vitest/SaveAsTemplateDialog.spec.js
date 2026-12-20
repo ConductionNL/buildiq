@@ -30,7 +30,10 @@ const { validateMock } = vi.hoisted(() => ({
 	validateMock: vi.fn(() => ({ valid: true, errors: [] })),
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({
-	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: {
+		name: 'CnDialog',
+		template: '<div><slot /><slot name="actions" /></div>',
+	},
 	validateManifest: validateMock,
 }))
 
@@ -201,7 +204,14 @@ describe('SaveAsTemplateDialog.vue', () => {
 	})
 
 	it('falls back to the record uuid for the update-in-place url', async () => {
-		const existing = [{ slug: 'my-permits', isSeeded: false, version: '1.0.0', uuid: 'tpl uuid' }]
+		const existing = [
+			{
+				slug: 'my-permits',
+				isSeeded: false,
+				version: '1.0.0',
+				uuid: 'tpl uuid',
+			},
+		]
 		const wrapper = mountDialog({ existingTemplates: existing })
 		await wrapper.vm.$nextTick()
 		axiosMock.put.mockResolvedValueOnce({ data: {} })

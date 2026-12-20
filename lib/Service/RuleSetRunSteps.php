@@ -47,31 +47,82 @@ final class RuleSetRunSteps {
 				continue;
 			}
 
-			$stopped = false;
-			foreach ((array)($rule['actions'] ?? []) as $action) {
-				$type = '';
-				if (is_array($action) === true) {
-					$type = (string)($action['type'] ?? '');
-				}
-
-				if ($stopped === true) {
-					$steps[] = ['action' => $type, 'outcome' => 'skipped', 'message' => 'Not run: an earlier action failed.'];
-					continue;
-				}
-
-				$message = $this->failureOf(type: $type, rule: (string)($rule['name'] ?? ''), errors: $errors);
-				if ($message === null) {
-					$steps[] = ['action' => $type, 'outcome' => 'succeeded', 'message' => ''];
-					continue;
-				}
-
-				$steps[] = ['action' => $type, 'outcome' => 'failed', 'message' => $message];
-				$stopped = ((bool)($rule['continueOnError'] ?? false) === false);
-			}
-		}//end foreach
+			array_push($steps, ...$this->stepsOfRule(rule: $rule, errors: $errors));
+		}
 
 		return $steps;
 	}//end stepsOf()
+
+	/**
+	 * The steps of one active rule: after a failure the rest is skipped unless
+	 * the rule continues on error.
+	 *
+	 * @param array<string, mixed> $rule   One condition-action rule.
+	 * @param array<int, string>   $errors The engine's errors.
+	 *
+	 * @return list<array{action: string, outcome: string, message: string}>
+	 */
+	private function stepsOfRule(array $rule, array $errors): array {
+		$steps   = [];
+		$stopped = false;
+		$context = ['rule' => (string)($rule['name'] ?? ''), 'errors' => $errors];
+		foreach ((array)($rule['actions'] ?? []) as $action) {
+			$type = $this->actionTypeOf(action: $action);
+			if ($stopped === true) {
+				$steps[] = ['action' => $type, 'outcome' => 'skipped', 'message' => 'Not run: an earlier action failed.'];
+				continue;
+			}
+
+			$steps[] = $this->ranStep(type: $type, context: $context);
+			$stopped = self::stopsAfter(step: $steps[array_key_last($steps)], rule: $rule);
+		}
+
+		return $steps;
+	}//end stepsOfRule()
+
+	/**
+	 * Whether the rule stops after this step: it failed and the rule does not continue on error.
+	 *
+	 * @param array<string,mixed> $step The step that ran.
+	 * @param array<string,mixed> $rule The rule.
+	 *
+	 * @return bool
+	 */
+	private static function stopsAfter(array $step, array $rule): bool {
+		return $step['outcome'] === 'failed' && (bool)($rule['continueOnError'] ?? false) === false;
+	}//end stopsAfter()
+
+	/**
+	 * The step of an action that ran: failed with the executor's message, or succeeded.
+	 *
+	 * @param string                                         $type    The action type.
+	 * @param array{rule: string, errors: array<int, string>} $context The rule name and the engine's errors.
+	 *
+	 * @return array{action: string, outcome: string, message: string}
+	 */
+	private function ranStep(string $type, array $context): array {
+		$message = $this->failureOf(type: $type, rule: $context['rule'], errors: $context['errors']);
+		if ($message === null) {
+			return ['action' => $type, 'outcome' => 'succeeded', 'message' => ''];
+		}
+
+		return ['action' => $type, 'outcome' => 'failed', 'message' => $message];
+	}//end ranStep()
+
+	/**
+	 * The type of one compiled action, or '' when the action is not an array.
+	 *
+	 * @param mixed $action One compiled action.
+	 *
+	 * @return string The action type.
+	 */
+	private function actionTypeOf(mixed $action): string {
+		if (is_array($action) === false) {
+			return '';
+		}
+
+		return (string)($action['type'] ?? '');
+	}//end actionTypeOf()
 
 	/**
 	 * The message the executor gave for a failed action, or null.
@@ -103,8 +154,9 @@ final class RuleSetRunSteps {
 	public function falseConditionReason(array $rules): string {
 		$conditions = [];
 		foreach ($rules as $rule) {
-			if (is_array($rule) === true && ($rule['active'] ?? true) !== false && (string)($rule['condition'] ?? '') !== '') {
-				$conditions[] = (string)$rule['condition'];
+			$condition = self::activeCondition(rule: $rule);
+			if ($condition !== '') {
+				$conditions[] = $condition;
 			}
 		}
 
@@ -131,4 +183,19 @@ final class RuleSetRunSteps {
 
 		return null;
 	}//end firstFailure()
+
+	/**
+	 * The condition text of a rule that is switched on, or '' for a rule that is off, has none or is no rule.
+	 *
+	 * @param mixed $rule One rule row.
+	 *
+	 * @return string
+	 */
+	private static function activeCondition(mixed $rule): string {
+		if (is_array($rule) === false || ($rule['active'] ?? true) === false) {
+			return '';
+		}
+
+		return (string)($rule['condition'] ?? '');
+	}//end activeCondition()
 }//end class

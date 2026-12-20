@@ -57,7 +57,9 @@ export async function fetchScheduleFlows() {
 	return list
 		.map((flow) => ({
 			id: String((flow && (flow.uuid || flow.id)) || ''),
-			label: (flow && (flow.name || flow.title)) || String((flow && (flow.uuid || flow.id)) || ''),
+			label:
+				(flow && (flow.name || flow.title))
+				|| String((flow && (flow.uuid || flow.id)) || ''),
 		}))
 		.filter((option) => option.id !== '')
 }

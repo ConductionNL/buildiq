@@ -117,25 +117,41 @@ class AppHealthService implements AppHealthServiceInterface {
 		$now ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$since = $now->modify('-' . self::WINDOW_DAYS[$window] . ' days')->format(DATE_ATOM);
 
+		$inWindow = $this->inWindow(
+			rows: $this->sampleRows(applicationUuid: $applicationUuid, versionUuid: $versionUuid),
+			since: $since
+		);
+
+		return ['window' => $window] + $this->samples->aggregate(samples: $inWindow);
+	}//end computeHealth()
+
+	/**
+	 * The stored health samples of one app version; none when they cannot be read.
+	 *
+	 * @param string $applicationUuid The application.
+	 * @param string $versionUuid The version.
+	 *
+	 * @return array<int, mixed> The sample objects.
+	 */
+	private function sampleRows(string $applicationUuid, string $versionUuid): array {
+		$filters = ['register' => self::REGISTER_SLUG, 'schema' => self::SCHEMA_SLUG, 'applicationUuid' => $applicationUuid, 'versionUuid' => $versionUuid];
 		try {
-			$rows = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::REGISTER_SLUG,
-						'schema' => self::SCHEMA_SLUG,
-						'applicationUuid' => $applicationUuid,
-						'versionUuid' => $versionUuid,
-					],
-					'limit' => self::READ_LIMIT,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			return $this->objectService->findAll(config: ['filters' => $filters, 'limit' => self::READ_LIMIT], _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq: app health samples could not be read', ['exception' => $e->getMessage()]);
-			$rows = [];
+			return [];
 		}
+	}//end sampleRows()
 
+	/**
+	 * The samples whose window starts at or after a moment, normalised.
+	 *
+	 * @param array<int, mixed> $rows  The sample objects.
+	 * @param string            $since The earliest window start (ATOM).
+	 *
+	 * @return list<array<string, mixed>> The samples in the window.
+	 */
+	private function inWindow(array $rows, string $since): array {
 		$inWindow = [];
 		foreach ($rows as $row) {
 			$data = $this->normalise(object: $row);
@@ -144,8 +160,8 @@ class AppHealthService implements AppHealthServiceInterface {
 			}
 		}
 
-		return ['window' => $window] + $this->samples->aggregate(samples: $inWindow);
-	}//end computeHealth()
+		return $inWindow;
+	}//end inWindow()
 
 	/**
 	 * An object as its data array.

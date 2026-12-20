@@ -49,7 +49,10 @@ test.describe('Buildiq GitHub export credential picker', () => {
 		const target = dialog.getByRole('combobox', { name: 'Target' })
 		await target.focus()
 		await target.press('ArrowDown')
-		await page.getByRole('option', { name: /Push to GitHub/i }).first().click()
+		await page
+			.getByRole('option', { name: /Push to GitHub/i })
+			.first()
+			.click()
 
 		await expect(
 			dialog.locator('label', { hasText: 'GitHub credential' }),

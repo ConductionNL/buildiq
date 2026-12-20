@@ -269,6 +269,15 @@ final class WidgetDescriptor implements \JsonSerializable {
 	 */
 	#[\Override]
 	public function jsonSerialize(): array {
+		return array_merge($this->sourceFields(), $this->chromeFields());
+	}//end jsonSerialize()
+
+	/**
+	 * Where the widget comes from: its app, entry, page and data source.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function sourceFields(): array {
 		return [
 			'id' => $this->id,
 			'applicationSlug' => $this->applicationSlug,
@@ -278,10 +287,20 @@ final class WidgetDescriptor implements \JsonSerializable {
 			'pageRoute' => $this->pageRoute,
 			'props' => $this->props,
 			'dataSource' => $this->dataSource,
+		];
+	}//end sourceFields()
+
+	/**
+	 * How the panel shows the widget: title, icon, order and link.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function chromeFields(): array {
+		return [
 			'title' => $this->title,
 			'icon' => $this->icon,
 			'order' => $this->order,
 			'link' => $this->link,
 		];
-	}//end jsonSerialize()
+	}//end chromeFields()
 }//end class

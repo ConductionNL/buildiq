@@ -193,34 +193,71 @@ class MigrateRegisterSlug implements IRepairStep {
 		$rekeyed = 0;
 
 		foreach (self::APPCONFIG_KEYS as $key) {
-			try {
-				$current = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
-			} catch (\Throwable $e) {
-				$this->logger->warning(
-					'MigrateRegisterSlug: could not read app config; leaving it alone.',
-					['key' => $key, 'exception' => $e->getMessage()]
-				);
-				continue;
-			}
-
-			$new = self::SLUG_MAP[$current] ?? null;
-			if ($new === null) {
-				continue;
-			}
-
-			try {
-				$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
+			if ($this->rekeyOne(key: $key) === true) {
 				$rekeyed++;
-			} catch (\Throwable $e) {
-				$this->logger->warning(
-					'MigrateRegisterSlug: could not re-point app config.',
-					['key' => $key, 'old' => $current, 'new' => $new, 'exception' => $e->getMessage()]
-				);
 			}
 		}
 
 		return $rekeyed;
 	}//end migrateStoredSlugValues()
+
+	/**
+	 * Re-point one stored app config value from an old slug to its new one.
+	 *
+	 * @param string $key The app config key.
+	 *
+	 * @return bool True when the value was re-pointed; false when it was absent, current or unwritable.
+	 */
+	private function rekeyOne(string $key): bool {
+		$current = $this->storedValue(key: $key);
+		if ($current === null || isset(self::SLUG_MAP[$current]) === false) {
+			return false;
+		}
+
+		return $this->repoint(key: $key, current: $current);
+	}//end rekeyOne()
+
+	/**
+	 * The value stored under an app config key, or null when it cannot be read.
+	 *
+	 * @param string $key The app config key.
+	 *
+	 * @return string|null
+	 */
+	private function storedValue(string $key): ?string {
+		try {
+			return $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'MigrateRegisterSlug: could not read app config; leaving it alone.',
+				['key' => $key, 'exception' => $e->getMessage()]
+			);
+			return null;
+		}
+	}//end storedValue()
+
+	/**
+	 * Write the new slug over an old one in app config.
+	 *
+	 * @param string $key The app config key.
+	 * @param string $current The old slug stored under it.
+	 *
+	 * @return bool True when the value was re-pointed; false when the write failed.
+	 */
+	private function repoint(string $key, string $current): bool {
+		$new = self::SLUG_MAP[$current];
+
+		try {
+			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
+			return true;
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'MigrateRegisterSlug: could not re-point app config.',
+				['key' => $key, 'old' => $current, 'new' => $new, 'exception' => $e->getMessage()]
+			);
+			return false;
+		}
+	}//end repoint()
 
 	/**
 	 * Read the slugs currently held by the registers on both sides of the map.
@@ -232,11 +269,25 @@ class MigrateRegisterSlug implements IRepairStep {
 	 * @return array<int, string>
 	 */
 	private function existingSlugs(): array {
-		$slugs = $this->decisions->slugsToRead(map: self::SLUG_MAP);
-		$placeholders = $this->decisions->placeholders(count: count($slugs));
+		$rows = $this->registerSlugRows(slugs: $this->decisions->slugsToRead(map: self::SLUG_MAP));
+		if ($rows === null) {
+			return [];
+		}
 
+		return $this->decisions->slugsFrom(rows: $rows);
+	}//end existingSlugs()
+
+	/**
+	 * The register rows holding one of these slugs, or null when the table could not be read.
+	 *
+	 * @param array<int,string> $slugs The slugs to look for.
+	 *
+	 * @return array<int,array<string,mixed>>|null
+	 */
+	private function registerSlugRows(array $slugs): ?array {
+		$placeholders = $this->decisions->placeholders(count: count($slugs));
 		try {
-			$rows = $this->db->executeQuery(
+			return $this->db->executeQuery(
 				'SELECT slug FROM `*PREFIX*openregister_registers` WHERE slug IN (' . $placeholders . ')',
 				$slugs
 			)->fetchAll();
@@ -245,11 +296,9 @@ class MigrateRegisterSlug implements IRepairStep {
 				'MigrateRegisterSlug: could not read register slugs; skipping.',
 				['exception' => $e->getMessage()]
 			);
-			return [];
+			return null;
 		}
-
-		return $this->decisions->slugsFrom(rows: $rows);
-	}//end existingSlugs()
+	}//end registerSlugRows()
 
 	/**
 	 * Rename one register slug.
