@@ -427,19 +427,7 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 			->findAll(['filters' => ['userId' => $uid], 'limit' => 100]);
 
 		$mine = [];
-		foreach ($rows as $row) {
-			$row = ObjectRecord::toArray(object: $row);
-			if ($row === []) {
-				continue;
-			}
-
-			// The owner check is repeated here rather than trusted to the filter.
-			// A filter the store quietly ignores would hand one person's
-			// half-written answers to the next caller, and nothing would say so.
-			if ((string)($row['userId'] ?? '') !== $uid) {
-				continue;
-			}
-
+		foreach (self::rowsOwnedBy(rows: $rows, uid: $uid) as $row) {
 			if (in_array((string)($row['registrationFormId'] ?? ''), $formIds, true) === true) {
 				$mine[] = $row;
 			}
@@ -447,6 +435,32 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 
 		return $mine;
 	}//end draftsOfCaller()
+
+	/**
+	 * The draft rows, as arrays, that belong to this user.
+	 *
+	 * The owner check is repeated here rather than trusted to the filter.
+	 * A filter the store quietly ignores would hand one person's
+	 * half-written answers to the next caller, and nothing would say so.
+	 *
+	 * @param iterable<mixed> $rows The rows the store returned.
+	 * @param string          $uid  The caller's user id.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private static function rowsOwnedBy(iterable $rows, string $uid): array {
+		$owned = [];
+		foreach ($rows as $row) {
+			$row = ObjectRecord::toArray(object: $row);
+			if ($row !== [] && (string)($row['userId'] ?? '') === $uid) {
+				$owned[] = $row;
+			}
+		}
+
+		return $owned;
+	}//end rowsOwnedBy()
 
 	/**
 	 * Every published form bound to the type this host object represents.

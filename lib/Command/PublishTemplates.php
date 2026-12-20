@@ -274,10 +274,21 @@ class PublishTemplates extends Command {
 			$filters['slug'] = $slug;
 		}
 
+		return $this->acceptedTemplates(results: $this->searchTemplates(filters: $filters), slug: $slug);
+	}//end resolveTemplates()
+
+	/**
+	 * The template objects matching the filters, or [] when the lookup fails.
+	 *
+	 * @param array<string,string> $filters The search filters.
+	 *
+	 * @return mixed
+	 */
+	private function searchTemplates(array $filters): mixed {
 		try {
 			// System context (occ command): seeded templates are Conduction-
 			// curated store content, not per-user data.
-			$results = (new SlugSearch(register: self::REGISTER_SLUG, schema: self::TEMPLATE_SCHEMA))->run(
+			return (new SlugSearch(register: self::REGISTER_SLUG, schema: self::TEMPLATE_SCHEMA))->run(
 				objectService: $this->objectService,
 				filters: $filters,
 				rbac: false,
@@ -287,7 +298,19 @@ class PublishTemplates extends Command {
 			$this->logger->warning('Buildiq: template lookup failed: ' . $e->getMessage());
 			return [];
 		}
+	}//end searchTemplates()
 
+	/**
+	 * The search results that are templates this run publishes, as arrays.
+	 *
+	 * @param mixed       $results The search results.
+	 * @param string|null $slug    The one template asked for, or null for all.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function acceptedTemplates(mixed $results, ?string $slug): array {
 		if (is_array($results) === false) {
 			return [];
 		}
@@ -301,7 +324,7 @@ class PublishTemplates extends Command {
 		}
 
 		return $templates;
-	}//end resolveTemplates()
+	}//end acceptedTemplates()
 
 	/**
 	 * Whether a resolved row is a seeded template matching the optional slug
