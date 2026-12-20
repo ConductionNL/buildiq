@@ -168,6 +168,8 @@ class ApplicationPublishControllerTest extends TestCase {
 	 * publish() flips status to published, strips @self, and returns 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-owner-publishes-an-app
 	 */
 	public function testPublishSetsStatusPublished(): void {
 		$this->signInAs(uid: 'alice');
@@ -483,6 +485,8 @@ class ApplicationPublishControllerTest extends TestCase {
 
 	/**
 	 * destroy() is forbidden for a non-owner and never calls the service.
+	 *
+	 * @spec openspec/specs/application-rename-and-delete/spec.md#a-non-owner-cannot-delete
 	 *
 	 * @return void
 	 */

@@ -135,6 +135,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Unknown appUuid returns null (controller maps to 404).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#unknown-appuuid-returns-404
 	 */
 	public function testUnknownAppReturnsNull(): void {
 		$this->objectService->method('find')->willReturn(null);
@@ -160,6 +162,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Version whose `application` relation does not match `appUuid` returns null (IDOR guard).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#versionuuid-that-belongs-to-a-different-appuuid-returns-404
 	 */
 	public function testVersionFromDifferentAppReturnsNull(): void {
 		$app = $this->mockEntity(['uuid' => 'app-uuid']);
@@ -175,6 +179,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Viewer can read the production version (RBAC scenario).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#viewer-can-read-production-insights
 	 */
 	public function testViewerCanReadProductionVersion(): void {
 		$app = $this->mockEntity([
@@ -203,6 +209,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Viewer cannot read non-production version (returns null → 404).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#viewer-cannot-read-non-production-insights-404
 	 */
 	public function testViewerCannotReadNonProductionVersion(): void {
 		$app = $this->mockEntity([
@@ -229,6 +237,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Editor can read non-production version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#editor-can-read-non-production-insights
 	 */
 	public function testEditorCanReadNonProductionVersion(): void {
 		$app = $this->mockEntity([
@@ -255,6 +265,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Admin without listed role cannot read non-production (NC admin is NOT auto-granted).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#nextcloud-admin-without-listed-permission-cannot-read-non-production-404
 	 */
 	public function testAdminWithoutRoleCannotReadNonProduction(): void {
 		$app = $this->mockEntity([
@@ -303,6 +315,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Empty manifest pages → four zero KPIs + empty activity.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#empty-manifest-pages-yields-zero-kpis-and-empty-activity
 	 */
 	public function testEmptyManifestPagesYieldsZeros(): void {
 		$app = $this->mockEntity([
@@ -385,6 +399,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * pages point, and reports the count per schema for the Schemas widget.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#a-version-without-a-register-counts-where-its-pages-point
 	 */
 	public function testVersionWithoutOwnRegisterCountsWherePagesPoint(): void {
 		$this->wireVersion(
@@ -412,6 +428,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * A schema in the version's register that no page names yet still counts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#a-schema-without-a-page-still-counts
 	 */
 	public function testVersionRegisterSchemasCountEvenWithoutAPage(): void {
 		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
@@ -528,6 +546,10 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * Schema-set walk dedupes schema IDs and ignores tuples referencing other registers.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#walk-derives-unique-schema-ids-from-manifestpages
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#tuples-referencing-other-registers-are-ignored
 	 */
 	public function testSchemaSetWalkDedupesAndFilters(): void {
 		$manifest = [
@@ -617,6 +639,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * previous user-only matcher wrongly denied group-only members).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#a-group-only-authorized-caller-gets-insights
 	 */
 	public function testCallerInAnyRoleHonoursGroupPrincipal(): void {
 		$groupManager = $this->createMock(IGroupManager::class);
@@ -640,6 +664,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * admin) is denied (fail-closed).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#an-unauthorized-caller-is-still-denied
 	 */
 	public function testCallerInAnyRoleDeniesUnmatchedCaller(): void {
 		$groupManager = $this->createMock(IGroupManager::class);
@@ -663,6 +689,8 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 * fixture. Set GOLDEN_RECORD=1 to write a missing fixture.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#valid-call-returns-kpis-activity-payload
 	 */
 	public function testInsightsPayloadGolden(): void {
 		$fixture = __DIR__ . '/fixtures/application-insights-payload.golden.json';

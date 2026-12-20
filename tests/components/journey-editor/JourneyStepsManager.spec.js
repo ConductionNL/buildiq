@@ -7,6 +7,9 @@
  * shown, and adding or removing a step is emitted as a new array.
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-the-designer-must-author-steps-over-existing-form-objects
+ *
+ * @spec openspec/specs/journey-designer/spec.md#a-form-step-references-rather-than-duplicates
+ * @spec openspec/specs/journey-designer/spec.md#reordering-steps-reorders-the-journey
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

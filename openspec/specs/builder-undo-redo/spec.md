@@ -25,6 +25,8 @@ the explicit save action.
 
 #### Scenario: Undo restores the previous draft state
 
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'undo re-emits the previous manifest and enables redo' (vitest)
+
 - **WHEN** the user adds a page in the page designer
 - **AND** activates undo
 - **THEN** the draft manifest SHALL return to its state before the page
@@ -33,12 +35,16 @@ the explicit save action.
 
 #### Scenario: Redo re-applies an undone edit
 
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'redo replays the undone manifest' (vitest)
+
 - **WHEN** the user has undone the page-add edit
 - **AND** activates redo
 - **THEN** the added page SHALL reappear in the draft exactly as before
   the undo
 
 #### Scenario: A new edit after undo truncates the redo tail
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'a new edit after an undo truncates the redo tail' (vitest)
 
 - **WHEN** the user undoes an edit and then makes a different new edit
 - **THEN** redo SHALL no longer be available (the undone branch is
@@ -57,11 +63,15 @@ their keyboard shortcuts.
 
 #### Scenario: Both buttons disabled in a fresh session
 
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'starts with undo/redo disabled' (vitest)
+
 - **WHEN** the page designer opens on a loaded app with no edits made
 - **THEN** the Undo button SHALL be disabled
 - **AND** the Redo button SHALL be disabled
 
 #### Scenario: Buttons enable and disable as the stack moves
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'undo re-emits the previous manifest and enables redo' (vitest)
 
 - **WHEN** the user makes one edit
 - **THEN** Undo SHALL become enabled while Redo stays disabled
@@ -84,6 +94,8 @@ only when focus is outside editable fields. The handler SHALL call
 
 #### Scenario: Ctrl+Z / Ctrl+Shift+Z drive undo and redo outside fields
 
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'Ctrl+Shift+Z and Ctrl+Y trigger redo' (vitest)
+
 - **WHEN** focus is outside any editable control after an edit
 - **AND** the user presses `Ctrl+Z`
 - **THEN** the last edit SHALL be undone
@@ -91,6 +103,8 @@ only when focus is outside editable fields. The handler SHALL call
 - **THEN** the edit SHALL be re-applied
 
 #### Scenario: Ctrl+Z inside a text field leaves draft history untouched
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'a Ctrl+Z chord targeting an <input> is ignored (native text-field undo wins)' (vitest)
 
 - **WHEN** the user is typing in a sub-editor text input
 - **AND** presses `Ctrl+Z`
@@ -100,6 +114,8 @@ only when focus is outside editable fields. The handler SHALL call
   default
 
 #### Scenario: Cmd equivalents work on macOS
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'Cmd (metaKey) chords drive undo/redo identically to Ctrl chords' (vitest)
 
 - **WHEN** the platform chord uses `Cmd` instead of `Ctrl`
   (`metaKey` set, `ctrlKey` unset)
@@ -125,12 +141,16 @@ undo-bleed present at HEAD, where `reset()` had no callers).
 
 #### Scenario: History survives a sub-editor switch
 
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'history survives a selectPage sub-editor switch' (vitest)
+
 - **WHEN** the user edits page A, then selects page B (mounting a
   different sub-editor), then activates undo
 - **THEN** the edit to page A SHALL be undone
 - **AND** the history SHALL NOT have been cleared by the page switch
 
 #### Scenario: Save resets the session history
+
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'composes slug:versionSlug:saveCounter and changes on a successful save' (vitest)
 
 - **WHEN** the user makes edits and saves successfully
 - **THEN** Undo and Redo SHALL both be disabled
@@ -139,6 +159,8 @@ undo-bleed present at HEAD, where `reset()` had no callers).
   via version history)
 
 #### Scenario: Version switch resets the session history
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'a sessionKey change resets the history to the current manifest (both buttons disabled)' (vitest)
 
 - **WHEN** the user edits version X's draft and then switches to
   version Y via `?_version=`
@@ -166,6 +188,8 @@ the discarded staged edits.
 
 #### Scenario: Undo restores a staged field edit
 
+@e2e exclude covered by tests/vitest/views/schemaDesignerUndoRedo.spec.js > 'REQ-BUR-005: onFieldsChange is one history entry and undo restores it without a store call' (vitest)
+
 - **WHEN** the user adds a field to a schema in the schema designer
 - **AND** activates undo
 - **THEN** the staged model SHALL return to its state before the field
@@ -174,12 +198,16 @@ the discarded staged edits.
 
 #### Scenario: Discard staged edits is one undoable entry
 
+@e2e exclude covered by tests/vitest/views/schemaDesignerUndoRedo.spec.js > 'REQ-BUR-005: "Discard staged edits" is one undoable entry' (vitest)
+
 - **WHEN** the user has staged edits and clicks "Discard staged edits"
 - **THEN** the staged model SHALL revert to the persisted schema
 - **AND WHEN** the user activates undo
 - **THEN** the discarded staged edits SHALL be restored in full
 
 #### Scenario: Schema save resets the schema session history
+
+@e2e exclude covered by tests/vitest/views/schemaDesignerUndoRedo.spec.js > 'REQ-BUR-005: a successful save resets the history (both buttons disabled)' (vitest)
 
 - **WHEN** the user saves the schema successfully
 - **THEN** Undo and Redo SHALL both be disabled
@@ -229,12 +257,16 @@ it.
 
 #### Scenario: Overflow drops the oldest entry
 
+@e2e exclude covered by tests/composables/manifestEditHistory.seam.spec.js > 'bounds the stack to `limit` (100 by default), dropping the oldest entry (REQ-BUR-007)' (vitest)
+
 - **WHEN** 101 distinct draft states are pushed in one session
 - **THEN** the history SHALL retain the most recent 100
 - **AND** repeated undo SHALL stop at the oldest retained state without
   error
 
 #### Scenario: Trimming never breaks redo
+
+@e2e exclude covered by tests/composables/manifestEditHistory.seam.spec.js > 'trimming never breaks redo (REQ-BUR-007)' (vitest)
 
 - **WHEN** the stack is at its bound and the user undoes several steps
   and redoes them

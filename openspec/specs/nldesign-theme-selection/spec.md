@@ -69,6 +69,8 @@ translations.
 
 #### Scenario: Builder picks a theme from the visual list
 
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'populates the catalogue via listTokenSets() and builds a theme on save (REQ-NTS-002)' (vitest)
+
 - **GIVEN** nldesign is installed and `useScopedTheme().listTokenSets()` resolves a non-empty array
 - **WHEN** the builder opens the Theme section, clicks Change, picks "Gemeente Amsterdam" from the list, and saves
 - **THEN** the in-flight manifest gains `runtime.theme` with `tokenSet: "amsterdam"` and refreshed name + preview snapshots
@@ -77,12 +79,16 @@ translations.
 
 #### Scenario: Empty catalogue renders the absence hint, not a free-text fallback
 
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'renders the absence hint (not a free-text fallback) when listTokenSets() resolves [] (REQ-NTS-002/005)' (vitest)
+
 - **GIVEN** `listTokenSets()` resolves `[]` (nldesign absent, unreachable, or genuinely empty)
 - **WHEN** the builder opens the dialog
 - **THEN** the change action is disabled with `buildiq.theme.hint.nldesign-missing`
 - **AND** no free-text token-set id input is rendered
 
 #### Scenario: Live preview applies via the sandboxed live-preview-pane CnAppRoot and reverts on cancel
+
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'emits the candidate on preview toggle and a revert (null) on cancel' (vitest)
 
 - **GIVEN** the dialog is open with "Rijkshuisstijl" selected and the preview toggle on, and the page-designer live-preview-pane's `CnAppRoot` instance is mounted
 - **WHEN** the candidate theme changes
@@ -106,6 +112,8 @@ same applies to any other `CnAppRoot` mount Buildiq hosts.
 
 #### Scenario: Themed app renders via CnAppRoot's own applier, no Buildiq composable involved
 
+@e2e exclude covered by tests/composables/nextcloud-vue-useScopedTheme.spec.js > 'apply() fetches, rewrites, and injects exactly one scoped style element' and tests/scripts/themeOwnership.spec.js > 'ships no theme composable and never applies or tears down a theme itself' (vitest)
+
 - **GIVEN** a published virtual app whose manifest declares `tokenSet: "amsterdam"`
 - **WHEN** an end user opens the app (mounted through `BuilderHost.vue`'s nested `CnAppRoot`)
 - **THEN** a single `<style data-nldesign-theme="...">` element exists, scoped by `[data-nldesign-theme-scope="..."]`
@@ -113,6 +121,8 @@ same applies to any other `CnAppRoot` mount Buildiq hosts.
 - **AND** no `useAppTheme.js` file, no `data-buildiq-theme-scope` attribute, and no `data-buildiq-theme` style element exist anywhere
 
 #### Scenario: Leaving the app removes the injected style (via CnAppRoot's own teardown)
+
+@e2e exclude covered by tests/composables/nextcloud-vue-useScopedTheme.spec.js > 'teardown() removes the managed element' and tests/scripts/themeOwnership.spec.js > 'ships no theme composable and never applies or tears down a theme itself' (vitest)
 
 - **GIVEN** the themed app is open
 - **WHEN** the user navigates away and `CnAppRoot` tears down
@@ -153,6 +163,8 @@ Because `runtime.theme` lives in the manifest, it SHALL be captured in Applicati
 At design time, when `useAppStatus('nldesign')` reports the app missing or disabled, the Theme section SHALL render its change action disabled with the i18n hint `buildiq.theme.hint.nldesign-missing` (an existing theme remains visible and removable). At runtime on an instance without nldesign, a themed manifest SHALL render in default styling with one console warning. The theme SHALL NOT add `"nldesign"` to the manifest `dependencies[]` array and SHALL NOT trigger CnAppRoot's dependency gate — theming is a progressive enhancement, never a gate. No buildiq surface SHALL hard-fail, blank, or throw because nldesign is absent.
 
 #### Scenario: Designer degrades when nldesign is missing
+
+@e2e exclude covered by tests/components/ThemeSection.spec.js > 'disables Change when nldesign is absent but keeps the theme removable' (vitest)
 
 - **GIVEN** nldesign is not installed
 - **WHEN** the builder opens the Theme section
@@ -227,6 +239,8 @@ contrast-ratio computation of its own; `checkThemeContrast.js` (the `app-theming
 duplicate, already removed by the PR #20 revert) SHALL NOT be reintroduced in any form.
 
 #### Scenario: Contrast facts display without blocking save
+
+@e2e exclude covered by tests/components/ThemePickerDialog.spec.js > 'shows warn-only contrast facts without disabling Save (REQ-NTS-008)' (vitest)
 
 - **GIVEN** `evaluateContrast()` resolves a result with `pass: false` for the candidate theme
 - **WHEN** the dialog renders that result

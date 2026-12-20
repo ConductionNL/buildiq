@@ -25,10 +25,10 @@
  * `afterAll` puts the setting back and removes the automations and the app.
  *
  * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md
- * @e2e automation-script-step/requirement-the-composer-offers-a-script-step-req-bqss-001/an-owner-adds-a-script-step
- * @e2e automation-script-step/requirement-the-composer-offers-a-script-step-req-bqss-001/no-runner-no-script-step
- * @e2e automation-script-step/requirement-only-app-owners-change-script-steps-req-bqss-002/an-editor-cannot-change-the-code
- * @e2e automation-script-step/requirement-a-maker-tests-a-script-on-sample-items-req-bqss-004/a-test-shows-the-result
+ * @e2e automation-script-step::an-owner-adds-a-script-step
+ * @e2e automation-script-step::no-runner-no-script-step
+ * @e2e automation-script-step::an-editor-cannot-change-the-code
+ * @e2e automation-script-step::a-test-shows-the-result
  */
 
 import type { Page } from '@playwright/test'

@@ -5,6 +5,8 @@
  * Vitest spec for filling a new app with demo records from the create-app wizard.
  *
  * Spec: capability-requirements-backfill (REQ-BQCV-030).
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#a-maker-tries-a-new-app-with-demo-records
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

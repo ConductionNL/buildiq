@@ -10,6 +10,11 @@ import { mount } from '@vue/test-utils'
  * execute request; the health probe reaching 503 keeps the dialog usable
  * for its own local error state (the "button hidden + admin hint" scenario
  * lives on Step1Basics, covered separately).
+ *
+ * @spec openspec/specs/ai-copilot/spec.md#a-maker-generates-an-app-from-a-requirements-file
+ * @spec openspec/specs/ai-copilot/spec.md#the-review-shows-stories-first
+ * @spec openspec/specs/ai-copilot/spec.md#a-pdf-is-refused-naming-the-types-that-work
+ * @spec openspec/specs/ai-copilot/spec.md#a-long-document-is-refused-not-cut
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

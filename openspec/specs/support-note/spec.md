@@ -26,12 +26,16 @@ Closing the editor without Done MUST NOT write anything.
 
 #### Scenario: Closing without Done keeps the saved note
 
+@e2e exclude covered by tests/components/ApplicationDetailActions.support.spec.js > 'closing without Done sends nothing' (vitest)
+
 - **GIVEN** app "subsidieloket" whose saved note has the title "Over het Subsidieloket"
 - **WHEN** a maker changes the title in the editor and closes it with the close button
 - **THEN** no PUT is sent
 - **AND** reopening the editor shows "Over het Subsidieloket"
 
 #### Scenario: A viewer does not get the action
+
+@e2e exclude covered by tests/components/ApplicationDetailActions.support.spec.js > 'offers the action to an owner and not to a viewer' (vitest)
 
 - **GIVEN** a user who may only view app "subsidieloket"
 - **WHEN** they open the app's actions menu

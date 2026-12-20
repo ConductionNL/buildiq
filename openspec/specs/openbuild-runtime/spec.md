@@ -202,6 +202,8 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Re-running the repair step is idempotent
 
+@e2e exclude covered by tests/Unit/Command/SeedHelloWorldFixtureFlowTest.php::testAFullySeededInstanceIsNotWritten (phpunit)
+
 - **WHEN** the repair step runs a second time on an already-seeded
   install
 - **THEN** no duplicate `hello-world` Application is created
@@ -478,6 +480,8 @@ IInitialState, from `buildiq-rbac`) per ADR-037._
 
 #### Scenario: Cancelling the confirmation aborts the rollback
 
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
+
 - **WHEN** the integrator opens the confirmation modal and clicks
   Cancel
 - **THEN** no PUT is sent to OR
@@ -673,6 +677,8 @@ disambiguate from `REQ-OBR-009a` (Rollback action, from
 
 #### Scenario: Frontend sees the caller's groups
 
+@e2e exclude covered by tests/vitest/composables/useRole.spec.js > 'returns the loadState array when set' (vitest)
+
 - **WHEN** the Buildiq shell boots for user `bob` (in groups
   `team-alpha`, `qa-shared`)
 - **THEN** `loadState('buildiq', 'currentUserGroups')` returns
@@ -697,6 +703,8 @@ Live chip produces duplicate signalling. The `ob-app-card__chip--live` CSS rule 
 
 #### Scenario: Published app card shows icon before the title
 
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'renders the app name, slug chip, and icon img' (vitest)
+
 - **WHEN** a user views the virtual apps index and a published Application has an icon
   registered at the icon endpoint
 - **THEN** each ApplicationCard renders an `<img>` element with
@@ -704,11 +712,15 @@ Live chip produces duplicate signalling. The `ob-app-card__chip--live` CSS rule 
 
 #### Scenario: Card icon falls back gracefully when endpoint returns an error
 
+@e2e exclude covered by tests/components/ApplicationCard.iconFallback.spec.js > 'swaps a failing icon for the bundled app.svg' (vitest)
+
 - **WHEN** the icon endpoint returns a non-200 response (e.g. slug not found)
 - **THEN** the `<img>` element's `@error` handler replaces the src with a transparent 1×1
   placeholder or the Buildiq default icon path, so no broken-image icon appears in the card
 
 #### Scenario: Live chip is absent from all ApplicationCards
+
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'never shows a "Live" chip regardless of currentVersion field' (vitest)
 
 - **WHEN** a user views the virtual apps index and one Application has `currentVersion` set
 - **THEN** no element with class `ob-app-card__chip--live` or text "Live" is rendered on
@@ -1032,11 +1044,15 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: A version preview shows the way back
 
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'shows in a version preview' (vitest) and tests/components/runtime/BackToVirtualApps.spec.js > 'links to Buildiq's app list' (vitest)
+
 - **WHEN** a builder opens `/apps/buildiq/builder/{slug}?_version=development`
 - **THEN** the top of the app's navigation shows a "Back to virtual apps" link
 - **AND** the link points at `/apps/buildiq/applications`
 
 #### Scenario: Other users of a published app see no link
+
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'stays hidden for other users of a published app' (vitest)
 
 - **WHEN** a user who does not own the app opens `/apps/buildiq/builder/{slug}` without `?_version=`
 - **THEN** no "Back to virtual apps" link is shown
@@ -1058,6 +1074,8 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is published
 - **AND** the app appears in the top navigation for its users
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishControllerTest.php::testPublishSetsStatusPublished (phpunit)
+
 #### Scenario: An owner unpublishes an app
 
 - **GIVEN** a published app the user owns
@@ -1065,8 +1083,12 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is draft and its navigation entry is gone
 - **AND** its versions, pages and records are unchanged
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testUnpublishWritesOnlyTheStatusAndDeletesNothing (phpunit)
+
 #### Scenario: A viewer cannot publish
 
 - **GIVEN** a user with only the viewer role on a draft app
 - **WHEN** they call the publish endpoint
 - **THEN** the call is refused with 403 and the status stays draft
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testAViewerIsRefusedAndTheStatusStaysDraft (phpunit)

@@ -60,6 +60,8 @@ the camera for the page itself only in that case.
 
 #### Scenario: An app without scanning keeps the camera closed
 
+@e2e exclude covered by tests/Unit/Service/DeviceFeaturesTest.php::testShowingACodeUsesNoCamera and tests/Unit/Controller/DashboardControllerFeaturePolicyTest.php::testOtherwiseTheDefaultPolicyStays (phpunit)
+
 - **GIVEN** an app with a code widget and no scan action or scan field
 - **WHEN** an app user opens it
 - **THEN** the page policy still refuses the camera

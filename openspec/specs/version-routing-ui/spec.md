@@ -69,6 +69,8 @@ destructive-confirm gate (`isDestructiveGateMet`), and emit confirm/cancel
 
 #### Scenario: Gate a destructive promotion
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'does not emit confirm when isDestructiveGateMet is false' (vitest)
+
 - **WHEN** the promotion would overwrite downstream data
 - **THEN** the dialog requires the typed confirmation before `onConfirm` fires
 

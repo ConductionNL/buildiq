@@ -10,6 +10,8 @@
  * provisioning service against a recording client.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#a-form-that-needs-a-substantial-sign-in
  */
 import { describe, expect, it, vi } from 'vitest'
 

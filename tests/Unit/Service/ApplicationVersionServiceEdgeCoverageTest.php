@@ -244,6 +244,8 @@ class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 	 * A previous production that is missing, or still a draft, is not archived.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#releasing-when-the-previous-production-is-an-unpublished-draft
 	 */
 	public function testAPreviousProductionThatIsMissingOrDraftIsNotArchived(): void {
 		foreach (['missing' => null, 'draft' => ['application' => 'uuid-app', 'status' => 'draft']] as $name => $previous) {

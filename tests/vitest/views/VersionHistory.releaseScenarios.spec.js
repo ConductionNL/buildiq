@@ -9,6 +9,10 @@
  * tests/Unit/Controller/ApplicationVersionReleaseScenariosTest.php.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+ *
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#release-is-owner-only-in-the-ui
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#an-editors-change-waits-for-the-owner
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#the-owner-releases-the-draft
  */
 
 import { mount } from '@vue/test-utils'

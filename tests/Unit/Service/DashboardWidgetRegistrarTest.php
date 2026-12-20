@@ -84,6 +84,8 @@ class DashboardWidgetRegistrarTest extends TestCase {
 	 * One descriptor per promoted entry, none for an unpromoted one, and the
 	 * panel fields come from ncDashboard while the placement fields do not.
 	 *
+	 * @spec openspec/specs/nc-dashboard-widgets/spec.md#a-widget-with-no-ncdashboard-object-stays-inside-the-app
+	 *
 	 * @return void
 	 */
 	public function testCollectsOneDescriptorPerPromotedEntry(): void {

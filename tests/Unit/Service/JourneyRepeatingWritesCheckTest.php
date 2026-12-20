@@ -67,6 +67,8 @@ final class JourneyRepeatingWritesCheckTest extends TestCase {
 	 * A field missing on one product's schema is refused naming the product and the field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#a-field-missing-on-one-target-is-named
 	 */
 	public function testAFieldMissingOnOneTargetIsNamedWithItsProduct(): void {
 		$findings = $this->check()->findings(journey: $this->journey(fields: ['toelichting' => 'omschrijving', 'kenteken' => 'kenteken']));

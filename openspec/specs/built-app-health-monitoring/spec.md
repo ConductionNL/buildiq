@@ -37,11 +37,15 @@ SHALL delete samples older than the retention setting (30 days by default).
 - **WHEN** they post a sample for it
 - **THEN** the server answers as for an unknown app and stores nothing
 
+@e2e exclude covered by tests/Unit/Controller/AppHealthControllerTest.php::testACallerWhoMayNotOpenTheVersionStoresNothing (phpunit)
+
 #### Scenario: Old samples are removed
 
 - **GIVEN** samples from 31 days ago and from yesterday
 - **WHEN** the daily cleanup runs
 - **THEN** the old samples are deleted and yesterday's remain
+
+@e2e exclude covered by tests/Unit/BackgroundJob/AppHealthSampleCleanupTest.php::testOldSamplesAreRemoved (phpunit)
 
 ### Requirement: The app detail page shows the app's health (REQ-BQDM-006)
 
@@ -58,7 +62,11 @@ SHALL be visible to exactly the users who may see that version's insights.
 - **THEN** the Health section lists `permit-detail` first among the slowest pages with 2.4 s
 - **AND** each of the five slowest pages, ordered by average load time, shows its share of loads over 3 s, its loads and its failed requests
 
+@e2e exclude covered by tests/Unit/Service/AppHealthSamplesTest.php::testTheSlowestPageComesFirstWithItsAverage (phpunit)
+
 #### Scenario: The section shows the app's totals
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationHealthSection.spec.js > "shows the app's totals: average load, loads over 3 s, failed requests with their share, requests over 1 s" (vitest)
 
 - **GIVEN** the production version of `vergunningen` with samples in the selected window
 - **WHEN** a maker who may see that version's insights opens the app detail page

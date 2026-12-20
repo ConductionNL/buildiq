@@ -148,6 +148,8 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * With an audit trail and the app entity the bypass is recorded, then mirrored at info.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-mcp-admin-bypass-appears-in-the-audit-trail
 	 */
 	public function testABypassIsWrittenToTheAuditTrail(): void {
 		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
@@ -163,6 +165,8 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * A failed audit write is reported at critical with the reason, and nothing else is logged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCritical(): void {
 		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);

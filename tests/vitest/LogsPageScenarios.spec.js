@@ -10,6 +10,8 @@
  *
  * The running app's half, the changes to the bound schema's records newest
  * first, is BuildiqLogsPage's: see tests/components/runtime/BuildiqLogsPage.spec.js.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-log-page
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
