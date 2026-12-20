@@ -31,6 +31,7 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Kernel\Contracts\ExportArchiveStoreInterface;
 use OCP\Files\IAppData;
 use OCP\Files\NotFoundException;
+use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -196,17 +197,31 @@ class ExportArchiveStore implements ExportArchiveStoreInterface {
 				continue;
 			}
 
-			try {
-				$file->delete();
+			if ($this->deleted(file: $file) === true) {
 				$purged++;
-			} catch (Throwable $e) {
-				// A sibling worker deleting the same archive is harmless.
-				$this->logger->debug('Buildiq cleanup: an app-data archive could not be deleted', ['name' => $file->getName(), 'reason' => $e->getMessage()]);
 			}
 		}
 
 		return $purged;
 	}//end purgeOlderThan()
+
+	/**
+	 * Delete one app-data archive; false when it could not be deleted.
+	 *
+	 * @param ISimpleFile $file The archive.
+	 *
+	 * @return bool
+	 */
+	private function deleted(ISimpleFile $file): bool {
+		try {
+			$file->delete();
+			return true;
+		} catch (Throwable $e) {
+			// A sibling worker deleting the same archive is harmless.
+			$this->logger->debug('Buildiq cleanup: an app-data archive could not be deleted', ['name' => $file->getName(), 'reason' => $e->getMessage()]);
+			return false;
+		}
+	}//end deleted()
 
 	/**
 	 * The exports folder, created on first use.

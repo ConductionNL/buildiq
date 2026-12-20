@@ -62,6 +62,24 @@ final class RegistrationFormSignInLevel {
 			return;
 		}
 
+		self::assertKnownLevel(level: $level);
+		if (($form['isPublic'] ?? false) === true) {
+			throw new InvalidArgumentException(
+				'A form open to anyone without signing in cannot also ask for a sign-in level; choose one of the two.'
+			);
+		}
+	}//end assertValid()
+
+	/**
+	 * Refuse a sign-in level that is not one of the known levels.
+	 *
+	 * @param mixed $level The form's minTrust value.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the level is unknown.
+	 */
+	private static function assertKnownLevel(mixed $level): void {
 		if (is_string($level) === false || in_array($level, self::LEVELS, true) === false) {
 			throw new InvalidArgumentException(
 				sprintf(
@@ -71,11 +89,5 @@ final class RegistrationFormSignInLevel {
 				)
 			);
 		}
-
-		if (($form['isPublic'] ?? false) === true) {
-			throw new InvalidArgumentException(
-				'A form open to anyone without signing in cannot also ask for a sign-in level; choose one of the two.'
-			);
-		}
-	}//end assertValid()
+	}//end assertKnownLevel()
 }//end class

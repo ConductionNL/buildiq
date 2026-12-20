@@ -84,12 +84,7 @@ class PageBootReadsListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
-			return;
-		}
-
-		$response = $event->getResponse();
-		if ($response->getApp() !== AppIdentity::APP_ID || $response->getTemplateName() !== self::PAGE_TEMPLATE) {
+		if ($this->isSignedInAppPage(event: $event) === false) {
 			return;
 		}
 
@@ -107,4 +102,20 @@ class PageBootReadsListener implements IEventListener {
 			$this->initialState->provideInitialState(key: 'setup_status', data: $status);
 		}
 	}//end handle()
+
+	/**
+	 * Whether the event renders buildiq's own page for a signed-in user.
+	 *
+	 * @param Event $event Dispatched event.
+	 *
+	 * @return bool
+	 */
+	private function isSignedInAppPage(Event $event): bool {
+		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
+			return false;
+		}
+
+		$response = $event->getResponse();
+		return $response->getApp() === AppIdentity::APP_ID && $response->getTemplateName() === self::PAGE_TEMPLATE;
+	}//end isSignedInAppPage()
 }//end class
