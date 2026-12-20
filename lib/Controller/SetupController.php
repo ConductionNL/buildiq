@@ -234,33 +234,45 @@ class SetupController extends Controller {
 		$params = $this->request->getParams();
 		unset($params['_route']);
 
-		// 🔴 THE DATASET IS THIS CONTROLLER'S, NOT THE SETTINGS SERVICE'S, AND
-		// IT IS VALIDATED BEFORE IT IS STORED. The load step reads it back and
-		// hands it to the importer, so an unknown value would surface a step
-		// later as a failed import with no clue why.
-		if (array_key_exists(self::DATASET_KEY, $params) === true) {
-			$named = 'that';
-			if (is_scalar($params[self::DATASET_KEY]) === true) {
-				$named = (string)$params[self::DATASET_KEY];
-			}
-
-			unset($params[self::DATASET_KEY]);
-
-			$known = array_column($this->setup->demoDataService->listChoices(), 'id');
-			if (in_array($named, $known, true) === false) {
-				return new JSONResponse(
-					['success' => false, 'message' => 'No dataset is called "' . $named . '".'],
-					Http::STATUS_BAD_REQUEST
-				);
-			}
-
-			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $named);
+		$refusal = $this->storeDatasetParam(params: $params);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
+		unset($params[self::DATASET_KEY]);
 		$this->setup->settings->updateSettings($params);
 
 		return new JSONResponse(['success' => true]);
 	}//end saveConfig()
+
+	/**
+	 * Validate and store a posted dataset. THE DATASET IS THIS CONTROLLER'S, NOT
+	 * THE SETTINGS SERVICE'S, AND IT IS VALIDATED BEFORE IT IS STORED: the load
+	 * step reads it back and hands it to the importer, so an unknown value would
+	 * surface a step later as a failed import with no clue why.
+	 *
+	 * @param array<string,mixed> $params The posted settings.
+	 *
+	 * @return JSONResponse|null A 400 when the dataset is unknown, null otherwise.
+	 */
+	private function storeDatasetParam(array $params): ?JSONResponse {
+		if (array_key_exists(self::DATASET_KEY, $params) === false) {
+			return null;
+		}
+
+		$named = 'that';
+		if (is_scalar($params[self::DATASET_KEY]) === true) {
+			$named = (string)$params[self::DATASET_KEY];
+		}
+
+		if (in_array($named, array_column($this->setup->demoDataService->listChoices(), 'id'), true) === false) {
+			return new JSONResponse(['success' => false, 'message' => 'No dataset is called "' . $named . '".'], Http::STATUS_BAD_REQUEST);
+		}
+
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $named);
+
+		return null;
+	}//end storeDatasetParam()
 
 	/**
 	 * Run a privileged server-side setup action.
@@ -285,18 +297,11 @@ class SetupController extends Controller {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
-		if ($actionId === 'skip-demo-data') {
-			return $this->skipDemoData();
-		}
-
-		if ($actionId !== 'seed-templates') {
-			return new JSONResponse(
-				['success' => false, 'message' => 'Unknown setup action: ' . $actionId],
-				Http::STATUS_NOT_FOUND
-			);
-		}
-
-		return $this->seedTemplates();
+		return match ($actionId) {
+			'skip-demo-data' => $this->skipDemoData(),
+			'seed-templates' => $this->seedTemplates(),
+			default => new JSONResponse(['success' => false, 'message' => 'Unknown setup action: ' . $actionId], Http::STATUS_NOT_FOUND),
+		};
 	}//end runAction()
 
 	/**
