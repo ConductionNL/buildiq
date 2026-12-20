@@ -134,6 +134,25 @@ final class RunAutomationNodes {
 			throw new UnsupportedAutomationCombinationException(message: self::MISSING_REFUSAL);
 		}
 
+		$target = $this->callableTarget(uuid: $uuid);
+		return [
+			'id' => 'step-' . ($index + 1),
+			'type' => self::NODE,
+			'config' => ['flowId' => $this->compiledFlow(target: $target, uuid: $uuid), 'wait' => true],
+		];
+	}//end build()
+
+	/**
+	 * The automation to run, when this automation may call it: not itself,
+	 * known, and of the same app or shared.
+	 *
+	 * @param string $uuid The called automation's uuid.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws UnsupportedAutomationCombinationException For a self, unknown or unshared automation.
+	 */
+	private function callableTarget(string $uuid): array {
 		if (in_array($uuid, self::identities(automation: $this->automation), true) === true) {
 			throw new UnsupportedAutomationCombinationException(message: self::SELF_REFUSAL);
 		}
@@ -147,6 +166,20 @@ final class RunAutomationNodes {
 			throw new UnsupportedAutomationCombinationException(message: self::NOT_SHARED_REFUSAL);
 		}
 
+		return $target;
+	}//end callableTarget()
+
+	/**
+	 * The flow of the called automation.
+	 *
+	 * @param array<string, mixed> $target The called automation.
+	 * @param string               $uuid   Its uuid, named when it has no name or slug.
+	 *
+	 * @return string
+	 *
+	 * @throws UnsupportedAutomationCombinationException When the automation has not been compiled yet.
+	 */
+	private function compiledFlow(array $target, string $uuid): string {
 		$flowUuid = self::flowUuidOf(target: $target);
 		if ($flowUuid === '') {
 			$name = (string)($target['name'] ?? ($target['slug'] ?? $uuid));
@@ -155,12 +188,8 @@ final class RunAutomationNodes {
 			);
 		}
 
-		return [
-			'id' => 'step-' . ($index + 1),
-			'type' => self::NODE,
-			'config' => ['flowId' => $flowUuid, 'wait' => true],
-		];
-	}//end build()
+		return $flowUuid;
+	}//end compiledFlow()
 
 	/**
 	 * Whether a named automation belongs to the same app as the one that runs it.
