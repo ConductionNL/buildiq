@@ -269,26 +269,14 @@ class RulesController extends Controller {
 	private function callableRuleSets(string $app): array {
 		$results = [];
 		foreach ($this->query(schema: RuleEngineServiceInterface::RULE_SET_SCHEMA, filters: ['status' => 'active'], limit: null) as $ruleSet) {
-			if ($this->isCallableBy(ruleSet: $ruleSet, app: $app) === true) {
+			$callableBy = $ruleSet['callableBy'] ?? [];
+			if (($ruleSet['status'] ?? '') === 'active' && is_array($callableBy) === true && in_array($app, $callableBy, true) === true) {
 				$results[] = $this->callableEntry(ruleSet: $ruleSet);
 			}
 		}
 
 		return $results;
 	}//end callableRuleSets()
-
-	/**
-	 * Whether a rule set is active and names the app in its `callableBy` list.
-	 *
-	 * @param array<string, mixed> $ruleSet The rule set.
-	 * @param string               $app     The calling app id.
-	 *
-	 * @return bool
-	 */
-	private function isCallableBy(array $ruleSet, string $app): bool {
-		$callableBy = $ruleSet['callableBy'] ?? [];
-		return ($ruleSet['status'] ?? '') === 'active' && is_array($callableBy) === true && in_array($app, $callableBy, true) === true;
-	}//end isCallableBy()
 
 	/**
 	 * The list entry for a callable rule set: slug, title, version and its decision columns.
