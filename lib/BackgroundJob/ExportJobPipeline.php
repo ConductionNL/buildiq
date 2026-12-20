@@ -370,16 +370,28 @@ final class ExportJobPipeline {
 			return $extra;
 		}
 
+		return $extra + self::githubFields(pushResult: $pushResult);
+	}//end buildSuccessFields()
+
+	/**
+	 * The repository and pull-request links of a GitHub push, the ones it has.
+	 *
+	 * @param array<string,mixed> $pushResult The push result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function githubFields(array $pushResult): array {
+		$fields = [];
 		if (isset($pushResult['repoUrl']) === true && $pushResult['repoUrl'] !== '') {
-			$extra['githubRepoUrl'] = $pushResult['repoUrl'];
+			$fields['githubRepoUrl'] = $pushResult['repoUrl'];
 		}
 
 		if (isset($pushResult['pullRequestUrl']) === true && $pushResult['pullRequestUrl'] !== '') {
-			$extra['githubPullRequestUrl'] = $pushResult['pullRequestUrl'];
+			$fields['githubPullRequestUrl'] = $pushResult['pullRequestUrl'];
 		}
 
-		return $extra;
-	}//end buildSuccessFields()
+		return $fields;
+	}//end githubFields()
 
 	/**
 	 * The bundle id the mobile app project is written with: null when the job asks for no project, empty for the default.

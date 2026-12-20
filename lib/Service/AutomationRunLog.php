@@ -298,18 +298,42 @@ final class AutomationRunLog {
 		}
 
 		$page = $this->recorder->runsOf(automationUuid: $automationUuid, filters: ['outcome' => 'waiting'], limit: 100);
-		foreach ((array)($page['results'] ?? []) as $run) {
-			if (is_array($run) === false) {
-				continue;
-			}
+		return self::waitingRunIn(runs: (array)($page['results'] ?? []), objectUuid: $objectUuid);
+	}//end waitingRun()
 
-			if (($run['outcome'] ?? null) === 'waiting' && (string)($run['subject']['uuid'] ?? '') === $objectUuid) {
+	/**
+	 * The id of the first waiting run about this object in a page of runs, or null.
+	 *
+	 * @param array<int|string,mixed> $runs       The runs.
+	 * @param string                  $objectUuid The object's uuid.
+	 *
+	 * @return string|null
+	 */
+	private static function waitingRunIn(array $runs, string $objectUuid): ?string {
+		foreach ($runs as $run) {
+			if (self::isWaitingAbout(run: $run, objectUuid: $objectUuid) === true) {
 				return (string)($run['id'] ?? '');
 			}
 		}
 
 		return null;
-	}//end waitingRun()
+	}//end waitingRunIn()
+
+	/**
+	 * Whether a run is waiting and about this object.
+	 *
+	 * @param mixed  $run        One run.
+	 * @param string $objectUuid The object's uuid.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $run
+	 */
+	private static function isWaitingAbout(mixed $run, string $objectUuid): bool {
+		return is_array($run) === true
+			&& ($run['outcome'] ?? null) === 'waiting'
+			&& (string)($run['subject']['uuid'] ?? '') === $objectUuid;
+	}//end isWaitingAbout()
 
 	/**
 	 * The subject of a manual run: the automation's schema and the uuid the payload names.

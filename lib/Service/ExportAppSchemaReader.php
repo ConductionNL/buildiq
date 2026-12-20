@@ -172,17 +172,10 @@ class ExportAppSchemaReader {
 	private function schemaDefinition(object $schema, string $slug): array {
 		$definition = ['slug' => $slug, 'type' => 'object'];
 		foreach (self::SCHEMA_FIELDS as $field => $getter) {
-			try {
-				$value = $schema->$getter();
-			} catch (Throwable $e) {
-				continue;
+			$value = self::fieldValue(schema: $schema, getter: $getter);
+			if ($value !== null) {
+				$definition[$field] = $value;
 			}
-
-			if ($value === null || $value === '' || $value === []) {
-				continue;
-			}
-
-			$definition[$field] = $value;
 		}
 
 		if (isset($definition['version']) === false) {
@@ -194,6 +187,28 @@ class ExportAppSchemaReader {
 
 		return $definition;
 	}//end schemaDefinition()
+
+	/**
+	 * One field of the schema, or null when it is empty or cannot be read.
+	 *
+	 * @param object $schema The schema entity.
+	 * @param string $getter The getter that reads the field.
+	 *
+	 * @return mixed
+	 */
+	private static function fieldValue(object $schema, string $getter): mixed {
+		try {
+			$value = $schema->$getter();
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if ($value === '' || $value === []) {
+			return null;
+		}
+
+		return $value;
+	}//end fieldValue()
 
 	/**
 	 * Read a schema's records, stripped of their source identity.

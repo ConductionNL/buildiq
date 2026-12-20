@@ -208,23 +208,15 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-a-user-only-sees-widgets-they-are-allowed-to-see
 	 */
 	public function flattenPermissions(array $permissions): array {
-		$owners = ($permissions['owners'] ?? []);
-		$editors = ($permissions['editors'] ?? []);
-		$viewers = ($permissions['viewers'] ?? []);
-
-		if (is_array($owners) === false) {
-			$owners = [];
+		$flat = [];
+		foreach (['owners', 'editors', 'viewers'] as $role) {
+			$principals = ($permissions[$role] ?? []);
+			if (is_array($principals) === true) {
+				$flat = array_merge($flat, $principals);
+			}
 		}
 
-		if (is_array($editors) === false) {
-			$editors = [];
-		}
-
-		if (is_array($viewers) === false) {
-			$viewers = [];
-		}
-
-		return array_merge($owners, $editors, $viewers);
+		return $flat;
 	}//end flattenPermissions()
 
 	/**
