@@ -437,21 +437,8 @@ class ApplicationPublishController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function ensureBuiltAppRoute(string $slug, string $applicationUuid): void {
-		try {
-			$existing = $this->objectService->find(
-				id: $slug,
-				options: new ObjectFindOptions(
-					register: VersionPromotionServiceInterface::REGISTER_SLUG,
-					schema: 'built-app-route'
-				)
-			);
-			$existingData = ObjectRecord::toArray(object: $existing);
-			$existingTarget = (string)($existingData['applicationUuid'] ?? '');
-			if ($existingTarget === $applicationUuid) {
-				return;
-			}
-		} catch (Throwable $e) {
-			// No existing route for this slug — fall through to create one.
+		if ($this->routePointsAt(slug: $slug, applicationUuid: $applicationUuid) === true) {
+			return;
 		}
 
 		try {
@@ -469,6 +456,32 @@ class ApplicationPublishController extends Controller {
 			);
 		}
 	}//end ensureBuiltAppRoute()
+
+	/**
+	 * Whether the slug already has a built-app route to this application.
+	 *
+	 * @param string $slug            The application's kebab-case slug.
+	 * @param string $applicationUuid The Application UUID the route should point at.
+	 *
+	 * @return bool False when the route is missing, unreadable or points elsewhere.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function routePointsAt(string $slug, string $applicationUuid): bool {
+		try {
+			$existing = $this->objectService->find(
+				id: $slug,
+				options: new ObjectFindOptions(
+					register: VersionPromotionServiceInterface::REGISTER_SLUG,
+					schema: 'built-app-route'
+				)
+			);
+
+			return (string)(ObjectRecord::toArray(object: $existing)['applicationUuid'] ?? '') === $applicationUuid;
+		} catch (Throwable $e) {
+			// No existing route for this slug: the caller creates one.
+			return false;
+		}
+	}//end routePointsAt()
 
 	/**
 	 * Load the Application object by UUID.
