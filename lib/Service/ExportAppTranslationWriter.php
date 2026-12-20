@@ -83,15 +83,10 @@ class ExportAppTranslationWriter {
 	 */
 	public function catalogues(array $i18n): array {
 		$source = (string)($i18n['sourceLanguage'] ?? '');
-		$declared = array_filter((array)($i18n['languages'] ?? []), 'is_string');
 		$labels = (array)($i18n['labels'] ?? []);
 
 		$catalogues = [];
-		foreach ($declared as $language) {
-			if ($language === $source || preg_match(self::LANGUAGE_CODE, $language) !== 1) {
-				continue;
-			}
-
+		foreach (self::translationLanguages(languages: (array)($i18n['languages'] ?? []), source: $source) as $language) {
 			$strings = self::translatedStrings(labels: ($labels[$language] ?? []));
 			if ($strings !== []) {
 				$catalogues[$language] = $strings;
@@ -100,6 +95,27 @@ class ExportAppTranslationWriter {
 
 		return $catalogues;
 	}//end catalogues()
+
+	/**
+	 * The declared languages that get a catalogue: valid language codes other than the source language, in order.
+	 *
+	 * @param array  $languages The manifest's declared languages.
+	 * @param string $source    The manifest's source language.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-experience-multilingual-apps/specs/app-interface-languages/spec.md#requirement-translations-travel-with-the-app-req-bqml-005
+	 */
+	private static function translationLanguages(array $languages, string $source): array {
+		$out = [];
+		foreach ($languages as $language) {
+			if (is_string($language) === true && $language !== $source && preg_match(self::LANGUAGE_CODE, $language) === 1) {
+				$out[] = $language;
+			}
+		}
+
+		return $out;
+	}//end translationLanguages()
 
 	/**
 	 * One language's non-empty translations, keyed by source text in string order.

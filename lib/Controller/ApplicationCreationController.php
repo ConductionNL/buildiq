@@ -194,6 +194,18 @@ class ApplicationCreationController extends Controller {
 			$httpStatus = Http::STATUS_UNPROCESSABLE_ENTITY;
 		}
 
+		return new JSONResponse(data: $this->wizardFailureBody(exception: $exception), statusCode: $httpStatus);
+	}//end wizardFailure()
+
+	/**
+	 * The body of a wizard failure response: code, step, message and rollback
+	 * status, plus the resources the rollback could not remove when there are any.
+	 *
+	 * @param WizardCreationException $exception The wizard failure.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function wizardFailureBody(WizardCreationException $exception): array {
 		$body = [
 			'code' => $exception->getErrorCode(),
 			'failedAtStep' => $exception->getFailedAtStep(),
@@ -205,8 +217,8 @@ class ApplicationCreationController extends Controller {
 			$body['orphanedResources'] = $exception->getOrphanedResources();
 		}
 
-		return new JSONResponse(data: $body, statusCode: $httpStatus);
-	}//end wizardFailure()
+		return $body;
+	}//end wizardFailureBody()
 
 	/**
 	 * Read the JSON / form payload from the current request.

@@ -134,12 +134,7 @@ class CompanionSchemaCollector implements CompanionSchemaCollectorInterface {
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
 	 */
 	private function findRegister(string $slug, string $versionRegister): ?object {
-		$derived = '';
-		if ($slug !== '') {
-			$derived = 'openbuild-' . $slug;
-		}
-
-		foreach (array_unique(array_filter([$versionRegister, $derived])) as $candidate) {
+		foreach ($this->registerCandidates(slug: $slug, versionRegister: $versionRegister) as $candidate) {
 			try {
 				return $this->registerMapper->find($candidate, _multitenancy: false);
 			} catch (Throwable $e) {
@@ -151,4 +146,24 @@ class CompanionSchemaCollector implements CompanionSchemaCollectorInterface {
 
 		return null;
 	}//end findRegister()
+
+	/**
+	 * The register slugs to try, in order: the version's own register, then
+	 * `openbuild-<slug>`; empty and repeated candidates are dropped.
+	 *
+	 * @param string $slug            The app slug.
+	 * @param string $versionRegister The register named by the version being published.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private function registerCandidates(string $slug, string $versionRegister): array {
+		$derived = '';
+		if ($slug !== '') {
+			$derived = 'openbuild-' . $slug;
+		}
+
+		return array_values(array_unique(array_filter([$versionRegister, $derived])));
+	}//end registerCandidates()
 }//end class
