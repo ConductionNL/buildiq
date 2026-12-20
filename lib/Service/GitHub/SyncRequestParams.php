@@ -121,27 +121,37 @@ final class SyncRequestParams implements SyncRequestParamsInterface {
 	 */
 	private function newRepo(): ?PushTarget {
 		$repo = $this->request->getParam('repo');
-		if (is_array($repo) === false) {
+		if (is_array($repo) === false || self::isWellFormedRepo(repo: $repo) === false) {
 			return null;
 		}
 
-		$owner = (string)($repo['owner'] ?? '');
-		$name = (string)($repo['name'] ?? '');
-		$org = (string)($repo['org'] ?? '');
-		if (preg_match(self::OWNER_REPO_PATTERN, $name) !== 1) {
-			return null;
-		}
-
-		if ($owner !== '' && preg_match(self::OWNER_REPO_PATTERN, $owner) !== 1) {
-			return null;
-		}
-
-		if ($org !== '' && preg_match(self::OWNER_REPO_PATTERN, $org) !== 1) {
-			return null;
-		}
-
-		return new PushTarget(org: $org, repo: $name, visibility: $this->visibility());
+		return new PushTarget(org: (string)($repo['org'] ?? ''), repo: (string)($repo['name'] ?? ''), visibility: $this->visibility());
 	}//end newRepo()
+
+	/**
+	 * Whether a requested repository has a well-formed name, and a well-formed
+	 * owner and organisation when it names them.
+	 *
+	 * @param array<array-key, mixed> $repo The `repo` param.
+	 *
+	 * @return bool True when it is well formed.
+	 */
+	private static function isWellFormedRepo(array $repo): bool {
+		return preg_match(self::OWNER_REPO_PATTERN, (string)($repo['name'] ?? '')) === 1
+			&& self::isAbsentOrWellFormed(part: (string)($repo['owner'] ?? ''))
+			&& self::isAbsentOrWellFormed(part: (string)($repo['org'] ?? ''));
+	}//end isWellFormedRepo()
+
+	/**
+	 * Whether an owner or organisation is absent or well formed.
+	 *
+	 * @param string $part The owner or organisation.
+	 *
+	 * @return bool True when it is empty or matches the pattern.
+	 */
+	private static function isAbsentOrWellFormed(string $part): bool {
+		return $part === '' || preg_match(self::OWNER_REPO_PATTERN, $part) === 1;
+	}//end isAbsentOrWellFormed()
 
 	/**
 	 * The optional `visibility` param for a freshly created repo. Defaults to
