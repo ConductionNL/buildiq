@@ -188,48 +188,68 @@ class AddWidgetHandler extends AbstractToolHandler {
 	 *               widgetConfig?: array, codeNotice?: string|null, widgetId?: string, title?: string, error?: string}
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$versionSlug = (string)($args['versionSlug'] ?? 'development');
-		$pageId = (string)($args['pageId'] ?? '');
-		$widgetType = (string)($args['widgetType'] ?? '');
-		$widgetConfig = $args['widgetConfig'] ?? [];
-		$widgetId = trim((string)($args['widgetId'] ?? ''));
-		$title = trim((string)($args['title'] ?? ''));
-
-		$refusal = $this->firstArgumentRefusal(appSlug: $appSlug, required: ['pageId' => $pageId, 'widgetType' => $widgetType]);
+		$text    = self::textArgs(args: $args);
+		$refusal = $this->firstArgumentRefusal(appSlug: $text['appSlug'], required: ['pageId' => $text['pageId'], 'widgetType' => $text['widgetType']])
+			?? self::widgetTypeRefusal(widgetType: $text['widgetType'])
+			?? $this->validateIdentity(widgetId: $text['widgetId'], title: $text['title']);
 		if ($refusal !== null) {
 			return ['error' => $refusal];
 		}
 
-		// Validate widgetType against the known widget registry (issue #167).
-		if (in_array(needle: $widgetType, haystack: self::ALLOWED_WIDGET_TYPES, strict: true) === false) {
-			$allowed = implode(', ', self::ALLOWED_WIDGET_TYPES);
-			return ['error' => "Unknown widgetType '{$widgetType}'. Allowed types: {$allowed}."];
-		}
-
-		if (is_array($widgetConfig) === false) {
-			$widgetConfig = [];
-		}
-
-		[$widgetConfig, $codeNotice] = $this->withoutCode(config: $widgetConfig);
-
-		$identityError = $this->validateIdentity(widgetId: $widgetId, title: $title);
-		if ($identityError !== null) {
-			return ['error' => $identityError];
-		}
-
-		return [
-			'appSlug' => $appSlug,
-			'versionSlug' => $versionSlug,
-			'pageId' => $pageId,
-			'widgetType' => $widgetType,
-			'widgetConfig' => $widgetConfig,
-			'codeNotice' => $codeNotice,
-			'widgetId' => $widgetId,
-			'title' => $title,
-		];
+		[$widgetConfig, $codeNotice] = $this->withoutCode(config: self::configArg(args: $args));
+		return $text + ['widgetConfig' => $widgetConfig, 'codeNotice' => $codeNotice];
 
 	}//end validateArgs()
+
+	/**
+	 * The text arguments of addWidget, with their defaults; widgetId and title trimmed.
+	 *
+	 * @param array<string, mixed> $args Raw tool arguments.
+	 *
+	 * @return array{appSlug:string,versionSlug:string,pageId:string,widgetType:string,widgetId:string,title:string}
+	 */
+	private static function textArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'versionSlug' => (string)($args['versionSlug'] ?? 'development'),
+			'pageId' => (string)($args['pageId'] ?? ''),
+			'widgetType' => (string)($args['widgetType'] ?? ''),
+			'widgetId' => trim((string)($args['widgetId'] ?? '')),
+			'title' => trim((string)($args['title'] ?? '')),
+		];
+	}//end textArgs()
+
+	/**
+	 * The widgetConfig argument, or [] when it is not an array.
+	 *
+	 * @param array<string, mixed> $args Raw tool arguments.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function configArg(array $args): array {
+		$config = ($args['widgetConfig'] ?? []);
+		if (is_array($config) === false) {
+			return [];
+		}
+
+		return $config;
+	}//end configArg()
+
+	/**
+	 * Why the widget type is refused: it is not in the known widget registry (issue #167); null when known.
+	 *
+	 * @param string $widgetType The widget type.
+	 *
+	 * @return string|null
+	 */
+	private static function widgetTypeRefusal(string $widgetType): ?string {
+		if (in_array(needle: $widgetType, haystack: self::ALLOWED_WIDGET_TYPES, strict: true) === true) {
+			return null;
+		}
+
+		$allowed = implode(', ', self::ALLOWED_WIDGET_TYPES);
+		return "Unknown widgetType '{$widgetType}'. Allowed types: {$allowed}.";
+	}//end widgetTypeRefusal()
 
 	/**
 	 * Check the optional `widgetId` and `title` arguments.
