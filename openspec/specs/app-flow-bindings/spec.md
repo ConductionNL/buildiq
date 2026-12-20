@@ -17,6 +17,8 @@ only the app version's schemas.
 
 #### Scenario: A maker runs a shared archive flow on closed cases
 
+@e2e exclude covered by tests/modals/AppSettingsModal.runOn.spec.js > 'adds "Run on" vergunning on updates and keeps the wrapper in the bindings' (vitest)
+
 - **GIVEN** a maker in the settings of app `permits` with flow `Archiveer dossier` bound
 - **WHEN** they add "Run on" `vergunning` with event updated and save
 - **THEN** the binding carries `runOn` with schema `vergunning` and event `object.updated`
@@ -75,6 +77,8 @@ The flows widget on the app detail page SHALL show, for each bound flow, its
 `runOn` entries and the status and time of its last run.
 
 #### Scenario: A maker sees a failed run
+
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'lists where a bound flow runs, one line per entry, and leaves out what it cannot word' + 'reads the last run of each bound flow and shows its status, or that it has not run' (vitest; the widget words them 'when a vergunning is updated' and 'Last run: failed <time>')
 
 - **GIVEN** a bound flow whose last run failed
 - **WHEN** a maker opens the app detail page
