@@ -243,13 +243,24 @@ class AgentRunLogger {
 		}
 
 		$this->traceCache->remove($key);
+		return self::decodedTrace(raw: $raw);
+	}//end takeTrace()
+
+	/**
+	 * A stored trace decoded, or null when it is not a JSON object or list.
+	 *
+	 * @param string $raw The stored JSON.
+	 *
+	 * @return array<mixed>|null
+	 */
+	private static function decodedTrace(string $raw): ?array {
 		$trace = json_decode($raw, true);
 		if (is_array($trace) === false) {
 			return null;
 		}
 
 		return $trace;
-	}//end takeTrace()
+	}//end decodedTrace()
 
 	/**
 	 * The owner part of a trace key: agent and user together.

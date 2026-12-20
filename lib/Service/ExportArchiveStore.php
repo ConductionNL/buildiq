@@ -185,14 +185,8 @@ class ExportArchiveStore implements ExportArchiveStoreInterface {
 	 */
 	#[\Override]
 	public function purgeOlderThan(int $now, int $window): int {
-		try {
-			$files = $this->appData->getFolder(self::FOLDER)->getDirectoryListing();
-		} catch (NotFoundException) {
-			return 0;
-		}
-
 		$purged = 0;
-		foreach ($files as $file) {
+		foreach ($this->archives() as $file) {
 			if (str_ends_with($file->getName(), '.zip') === false || ($now - $file->getMTime()) <= $window) {
 				continue;
 			}
@@ -204,6 +198,19 @@ class ExportArchiveStore implements ExportArchiveStoreInterface {
 
 		return $purged;
 	}//end purgeOlderThan()
+
+	/**
+	 * The files in the export folder, or [] when the folder does not exist yet.
+	 *
+	 * @return array<ISimpleFile>
+	 */
+	private function archives(): array {
+		try {
+			return $this->appData->getFolder(self::FOLDER)->getDirectoryListing();
+		} catch (NotFoundException) {
+			return [];
+		}
+	}//end archives()
 
 	/**
 	 * Delete one app-data archive; false when it could not be deleted.

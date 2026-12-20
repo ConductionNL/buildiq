@@ -78,11 +78,7 @@ class ManifestWidgetReferencePruner {
 
 		$kept = [];
 		foreach ($entries as $entry) {
-			$widgetId = $entry;
-			if (is_array($entry) === true) {
-				$widgetId = ($entry['widgetId'] ?? null);
-			}
-
+			$widgetId = self::widgetIdOf(entry: $entry);
 			if (is_string($widgetId) === true && isset($removedIds[$widgetId]) === true) {
 				continue;
 			}
@@ -92,6 +88,21 @@ class ManifestWidgetReferencePruner {
 
 		return $kept;
 	}//end dropReferences()
+
+	/**
+	 * The widget an entry refers to: the entry itself, or its widgetId when it is a map.
+	 *
+	 * @param mixed $entry One entry.
+	 *
+	 * @return mixed
+	 */
+	private static function widgetIdOf(mixed $entry): mixed {
+		if (is_array($entry) === true) {
+			return ($entry['widgetId'] ?? null);
+		}
+
+		return $entry;
+	}//end widgetIdOf()
 
 	/**
 	 * Prune the `content.tabs[]` of every tabs widget in a list. A uniform
