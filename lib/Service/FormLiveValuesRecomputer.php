@@ -47,6 +47,11 @@ use Throwable;
 class FormLiveValuesRecomputer implements FormLiveValuesRecomputerInterface {
 
 	/**
+	 * What a person is told when an eligibility check cannot be evaluated.
+	 */
+	private const CHECK_FAILED = 'The conditions of this form could not be checked, so the record was not saved.';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param RuleEngineService $engine The rule engine
@@ -130,10 +135,7 @@ class FormLiveValuesRecomputer implements FormLiveValuesRecomputerInterface {
 
 		$result = $this->evaluate(ruleSet: (string)$check['ruleSet'], payload: $values);
 		if ($result === null) {
-			return $this->refuse(
-				code: 'buildiq.form_live.check_failed',
-				message: 'The conditions of this form could not be checked, so the record was not saved.'
-			);
+			return $this->refuse(code: 'buildiq.form_live.check_failed', message: self::CHECK_FAILED);
 		}
 
 		if (self::passes(result: $result, check: $check) === true) {
