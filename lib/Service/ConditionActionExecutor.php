@@ -111,15 +111,13 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 				continue;
 			}
 
-			$condition = (string)($rule['condition'] ?? '');
-			try {
-				$matches = ($condition === '' || (bool)$this->expressionEvaluator->evaluateExpression($condition, $working) === true);
-			} catch (Throwable $e) {
-				$errors[] = 'Condition error in rule "' . (string)($rule['name'] ?? '') . '": ' . $e->getMessage();
+			$match = $this->conditionMatch(rule: $rule, payload: $working);
+			if ($match['error'] !== null) {
+				$errors[] = $match['error'];
 				continue;
 			}
 
-			if ($matches === false) {
+			if ($match['matches'] === false) {
 				continue;
 			}
 
@@ -140,6 +138,25 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 		];
 
 	}//end execute()
+
+	/**
+	 * Whether a rule's condition holds on the payload; a condition that cannot be evaluated is an error.
+	 *
+	 * @param array<string, mixed> $rule    The rule.
+	 * @param array<string, mixed> $payload The payload so far.
+	 *
+	 * @return array{matches: bool, error: string|null}
+	 */
+	private function conditionMatch(array $rule, array $payload): array {
+		$condition = (string)($rule['condition'] ?? '');
+		try {
+			$matches = ($condition === '' || (bool)$this->expressionEvaluator->evaluateExpression($condition, $payload) === true);
+		} catch (Throwable $e) {
+			return ['matches' => false, 'error' => 'Condition error in rule "' . (string)($rule['name'] ?? '') . '": ' . $e->getMessage()];
+		}
+
+		return ['matches' => $matches, 'error' => null];
+	}//end conditionMatch()
 
 	/**
 	 * Run a single rule's actions in declaration order.
