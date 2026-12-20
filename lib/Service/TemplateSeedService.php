@@ -454,12 +454,24 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 		}
 
 		if (is_object($entry) === true && method_exists($entry, 'jsonSerialize') === true) {
-			$serialised = $entry->jsonSerialize();
-			if (is_array($serialised) === true) {
-				return $serialised;
-			}
+			return self::arrayOrNull(value: $entry->jsonSerialize());
 		}
 
 		return null;
 	}//end asRecord()
+
+	/**
+	 * The value when it is an array, otherwise null.
+	 *
+	 * @param mixed $value Any value.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private static function arrayOrNull(mixed $value): ?array {
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return null;
+	}//end arrayOrNull()
 }//end class
