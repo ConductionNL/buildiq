@@ -178,14 +178,8 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			return [];
 		}
 
-		$rows = [];
-		foreach ($results as $row) {
-			$normalised = ObjectRecord::toArray(object: $row);
-			if ($normalised !== []) {
-				$rows[] = $normalised;
-			}
-		}
-
+		$rows = array_map(static fn (mixed $row): array => ObjectRecord::toArray(object: $row), array_values($results));
+		$rows = array_values(array_filter($rows, static fn (array $row): bool => $row !== []));
 		if ($limit !== null) {
 			$rows = array_slice($rows, 0, $limit);
 		}
