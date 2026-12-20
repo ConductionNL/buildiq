@@ -153,24 +153,35 @@ class AppRepoPayloadSafety {
 				continue;
 			}
 
-			if ($this->isSecretEntry(key: $key, value: $value) === true) {
-				$out[$key] = '';
+			[$out[$key], $scrubbed] = $this->scrubbed(key: $key, value: $value);
+			if ($scrubbed === true) {
 				$stripped++;
-				continue;
 			}
-
-			// An inline `scheme://user:pass@host` credential in any string value.
-			if (is_string($value) === true && $this->hasInlineCredential(value: $value) === true) {
-				$out[$key] = preg_replace(self::INLINE_CREDENTIAL, '://', $value);
-				$stripped++;
-				continue;
-			}
-
-			$out[$key] = $value;
-		}//end foreach
+		}
 
 		return $out;
 	}//end stripSecrets()
+
+	/**
+	 * One scalar entry with its secret removed, and whether anything was removed.
+	 *
+	 * @param int|string $key   The entry's key.
+	 * @param mixed      $value The entry's scalar value.
+	 *
+	 * @return array{0: mixed, 1: bool}
+	 */
+	private function scrubbed(int|string $key, mixed $value): array {
+		if ($this->isSecretEntry(key: $key, value: $value) === true) {
+			return ['', true];
+		}
+
+		// An inline `scheme://user:pass@host` credential in any string value.
+		if (is_string($value) === true && $this->hasInlineCredential(value: $value) === true) {
+			return [preg_replace(self::INLINE_CREDENTIAL, '://', $value), true];
+		}
+
+		return [$value, false];
+	}//end scrubbed()
 
 	/**
 	 * Whether a key names a secret and carries a non-empty string value.
