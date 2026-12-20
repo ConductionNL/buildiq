@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use Throwable;
 
@@ -84,29 +85,49 @@ class VersionDataSourceResolver {
 			$pairs = $this->pagePairs(manifest: $manifest);
 		}
 
+		return $this->sourcesOf(pairs: $pairs);
+	}//end resolve()
+
+	/**
+	 * The unique data sources of register/schema pairs; a schema that does not
+	 * resolve, or has no id, is left out.
+	 *
+	 * @param iterable<array{0: string, 1: mixed}> $pairs Register slug and schema reference pairs.
+	 *
+	 * @return array<int, array{register: string, schemaId: int, schemaSlug: string}> Unique data sources.
+	 */
+	private function sourcesOf(iterable $pairs): array {
 		$sources = [];
 		foreach ($pairs as [$register, $schemaRef]) {
-			try {
-				$schema = $this->schemaMapper->find($schemaRef, _multitenancy: false);
-			} catch (Throwable $e) {
+			$schema = $this->schemaOrNull(schemaRef: $schemaRef);
+			if ($schema === null) {
 				continue;
 			}
 
 			$schemaId = (int)$schema->getId();
 			$key = $register . '#' . $schemaId;
-			if ($schemaId === 0 || isset($sources[$key]) === true) {
-				continue;
+			if ($schemaId !== 0 && isset($sources[$key]) === false) {
+				$sources[$key] = ['register' => $register, 'schemaId' => $schemaId, 'schemaSlug' => (string)$schema->getSlug()];
 			}
-
-			$sources[$key] = [
-				'register' => $register,
-				'schemaId' => $schemaId,
-				'schemaSlug' => (string)$schema->getSlug(),
-			];
 		}
 
 		return array_values($sources);
-	}//end resolve()
+	}//end sourcesOf()
+
+	/**
+	 * A schema by reference, or null when it does not resolve.
+	 *
+	 * @param mixed $schemaRef The schema id or slug.
+	 *
+	 * @return Schema|null The schema.
+	 */
+	private function schemaOrNull(mixed $schemaRef): ?Schema {
+		try {
+			return $this->schemaMapper->find($schemaRef, _multitenancy: false);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end schemaOrNull()
 
 	/**
 	 * Data sources of a version that has its own register.

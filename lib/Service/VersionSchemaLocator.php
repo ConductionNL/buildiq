@@ -78,20 +78,52 @@ class VersionSchemaLocator {
 			return [];
 		}
 
+		$candidates = $this->candidateSlugs(
+			appSlug: $appSlug,
+			scope: ['versionSlugs' => $versionSlugs, 'schemaIds' => array_keys($listed)]
+		);
+		$found      = $this->foundIds(appSlug: $appSlug, candidates: $candidates);
+
+		return $this->unlistedByVersion(found: $found, candidates: $candidates, listed: $listed);
+	}//end findDetachedSchemaIds()
+
+	/**
+	 * Every `{app}-{version}-{name}` slug a listed schema name could have under
+	 * each version, lower-cased, with the version it belongs to.
+	 *
+	 * @param string $appSlug The application slug.
+	 * @param array{versionSlugs: array<int,string>, schemaIds: array<int,int|string>} $scope The version slugs and the listed schema ids.
+	 *
+	 * @return array<string,string> Lower-cased slug => version slug.
+	 */
+	private function candidateSlugs(string $appSlug, array $scope): array {
 		$candidates = [];
-		$names = $this->schemaNames(appSlug: $appSlug, versionSlugs: $versionSlugs, schemaIds: array_keys($listed));
+		$names = $this->schemaNames(appSlug: $appSlug, versionSlugs: $scope['versionSlugs'], schemaIds: $scope['schemaIds']);
 		foreach ($names as $name) {
-			foreach ($versionSlugs as $versionSlug) {
+			foreach ($scope['versionSlugs'] as $versionSlug) {
 				$candidates[strtolower($appSlug . '-' . $versionSlug . '-' . $name)] = $versionSlug;
 			}
 		}
 
+		return $candidates;
+	}//end candidateSlugs()
+
+	/**
+	 * The schema ids found by the candidate slugs; none when there are no
+	 * candidates or the lookup fails (logged).
+	 *
+	 * @param string $appSlug The application slug.
+	 * @param array<string,string> $candidates Lower-cased slug => version slug.
+	 *
+	 * @return array<string,mixed> Lower-cased slug => ids.
+	 */
+	private function foundIds(string $appSlug, array $candidates): array {
 		if ($candidates === []) {
 			return [];
 		}
 
 		try {
-			$found = $this->schemaMapper->findIdsBySlugs(array_keys($candidates));
+			return $this->schemaMapper->findIdsBySlugs(array_keys($candidates));
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: could not look up detached version schemas of {slug}: {message}',
@@ -99,9 +131,7 @@ class VersionSchemaLocator {
 			);
 			return [];
 		}
-
-		return $this->unlistedByVersion(found: $found, candidates: $candidates, listed: $listed);
-	}//end findDetachedSchemaIds()
+	}//end foundIds()
 
 	/**
 	 * Group the found schema ids no register lists by their version.

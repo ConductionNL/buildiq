@@ -93,26 +93,46 @@ final class PageLayoutLayerStack implements PageLayoutLayerStackInterface {
 
 		$narrowest = ($userOverrides[0] ?? ($audienceOverrides[0] ?? ($everyone['typed'] ?? $everyone['schemaWide'])));
 
-		$layers = [];
+		$layers = self::baseLayer(narrowest: $narrowest, byId: $reach['byId']);
+		$layers = self::appendNew(layers: $layers, candidates: [$everyone['schemaWide'], $everyone['typed']]);
+		return self::appendNew(layers: $layers, candidates: array_merge($audienceOverrides, $userOverrides));
+	}//end orderLayers()
+
+	/**
+	 * The layout the narrowest layer patches, as the bottom of the stack; none
+	 * when it names no base or an unknown one.
+	 *
+	 * @param mixed                               $narrowest The narrowest layer, or null.
+	 * @param array<string, array<string, mixed>> $byId      Published layouts by id.
+	 *
+	 * @return array<int, array<string, mixed>> The base layer, or none.
+	 */
+	private static function baseLayer(mixed $narrowest, array $byId): array {
 		$baseRef = (string)($narrowest['baseRef'] ?? '');
-		if ($baseRef !== '' && array_key_exists($baseRef, $reach['byId']) === true) {
-			$layers[] = $reach['byId'][$baseRef];
+		if ($baseRef !== '' && array_key_exists($baseRef, $byId) === true) {
+			return [$byId[$baseRef]];
 		}
 
-		foreach ([$everyone['schemaWide'], $everyone['typed']] as $layout) {
+		return [];
+	}//end baseLayer()
+
+	/**
+	 * The layers with each candidate added once, in order; null candidates are skipped.
+	 *
+	 * @param array<int, array<string, mixed>> $layers     The layers so far.
+	 * @param array<int, mixed>                $candidates The layouts to add.
+	 *
+	 * @return array<int, array<string, mixed>> The layers.
+	 */
+	private static function appendNew(array $layers, array $candidates): array {
+		foreach ($candidates as $layout) {
 			if ($layout !== null && in_array($layout, $layers, true) === false) {
 				$layers[] = $layout;
 			}
 		}
 
-		foreach (array_merge($audienceOverrides, $userOverrides) as $layout) {
-			if (in_array($layout, $layers, true) === false) {
-				$layers[] = $layout;
-			}
-		}
-
 		return $layers;
-	}//end orderLayers()
+	}//end appendNew()
 
 	/**
 	 * Split the published layouts by how far they reach: everyone, an audience

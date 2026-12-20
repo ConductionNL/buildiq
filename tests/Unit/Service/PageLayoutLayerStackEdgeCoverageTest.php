@@ -57,6 +57,13 @@ final class PageLayoutLayerStackEdgeCoverageTest extends TestCase {
 		$this->assertSame([$base, $override], $this->stack()->orderLayers([$base, $override], []));
 	}//end testNarrowestOverridesBaseRefIsLaidFirstEvenWhenTheBaseIsNotForTheCaller()
 
+	public function testABaseThatIsAlsoTheSchemaWideLayerIsLaidOnce(): void {
+		$base     = ['id' => 'base-1'];
+		$override = ['id' => 'mine', 'audience' => ['kind' => 'user', 'ref' => 'anne'], 'baseRef' => 'base-1'];
+
+		$this->assertSame([$base, $override], $this->stack()->orderLayers([$base, $override], []));
+	}//end testABaseThatIsAlsoTheSchemaWideLayerIsLaidOnce()
+
 	public function testEveryoneAudienceAlwaysIncludesTheCaller(): void {
 		$this->assertTrue($this->stack()->callerIsIn(['kind' => 'everyone']));
 	}//end testEveryoneAudienceAlwaysIncludesTheCaller()

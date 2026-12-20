@@ -35,6 +35,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Support\CanonicalJson;
+use OCA\Buildiq\Support\SchemaBlob;
 use OCA\OpenRegister\Db\SchemaMapper;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -240,6 +241,8 @@ class TemplateRepoSerializer {
 	 * @param int|string $reference The schema id or slug.
 	 *
 	 * @return array<string,mixed>|null The resolved blob, or null when unresolvable.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchemaBlob is a pure shaping with no collaborators.
 	 */
 	private function resolveSchemaReference(int|string $reference): ?array {
 		try {
@@ -252,25 +255,11 @@ class TemplateRepoSerializer {
 			return null;
 		}
 
-		$schemaSlug = $schema->getSlug();
-		if ($schemaSlug === '') {
+		if ($schema->getSlug() === '') {
 			return null;
 		}
 
-		$version = (string)$schema->getVersion();
-		if ($version === '') {
-			$version = '0.1.0';
-		}
-
-		return [
-			'slug' => $schemaSlug,
-			'title' => (string)$schema->getTitle(),
-			'description' => (string)$schema->getDescription(),
-			'version' => $version,
-			'type' => 'object',
-			'required' => array_values((array)$schema->getRequired()),
-			'properties' => (array)$schema->getProperties(),
-		];
+		return SchemaBlob::fromSchema(schema: $schema);
 	}//end resolveSchemaReference()
 
 	/**

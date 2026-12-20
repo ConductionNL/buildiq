@@ -336,34 +336,54 @@ class AppTestSuiteService {
 
 		$checks = [];
 		foreach ($this->objects->findScoped(schema: RuleEngineServiceInterface::RULE_SET_SCHEMA, filters: ['ownerApp' => $appSlug]) as $ruleSet) {
-			if ((string)($ruleSet['ownerApp'] ?? '') !== $appSlug) {
-				continue;
-			}
-
-			$slug = (string)($ruleSet['slug'] ?? '');
-			$cases = $this->objects->findScoped(schema: 'rule-test-case', filters: ['ruleSetId' => $slug]);
-			try {
-				$failures = $this->versioning->runTestGate($slug, $cases);
-			} catch (Throwable $e) {
-				$checks[] = self::check(kind: self::KIND_RULE_SET, name: $slug, outcome: self::FAILED, message: 'The test cases could not be run.');
-				continue;
-			}
-
-			foreach ($cases as $case) {
-				$caseName = (string)($case['name'] ?? 'unnamed');
-				$outcome = self::PASSED;
-				$message = '';
-				if (in_array($caseName, $failures, true) === true) {
-					$outcome = self::FAILED;
-					$message = 'The rule set does not give the expected result.';
-				}
-
-				$checks[] = self::check(kind: self::KIND_RULE_SET, name: $slug . ': ' . $caseName, outcome: $outcome, message: $message);
+			if ((string)($ruleSet['ownerApp'] ?? '') === $appSlug) {
+				array_push($checks, ...$this->ruleSetCaseChecks(slug: (string)($ruleSet['slug'] ?? '')));
 			}
 		}
 
 		return $checks;
 	}//end ruleSetChecks()
+
+	/**
+	 * One check per test case of one rule set; one failed check when its cases
+	 * could not be run.
+	 *
+	 * @param string $slug The rule set slug.
+	 *
+	 * @return list<array{kind: string, name: string, outcome: string, message: string}>
+	 */
+	private function ruleSetCaseChecks(string $slug): array {
+		$cases = $this->objects->findScoped(schema: 'rule-test-case', filters: ['ruleSetId' => $slug]);
+		try {
+			$failures = $this->versioning->runTestGate($slug, $cases);
+		} catch (Throwable $e) {
+			return [self::check(kind: self::KIND_RULE_SET, name: $slug, outcome: self::FAILED, message: 'The test cases could not be run.')];
+		}
+
+		$checks = [];
+		foreach ($cases as $case) {
+			$caseName = (string)($case['name'] ?? 'unnamed');
+			$checks[] = self::caseCheck(name: $slug . ': ' . $caseName, failed: in_array($caseName, $failures, true));
+		}
+
+		return $checks;
+	}//end ruleSetCaseChecks()
+
+	/**
+	 * The check of one rule-set test case.
+	 *
+	 * @param string $name   The rule set slug and the case name.
+	 * @param bool   $failed Whether the case failed.
+	 *
+	 * @return array{kind: string, name: string, outcome: string, message: string}
+	 */
+	private static function caseCheck(string $name, bool $failed): array {
+		if ($failed === true) {
+			return self::check(kind: self::KIND_RULE_SET, name: $name, outcome: self::FAILED, message: 'The rule set does not give the expected result.');
+		}
+
+		return self::check(kind: self::KIND_RULE_SET, name: $name, outcome: self::PASSED, message: '');
+	}//end caseCheck()
 
 	/**
 	 * The record tests of an app, each checked against the version's register without saving.
