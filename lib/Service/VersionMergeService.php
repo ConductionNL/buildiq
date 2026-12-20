@@ -366,38 +366,91 @@ class VersionMergeService {
 	 * @return array<string,mixed> The merged value under its key, or empty when deleted.
 	 */
 	private function mergeUnit(string $unit, array $sides): array {
-		[$kind, $key] = explode(':', $unit, 2);
-		$forms = [];
-		foreach (self::SIDES as $side) {
-			$forms[$side] = $this->canonical(present: array_key_exists($key, $sides[$side]), value: ($sides[$side][$key] ?? null));
-		}
-
-		// Same on both sides, or only the target changed it: the target. Only the source changed it: the source.
-		$take = 'target';
-		if ($forms['source'] !== $forms['target'] && $forms['source'] !== $forms['base']) {
-			if ($forms['target'] === $forms['base']) {
-				$take = 'source';
-			} else {
-				$this->conflicts[] = [
-					'unit' => $unit,
-					'kind' => $kind,
-					'key' => $key,
-					'base' => ($sides['base'][$key] ?? null),
-					'source' => ($sides['source'][$key] ?? null),
-					'target' => ($sides['target'][$key] ?? null),
-				];
-				if (($this->choices[$unit] ?? null) === self::TAKE_SOURCE) {
-					$take = 'source';
-				}
-			}
-		}
-
+		[, $key] = explode(':', $unit, 2);
+		$take = $this->sideToTake(unit: $unit, sides: $sides);
 		if (array_key_exists($key, $sides[$take]) === false) {
 			return [];
 		}
 
 		return [$key => $sides[$take][$key]];
 	}//end mergeUnit()
+
+	/**
+	 * The side whose form of a unit is merged: the target when both sides agree
+	 * or only the target changed it, the source when only the source changed it,
+	 * and on a conflict (recorded) the side chosen for it.
+	 *
+	 * @param string                            $unit  The unit id.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
+	 *
+	 * @return string `source` or `target`.
+	 */
+	private function sideToTake(string $unit, array $sides): string {
+		[, $key] = explode(':', $unit, 2);
+		$forms = $this->formsOf(key: $key, sides: $sides);
+		if ($forms['source'] === $forms['target'] || $forms['source'] === $forms['base']) {
+			return 'target';
+		}
+
+		if ($forms['target'] === $forms['base']) {
+			return 'source';
+		}
+
+		$this->recordConflict(unit: $unit, sides: $sides);
+		return $this->chosenSide(unit: $unit);
+	}//end sideToTake()
+
+	/**
+	 * A unit's canonical form on each side.
+	 *
+	 * @param string                            $key   The unit's key in the maps.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
+	 *
+	 * @return array<string,string> Side => canonical form.
+	 */
+	private function formsOf(string $key, array $sides): array {
+		$forms = [];
+		foreach (self::SIDES as $side) {
+			$forms[$side] = $this->canonical(present: array_key_exists($key, $sides[$side]), value: ($sides[$side][$key] ?? null));
+		}
+
+		return $forms;
+	}//end formsOf()
+
+	/**
+	 * Record a conflict on a unit with its three values.
+	 *
+	 * @param string                            $unit  The unit id.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
+	 *
+	 * @return void
+	 */
+	private function recordConflict(string $unit, array $sides): void {
+		[$kind, $key] = explode(':', $unit, 2);
+		$this->conflicts[] = [
+			'unit' => $unit,
+			'kind' => $kind,
+			'key' => $key,
+			'base' => ($sides['base'][$key] ?? null),
+			'source' => ($sides['source'][$key] ?? null),
+			'target' => ($sides['target'][$key] ?? null),
+		];
+	}//end recordConflict()
+
+	/**
+	 * The side chosen for a conflicting unit; the target's when there is no choice.
+	 *
+	 * @param string $unit The unit id.
+	 *
+	 * @return string `source` or `target`.
+	 */
+	private function chosenSide(string $unit): string {
+		if (($this->choices[$unit] ?? null) === self::TAKE_SOURCE) {
+			return 'source';
+		}
+
+		return 'target';
+	}//end chosenSide()
 
 	/**
 	 * A value's canonical form, or a marker for "absent".
