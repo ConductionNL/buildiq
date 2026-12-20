@@ -216,6 +216,8 @@ Translation keys SHALL be the English source strings.
 
 #### Scenario: New strings appear in the NL catalogue
 
+@e2e exclude covered by tests/l10n/versionLifecycleStrings.spec.js > 'gives every new label a Dutch value in the buildiq nl catalogue' + 'uses no Dutch string as a translation key' (vitest)
+
 - **WHEN** the build extracts translatable strings
 - **THEN** every new label has an entry in the `buildiq` `nl` translation file
 - **AND** no Dutch string is used as a translation key
