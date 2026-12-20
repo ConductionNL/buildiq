@@ -177,24 +177,29 @@ class SkillChannelDelegate {
 	 * @spec openspec/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
 	 */
 	private function adoptCounts(array $result, ChannelApplyReport $report): void {
-		$installed = (int)($result['installed'] ?? 0);
-		$updated = (int)($result['updated'] ?? 0);
-		$unchanged = (int)($result['unchanged'] ?? 0);
-
-		$report->adoptCounts(
-			channel: self::CHANNEL,
-			outcome: [
-				'created' => ($installed + $updated + $unchanged),
-				'skipped' => (int)($result['skipped'] ?? 0),
-				'failed' => (int)($result['failed'] ?? 0),
-				'truncated' => (bool)($result['truncated'] ?? false),
-				'sourceCounts' => [
-					'installed' => $installed,
-					'updated' => $updated,
-					'unchanged' => $unchanged,
-				],
-			]
-		);
-
+		$report->adoptCounts(channel: self::CHANNEL, outcome: $this->outcomeOf(result: $result));
 	}//end adoptCounts()
+
+	/**
+	 * The channel outcome of an install result: every installed, updated or unchanged skill counts as created.
+	 *
+	 * @param array<string,mixed> $result The install result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function outcomeOf(array $result): array {
+		$sourceCounts = [
+			'installed' => (int)($result['installed'] ?? 0),
+			'updated' => (int)($result['updated'] ?? 0),
+			'unchanged' => (int)($result['unchanged'] ?? 0),
+		];
+
+		return [
+			'created' => array_sum($sourceCounts),
+			'skipped' => (int)($result['skipped'] ?? 0),
+			'failed' => (int)($result['failed'] ?? 0),
+			'truncated' => (bool)($result['truncated'] ?? false),
+			'sourceCounts' => $sourceCounts,
+		];
+	}//end outcomeOf()
 }//end class

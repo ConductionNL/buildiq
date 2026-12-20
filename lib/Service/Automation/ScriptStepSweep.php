@@ -85,6 +85,18 @@ class ScriptStepSweep {
 			return $counts;
 		}
 
+		return $this->sweep(automations: $automations);
+	}//end disableAll()
+
+	/**
+	 * Disable every enabled automation that holds a script step, counting the outcomes.
+	 *
+	 * @param array<int,array<string,mixed>> $automations The automation rows.
+	 *
+	 * @return array{disabled: int, failed: int}
+	 */
+	private function sweep(array $automations): array {
+		$counts = ['disabled' => 0, 'failed' => 0];
 		foreach ($automations as $automation) {
 			if (($automation['enabled'] ?? false) !== true || ScriptSteps::holds(automation: $automation) === false) {
 				continue;
@@ -99,7 +111,7 @@ class ScriptStepSweep {
 		}
 
 		return $counts;
-	}//end disableAll()
+	}//end sweep()
 
 	/**
 	 * Remove one automation's artefacts and store it disabled with the reason.

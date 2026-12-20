@@ -45,6 +45,11 @@ use RuntimeException;
  */
 final class ExportJobPipeline {
 	/**
+	 * The job log line naming what the export carried.
+	 */
+	private const CONTENT_LOG = 'Exported %d pages, %d menu items, %d schemas and %d records.';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ExportServiceInterface $exportService File-generation pipeline.
@@ -244,17 +249,8 @@ final class ExportJobPipeline {
 			return [];
 		}
 
-		return [
-			'log' => [
-				sprintf(
-					'Exported %d pages, %d menu items, %d schemas and %d records.',
-					$content['pages'],
-					$content['menu'],
-					$content['schemas'],
-					$content['records']
-				),
-			],
-		];
+		$line = sprintf(self::CONTENT_LOG, $content['pages'], $content['menu'], $content['schemas'], $content['records']);
+		return ['log' => [$line]];
 	}//end contentLog()
 
 	/**

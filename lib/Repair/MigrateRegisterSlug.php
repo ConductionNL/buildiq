@@ -232,11 +232,25 @@ class MigrateRegisterSlug implements IRepairStep {
 	 * @return array<int, string>
 	 */
 	private function existingSlugs(): array {
-		$slugs = $this->decisions->slugsToRead(map: self::SLUG_MAP);
-		$placeholders = $this->decisions->placeholders(count: count($slugs));
+		$rows = $this->registerSlugRows(slugs: $this->decisions->slugsToRead(map: self::SLUG_MAP));
+		if ($rows === null) {
+			return [];
+		}
 
+		return $this->decisions->slugsFrom(rows: $rows);
+	}//end existingSlugs()
+
+	/**
+	 * The register rows holding one of these slugs, or null when the table could not be read.
+	 *
+	 * @param array<int,string> $slugs The slugs to look for.
+	 *
+	 * @return array<int,array<string,mixed>>|null
+	 */
+	private function registerSlugRows(array $slugs): ?array {
+		$placeholders = $this->decisions->placeholders(count: count($slugs));
 		try {
-			$rows = $this->db->executeQuery(
+			return $this->db->executeQuery(
 				'SELECT slug FROM `*PREFIX*openregister_registers` WHERE slug IN (' . $placeholders . ')',
 				$slugs
 			)->fetchAll();
@@ -245,11 +259,9 @@ class MigrateRegisterSlug implements IRepairStep {
 				'MigrateRegisterSlug: could not read register slugs; skipping.',
 				['exception' => $e->getMessage()]
 			);
-			return [];
+			return null;
 		}
-
-		return $this->decisions->slugsFrom(rows: $rows);
-	}//end existingSlugs()
+	}//end registerSlugRows()
 
 	/**
 	 * Rename one register slug.

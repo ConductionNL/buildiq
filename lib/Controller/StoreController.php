@@ -184,22 +184,35 @@ class StoreController extends Controller {
 			return $this->storeError(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		try {
-			$result = $this->store->storeService->search(
-				descriptor: $this->descriptor(),
-				query: $this->stringParam(name: 'q'),
-				kind: $this->stringParam(name: 'kind')
-			);
-		} catch (Throwable $e) {
-			// Detail to the log, generic outcome to the browser: a registry's
-			// internals are not the caller's business.
-			$this->logger->error('Buildiq store: search failed: ' . $e->getMessage());
+		$result = $this->runSearch();
+		if ($result === null) {
 			return $this->unreachableSearch();
 		}
 
 		$this->connectionReporter?->reportStoreSearch(outcome: (string)$result['outcome']);
 		return new JSONResponse(data: $this->searchData(result: $result), statusCode: Http::STATUS_OK);
 	}//end search()
+
+	/**
+	 * Ask the store service for the request's query, or null when the search failed.
+	 *
+	 * Detail goes to the log, a generic outcome to the browser: a registry's internals
+	 * are not the caller's business.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function runSearch(): ?array {
+		try {
+			return $this->store->storeService->search(
+				descriptor: $this->descriptor(),
+				query: $this->stringParam(name: 'q'),
+				kind: $this->stringParam(name: 'kind')
+			);
+		} catch (Throwable $e) {
+			$this->logger->error('Buildiq store: search failed: ' . $e->getMessage());
+			return null;
+		}
+	}//end runSearch()
 
 	/**
 	 * The search answer when the catalogue could not be reached: reported as
