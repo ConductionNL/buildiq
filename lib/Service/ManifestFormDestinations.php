@@ -121,34 +121,59 @@ class ManifestFormDestinations implements ManifestFormDestinationsInterface {
 				continue;
 			}
 
-			// The destination comes from the normalised page; the fields from the
-			// page as authored, because normalising coerces the designer's
-			// `select`, `textarea` and `date` types to `string`.
-			$destination = (array)(ManifestPageShape::normalise(page: $page)['config']['destination'] ?? []);
-			$config = (array)($page['config'] ?? []);
-			if ((string)($destination['register'] ?? '') === '' || (string)($destination['schema'] ?? '') === '') {
-				continue;
-			}
-
-			$pageId = (string)($page['id'] ?? '');
-			$options = [];
-			if ($pageId !== '' && in_array($pageId, $public, true) === true) {
-				$options['audience'] = 'public';
-			}
-
-			$found = $this->check->check(
-				register: (string)$destination['register'],
-				schema: (string)$destination['schema'],
-				mapping: $this->mappingOf(config: $config),
-				options: $options
-			);
-			foreach ($found as $finding) {
-				$findings[] = array_merge(['page' => $pageId, 'pageIndex' => (int)$index], $finding);
+			foreach ($this->pageFindings(page: $page, public: $public) as $finding) {
+				$findings[] = array_merge(['page' => (string)($page['id'] ?? ''), 'pageIndex' => (int)$index], $finding);
 			}
 		}
 
 		return $findings;
 	}//end findings()
+
+	/**
+	 * What OpenRegister's validator finds on one form page's mapping, against
+	 * the destination the page names; none when it names no register and schema.
+	 *
+	 * @param array<string, mixed> $page   The form page, as authored.
+	 * @param array<int, string>   $public The ids of the pages anonymous visitors reach.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ManifestPageShape is a pure shape rule with no state.
+	 */
+	private function pageFindings(array $page, array $public): array {
+		// The destination comes from the normalised page; the fields from the
+		// page as authored, because normalising coerces the designer's
+		// `select`, `textarea` and `date` types to `string`.
+		$destination = (array)(ManifestPageShape::normalise(page: $page)['config']['destination'] ?? []);
+		if ((string)($destination['register'] ?? '') === '' || (string)($destination['schema'] ?? '') === '') {
+			return [];
+		}
+
+		return $this->check->check(
+			register: (string)$destination['register'],
+			schema: (string)$destination['schema'],
+			mapping: $this->mappingOf(config: (array)($page['config'] ?? [])),
+			options: self::audienceOptions(page: $page, public: $public)
+		);
+	}//end pageFindings()
+
+	/**
+	 * The validator options for a page: the public audience when anonymous
+	 * visitors reach it.
+	 *
+	 * @param array<string, mixed> $page   The form page.
+	 * @param array<int, string>   $public The ids of the pages anonymous visitors reach.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function audienceOptions(array $page, array $public): array {
+		$pageId = (string)($page['id'] ?? '');
+		if ($pageId !== '' && in_array($pageId, $public, true) === true) {
+			return ['audience' => 'public'];
+		}
+
+		return [];
+	}//end audienceOptions()
 
 	/**
 	 * A form page's config as the validator reads it.
