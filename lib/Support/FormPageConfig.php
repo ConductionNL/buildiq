@@ -165,18 +165,41 @@ final class FormPageConfig {
 	 */
 	private static function normaliseField(mixed $field): ?array {
 		if (is_string($field) === true) {
-			$key = trim($field);
-			if ($key === '') {
-				return null;
-			}
-
-			return ['key' => $key, 'label' => self::humanise(value: $key), 'type' => 'string'];
+			return self::fieldFromName(name: $field);
 		}
 
 		if (is_array($field) === false) {
 			return null;
 		}
 
+		return self::fieldFromEntry(field: $field);
+	}//end normaliseField()
+
+	/**
+	 * A field built from a bare property name, or null for a blank one.
+	 *
+	 * @param string $name The property name.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function fieldFromName(string $name): ?array {
+		$key = trim($name);
+		if ($key === '') {
+			return null;
+		}
+
+		return ['key' => $key, 'label' => self::humanise(value: $key), 'type' => 'string'];
+	}//end fieldFromName()
+
+	/**
+	 * A field object with its key trimmed, a label and a known type, or null
+	 * when it has no key.
+	 *
+	 * @param array<string, mixed> $field The field object.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function fieldFromEntry(array $field): ?array {
 		$key = self::stringValue(value: ($field['key'] ?? null));
 		if ($key === '') {
 			return null;
@@ -192,7 +215,7 @@ final class FormPageConfig {
 		}
 
 		return $field;
-	}//end normaliseField()
+	}//end fieldFromEntry()
 	/**
 	 * Read a value as a trimmed string, or '' when it is not one.
 	 *
