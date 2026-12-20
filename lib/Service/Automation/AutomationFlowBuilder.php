@@ -334,7 +334,19 @@ final class AutomationFlowBuilder {
 			throw new UnsupportedAutomationCombinationException(message: 'Unknown condition type "' . $kind . '".');
 		}
 
-		$expression = trim((string)($condition['expression'] ?? ''));
+		return $this->feelNodes(expression: trim((string)($condition['expression'] ?? '')));
+	}//end conditionNodes()
+
+	/**
+	 * The filter node of a FEEL condition; none for an empty expression.
+	 *
+	 * @param string $expression The trimmed FEEL expression.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @throws UnsupportedAutomationCombinationException When the expression cannot be translated.
+	 */
+	private function feelNodes(string $expression): array {
 		if ($expression === '') {
 			return [];
 		}
@@ -346,7 +358,7 @@ final class AutomationFlowBuilder {
 		}
 
 		return [['id' => 'condition', 'type' => 'openregister.filter', 'config' => ['condition' => $logic]]];
-	}//end conditionNodes()
+	}//end feelNodes()
 
 	/**
 	 * The node of one action (D4, D5, D1 for notifications).

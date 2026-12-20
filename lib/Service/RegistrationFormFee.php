@@ -127,22 +127,44 @@ final class RegistrationFormFee {
 			return null;
 		}
 
-		$currency = ($fee['currency'] ?? '');
-		if (self::isCurrencyCode(currency: $currency) === false) {
-			$currency = self::DEFAULT_CURRENCY;
-		}
-
-		$description = ($fee['description'] ?? '');
-		if (is_string($description) === false) {
-			$description = '';
-		}
-
 		return [
 			'amount' => (float) $amount,
-			'currency' => $currency,
-			'description' => $description,
+			'currency' => self::currencyOf(fee: $fee),
+			'description' => self::descriptionOf(fee: $fee),
 		];
 	}//end served()
+
+	/**
+	 * The fee's currency code, or EUR when it names none or an invalid one.
+	 *
+	 * @param array<array-key, mixed> $fee The form's fee.
+	 *
+	 * @return string
+	 */
+	private static function currencyOf(array $fee): string {
+		$currency = ($fee['currency'] ?? '');
+		if (self::isCurrencyCode(currency: $currency) === false) {
+			return self::DEFAULT_CURRENCY;
+		}
+
+		return (string) $currency;
+	}//end currencyOf()
+
+	/**
+	 * The fee's description, or '' when it is not a string.
+	 *
+	 * @param array<array-key, mixed> $fee The form's fee.
+	 *
+	 * @return string
+	 */
+	private static function descriptionOf(array $fee): string {
+		$description = ($fee['description'] ?? '');
+		if (is_string($description) === false) {
+			return '';
+		}
+
+		return $description;
+	}//end descriptionOf()
 
 	/**
 	 * Whether a sign-in level is `substantial` or higher, in the order of
