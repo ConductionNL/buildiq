@@ -155,14 +155,7 @@ class VersionSchemaWriter {
 		}
 
 		unset($definition['slug']);
-		foreach ($definition as $field => $value) {
-			try {
-				$existing->{'set' . ucfirst((string)$field)}($value);
-			} catch (BadFunctionCallException $e) {
-				continue;
-			}
-		}
-
+		self::applyFields(schema: $existing, definition: $definition);
 		$updated = $this->schemaMapper->update($existing);
 		if ($updated instanceof Schema) {
 			return $updated;
@@ -170,4 +163,22 @@ class VersionSchemaWriter {
 
 		return $existing;
 	}//end save()
+
+	/**
+	 * Set every field of the definition the schema has a setter for; others are skipped.
+	 *
+	 * @param Schema              $schema     The schema to change.
+	 * @param array<string,mixed> $definition The fields to set.
+	 *
+	 * @return void
+	 */
+	private static function applyFields(Schema $schema, array $definition): void {
+		foreach ($definition as $field => $value) {
+			try {
+				$schema->{'set' . ucfirst((string)$field)}($value);
+			} catch (BadFunctionCallException $e) {
+				continue;
+			}
+		}
+	}//end applyFields()
 }//end class

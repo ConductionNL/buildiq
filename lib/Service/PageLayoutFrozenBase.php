@@ -89,6 +89,18 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 			),
 		];
 
+		return self::withNew(layers: $layers, candidates: $candidates);
+	}//end layersFor()
+
+	/**
+	 * The layers with every candidate added that is found and not already among them.
+	 *
+	 * @param array<int,array<string,mixed>>      $layers     The layers so far.
+	 * @param array<int,array<string,mixed>|null> $candidates The candidate layers.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function withNew(array $layers, array $candidates): array {
 		foreach ($candidates as $layout) {
 			if ($layout !== null && in_array($layout, $layers, true) === false) {
 				$layers[] = $layout;
@@ -96,7 +108,7 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 		}
 
 		return $layers;
-	}//end layersFor()
+	}//end withNew()
 
 	/**
 	 * The published layouts that are whole layouts for everyone.
