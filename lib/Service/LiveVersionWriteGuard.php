@@ -97,8 +97,10 @@ class LiveVersionWriteGuard {
 	 * @param array<string,mixed> $application The application.
 	 *
 	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
 	 */
-	private static function permissionsOf(array $application): array {
+	public static function permissionsOf(array $application): array {
 		$permissions = ($application['permissions'] ?? []);
 		if (is_array($permissions) === false) {
 			return [];

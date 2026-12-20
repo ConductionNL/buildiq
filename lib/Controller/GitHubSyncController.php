@@ -46,6 +46,7 @@ use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Kernel\Contracts\SyncRequestParamsInterface;
 use OCA\Buildiq\Service\HelperFactory;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -366,6 +367,8 @@ class GitHubSyncController extends Controller {
 	 * @param array<int,string>   $roles       The role buckets that authorise the call.
 	 *
 	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LiveVersionWriteGuard::permissionsOf is a pure read of the permissions block.
 	 */
 	private function roleAllowed(array $application, array $roles): bool {
 		$caller = $this->userSession->getUser();
@@ -374,29 +377,13 @@ class GitHubSyncController extends Controller {
 		}
 
 		return $this->permissionResolver->matchesCaller(
-			permissions: self::permissionsOf(application: $application),
+			permissions: LiveVersionWriteGuard::permissionsOf(application: $application),
 			caller: $caller,
 			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
 			allowAdminBypass: false,
 			roles: $roles
 		);
 	}//end roleAllowed()
-
-	/**
-	 * The application's permission buckets, or none when it carries no list.
-	 *
-	 * @param array<string,mixed> $application The Application object.
-	 *
-	 * @return array<mixed>
-	 */
-	private static function permissionsOf(array $application): array {
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			return [];
-		}
-
-		return $permissions;
-	}//end permissionsOf()
 
 	/**
 	 * Map a service outcome array to a JSONResponse (ok → okStatus, else 4xx).
