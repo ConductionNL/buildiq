@@ -202,20 +202,7 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			return $this->scopes[$schema];
 		}
 
-		$scope = null;
-		try {
-			$register = $this->registerMapper->find(RuleEngineService::REGISTER_SLUG, _multitenancy: false);
-			$schemaId = $this->schemaIdInRegister(schema: $schema, held: ($register->getSchemas() ?? []));
-			if ($schemaId !== null) {
-				$scope = [(int)$register->getId(), $schemaId];
-			}
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: could not resolve the rule-engine register or schema',
-				['schema' => $schema, 'exception' => $e->getMessage()]
-			);
-		}
-
+		$scope = $this->lookupScope(schema: $schema);
 		if ($scope === null) {
 			$this->logger->warning('Buildiq: rule-engine schema "' . $schema . '" is not resolvable in the buildiq register');
 		}
@@ -224,6 +211,30 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 		return $scope;
 
 	}//end scopeOf()
+
+	/**
+	 * Read the register id and schema id of a schema slug in the buildiq register.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array{0:int,1:int}|null Null when the register or schema cannot be resolved.
+	 */
+	private function lookupScope(string $schema): ?array {
+		try {
+			$register = $this->registerMapper->find(RuleEngineService::REGISTER_SLUG, _multitenancy: false);
+			$schemaId = $this->schemaIdInRegister(schema: $schema, held: ($register->getSchemas() ?? []));
+			if ($schemaId !== null) {
+				return [(int)$register->getId(), $schemaId];
+			}
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: could not resolve the rule-engine register or schema',
+				['schema' => $schema, 'exception' => $e->getMessage()]
+			);
+		}
+
+		return null;
+	}//end lookupScope()
 
 	/**
 	 * The id of the schema with this slug that the register holds.
