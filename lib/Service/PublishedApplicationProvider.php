@@ -80,6 +80,20 @@ class PublishedApplicationProvider implements PublishedApplicationProviderInterf
 	public const CACHE_TTL = 300;
 
 	/**
+	 * The OpenRegister query for every published application, with the
+	 * production version extended in the same read (see getPublishedApplications()).
+	 */
+	private const PUBLISHED_QUERY = [
+		'filters' => [
+			'register' => self::REGISTER_SLUG,
+			'schema' => self::APPLICATION_SCHEMA,
+			'status' => self::STATUS_PUBLISHED,
+		],
+		'limit' => 1000,
+		'extend' => ['productionVersion'],
+	];
+
+	/**
 	 * The distributed cache, or null when none is configured.
 	 *
 	 * @var ICache|null
@@ -147,21 +161,30 @@ class PublishedApplicationProvider implements PublishedApplicationProviderInterf
 			return $cached;
 		}
 
+		$applications = $this->readPublishedApplications();
+
+		$this->cachedApplications = $applications;
+		$this->cache?->set(self::CACHE_KEY, $applications, self::CACHE_TTL);
+		return $applications;
+	}//end getPublishedApplications()
+
+	/**
+	 * Read every published application from OpenRegister, as normalised arrays.
+	 *
+	 * @return array<array<string,mixed>> List of normalised Application arrays.
+	 *
+	 * @throws \Throwable When the OpenRegister query fails.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function readPublishedApplications(): array {
 		$objectService = $this->objectService;
 		if ($objectService instanceof Closure) {
 			$objectService = $objectService();
 		}
 
 		$results = $objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER_SLUG,
-					'schema' => self::APPLICATION_SCHEMA,
-					'status' => self::STATUS_PUBLISHED,
-				],
-				'limit' => 1000,
-				'extend' => ['productionVersion'],
-			],
+			config: self::PUBLISHED_QUERY,
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -171,10 +194,8 @@ class PublishedApplicationProvider implements PublishedApplicationProviderInterf
 			$applications[] = ObjectRecord::toArray(object: $item);
 		}
 
-		$this->cachedApplications = $applications;
-		$this->cache?->set(self::CACHE_KEY, $applications, self::CACHE_TTL);
 		return $applications;
-	}//end getPublishedApplications()
+	}//end readPublishedApplications()
 
 	/**
 	 * Drop the cached read, here and in the distributed cache.
