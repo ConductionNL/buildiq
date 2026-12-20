@@ -299,8 +299,22 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function schemaRows(int $registerId, int $schemaId): array {
+		$rows = array_map(static fn ($object): array => ObjectRecord::serialised(object: $object), $this->searchSchema(registerId: $registerId, schemaId: $schemaId));
+
+		return array_values(array_filter($rows, static fn (array $data): bool => $data !== []));
+	}//end schemaRows()
+
+	/**
+	 * The objects of one old schema, or none when they cannot be read.
+	 *
+	 * @param int $registerId The buildiq register id.
+	 * @param int $schemaId   The old schema id.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private function searchSchema(int $registerId, int $schemaId): array {
 		try {
-			$found = $this->objects->searchObjects(
+			return (array)$this->objects->searchObjects(
 				query: ['@self' => ['register' => $registerId, 'schema' => $schemaId]],
 				_rbac: false,
 				_multitenancy: false
@@ -312,11 +326,7 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 			);
 			return [];
 		}
-
-		$rows = array_map(static fn ($object): array => ObjectRecord::serialised(object: $object), (array)$found);
-
-		return array_values(array_filter($rows, static fn (array $data): bool => $data !== []));
-	}//end schemaRows()
+	}//end searchSchema()
 
 	/**
 	 * Rename the old schema's slug so `decision-table` names only OpenRegister's schema.

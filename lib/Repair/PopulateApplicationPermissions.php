@@ -61,6 +61,15 @@ class PopulateApplicationPermissions implements IRepairStep {
 	private const FALLBACK_OWNER_GROUP = 'admin';
 
 	/**
+	 * The permissions block an Application without one is given.
+	 */
+	private const FALLBACK_PERMISSIONS = [
+		'owners' => [self::FALLBACK_OWNER_GROUP],
+		'editors' => [],
+		'viewers' => [],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger Logger for diagnostics
@@ -218,11 +227,7 @@ class PopulateApplicationPermissions implements IRepairStep {
 			return null;
 		}
 
-		$applicationArray['permissions'] = [
-			'owners' => [self::FALLBACK_OWNER_GROUP],
-			'editors' => [],
-			'viewers' => [],
-		];
+		$applicationArray['permissions'] = self::FALLBACK_PERMISSIONS;
 
 		return ['uuid' => $uuid, 'saved' => $this->save(application: $applicationArray, uuid: $uuid)];
 	}//end patchEntry()
