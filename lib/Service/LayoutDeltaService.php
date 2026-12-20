@@ -193,11 +193,7 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 		$orphans = [];
 
 		foreach ($delta as $key => $value) {
-			if ($key === self::ORDER_KEY || in_array($key, self::KEYED_LISTS, true) === false) {
-				continue;
-			}
-
-			if (is_array($value) === false) {
+			if (self::patchesKeyedList(key: $key, value: $value) === false) {
 				continue;
 			}
 
@@ -213,6 +209,20 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 
 		return $orphans;
 	}//end orphanedPaths()
+
+	/**
+	 * Whether a delta entry patches one of the keyed lists (not the order key), in any shape.
+	 *
+	 * @param int|string $key   The delta key.
+	 * @param mixed      $value The delta value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $value
+	 */
+	private static function patchesKeyedList(int|string $key, mixed $value): bool {
+		return $key !== self::ORDER_KEY && in_array($key, self::KEYED_LISTS, true) === true && is_array($value) === true;
+	}//end patchesKeyedList()
 
 	/**
 	 * The ids the base list carries.

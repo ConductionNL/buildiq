@@ -272,16 +272,7 @@ class ApprovalOutcomeListener implements IEventListener {
 
 		$followUps = [];
 		foreach ($actions as $action) {
-			if (is_array($action) === false || ($action['type'] ?? '') !== 'approval') {
-				continue;
-			}
-
-			$entries = $action[$outcomeKey] ?? [];
-			if (is_array($entries) === false) {
-				continue;
-			}
-
-			foreach ($entries as $entry) {
+			foreach (self::outcomeEntries(action: $action, outcomeKey: $outcomeKey) as $entry) {
 				if (is_array($entry) === true) {
 					$followUps[] = $entry;
 				}
@@ -290,6 +281,27 @@ class ApprovalOutcomeListener implements IEventListener {
 
 		return $followUps;
 	}//end collectFollowUps()
+
+	/**
+	 * The follow-up entries an approval action lists under this outcome; [] for any other action.
+	 *
+	 * @param mixed  $action     One action of the automation.
+	 * @param string $outcomeKey The outcome's key, onApprove or onReject.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function outcomeEntries(mixed $action, string $outcomeKey): array {
+		if (is_array($action) === false || ($action['type'] ?? '') !== 'approval') {
+			return [];
+		}
+
+		$entries = $action[$outcomeKey] ?? [];
+		if (is_array($entries) === false) {
+			return [];
+		}
+
+		return $entries;
+	}//end outcomeEntries()
 
 	/**
 	 * Dispatch one mapped follow-up action through the shared dispatcher.

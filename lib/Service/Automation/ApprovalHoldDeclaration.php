@@ -199,20 +199,46 @@ final class ApprovalHoldDeclaration {
 			throw new UnsupportedAutomationCombinationException(message: 'Choose the fields the hold guards.');
 		}
 
+		self::assertNoFollowUps(action: $action);
+		if (is_array($declared) === false) {
+			throw new UnsupportedAutomationCombinationException(message: 'The held fields cannot be checked: the trigger schema could not be read.');
+		}
+
+		self::assertDeclared(fields: $fields, declared: $declared);
+	}//end checkOne()
+
+	/**
+	 * Refuse a held approval that also lists follow-up actions.
+	 *
+	 * @param array<string,mixed> $action The approval action.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException When it does.
+	 */
+	private static function assertNoFollowUps(array $action): void {
 		if (($action['onApprove'] ?? []) !== [] || ($action['onReject'] ?? []) !== []) {
 			throw new UnsupportedAutomationCombinationException(
 				message: 'A held change cannot run other actions on approve or reject yet; remove them or turn the hold off.'
 			);
 		}
+	}//end assertNoFollowUps()
 
-		if (is_array($declared) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'The held fields cannot be checked: the trigger schema could not be read.');
-		}
-
+	/**
+	 * Refuse a held field the trigger schema does not have.
+	 *
+	 * @param array<int,string>   $fields   The held fields.
+	 * @param array<string,mixed> $declared The trigger schema's properties.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException Naming the first unknown field.
+	 */
+	private static function assertDeclared(array $fields, array $declared): void {
 		foreach ($fields as $field) {
 			if (array_key_exists($field, $declared) === false) {
 				throw new UnsupportedAutomationCombinationException(message: 'The held field "' . $field . '" is not a field of the trigger schema.');
 			}
 		}
-	}//end checkOne()
+	}//end assertDeclared()
 }//end class
