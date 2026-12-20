@@ -278,6 +278,23 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 	 * @return string|null The uuid, or null when no row carries the key.
 	 */
 	private function existingUuid(string $key): ?string {
+		foreach ($this->tableRows() as $entity) {
+			if (self::carriesKey(entity: $entity, key: $key) === true) {
+				return (string)$entity->getUuid();
+			}
+		}
+
+		return null;
+	}//end existingUuid()
+
+	/**
+	 * Every row of the decision-table register.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @throws RuntimeException When the register cannot be read.
+	 */
+	private function tableRows(): array {
 		try {
 			$rows = (new SlugSearch(register: DecisionTableStore::REGISTER, schema: DecisionTableStore::SCHEMA))->run(
 				objectService: $this->objects,
@@ -289,20 +306,25 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 			throw new RuntimeException('The decision-table register could not be read: ' . $e->getMessage(), 0, $e);
 		}
 
-		foreach ((array)$rows as $entity) {
-			if (is_object($entity) === false || method_exists($entity, 'getObject') === false) {
-				continue;
-			}
+		return (array)$rows;
+	}//end tableRows()
 
-			$data = $entity->getObject();
-			if (is_array($data) === true && trim((string)($data['key'] ?? '')) === $key) {
-				return (string)$entity->getUuid();
-			}
+	/**
+	 * Whether a row is an object entity whose data carries the key.
+	 *
+	 * @param mixed  $entity One row.
+	 * @param string $key    The table's key.
+	 *
+	 * @return bool True when it carries the key.
+	 */
+	private static function carriesKey(mixed $entity, string $key): bool {
+		if (is_object($entity) === false || method_exists($entity, 'getObject') === false) {
+			return false;
 		}
 
-		return null;
-
-	}//end existingUuid()
+		$data = $entity->getObject();
+		return is_array($data) === true && trim((string)($data['key'] ?? '')) === $key;
+	}//end carriesKey()
 
 	/**
 	 * Inputs checked against the columns a rule set's decision table declares.
