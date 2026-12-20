@@ -209,20 +209,43 @@ class MigrateRegisterSlug implements IRepairStep {
 	 * @return bool True when the value was re-pointed; false when it was absent, current or unwritable.
 	 */
 	private function rekeyOne(string $key): bool {
+		$current = $this->storedValue(key: $key);
+		if ($current === null || isset(self::SLUG_MAP[$current]) === false) {
+			return false;
+		}
+
+		return $this->repoint(key: $key, current: $current);
+	}//end rekeyOne()
+
+	/**
+	 * The value stored under an app config key, or null when it cannot be read.
+	 *
+	 * @param string $key The app config key.
+	 *
+	 * @return string|null
+	 */
+	private function storedValue(string $key): ?string {
 		try {
-			$current = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
+			return $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'MigrateRegisterSlug: could not read app config; leaving it alone.',
 				['key' => $key, 'exception' => $e->getMessage()]
 			);
-			return false;
+			return null;
 		}
+	}//end storedValue()
 
-		$new = self::SLUG_MAP[$current] ?? null;
-		if ($new === null) {
-			return false;
-		}
+	/**
+	 * Write the new slug over an old one in app config.
+	 *
+	 * @param string $key The app config key.
+	 * @param string $current The old slug stored under it.
+	 *
+	 * @return bool True when the value was re-pointed; false when the write failed.
+	 */
+	private function repoint(string $key, string $current): bool {
+		$new = self::SLUG_MAP[$current];
 
 		try {
 			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
@@ -234,7 +257,7 @@ class MigrateRegisterSlug implements IRepairStep {
 			);
 			return false;
 		}
-	}//end rekeyOne()
+	}//end repoint()
 
 	/**
 	 * Read the slugs currently held by the registers on both sides of the map.
