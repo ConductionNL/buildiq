@@ -223,31 +223,16 @@ class ExportAppSchemaReader {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	public function collectRecords(int $registerId, int $schemaId, array $renames): array {
-		try {
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => ['register' => $registerId, 'schema' => $schemaId],
-					'_limit' => self::MAX_RECORDS_PER_SCHEMA,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq export: could not read records of schema ' . $schemaId . ': ' . $e->getMessage());
-			return [];
-		}
+		$results = $this->searchRecords(registerId: $registerId, schemaId: $schemaId);
 
 		$records = [];
-		foreach ((array)$results as $result) {
+		foreach ($results as $result) {
 			$row = ObjectRecord::serialised(object: $result);
 			if ($row === []) {
 				continue;
 			}
 
-			$key = (string)($row['slug'] ?? '');
-			if ($key === '') {
-				$key = $this->uuidOf(object: $row);
-			}
+			$key = $this->keyOf(row: $row);
 
 			foreach (self::INSTANCE_KEYS as $instanceKey) {
 				unset($row[$instanceKey]);
@@ -324,4 +309,44 @@ class ExportAppSchemaReader {
 
 		return (string)($object['id'] ?? ($object['uuid'] ?? ''));
 	}//end uuidOf()
+
+	/**
+	 * The records of one schema, or none when they cannot be read.
+	 *
+	 * @param int $registerId The register id.
+	 * @param int $schemaId   The schema id.
+	 *
+	 * @return array<mixed>
+	 */
+	private function searchRecords(int $registerId, int $schemaId): array {
+		try {
+			return (array)$this->objectService->searchObjects(
+				query: [
+					'@self' => ['register' => $registerId, 'schema' => $schemaId],
+					'_limit' => self::MAX_RECORDS_PER_SCHEMA,
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq export: could not read records of schema ' . $schemaId . ': ' . $e->getMessage());
+			return [];
+		}
+	}//end searchRecords()
+
+	/**
+	 * A record's stable key: its slug, else its uuid.
+	 *
+	 * @param array<string,mixed> $row The serialised record.
+	 *
+	 * @return string
+	 */
+	private function keyOf(array $row): string {
+		$key = (string)($row['slug'] ?? '');
+		if ($key !== '') {
+			return $key;
+		}
+
+		return $this->uuidOf(object: $row);
+	}//end keyOf()
 }//end class
