@@ -137,6 +137,8 @@ class ApplicationHistoryController extends Controller {
 	 * @param IUser               $caller      The signed-in user.
 	 *
 	 * @return bool True when a read role matches.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord::arrayOrNull() is a pure coercion.
 	 */
 	private function mayRead(array $application, IUser $caller): bool {
 		return $this->permissionResolver->matchesCaller(
