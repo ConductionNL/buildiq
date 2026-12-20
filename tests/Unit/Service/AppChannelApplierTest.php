@@ -396,6 +396,45 @@ class AppChannelApplierTest extends TestCase {
 	}//end testGenuineFailureIsRecordedAsFailed()
 
 	/**
+	 * Five connectors where the third throws: the other four are written, the
+	 * third is failed with its reason, and the counts add up to five.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-one-failing-connector-does-not-abort-the-rest
+	 */
+	public function testOneFailingConnectorDoesNotAbortTheRest(): void {
+		$this->appManager->method('isEnabledForUser')->willReturn(true);
+		$sources = [];
+		foreach (['c1', 'c2', 'c3', 'c4', 'c5'] as $index => $name) {
+			$sources[$name] = ['id' => sprintf('00000000-0000-4000-8000-%012d', ($index + 1)), 'name' => $name];
+		}
+
+		$calls = 0;
+		$this->objectService->expects(self::exactly(5))->method('saveObject')->willReturnCallback(
+			function () use (&$calls) {
+				++$calls;
+				if ($calls === 3) {
+					throw new RuntimeException('database is on fire');
+				}
+
+				return $this->mockedEntity([]);
+			}
+		);
+
+		$report = $this->applier()->apply(
+			template: ['templateOrigin' => ['repo' => 'ConductionNL/example-app'], 'channels' => ['connectors' => ['source' => $sources]]]
+		);
+
+		$connectors = $report['channels']['connectors'];
+		self::assertSame(4, $connectors['created']);
+		self::assertSame(1, $connectors['failed']);
+		self::assertSame(5, ($connectors['created'] + $connectors['skipped'] + $connectors['failed']));
+		self::assertSame(['created', 'created', 'failed', 'created', 'created'], array_column($connectors['items'], 'outcome'));
+		self::assertNotSame('', (string)($connectors['items'][2]['reason'] ?? ''));
+	}//end testOneFailingConnectorDoesNotAbortTheRest()
+
+	/**
 	 * Connectors degrade when openconnector is absent — declared count preserved.
 	 *
 	 * @return void

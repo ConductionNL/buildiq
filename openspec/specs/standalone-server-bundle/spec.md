@@ -45,6 +45,8 @@ SHALL carry a `deploy/` folder.
 
 #### Scenario: Other exports carry no server bundle either
 
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testExportWithoutTheServerBundleHasNoDeployFolder (phpunit)
+
 - **GIVEN** a maker exporting with the target "Push to GitHub", or with the target "Own server" and "Docker Compose file" switched off
 - **WHEN** the export finishes
 - **THEN** the exported tree has no `deploy/` folder
