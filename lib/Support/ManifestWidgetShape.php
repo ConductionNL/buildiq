@@ -168,17 +168,9 @@ final class ManifestWidgetShape {
 	 * @return string A non-empty title.
 	 */
 	private static function resolveTitle(WidgetSpec $spec): string {
-		$candidates = [$spec->title, ($spec->config['title'] ?? null), ($spec->config['label'] ?? null)];
-
-		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === false) {
-				continue;
-			}
-
-			$trimmed = trim($candidate);
-			if ($trimmed !== '') {
-				return $trimmed;
-			}
+		$given = self::firstText(candidates: [$spec->title, ($spec->config['title'] ?? null), ($spec->config['label'] ?? null)]);
+		if ($given !== '') {
+			return $given;
 		}
 
 		$fromType = trim(str_replace(['-', '_'], ' ', $spec->type));
@@ -188,6 +180,23 @@ final class ManifestWidgetShape {
 
 		return (mb_strtoupper(mb_substr($fromType, 0, 1)) . mb_substr($fromType, 1));
 	}//end resolveTitle()
+
+	/**
+	 * The first candidate that is non-blank text, trimmed; '' when none is.
+	 *
+	 * @param array<int,mixed> $candidates The candidates, in order.
+	 *
+	 * @return string
+	 */
+	private static function firstText(array $candidates): string {
+		foreach ($candidates as $candidate) {
+			if (is_string($candidate) === true && trim($candidate) !== '') {
+				return trim($candidate);
+			}
+		}
+
+		return '';
+	}//end firstText()
 
 	/**
 	 * Read a value as a string-keyed map, tolerating the JSON-decoded `[]`

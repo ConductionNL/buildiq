@@ -396,12 +396,8 @@ class AutomationApprovalTriggerListener implements IEventListener {
 			return null;
 		}
 
-		try {
-			$template = $this->annotationInstaller()->compile($schema, $chainName);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: AutomationApprovalTriggerListener could not compile approval chain "' . $chainName . '": ' . $e->getMessage()
-			);
+		$template = $this->compileChain(schema: $schema, chainName: $chainName);
+		if ($template === false) {
 			return null;
 		}
 
@@ -415,6 +411,25 @@ class AutomationApprovalTriggerListener implements IEventListener {
 
 		return $template;
 	}//end resolveTemplate()
+
+	/**
+	 * The approval chain compiled from the schema's annotation, or false when compiling threw.
+	 *
+	 * @param object $schema    The trigger schema.
+	 * @param string $chainName The approval chain's name.
+	 *
+	 * @return mixed
+	 */
+	private function compileChain(object $schema, string $chainName): mixed {
+		try {
+			return $this->annotationInstaller()->compile($schema, $chainName);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: AutomationApprovalTriggerListener could not compile approval chain "' . $chainName . '": ' . $e->getMessage()
+			);
+			return false;
+		}
+	}//end compileChain()
 	/**
 	 * The run log, built at use time from the same lazily resolved object
 	 * service: a listener cannot constructor-inject the recorder's published

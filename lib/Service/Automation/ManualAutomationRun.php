@@ -174,7 +174,7 @@ class ManualAutomationRun {
 		}
 
 		$schema = (string)($record->getSchema() ?? '');
-		if ($schemaSlug !== '' && $this->schemaSlugOf(record: $record) !== $schemaSlug) {
+		if ($this->isOfSchema(record: $record, schemaSlug: $schemaSlug) === false) {
 			return null;
 		}
 
@@ -184,6 +184,18 @@ class ManualAutomationRun {
 			'schema' => $schema,
 		];
 	}//end readableSubject()
+
+	/**
+	 * Whether the record is of the automation's schema; any schema when it names none.
+	 *
+	 * @param object $record     The record.
+	 * @param string $schemaSlug The automation's schema slug, or ''.
+	 *
+	 * @return bool
+	 */
+	private function isOfSchema(object $record, string $schemaSlug): bool {
+		return $schemaSlug === '' || $this->schemaSlugOf(record: $record) === $schemaSlug;
+	}//end isOfSchema()
 
 	/**
 	 * The schema slug of a record: its schema as OpenRegister stores it (an id)
