@@ -74,45 +74,93 @@ class FormLiveValuesRecomputer implements FormLiveValuesRecomputerInterface {
 	public function recompute(array $object, array $bindings): array {
 		$changes = [];
 		foreach ($bindings as $binding) {
-			foreach ($binding['calculate'] as $calc) {
-				$payload = array_intersect_key($object, array_flip($calc['inputs']));
-				$result = $this->evaluate(ruleSet: $calc['ruleSet'], payload: $payload);
-				if ($result === null) {
-					return $this->refuse(
-						code: 'buildiq.form_live.calculation_failed',
-						message: 'The value of ' . $calc['field'] . ' could not be worked out, so the record was not saved.'
-					);
-				}
-
-				$changes[$calc['field']] = ($result[$calc['output']] ?? null);
+			$calculated = $this->calculate(object: $object, calculations: $binding['calculate']);
+			if ($calculated['refusal'] !== null) {
+				return $calculated;
 			}
 
-			$check = $binding['eligibility'];
-			if (is_array($check) === false) {
-				continue;
+			$changes = array_replace($changes, $calculated['changes']);
+			$refusal = $this->eligibilityRefusal(values: array_merge($object, $changes), check: $binding['eligibility']);
+			if ($refusal !== null) {
+				return $refusal;
 			}
-
-			$result = $this->evaluate(ruleSet: (string)$check['ruleSet'], payload: array_merge($object, $changes));
-			if ($result === null) {
-				return $this->refuse(
-					code: 'buildiq.form_live.check_failed',
-					message: 'The conditions of this form could not be checked, so the record was not saved.'
-				);
-			}
-
-			$passWhen = (array)($check['passWhen'] ?? []);
-			if ((string)($result[(string)($passWhen['output'] ?? '')] ?? '') !== (string)($passWhen['equals'] ?? '')) {
-				$explanation = $result[(string)($check['explainWith'] ?? '')] ?? '';
-				if (is_string($explanation) === false || $explanation === '') {
-					$explanation = 'The conditions of this form are not met.';
-				}
-
-				return $this->refuse(code: 'buildiq.form_live.not_eligible', message: $explanation);
-			}
-		}//end foreach
+		}
 
 		return ['changes' => $changes, 'refusal' => null];
 	}//end recompute()
+
+	/**
+	 * Work out one binding's calculated fields from the object's own inputs.
+	 *
+	 * @param array<string,mixed>     $object       The object data being saved
+	 * @param array<int,array<mixed>> $calculations The binding's `calculate` entries
+	 *
+	 * @return array{changes:array<string,mixed>,refusal:array{code:string,message:string}|null}
+	 */
+	private function calculate(array $object, array $calculations): array {
+		$changes = [];
+		foreach ($calculations as $calc) {
+			$payload = array_intersect_key($object, array_flip($calc['inputs']));
+			$result = $this->evaluate(ruleSet: $calc['ruleSet'], payload: $payload);
+			if ($result === null) {
+				return $this->refuse(
+					code: 'buildiq.form_live.calculation_failed',
+					message: 'The value of ' . $calc['field'] . ' could not be worked out, so the record was not saved.'
+				);
+			}
+
+			$changes[$calc['field']] = ($result[$calc['output']] ?? null);
+		}
+
+		return ['changes' => $changes, 'refusal' => null];
+	}//end calculate()
+
+	/**
+	 * The refusal of a binding's eligibility check, or null when it passes or there is none.
+	 *
+	 * @param array<string,mixed> $values The object with its calculated fields
+	 * @param mixed               $check  The binding's `eligibility` entry
+	 *
+	 * @return array{changes:array<string,mixed>,refusal:array{code:string,message:string}}|null
+	 */
+	private function eligibilityRefusal(array $values, mixed $check): ?array {
+		if (is_array($check) === false) {
+			return null;
+		}
+
+		$result = $this->evaluate(ruleSet: (string)$check['ruleSet'], payload: $values);
+		if ($result === null) {
+			return $this->refuse(
+				code: 'buildiq.form_live.check_failed',
+				message: 'The conditions of this form could not be checked, so the record was not saved.'
+			);
+		}
+
+		$passWhen = (array)($check['passWhen'] ?? []);
+		if ((string)($result[(string)($passWhen['output'] ?? '')] ?? '') === (string)($passWhen['equals'] ?? '')) {
+			return null;
+		}
+
+		return $this->refuse(code: 'buildiq.form_live.not_eligible', message: self::explanationOf(result: $result, check: $check));
+	}//end eligibilityRefusal()
+
+	/**
+	 * What a person is told when the check does not pass: the rule set's own
+	 * explanation, else a plain sentence.
+	 *
+	 * @param array<string,mixed> $result The check's result
+	 * @param array<string,mixed> $check  The binding's `eligibility` entry
+	 *
+	 * @return string
+	 */
+	private static function explanationOf(array $result, array $check): string {
+		$explanation = ($result[(string)($check['explainWith'] ?? '')] ?? '');
+		if (is_string($explanation) === false || $explanation === '') {
+			return 'The conditions of this form are not met.';
+		}
+
+		return $explanation;
+	}//end explanationOf()
 
 	/**
 	 * Evaluate a rule set, logged; null when it cannot be evaluated.
