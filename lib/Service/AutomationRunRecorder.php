@@ -193,6 +193,20 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			return false;
 		}
 
+		$run = $this->withSteps(run: $run, result: $result);
+
+		return $this->write(record: $this->withOutcome(run: $run, result: $result), uuid: $runUuid) !== null;
+	}//end completeFromFlowRun()
+
+	/**
+	 * The run with every step the flow reported appended.
+	 *
+	 * @param array<string, mixed> $run The waiting run.
+	 * @param array<string, mixed> $result The flow result.
+	 *
+	 * @return array<string, mixed> The run with its steps.
+	 */
+	private function withSteps(array $run, array $result): array {
 		foreach ((array)($result['steps'] ?? []) as $step) {
 			$run = $this->step(
 				run: $run,
@@ -202,6 +216,18 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			);
 		}
 
+		return $run;
+	}//end withSteps()
+
+	/**
+	 * The run with the outcome, duration and reason of the flow result.
+	 *
+	 * @param array<string, mixed> $run The run with its steps.
+	 * @param array<string, mixed> $result The flow result.
+	 *
+	 * @return array<string, mixed> The completed run.
+	 */
+	private function withOutcome(array $run, array $result): array {
 		$run['outcome']    = (string)($result['outcome'] ?? 'failed');
 		$run['durationMs'] = $this->durationSince(startedAt: (string)($run['startedAt'] ?? ''));
 		if (is_int($result['durationMs'] ?? null) === true) {
@@ -213,8 +239,8 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			$run['reason'] = $reason;
 		}
 
-		return $this->write(record: $run, uuid: $runUuid) !== null;
-	}//end completeFromFlowRun()
+		return $run;
+	}//end withOutcome()
 
 	/**
 	 * The waiting runs of one automation that an OpenRegister flow run will

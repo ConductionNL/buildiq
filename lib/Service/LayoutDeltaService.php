@@ -104,36 +104,44 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 	public function merge(array $base, array $delta): array {
 		$result = $base;
 
-		foreach ($delta as $key => $value) {
-			if ($key === self::ORDER_KEY) {
-				continue;
-			}
-
-			if ($this->isKeyedListPatch(key: $key, value: $value) === true) {
-				$baseList = [];
-				if (is_array($base[$key] ?? null) === true) {
-					$baseList = $base[$key];
-				}
-
-				$result[$key] = $this->keyedLists->apply(
-					baseList: $baseList,
-					patch: $value,
-					order: $this->keyedLists->orderFor(patch: $value),
-					deltas: $this
-				);
-				continue;
-			}
-
-			if (is_array($value) === true && ($value['$op'] ?? null) === self::REMOVE_MARKER) {
-				unset($result[$key]);
-				continue;
-			}
-
-			$result[$key] = $this->mergedValue(baseValue: ($base[$key] ?? null), value: $value);
+		foreach (array_diff_key($delta, [self::ORDER_KEY => true]) as $key => $value) {
+			$result = $this->withEntry(result: $result, entry: [$key => $value]);
 		}
 
 		return $result;
 	}//end merge()
+
+	/**
+	 * The result with one delta entry applied: a keyed-list patch, a removal, or a merged value.
+	 *
+	 * @param array<string, mixed> $result The layout so far, which still holds the base value of the entry's key.
+	 * @param array<int|string, mixed> $entry The delta entry, as a one-element map of key to value.
+	 *
+	 * @return array<string, mixed> The layout with the entry applied.
+	 */
+	private function withEntry(array $result, array $entry): array {
+		$key = array_key_first($entry);
+		$value = $entry[$key];
+
+		if ($this->isKeyedListPatch(key: $key, value: $value) === true) {
+			$baseList = $result[$key] ?? [];
+			$result[$key] = $this->keyedLists->apply(
+				baseList: (is_array($baseList) === true) ? $baseList : [],
+				patch: $value,
+				order: $this->keyedLists->orderFor(patch: $value),
+				deltas: $this
+			);
+			return $result;
+		}
+
+		if (is_array($value) === true && ($value['$op'] ?? null) === self::REMOVE_MARKER) {
+			unset($result[$key]);
+			return $result;
+		}
+
+		$result[$key] = $this->mergedValue(baseValue: ($result[$key] ?? null), value: $value);
+		return $result;
+	}//end withEntry()
 
 	/**
 	 * Whether this key and value are a patch OF a keyed list rather than a
