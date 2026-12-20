@@ -493,7 +493,11 @@ class ExportsController extends Controller {
 				return '';
 			}
 
-			return $this->uuidOfApplication(app: ObjectRecord::serialised(object: $apps[0]));
+			$app = ObjectRecord::serialised(object: $apps[0]);
+
+			// OR serialises the object id both at the top level and under `@self`.
+			$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
+			return is_string($uuid) === true ? $uuid : '';
 		} catch (\Throwable $e) {
 			$this->logger->warning('Buildiq export: could not resolve application UUID: ' . $e->getMessage());
 			return '';
@@ -909,23 +913,6 @@ class ExportsController extends Controller {
 
 		return ($this->archives?->read(jobUuid: $uuid) ?? false);
 	}//end archiveBytes()
-
-	/**
-	 * The UUID of a serialised Application; OR serialises the object id both
-	 * at the top level and under `@self`.
-	 *
-	 * @param array<string,mixed> $app Serialised Application.
-	 *
-	 * @return string The UUID, or '' when it carries none.
-	 */
-	private function uuidOfApplication(array $app): string {
-		$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
-		if (is_string($uuid) === false) {
-			return '';
-		}
-
-		return $uuid;
-	}//end uuidOfApplication()
 
 	/**
 	 * OpenRegister's ObjectService when it is installed and can search by slug.
