@@ -105,6 +105,13 @@ empty string is written. Both endpoints SHALL return `{value: string|null}`.
 - **WHEN** `setPreference` is called with an empty value
 - **THEN** the controller deletes the stored user value and returns `{value: null}`
 
+#### Scenario: The page carries the stored preferences
+
+- **GIVEN** a signed-in user with stored preferences (the saved-view menu, a list's columns)
+- **WHEN** buildiq's own page (`index` template) renders
+- **THEN** the initial state `user_preferences` holds `{values: {<stored key>: <value>}}`, each key as the endpoint stores it without `pref_`, with `values` always a JSON object
+- **AND** nextcloud-vue answers those reads from it, so the page's first request wave has no `GET /api/preferences/{key}`
+
 ### Requirement: Shell manifest build uses the shared buildManifest pipeline
 
 Buildiq's own app-shell bootstrap (`src/main.js`) SHALL build its
@@ -174,6 +181,8 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 
 #### Scenario: Badges are readable in dark mode
 
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every badge and role chip colour resolves through a Nextcloud variable' (vitest)
+
 - **GIVEN** the application-detail header status/role/semver/type badges and the groups-widget role chips
 - **WHEN** the instance switches to the dark theme
 - **THEN** badge text and background SHALL both resolve through NC variables to theme-correct values
@@ -181,10 +190,14 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 
 #### Scenario: Text on brand-colored surfaces uses the paired text variable
 
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every style block in src/ pairs its text with its background' (vitest)
+
 - **WHEN** a label sits on `var(--color-primary-element)` or `var(--color-success)` background
 - **THEN** its text color SHALL be the paired `-text` variable (`--color-primary-element-text`, `--color-success-text`), not a literal `#fff`
 
 #### Scenario: Theme-simulation canvases are exempt and documented
+
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every literal colour in an icon preview carries an intentional comment' (vitest)
 
 - **WHEN** the icon upload/review previews render their fixed light and dark canvases
 - **THEN** those canvases MAY use literal colors that do not track the active theme

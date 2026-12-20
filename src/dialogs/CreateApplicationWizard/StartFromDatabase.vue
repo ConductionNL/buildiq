@@ -10,13 +10,16 @@
   spec: data-external-database-sources REQ-BQDB-003
 -->
 <template>
-	<div v-if="databases.length > 0" class="wizard-database" data-testid="wizard-database">
+	<div
+		v-if="databases.length > 0"
+		class="wizard-database"
+		data-testid="wizard-database">
 		<label class="wizard-database__toggle">
 			<input
 				type="checkbox"
 				data-testid="wizard-database-toggle"
 				:checked="enabled"
-				@change="onToggle($event.target.checked)">
+				@change="onToggle($event.target.checked)" />
 			{{ t('buildiq', 'Start from a database') }}
 		</label>
 
@@ -61,16 +64,26 @@
 						:value="table.slug"
 						:checked="chosen.includes(table.slug)"
 						:data-testid="'wizard-database-table-' + table.slug"
-						@change="onTickTable(table.slug, $event.target.checked)">
+						@change="onTickTable(table.slug, $event.target.checked)" />
 					{{ table.title }}
 				</label>
 			</fieldset>
 
 			<p v-if="!complete" class="wizard-database__hint" role="status">
-				{{ t('buildiq', 'Pick a database and at least one table to continue.') }}
+				{{
+					t(
+						'buildiq',
+						'Pick a database and at least one table to continue.',
+					)
+				}}
 			</p>
 			<p v-if="!writable && register !== ''" class="wizard-database__hint">
-				{{ t('buildiq', 'This database does not take writes, so its pages only show data.') }}
+				{{
+					t(
+						'buildiq',
+						'This database does not take writes, so its pages only show data.',
+					)
+				}}
 			</p>
 		</div>
 	</div>
@@ -163,7 +176,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
 		 */
 		writable() {
-			const match = this.databases.find((database) => database.register === this.register)
+			const match = this.databases.find(
+				(database) => database.register === this.register,
+			)
 			return !match || match.writable === true
 		},
 	},
@@ -191,7 +206,9 @@ export default {
 		 */
 		onToggle(on) {
 			this.tables = []
-			this.$emit('update:payload', { fromDatabase: on ? { register: '', schemas: [], tables: [] } : null })
+			this.$emit('update:payload', {
+				fromDatabase: on ? { register: '', schemas: [], tables: [] } : null,
+			})
 		},
 
 		/**
@@ -202,7 +219,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
 		 */
 		async onPickDatabase(register) {
-			this.$emit('update:payload', { fromDatabase: { register, schemas: [], tables: [] } })
+			this.$emit('update:payload', {
+				fromDatabase: { register, schemas: [], tables: [] },
+			})
 			this.tables = []
 			if (register !== '') {
 				await this.loadTables(register)
@@ -225,7 +244,9 @@ export default {
 			const tables = schemas
 				.map((entry) => this.tables.find((table) => table.slug === entry))
 				.filter(Boolean)
-			this.$emit('update:payload', { fromDatabase: { register: this.register, schemas, tables } })
+			this.$emit('update:payload', {
+				fromDatabase: { register: this.register, schemas, tables },
+			})
 		},
 
 		/**
@@ -239,7 +260,9 @@ export default {
 			this.loading = true
 			try {
 				const schemas = await useRegisterPicker().fetchSchemas(register)
-				this.tables = schemas.map(tableOption).filter((table) => table.slug !== '')
+				this.tables = schemas
+					.map(tableOption)
+					.filter((table) => table.slug !== '')
 			} finally {
 				this.loading = false
 			}

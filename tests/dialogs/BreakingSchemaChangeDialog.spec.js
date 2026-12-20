@@ -10,13 +10,26 @@ import { describe, expect, it } from 'vitest'
 import BreakingSchemaChangeDialog from '../../src/dialogs/BreakingSchemaChangeDialog.vue'
 
 const stubs = {
-	CnDialog: { props: ['noClose'], emits: ['closing'], template: '<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>' },
-	NcButton: { props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
+	CnDialog: {
+		props: ['noClose'],
+		emits: ['closing'],
+		template:
+			'<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>',
+	},
+	NcButton: {
+		props: ['disabled'],
+		emits: ['click'],
+		template:
+			'<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
 	NcLoadingIcon: { template: '<span class="loading" />' },
 }
 
 function mountDialog(props = {}) {
-	return mount(BreakingSchemaChangeDialog, { props: { open: true, ...props }, global: { stubs } })
+	return mount(BreakingSchemaChangeDialog, {
+		props: { open: true, ...props },
+		global: { stubs },
+	})
 }
 
 describe('BreakingSchemaChangeDialog', () => {
@@ -26,9 +39,14 @@ describe('BreakingSchemaChangeDialog', () => {
 	})
 
 	it('lists every change line', () => {
-		const wrapper = mountDialog({ changes: ['Removed name', 'Type of age changed'] })
+		const wrapper = mountDialog({
+			changes: ['Removed name', 'Type of age changed'],
+		})
 		const items = wrapper.findAll('.breaking-change__list li')
-		expect(items.map((i) => i.text())).toEqual(['Removed name', 'Type of age changed'])
+		expect(items.map((i) => i.text())).toEqual([
+			'Removed name',
+			'Type of age changed',
+		])
 	})
 
 	it('emits confirm and cancel from its buttons', async () => {
@@ -46,14 +64,20 @@ describe('BreakingSchemaChangeDialog', () => {
 		const wrapper = mountDialog({ busy: true })
 		const buttons = wrapper.findAll('button')
 
-		expect(buttons.every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+		expect(buttons.every((b) => b.attributes('disabled') !== undefined)).toBe(
+			true,
+		)
 		expect(wrapper.find('.dialog').attributes('data-no-close')).toBe('true')
 		expect(wrapper.find('.loading').exists()).toBe(true)
 	})
 
 	it('keeps the buttons enabled and shows no spinner when idle', () => {
 		const wrapper = mountDialog()
-		expect(wrapper.findAll('button').some((b) => b.attributes('disabled') !== undefined)).toBe(false)
+		expect(
+			wrapper
+				.findAll('button')
+				.some((b) => b.attributes('disabled') !== undefined),
+		).toBe(false)
 		expect(wrapper.find('.loading').exists()).toBe(false)
 	})
 })

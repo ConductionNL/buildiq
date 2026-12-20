@@ -16,7 +16,9 @@ vi.mock('../../../src/store/modules/settings.js', () => ({
 }))
 
 const initializeStores = vi.fn()
-const copilotHealth = vi.fn().mockResolvedValue({ available: false, reason: 'unsupported_server' })
+const copilotHealth = vi
+	.fn()
+	.mockResolvedValue({ available: false, reason: 'unsupported_server' })
 
 vi.mock('../../../src/services/copilot.js', () => ({
 	fetchCopilotHealth: (...args) => copilotHealth(...args),
@@ -37,8 +39,10 @@ vi.mock('../../../src/store/store.js', () => ({
 	initializeStores: (...args) => initializeStores(...args),
 }))
 
-const { default: Settings } = await import('../../../src/views/settings/Settings.vue')
-const { default: AdminRoot } = await import('../../../src/views/settings/AdminRoot.vue')
+const { default: Settings } =
+	await import('../../../src/views/settings/Settings.vue')
+const { default: AdminRoot } =
+	await import('../../../src/views/settings/AdminRoot.vue')
 
 /**
  * A bare component context: its data, computed values and bound methods.
@@ -50,9 +54,16 @@ function context(component) {
 	const ctx = { ...component.data.call({}) }
 	for (const [name, getter] of Object.entries(component.computed || {})) {
 		if (typeof getter === 'function') {
-			Object.defineProperty(ctx, name, { get: getter.bind(ctx), configurable: true })
+			Object.defineProperty(ctx, name, {
+				get: getter.bind(ctx),
+				configurable: true,
+			})
 		} else {
-			Object.defineProperty(ctx, name, { get: getter.get.bind(ctx), set: getter.set.bind(ctx), configurable: true })
+			Object.defineProperty(ctx, name, {
+				get: getter.get.bind(ctx),
+				set: getter.set.bind(ctx),
+				configurable: true,
+			})
 		}
 	}
 	for (const [name, method] of Object.entries(component.methods || {})) {
@@ -74,8 +85,19 @@ describe('Settings.vue', () => {
 		const ctx = context(Settings)
 		Settings.created.call(ctx)
 
-		expect(ctx.form).toEqual({ register: '', registry_url: '', registry_register: 'buildiq', registry_token: '', allow_offline_apps: false, allow_script_steps: false })
-		expect([ctx.tokenIsSet, ctx.openRegister, ctx.lastCron]).toEqual([false, false, 0])
+		expect(ctx.form).toEqual({
+			register: '',
+			registry_url: '',
+			registry_register: 'buildiq',
+			registry_token: '',
+			allow_offline_apps: false,
+			allow_script_steps: false,
+		})
+		expect([ctx.tokenIsSet, ctx.openRegister, ctx.lastCron]).toEqual([
+			false,
+			false,
+			0,
+		])
 	})
 
 	it('reads the offline setting as on only when it is stored as true', () => {
@@ -86,7 +108,10 @@ describe('Settings.vue', () => {
 		const text = context(Settings)
 		Settings.created.call(text)
 
-		expect([on.form.allow_offline_apps, text.form.allow_offline_apps]).toEqual([true, false])
+		expect([on.form.allow_offline_apps, text.form.allow_offline_apps]).toEqual([
+			true,
+			false,
+		])
 	})
 
 	it('reads "Allow script steps" as on only when it is stored as true, and the Features card sends it', async () => {
@@ -97,12 +122,17 @@ describe('Settings.vue', () => {
 		settingsStore.settings = { allow_script_steps: 1 }
 		const other = context(Settings)
 		Settings.created.call(other)
-		expect([on.form.allow_script_steps, other.form.allow_script_steps]).toEqual([true, false])
+		expect([on.form.allow_script_steps, other.form.allow_script_steps]).toEqual([
+			true,
+			false,
+		])
 
 		settingsStore.saveSettings.mockResolvedValue({})
 		on.form.allow_script_steps = false
 		await on.saveFeatures()
-		expect(settingsStore.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ allow_script_steps: false }))
+		expect(settingsStore.saveSettings).toHaveBeenCalledWith(
+			expect.objectContaining({ allow_script_steps: false }),
+		)
 	})
 
 	it('reads the stored settings, never the token itself', () => {
@@ -115,7 +145,14 @@ describe('Settings.vue', () => {
 		const ctx = context(Settings)
 		Settings.created.call(ctx)
 
-		expect(ctx.form).toEqual({ register: 'apps', registry_url: 'https://registry.example', registry_register: 'catalogue', registry_token: '', allow_offline_apps: false, allow_script_steps: false })
+		expect(ctx.form).toEqual({
+			register: 'apps',
+			registry_url: 'https://registry.example',
+			registry_register: 'catalogue',
+			registry_token: '',
+			allow_offline_apps: false,
+			allow_script_steps: false,
+		})
 		expect(ctx.tokenIsSet).toBe(true)
 	})
 
@@ -132,7 +169,11 @@ describe('Settings.vue', () => {
 		// admin-general-board-cards 1.1: each card saves on its own.
 		settingsStore.saveSettings.mockResolvedValue({})
 		const ctx = context(Settings)
-		Object.assign(ctx.form, { register: 'apps', registry_url: 'u', allow_offline_apps: true })
+		Object.assign(ctx.form, {
+			register: 'apps',
+			registry_url: 'u',
+			allow_offline_apps: true,
+		})
 
 		const pending = ctx.saveRegister()
 		expect([ctx.saving, ctx.savedSection]).toEqual(['register', ''])
@@ -145,14 +186,26 @@ describe('Settings.vue', () => {
 	it('the Template registry card saves without a token when the field is blank, and keeps the stored one', async () => {
 		settingsStore.saveSettings.mockResolvedValue({ registry_token_set: false })
 		const ctx = context(Settings)
-		Object.assign(ctx.form, { register: 'apps', registry_url: 'u', registry_register: 'r', registry_token: '   ' })
+		Object.assign(ctx.form, {
+			register: 'apps',
+			registry_url: 'u',
+			registry_register: 'r',
+			registry_token: '   ',
+		})
 		ctx.tokenIsSet = true
 
 		await ctx.saveRegistry()
 
-		expect(settingsStore.saveSettings).toHaveBeenCalledWith({ registry_url: 'u', registry_register: 'r' })
-		expect([ctx.saving, ctx.savedSection, ctx.tokenIsSet, ctx.form.registry_token])
-			.toEqual(['', 'registry', true, ''])
+		expect(settingsStore.saveSettings).toHaveBeenCalledWith({
+			registry_url: 'u',
+			registry_register: 'r',
+		})
+		expect([
+			ctx.saving,
+			ctx.savedSection,
+			ctx.tokenIsSet,
+			ctx.form.registry_token,
+		]).toEqual(['', 'registry', true, ''])
 	})
 
 	it('the Template registry card sends a new token and clears the field once saved', async () => {
@@ -162,8 +215,12 @@ describe('Settings.vue', () => {
 
 		await ctx.saveRegistry()
 
-		expect(settingsStore.saveSettings.mock.calls[0][0].registry_token).toBe('secret-token')
-		expect(settingsStore.saveSettings.mock.calls[0][0]).not.toHaveProperty('register')
+		expect(settingsStore.saveSettings.mock.calls[0][0].registry_token).toBe(
+			'secret-token',
+		)
+		expect(settingsStore.saveSettings.mock.calls[0][0]).not.toHaveProperty(
+			'register',
+		)
 		expect([ctx.tokenIsSet, ctx.form.registry_token]).toEqual([true, ''])
 	})
 
@@ -177,7 +234,11 @@ describe('Settings.vue', () => {
 		const on = context(Settings)
 		Settings.created.call(on)
 
-		expect([off.allowPageCode, notABoolean.allowPageCode, on.allowPageCode]).toEqual([false, false, true])
+		expect([
+			off.allowPageCode,
+			notABoolean.allowPageCode,
+			on.allowPageCode,
+		]).toEqual([false, false, true])
 	})
 
 	it('the Features card sends the three switches only and shows what the server stored', async () => {
@@ -189,7 +250,11 @@ describe('Settings.vue', () => {
 
 		await ctx.saveFeatures()
 
-		expect(settingsStore.saveSettings).toHaveBeenCalledWith({ allow_offline_apps: true, allow_script_steps: false, allow_page_code: true })
+		expect(settingsStore.saveSettings).toHaveBeenCalledWith({
+			allow_offline_apps: true,
+			allow_script_steps: false,
+			allow_page_code: true,
+		})
 		expect([ctx.allowPageCode, ctx.savedSection]).toEqual([false, 'features'])
 	})
 
@@ -200,7 +265,12 @@ describe('Settings.vue', () => {
 
 		await ctx.saveRegistry()
 
-		expect([ctx.saving, ctx.savedSection, ctx.tokenIsSet, ctx.form.registry_token]).toEqual(['', '', false, 'typed'])
+		expect([
+			ctx.saving,
+			ctx.savedSection,
+			ctx.tokenIsSet,
+			ctx.form.registry_token,
+		]).toEqual(['', '', false, 'typed'])
 	})
 
 	it('the Health card reads OpenRegister and the background jobs from the settings', () => {
@@ -222,9 +292,16 @@ describe('Settings.vue', () => {
 			['openregister', true, 'installed and reachable'],
 			['cron', true, 'last run %n minutes ago'],
 		])
-		expect(late.healthItems.map((i) => [i.ok, i.ok ? '' : i.problem])).toEqual([[false, 'Missing'], [false, 'Late']])
+		expect(late.healthItems.map((i) => [i.ok, i.ok ? '' : i.problem])).toEqual([
+			[false, 'Missing'],
+			[false, 'Late'],
+		])
 		expect(late.healthItems[1].meta).toBe('last run %n hours ago')
-		expect([never.lastCron, never.healthItems[1].meta, never.healthItems[1].problem]).toEqual([0, 'never ran', 'Missing'])
+		expect([
+			never.lastCron,
+			never.healthItems[1].meta,
+			never.healthItems[1].problem,
+		]).toEqual([0, 'never ran', 'Missing'])
 		vi.useRealTimers()
 	})
 
@@ -235,26 +312,38 @@ describe('Settings.vue', () => {
 		copilotHealth.mockResolvedValueOnce({ available: true })
 		await ctx.probeLanguageModel()
 		const ok = ctx.languageModelStatus
-		copilotHealth.mockResolvedValueOnce({ available: false, reason: 'no_provider' })
+		copilotHealth.mockResolvedValueOnce({
+			available: false,
+			reason: 'no_provider',
+		})
 		await ctx.probeLanguageModel()
 		const none = ctx.languageModelStatus
-		copilotHealth.mockResolvedValueOnce({ available: false, reason: 'unsupported_server' })
+		copilotHealth.mockResolvedValueOnce({
+			available: false,
+			reason: 'unsupported_server',
+		})
 		await ctx.probeLanguageModel()
 
 		expect(checking).toBe('Checking Task Processing…')
 		expect(ok).toBe('A text model answers through Task Processing.')
 		expect(none).toContain('No text model is set up')
-		expect(ctx.languageModelStatus).toBe('This Nextcloud has no Task Processing. The AI features stay off.')
+		expect(ctx.languageModelStatus).toBe(
+			'This Nextcloud has no Task Processing. The AI features stay off.',
+		)
 	})
 })
 
 describe('Settings.vue Register choice (admin-general-board-cards 2.2)', () => {
 	it('offers OpenRegister\'s registers as "slug (title)" and stores the slug', async () => {
-		axiosGet.mockResolvedValue({ data: { results: [
-			{ slug: 'openbuild', title: 'OpenBuild Register' },
-			{ slug: 'buildiq', title: 'buildiq' },
-			{ title: 'no slug' },
-		] } })
+		axiosGet.mockResolvedValue({
+			data: {
+				results: [
+					{ slug: 'openbuild', title: 'OpenBuild Register' },
+					{ slug: 'buildiq', title: 'buildiq' },
+					{ title: 'no slug' },
+				],
+			},
+		})
 		const ctx = context(Settings)
 		await ctx.loadRegisters()
 
@@ -265,7 +354,10 @@ describe('Settings.vue Register choice (admin-general-board-cards 2.2)', () => {
 		])
 		ctx.registerChoice = ctx.registerOptions[0]
 		expect(ctx.form.register).toBe('openbuild')
-		expect(ctx.registerChoice).toEqual({ id: 'openbuild', label: 'openbuild (OpenBuild Register)' })
+		expect(ctx.registerChoice).toEqual({
+			id: 'openbuild',
+			label: 'openbuild (OpenBuild Register)',
+		})
 	})
 
 	it('keeps the stored register as a choice when the list fails or lacks it', async () => {
@@ -285,7 +377,11 @@ describe('Settings.vue Register choice (admin-general-board-cards 2.2)', () => {
 describe('AdminRoot.vue', () => {
 	it('shows the settings only once the stores are initialised', async () => {
 		let release
-		initializeStores.mockReturnValue(new Promise((resolve) => { release = resolve }))
+		initializeStores.mockReturnValue(
+			new Promise((resolve) => {
+				release = resolve
+			}),
+		)
 		const ctx = context(AdminRoot)
 
 		const pending = AdminRoot.created.call(ctx)
@@ -308,7 +404,7 @@ describe('AdminRoot.vue', () => {
 		expect(ctx.settingsKey).toBe(2)
 	})
 
-	it('hands the shell the version card title from buildiq\'s own catalogue', () => {
+	it("hands the shell the version card title from buildiq's own catalogue", () => {
 		const ctx = context(AdminRoot)
 		ctx.t = (app, text) => `${app}:${text}`
 

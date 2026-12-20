@@ -178,7 +178,13 @@ describe('DetailPageEditor', () => {
 	it('the Codes section adds a QR code of the address and an emptied list deletes widgets', async () => {
 		const wrapper = mountEditor({ register: 'r', schema: 's' })
 		await wrapper.find('[data-testid="code-widget-add"]').trigger('click')
-		expect(wrapper.emitted('update:config')[0][0].widgets).toEqual([{ id: 'code-1', type: 'code', content: { format: 'qr', source: 'address' } }])
+		expect(wrapper.emitted('update:config')[0][0].widgets).toEqual([
+			{
+				id: 'code-1',
+				type: 'code',
+				content: { format: 'qr', source: 'address' },
+			},
+		])
 
 		wrapper.vm.updateWidgets([])
 		expect(wrapper.emitted('update:config')[1][0]).not.toHaveProperty('widgets')
@@ -205,7 +211,9 @@ describe('DetailPageEditor', () => {
 			hiddenTabs: ['files'],
 		})
 
-		const hidden = mountEditor({ sidebar: { enabled: true, hiddenTabs: ['audit', 'files'] } })
+		const hidden = mountEditor({
+			sidebar: { enabled: true, hiddenTabs: ['audit', 'files'] },
+		})
 		expect(hidden.vm.filesShown).toBe(false)
 		hidden.vm.setFilesShown(true)
 		expect(hidden.emitted('update:config').slice(-1)[0][0].sidebar).toEqual({
@@ -213,25 +221,49 @@ describe('DetailPageEditor', () => {
 			hiddenTabs: ['audit'],
 		})
 
-		const only = mountEditor({ sidebar: { enabled: true, hiddenTabs: ['files'] } })
+		const only = mountEditor({
+			sidebar: { enabled: true, hiddenTabs: ['files'] },
+		})
 		only.vm.setFilesShown(true)
-		expect(only.emitted('update:config').slice(-1)[0][0].sidebar).toEqual({ enabled: true })
+		expect(only.emitted('update:config').slice(-1)[0][0].sidebar).toEqual({
+			enabled: true,
+		})
 	})
 
 	it('shows the Files choice only when a sidebar is set', () => {
-		expect(mountEditor({}).find('.detail-page-editor__files').exists()).toBe(false)
-		expect(mountEditor({ sidebar: { enabled: true } }).find('.detail-page-editor__files').exists()).toBe(true)
+		expect(mountEditor({}).find('.detail-page-editor__files').exists()).toBe(
+			false,
+		)
+		expect(
+			mountEditor({ sidebar: { enabled: true } })
+				.find('.detail-page-editor__files')
+				.exists(),
+		).toBe(true)
 	})
 
 	it('updateList writes related items and removes the key when emptied', () => {
-		const list = [{ title: 'Requests', register: 'crm', schema: 'requests', filter: { client: '@objectId' } }]
-		const wrapper = mountEditor({ register: 'crm', relationLinks: [{ register: 'crm' }] })
+		const list = [
+			{
+				title: 'Requests',
+				register: 'crm',
+				schema: 'requests',
+				filter: { client: '@objectId' },
+			},
+		]
+		const wrapper = mountEditor({
+			register: 'crm',
+			relationLinks: [{ register: 'crm' }],
+		})
 
 		wrapper.vm.updateList('relatedCollections', list)
-		expect(wrapper.emitted('update:config').slice(-1)[0][0].relatedCollections).toEqual(list)
+		expect(
+			wrapper.emitted('update:config').slice(-1)[0][0].relatedCollections,
+		).toEqual(list)
 
 		wrapper.vm.updateList('relationLinks', [])
-		expect(wrapper.emitted('update:config').slice(-1)[0][0]).not.toHaveProperty('relationLinks')
+		expect(wrapper.emitted('update:config').slice(-1)[0][0]).not.toHaveProperty(
+			'relationLinks',
+		)
 	})
 })
 
@@ -244,17 +276,30 @@ describe('DetailPageEditor record history (data-restore-record-version)', () => 
 		await wrapper.find('[data-testid="record-history-show"]').setChecked(true)
 		expect(lastConfig(wrapper).sidebar).toEqual({
 			enabled: true,
-			tabs: [{ id: 'history', label: 'History', icon: 'History', widgets: [{ type: 'audit', props: { allowRestore: false } }] }],
+			tabs: [
+				{
+					id: 'history',
+					label: 'History',
+					icon: 'History',
+					widgets: [{ type: 'audit', props: { allowRestore: false } }],
+				},
+			],
 		})
 	})
 
 	it('the restore switch is disabled while history is off', () => {
 		const wrapper = mountEditor({})
-		expect(wrapper.find('[data-testid="record-history-restore"]').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper
+				.find('[data-testid="record-history-restore"]')
+				.attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('turning history on keeps the existing tabs', async () => {
-		const wrapper = mountEditor({ sidebar: { enabled: true, tabs: [{ id: 'notes', label: 'Notes' }] } })
+		const wrapper = mountEditor({
+			sidebar: { enabled: true, tabs: [{ id: 'notes', label: 'Notes' }] },
+		})
 		wrapper.vm.setShowHistory(true)
 		await wrapper.vm.$nextTick()
 		const tabs = lastConfig(wrapper).sidebar.tabs
@@ -262,8 +307,14 @@ describe('DetailPageEditor record history (data-restore-record-version)', () => 
 	})
 
 	it('turning history off removes only the history tab', async () => {
-		const history = { id: 'history', label: 'History', widgets: [{ type: 'audit', props: { allowRestore: true } }] }
-		const wrapper = mountEditor({ sidebar: { enabled: true, tabs: [{ id: 'notes' }, history] } })
+		const history = {
+			id: 'history',
+			label: 'History',
+			widgets: [{ type: 'audit', props: { allowRestore: true } }],
+		}
+		const wrapper = mountEditor({
+			sidebar: { enabled: true, tabs: [{ id: 'notes' }, history] },
+		})
 		expect(wrapper.vm.showHistory).toBe(true)
 		expect(wrapper.vm.allowRestore).toBe(true)
 		await wrapper.find('[data-testid="record-history-show"]').setChecked(false)
@@ -271,20 +322,40 @@ describe('DetailPageEditor record history (data-restore-record-version)', () => 
 	})
 
 	it('turning restore on sets allowRestore on the audit widget and keeps the rest of the tab', async () => {
-		const history = { id: 'history', label: 'Geschiedenis', icon: 'History', widgets: [{ type: 'audit', props: { allowRestore: false, pageSize: 20 } }] }
-		const wrapper = mountEditor({ sidebar: { enabled: true, show: false, tabs: [history] } })
+		const history = {
+			id: 'history',
+			label: 'Geschiedenis',
+			icon: 'History',
+			widgets: [
+				{ type: 'audit', props: { allowRestore: false, pageSize: 20 } },
+			],
+		}
+		const wrapper = mountEditor({
+			sidebar: { enabled: true, show: false, tabs: [history] },
+		})
 		expect(wrapper.vm.allowRestore).toBe(false)
 		await wrapper.find('[data-testid="record-history-restore"]').setChecked(true)
 		const next = lastConfig(wrapper).sidebar
 		expect(next.show).toBe(false)
-		expect(next.tabs).toEqual([{ ...history, widgets: [{ type: 'audit', props: { allowRestore: true, pageSize: 20 } }] }])
+		expect(next.tabs).toEqual([
+			{
+				...history,
+				widgets: [
+					{ type: 'audit', props: { allowRestore: true, pageSize: 20 } },
+				],
+			},
+		])
 	})
 
 	it('turning restore on a history tab without an audit widget adds one', async () => {
-		const wrapper = mountEditor({ sidebar: { tabs: [{ id: 'history', label: 'History' }] } })
+		const wrapper = mountEditor({
+			sidebar: { tabs: [{ id: 'history', label: 'History' }] },
+		})
 		wrapper.vm.setAllowRestore(true)
 		await wrapper.vm.$nextTick()
-		expect(lastConfig(wrapper).sidebar.tabs[0].widgets).toEqual([{ type: 'audit', props: { allowRestore: true } }])
+		expect(lastConfig(wrapper).sidebar.tabs[0].widgets).toEqual([
+			{ type: 'audit', props: { allowRestore: true } },
+		])
 	})
 
 	it('restore cannot be turned on without the history tab', async () => {
@@ -295,10 +366,20 @@ describe('DetailPageEditor record history (data-restore-record-version)', () => 
 	})
 
 	it('editing another tab in the tab builder leaves the history tab and its allowRestore as they were', async () => {
-		const history = { id: 'history', label: 'History', icon: 'History', widgets: [{ type: 'audit', props: { allowRestore: true } }] }
+		const history = {
+			id: 'history',
+			label: 'History',
+			icon: 'History',
+			widgets: [{ type: 'audit', props: { allowRestore: true } }],
+		}
 		const wrapper = mount(DetailPageEditor, {
 			propsData: {
-				config: { sidebar: { enabled: true, tabs: [{ id: 'notes', label: 'Notes' }, history] } },
+				config: {
+					sidebar: {
+						enabled: true,
+						tabs: [{ id: 'notes', label: 'Notes' }, history],
+					},
+				},
 				parentRoute: '/messages/:id',
 				appSlug: 'hello-world',
 				pageType: 'detail',

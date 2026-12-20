@@ -83,7 +83,9 @@ function trimmed(value) {
  * @return {object}
  */
 function plainCopy(value) {
-	return value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : {}
+	return value && typeof value === 'object' && !Array.isArray(value)
+		? { ...value }
+		: {}
 }
 
 /**
@@ -271,6 +273,14 @@ function syncQueuePage() {
  * @return {object}
  */
 function syncQueueMenuItem(menu) {
-	const order = menu.reduce((max, item) => Math.max(max, Number(item && item.order) || 0), 0) + 10
-	return { id: SYNC_QUEUE_PAGE_ID, label: 'Waiting to sync', icon: 'CloudSyncOutline', route: SYNC_QUEUE_PAGE_ID, order }
+	const order =
+		menu.reduce((max, item) => Math.max(max, Number(item && item.order) || 0), 0)
+		+ 10
+	return {
+		id: SYNC_QUEUE_PAGE_ID,
+		label: 'Waiting to sync',
+		icon: 'CloudSyncOutline',
+		route: SYNC_QUEUE_PAGE_ID,
+		order,
+	}
 }

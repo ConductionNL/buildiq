@@ -18,19 +18,36 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import path from 'node:path'
-import { dismissOverlays, ensureApp, suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSetupWizard,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 import { saveSchemaAndAwait } from './support/schemaSave.ts'
 
-const ADMIN = { baseURL: E2E_BASE_URL, storageState: path.resolve(__dirname, '.auth', 'admin.json') }
+const ADMIN = {
+	baseURL: E2E_BASE_URL,
+	storageState: path.resolve(__dirname, '.auth', 'admin.json'),
+}
 const APP_SLUG = 'pw-field-access'
 const VERSION = 'production'
 const SCHEMA_SLUG = 'employee'
 const NAMESPACED_SLUG = `${APP_SLUG}-${VERSION}-${SCHEMA_SLUG}`
 
-const HR = { user: process.env.NC_FIELD_ACCESS_HR_USER ?? 'hanna', pass: process.env.NC_FIELD_ACCESS_HR_PASS ?? 'Fictief-hanna-2026!' }
-const PAYROLL = { user: process.env.NC_FIELD_ACCESS_PAYROLL_USER ?? 'piet', pass: process.env.NC_FIELD_ACCESS_PAYROLL_PASS ?? 'Fictief-piet-2026!' }
-const OUTSIDER = { user: process.env.NC_FIELD_ACCESS_OTHER_USER ?? 'olaf', pass: process.env.NC_FIELD_ACCESS_OTHER_PASS ?? 'Fictief-olaf-2026!' }
+const HR = {
+	user: process.env.NC_FIELD_ACCESS_HR_USER ?? 'hanna',
+	pass: process.env.NC_FIELD_ACCESS_HR_PASS ?? 'Fictief-hanna-2026!',
+}
+const PAYROLL = {
+	user: process.env.NC_FIELD_ACCESS_PAYROLL_USER ?? 'piet',
+	pass: process.env.NC_FIELD_ACCESS_PAYROLL_PASS ?? 'Fictief-piet-2026!',
+}
+const OUTSIDER = {
+	user: process.env.NC_FIELD_ACCESS_OTHER_USER ?? 'olaf',
+	pass: process.env.NC_FIELD_ACCESS_OTHER_PASS ?? 'Fictief-olaf-2026!',
+}
 
 let register = ''
 let objectId = ''
@@ -44,15 +61,26 @@ let objectId = ''
  * @param body   The JSON body, if any.
  * @return The status and the parsed answer.
  */
-async function api(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number, data: any }> {
+async function api(
+	page: Page,
+	method: string,
+	url: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, url, body }) => {
-			const token = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const token =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(url, {
 				method,
-				headers: { requesttoken: token, 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' },
+				headers: {
+					requesttoken: token,
+					'Content-Type': 'application/json',
+					'OCS-APIRequest': 'true',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -75,7 +103,11 @@ async function api(page: Page, method: string, url: string, body?: unknown): Pro
  * @return The schema, or null.
  */
 async function storedSchema(page: Page): Promise<any> {
-	const { status, data } = await api(page, 'GET', `/index.php/apps/openregister/api/schemas/${NAMESPACED_SLUG}`)
+	const { status, data } = await api(
+		page,
+		'GET',
+		`/index.php/apps/openregister/api/schemas/${NAMESPACED_SLUG}`,
+	)
 	return status === 200 ? data : null
 }
 
@@ -85,7 +117,7 @@ async function storedSchema(page: Page): Promise<any> {
  * @param who The user and password.
  * @return The context.
  */
-async function as(who: { user: string, pass: string }): Promise<APIRequestContext> {
+async function as(who: { user: string; pass: string }): Promise<APIRequestContext> {
 	return playwrightRequest.newContext({
 		baseURL: E2E_BASE_URL,
 		// `send: 'always'`: OpenRegister answers an anonymous read with 404, not a
@@ -107,9 +139,15 @@ async function as(who: { user: string, pass: string }): Promise<APIRequestContex
  * @param group The group to put them in, or '' for none.
  * @return Nothing.
  */
-async function provision(page: Page, who: { user: string, pass: string }, group: string): Promise<void> {
+async function provision(
+	page: Page,
+	who: { user: string; pass: string },
+	group: string,
+): Promise<void> {
 	if (group !== '') {
-		await api(page, 'POST', '/ocs/v2.php/cloud/groups?format=json', { groupid: group })
+		await api(page, 'POST', '/ocs/v2.php/cloud/groups?format=json', {
+			groupid: group,
+		})
 	}
 	const created = await api(page, 'POST', '/ocs/v2.php/cloud/users?format=json', {
 		userid: who.user,
@@ -117,9 +155,17 @@ async function provision(page: Page, who: { user: string, pass: string }, group:
 		groups: group === '' ? [] : [group],
 	})
 	if (created.status >= 300 || created.data?.ocs?.meta?.statuscode !== 200) {
-		await api(page, 'PUT', `/ocs/v2.php/cloud/users/${who.user}?format=json`, { key: 'password', value: who.pass })
+		await api(page, 'PUT', `/ocs/v2.php/cloud/users/${who.user}?format=json`, {
+			key: 'password',
+			value: who.pass,
+		})
 		if (group !== '') {
-			await api(page, 'POST', `/ocs/v2.php/cloud/users/${who.user}/groups?format=json`, { groupid: group })
+			await api(
+				page,
+				'POST',
+				`/ocs/v2.php/cloud/users/${who.user}/groups?format=json`,
+				{ groupid: group },
+			)
 		}
 	}
 }
@@ -138,10 +184,17 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 			await provision(page, PAYROLL, 'payroll')
 			await provision(page, OUTSIDER, '')
 			await ensureApp(page, APP_SLUG, 'PW Field access')
-			const { data } = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`)
+			const { data } = await api(
+				page,
+				'GET',
+				`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`,
+			)
 			const rows = Array.isArray(data) ? data : (data?.results ?? [])
 			const version = rows.find((v: any) => v?.slug === VERSION)
-			register = typeof version?.register === 'string' ? version.register : `buildiq-${APP_SLUG}-${VERSION}`
+			register =
+				typeof version?.register === 'string'
+					? version.register
+					: `buildiq-${APP_SLUG}-${VERSION}`
 		} finally {
 			await page.close()
 		}
@@ -155,11 +208,19 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 		try {
 			await page.goto('/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 			if (objectId !== '') {
-				await api(page, 'DELETE', `/index.php/apps/openregister/api/objects/${register}/${NAMESPACED_SLUG}/${objectId}`).catch(() => undefined)
+				await api(
+					page,
+					'DELETE',
+					`/index.php/apps/openregister/api/objects/${register}/${NAMESPACED_SLUG}/${objectId}`,
+				).catch(() => undefined)
 			}
 			const schema = await storedSchema(page)
 			if (schema?.id !== undefined) {
-				await api(page, 'DELETE', `/index.php/apps/openregister/api/schemas/${schema.id}`)
+				await api(
+					page,
+					'DELETE',
+					`/index.php/apps/openregister/api/schemas/${schema.id}`,
+				)
 			}
 		} finally {
 			await page.close()
@@ -172,19 +233,38 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 	})
 
 	// @e2e field-access/requirement-the-field-editor-authors-who-may-see-and-change-a-field
-	test('3.2: the author sets the salary rules in buildiq; OpenRegister reads them back and hides the salary from others', async ({ page }) => {
+	test('3.2: the author sets the salary rules in buildiq; OpenRegister reads them back and hides the salary from others', async ({
+		page,
+	}) => {
 		// 1. The schema, with a salary field that has no rules yet.
-		await page.goto(`/apps/buildiq/builder/${APP_SLUG}/schemas?_version=${VERSION}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('.buildiq-schema-list')).toBeVisible({ timeout: 45_000 })
+		await page.goto(
+			`/apps/buildiq/builder/${APP_SLUG}/schemas?_version=${VERSION}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
+		await expect(page.locator('.buildiq-schema-list')).toBeVisible({
+			timeout: 45_000,
+		})
 		await dismissOverlays(page)
-		if (await storedSchema(page) === null) {
-			await page.getByRole('button', { name: /add schema/i }).first().click()
-			const addDialog = page.locator('[role="dialog"]').filter({ hasText: /add schema/i }).first()
+		if ((await storedSchema(page)) === null) {
+			await page
+				.getByRole('button', { name: /add schema/i })
+				.first()
+				.click()
+			const addDialog = page
+				.locator('[role="dialog"]')
+				.filter({ hasText: /add schema/i })
+				.first()
 			await expect(addDialog).toBeVisible({ timeout: 15_000 })
-			await addDialog.getByRole('textbox', { name: /schema slug/i }).fill(SCHEMA_SLUG)
-			await addDialog.getByRole('textbox', { name: /^title$/i }).fill('Employee')
+			await addDialog
+				.getByRole('textbox', { name: /schema slug/i })
+				.fill(SCHEMA_SLUG)
+			await addDialog
+				.getByRole('textbox', { name: /^title$/i })
+				.fill('Employee')
 			await addDialog.getByRole('button', { name: /^add schema$/i }).click()
-			await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+			await expect(
+				page.getByRole('button', { name: /back to schemas/i }),
+			).toBeVisible({ timeout: 45_000 })
 		}
 		const schema = await storedSchema(page)
 		expect(schema, `schema ${NAMESPACED_SLUG} must exist`).not.toBeNull()
@@ -197,20 +277,41 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 			},
 		}
 		delete body['@self']
-		const seeded = await api(page, 'PUT', `/index.php/apps/openregister/api/schemas/${schema.id}`, body)
-		expect(seeded.status, JSON.stringify(seeded.data).slice(0, 200)).toBeLessThan(300)
+		const seeded = await api(
+			page,
+			'PUT',
+			`/index.php/apps/openregister/api/schemas/${schema.id}`,
+			body,
+		)
+		expect(
+			seeded.status,
+			JSON.stringify(seeded.data).slice(0, 200),
+		).toBeLessThan(300)
 
 		// 2. In buildiq's field editor: hr and payroll read, payroll changes.
-		await page.goto(`/apps/buildiq/builder/${APP_SLUG}/schemas/${NAMESPACED_SLUG}?_version=${VERSION}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+		await page.goto(
+			`/apps/buildiq/builder/${APP_SLUG}/schemas/${NAMESPACED_SLUG}?_version=${VERSION}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
+		await expect(
+			page.getByRole('button', { name: /back to schemas/i }),
+		).toBeVisible({ timeout: 45_000 })
 		await dismissOverlays(page)
 		const section = page.getByTestId('field-access-salary')
 		await section.scrollIntoViewIfNeeded()
 		await expect(section).toBeVisible({ timeout: 30_000 })
-		await expect(section.getByText('Who may see and change this field')).toBeVisible()
-		for (const [action, group] of [['read', 'hr'], ['read', 'payroll'], ['update', 'payroll']]) {
+		await expect(
+			section.getByText('Who may see and change this field'),
+		).toBeVisible()
+		for (const [action, group] of [
+			['read', 'hr'],
+			['read', 'payroll'],
+			['update', 'payroll'],
+		]) {
 			const box = section.getByTestId(`cn-property-access-${action}-${group}`)
-			await expect(box, `the ${group} row must offer ${action}`).toBeVisible({ timeout: 15_000 })
+			await expect(box, `the ${group} row must offer ${action}`).toBeVisible({
+				timeout: 15_000,
+			})
 			// NcCheckboxRadioSwitch passes the test id to its input or to its wrapper,
 			// depending on the version; check whichever input it names.
 			const input = box.locator('xpath=self::input | .//input').first()
@@ -223,7 +324,10 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 		const stored = await storedSchema(page)
 		// CnPropertyAccessEditor writes a plain rule as `{group}` (its documented
 		// shape); OpenRegister's PropertyRbacHandler reads it as the bare group name.
-		const groupsOf = (rules: unknown[]) => (rules ?? []).map((r: any) => (typeof r === 'string' ? r : r?.group)).sort()
+		const groupsOf = (rules: unknown[]) =>
+			(rules ?? [])
+				.map((r: any) => (typeof r === 'string' ? r : r?.group))
+				.sort()
 		const authorization = stored.properties.salary.authorization
 		expect(Object.keys(authorization).sort()).toEqual(['read', 'update'])
 		expect(groupsOf(authorization.read)).toEqual(['hr', 'payroll'])
@@ -231,13 +335,25 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 		expect(stored.properties.name.authorization).toBeUndefined()
 
 		// 4. An employee record, and who sees its salary.
-		const created = await api(page, 'POST', `/index.php/apps/openregister/api/objects/${register}/${NAMESPACED_SLUG}`, { name: 'Fien Fictief', department: 'Finance', salary: 4100 })
-		expect(created.status, JSON.stringify(created.data).slice(0, 200)).toBeLessThan(300)
+		const created = await api(
+			page,
+			'POST',
+			`/index.php/apps/openregister/api/objects/${register}/${NAMESPACED_SLUG}`,
+			{ name: 'Fien Fictief', department: 'Finance', salary: 4100 },
+		)
+		expect(
+			created.status,
+			JSON.stringify(created.data).slice(0, 200),
+		).toBeLessThan(300)
 		objectId = String(created.data?.id ?? created.data?.['@self']?.id ?? '')
 		expect(objectId).not.toBe('')
 
 		const url = `/index.php/apps/openregister/api/objects/${register}/${NAMESPACED_SLUG}/${objectId}`
-		for (const [who, seesSalary] of [[HR, true], [PAYROLL, true], [OUTSIDER, false]] as const) {
+		for (const [who, seesSalary] of [
+			[HR, true],
+			[PAYROLL, true],
+			[OUTSIDER, false],
+		] as const) {
 			const ctx = await as(who)
 			try {
 				const resp = await ctx.get(url)
@@ -247,7 +363,10 @@ test.describe('field-access-in-the-field-editor: the salary example, live', () =
 				if (seesSalary) {
 					expect(data.salary, `${who.user} gets the salary`).toBe(4100)
 				} else {
-					expect('salary' in data, `${who.user} must not get the salary`).toBe(false)
+					expect(
+						'salary' in data,
+						`${who.user} must not get the salary`,
+					).toBe(false)
 				}
 			} finally {
 				await ctx.dispose()

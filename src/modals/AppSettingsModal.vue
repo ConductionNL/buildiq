@@ -22,10 +22,22 @@
 				<NcCheckboxRadioSwitch
 					type="switch"
 					:modelValue="isPublished"
-					:disabled="busy"
+					:disabled="busy || !isOwner"
 					@update:modelValue="$emit('set-published', $event)">
 					{{ t('buildiq', 'Published') }}
 				</NcCheckboxRadioSwitch>
+				<!-- REQ-OBRBAC: only an owner publishes; an editor sees why the switch is off. -->
+				<p
+					v-if="!isOwner"
+					class="app-settings__hint"
+					data-testid="publish-owner-required">
+					{{
+						t(
+							'buildiq',
+							'Owner role required to publish or unpublish this app.',
+						)
+					}}
+				</p>
 				<p class="app-settings__hint">
 					{{
 						t(
@@ -54,7 +66,10 @@
 				</p>
 			</div>
 
-			<div v-if="organisationScopeAvailable && isOwner" class="app-settings__row" data-testid="organisation-scope">
+			<div
+				v-if="organisationScopeAvailable && isOwner"
+				class="app-settings__row"
+				data-testid="organisation-scope">
 				<NcCheckboxRadioSwitch
 					type="switch"
 					:modelValue="organisationScope === 'holder'"
@@ -70,7 +85,11 @@
 						)
 					}}
 				</p>
-				<div v-if="confirmingShare" class="app-settings__confirm" role="alert" data-testid="organisation-scope-confirm">
+				<div
+					v-if="confirmingShare"
+					class="app-settings__confirm"
+					role="alert"
+					data-testid="organisation-scope-confirm">
 					<p>
 						{{
 							t(
@@ -79,10 +98,16 @@
 							)
 						}}
 					</p>
-					<NcButton variant="primary" data-testid="organisation-scope-share" @click="shareWithAll">
+					<NcButton
+						variant="primary"
+						data-testid="organisation-scope-share"
+						@click="shareWithAll">
 						{{ t('buildiq', 'Share with all organisations') }}
 					</NcButton>
-					<NcButton variant="tertiary" data-testid="organisation-scope-keep" @click="confirmingShare = false">
+					<NcButton
+						variant="tertiary"
+						data-testid="organisation-scope-keep"
+						@click="confirmingShare = false">
 						{{ t('buildiq', 'Keep it to this organisation') }}
 					</NcButton>
 				</div>
@@ -202,10 +227,21 @@
 					class="app-settings__run-on"
 					:data-test="'app-settings-run-on-' + binding.flow">
 					<h5 class="app-settings__run-on-title">
-						{{ t('buildiq', 'Run on: {flow}', { flow: flowLabel(binding) }) }}
+						{{
+							t('buildiq', 'Run on: {flow}', {
+								flow: flowLabel(binding),
+							})
+						}}
 					</h5>
-					<p v-if="!runOnOf(binding).length" class="app-settings__hint app-settings__hint--inline">
-						{{ t('buildiq', 'Not wired yet. The flow only runs when something else starts it.') }}
+					<p
+						v-if="!runOnOf(binding).length"
+						class="app-settings__hint app-settings__hint--inline">
+						{{
+							t(
+								'buildiq',
+								'Not wired yet. The flow only runs when something else starts it.',
+							)
+						}}
 					</p>
 					<div
 						v-for="(entry, index) in runOnOf(binding)"
@@ -218,14 +254,30 @@
 							:clearable="false"
 							:disabled="busy"
 							:inputLabel="t('buildiq', 'Schema')"
-							@update:modelValue="(option) => setRunOn(binding, index, option && option.value, runOnWhen(entry))" />
+							@update:modelValue="
+								(option) =>
+									setRunOn(
+										binding,
+										index,
+										option && option.value,
+										runOnWhen(entry),
+									)
+							" />
 						<NcSelect
 							:modelValue="whenOption(runOnWhen(entry))"
 							:options="whenOptions"
 							:clearable="false"
 							:disabled="busy"
 							:inputLabel="t('buildiq', 'When')"
-							@update:modelValue="(option) => setRunOn(binding, index, entry.schema, option && option.value)" />
+							@update:modelValue="
+								(option) =>
+									setRunOn(
+										binding,
+										index,
+										entry.schema,
+										option && option.value,
+									)
+							" />
 						<NcButton
 							variant="tertiary"
 							:disabled="busy"
@@ -241,7 +293,12 @@
 						{{ t('buildiq', 'Add where it runs') }}
 					</NcButton>
 					<p v-if="!schemas.length" class="app-settings__hint">
-						{{ t('buildiq', 'This app has no schemas yet, so the flow cannot run on its records.') }}
+						{{
+							t(
+								'buildiq',
+								'This app has no schemas yet, so the flow cannot run on its records.',
+							)
+						}}
 					</p>
 				</div>
 			</div>
@@ -254,7 +311,7 @@
 					{{
 						t(
 							'buildiq',
-							'The language the app\'s labels are written in, and the languages they are translated into. Each user sees the app in their own Nextcloud language where a translation exists. Translate the labels from the page designer.',
+							"The language the app's labels are written in, and the languages they are translated into. Each user sees the app in their own Nextcloud language where a translation exists. Translate the labels from the page designer.",
 						)
 					}}
 				</p>
@@ -276,7 +333,13 @@
 						<span>{{ languageLabel(code) }}</span>
 						<template v-if="pendingRemoval === code">
 							<span class="app-settings__confirm" role="alert">
-								{{ t('buildiq', 'Remove {language} and drop its translations?', { language: languageLabel(code) }) }}
+								{{
+									t(
+										'buildiq',
+										'Remove {language} and drop its translations?',
+										{ language: languageLabel(code) },
+									)
+								}}
 							</span>
 							<NcButton
 								variant="error"
@@ -296,7 +359,11 @@
 							v-else
 							variant="tertiary"
 							:disabled="!canEditLanguages || busy"
-							:aria-label="t('buildiq', 'Remove {language}', { language: languageLabel(code) })"
+							:aria-label="
+								t('buildiq', 'Remove {language}', {
+									language: languageLabel(code),
+								})
+							"
 							data-test="app-settings-language-remove"
 							@click="pendingRemoval = code">
 							{{ t('buildiq', 'Remove') }}
@@ -311,8 +378,15 @@
 						:inputLabel="t('buildiq', 'Add a language')"
 						@update:modelValue="onLanguageAdded" />
 				</div>
-				<p v-if="!canEditLanguages" class="app-settings__hint app-settings__hint--inline">
-					{{ t('buildiq', 'Only the app\'s owners and editors can change its languages.') }}
+				<p
+					v-if="!canEditLanguages"
+					class="app-settings__hint app-settings__hint--inline">
+					{{
+						t(
+							'buildiq',
+							"Only the app's owners and editors can change its languages.",
+						)
+					}}
 				</p>
 			</div>
 			<div class="app-settings__row" data-test="app-settings-installable">
@@ -330,7 +404,12 @@
 				<NcTextField
 					:modelValue="installShortName"
 					:label="t('buildiq', 'Short name')"
-					:helperText="t('buildiq', 'Shown under the icon. At most 12 characters; empty uses the app name.')"
+					:helperText="
+						t(
+							'buildiq',
+							'Shown under the icon. At most 12 characters; empty uses the app name.',
+						)
+					"
 					:maxlength="12"
 					:disabled="busy"
 					data-test="app-settings-short-name"
@@ -346,7 +425,7 @@
 					:value="installThemeColor || '#ffffff'"
 					:disabled="busy"
 					data-test="app-settings-theme-color"
-					@change="onThemeColor($event.target.value)">
+					@change="onThemeColor($event.target.value)" />
 				<NcButton
 					v-if="installThemeColor"
 					variant="tertiary"
@@ -392,14 +471,18 @@
 					<NcTextField
 						type="number"
 						:modelValue="String(row.limit)"
-						:label="t('buildiq', 'At most this many records (up to 500)')"
+						:label="
+							t('buildiq', 'At most this many records (up to 500)')
+						"
 						:disabled="busy"
 						@update:modelValue="row.limit = $event"
 						@blur="emitOffline" />
 					<NcTextField
 						type="number"
 						:modelValue="String(row.ttlHours)"
-						:label="t('buildiq', 'Usable for this many hours (up to 72)')"
+						:label="
+							t('buildiq', 'Usable for this many hours (up to 72)')
+						"
 						:disabled="busy"
 						@update:modelValue="row.ttlHours = $event"
 						@blur="emitOffline" />
@@ -432,7 +515,11 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import AppEmbedSettings from '../components/AppEmbedSettings.vue'
 import { fetchConnectedDatabases } from '../composables/useConnectedDatabases.js'
 import { languageName, NEXTCLOUD_LANGUAGES } from '../services/appLanguages.js'
-import { normaliseOffline, OFFLINE_LIMIT_DEFAULT, OFFLINE_TTL_DEFAULT } from '../services/offlineManifest.js'
+import {
+	normaliseOffline,
+	OFFLINE_LIMIT_DEFAULT,
+	OFFLINE_TTL_DEFAULT,
+} from '../services/offlineManifest.js'
 import { isPickable } from '../services/sharedAutomations.js'
 import {
 	FROM_RECORD,
@@ -568,7 +655,10 @@ export default {
 		 */
 		sourceOption() {
 			return this.sourceLanguage
-				? { label: this.languageLabel(this.sourceLanguage), value: this.sourceLanguage }
+				? {
+						label: this.languageLabel(this.sourceLanguage),
+						value: this.sourceLanguage,
+					}
 				: null
 		},
 
@@ -591,7 +681,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T04
 		 */
 		filterHelp() {
-			return t('buildiq', 'As JSON, for example {example}. Empty takes along every record up to the limit.', { example: '{"assignee": "@me"}' })
+			return t(
+				'buildiq',
+				'As JSON, for example {example}. Empty takes along every record up to the limit.',
+				{ example: '{"assignee": "@me"}' },
+			)
 		},
 
 		/**
@@ -602,10 +696,15 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-an-app-binds-a-connected-database-req-bqdb-001
 		 */
 		databaseOptions() {
-			const bound = new Set(this.rows.map((row) => (row.register || '').trim()))
+			const bound = new Set(
+				this.rows.map((row) => (row.register || '').trim()),
+			)
 			return this.databases
 				.filter((database) => !bound.has(database.register))
-				.map((database) => ({ label: database.label, value: database.register }))
+				.map((database) => ({
+					label: database.label,
+					value: database.register,
+				}))
 		},
 
 		/**
@@ -877,7 +976,10 @@ export default {
 			if (!option || !option.value) {
 				return
 			}
-			this.rows = [...this.rows, { register: option.value, label: option.label || '' }]
+			this.rows = [
+				...this.rows,
+				{ register: option.value, label: option.label || '' },
+			]
 			this.emitRows()
 		},
 
@@ -924,7 +1026,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-a-bound-flow-declares-where-it-runs-req-bqsf-001
 		 */
 		flowLabel(binding) {
-			const known = this.availableFlows.find((option) => option.value === binding.flow)
+			const known = this.availableFlows.find(
+				(option) => option.value === binding.flow,
+			)
 			return (known && known.label) || binding.label || binding.flow
 		},
 
@@ -940,7 +1044,12 @@ export default {
 			if (!slug) {
 				return null
 			}
-			return this.schemas.find((option) => option.value === slug) || { label: slug, value: slug }
+			return (
+				this.schemas.find((option) => option.value === slug) || {
+					label: slug,
+					value: slug,
+				}
+			)
 		},
 
 		/**
@@ -978,7 +1087,10 @@ export default {
 			if (!this.schemas.length) {
 				return
 			}
-			this.emitRunOn(binding, [...this.runOnOf(binding), runOnEntry(this.schemas[0].value, 'object.updated')])
+			this.emitRunOn(binding, [
+				...this.runOnOf(binding),
+				runOnEntry(this.schemas[0].value, 'object.updated'),
+			])
 		},
 
 		/**
@@ -995,7 +1107,9 @@ export default {
 			if (!schema) {
 				return
 			}
-			const runOn = this.runOnOf(binding).map((entry, at) => (at === index ? runOnEntry(schema, when) : entry))
+			const runOn = this.runOnOf(binding).map((entry, at) =>
+				at === index ? runOnEntry(schema, when) : entry,
+			)
 			this.emitRunOn(binding, runOn)
 		},
 
@@ -1008,7 +1122,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-a-bound-flow-declares-where-it-runs-req-bqsf-001
 		 */
 		removeRunOn(binding, index) {
-			this.emitRunOn(binding, this.runOnOf(binding).filter((entry, at) => at !== index))
+			this.emitRunOn(
+				binding,
+				this.runOnOf(binding).filter((entry, at) => at !== index),
+			)
 		},
 
 		/**
@@ -1096,11 +1213,15 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T02
 		 */
 		emitInstallable() {
-			const shortName = String(this.installShortName || '').trim().slice(0, 12)
+			const shortName = String(this.installShortName || '')
+				.trim()
+				.slice(0, 12)
 			const color = String(this.installThemeColor || '').trim()
 			this.$emit('update:installable', {
 				shortName,
-				themeColor: /^#[0-9a-fA-F]{6}$/.test(color) ? color.toLowerCase() : '',
+				themeColor: /^#[0-9a-fA-F]{6}$/.test(color)
+					? color.toLowerCase()
+					: '',
 			})
 		},
 
@@ -1112,10 +1233,14 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T04
 		 */
 		toTakeAlongRows(offline) {
-			const entries = (offline && Array.isArray(offline.takeAlong)) ? offline.takeAlong : []
+			const entries =
+				offline && Array.isArray(offline.takeAlong) ? offline.takeAlong : []
 			return entries.map((entry) => ({
 				schema: String(entry.schema || ''),
-				filter: entry.filter && Object.keys(entry.filter).length ? JSON.stringify(entry.filter) : '',
+				filter:
+					entry.filter && Object.keys(entry.filter).length
+						? JSON.stringify(entry.filter)
+						: '',
 				filterInvalid: false,
 				limit: entry.limit ?? OFFLINE_LIMIT_DEFAULT,
 				ttlHours: entry.ttlHours ?? OFFLINE_TTL_DEFAULT,
@@ -1129,7 +1254,13 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T04
 		 */
 		addTakeAlong() {
-			this.takeAlongRows.push({ schema: '', filter: '', filterInvalid: false, limit: OFFLINE_LIMIT_DEFAULT, ttlHours: OFFLINE_TTL_DEFAULT })
+			this.takeAlongRows.push({
+				schema: '',
+				filter: '',
+				filterInvalid: false,
+				limit: OFFLINE_LIMIT_DEFAULT,
+				ttlHours: OFFLINE_TTL_DEFAULT,
+			})
 		},
 
 		/**
@@ -1166,17 +1297,29 @@ export default {
 					} catch {
 						filter = null
 					}
-					if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
+					if (
+						!filter
+						|| typeof filter !== 'object'
+						|| Array.isArray(filter)
+					) {
 						row.filterInvalid = true
 						invalid = true
 					}
 				}
-				return { schema: row.schema, filter, limit: row.limit, ttlHours: row.ttlHours }
+				return {
+					schema: row.schema,
+					filter,
+					limit: row.limit,
+					ttlHours: row.ttlHours,
+				}
 			})
 			if (invalid) {
 				return
 			}
-			const forms = (this.offline && Array.isArray(this.offline.forms)) ? this.offline.forms : []
+			const forms =
+				this.offline && Array.isArray(this.offline.forms)
+					? this.offline.forms
+					: []
 			this.$emit('update:offline', normaliseOffline({ takeAlong, forms }))
 		},
 

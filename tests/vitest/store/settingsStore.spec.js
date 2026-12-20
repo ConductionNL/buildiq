@@ -50,9 +50,12 @@ describe('useSettingsStore', () => {
 		const result = await store.fetchSettings()
 
 		expect(fetchMock).toHaveBeenCalledTimes(1)
-		expect(fetchMock).toHaveBeenCalledWith('/index.php/apps/buildiq/api/settings', {
-			headers: { requesttoken: 'tok-123' },
-		})
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/index.php/apps/buildiq/api/settings',
+			{
+				headers: { requesttoken: 'tok-123' },
+			},
+		)
 		expect(result).toEqual(body)
 		expect(store.getSettings).toEqual(body)
 		expect(store.hasOpenRegisters).toBe(true)
@@ -111,7 +114,11 @@ describe('useSettingsStore', () => {
 
 	it('fetchSettings is loading while the request is in flight', async () => {
 		let resolve
-		fetchMock.mockReturnValue(new Promise((r) => { resolve = r }))
+		fetchMock.mockReturnValue(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const store = useSettingsStore()
 
 		const pending = store.fetchSettings()
@@ -123,7 +130,11 @@ describe('useSettingsStore', () => {
 	})
 
 	it('saveSettings POSTs the settings as JSON and caches what the server echoes', async () => {
-		const settings = { register: 'r', registry_url: 'u', registry_register: 'rr' }
+		const settings = {
+			register: 'r',
+			registry_url: 'u',
+			registry_register: 'rr',
+		}
 		const echoed = { ...settings, registry_token_set: true }
 		fetchMock.mockResolvedValue(okResponse(echoed))
 		const store = useSettingsStore()
@@ -131,14 +142,17 @@ describe('useSettingsStore', () => {
 
 		const result = await store.saveSettings(settings)
 
-		expect(fetchMock).toHaveBeenCalledWith('/index.php/apps/buildiq/api/settings', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				requesttoken: 'tok-123',
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/index.php/apps/buildiq/api/settings',
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					requesttoken: 'tok-123',
+				},
+				body: JSON.stringify(settings),
 			},
-			body: JSON.stringify(settings),
-		})
+		)
 		expect(result).toEqual(echoed)
 		expect(store.settings).toEqual(echoed)
 		// Saving does not re-derive the flags fetchSettings sets.

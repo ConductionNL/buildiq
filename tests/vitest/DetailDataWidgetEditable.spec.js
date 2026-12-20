@@ -61,36 +61,75 @@ describe('detail page data widget: edit in place (REQ-BQCV-013)', () => {
 		])
 		const items = wrapper.findAll('.widget-builder__item')
 
-		expect(items[0].find('[data-testid="widget-builder-read-only"]').exists()).toBe(true)
-		expect(items[1].find('[data-testid="widget-builder-read-only"]').exists()).toBe(false)
+		expect(
+			items[0].find('[data-testid="widget-builder-read-only"]').exists(),
+		).toBe(true)
+		expect(
+			items[1].find('[data-testid="widget-builder-read-only"]').exists(),
+		).toBe(false)
 	})
 
 	it('writes content.editable false when the maker makes the widget read-only', async () => {
-		const wrapper = builder([{ id: 'data', title: 'Permit', type: 'data', content: { columns: 2 } }])
-		await wrapper.find('[data-testid="widget-builder-read-only"] input').setValue(true)
+		const wrapper = builder([
+			{ id: 'data', title: 'Permit', type: 'data', content: { columns: 2 } },
+		])
+		await wrapper
+			.find('[data-testid="widget-builder-read-only"] input')
+			.setValue(true)
 
 		const saved = lastWidgets(wrapper)[0]
-		expect(saved).toEqual({ id: 'data', title: 'Permit', type: 'data', content: { columns: 2, editable: false } })
+		expect(saved).toEqual({
+			id: 'data',
+			title: 'Permit',
+			type: 'data',
+			content: { columns: 2, editable: false },
+		})
 	})
 
 	it('shows a read-only widget as read-only', () => {
-		const wrapper = builder([{ id: 'data', title: '', type: 'data', content: { editable: false } }])
+		const wrapper = builder([
+			{ id: 'data', title: '', type: 'data', content: { editable: false } },
+		])
 
-		expect(wrapper.find('[data-testid="widget-builder-read-only"] input').element.checked).toBe(true)
+		expect(
+			wrapper.find('[data-testid="widget-builder-read-only"] input').element
+				.checked,
+		).toBe(true)
 	})
 
 	it('makes the widget editable again by taking the key out, dropping an empty content', async () => {
-		const wrapper = builder([{ id: 'data', title: '', type: 'data', content: { editable: false } }])
-		await wrapper.find('[data-testid="widget-builder-read-only"] input').setValue(false)
+		const wrapper = builder([
+			{ id: 'data', title: '', type: 'data', content: { editable: false } },
+		])
+		await wrapper
+			.find('[data-testid="widget-builder-read-only"] input')
+			.setValue(false)
 
-		expect(lastWidgets(wrapper)[0]).toEqual({ id: 'data', title: '', type: 'data' })
+		expect(lastWidgets(wrapper)[0]).toEqual({
+			id: 'data',
+			title: '',
+			type: 'data',
+		})
 	})
 
 	it('keeps the other widgets and content keys when switching', async () => {
 		const other = { id: 'kpi', title: 'Open', type: 'custom' }
-		const wrapper = builder([other, { id: 'data', title: '', type: 'data', content: { editable: false, hideEmpty: true } }])
-		await wrapper.findAll('[data-testid="widget-builder-read-only"] input')[0].setValue(false)
+		const wrapper = builder([
+			other,
+			{
+				id: 'data',
+				title: '',
+				type: 'data',
+				content: { editable: false, hideEmpty: true },
+			},
+		])
+		await wrapper
+			.findAll('[data-testid="widget-builder-read-only"] input')[0]
+			.setValue(false)
 
-		expect(lastWidgets(wrapper)).toEqual([other, { id: 'data', title: '', type: 'data', content: { hideEmpty: true } }])
+		expect(lastWidgets(wrapper)).toEqual([
+			other,
+			{ id: 'data', title: '', type: 'data', content: { hideEmpty: true } },
+		])
 	})
 })

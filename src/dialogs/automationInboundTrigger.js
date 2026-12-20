@@ -17,7 +17,14 @@ export const INBOUND_TRIGGERS = Object.freeze([EMAIL_TRIGGER, WEBHOOK_TRIGGER])
 /**
  * The fields of a received mail a run gets as input (D2).
  */
-export const MAIL_INPUT_FIELDS = Object.freeze(['from', 'to', 'subject', 'receivedAt', 'bodyText', 'attachments'])
+export const MAIL_INPUT_FIELDS = Object.freeze([
+	'from',
+	'to',
+	'subject',
+	'receivedAt',
+	'bodyText',
+	'attachments',
+])
 
 /**
  * Whether a trigger starts from outside.
@@ -39,7 +46,12 @@ export function isInboundTrigger(type) {
  * @param {number} state.mailboxCount How many mailboxes the maker can read.
  * @return {string}
  */
-export function inboundTriggerReason({ type, integriqAvailable, mailboxesLoaded, mailboxCount }) {
+export function inboundTriggerReason({
+	type,
+	integriqAvailable,
+	mailboxesLoaded,
+	mailboxCount,
+}) {
 	if (!isInboundTrigger(type)) {
 		return ''
 	}
@@ -64,11 +76,19 @@ export function inboundTriggerReason({ type, integriqAvailable, mailboxesLoaded,
  * @param {string} parts.automationSlug The automation slug.
  * @return {string}
  */
-export function webhookAddress({ origin, generateUrl, integriqId, appSlug, automationSlug }) {
+export function webhookAddress({
+	origin,
+	generateUrl,
+	integriqId,
+	appSlug,
+	automationSlug,
+}) {
 	if (!appSlug || !automationSlug) {
 		return ''
 	}
-	const path = ['buildiq', appSlug, automationSlug].map((part) => encodeURIComponent(part)).join('/')
+	const path = ['buildiq', appSlug, automationSlug]
+		.map((part) => encodeURIComponent(part))
+		.join('/')
 	return origin + generateUrl(`/apps/${integriqId}/api/endpoint/${path}`)
 }
 
@@ -109,7 +129,9 @@ export function isBodyExampleValid(bodyExample) {
 	}
 	try {
 		const parsed = JSON.parse(bodyExample)
-		return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+		return (
+			parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+		)
 	} catch {
 		return false
 	}

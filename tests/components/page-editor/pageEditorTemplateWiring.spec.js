@@ -126,7 +126,9 @@ describe('RoadmapPageEditor template wiring', () => {
 
 	it('the forge-type select writes forge.type, and clearing it drops forge', async () => {
 		const wrapper = mount(RoadmapPageEditor, {
-			propsData: { config: { forge: { type: 'gitea', baseUrl: 'https://g' } } },
+			propsData: {
+				config: { forge: { type: 'gitea', baseUrl: 'https://g' } },
+			},
 		})
 
 		await choose(field(wrapper, 'Forge type', 'select'), 'github')
@@ -183,7 +185,9 @@ describe('FilesPageEditor template wiring', () => {
 	})
 
 	it('Enter in the tag input commits the draft as an allowed type', async () => {
-		const wrapper = mount(FilesPageEditor, { propsData: { config: { folder: '/x' } } })
+		const wrapper = mount(FilesPageEditor, {
+			propsData: { config: { folder: '/x' } },
+		})
 		const tagInput = wrapper.find('.files-page-editor__tag-input')
 
 		await tagInput.setValue('application/pdf')
@@ -194,7 +198,9 @@ describe('FilesPageEditor template wiring', () => {
 	})
 
 	it('blurring the tag input commits the draft too', async () => {
-		const wrapper = mount(FilesPageEditor, { propsData: { config: { folder: '/x' } } })
+		const wrapper = mount(FilesPageEditor, {
+			propsData: { config: { folder: '/x' } },
+		})
 		const tagInput = wrapper.find('.files-page-editor__tag-input')
 
 		await tagInput.setValue('.docx')
@@ -244,7 +250,10 @@ describe('ChatPageEditor template wiring', () => {
 			propsData: { config: { conversationSource: '/old' } },
 		})
 
-		await type(field(wrapper, 'conversationSource', 'input[type="text"]'), '/new')
+		await type(
+			field(wrapper, 'conversationSource', 'input[type="text"]'),
+			'/new',
+		)
 
 		const config = lastConfig(wrapper)
 		expect(config.conversationSource).toBe('/new')
@@ -378,8 +387,9 @@ describe('SearchPageEditor template wiring', () => {
 			propsData: { config: { facets: [{ key: 'a' }, { key: 'b' }] } },
 		})
 
-		const boxes = wrapper
-			.findAll('.search-page-editor__inline input[type="checkbox"]')
+		const boxes = wrapper.findAll(
+			'.search-page-editor__inline input[type="checkbox"]',
+		)
 		boxes[1].element.checked = true
 		await boxes[1].trigger('change')
 
@@ -422,7 +432,10 @@ describe('SearchPageEditor template wiring', () => {
 
 	it('adding and removing a facet option targets the right facet', async () => {
 		const config = {
-			facets: [{ key: 'a', options: [] }, { key: 'b', options: [{ value: 'y' }] }],
+			facets: [
+				{ key: 'a', options: [] },
+				{ key: 'b', options: [{ value: 'y' }] },
+			],
 		}
 
 		const added = mount(SearchPageEditor, { propsData: { config } })

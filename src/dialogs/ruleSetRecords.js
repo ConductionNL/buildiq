@@ -32,7 +32,9 @@ export function ruleSetRecordUrl(ruleSet) {
 	if (!id) {
 		return null
 	}
-	return generateUrl('/apps/openregister/api/objects/buildiq/rule-set/{id}', { id })
+	return generateUrl('/apps/openregister/api/objects/buildiq/rule-set/{id}', {
+		id,
+	})
 }
 
 /**
@@ -49,7 +51,9 @@ export function saveRuleSetCallers(ruleSet, appIds) {
 	if (url === null) {
 		return Promise.reject(new Error('The rule set has no id.'))
 	}
-	const callableBy = [...new Set(appIds.map((id) => String(id).trim()).filter((id) => id !== ''))]
+	const callableBy = [
+		...new Set(appIds.map((id) => String(id).trim()).filter((id) => id !== '')),
+	]
 	return axios.patch(url, { callableBy })
 }
 

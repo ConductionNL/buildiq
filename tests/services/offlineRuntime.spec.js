@@ -9,13 +9,25 @@
 
 import { registerOfflineWorker } from '@conduction/nextcloud-vue/src/offline/registerOfflineWorker.js'
 import { describe, expect, it, vi } from 'vitest'
-import { collectionFor, startOffline, takeAlongQuery, workerUrls } from '../../src/services/offlineRuntime.js'
+import {
+	collectionFor,
+	startOffline,
+	takeAlongQuery,
+	workerUrls,
+} from '../../src/services/offlineRuntime.js'
 
 const generateUrl = (path) => '/index.php' + path
 
 const manifest = {
 	offline: {
-		takeAlong: [{ schema: 'inspection', filter: { assignee: '@me', planned: 'today' }, limit: 2, ttlHours: 12 }],
+		takeAlong: [
+			{
+				schema: 'inspection',
+				filter: { assignee: '@me', planned: 'today' },
+				limit: 2,
+				ttlHours: 12,
+			},
+		],
 		forms: ['report'],
 	},
 }
@@ -37,10 +49,15 @@ function setup(overrides = {}) {
 		signedIn: true,
 		register: 'toezicht',
 		generateUrl,
-		registerOfflineWorker: (options) => registerOfflineWorker({ ...options, container }),
-		storePlanning: async (planning) => { stored.push(planning) },
+		registerOfflineWorker: (options) =>
+			registerOfflineWorker({ ...options, container }),
+		storePlanning: async (planning) => {
+			stored.push(planning)
+		},
 		fetchObjects: vi.fn(async () => [{ id: 'a' }, { id: 'b' }, { id: 'c' }]),
-		clearCollection: async (collection) => { cleared.push(collection) },
+		clearCollection: async (collection) => {
+			cleared.push(collection)
+		},
 		...overrides,
 	}
 	return { args, container, stored, cleared }
@@ -65,19 +82,25 @@ describe('startOffline', () => {
 			schema: 'inspection',
 			query: { assignee: '@me', planned: 'today', _limit: 2 },
 		})
-		expect(stored).toEqual([{
-			register: 'toezicht',
-			schema: 'inspection',
-			items: [{ id: 'a' }, { id: 'b' }],
-			collection: 'buildiq:toezicht',
-			ttlMs: 12 * 60 * 60 * 1000,
-		}])
+		expect(stored).toEqual([
+			{
+				register: 'toezicht',
+				schema: 'inspection',
+				items: [{ id: 'a' }, { id: 'b' }],
+				collection: 'buildiq:toezicht',
+				ttlMs: 12 * 60 * 60 * 1000,
+			},
+		])
 		expect(result.stored).toBe(2)
 	})
 
 	it('does nothing while the instance does not allow offline', async () => {
 		const { args, container, stored, cleared } = setup({ allowed: false })
-		expect(await startOffline(args)).toEqual({ registered: false, stored: 0, cleared: false })
+		expect(await startOffline(args)).toEqual({
+			registered: false,
+			stored: 0,
+			cleared: false,
+		})
 		expect(container.register).not.toHaveBeenCalled()
 		expect(stored).toEqual([])
 		expect(cleared).toEqual([])
@@ -91,7 +114,11 @@ describe('startOffline', () => {
 
 	it('clears the app records and registers nothing when it opens without a session', async () => {
 		const { args, container, stored, cleared } = setup({ signedIn: false })
-		expect(await startOffline(args)).toEqual({ registered: false, stored: 0, cleared: true })
+		expect(await startOffline(args)).toEqual({
+			registered: false,
+			stored: 0,
+			cleared: true,
+		})
 		expect(cleared).toEqual(['buildiq:toezicht'])
 		expect(container.register).not.toHaveBeenCalled()
 		expect(stored).toEqual([])
@@ -99,7 +126,14 @@ describe('startOffline', () => {
 
 	it('keeps the other take-alongs when one cannot be read', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		const twoSchemas = { offline: { takeAlong: [{ schema: 'gone', limit: 5, ttlHours: 1 }, { schema: 'inspection', limit: 5, ttlHours: 1 }] } }
+		const twoSchemas = {
+			offline: {
+				takeAlong: [
+					{ schema: 'gone', limit: 5, ttlHours: 1 },
+					{ schema: 'inspection', limit: 5, ttlHours: 1 },
+				],
+			},
+		}
 		const fetchObjects = vi.fn(async ({ schema }) => {
 			if (schema === 'gone') {
 				throw new Error('404')
@@ -114,8 +148,15 @@ describe('startOffline', () => {
 
 	it('counts a refused registration as not registered, and still takes records along', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-		const container = { register: vi.fn(async () => { throw new Error('refused') }) }
-		const { args, stored } = setup({ registerOfflineWorker: (options) => registerOfflineWorker({ ...options, container }) })
+		const container = {
+			register: vi.fn(async () => {
+				throw new Error('refused')
+			}),
+		}
+		const { args, stored } = setup({
+			registerOfflineWorker: (options) =>
+				registerOfflineWorker({ ...options, container }),
+		})
 		const result = await startOffline(args)
 		expect(result.registered).toBe(false)
 		expect(stored).toHaveLength(1)
@@ -136,6 +177,9 @@ describe('helpers', () => {
 	})
 
 	it('queries with the filter and the limit', () => {
-		expect(takeAlongQuery({ filter: { a: 1 }, limit: 7 })).toEqual({ a: 1, _limit: 7 })
+		expect(takeAlongQuery({ filter: { a: 1 }, limit: 7 })).toEqual({
+			a: 1,
+			_limit: 7,
+		})
 	})
 })

@@ -24,10 +24,18 @@
 		<NcEmptyContent
 			v-else-if="diagram.nodes.length === 0"
 			:name="t('buildiq', 'This register has no schemas yet')"
-			:description="t('buildiq', 'Add a schema in the list to see it in the diagram.')" />
+			:description="
+				t('buildiq', 'Add a schema in the list to see it in the diagram.')
+			" />
 		<template v-else>
 			<NcNoteCard v-if="diagram.folded" type="info">
-				{{ t('buildiq', 'This register has more than {count} schemas, so the boxes show their titles only. The table below lists every relation.', { count: foldThreshold }) }}
+				{{
+					t(
+						'buildiq',
+						'This register has more than {count} schemas, so the boxes show their titles only. The table below lists every relation.',
+						{ count: foldThreshold },
+					)
+				}}
 			</NcNoteCard>
 			<!-- The canvas runs read only, which also silences its own Enter
 			     handling; Enter on a focused box is caught here instead. -->
@@ -45,9 +53,12 @@
 						<div
 							class="buildiq-data-model__box"
 							:class="{
-								'buildiq-data-model__box--external': node.data && node.data.external,
-								'buildiq-data-model__box--locked': node.data && !node.data.readable,
-								'buildiq-data-model__box--dangling': node.data && node.data.dangling,
+								'buildiq-data-model__box--external':
+									node.data && node.data.external,
+								'buildiq-data-model__box--locked':
+									node.data && !node.data.readable,
+								'buildiq-data-model__box--dangling':
+									node.data && node.data.dangling,
 							}"
 							data-testid="data-model-box">
 							<!-- The words of a box keep a space between them in the DOM: the
@@ -57,30 +68,62 @@
 							     line, so none of these spaces renders. -->
 							<strong class="buildiq-data-model__box-title">
 								{{ boxTitle(node.data) }}
-							</strong> <span v-if="node.data && node.data.dangling" class="buildiq-data-model__box-note">
+							</strong>
+							<span
+								v-if="node.data && node.data.dangling"
+								class="buildiq-data-model__box-note">
 								{{ t('buildiq', 'Not found') }}
 							</span>
-							<span v-else-if="node.data && node.data.external && node.data.readable" class="buildiq-data-model__box-note">
+							<span
+								v-else-if="
+									node.data
+									&& node.data.external
+									&& node.data.readable
+								"
+								class="buildiq-data-model__box-note">
 								{{ t('buildiq', 'Other register') }}
 							</span>
-							<ul v-if="node.data && node.data.fields.length > 0" class="buildiq-data-model__fields">
-								<li v-for="field in node.data.fields" :key="field.name" data-testid="data-model-field">
-									<span>{{ ` ${field.name}` }}</span> <span v-if="field.type" class="buildiq-data-model__field-type">{{ field.type }}</span>
+							<ul
+								v-if="node.data && node.data.fields.length > 0"
+								class="buildiq-data-model__fields">
+								<li
+									v-for="field in node.data.fields"
+									:key="field.name"
+									data-testid="data-model-field">
+									<span>{{ ` ${field.name}` }}</span>
+									<span
+										v-if="field.type"
+										class="buildiq-data-model__field-type"
+										>{{ field.type }}</span
+									>
 								</li>
 							</ul>
-							<span v-if="node.data && node.data.more > 0" class="buildiq-data-model__more" data-testid="data-model-more">
-								{{ t('buildiq', 'and {count} more', { count: node.data.more }) }}
+							<span
+								v-if="node.data && node.data.more > 0"
+								class="buildiq-data-model__more"
+								data-testid="data-model-more">
+								{{
+									t('buildiq', 'and {count} more', {
+										count: node.data.more,
+									})
+								}}
 							</span>
 						</div>
 					</template>
 					<template #edge-label="{ edge }">
-						<span class="buildiq-data-model__edge-label">{{ edge.data && edge.data.labelAriaLabel }}</span>
+						<span class="buildiq-data-model__edge-label">{{
+							edge.data && edge.data.labelAriaLabel
+						}}</span>
 					</template>
 				</CnGraphCanvas>
 			</div>
 
 			<table class="buildiq-data-model__table" data-testid="data-model-table">
-				<caption>{{ t('buildiq', 'Schemas and their relations') }}</caption>
+				<caption>
+					{{
+						t('buildiq', 'Schemas and their relations')
+					}}
+				</caption>
 				<thead>
 					<tr>
 						<th scope="col">
@@ -96,31 +139,50 @@
 							{{ t('buildiq', 'One or many') }}
 						</th>
 						<th scope="col">
-							<span class="hidden-visually">{{ t('buildiq', 'Actions') }}</span>
+							<span class="hidden-visually">{{
+								t('buildiq', 'Actions')
+							}}</span>
 						</th>
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in diagram.relations" :key="row.id" data-testid="data-model-relation-row">
+					<tr
+						v-for="row in diagram.relations"
+						:key="row.id"
+						data-testid="data-model-relation-row">
 						<td>{{ boxTitle(row.from) }}</td>
 						<td>
-							{{ row.property }}<template v-if="row.inverse">
+							{{ row.property
+							}}<template v-if="row.inverse">
 								/ {{ row.inverse }}
 							</template>
 						</td>
 						<td>{{ boxTitle(row.to) }}</td>
-						<td>{{ row.cardinality === 'many' ? t('buildiq', 'many') : t('buildiq', 'one') }}</td>
+						<td>
+							{{
+								row.cardinality === 'many'
+									? t('buildiq', 'many')
+									: t('buildiq', 'one')
+							}}
+						</td>
 						<td>
 							<NcButton
 								v-if="canOpen(row.from)"
 								variant="tertiary"
-								:aria-label="t('buildiq', 'Open {schema}', { schema: boxTitle(row.from) })"
+								:aria-label="
+									t('buildiq', 'Open {schema}', {
+										schema: boxTitle(row.from),
+									})
+								"
 								@click="open(row.from)">
 								{{ t('buildiq', 'Open') }}
 							</NcButton>
 						</td>
 					</tr>
-					<tr v-for="schema in diagram.unlinked" :key="`unlinked:${schema.id}`" data-testid="data-model-unlinked-row">
+					<tr
+						v-for="schema in diagram.unlinked"
+						:key="`unlinked:${schema.id}`"
+						data-testid="data-model-unlinked-row">
 						<td>{{ boxTitle(schema) }}</td>
 						<td>{{ t('buildiq', 'No relations') }}</td>
 						<td />
@@ -129,7 +191,11 @@
 							<NcButton
 								v-if="canOpen(schema)"
 								variant="tertiary"
-								:aria-label="t('buildiq', 'Open {schema}', { schema: boxTitle(schema) })"
+								:aria-label="
+									t('buildiq', 'Open {schema}', {
+										schema: boxTitle(schema),
+									})
+								"
 								@click="open(schema)">
 								{{ t('buildiq', 'Open') }}
 							</NcButton>
@@ -230,7 +296,9 @@ export default {
 			if (!box) {
 				return ''
 			}
-			return box.title === null ? this.t('buildiq', 'Schema you may not read') : box.title
+			return box.title === null
+				? this.t('buildiq', 'Schema you may not read')
+				: box.title
 		},
 
 		/**
@@ -254,7 +322,9 @@ export default {
 				parts.push(field.type ? `${field.name} ${field.type}` : field.name)
 			}
 			if (box.more > 0) {
-				parts.push(this.t('buildiq', 'and {count} more', { count: box.more }))
+				parts.push(
+					this.t('buildiq', 'and {count} more', { count: box.more }),
+				)
 			}
 			return parts.join(', ')
 		},
@@ -403,7 +473,8 @@ export default {
 .buildiq-data-model__table th,
 .buildiq-data-model__table td {
 	text-align: start;
-	padding: var(--default-grid-baseline, 4px) calc(var(--default-grid-baseline, 4px) * 2);
+	padding: var(--default-grid-baseline, 4px)
+		calc(var(--default-grid-baseline, 4px) * 2);
 	border-bottom: 1px solid var(--color-border);
 }
 </style>

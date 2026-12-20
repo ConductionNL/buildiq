@@ -66,7 +66,7 @@ export function detailTabInjector(tab) {
 	return (manifest, entry) => {
 		const next = { ...manifest, pages: (manifest.pages || []).slice() }
 		next.pages = next.pages.map((page) =>
-			(isDetailPageOf(page, entry.schema) ? withSidebarTab(page, tab) : page),
+			isDetailPageOf(page, entry.schema) ? withSidebarTab(page, tab) : page,
 		)
 		return next
 	}

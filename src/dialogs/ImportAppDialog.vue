@@ -20,7 +20,12 @@
 		@closing="close">
 		<div class="import-app">
 			<p class="import-app__hint">
-				{{ t('buildiq', 'Pick an app archive exported from buildiq. It becomes a new app that you own.') }}
+				{{
+					t(
+						'buildiq',
+						'Pick an app archive exported from buildiq. It becomes a new app that you own.',
+					)
+				}}
 			</p>
 			<label class="import-app__file">
 				<span>{{ t('buildiq', 'App archive') }}</span>
@@ -29,17 +34,28 @@
 					accept=".zip,application/zip"
 					:disabled="busy"
 					data-testid="import-app-file"
-					@change="onFile">
+					@change="onFile" />
 			</label>
 
-			<div v-if="summary" class="import-app__summary" data-testid="import-app-summary">
+			<div
+				v-if="summary"
+				class="import-app__summary"
+				data-testid="import-app-summary">
 				<p class="import-app__name">
 					{{ summary.name }}
 				</p>
 				<ul>
 					<li>{{ n('buildiq', '%n page', '%n pages', summary.pages) }}</li>
-					<li>{{ n('buildiq', '%n schema', '%n schemas', summary.schemas) }}</li>
-					<li>{{ n('buildiq', '%n record', '%n records', summary.records) }}</li>
+					<li>
+						{{
+							n('buildiq', '%n schema', '%n schemas', summary.schemas)
+						}}
+					</li>
+					<li>
+						{{
+							n('buildiq', '%n record', '%n records', summary.records)
+						}}
+					</li>
 				</ul>
 			</div>
 
@@ -48,7 +64,12 @@
 				v-model="slug"
 				:label="t('buildiq', 'Slug')"
 				:disabled="busy"
-				:helperText="t('buildiq', 'Lowercase letters, digits and hyphens. The app\'s address uses it.')" />
+				:helperText="
+					t(
+						'buildiq',
+						'Lowercase letters, digits and hyphens. The app\'s address uses it.',
+					)
+				" />
 
 			<NcCheckboxRadioSwitch
 				v-if="summary && summary.records > 0"
@@ -101,14 +122,21 @@ export function importErrorMessage(error, slug) {
 	const response = error && error.response ? error.response : null
 	const data = response && response.data ? response.data : {}
 	if (response && response.status === 409) {
-		return t('buildiq', 'The slug "{slug}" is already taken. Choose another slug.', { slug })
+		return t(
+			'buildiq',
+			'The slug "{slug}" is already taken. Choose another slug.',
+			{ slug },
+		)
 	}
 	if (!data.error) {
 		return t('buildiq', 'The archive could not be imported.')
 	}
 	let message = String(data.error)
 	if (data.path) {
-		message = t('buildiq', '{code} in {path}', { code: message, path: String(data.path) })
+		message = t('buildiq', '{code} in {path}', {
+			code: message,
+			path: String(data.path),
+		})
 	}
 	if (data.detail) {
 		message = message + ': ' + String(data.detail)
@@ -132,7 +160,15 @@ function archiveForm(file, fields = {}) {
 
 export default {
 	name: 'ImportAppDialog',
-	components: { CnDialog, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField },
+	components: {
+		CnDialog,
+		NcButton,
+		NcCheckboxRadioSwitch,
+		NcLoadingIcon,
+		NcNoteCard,
+		NcTextField,
+	},
+
 	props: {
 		/** Whether the dialog is shown (bind with `v-model:open`). */
 		open: { type: Boolean, default: false },
@@ -231,7 +267,10 @@ export default {
 			try {
 				const { data } = await axios.post(
 					generateUrl('/apps/buildiq/api/applications/import'),
-					archiveForm(this.file, { slug, records: this.importRecords ? '1' : '0' }),
+					archiveForm(this.file, {
+						slug,
+						records: this.importRecords ? '1' : '0',
+					}),
 				)
 				this.busy = false
 				this.$emit('imported', data)

@@ -50,7 +50,13 @@ const MANIFEST_URL = `/index.php/apps/buildiq/api/applications/${APP_SLUG}/manif
 
 /** The chart's source: a register and schema every buildiq install holds. */
 // Stored by slug, picked by the title the selects show.
-const SOURCE = { register: 'buildiq', schema: 'built-app', field: 'status', registerTitle: 'OpenBuild Register', schemaTitle: 'Application' }
+const SOURCE = {
+	register: 'buildiq',
+	schema: 'built-app',
+	field: 'status',
+	registerTitle: 'OpenBuild Register',
+	schemaTitle: 'Application',
+}
 
 /**
  * Call the app's own API from the page, with its request token.
@@ -62,16 +68,25 @@ const SOURCE = { register: 'buildiq', schema: 'built-app', field: 'status', regi
  * @param init.body The JSON body.
  * @return The parsed answer and status.
  */
-async function call(page: Page, url: string, init: { method?: string; body?: unknown } = {}): Promise<{ status: number; body: any }> {
+async function call(
+	page: Page,
+	url: string,
+	init: { method?: string; body?: unknown } = {},
+): Promise<{ status: number; body: any }> {
 	return await page.evaluate(
 		async ({ url, method, body }) => {
 			const tok =
-				(window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(url, {
 				method: method || 'GET',
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			return { status: resp.status, body: await resp.json().catch(() => ({})) }
@@ -94,13 +109,22 @@ async function seedDashboard(page: Page): Promise<void> {
 			manifest: {
 				...current,
 				pages: [
-					{ id: PAGE_ID, route: `/${PAGE_ID}`, type: 'dashboard', title: 'Chart fixture', config: { widgets: [], layout: [] } },
+					{
+						id: PAGE_ID,
+						route: `/${PAGE_ID}`,
+						type: 'dashboard',
+						title: 'Chart fixture',
+						config: { widgets: [], layout: [] },
+					},
 					...keep,
 				],
 			},
 		},
 	})
-	expect(stored.status, `seeding the dashboard page: ${JSON.stringify(stored.body)}`).toBeLessThan(300)
+	expect(
+		stored.status,
+		`seeding the dashboard page: ${JSON.stringify(stored.body)}`,
+	).toBeLessThan(300)
 }
 
 /**
@@ -109,7 +133,9 @@ async function seedDashboard(page: Page): Promise<void> {
  * @param page The page.
  * @return The config.
  */
-async function storedConfig(page: Page): Promise<{ widgets?: any[]; layout?: any[] }> {
+async function storedConfig(
+	page: Page,
+): Promise<{ widgets?: any[]; layout?: any[] }> {
 	const manifest = (await call(page, MANIFEST_URL)).body
 	return ((manifest.pages || []).find((p) => p.id === PAGE_ID) || {}).config || {}
 }
@@ -134,16 +160,23 @@ test.describe('a chart on a dashboard page', () => {
 	test.beforeEach(async ({ page }) => {
 		await suppressSupportDialog(page)
 		await ensureApp(page, APP_SLUG, 'PW Page Chart')
-		await page.goto(`${BASE_URL}/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 	})
 
 	// @e2e page-chart-authoring/requirement-a-chart-widget-is-configured-with-the-librarys-chart-form-req-bqcw-001/a-maker-configures-a-bar-chart-by-category
 	// @e2e page-chart-authoring/requirement-a-new-chart-is-placed-on-the-page-req-bqcw-003/a-new-chart-appears-without-a-separate-layout-step
-	test('a maker adds a bar chart by category and it is stored with its layout item', async ({ page }) => {
+	test('a maker adds a bar chart by category and it is stored with its layout item', async ({
+		page,
+	}) => {
 		test.setTimeout(180_000)
 		await seedDashboard(page)
 
-		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 		await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 		await dismissOverlays(page)
 		// A row shows its title in an input (not as text); seedDashboard() puts the
@@ -151,11 +184,17 @@ test.describe('a chart on a dashboard page', () => {
 		await page.locator('.page-list-editor__row').first().dispatchEvent('click')
 
 		const editor = page.locator('.dashboard-page-editor')
-		await expect(editor, 'a dashboard page opens the dashboard editor').toBeVisible({ timeout: 30_000 })
+		await expect(
+			editor,
+			'a dashboard page opens the dashboard editor',
+		).toBeVisible({ timeout: 30_000 })
 		await editor.getByRole('button', { name: /Add chart/ }).click()
 
 		const form = editor.locator('.cn-chart-widget-form').first()
-		await expect(form, 'the new chart opens the library\'s chart form').toBeVisible({ timeout: 15_000 })
+		await expect(
+			form,
+			"the new chart opens the library's chart form",
+		).toBeVisible({ timeout: 15_000 })
 		await choose(page, 'Chart type', /^bar$/i)
 		await choose(page, 'Breakdown', /By category/)
 		await choose(page, 'Register', new RegExp(`^${SOURCE.registerTitle}$`))
@@ -171,48 +210,103 @@ test.describe('a chart on a dashboard page', () => {
 		await page.getByRole('button', { name: /save pages/i }).click()
 
 		await expect
-			.poll(async () => {
-				const config = await storedConfig(page)
-				const chart = (config.widgets || []).find((w) => w.id === 'chart-1')
-				return {
-					kind: chart?.props?.chartKind ?? null,
-					register: chart?.dataSource?.register ?? null,
-					schema: chart?.dataSource?.schema ?? null,
-					field: chart?.dataSource?.groupBy?.field ?? null,
-					placed: (config.layout || []).filter((item) => item.widgetId === 'chart-1').length,
-				}
-			}, { timeout: 30_000, message: 'the configured chart and its one layout item must reach the stored manifest' })
-			.toEqual({ kind: 'bar', register: SOURCE.register, schema: SOURCE.schema, field: SOURCE.field, placed: 1 })
+			.poll(
+				async () => {
+					const config = await storedConfig(page)
+					const chart = (config.widgets || []).find(
+						(w) => w.id === 'chart-1',
+					)
+					return {
+						kind: chart?.props?.chartKind ?? null,
+						register: chart?.dataSource?.register ?? null,
+						schema: chart?.dataSource?.schema ?? null,
+						field: chart?.dataSource?.groupBy?.field ?? null,
+						placed: (config.layout || []).filter(
+							(item) => item.widgetId === 'chart-1',
+						).length,
+					}
+				},
+				{
+					timeout: 30_000,
+					message:
+						'the configured chart and its one layout item must reach the stored manifest',
+				},
+			)
+			.toEqual({
+				kind: 'bar',
+				register: SOURCE.register,
+				schema: SOURCE.schema,
+				field: SOURCE.field,
+				placed: 1,
+			})
 
-		const chart = ((await storedConfig(page)).widgets || []).find((w) => w.id === 'chart-1')
-		expect(chart.content, 'the form\'s content is mapped onto props and dataSource, never stored as content').toBeUndefined()
+		const chart = ((await storedConfig(page)).widgets || []).find(
+			(w) => w.id === 'chart-1',
+		)
+		expect(
+			chart.content,
+			"the form's content is mapped onto props and dataSource, never stored as content",
+		).toBeUndefined()
 	})
 
 	// @e2e page-chart-authoring/requirement-the-chart-is-saved-in-the-shape-the-manifest-schema-allows-req-bqcw-002/the-saved-chart-validates-and-draws-after-publishing
 	test('the published page draws one bar per category', async ({ page }) => {
 		test.setTimeout(180_000)
-		const chart = ((await storedConfig(page)).widgets || []).find((w) => w.id === 'chart-1')
+		const chart = ((await storedConfig(page)).widgets || []).find(
+			(w) => w.id === 'chart-1',
+		)
 		expect(chart, 'the first test stores the chart this one draws').toBeTruthy()
 
-		const apps = (await call(page, '/index.php/apps/buildiq/api/applications')).body
-		const app = (apps.results || apps || []).find((a) => (a.slug || a?.['@self']?.slug) === APP_SLUG)
+		const apps = (await call(page, '/index.php/apps/buildiq/api/applications'))
+			.body
+		const app = (apps.results || apps || []).find(
+			(a) => (a.slug || a?.['@self']?.slug) === APP_SLUG,
+		)
 		const appUuid = app?.id || app?.uuid || app?.['@self']?.id
 		expect(appUuid, 'the fixture app must be listed').toBeTruthy()
-		const published = await call(page, `/index.php/apps/buildiq/api/applications/${appUuid}/publish`, { method: 'POST' })
-		expect(published.status, `publishing: ${JSON.stringify(published.body)}`).toBeLessThan(300)
+		const published = await call(
+			page,
+			`/index.php/apps/buildiq/api/applications/${appUuid}/publish`,
+			{ method: 'POST' },
+		)
+		expect(
+			published.status,
+			`publishing: ${JSON.stringify(published.body)}`,
+		).toBeLessThan(300)
 
-		const rows = (await call(page, `/index.php/apps/openregister/api/objects/${SOURCE.register}/${SOURCE.schema}?_limit=500`)).body
+		const rows = (
+			await call(
+				page,
+				`/index.php/apps/openregister/api/objects/${SOURCE.register}/${SOURCE.schema}?_limit=500`,
+			)
+		).body
 		const categories = new Set(
 			(rows.results || [])
 				.map((row) => row?.[SOURCE.field])
-				.filter((value) => value !== undefined && value !== null && value !== ''),
+				.filter(
+					(value) => value !== undefined && value !== null && value !== '',
+				),
 		)
-		expect(categories.size, `the ${SOURCE.register}/${SOURCE.schema} register must hold a ${SOURCE.field} to chart`).toBeGreaterThan(0)
+		expect(
+			categories.size,
+			`the ${SOURCE.register}/${SOURCE.schema} register must hold a ${SOURCE.field} to chart`,
+		).toBeGreaterThan(0)
 
-		await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}?_version=production`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}?_version=production`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 		const drawn = page.locator('.cn-chart-widget').first()
-		await expect(drawn, 'the published page draws the chart').toBeVisible({ timeout: 60_000 })
-		await expect(drawn.locator('[data-testid="cn-chart-widget-empty"]'), 'the chart must not fall back to its empty state').toHaveCount(0)
-		await expect(drawn.locator('.apexcharts-bar-area'), 'one bar per category').toHaveCount(categories.size, { timeout: 30_000 })
+		await expect(drawn, 'the published page draws the chart').toBeVisible({
+			timeout: 60_000,
+		})
+		await expect(
+			drawn.locator('[data-testid="cn-chart-widget-empty"]'),
+			'the chart must not fall back to its empty state',
+		).toHaveCount(0)
+		await expect(
+			drawn.locator('.apexcharts-bar-area'),
+			'one bar per category',
+		).toHaveCount(categories.size, { timeout: 30_000 })
 	})
 })

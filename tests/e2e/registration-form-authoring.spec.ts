@@ -122,29 +122,46 @@ test.describe('registration form authoring', () => {
 		}
 		const saved: string[] = []
 		try {
-			for (const [name, channel] of [['E2E balie', 'desk'], ['E2E portaal', 'portal']]) {
-				const response = await request.put(API, { headers: HEADERS, data: { ...base, name, channel } })
+			for (const [name, channel] of [
+				['E2E balie', 'desk'],
+				['E2E portaal', 'portal'],
+			]) {
+				const response = await request.put(API, {
+					headers: HEADERS,
+					data: { ...base, name, channel },
+				})
 				test.skip(response.status() === 404, 'buildiq is not installed here')
-				expect(response.ok(), `could not save the draft "${name}"`).toBeTruthy()
+				expect(
+					response.ok(),
+					`could not save the draft "${name}"`,
+				).toBeTruthy()
 				const body = await response.json()
 				const form = body.form ?? body
 				saved.push(String(form.id ?? form.uuid ?? ''))
 			}
 
-			const listed = await request.get(`${API}?register=dossiq&schema=Zaak`, { headers: HEADERS })
+			const listed = await request.get(`${API}?register=dossiq&schema=Zaak`, {
+				headers: HEADERS,
+			})
 			expect(listed.ok()).toBeTruthy()
-			const items = ((await listed.json()).items ?? []) as Array<Record<string, unknown>>
+			const items = ((await listed.json()).items ?? []) as Array<
+				Record<string, unknown>
+			>
 			const mine = items.filter((item) => item.typeValue === typeValue)
 
-			expect(Object.fromEntries(mine.map((item) => [item.name, item.channel]))).toEqual({
+			expect(
+				Object.fromEntries(mine.map((item) => [item.name, item.channel])),
+			).toEqual({
 				'E2E balie': 'desk',
 				'E2E portaal': 'portal',
 			})
 		} finally {
 			for (const id of saved.filter(Boolean)) {
-				await request.delete(`/index.php/apps/openregister/api/objects/buildiq/registrationForm/${id}`, { headers: HEADERS })
+				await request.delete(
+					`/index.php/apps/openregister/api/objects/buildiq/registrationForm/${id}`,
+					{ headers: HEADERS },
+				)
 			}
 		}
 	})
 })
-

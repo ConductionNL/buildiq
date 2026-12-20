@@ -22,7 +22,13 @@ import ApplicationDiffTab from '../../../src/components/tabs/ApplicationDiffTab.
 
 const VERSIONS = [
 	{ id: 'dev', slug: 'development', name: 'Development', promotesTo: 'acc' },
-	{ '@self': { id: 'acc' }, slug: 'acceptance', name: 'Acceptance', semver: '1.1.0', promotesTo: 'prod' },
+	{
+		'@self': { id: 'acc' },
+		slug: 'acceptance',
+		name: 'Acceptance',
+		semver: '1.1.0',
+		promotesTo: 'prod',
+	},
 	{ uuid: 'prod', slug: 'production', name: 'Production' },
 	{ id: 'old', slug: 'old', status: 'archived' },
 ]
@@ -33,11 +39,18 @@ const VERSIONS = [
  * @param {object} opts `{ productionVersion, versions, query }`.
  * @return {Promise<import('@vue/test-utils').Wrapper>}
  */
-async function mountTab({ productionVersion = 'prod', versions = VERSIONS, query = {} } = {}) {
+async function mountTab({
+	productionVersion = 'prod',
+	versions = VERSIONS,
+	query = {},
+} = {}) {
 	axiosMock.get.mockResolvedValue({ data: versions })
 	const wrapper = shallowMount(ApplicationDiffTab, {
 		props: { object: { uuid: 'app', slug: 'shop', productionVersion } },
-		global: { mocks: { $route: { query } }, stubs: { ManifestDiff: true, NcSelect: true } },
+		global: {
+			mocks: { $route: { query } },
+			stubs: { ManifestDiff: true, NcSelect: true },
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -50,7 +63,9 @@ beforeEach(() => {
 describe('ApplicationDiffTab', () => {
 	it('loads the non-archived versions as options, labelled with their semver', async () => {
 		const wrapper = await mountTab()
-		expect(axiosMock.get).toHaveBeenCalledWith('/apps/buildiq/api/applications/shop/versions')
+		expect(axiosMock.get).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/shop/versions',
+		)
 		expect(wrapper.vm.options).toEqual([
 			{ id: 'dev', slug: 'development', label: 'Development' },
 			{ id: 'acc', slug: 'acceptance', label: 'Acceptance (1.1.0)' },
@@ -130,7 +145,10 @@ describe('ApplicationDiffTab', () => {
 		axiosMock.get.mockRejectedValue(new Error('down'))
 		const wrapper = shallowMount(ApplicationDiffTab, {
 			props: { object: { uuid: 'app', slug: 'shop' } },
-			global: { mocks: { $route: { query: {} } }, stubs: { ManifestDiff: true, NcSelect: true } },
+			global: {
+				mocks: { $route: { query: {} } },
+				stubs: { ManifestDiff: true, NcSelect: true },
+			},
 		})
 		await flushPromises()
 		expect(wrapper.vm.versions).toEqual([])

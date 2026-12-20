@@ -29,7 +29,12 @@ const EXPECTED = ['/pages/0: bad type', '/menu: missing', '/pages/1: no id']
 
 describe.each([
 	['CopilotPanel', CopilotPanel, { appSlug: 'tool-library' }, 'validationErrors'],
-	['CopilotGenerateDialog', CopilotGenerateDialog, { open: false }, 'allValidationErrors'],
+	[
+		'CopilotGenerateDialog',
+		CopilotGenerateDialog,
+		{ open: false },
+		'allValidationErrors',
+	],
 ])('%s validator messages', (_name, Component, props, computedName) => {
 	it('flattens and de-duplicates the predicted manifests’ messages', () => {
 		const wrapper = shallowMount(Component, { props })

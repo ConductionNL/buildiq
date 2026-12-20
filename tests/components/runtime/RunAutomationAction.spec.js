@@ -10,28 +10,47 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()
 const post = vi.fn()
-vi.mock('@nextcloud/axios', () => ({ default: { get: (...a) => get(...a), post: (...a) => post(...a) } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: (...a) => get(...a), post: (...a) => post(...a) },
+}))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (m, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (m, k) => params[k]),
 }))
 const showSuccess = vi.fn()
 const showError = vi.fn()
-vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (...a) => showSuccess(...a), showError: (...a) => showError(...a) }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showSuccess: (...a) => showSuccess(...a),
+	showError: (...a) => showError(...a),
+}))
 
 import RunAutomationAction from '../../../src/components/runtime/RunAutomationAction.vue'
 
 const stubs = {
-	NcActions: { name: 'NcActions', props: ['disabled'], template: '<div class="actions"><slot /></div>' },
-	NcActionButton: { name: 'NcActionButton', emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+	NcActions: {
+		name: 'NcActions',
+		props: ['disabled'],
+		template: '<div class="actions"><slot /></div>',
+	},
+	NcActionButton: {
+		name: 'NcActionButton',
+		emits: ['click'],
+		template: '<button @click="$emit(\'click\')"><slot /></button>',
+	},
 }
 
-const object = { '@self': { id: 'rec-42', register: 'permits', schema: 'vergunning' } }
+const object = {
+	'@self': { id: 'rec-42', register: 'permits', schema: 'vergunning' },
+}
 
 function factory({ appSlug = 'permits', props = {} } = {}) {
 	return mount(RunAutomationAction, {
 		propsData: { object, objectId: 'rec-42', ...props },
-		provide: { cnAppSlug: () => appSlug, cnObjectContext: { register: 'permits', schema: 'vergunning' } },
+		provide: {
+			cnAppSlug: () => appSlug,
+			cnObjectContext: { register: 'permits', schema: 'vergunning' },
+		},
 		stubs,
 	})
 }
@@ -44,13 +63,19 @@ describe('RunAutomationAction', () => {
 		showError.mockReset()
 	})
 
-	it('asks for the app\'s manual automations of the record\'s schema and lists them', async () => {
-		get.mockResolvedValue({ data: { results: [{ uuid: 'aut-1', name: 'Send to inspection' }] } })
+	it("asks for the app's manual automations of the record's schema and lists them", async () => {
+		get.mockResolvedValue({
+			data: { results: [{ uuid: 'aut-1', name: 'Send to inspection' }] },
+		})
 		const wrapper = factory()
 		await flushPromises()
 
-		expect(get).toHaveBeenCalledWith('/apps/buildiq/api/automations/manual', { params: { app: 'permits', schema: 'vergunning' } })
-		expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Send to inspection'])
+		expect(get).toHaveBeenCalledWith('/apps/buildiq/api/automations/manual', {
+			params: { app: 'permits', schema: 'vergunning' },
+		})
+		expect(wrapper.findAll('button').map((b) => b.text())).toEqual([
+			'Send to inspection',
+		])
 	})
 
 	it('renders nothing when the caller may not run any', async () => {
@@ -70,7 +95,9 @@ describe('RunAutomationAction', () => {
 	})
 
 	it('runs the chosen automation on the record and confirms it started', async () => {
-		get.mockResolvedValue({ data: { results: [{ uuid: 'aut-1', name: 'Send to inspection' }] } })
+		get.mockResolvedValue({
+			data: { results: [{ uuid: 'aut-1', name: 'Send to inspection' }] },
+		})
 		post.mockResolvedValue({ data: { started: true } })
 		const wrapper = factory()
 		await flushPromises()
@@ -78,14 +105,19 @@ describe('RunAutomationAction', () => {
 		await wrapper.find('button').trigger('click')
 		await flushPromises()
 
-		expect(post).toHaveBeenCalledWith('/apps/buildiq/api/automations/aut-1/run', { object: 'rec-42' })
+		expect(post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/automations/aut-1/run',
+			{ object: 'rec-42' },
+		)
 		expect(showSuccess).toHaveBeenCalledTimes(1)
 		expect(showSuccess.mock.calls[0][0]).toContain('started')
 		expect(showError).not.toHaveBeenCalled()
 	})
 
 	it('says so when the run is refused', async () => {
-		get.mockResolvedValue({ data: { results: [{ uuid: 'aut-1', name: 'Send to inspection' }] } })
+		get.mockResolvedValue({
+			data: { results: [{ uuid: 'aut-1', name: 'Send to inspection' }] },
+		})
 		post.mockRejectedValue({ response: { status: 403 } })
 		const wrapper = factory()
 		await flushPromises()

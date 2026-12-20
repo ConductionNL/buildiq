@@ -22,24 +22,41 @@ const stubs = {
 		name: 'NcButton',
 		props: ['variant', 'ariaLabel'],
 		emits: ['click'],
-		template: '<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :aria-label="ariaLabel" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcTextField: {
 		name: 'NcTextField',
 		props: ['modelValue', 'label', 'error', 'helperText'],
 		emits: ['update:modelValue'],
-		template: '<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
-	NcNoteCard: { name: 'NcNoteCard', props: ['type'], template: '<div class="note"><slot /></div>' },
+	NcNoteCard: {
+		name: 'NcNoteCard',
+		props: ['type'],
+		template: '<div class="note"><slot /></div>',
+	},
 	PlusIcon: true,
 	DeleteIcon: true,
 }
 
-const row = (overrides = {}) => ({ _key: 'w1', slot: 'sidebar', widget: 'stats', configJson: '{}', configError: '', ...overrides })
+function row(overrides = {}) {
+	return {
+		_key: 'w1',
+		slot: 'sidebar',
+		widget: 'stats',
+		configJson: '{}',
+		configError: '',
+		...overrides,
+	}
+}
 
-const mountWith = (widgets) => mount(WidgetEditor, { props: { widgets }, global: { stubs } })
+function mountWith(widgets) {
+	return mount(WidgetEditor, { props: { widgets }, global: { stubs } })
+}
 
-function lastEmit (wrapper) {
+function lastEmit(wrapper) {
 	const events = wrapper.emitted('update:widgets')
 	return events[events.length - 1][0]
 }
@@ -48,8 +65,12 @@ describe('WidgetEditor', () => {
 	it('warns that ids are typed by hand and shows the empty message', () => {
 		const wrapper = mountWith([])
 
-		expect(wrapper.find('.note').text()).toBe('There is no list of widgets yet, so type the widget ID yourself.')
-		expect(wrapper.find('.buildiq-widget-editor__empty').text()).toBe('No widgets yet.')
+		expect(wrapper.find('.note').text()).toBe(
+			'There is no list of widgets yet, so type the widget ID yourself.',
+		)
+		expect(wrapper.find('.buildiq-widget-editor__empty').text()).toBe(
+			'No widgets yet.',
+		)
 	})
 
 	it('adds a blank widget with an empty JSON config', async () => {
@@ -59,7 +80,12 @@ describe('WidgetEditor', () => {
 
 		const next = lastEmit(wrapper)
 		expect(next[0]).toEqual(row())
-		expect(next[1]).toMatchObject({ slot: '', widget: '', configJson: '{}', configError: '' })
+		expect(next[1]).toMatchObject({
+			slot: '',
+			widget: '',
+			configJson: '{}',
+			configError: '',
+		})
 		expect(next[1]._key).toMatch(/^widget-\d+$/)
 	})
 
@@ -80,10 +106,17 @@ describe('WidgetEditor', () => {
 		const config = wrapper.findAll('input')[2]
 
 		await config.setValue('{"limit": ')
-		expect(lastEmit(wrapper)[0]).toEqual(row({ configJson: '{"limit": ', configError: 'Config must be valid JSON.' }))
+		expect(lastEmit(wrapper)[0]).toEqual(
+			row({
+				configJson: '{"limit": ',
+				configError: 'Config must be valid JSON.',
+			}),
+		)
 
 		await config.setValue('{"limit": 5}')
-		expect(lastEmit(wrapper)[0]).toEqual(row({ configJson: '{"limit": 5}', configError: '' }))
+		expect(lastEmit(wrapper)[0]).toEqual(
+			row({ configJson: '{"limit": 5}', configError: '' }),
+		)
 	})
 
 	it('treats an empty config as an empty object', () => {
@@ -91,11 +124,16 @@ describe('WidgetEditor', () => {
 
 		wrapper.vm.updateConfig(0, '')
 
-		expect(lastEmit(wrapper)[0]).toEqual(row({ configJson: '', configError: '' }))
+		expect(lastEmit(wrapper)[0]).toEqual(
+			row({ configJson: '', configError: '' }),
+		)
 	})
 
 	it('passes a row error on to its config field', () => {
-		const wrapper = mount(WidgetEditor, { props: { widgets: [row({ configError: 'Config must be valid JSON.' })] }, global: { stubs } })
+		const wrapper = mount(WidgetEditor, {
+			props: { widgets: [row({ configError: 'Config must be valid JSON.' })] },
+			global: { stubs },
+		})
 		const config = wrapper.findAllComponents({ name: 'NcTextField' })[2]
 
 		expect(config.props('error')).toBe(true)
@@ -118,10 +156,18 @@ describe('widgetsToEditor', () => {
 	})
 
 	it('pretty-prints each config and fills defaults', () => {
-		const rows = widgetsToEditor([{ slot: 'main', widget: 'stats', config: { limit: 5 } }, {}])
+		const rows = widgetsToEditor([
+			{ slot: 'main', widget: 'stats', config: { limit: 5 } },
+			{},
+		])
 
 		expect(rows.map(({ _key, ...rest }) => rest)).toEqual([
-			{ slot: 'main', widget: 'stats', configJson: '{\n  "limit": 5\n}', configError: '' },
+			{
+				slot: 'main',
+				widget: 'stats',
+				configJson: '{\n  "limit": 5\n}',
+				configError: '',
+			},
 			{ slot: '', widget: '', configJson: '{}', configError: '' },
 		])
 	})
@@ -139,7 +185,11 @@ describe('editorToWidgets', () => {
 				row({ configJson: '{"limit": 5}' }),
 				row({ _key: 'w2', slot: '' }),
 				row({ _key: 'w3', widget: '' }),
-				row({ _key: 'w4', configJson: '{', configError: 'Config must be valid JSON.' }),
+				row({
+					_key: 'w4',
+					configJson: '{',
+					configError: 'Config must be valid JSON.',
+				}),
 				row({ _key: 'w5', configJson: '' }),
 				row({ _key: 'w6', configJson: 'not json' }),
 			]),
@@ -151,7 +201,13 @@ describe('editorToWidgets', () => {
 	})
 
 	it('round-trips a block through the editor', () => {
-		const block = [{ slot: 'main', widget: 'stats', config: { limit: 5, nested: { a: [1, 2] } } }]
+		const block = [
+			{
+				slot: 'main',
+				widget: 'stats',
+				config: { limit: 5, nested: { a: [1, 2] } },
+			},
+		]
 
 		expect(editorToWidgets(widgetsToEditor(block))).toEqual(block)
 	})

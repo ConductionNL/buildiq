@@ -58,7 +58,9 @@ const missingFixture = [
 	['AI_E2E_APP', APP_SLUG],
 	['AI_E2E_REGISTER', REGISTER],
 	['AI_E2E_SCHEMA', SCHEMA],
-].filter(([, value]) => value === '').map(([name]) => name)
+]
+	.filter(([, value]) => value === '')
+	.map(([name]) => name)
 
 /**
  * Log in through the login form.
@@ -74,7 +76,9 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
 }
 
@@ -87,15 +91,26 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(`/index.php${path}`, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -118,7 +133,11 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
  * @return The version uuid.
  */
 async function draftVersionUuid(page: Page): Promise<string> {
-	const { status, data } = await call(page, 'GET', `/apps/buildiq/api/applications/${APP_SLUG}/versions`)
+	const { status, data } = await call(
+		page,
+		'GET',
+		`/apps/buildiq/api/applications/${APP_SLUG}/versions`,
+	)
 	expect(status, `versions of ${APP_SLUG}`).toBe(200)
 	const versions = Array.isArray(data) ? data : (data?.results ?? [])
 	const draft = versions.find((v: any) => v?.slug !== 'production') ?? versions[0]
@@ -134,10 +153,18 @@ async function draftVersionUuid(page: Page): Promise<string> {
  * @param slugs The slugs.
  */
 async function deleteAutomations(page: Page, slugs: string[]): Promise<void> {
-	const { data } = await call(page, 'GET', `/apps/openregister/api/objects/buildiq/automation?_limit=200&applicationSlug=${APP_SLUG}`)
-	for (const row of (data?.results ?? [])) {
+	const { data } = await call(
+		page,
+		'GET',
+		`/apps/openregister/api/objects/buildiq/automation?_limit=200&applicationSlug=${APP_SLUG}`,
+	)
+	for (const row of data?.results ?? []) {
 		if (slugs.includes(row?.slug)) {
-			await call(page, 'DELETE', `/apps/buildiq/api/automations/${row.id ?? row['@self']?.id}`)
+			await call(
+				page,
+				'DELETE',
+				`/apps/buildiq/api/automations/${row.id ?? row['@self']?.id}`,
+			)
 		}
 	}
 }
@@ -148,11 +175,25 @@ async function deleteAutomations(page: Page, slugs: string[]): Promise<void> {
  * @param page       A logged-in page.
  * @param automation The automation.
  */
-async function createAndCompile(page: Page, automation: Record<string, unknown>): Promise<void> {
-	const created = await call(page, 'POST', '/apps/buildiq/api/automations', automation)
+async function createAndCompile(
+	page: Page,
+	automation: Record<string, unknown>,
+): Promise<void> {
+	const created = await call(
+		page,
+		'POST',
+		'/apps/buildiq/api/automations',
+		automation,
+	)
 	expect(created.status, JSON.stringify(created.data).slice(0, 300)).toBe(201)
-	const uuid = created.data?.id ?? created.data?.uuid ?? created.data?.['@self']?.id
-	const compiled = await call(page, 'POST', `/apps/buildiq/api/automations/${uuid}/compile`, {})
+	const uuid =
+		created.data?.id ?? created.data?.uuid ?? created.data?.['@self']?.id
+	const compiled = await call(
+		page,
+		'POST',
+		`/apps/buildiq/api/automations/${uuid}/compile`,
+		{},
+	)
 	expect(compiled.status, JSON.stringify(compiled.data).slice(0, 300)).toBe(200)
 }
 
@@ -164,17 +205,32 @@ async function createAndCompile(page: Page, automation: Record<string, unknown>)
  * @return The filled value.
  */
 async function createAndAwait(page: Page, field: string): Promise<unknown> {
-	const created = await call(page, 'POST', `/apps/openregister/api/objects/${REGISTER}/${SCHEMA}`, {
-		omschrijving: 'Lantaarnpaal kapot bij de school',
-	})
+	const created = await call(
+		page,
+		'POST',
+		`/apps/openregister/api/objects/${REGISTER}/${SCHEMA}`,
+		{
+			omschrijving: 'Lantaarnpaal kapot bij de school',
+		},
+	)
 	expect([200, 201]).toContain(created.status)
-	const uuid = created.data?.id ?? created.data?.uuid ?? created.data?.['@self']?.id
+	const uuid =
+		created.data?.id ?? created.data?.uuid ?? created.data?.['@self']?.id
 	let value: unknown
-	await expect.poll(async () => {
-		const read = await call(page, 'GET', `/apps/openregister/api/objects/${REGISTER}/${SCHEMA}/${uuid}`)
-		value = read.data?.[field]
-		return typeof value === 'string' && value !== ''
-	}, { timeout: 60_000, intervals: [1_000, 2_000, 5_000] }).toBe(true)
+	await expect
+		.poll(
+			async () => {
+				const read = await call(
+					page,
+					'GET',
+					`/apps/openregister/api/objects/${REGISTER}/${SCHEMA}/${uuid}`,
+				)
+				value = read.data?.[field]
+				return typeof value === 'string' && value !== ''
+			},
+			{ timeout: 60_000, intervals: [1_000, 2_000, 5_000] },
+		)
+		.toBe(true)
 	return value
 }
 
@@ -190,23 +246,44 @@ test.describe('ai-llm-steps-and-computed-fields: AI steps and AI fields run', ()
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
-			await page.goto(`${NEXTCLOUD_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-			const catalogue = await call(page, 'GET', '/apps/openregister/api/flow/node-catalog')
-			nodeListed = (catalogue.data?.results ?? []).some((node: any) => node?.id === 'hermiq.agent-step')
-			await grantAppRoles(page, APP_SLUG, { owners: [`user:${ADMIN_USER}`], editors: [`user:${EDITOR_USER}`] })
+			await page.goto(`${NEXTCLOUD_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const catalogue = await call(
+				page,
+				'GET',
+				'/apps/openregister/api/flow/node-catalog',
+			)
+			nodeListed = (catalogue.data?.results ?? []).some(
+				(node: any) => node?.id === 'hermiq.agent-step',
+			)
+			await grantAppRoles(page, APP_SLUG, {
+				owners: [`user:${ADMIN_USER}`],
+				editors: [`user:${EDITOR_USER}`],
+			})
 			await deleteAutomations(page, [CLASSIFY_SLUG, AI_FIELD_SLUG])
 		} finally {
 			await admin.close()
 		}
 	})
 
-	test('REQ-BQLS-002: a classify automation fills categorie on a new record', async ({ page }) => {
+	test('REQ-BQLS-002: a classify automation fills categorie on a new record', async ({
+		page,
+	}) => {
 		// @e2e automation-ai-steps::a-new-report-gets-its-category
-		test.skip(missingFixture.length > 0, `set ${missingFixture.join(', ')} to run AI step e2e`)
-		test.skip(!nodeListed, 'OpenRegister lists no hermiq.agent-step: install Hermiq on the instance')
+		test.skip(
+			missingFixture.length > 0,
+			`set ${missingFixture.join(', ')} to run AI step e2e`,
+		)
+		test.skip(
+			!nodeListed,
+			'OpenRegister lists no hermiq.agent-step: install Hermiq on the instance',
+		)
 
 		await loginAs(page, EDITOR_USER, EDITOR_PASS)
-		await page.goto(`${NEXTCLOUD_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${NEXTCLOUD_URL}/index.php/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await createAndCompile(page, {
 			slug: CLASSIFY_SLUG,
 			name: 'E2E categorise reports',
@@ -215,19 +292,38 @@ test.describe('ai-llm-steps-and-computed-fields: AI steps and AI fields run', ()
 			enabled: true,
 			origin: 'composer',
 			trigger: { type: 'object-created', schema: SCHEMA },
-			actions: [{ type: 'ai-step', preset: 'classify', agent: AGENT, sourceFields: ['omschrijving'], targetField: 'categorie', labels: LABELS }],
+			actions: [
+				{
+					type: 'ai-step',
+					preset: 'classify',
+					agent: AGENT,
+					sourceFields: ['omschrijving'],
+					targetField: 'categorie',
+					labels: LABELS,
+				},
+			],
 		})
 
 		expect(LABELS).toContain(await createAndAwait(page, 'categorie'))
 	})
 
-	test('REQ-BQLS-004: an AI field fills when a record is created', async ({ page }) => {
+	test('REQ-BQLS-004: an AI field fills when a record is created', async ({
+		page,
+	}) => {
 		// @e2e openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-a-schema-field-can-be-filled-by-ai-req-bqls-004
-		test.skip(missingFixture.length > 0, `set ${missingFixture.join(', ')} to run AI step e2e`)
-		test.skip(!nodeListed, 'OpenRegister lists no hermiq.agent-step: install Hermiq on the instance')
+		test.skip(
+			missingFixture.length > 0,
+			`set ${missingFixture.join(', ')} to run AI step e2e`,
+		)
+		test.skip(
+			!nodeListed,
+			'OpenRegister lists no hermiq.agent-step: install Hermiq on the instance',
+		)
 
 		await loginAs(page, EDITOR_USER, EDITOR_PASS)
-		await page.goto(`${NEXTCLOUD_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${NEXTCLOUD_URL}/index.php/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await createAndCompile(page, {
 			slug: AI_FIELD_SLUG,
 			name: 'AI field samenvatting',
@@ -236,7 +332,15 @@ test.describe('ai-llm-steps-and-computed-fields: AI steps and AI fields run', ()
 			enabled: true,
 			origin: 'ai-field',
 			trigger: { type: 'object-created', schema: SCHEMA },
-			actions: [{ type: 'ai-step', preset: 'summarise', agent: AGENT, sourceFields: ['omschrijving'], targetField: 'samenvatting' }],
+			actions: [
+				{
+					type: 'ai-step',
+					preset: 'summarise',
+					agent: AGENT,
+					sourceFields: ['omschrijving'],
+					targetField: 'samenvatting',
+				},
+			],
 		})
 
 		const summary = await createAndAwait(page, 'samenvatting')

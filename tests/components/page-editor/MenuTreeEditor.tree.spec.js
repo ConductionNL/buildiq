@@ -51,7 +51,10 @@ describe('MenuTreeEditor tree operations', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.removeEntry(0)
 		const menu = lastMenu(wrapper)
-		expect(menu.map((e) => [e.id, e.order])).toEqual([['cases', 0], ['admin', 1]])
+		expect(menu.map((e) => [e.id, e.order])).toEqual([
+			['cases', 0],
+			['admin', 1],
+		])
 	})
 
 	it('adding a child keeps the children already there', () => {
@@ -66,7 +69,7 @@ describe('MenuTreeEditor tree operations', () => {
 		expect(MENU[1].children).toHaveLength(2)
 	})
 
-	it('editing a child sets only that child\'s field', () => {
+	it("editing a child sets only that child's field", () => {
 		const wrapper = mountEditor()
 		wrapper.vm.updateChildField(1, 0, 'route', '/open')
 		const menu = lastMenu(wrapper)
@@ -81,23 +84,32 @@ describe('MenuTreeEditor tree operations', () => {
 	it('clearing a child field removes the key', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.updateChildField(1, 1, 'route', '')
-		expect(lastMenu(wrapper)[1].children[1]).toEqual({ id: 'closed', label: 'Closed' })
+		expect(lastMenu(wrapper)[1].children[1]).toEqual({
+			id: 'closed',
+			label: 'Closed',
+		})
 		expect(wrapper.vm.depthError).toBe(false)
 	})
 
 	it('removing one child keeps the others', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.removeChild(1, 0)
-		expect(lastMenu(wrapper)[1].children).toEqual([{ id: 'closed', label: 'Closed', route: '/closed' }])
+		expect(lastMenu(wrapper)[1].children).toEqual([
+			{ id: 'closed', label: 'Closed', route: '/closed' },
+		])
 	})
 
 	it('a top-level reorder is emitted with fresh order numbers', () => {
 		const wrapper = mountEditor()
 		wrapper.vm.onTopLevelReorder([MENU[2], MENU[0], MENU[1]])
-		expect(lastMenu(wrapper).map((e) => [e.id, e.order])).toEqual([['admin', 0], ['home', 1], ['cases', 2]])
+		expect(lastMenu(wrapper).map((e) => [e.id, e.order])).toEqual([
+			['admin', 0],
+			['home', 1],
+			['cases', 2],
+		])
 	})
 
-	it('a children reorder replaces that parent\'s children only', () => {
+	it("a children reorder replaces that parent's children only", () => {
 		const wrapper = mountEditor()
 		const reversed = [MENU[1].children[1], MENU[1].children[0]]
 		wrapper.vm.onChildrenReorder(1, reversed)

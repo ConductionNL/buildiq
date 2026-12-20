@@ -192,6 +192,9 @@ class AppOverrideController extends Controller {
 	 * @return JSONResponse 200 with the caller's user-delta summary; 400/401 on rejection.
 	 *
 	 * @spec openspec/specs/application-delta-layers-ui/spec.md
+	 * @no-admin-idor-exempt Takes no caller-supplied object id: the delta is read by the session's own UID
+	 *                        (getUserDelta(uid: $user->getUID())), so a caller only ever reads their own user
+	 *                        delta; appId only names the fleet app.
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]

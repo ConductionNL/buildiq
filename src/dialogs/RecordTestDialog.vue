@@ -13,7 +13,11 @@
 <template>
 	<CnDialog
 		v-if="open"
-		:name="test && test.id ? t('buildiq', 'Edit record test') : t('buildiq', 'Add record test')"
+		:name="
+			test && test.id
+				? t('buildiq', 'Edit record test')
+				: t('buildiq', 'Add record test')
+		"
 		:noClose="busy"
 		@closing="$emit('update:open', false)">
 		<div class="record-test-dialog">
@@ -100,9 +104,13 @@ export function testOf(draft) {
 	if (record === null || typeof record !== 'object' || Array.isArray(record)) {
 		return { error: t('buildiq', 'The sample record must be an object.') }
 	}
-	const expectedFields = draft.expect === 'refuse'
-		? draft.fieldsText.split(',').map((f) => f.trim()).filter(Boolean)
-		: []
+	const expectedFields =
+		draft.expect === 'refuse'
+			? draft.fieldsText
+					.split(',')
+					.map((f) => f.trim())
+					.filter(Boolean)
+			: []
 	return {
 		test: {
 			name: draft.name.trim(),

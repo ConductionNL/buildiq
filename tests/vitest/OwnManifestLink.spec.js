@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { keepOwnManifestLink } from '../../src/utils/ownManifestLink.js'
 
 describe('keepOwnManifestLink', () => {
-	it('drops Nextcloud\'s manifest link and keeps the app\'s', () => {
-		document.head.innerHTML = '<link rel="manifest" href="/apps/theming/manifest/buildiq?v=1"><link rel="stylesheet" href="a.css"><link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">'
+	it("drops Nextcloud's manifest link and keeps the app's", () => {
+		document.head.innerHTML =
+			'<link rel="manifest" href="/apps/theming/manifest/buildiq?v=1"><link rel="stylesheet" href="a.css"><link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">'
 
 		expect(keepOwnManifestLink(document)).toBe(1)
 
@@ -19,8 +20,9 @@ describe('keepOwnManifestLink', () => {
 		expect(document.querySelectorAll('link[rel="stylesheet"]')).toHaveLength(1)
 	})
 
-	it('leaves a page without the app\'s own manifest as it is', () => {
-		document.head.innerHTML = '<link rel="manifest" href="/apps/theming/manifest/buildiq?v=1">'
+	it("leaves a page without the app's own manifest as it is", () => {
+		document.head.innerHTML =
+			'<link rel="manifest" href="/apps/theming/manifest/buildiq?v=1">'
 
 		expect(keepOwnManifestLink(document)).toBe(0)
 		expect(document.querySelectorAll('link[rel="manifest"]')).toHaveLength(1)

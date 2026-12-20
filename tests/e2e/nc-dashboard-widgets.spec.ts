@@ -37,7 +37,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissOverlays, ensureApp, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
@@ -65,15 +69,26 @@ type Placement = Record<string, any>
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -106,14 +121,32 @@ function manifestPath(slug: string): string {
  * @param slug      The app slug.
  * @param placement The page's single placement.
  */
-async function seedPage(page: Page, slug: string, placement: Placement): Promise<void> {
+async function seedPage(
+	page: Page,
+	slug: string,
+	placement: Placement,
+): Promise<void> {
 	const read = await call(page, 'GET', manifestPath(slug))
 	expect(read.status, `GET manifest of ${slug}`).toBe(200)
 	const manifest = read.data
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== PAGE_ID)
-	pages.unshift({ id: PAGE_ID, route: `/${PAGE_ID}`, type: 'dashboard', title: 'Dashboard widget fixture', config: {}, widgets: [placement] })
-	const write = await call(page, 'PUT', manifestPath(slug), { manifest: { ...manifest, pages } })
-	expect(write.status, `seed ${slug}: ${JSON.stringify(write.data).slice(0, 200)}`).toBeLessThan(300)
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== PAGE_ID,
+	)
+	pages.unshift({
+		id: PAGE_ID,
+		route: `/${PAGE_ID}`,
+		type: 'dashboard',
+		title: 'Dashboard widget fixture',
+		config: {},
+		widgets: [placement],
+	})
+	const write = await call(page, 'PUT', manifestPath(slug), {
+		manifest: { ...manifest, pages },
+	})
+	expect(
+		write.status,
+		`seed ${slug}: ${JSON.stringify(write.data).slice(0, 200)}`,
+	).toBeLessThan(300)
 }
 
 /**
@@ -125,7 +158,9 @@ async function seedPage(page: Page, slug: string, placement: Placement): Promise
  */
 async function storedPlacements(page: Page, slug: string): Promise<Placement[]> {
 	const read = await call(page, 'GET', manifestPath(slug))
-	const target = (read.data?.pages || []).find((p: { id: string }) => p.id === PAGE_ID)
+	const target = (read.data?.pages || []).find(
+		(p: { id: string }) => p.id === PAGE_ID,
+	)
 	return (target?.widgets || []) as Placement[]
 }
 
@@ -137,9 +172,17 @@ async function storedPlacements(page: Page, slug: string): Promise<Placement[]> 
  * @return The uuid, or '' when the app is not listed.
  */
 async function appUuid(page: Page, slug: string): Promise<string> {
-	const listed = await call(page, 'GET', '/index.php/apps/buildiq/api/applications')
-	const rows = Array.isArray(listed.data) ? listed.data : (listed.data?.results ?? [])
-	const app = rows.find((row: Record<string, any>) => (row?.slug ?? row?.['@self']?.slug) === slug)
+	const listed = await call(
+		page,
+		'GET',
+		'/index.php/apps/buildiq/api/applications',
+	)
+	const rows = Array.isArray(listed.data)
+		? listed.data
+		: (listed.data?.results ?? [])
+	const app = rows.find(
+		(row: Record<string, any>) => (row?.slug ?? row?.['@self']?.slug) === slug,
+	)
 	return String(app?.uuid ?? app?.['@self']?.id ?? app?.id ?? '')
 }
 
@@ -168,11 +211,16 @@ function textPlacement(overrides: Placement = {}): Placement {
  * @param page An admin page.
  */
 async function openDesigner(page: Page): Promise<void> {
-	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_A.slug}/pages?_version=production`, { waitUntil: 'domcontentloaded' })
+	await page.goto(
+		`${BASE_URL}/apps/buildiq/builder/${APP_A.slug}/pages?_version=production`,
+		{ waitUntil: 'domcontentloaded' },
+	)
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page)
 	await page.locator('.page-list-editor__row').first().click()
-	await expect(page.locator('.widget-placement-panel')).toBeVisible({ timeout: 30_000 })
+	await expect(page.locator('.widget-placement-panel')).toBeVisible({
+		timeout: 30_000,
+	})
 }
 
 /**
@@ -182,9 +230,18 @@ async function openDesigner(page: Page): Promise<void> {
  * @param check What the stored placement must satisfy.
  * @param label The failure message.
  */
-async function saveAndWait(page: Page, check: (p: Placement | undefined) => boolean, label: string): Promise<void> {
+async function saveAndWait(
+	page: Page,
+	check: (p: Placement | undefined) => boolean,
+	label: string,
+): Promise<void> {
 	await page.getByRole('button', { name: /save pages/i }).click()
-	await expect.poll(async () => check((await storedPlacements(page, APP_A.slug))[0]), { timeout: 30_000, message: label }).toBe(true)
+	await expect
+		.poll(async () => check((await storedPlacements(page, APP_A.slug))[0]), {
+			timeout: 30_000,
+			message: label,
+		})
+		.toBe(true)
 }
 
 /**
@@ -193,7 +250,9 @@ async function saveAndWait(page: Page, check: (p: Placement | undefined) => bool
  * @param page A logged-in page.
  */
 async function openWidgetPicker(page: Page): Promise<void> {
-	await page.goto(`${BASE_URL}/index.php/apps/dashboard/`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${BASE_URL}/index.php/apps/dashboard/`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissOverlays(page)
 	await page.getByRole('button', { name: /customi[sz]e/i }).click()
 	await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 })
@@ -215,17 +274,37 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_A.slug, APP_A.name)
 			await ensureApp(page, APP_B.slug, APP_B.name)
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
-			await seedPage(page, APP_A.slug, textPlacement({ roles: ['group:rbac-editors'] }))
-			await seedPage(page, APP_B.slug, textPlacement({ id: 'panel-b', ncDashboard: { title: PANEL_B } }))
-			await grantAppRoles(page, APP_A.slug, { owners: [`user:${ADMIN_USER}`], viewers: [`user:${VIEWER_USER}`] })
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await seedPage(
+				page,
+				APP_A.slug,
+				textPlacement({ roles: ['group:rbac-editors'] }),
+			)
+			await seedPage(
+				page,
+				APP_B.slug,
+				textPlacement({ id: 'panel-b', ncDashboard: { title: PANEL_B } }),
+			)
+			await grantAppRoles(page, APP_A.slug, {
+				owners: [`user:${ADMIN_USER}`],
+				viewers: [`user:${VIEWER_USER}`],
+			})
 			uuidA = await appUuid(page, APP_A.slug)
 			uuidB = await appUuid(page, APP_B.slug)
 			expect(uuidA, 'app A has a uuid').not.toBe('')
 			expect(uuidB, 'app B has a uuid').not.toBe('')
 			for (const uuid of [uuidA, uuidB]) {
-				const published = await call(page, 'POST', `/index.php/apps/buildiq/api/applications/${uuid}/publish`)
-				expect(published.status, `publish ${uuid}: ${JSON.stringify(published.data).slice(0, 200)}`).toBeLessThan(300)
+				const published = await call(
+					page,
+					'POST',
+					`/index.php/apps/buildiq/api/applications/${uuid}/publish`,
+				)
+				expect(
+					published.status,
+					`publish ${uuid}: ${JSON.stringify(published.data).slice(0, 200)}`,
+				).toBeLessThan(300)
 			}
 		} finally {
 			await admin.close()
@@ -236,10 +315,16 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
-			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+				waitUntil: 'domcontentloaded',
+			})
 			for (const uuid of [uuidA, uuidB]) {
 				if (uuid !== '') {
-					await call(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${uuid}`)
+					await call(
+						page,
+						'DELETE',
+						`/index.php/apps/buildiq/api/applications/${uuid}`,
+					)
 				}
 			}
 		} finally {
@@ -248,21 +333,37 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 	})
 
 	// @e2e openbuild-page-designer::promoting-a-widget-assigns-it-a-stable-id
-	test('promoting a widget in the designer gives it an id and an ncDashboard object', async ({ browser }) => {
+	test('promoting a widget in the designer gives it an id and an ncDashboard object', async ({
+		browser,
+	}) => {
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
 			await suppressSupportDialog(page)
 			await openDesigner(page)
 			const before = (await storedPlacements(page, APP_A.slug))[0]
-			expect(before?.id, 'the fixture placement starts without an id').toBeUndefined()
+			expect(
+				before?.id,
+				'the fixture placement starts without an id',
+			).toBeUndefined()
 
 			await page.getByTestId('placement-promote').first().check()
-			await expect(page.getByTestId('placement-panel-title').first()).toBeVisible()
-			await expect(page.getByTestId('placement-panel-icon').first()).toBeVisible()
+			await expect(
+				page.getByTestId('placement-panel-title').first(),
+			).toBeVisible()
+			await expect(
+				page.getByTestId('placement-panel-icon').first(),
+			).toBeVisible()
 			await page.getByTestId('placement-panel-title').first().fill(PANEL_A)
 
-			await saveAndWait(page, (p) => typeof p?.id === 'string' && p.id !== '' && p?.ncDashboard?.title === PANEL_A, 'the promoted placement is stored with an id and its panel title')
+			await saveAndWait(
+				page,
+				(p) =>
+					typeof p?.id === 'string'
+					&& p.id !== ''
+					&& p?.ncDashboard?.title === PANEL_A,
+				'the promoted placement is stored with an id and its panel title',
+			)
 			entryId = (await storedPlacements(page, APP_A.slug))[0].id
 		} finally {
 			await admin.close()
@@ -270,7 +371,9 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 	})
 
 	// @e2e openbuild-page-designer::demoting-a-widget-keeps-its-identity
-	test('demoting keeps the id, and promoting again gives the same dashboard widget id', async ({ browser }) => {
+	test('demoting keeps the id, and promoting again gives the same dashboard widget id', async ({
+		browser,
+	}) => {
 		expect(entryId, 'the promote test stored an id').not.toBe('')
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
@@ -279,50 +382,83 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 			await openDesigner(page)
 
 			await page.getByTestId('placement-promote').first().uncheck()
-			await saveAndWait(page, (p) => p?.ncDashboard === undefined && p?.id === entryId, 'demoting removes ncDashboard and keeps the id')
+			await saveAndWait(
+				page,
+				(p) => p?.ncDashboard === undefined && p?.id === entryId,
+				'demoting removes ncDashboard and keeps the id',
+			)
 
 			await page.getByTestId('placement-promote').first().check()
 			await page.getByTestId('placement-panel-title').first().fill(PANEL_A)
-			await saveAndWait(page, (p) => p?.id === entryId && p?.ncDashboard?.title === PANEL_A, 'promoting again keeps the same id')
+			await saveAndWait(
+				page,
+				(p) => p?.id === entryId && p?.ncDashboard?.title === PANEL_A,
+				'promoting again keeps the same id',
+			)
 		} finally {
 			await admin.close()
 		}
 	})
 
 	// @e2e nc-dashboard-widgets::every-promoted-widget-becomes-a-selectable-dashboard-widget
-	test('the dashboard widget picker lists the promoted widgets of both apps, once each', async ({ browser }) => {
+	test('the dashboard widget picker lists the promoted widgets of both apps, once each', async ({
+		browser,
+	}) => {
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
 			await openWidgetPicker(page)
 			const dialog = page.getByRole('dialog')
-			await expect(dialog.getByRole('checkbox', { name: PANEL_A, exact: true })).toHaveCount(1)
-			await expect(dialog.getByRole('checkbox', { name: PANEL_B, exact: true })).toHaveCount(1)
+			await expect(
+				dialog.getByRole('checkbox', { name: PANEL_A, exact: true }),
+			).toHaveCount(1)
+			await expect(
+				dialog.getByRole('checkbox', { name: PANEL_B, exact: true }),
+			).toHaveCount(1)
 		} finally {
 			await admin.close()
 		}
 	})
 
 	// @e2e nc-dashboard-widgets::a-promoted-widget-renders-with-the-native-panel-chrome
-	test('an added promoted widget renders as a native dashboard panel with its title and content', async ({ browser }) => {
+	test('an added promoted widget renders as a native dashboard panel with its title and content', async ({
+		browser,
+	}) => {
 		const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 		const page = await admin.newPage()
 		try {
 			await openWidgetPicker(page)
-			const box = page.getByRole('dialog').getByRole('checkbox', { name: PANEL_A, exact: true })
+			const box = page
+				.getByRole('dialog')
+				.getByRole('checkbox', { name: PANEL_A, exact: true })
 			if (!(await box.isChecked())) {
 				// The dashboard's widget tiles keep the checkbox input visually
 				// hidden behind the tile, so `check()` waits for it forever; a
 				// person clicks the tile, which is the input's label.
-				await page.getByRole('dialog').locator('label').filter({ hasText: PANEL_A }).first().click()
+				await page
+					.getByRole('dialog')
+					.locator('label')
+					.filter({ hasText: PANEL_A })
+					.first()
+					.click()
 			}
-			await expect(box, 'the picker ticks the promoted panel').toBeChecked({ timeout: 15_000 })
+			await expect(box, 'the picker ticks the promoted panel').toBeChecked({
+				timeout: 15_000,
+			})
 			await page.keyboard.press('Escape')
 
-			const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: PANEL_A }) })
-			await expect(panel, 'the panel sits among the native dashboard panels').toHaveCount(1, { timeout: 30_000 })
+			const panel = page
+				.locator('.panel')
+				.filter({ has: page.getByRole('heading', { name: PANEL_A }) })
+			await expect(
+				panel,
+				'the panel sits among the native dashboard panels',
+			).toHaveCount(1, { timeout: 30_000 })
 			await expect(panel.getByText(BODY_A)).toBeVisible({ timeout: 30_000 })
-			await expect(panel.locator('.cn-dashboard-page__unknown'), 'the widget key resolved').toHaveCount(0)
+			await expect(
+				panel.locator('.cn-dashboard-page__unknown'),
+				'the widget key resolved',
+			).toHaveCount(0)
 
 			// The same chrome as the panels beside it: the panel element is the
 			// dashboard's own, a sibling of the other `.panel`s in one container.
@@ -334,22 +470,37 @@ test.describe('publish-widgets-to-nc-dashboard: a promoted widget reaches the Ne
 	})
 
 	// @e2e nc-dashboard-widgets::a-user-outside-every-listed-role-is-not-offered-the-widget
-	test('a viewer outside the placement roles is neither offered nor shown the widget', async ({ browser }) => {
+	test('a viewer outside the placement roles is neither offered nor shown the widget', async ({
+		browser,
+	}) => {
 		expect(uuidA, 'app A has a uuid').not.toBe('')
-		const viewer = await browser.newContext({ storageState: VIEWER_STORAGE_STATE })
+		const viewer = await browser.newContext({
+			storageState: VIEWER_STORAGE_STATE,
+		})
 		const page = await viewer.newPage()
 		try {
 			await openWidgetPicker(page)
 			const dialog = page.getByRole('dialog')
-			await expect(dialog.getByRole('checkbox', { name: PANEL_A, exact: true }), 'the role-narrowed widget is not offered').toHaveCount(0)
+			await expect(
+				dialog.getByRole('checkbox', { name: PANEL_A, exact: true }),
+				'the role-narrowed widget is not offered',
+			).toHaveCount(0)
 			await page.keyboard.press('Escape')
 
 			// Even with the id already stored on this user's dashboard, nothing renders.
 			const widgetId = `buildiq-${uuidA}-${entryId}`
 			// Nextcloud 34 stores the layout through the dashboard's OCS API (an array
 			// of widget ids); the old `/apps/dashboard/layout` route is gone (404).
-			const saved = await call(page, 'POST', '/ocs/v2.php/apps/dashboard/api/v3/layout', { layout: [widgetId] })
-			expect(saved.status, `store the layout: ${JSON.stringify(saved.data).slice(0, 200)}`).toBeLessThan(300)
+			const saved = await call(
+				page,
+				'POST',
+				'/ocs/v2.php/apps/dashboard/api/v3/layout',
+				{ layout: [widgetId] },
+			)
+			expect(
+				saved.status,
+				`store the layout: ${JSON.stringify(saved.data).slice(0, 200)}`,
+			).toBeLessThan(300)
 			await page.reload({ waitUntil: 'domcontentloaded' })
 			await expect(page.getByRole('heading', { name: PANEL_A })).toHaveCount(0)
 			await expect(page.getByText(BODY_A)).toHaveCount(0)

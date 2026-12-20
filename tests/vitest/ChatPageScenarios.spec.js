@@ -37,37 +37,54 @@ describe('a maker adds a chat page (REQ-BQCV-009)', () => {
 	})
 
 	it('writes the conversation source the maker sets into config.conversationSource', async () => {
-		const wrapper = mount(ChatPageEditor, { props: { config: { conversationSource: '' } } })
+		const wrapper = mount(ChatPageEditor, {
+			props: { config: { conversationSource: '' } },
+		})
 		const talk = 'https://cloud.example.nl/call/abc123'
 		await wrapper.find('input[type="text"]').setValue(talk)
 
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ conversationSource: talk })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			conversationSource: talk,
+		})
 	})
 
 	it('shows the saved conversation source when the page is opened again', () => {
 		const talk = 'https://cloud.example.nl/call/abc123'
-		const wrapper = mount(ChatPageEditor, { props: { config: { conversationSource: talk } } })
+		const wrapper = mount(ChatPageEditor, {
+			props: { config: { conversationSource: talk } },
+		})
 
 		expect(wrapper.find('input[type="text"]').element.value).toBe(talk)
 		expect(wrapper.vm.transportShape).toBe('conversationSource')
 	})
 
 	it('keeps the optional message schema next to the source', async () => {
-		const wrapper = mount(ChatPageEditor, { props: { config: { conversationSource: '/x' } } })
+		const wrapper = mount(ChatPageEditor, {
+			props: { config: { conversationSource: '/x' } },
+		})
 		const inputs = wrapper.findAll('input[type="text"]')
 		await inputs[inputs.length - 1].setValue('message')
 
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ conversationSource: '/x', schema: 'message' })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			conversationSource: '/x',
+			schema: 'message',
+		})
 	})
 
 	it('keeps the conversation as the records of a messages schema', async () => {
 		const wrapper = mount(ChatPageEditor, { props: { config: {} } })
 		await wrapper.findAll('input[type="radio"]')[2].trigger('change')
-		await wrapper.setProps({ config: wrapper.emitted('update:config').at(-1)[0] })
+		await wrapper.setProps({
+			config: wrapper.emitted('update:config').at(-1)[0],
+		})
 		await wrapper.find('.chat-page-editor__register').setValue('permits')
-		await wrapper.setProps({ config: wrapper.emitted('update:config').at(-1)[0] })
+		await wrapper.setProps({
+			config: wrapper.emitted('update:config').at(-1)[0],
+		})
 		await wrapper.find('.chat-page-editor__schema').setValue('permit-message')
-		await wrapper.setProps({ config: wrapper.emitted('update:config').at(-1)[0] })
+		await wrapper.setProps({
+			config: wrapper.emitted('update:config').at(-1)[0],
+		})
 		await wrapper.find('.chat-page-editor__message-field').setValue('body')
 
 		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
@@ -80,7 +97,12 @@ describe('a maker adds a chat page (REQ-BQCV-009)', () => {
 	})
 
 	it('leaving the records transport drops the register and message field', async () => {
-		const config = { register: 'permits', schema: 'm', messageField: 'body', postUrl: '/apps/openregister/api/objects/permits/m' }
+		const config = {
+			register: 'permits',
+			schema: 'm',
+			messageField: 'body',
+			postUrl: '/apps/openregister/api/objects/permits/m',
+		}
 		const wrapper = mount(ChatPageEditor, { props: { config } })
 		await wrapper.findAll('input[type="radio"]')[0].trigger('change')
 

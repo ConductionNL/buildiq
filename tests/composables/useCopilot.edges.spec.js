@@ -32,7 +32,13 @@ import {
  * @return {{data: object}}
  */
 function planWith(manifests) {
-	return { data: { summary: 'Add a page', steps: [{ tool: 'buildiq.addPage', arguments: {} }], manifests } }
+	return {
+		data: {
+			summary: 'Add a page',
+			steps: [{ tool: 'buildiq.addPage', arguments: {} }],
+			manifests,
+		},
+	}
 }
 
 describe('useCopilot — edges', () => {
@@ -65,17 +71,24 @@ describe('useCopilot — edges', () => {
 			seen.push(m)
 			return { valid: true, errors: [] }
 		}
-		axiosPost.mockResolvedValueOnce(planWith({
-			'app@main': { current: {} },
-			'app@development': null,
-			'app@feature': { current: {}, predicted: { pages: [{ id: 'home' }] } },
-		}))
+		axiosPost.mockResolvedValueOnce(
+			planWith({
+				'app@main': { current: {} },
+				'app@development': null,
+				'app@feature': {
+					current: {},
+					predicted: { pages: [{ id: 'home' }] },
+				},
+			}),
+		)
 
 		const copilot = useCopilot()
 		await copilot.generatePlan('x')
 
 		expect(seen).toEqual([{ pages: [{ id: 'home' }] }])
-		expect([...copilot.manifestErrors.value.entries()]).toEqual([['app@feature', []]])
+		expect([...copilot.manifestErrors.value.entries()]).toEqual([
+			['app@feature', []],
+		])
 		expect(copilot.canApprove.value).toBe(true)
 	})
 
@@ -86,15 +99,19 @@ describe('useCopilot — edges', () => {
 			}
 			return { valid: true, errors: [] }
 		}
-		axiosPost.mockResolvedValueOnce(planWith({
-			'app@development': { predicted: { broken: true } },
-			'app@main': { predicted: { pages: [] } },
-		}))
+		axiosPost.mockResolvedValueOnce(
+			planWith({
+				'app@development': { predicted: { broken: true } },
+				'app@main': { predicted: { pages: [] } },
+			}),
+		)
 
 		const copilot = useCopilot()
 		await copilot.generatePlan('x')
 
-		expect(copilot.manifestErrors.value.get('app@development')).toEqual(['validator threw: schema not loaded'])
+		expect(copilot.manifestErrors.value.get('app@development')).toEqual([
+			'validator threw: schema not loaded',
+		])
 		expect(copilot.manifestErrors.value.get('app@main')).toEqual([])
 		expect(copilot.state.value).toBe('review')
 		expect(copilot.canApprove.value).toBe(false)
@@ -104,23 +121,29 @@ describe('useCopilot — edges', () => {
 		validator = () => {
 			throw 'out of memory'
 		}
-		axiosPost.mockResolvedValueOnce(planWith({ 'app@development': { predicted: {} } }))
+		axiosPost.mockResolvedValueOnce(
+			planWith({ 'app@development': { predicted: {} } }),
+		)
 
 		const copilot = useCopilot()
 		await copilot.generatePlan('x')
 
-		expect(copilot.manifestErrors.value.get('app@development')).toEqual(['validator threw: out of memory'])
+		expect(copilot.manifestErrors.value.get('app@development')).toEqual([
+			'validator threw: out of memory',
+		])
 	})
 
 	it('moves to error with the server and provider messages when execute fails', async () => {
-		axiosPost
-			.mockResolvedValueOnce(planWith({}))
-			.mockRejectedValueOnce({
-				response: {
-					status: 502,
-					data: { error: 'provider_failed', message: 'The plan could not be applied.', providerMessage: 'Chat provider is not configured' },
+		axiosPost.mockResolvedValueOnce(planWith({})).mockRejectedValueOnce({
+			response: {
+				status: 502,
+				data: {
+					error: 'provider_failed',
+					message: 'The plan could not be applied.',
+					providerMessage: 'Chat provider is not configured',
 				},
-			})
+			},
+		})
 
 		const copilot = useCopilot()
 		await copilot.generatePlan('x')

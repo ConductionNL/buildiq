@@ -13,7 +13,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { axiosMock } = vi.hoisted(() => ({ axiosMock: { get: vi.fn(), put: vi.fn() } }))
+const { axiosMock } = vi.hoisted(() => ({
+	axiosMock: { get: vi.fn(), put: vi.fn() },
+}))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
@@ -47,12 +49,14 @@ const STUBS = {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button class="nc-button-stub" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcEmptyContent: {
 		name: 'NcEmptyContent',
 		props: ['name', 'description'],
-		template: '<div class="nc-empty-stub"><span class="nc-empty-name">{{ name }}</span><slot name="icon" /></div>',
+		template:
+			'<div class="nc-empty-stub"><span class="nc-empty-name">{{ name }}</span><slot name="icon" /></div>',
 	},
 	NcNoteCard: {
 		name: 'NcNoteCard',
@@ -79,7 +83,12 @@ let saves
  */
 async function mountOpen(canEdit = true) {
 	const wrapper = mount(VersionSavesModal, {
-		props: { open: true, appSlug: 'permits', version: { slug: 'development', name: 'Development' }, canEdit },
+		props: {
+			open: true,
+			appSlug: 'permits',
+			version: { slug: 'development', name: 'Development' },
+			canEdit,
+		},
 		global: { stubs: STUBS },
 	})
 	await flushPromises()
@@ -88,8 +97,18 @@ async function mountOpen(canEdit = true) {
 
 beforeEach(() => {
 	saves = [
-		{ id: 'save-2', savedAt: '2026-11-24T10:00:02+00:00', user: 'sanne', pages: ['dashboard'] },
-		{ id: 'save-1', savedAt: '2026-11-24T10:00:01+00:00', user: 'sanne', pages: ['permits', 'dashboard'] },
+		{
+			id: 'save-2',
+			savedAt: '2026-11-24T10:00:02+00:00',
+			user: 'sanne',
+			pages: ['dashboard'],
+		},
+		{
+			id: 'save-1',
+			savedAt: '2026-11-24T10:00:01+00:00',
+			user: 'sanne',
+			pages: ['permits', 'dashboard'],
+		},
 	]
 	axiosMock.get.mockReset()
 	axiosMock.put.mockReset()
@@ -100,10 +119,20 @@ beforeEach(() => {
 		if (url === `${BASE}/saves/save-1`) {
 			return Promise.resolve({ data: { manifest: WITH_PERMITS } })
 		}
-		return Promise.reject(Object.assign(new Error('not found'), { response: { status: 404 } }))
+		return Promise.reject(
+			Object.assign(new Error('not found'), { response: { status: 404 } }),
+		)
 	})
 	axiosMock.put.mockImplementation((url, body) => {
-		saves = [{ id: 'save-3', savedAt: '2026-11-24T10:00:03+00:00', user: 'sanne', pages: body.manifest.pages.map((p) => p.id) }, ...saves]
+		saves = [
+			{
+				id: 'save-3',
+				savedAt: '2026-11-24T10:00:03+00:00',
+				user: 'sanne',
+				pages: body.manifest.pages.map((p) => p.id),
+			},
+			...saves,
+		]
 		return Promise.resolve({ data: {} })
 	})
 })
@@ -111,7 +140,9 @@ beforeEach(() => {
 describe('VersionSavesModal', () => {
 	it('builds the saves address of a version and of one save', () => {
 		expect(savesUrl('permits', 'development')).toBe(`${BASE}/saves`)
-		expect(savesUrl('permits', 'development', 'save-1')).toBe(`${BASE}/saves/save-1`)
+		expect(savesUrl('permits', 'development', 'save-1')).toBe(
+			`${BASE}/saves/save-1`,
+		)
 	})
 
 	it('lists the saves newest first, with a rollback on every earlier save only', async () => {
@@ -121,20 +152,30 @@ describe('VersionSavesModal', () => {
 		expect(rows).toHaveLength(2)
 		expect(rows[0].text()).toContain('current')
 		expect(rows[0].text()).toContain('Pages: dashboard')
-		expect(rows[0].find('[data-testid="version-save-rollback"]').exists()).toBe(false)
-		expect(rows[1].find('[data-testid="version-save-rollback"]').exists()).toBe(true)
+		expect(rows[0].find('[data-testid="version-save-rollback"]').exists()).toBe(
+			false,
+		)
+		expect(rows[1].find('[data-testid="version-save-rollback"]').exists()).toBe(
+			true,
+		)
 	})
 
 	it('rolls back to the save before a broken change and lists the rollback as the newest save', async () => {
 		const wrapper = await mountOpen()
 
-		await wrapper.find('[data-testid="version-save-save-1"] [data-testid="version-save-rollback"]').trigger('click')
+		await wrapper
+			.find(
+				'[data-testid="version-save-save-1"] [data-testid="version-save-rollback"]',
+			)
+			.trigger('click')
 		await wrapper.find('[data-testid="version-save-confirm"]').trigger('click')
 		await flushPromises()
 
 		expect(axiosMock.put).toHaveBeenCalledTimes(1)
 		expect(axiosMock.put).toHaveBeenCalledWith(BASE, { manifest: WITH_PERMITS })
-		expect(wrapper.emitted('restored')).toEqual([[{ version: 'development', save: 'save-1' }]])
+		expect(wrapper.emitted('restored')).toEqual([
+			[{ version: 'development', save: 'save-1' }],
+		])
 		const rows = wrapper.findAll('.buildiq-version-saves__row')
 		expect(rows).toHaveLength(3)
 		expect(rows[0].text()).toContain('Pages: permits, dashboard')
@@ -143,12 +184,18 @@ describe('VersionSavesModal', () => {
 	it('cancelling the confirmation writes nothing', async () => {
 		const wrapper = await mountOpen()
 
-		await wrapper.find('[data-testid="version-save-save-1"] [data-testid="version-save-rollback"]').trigger('click')
+		await wrapper
+			.find(
+				'[data-testid="version-save-save-1"] [data-testid="version-save-rollback"]',
+			)
+			.trigger('click')
 		await wrapper.find('[data-testid="version-save-cancel"]').trigger('click')
 		await flushPromises()
 
 		expect(axiosMock.put).not.toHaveBeenCalled()
-		expect(wrapper.find('[data-testid="version-save-confirm"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="version-save-confirm"]').exists()).toBe(
+			false,
+		)
 		expect(wrapper.emitted('restored')).toBeUndefined()
 	})
 
@@ -156,26 +203,40 @@ describe('VersionSavesModal', () => {
 		const wrapper = await mountOpen(false)
 
 		expect(wrapper.findAll('.buildiq-version-saves__row')).toHaveLength(2)
-		expect(wrapper.find('[data-testid="version-save-rollback"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="version-save-rollback"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('a refused rollback says the version is unchanged', async () => {
-		axiosMock.put.mockRejectedValue(Object.assign(new Error('nope'), { response: { status: 403 } }))
+		axiosMock.put.mockRejectedValue(
+			Object.assign(new Error('nope'), { response: { status: 403 } }),
+		)
 		const wrapper = await mountOpen()
 
-		await wrapper.find('[data-testid="version-save-save-1"] [data-testid="version-save-rollback"]').trigger('click')
+		await wrapper
+			.find(
+				'[data-testid="version-save-save-1"] [data-testid="version-save-rollback"]',
+			)
+			.trigger('click')
 		await wrapper.find('[data-testid="version-save-confirm"]').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('.nc-note-stub').text()).toBe('You need to be an owner or editor of this app to roll it back.')
+		expect(wrapper.find('.nc-note-stub').text()).toBe(
+			'You need to be an owner or editor of this app to roll it back.',
+		)
 		expect(wrapper.emitted('restored')).toBeUndefined()
 	})
 
 	it('a refused list shows its message', async () => {
-		axiosMock.get.mockRejectedValue(Object.assign(new Error('nope'), { response: { status: 403 } }))
+		axiosMock.get.mockRejectedValue(
+			Object.assign(new Error('nope'), { response: { status: 403 } }),
+		)
 		const wrapper = await mountOpen()
 
-		expect(wrapper.find('.nc-note-stub').text()).toBe('You need a role on this app to see its saves.')
+		expect(wrapper.find('.nc-note-stub').text()).toBe(
+			'You need a role on this app to see its saves.',
+		)
 		expect(wrapper.findAll('.buildiq-version-saves__row')).toHaveLength(0)
 	})
 })

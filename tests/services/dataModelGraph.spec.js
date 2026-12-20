@@ -74,10 +74,7 @@ const VERGUNNINGEN = {
 		node('2', 'applicant', ['name']),
 		node('3', 'document', ['file']),
 	],
-	edges: [
-		edge('1', '2', 'applicant', 'one'),
-		edge('1', '3', 'documents', 'many'),
-	],
+	edges: [edge('1', '2', 'applicant', 'one'), edge('1', '3', 'documents', 'many')],
 }
 
 describe('dataModelGraph', () => {
@@ -86,13 +83,29 @@ describe('dataModelGraph', () => {
 
 		expect(diagram.nodes.map((n) => n.id)).toEqual(['1', '2', '3'])
 		expect(diagram.nodes[0].label).toBe('Permit')
-		expect(diagram.nodes[0].data.fields.map((f) => f.name)).toEqual(['subject', 'applicant', 'documents'])
+		expect(diagram.nodes[0].data.fields.map((f) => f.name)).toEqual([
+			'subject',
+			'applicant',
+			'documents',
+		])
 		expect(diagram.nodes[0].data.fields[0].type).toBe('string')
 
 		expect(diagram.edges).toHaveLength(2)
-		expect(diagram.edges[0]).toMatchObject({ source: '1', target: '2', label: 'applicant (1)' })
-		expect(diagram.edges[0].data).toMatchObject({ property: 'applicant', marker: '1', cardinality: 'one' })
-		expect(diagram.edges[1]).toMatchObject({ source: '1', target: '3', label: 'documents (n)' })
+		expect(diagram.edges[0]).toMatchObject({
+			source: '1',
+			target: '2',
+			label: 'applicant (1)',
+		})
+		expect(diagram.edges[0].data).toMatchObject({
+			property: 'applicant',
+			marker: '1',
+			cardinality: 'one',
+		})
+		expect(diagram.edges[1]).toMatchObject({
+			source: '1',
+			target: '3',
+			label: 'documents (n)',
+		})
 		expect(diagram.edges[1].data.marker).toBe('n')
 	})
 
@@ -111,7 +124,11 @@ describe('dataModelGraph', () => {
 	it('keeps a cycle in bounded columns', () => {
 		const diagram = toDiagram({
 			nodes: [node('a', 'a'), node('b', 'b'), node('c', 'c')],
-			edges: [edge('a', 'b', 'next', 'one'), edge('b', 'c', 'next', 'one'), edge('c', 'b', 'back', 'one')],
+			edges: [
+				edge('a', 'b', 'next', 'one'),
+				edge('b', 'c', 'next', 'one'),
+				edge('c', 'b', 'back', 'one'),
+			],
 		})
 		const x = Object.fromEntries(diagram.nodes.map((n) => [n.id, n.position.x]))
 
@@ -126,7 +143,14 @@ describe('dataModelGraph', () => {
 			edges: VERGUNNINGEN.edges,
 		})
 
-		expect(diagram.relations.map((r) => [r.from.slug, r.property, r.to.slug, r.cardinality])).toEqual([
+		expect(
+			diagram.relations.map((r) => [
+				r.from.slug,
+				r.property,
+				r.to.slug,
+				r.cardinality,
+			]),
+		).toEqual([
 			['permit', 'applicant', 'applicant', 'one'],
 			['permit', 'documents', 'document', 'many'],
 		])
@@ -138,7 +162,14 @@ describe('dataModelGraph', () => {
 			{
 				nodes: [
 					node('1', 'permit', ['subject']),
-					{ id: '99', slug: null, title: null, external: true, readable: false, properties: [] },
+					{
+						id: '99',
+						slug: null,
+						title: null,
+						external: true,
+						readable: false,
+						properties: [],
+					},
 				],
 				edges: [edge('1', '99', 'owner', 'one')],
 			},
@@ -149,7 +180,9 @@ describe('dataModelGraph', () => {
 		expect(locked.label).toBe('Schema you may not read')
 		expect(locked.data.title).toBeNull()
 		expect(locked.data.fields).toEqual([])
-		expect(locked.position.x).toBeGreaterThan(diagram.nodes.find((n) => n.id === '1').position.x)
+		expect(locked.position.x).toBeGreaterThan(
+			diagram.nodes.find((n) => n.id === '1').position.x,
+		)
 		expect(canOpen(locked.data)).toBe(false)
 		expect(canOpen(diagram.nodes[0].data)).toBe(true)
 	})
@@ -169,7 +202,10 @@ describe('dataModelGraph', () => {
 	})
 
 	it('draws a schema with no relations and no edges', () => {
-		const diagram = toDiagram({ nodes: [node('1', 'note', ['text'])], edges: [] })
+		const diagram = toDiagram({
+			nodes: [node('1', 'note', ['text'])],
+			edges: [],
+		})
 
 		expect(diagram.nodes).toHaveLength(1)
 		expect(diagram.nodes[0].position).toEqual({ x: 0, y: 0 })
@@ -181,23 +217,36 @@ describe('dataModelGraph', () => {
 	// `x-openregister-relations`; OpenRegister returns it as a `declared` edge.
 	it('draws a relation that exists only in x-openregister-relations', () => {
 		const response = {
-			nodes: [node('10', 'permit', ['subject']), node('11', 'applicant', ['name'])],
-			edges: [{
-				from: '10',
-				to: '11',
-				property: 'applicant',
-				cardinality: 'one',
-				inverse: 'permits',
-				source: 'declared',
-				target: 'applicant',
-				dangling: false,
-			}],
+			nodes: [
+				node('10', 'permit', ['subject']),
+				node('11', 'applicant', ['name']),
+			],
+			edges: [
+				{
+					from: '10',
+					to: '11',
+					property: 'applicant',
+					cardinality: 'one',
+					inverse: 'permits',
+					source: 'declared',
+					target: 'applicant',
+					dangling: false,
+				},
+			],
 		}
 		const diagram = toDiagram(response)
 
 		expect(diagram.edges).toHaveLength(1)
-		expect(diagram.edges[0]).toMatchObject({ source: '10', target: '11', label: 'applicant / permits (1)' })
-		expect(diagram.edges[0].data).toMatchObject({ source: 'declared', inverse: 'permits', marker: '1' })
+		expect(diagram.edges[0]).toMatchObject({
+			source: '10',
+			target: '11',
+			label: 'applicant / permits (1)',
+		})
+		expect(diagram.edges[0].data).toMatchObject({
+			source: 'declared',
+			inverse: 'permits',
+			marker: '1',
+		})
 		expect(diagram.relations[0].inverse).toBe('permits')
 	})
 
@@ -211,7 +260,9 @@ describe('dataModelGraph', () => {
 
 	it('folds boxes to their titles above the threshold, and not at it', () => {
 		const many = (count) => ({
-			nodes: Array.from({ length: count }, (_, i) => node(String(i), `s${i}`, ['a', 'b'])),
+			nodes: Array.from({ length: count }, (_, i) =>
+				node(String(i), `s${i}`, ['a', 'b']),
+			),
 			edges: [],
 		})
 

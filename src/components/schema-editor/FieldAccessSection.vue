@@ -12,7 +12,9 @@
   as-is; null means the field has none and the save removes the key.
 -->
 <template>
-	<fieldset class="buildiq-field-access" :data-testid="`field-access-${fieldName}`">
+	<fieldset
+		class="buildiq-field-access"
+		:data-testid="`field-access-${fieldName}`">
 		<legend class="buildiq-field-access__heading">
 			{{ t('buildiq', 'Who may see and change this field') }}
 		</legend>

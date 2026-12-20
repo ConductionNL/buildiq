@@ -166,9 +166,18 @@ describe('CopyAppDialog submit branches', () => {
 	})
 
 	it.each([
-		[{ response: { status: 403 } }, 'Only an administrator who owns or edits this app can copy it.'],
-		[{ response: { status: 429 } }, 'You copied or cloned several apps in a short time. Try again later.'],
-		[{ response: { status: 500 } }, 'The app could not be copied. Try again later.'],
+		[
+			{ response: { status: 403 } },
+			'Only an administrator who owns or edits this app can copy it.',
+		],
+		[
+			{ response: { status: 429 } },
+			'You copied or cloned several apps in a short time. Try again later.',
+		],
+		[
+			{ response: { status: 500 } },
+			'The app could not be copied. Try again later.',
+		],
 		[new Error('network'), 'The app could not be copied. Try again later.'],
 		[null, 'The app could not be copied. Try again later.'],
 	])('explains the refusal %j', async (err, message) => {

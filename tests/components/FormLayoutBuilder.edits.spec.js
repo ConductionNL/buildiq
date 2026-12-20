@@ -20,7 +20,13 @@ const SECTIONS = [
 ]
 
 const FIELDS = [
-	{ name: 'naam', label: 'Naam', section: 'uw-gegevens', order: 1, required: true },
+	{
+		name: 'naam',
+		label: 'Naam',
+		section: 'uw-gegevens',
+		order: 1,
+		required: true,
+	},
 	{ name: 'bsn', label: 'BSN', section: 'uw-gegevens', order: 2 },
 	{ name: 'toelichting', label: 'Toelichting', section: 'uw-plan', order: 1 },
 ]
@@ -91,9 +97,14 @@ describe('FormLayoutBuilder edits', () => {
 			fields: [],
 		})
 
-		await wrapper.findAll('button').find((b) => b.text() === 'Add section').trigger('click')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Add section')
+			.trigger('click')
 
-		expect(last(wrapper, 'update:sections').map((s) => [s.name, s.order])).toEqual([
+		expect(
+			last(wrapper, 'update:sections').map((s) => [s.name, s.order]),
+		).toEqual([
 			['sectie', 1],
 			['sectie-2', 2],
 			['sectie-3', 3],
@@ -106,7 +117,11 @@ describe('FormLayoutBuilder edits', () => {
 		const reference = sectionRows(wrapper).at(1).findAll('input').at(1)
 		await reference.setValue('Het Plan')
 
-		expect(last(wrapper, 'update:sections')[1]).toEqual({ name: 'het-plan', label: 'Uw plan', order: 2 })
+		expect(last(wrapper, 'update:sections')[1]).toEqual({
+			name: 'het-plan',
+			label: 'Uw plan',
+			order: 2,
+		})
 		expect(last(wrapper, 'update:fields').map((f) => f.section)).toEqual([
 			'uw-gegevens',
 			'uw-gegevens',
@@ -123,7 +138,9 @@ describe('FormLayoutBuilder edits', () => {
 		expect(second.at(1).attributes('disabled')).toBeDefined()
 
 		await first.at(1).trigger('click')
-		expect(last(wrapper, 'update:sections').map((s) => [s.name, s.order])).toEqual([
+		expect(
+			last(wrapper, 'update:sections').map((s) => [s.name, s.order]),
+		).toEqual([
 			['uw-plan', 1],
 			['uw-gegevens', 2],
 		])
@@ -146,7 +163,9 @@ describe('FormLayoutBuilder edits', () => {
 		const wrapper = mountBuilder({
 			sections: [...SECTIONS, { name: 'leeg', label: 'Leeg', order: 3 }],
 		})
-		const deletes = sectionRows(wrapper).map((row) => row.findAll('button').at(2))
+		const deletes = sectionRows(wrapper).map((row) =>
+			row.findAll('button').at(2),
+		)
 
 		expect(deletes[0].attributes('title')).toBe(
 			'Move the fields in this section somewhere else before deleting it.',
@@ -232,11 +251,13 @@ describe('FormLayoutBuilder edits', () => {
 		const bsnButtons = fieldRows(wrapper).at(1).findAll('button')
 
 		await bsnButtons.at(0).trigger('click')
-		expect(last(wrapper, 'update:fields').map((f) => [f.name, f.order])).toEqual([
-			['naam', 2],
-			['bsn', 1],
-			['toelichting', 1],
-		])
+		expect(last(wrapper, 'update:fields').map((f) => [f.name, f.order])).toEqual(
+			[
+				['naam', 2],
+				['bsn', 1],
+				['toelichting', 1],
+			],
+		)
 
 		const group = wrapper.vm.groups[1]
 		wrapper.vm.moveField(group, 0, -1)
@@ -251,7 +272,12 @@ describe('FormLayoutBuilder edits', () => {
 
 		expect(last(wrapper, 'update:fields')).toEqual([
 			{ name: 'bsn', label: 'BSN', section: 'uw-gegevens', order: 1 },
-			{ name: 'toelichting', label: 'Toelichting', section: 'uw-plan', order: 1 },
+			{
+				name: 'toelichting',
+				label: 'Toelichting',
+				section: 'uw-plan',
+				order: 1,
+			},
 		])
 	})
 
@@ -270,12 +296,22 @@ describe('FormLayoutBuilder edits', () => {
 
 	it('shows each destination finding on its own field', () => {
 		const wrapper = mountBuilder({
-			findings: { bsn: [{ message: 'BSN is not in the schema' }, { message: 'BSN is required there' }] },
+			findings: {
+				bsn: [
+					{ message: 'BSN is not in the schema' },
+					{ message: 'BSN is required there' },
+				],
+			},
 		})
 
 		const marks = fieldRows(wrapper).at(1).findAllComponents(InlineFieldMark)
 		expect(marks).toHaveLength(2)
-		expect(marks.at(0).props('error')).toEqual({ hasError: true, message: 'BSN is not in the schema' })
-		expect(fieldRows(wrapper).at(0).findAllComponents(InlineFieldMark)).toHaveLength(0)
+		expect(marks.at(0).props('error')).toEqual({
+			hasError: true,
+			message: 'BSN is not in the schema',
+		})
+		expect(
+			fieldRows(wrapper).at(0).findAllComponents(InlineFieldMark),
+		).toHaveLength(0)
 	})
 })

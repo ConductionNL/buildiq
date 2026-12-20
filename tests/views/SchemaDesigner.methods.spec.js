@@ -79,19 +79,39 @@ const axiosPatch = vi.spyOn(axios, 'patch').mockResolvedValue({ data: {} })
 const { default: SchemaDesigner } =
 	await import('../../src/views/SchemaDesigner.vue')
 
-const stubChild = (name, props = []) => ({ name, props, template: `<div class="${name}-stub" />` })
+function stubChild(name, props = []) {
+	return {
+		name,
+		props,
+		template: `<div class="${name}-stub" />`,
+	}
+}
 const editorStubs = {
 	SchemaListPanel: stubChild('SchemaListPanel', ['schemas', 'loading']),
 	SchemaHeaderForm: stubChild('SchemaHeaderForm', ['value', 'lockedSlug']),
 	FieldEditor: stubChild('FieldEditor', ['fields', 'schemaSlugs']),
 	LifecycleEditor: stubChild('LifecycleEditor', ['states', 'transitions']),
 	RelationEditor: stubChild('RelationEditor', ['relations', 'schemaSlugs']),
-	AccessEditor: stubChild('AccessEditor', ['access', 'fieldNames', 'availableGroups', 'readOnly']),
+	AccessEditor: stubChild('AccessEditor', [
+		'access',
+		'fieldNames',
+		'availableGroups',
+		'readOnly',
+	]),
 	WidgetEditor: stubChild('WidgetEditor', ['widgets']),
 	AggregationEditor: stubChild('AggregationEditor', ['aggregations']),
-	CalculationEditor: stubChild('CalculationEditor', ['calculations', 'propertyCalculations', 'fieldNames', 'refusals']),
+	CalculationEditor: stubChild('CalculationEditor', [
+		'calculations',
+		'propertyCalculations',
+		'fieldNames',
+		'refusals',
+	]),
 	NotificationEditor: stubChild('NotificationEditor', ['notifications']),
-	BreakingSchemaChangeDialog: stubChild('BreakingSchemaChangeDialog', ['open', 'changes', 'busy']),
+	BreakingSchemaChangeDialog: stubChild('BreakingSchemaChangeDialog', [
+		'open',
+		'changes',
+		'busy',
+	]),
 	ImportDataWizard: stubChild('ImportDataWizard', ['open', 'registerId']),
 	NcButton: stubChild('NcButton', ['type', 'disabled']),
 	NcEmptyContent: stubChild('NcEmptyContent', ['name', 'description']),
@@ -108,7 +128,11 @@ const editorStubs = {
  * @param {string} [opts.version] The `?_version=` query value.
  * @return {object} A minimal route object.
  */
-function makeRouter({ slug = 'hello-world', schemaId = '', version = undefined } = {}) {
+function makeRouter({
+	slug = 'hello-world',
+	schemaId = '',
+	version = undefined,
+} = {}) {
 	return {
 		params: { slug, schemaId },
 		query: version ? { _version: version } : {},
@@ -217,7 +241,9 @@ describe('SchemaDesigner errorMessage / saveErrorText / isBreakingRefusal', () =
 	it('errorMessage walks response.data shapes then falls back to message', async () => {
 		const wrapper = await mountDesigner()
 		expect(wrapper.vm.errorMessage(null)).toBe('')
-		expect(wrapper.vm.errorMessage({ response: { data: 'raw text' } })).toBe('raw text')
+		expect(wrapper.vm.errorMessage({ response: { data: 'raw text' } })).toBe(
+			'raw text',
+		)
 		expect(
 			wrapper.vm.errorMessage({ response: { data: { message: 'msg' } } }),
 		).toBe('msg')
@@ -244,10 +270,17 @@ describe('SchemaDesigner errorMessage / saveErrorText / isBreakingRefusal', () =
 		const wrapper = await mountDesigner()
 		expect(wrapper.vm.isBreakingRefusal(null)).toBe(false)
 		expect(wrapper.vm.isBreakingRefusal('string')).toBe(false)
-		expect(wrapper.vm.isBreakingRefusal({ status: 400, details: 'breaking' })).toBe(false)
-		expect(wrapper.vm.isBreakingRefusal({ status: 409, details: 'other' })).toBe(false)
 		expect(
-			wrapper.vm.isBreakingRefusal({ status: 409, details: 'Breaking change' }),
+			wrapper.vm.isBreakingRefusal({ status: 400, details: 'breaking' }),
+		).toBe(false)
+		expect(wrapper.vm.isBreakingRefusal({ status: 409, details: 'other' })).toBe(
+			false,
+		)
+		expect(
+			wrapper.vm.isBreakingRefusal({
+				status: 409,
+				details: 'Breaking change',
+			}),
 		).toBe(true)
 	})
 })
@@ -411,8 +444,15 @@ describe('SchemaDesigner undo/redo/keydown', () => {
 describe('SchemaDesigner discardChanges / save guards', () => {
 	it('discardChanges restages the persisted body and clears the save error', async () => {
 		const wrapper = await mountDesigner()
-		const commit = vi.spyOn(wrapper.vm, 'commitStaged').mockImplementation(() => {})
-		wrapper.vm.persisted = { slug: 'pet', title: 'Pet', version: '0.1.0', properties: {} }
+		const commit = vi
+			.spyOn(wrapper.vm, 'commitStaged')
+			.mockImplementation(() => {})
+		wrapper.vm.persisted = {
+			slug: 'pet',
+			title: 'Pet',
+			version: '0.1.0',
+			properties: {},
+		}
 		wrapper.vm.saveError = 'stale'
 		wrapper.vm.discardChanges()
 		expect(commit).toHaveBeenCalledTimes(1)
@@ -444,7 +484,9 @@ describe('SchemaDesigner data loaders', () => {
 		const wrapper = await mountDesigner()
 		axios.get.mockImplementationOnce(() =>
 			Promise.resolve({
-				data: { results: [{ slug: 'other' }, { slug: 'hello-world', id: 1 }] },
+				data: {
+					results: [{ slug: 'other' }, { slug: 'hello-world', id: 1 }],
+				},
 			}),
 		)
 		await wrapper.vm.loadApplicationRecord()
@@ -479,22 +521,48 @@ describe('SchemaDesigner computed guards', () => {
 	it('otherSchemaSlugs reads slug, @self.slug or id and leaves out the open schema', () => {
 		const slugs = c.otherSchemaSlugs.call({
 			schemaId: 'pets',
-			schemas: [{ slug: 'pets' }, { '@self': { slug: 'owners' } }, { id: 'vets' }, {}],
+			schemas: [
+				{ slug: 'pets' },
+				{ '@self': { slug: 'owners' } },
+				{ id: 'vets' },
+				{},
+			],
 		})
 		expect(slugs).toEqual(['owners', 'vets'])
 	})
 
 	it('headerValue and fieldNames are empty without a staged schema', () => {
-		expect(c.headerValue.call({ staged: null })).toEqual({ slug: '', title: '', description: '', version: '0.1.0' })
+		expect(c.headerValue.call({ staged: null })).toEqual({
+			slug: '',
+			title: '',
+			description: '',
+			version: '0.1.0',
+		})
 		expect(c.fieldNames.call({ staged: null })).toEqual([])
-		expect(c.fieldNames.call({ staged: { fields: [{ name: 'a' }, { name: '' }, { name: 'b' }] } })).toEqual(['a', 'b'])
+		expect(
+			c.fieldNames.call({
+				staged: { fields: [{ name: 'a' }, { name: '' }, { name: 'b' }] },
+			}),
+		).toEqual(['a', 'b'])
 	})
 
 	it('fieldNamesUnique refuses a missing or repeated name and passes without a staged schema', () => {
 		expect(c.fieldNamesUnique.call({ staged: null })).toBe(true)
-		expect(c.fieldNamesUnique.call({ staged: { fields: [{ name: 'a' }, { name: '' }] } })).toBe(false)
-		expect(c.fieldNamesUnique.call({ staged: { fields: [{ name: 'a' }, { name: 'a' }] } })).toBe(false)
-		expect(c.fieldNamesUnique.call({ staged: { fields: [{ name: 'a' }, { name: 'b' }] } })).toBe(true)
+		expect(
+			c.fieldNamesUnique.call({
+				staged: { fields: [{ name: 'a' }, { name: '' }] },
+			}),
+		).toBe(false)
+		expect(
+			c.fieldNamesUnique.call({
+				staged: { fields: [{ name: 'a' }, { name: 'a' }] },
+			}),
+		).toBe(false)
+		expect(
+			c.fieldNamesUnique.call({
+				staged: { fields: [{ name: 'a' }, { name: 'b' }] },
+			}),
+		).toBe(true)
 	})
 
 	it('canSave is false while saving, on a lifecycle or name error, or on a widget config error', () => {
@@ -507,9 +575,16 @@ describe('SchemaDesigner computed guards', () => {
 		}
 		expect(c.canSave.call(ok)).toBe(true)
 		expect(c.canSave.call({ ...ok, saving: true })).toBe(false)
-		expect(c.canSave.call({ ...ok, hasInitialLifecycleState: false })).toBe(false)
+		expect(c.canSave.call({ ...ok, hasInitialLifecycleState: false })).toBe(
+			false,
+		)
 		expect(c.canSave.call({ ...ok, fieldNamesUnique: false })).toBe(false)
-		expect(c.canSave.call({ ...ok, staged: { widgets: [{ configError: 'bad json' }] } })).toBe(false)
+		expect(
+			c.canSave.call({
+				...ok,
+				staged: { widgets: [{ configError: 'bad json' }] },
+			}),
+		).toBe(false)
 		expect(c.canSave.call({ ...ok, hasStagedChanges: false })).toBe(false)
 	})
 })
@@ -534,13 +609,18 @@ describe('SchemaDesigner loadDetail', () => {
 			persistedSlug: () => '',
 			bodyToStaged: (body) => ({ slug: body.slug, staged: true }),
 			errorMessage: (e) => e.message,
-			t: (app, text, vars) => (vars ? text.replace('{error}', vars.error) : text),
+			t: (app, text, vars) =>
+				vars ? text.replace('{error}', vars.error) : text,
 			...overrides,
 		}
 	}
 
 	it('resets to an empty session without a schema id', async () => {
-		const ctx = context({ schemaId: '', staged: { slug: 'x' }, persisted: { slug: 'x' } })
+		const ctx = context({
+			schemaId: '',
+			staged: { slug: 'x' },
+			persisted: { slug: 'x' },
+		})
 		await SchemaDesigner.methods.loadDetail.call(ctx)
 		expect(ctx.staged).toBeNull()
 		expect(ctx.persisted).toBeNull()
@@ -574,7 +654,9 @@ describe('SchemaDesigner loadDetail', () => {
 		const ctx = context()
 		await SchemaDesigner.methods.loadDetail.call(ctx)
 		expect(ctx.staged).toBeNull()
-		expect(dialogMocks.showError).toHaveBeenCalledWith('Failed to load schema: not allowed')
+		expect(dialogMocks.showError).toHaveBeenCalledWith(
+			'Failed to load schema: not allowed',
+		)
 		expect(ctx.detailAttempted).toBe(true)
 	})
 
@@ -592,7 +674,9 @@ describe('SchemaDesigner loadDetail', () => {
 		await SchemaDesigner.methods.loadDetail.call(ctx)
 		expect(ctx.staged).toBeNull()
 		expect(ctx.persisted).toBeNull()
-		expect(dialogMocks.showError).toHaveBeenCalledWith('Failed to load schema: network down')
+		expect(dialogMocks.showError).toHaveBeenCalledWith(
+			'Failed to load schema: network down',
+		)
 		expect(ctx.loadingDetail).toBe(false)
 	})
 })
@@ -618,7 +702,14 @@ describe('SchemaDesigner body, create fallback and lifecycle hooks', () => {
 		expect(body['x-openregister-aggregations']).toEqual(aggregations)
 		expect(body['x-openregister-calculations']).toEqual(calculations)
 		expect(body['x-openregister-notifications']).toEqual(notifications)
-		const bare = wrapper.vm.composeSchemaBody(wrapper.vm.bodyToStaged({ slug: 'p', title: 'P', version: '0.1.0', properties: {} }))
+		const bare = wrapper.vm.composeSchemaBody(
+			wrapper.vm.bodyToStaged({
+				slug: 'p',
+				title: 'P',
+				version: '0.1.0',
+				properties: {},
+			}),
+		)
 		expect('x-openregister-aggregations' in bare).toBe(false)
 		expect('x-openregister-notifications' in bare).toBe(false)
 	})
@@ -627,14 +718,21 @@ describe('SchemaDesigner body, create fallback and lifecycle hooks', () => {
 		const wrapper = await mountDesigner()
 		storeMocks.saveObject.mockResolvedValue(null)
 		storeMocks.errors = { schema: 'quota reached' }
-		await expect(wrapper.vm.addSchema({ slug: 'pets', title: 'Pets', version: '0.1.0' })).rejects.toThrow('quota reached')
+		await expect(
+			wrapper.vm.addSchema({ slug: 'pets', title: 'Pets', version: '0.1.0' }),
+		).rejects.toThrow('quota reached')
 		expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
 	})
 
 	it('addSchema still navigates to the new schema when staging after the create fails', async () => {
 		const wrapper = await mountDesigner()
-		storeMocks.saveObject.mockResolvedValue({ id: 7, slug: 'buildiq-hello-world-pets' })
-		vi.spyOn(wrapper.vm, 'attachSchemaToRegister').mockRejectedValue(new Error('patch failed'))
+		storeMocks.saveObject.mockResolvedValue({
+			id: 7,
+			slug: 'buildiq-hello-world-pets',
+		})
+		vi.spyOn(wrapper.vm, 'attachSchemaToRegister').mockRejectedValue(
+			new Error('patch failed'),
+		)
 		wrapper.vm.staged = { slug: 'previous' }
 
 		await wrapper.vm.addSchema({ slug: 'pets', title: 'Pets', version: '0.1.0' })
@@ -642,7 +740,9 @@ describe('SchemaDesigner body, create fallback and lifecycle hooks', () => {
 		expect(wrapper.vm.staged).toBeNull()
 		expect(wrapper.vm.persisted).toBeNull()
 		expect(wrapper.vm.$router.push).toHaveBeenCalledTimes(1)
-		expect(JSON.stringify(wrapper.vm.$router.push.mock.calls[0][0])).toContain('buildiq-hello-world-pets')
+		expect(JSON.stringify(wrapper.vm.$router.push.mock.calls[0][0])).toContain(
+			'buildiq-hello-world-pets',
+		)
 	})
 
 	it('a new schema id clears the previous attempt and loads again', () => {
@@ -670,7 +770,10 @@ describe('SchemaDesigner body, create fallback and lifecycle hooks', () => {
 describe('SchemaDesigner marks its schemas exportable', () => {
 	it('a new schema is created with configuration.exportable true', async () => {
 		const wrapper = await mountDesigner()
-		storeMocks.saveObject.mockResolvedValue({ id: 7, slug: 'buildiq-hello-world-pets' })
+		storeMocks.saveObject.mockResolvedValue({
+			id: 7,
+			slug: 'buildiq-hello-world-pets',
+		})
 		vi.spyOn(wrapper.vm, 'attachSchemaToRegister').mockResolvedValue()
 
 		await wrapper.vm.addSchema({ slug: 'pets', title: 'Pets', version: '0.1.0' })
@@ -682,14 +785,27 @@ describe('SchemaDesigner marks its schemas exportable', () => {
 
 	it('a save of a stored schema without the flag adds it and keeps its other configuration keys', async () => {
 		const wrapper = await mountDesigner()
-		wrapper.vm.persisted = { id: 3, slug: 'permit', version: '0.1.0', configuration: { objectNameField: 'title' } }
+		wrapper.vm.persisted = {
+			id: 3,
+			slug: 'permit',
+			version: '0.1.0',
+			configuration: { objectNameField: 'title' },
+		}
 		const body = wrapper.vm.writeBody(stagedModel(wrapper, 'permit'), false)
-		expect(body.configuration).toEqual({ objectNameField: 'title', exportable: true })
+		expect(body.configuration).toEqual({
+			objectNameField: 'title',
+			exportable: true,
+		})
 	})
 
 	it('a stored schema whose owner switched export off keeps it off, and nothing is written over it', async () => {
 		const wrapper = await mountDesigner()
-		wrapper.vm.persisted = { id: 3, slug: 'permit', version: '0.1.0', configuration: { exportable: false, objectNameField: 'title' } }
+		wrapper.vm.persisted = {
+			id: 3,
+			slug: 'permit',
+			version: '0.1.0',
+			configuration: { exportable: false, objectNameField: 'title' },
+		}
 		const body = wrapper.vm.writeBody(stagedModel(wrapper, 'permit'), false)
 		expect('configuration' in body).toBe(false)
 	})

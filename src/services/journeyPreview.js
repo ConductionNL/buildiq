@@ -53,13 +53,24 @@ export function previewJourney(journey, forms) {
 			const form = (forms && forms[String(step.formId || '')]) || {}
 			const rest = { ...step }
 			delete rest.formId
-			rendered.push({ ...rest, form: { fields: Array.isArray(form.fields) ? form.fields : [], steps: Array.isArray(form.steps) ? form.steps : [] } })
+			rendered.push({
+				...rest,
+				form: {
+					fields: Array.isArray(form.fields) ? form.fields : [],
+					steps: Array.isArray(form.steps) ? form.steps : [],
+				},
+			})
 			continue
 		}
 		rendered.push({ ...step })
 	}
-	const out = { id: String((journey && journey.id) || PREVIEW_RUN_ID), title: (journey && journey.title) || '', steps: rendered }
-	const message = messages.length > 0 ? messages.join('\n') : (journey && journey.successMessage)
+	const out = {
+		id: String((journey && journey.id) || PREVIEW_RUN_ID),
+		title: (journey && journey.title) || '',
+		steps: rendered,
+	}
+	const message =
+		messages.length > 0 ? messages.join('\n') : journey && journey.successMessage
 	if (message) {
 		out.successMessage = message
 	}
@@ -93,8 +104,7 @@ export function createPreviewRunStore(journeyId = '') {
 		 *
 		 * @return {Promise<void>}
 		 */
-		async resume() {
-		},
+		async resume() {},
 
 		/**
 		 * Keep a step's answers and the next position, in memory only.
@@ -129,7 +139,13 @@ export function createPreviewRunStore(journeyId = '') {
 		 * @return {Promise<void>}
 		 */
 		async report(error, condition) {
-			state.failures = [...state.failures, { message: error && error.message ? error.message : String(error), condition }]
+			state.failures = [
+				...state.failures,
+				{
+					message: error && error.message ? error.message : String(error),
+					condition,
+				},
+			]
 		},
 	}
 }

@@ -15,7 +15,9 @@
 <template>
 	<div class="file-field-settings">
 		<label class="file-field-settings__row">
-			<span class="file-field-settings__label">{{ t('buildiq', 'Allowed file types') }}</span>
+			<span class="file-field-settings__label">{{
+				t('buildiq', 'Allowed file types')
+			}}</span>
 			<input
 				type="text"
 				class="file-field-settings__input"
@@ -25,7 +27,9 @@
 				@input="write('accept', $event.target.value.trim())" />
 		</label>
 		<label class="file-field-settings__row">
-			<span class="file-field-settings__label">{{ t('buildiq', 'Maximum size (MB)') }}</span>
+			<span class="file-field-settings__label">{{
+				t('buildiq', 'Maximum size (MB)')
+			}}</span>
 			<input
 				type="number"
 				min="0"
@@ -44,7 +48,9 @@
 			{{ t('buildiq', 'Several files') }}
 		</label>
 		<label class="file-field-settings__row">
-			<span class="file-field-settings__label">{{ t('buildiq', 'Camera') }}</span>
+			<span class="file-field-settings__label">{{
+				t('buildiq', 'Camera')
+			}}</span>
 			<select
 				class="file-field-settings__input file-field-settings__input--narrow"
 				data-testid="file-capture"

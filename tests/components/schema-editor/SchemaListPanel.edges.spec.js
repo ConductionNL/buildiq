@@ -71,14 +71,19 @@ function makeSchema(overrides = {}) {
 }
 
 function mountPanel(props = {}) {
-	return mount(SchemaListPanel, { props: { schemas: [], ...props }, global: { stubs } })
+	return mount(SchemaListPanel, {
+		props: { schemas: [], ...props },
+		global: { stubs },
+	})
 }
 
 describe('SchemaListPanel — dialogs', () => {
 	it('opens the add dialog from the empty state', async () => {
 		const wrapper = mountPanel()
 		await wrapper.find('.nc-empty-stub button').trigger('click')
-		expect(wrapper.findComponent({ name: 'AddSchemaDialog' }).props('open')).toBe(true)
+		expect(
+			wrapper.findComponent({ name: 'AddSchemaDialog' }).props('open'),
+		).toBe(true)
 	})
 
 	it('closes the add dialog on cancel and on update:open', async () => {
@@ -113,7 +118,9 @@ describe('SchemaListPanel — dialogs', () => {
 describe('SchemaListPanel — fallbacks', () => {
 	it('takes the slug from @self, then the id, then nothing', () => {
 		const { vm } = mountPanel()
-		expect(vm.getSlug({ '@self': { slug: 'from-self' }, id: 7 })).toBe('from-self')
+		expect(vm.getSlug({ '@self': { slug: 'from-self' }, id: 7 })).toBe(
+			'from-self',
+		)
 		expect(vm.getSlug({ '@self': {}, id: 7 })).toBe(7)
 		expect(vm.getSlug({})).toBe('')
 	})
@@ -126,8 +133,12 @@ describe('SchemaListPanel — fallbacks', () => {
 	})
 
 	it('falls back to the slug as the row title', () => {
-		const wrapper = mountPanel({ schemas: [makeSchema({ title: '', version: '' })] })
-		expect(wrapper.find('.buildiq-schema-list__row-title').text()).toBe('hello-message')
+		const wrapper = mountPanel({
+			schemas: [makeSchema({ title: '', version: '' })],
+		})
+		expect(wrapper.find('.buildiq-schema-list__row-title').text()).toBe(
+			'hello-message',
+		)
 	})
 })
 
@@ -154,7 +165,9 @@ describe('SchemaListPanel — add errors', () => {
 
 	it('says the slug is taken on a 409, and keeps the dialog open', async () => {
 		const vm = await addFailingWith({ status: 409 })
-		expect(vm.addSlugError).toBe('A schema with this slug already exists in this app.')
+		expect(vm.addSlugError).toBe(
+			'A schema with this slug already exists in this app.',
+		)
 		expect(vm.addOpen).toBe(true)
 		expect(vm.addSubmitting).toBe(false)
 	})
@@ -165,13 +178,25 @@ describe('SchemaListPanel — add errors', () => {
 	})
 
 	it('shows a generic message when the failure has none', async () => {
-		expect((await addFailingWith({ status: 500 })).addSlugError).toBe('Failed to add schema.')
-		expect((await addFailingWith(null)).addSlugError).toBe('Failed to add schema.')
+		expect((await addFailingWith({ status: 500 })).addSlugError).toBe(
+			'Failed to add schema.',
+		)
+		expect((await addFailingWith(null)).addSlugError).toBe(
+			'Failed to add schema.',
+		)
 	})
 
 	it('clears the error and closes the dialog when adding succeeds', async () => {
-		const vm = { addOpen: true, addSubmitting: false, addSlugError: 'old', t: (_a, s) => s, $emit: vi.fn(() => 'ok') }
-		const result = await SchemaListPanel.methods.onAddConfirm.call(vm, { slug: 'x' })
+		const vm = {
+			addOpen: true,
+			addSubmitting: false,
+			addSlugError: 'old',
+			t: (_a, s) => s,
+			$emit: vi.fn(() => 'ok'),
+		}
+		const result = await SchemaListPanel.methods.onAddConfirm.call(vm, {
+			slug: 'x',
+		})
 		expect(vm.$emit).toHaveBeenCalledWith('add', { slug: 'x' })
 		expect(result).toBe('ok')
 		expect(vm.addSlugError).toBe('')

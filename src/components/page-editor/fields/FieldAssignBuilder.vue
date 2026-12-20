@@ -22,7 +22,9 @@
 			:key="index"
 			class="field-assign-builder__rule"
 			data-testid="assign-rule">
-			<span class="field-assign-builder__word">{{ t('buildiq', 'When') }}</span>
+			<span class="field-assign-builder__word">{{
+				t('buildiq', 'When')
+			}}</span>
 			<select
 				class="field-assign-builder__control"
 				:aria-label="t('buildiq', 'Condition field')"
@@ -156,8 +158,11 @@ function coerceValue(raw) {
  * @return {boolean}
  */
 function isToken(value) {
-	return typeof value === 'string' && !value.startsWith(ANSWER_PREFIX)
+	return (
+		typeof value === 'string'
+		&& !value.startsWith(ANSWER_PREFIX)
 		&& (DEFAULT_TOKENS.includes(value) || value.startsWith('@object.'))
+	)
 }
 
 export default {
@@ -212,7 +217,9 @@ export default {
 		 * @return {object}
 		 */
 		whenOf(rule) {
-			return rule && rule.when && typeof rule.when === 'object' ? rule.when : {}
+			return rule && rule.when && typeof rule.when === 'object'
+				? rule.when
+				: {}
 		},
 
 		/**
@@ -267,7 +274,9 @@ export default {
 		 * @return {string}
 		 */
 		tokenOf(value) {
-			return typeof value === 'string' && value.startsWith('@object.') ? '@object.' : this.display(value)
+			return typeof value === 'string' && value.startsWith('@object.')
+				? '@object.'
+				: this.display(value)
 		},
 
 		/**
@@ -280,7 +289,13 @@ export default {
 		 */
 		refuseSelf(index, key) {
 			if (this.fieldKey !== '' && key === this.fieldKey) {
-				this.refused = { ...this.refused, [index]: t('buildiq', 'A field cannot fill itself. Pick another field.') }
+				this.refused = {
+					...this.refused,
+					[index]: t(
+						'buildiq',
+						'A field cannot fill itself. Pick another field.',
+					),
+				}
 				return true
 			}
 			const { [index]: _drop, ...rest } = this.refused
@@ -316,7 +331,11 @@ export default {
 		 * @return {void}
 		 */
 		setKind(index, kind) {
-			const start = { literal: '', answer: ANSWER_PREFIX, token: DEFAULT_TOKENS[0] }
+			const start = {
+				literal: '',
+				answer: ANSWER_PREFIX,
+				token: DEFAULT_TOKENS[0],
+			}
 			this.setValue(index, start[kind] ?? '')
 		},
 
@@ -365,7 +384,10 @@ export default {
 		 * @return {void}
 		 */
 		addRule() {
-			this.$emit('update:modelValue', [...this.rules, { when: { op: 'eq' }, value: '' }])
+			this.$emit('update:modelValue', [
+				...this.rules,
+				{ when: { op: 'eq' }, value: '' },
+			])
 		},
 
 		/**

@@ -247,7 +247,11 @@ test.describe('Icon upload on the Application detail page (spec A task 7.5)', ()
 		// files_antivirus has no working scanner, which is an instance setup
 		// problem, not this page's; the message says so.
 		const uploaded = page.waitForResponse(
-			(r) => r.request().method() === 'POST' && /\/objects\/[^/]+\/[^/]+\/[^/]+\/files$/.test(new URL(r.url()).pathname),
+			(r) =>
+				r.request().method() === 'POST'
+				&& /\/objects\/[^/]+\/[^/]+\/[^/]+\/files$/.test(
+					new URL(r.url()).pathname,
+				),
 			{ timeout: 30_000 },
 		)
 		await page

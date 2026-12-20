@@ -163,10 +163,20 @@ describe('useSchemasStore — re-registers when register changes', () => {
 		const fakeStore = {
 			objectTypeRegistry: {},
 			errors: {},
-			registerObjectType: vi.fn(function(slug, schemaId, registerId, slugs = {}) {
+			registerObjectType: vi.fn(function (
+				slug,
+				schemaId,
+				registerId,
+				slugs = {},
+			) {
 				this.objectTypeRegistry = {
 					...this.objectTypeRegistry,
-					[slug]: { schema: schemaId, register: registerId, registerSlug: slugs.registerSlug ?? null, schemaSlug: null },
+					[slug]: {
+						schema: schemaId,
+						register: registerId,
+						registerSlug: slugs.registerSlug ?? null,
+						schemaSlug: null,
+					},
 				}
 				this.errors = { ...this.errors, [slug]: null }
 			}),
@@ -179,7 +189,11 @@ describe('useSchemasStore — re-registers when register changes', () => {
 		const { useSchemasStore } = await import('../../src/store/schemas.js')
 
 		useSchemasStore('hello-world', 'staging')
-		const refusal = { status: 409, details: 'Schema change classified breaking; acknowledgeBreaking required.' }
+		const refusal = {
+			status: 409,
+			details:
+				'Schema change classified breaking; acknowledgeBreaking required.',
+		}
 		fakeStore.errors = { ...fakeStore.errors, schema: refusal }
 
 		const store = useSchemasStore('hello-world', 'staging')
@@ -192,7 +206,9 @@ describe('useSchemasStore — re-registers when register changes', () => {
 
 		const registerObjectType = vi.fn()
 		const fakeStore = {
-			objectTypeRegistry: { schema: { slugs: { registerSlug: 'openbuild-hello-world' } } },
+			objectTypeRegistry: {
+				schema: { slugs: { registerSlug: 'openbuild-hello-world' } },
+			},
 			registerObjectType,
 		}
 

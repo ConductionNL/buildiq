@@ -21,13 +21,24 @@
 				:modelValue="modelValue.sequence || ''"
 				:label="t('buildiq', 'Counter name')"
 				:placeholder="schemaSlug"
-				:helperText="t('buildiq', 'Fields with the same counter name share one count.')"
+				:helperText="
+					t(
+						'buildiq',
+						'Fields with the same counter name share one count.',
+					)
+				"
 				@update:modelValue="update('sequence', $event)" />
 			<NcTextField
 				:modelValue="modelValue.format || ''"
 				:label="t('buildiq', 'Number format')"
 				:error="!!formatError"
-				:helperText="formatError || t('buildiq', 'Use {year}, {month} and a counter such as {seq:4}.')"
+				:helperText="
+					formatError
+					|| t(
+						'buildiq',
+						'Use {year}, {month} and a counter such as {seq:4}.',
+					)
+				"
 				@update:modelValue="update('format', $event)" />
 			<NcCheckboxRadioSwitch
 				:modelValue="modelValue.resetOn === 'year'"
@@ -35,8 +46,15 @@
 				@update:modelValue="update('resetOn', $event ? 'year' : 'never')">
 				{{ t('buildiq', 'Restart the counter each year') }}
 			</NcCheckboxRadioSwitch>
-			<p v-if="!formatError" class="buildiq-generated-number__example" aria-live="polite">
-				{{ t('buildiq', 'Next number: {example}', { example }, undefined, { escape: false }) }}
+			<p
+				v-if="!formatError"
+				class="buildiq-generated-number__example"
+				aria-live="polite">
+				{{
+					t('buildiq', 'Next number: {example}', { example }, undefined, {
+						escape: false,
+					})
+				}}
 			</p>
 		</template>
 	</div>
@@ -44,7 +62,11 @@
 
 <script>
 import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
-import { exampleNumber, formatProblem, newGeneratedSetting } from './generatedNumber.js'
+import {
+	exampleNumber,
+	formatProblem,
+	newGeneratedSetting,
+} from './generatedNumber.js'
 
 export default {
 	name: 'GeneratedNumberSettings',
@@ -88,17 +110,32 @@ export default {
 			if (!this.enabled) {
 				return ''
 			}
-			const problem = formatProblem(this.modelValue.format, this.modelValue.resetOn)
+			const problem = formatProblem(
+				this.modelValue.format,
+				this.modelValue.resetOn,
+			)
 			if (problem === null) {
 				return ''
 			}
 			if (problem.code === 'unknown-placeholder') {
-				return this.t('buildiq', 'The format uses {placeholder}, which is not one of {seq}, {seq:n}, {year} or {month}.', { placeholder: problem.placeholder }, undefined, { escape: false })
+				return this.t(
+					'buildiq',
+					'The format uses {placeholder}, which is not one of {seq}, {seq:n}, {year} or {month}.',
+					{ placeholder: problem.placeholder },
+					undefined,
+					{ escape: false },
+				)
 			}
 			if (problem.code === 'year-reset-without-year') {
-				return this.t('buildiq', 'The counter restarts each year, so the format needs {year}, or next year repeats this year\'s numbers.')
+				return this.t(
+					'buildiq',
+					"The counter restarts each year, so the format needs {year}, or next year repeats this year's numbers.",
+				)
 			}
-			return this.t('buildiq', 'The format needs a counter such as {seq:4}, or every record gets the same number.')
+			return this.t(
+				'buildiq',
+				'The format needs a counter such as {seq:4}, or every record gets the same number.',
+			)
 		},
 	},
 
@@ -115,8 +152,14 @@ export default {
 				this.$emit('update:modelValue', null)
 				return
 			}
-			const previous = this.modelValue && !this.modelValue.enabled ? this.modelValue : null
-			this.$emit('update:modelValue', previous ? { ...previous, enabled: true } : newGeneratedSetting(this.schemaSlug))
+			const previous =
+				this.modelValue && !this.modelValue.enabled ? this.modelValue : null
+			this.$emit(
+				'update:modelValue',
+				previous
+					? { ...previous, enabled: true }
+					: newGeneratedSetting(this.schemaSlug),
+			)
 		},
 
 		/**

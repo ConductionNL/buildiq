@@ -59,15 +59,26 @@ let previousSetting = false
  * @param body   JSON body, if any.
  * @return Status and parsed body.
  */
-async function call(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(
+	page: Page,
+	method: string,
+	path: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, path, body }) => {
-			const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(path, {
 				method,
-				headers: { requesttoken: tok, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+				headers: {
+					requesttoken: tok,
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -97,9 +108,13 @@ async function loginAs(page: Page, user: string, pass: string): Promise<void> {
 	await page.locator('button[type="submit"]').first().click()
 	await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 	if (/\/login(\?|$|\/)/.test(page.url())) {
-		throw new Error(`Login as ${user} appears to have failed, still on ${page.url()}.`)
+		throw new Error(
+			`Login as ${user} appears to have failed, still on ${page.url()}.`,
+		)
 	}
-	await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+		waitUntil: 'domcontentloaded',
+	})
 }
 
 /**
@@ -113,10 +128,17 @@ async function setPageCode(browser: Browser, on: boolean): Promise<boolean> {
 	const admin = await browser.newContext({ storageState: ADMIN_STORAGE_STATE })
 	const page = await admin.newPage()
 	try {
-		await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${BASE_URL}/index.php/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const read = await call(page, 'GET', '/index.php/apps/buildiq/api/settings')
 		const before = read.data?.allow_page_code === true
-		const write = await call(page, 'POST', '/index.php/apps/buildiq/api/settings', { allow_page_code: on })
+		const write = await call(
+			page,
+			'POST',
+			'/index.php/apps/buildiq/api/settings',
+			{ allow_page_code: on },
+		)
 		expect(write.status, 'switch the page-code setting').toBeLessThan(300)
 		return before
 	} finally {
@@ -131,15 +153,34 @@ async function setPageCode(browser: Browser, on: boolean): Promise<boolean> {
  * @param code     The code of the widget page.
  * @return The new manifest.
  */
-function withCode(manifest: Record<string, any>, code: Record<string, unknown>): Record<string, any> {
-	const pages = (manifest.pages || []).filter((p: { id: string }) => p.id !== CODE_PAGE && p.id !== INDEX_PAGE)
-	pages.push({ id: CODE_PAGE, type: 'custom', route: `/${CODE_PAGE}`, title: 'Code', config: { code } })
+function withCode(
+	manifest: Record<string, any>,
+	code: Record<string, unknown>,
+): Record<string, any> {
+	const pages = (manifest.pages || []).filter(
+		(p: { id: string }) => p.id !== CODE_PAGE && p.id !== INDEX_PAGE,
+	)
+	pages.push({
+		id: CODE_PAGE,
+		type: 'custom',
+		route: `/${CODE_PAGE}`,
+		title: 'Code',
+		config: { code },
+	})
 	pages.push({
 		id: INDEX_PAGE,
 		type: 'index',
 		route: `/${INDEX_PAGE}`,
 		title: 'Orders',
-		config: { columns: [{ key: 'total', label: 'Total', expression: 'row.price * row.quantity' }] },
+		config: {
+			columns: [
+				{
+					key: 'total',
+					label: 'Total',
+					expression: 'row.price * row.quantity',
+				},
+			],
+		},
 	})
 	return { ...manifest, pages }
 }
@@ -151,7 +192,10 @@ function withCode(manifest: Record<string, any>, code: Record<string, unknown>):
  * @param code The code of the widget page.
  * @return The save's status and body.
  */
-async function saveCode(page: Page, code: Record<string, unknown>): Promise<{ status: number; data: any }> {
+async function saveCode(
+	page: Page,
+	code: Record<string, unknown>,
+): Promise<{ status: number; data: any }> {
 	const path = `/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`
 	const read = await call(page, 'GET', path)
 	expect(read.status, 'GET manifest').toBe(200)
@@ -167,7 +211,10 @@ test.describe('pages-custom-code: code on pages', () => {
 		try {
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Page Code')
-			await grantAppRoles(page, APP_SLUG, { owners: [`user:${OWNER_USER}`, `user:${ADMIN_USER}`], editors: [`user:${EDITOR_USER}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				owners: [`user:${OWNER_USER}`, `user:${ADMIN_USER}`],
+				editors: [`user:${EDITOR_USER}`],
+			})
 		} finally {
 			await admin.close()
 		}
@@ -178,56 +225,91 @@ test.describe('pages-custom-code: code on pages', () => {
 		await setPageCode(browser, previousSetting)
 	})
 
-	test('REQ-BQCC-001, REQ-BQCC-002: an owner adds a code widget and a computed column', async ({ page }) => {
+	test('REQ-BQCC-001, REQ-BQCC-002: an owner adds a code widget and a computed column', async ({
+		page,
+	}) => {
 		// @e2e page-custom-code::an-owner-builds-a-floor-plan-widget
 		// @e2e page-custom-code::a-column-shows-a-computed-total
 		await loginAs(page, OWNER_USER, OWNER_PASS)
 
 		const saved = await saveCode(page, CODE)
-		expect(saved.status, JSON.stringify(saved.data).slice(0, 300)).toBeLessThan(300)
+		expect(saved.status, JSON.stringify(saved.data).slice(0, 300)).toBeLessThan(
+			300,
+		)
 
-		const read = await call(page, 'GET', `/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`)
+		const read = await call(
+			page,
+			'GET',
+			`/index.php/apps/buildiq/api/applications/${APP_SLUG}/manifest`,
+		)
 		const pages = read.data.pages as Array<Record<string, any>>
-		expect(pages.find((p) => p.id === CODE_PAGE)?.config.code).toMatchObject(CODE)
-		expect(pages.find((p) => p.id === INDEX_PAGE)?.config.columns[0].expression).toBe('row.price * row.quantity')
+		expect(pages.find((p) => p.id === CODE_PAGE)?.config.code).toMatchObject(
+			CODE,
+		)
+		expect(
+			pages.find((p) => p.id === INDEX_PAGE)?.config.columns[0].expression,
+		).toBe('row.price * row.quantity')
 	})
 
-	test('REQ-BQCC-003: the code runs in its sandbox document, and a request to the API is blocked', async ({ page }) => {
+	test('REQ-BQCC-003: the code runs in its sandbox document, and a request to the API is blocked', async ({
+		page,
+	}) => {
 		// @e2e page-custom-code::code-cannot-call-the-api-as-the-user
 		await loginAs(page, OWNER_USER, OWNER_PASS)
 		const saved = await saveCode(page, CODE)
 		expect(saved.status).toBeLessThan(300)
 
-		const response = await page.goto(`${BASE_URL}/index.php/apps/buildiq/sandbox/${APP_SLUG}/production/${CODE_PAGE}`)
+		const response = await page.goto(
+			`${BASE_URL}/index.php/apps/buildiq/sandbox/${APP_SLUG}/production/${CODE_PAGE}`,
+		)
 		expect(response?.status()).toBe(200)
 		const policy = response?.headers()['content-security-policy'] ?? ''
 		expect(policy).toContain("default-src 'none'")
 		expect(policy).not.toMatch(/connect-src [^;]*('self'|https?:|\*)/)
 
 		await expect(page.locator('#hello')).toHaveText('Hallo uit code')
-		const outcome = await page.evaluate(() => fetch('/index.php/apps/buildiq/api/applications').then(() => 'answered', () => 'blocked'))
+		const outcome = await page.evaluate(() =>
+			fetch('/index.php/apps/buildiq/api/applications').then(
+				() => 'answered',
+				() => 'blocked',
+			),
+		)
 		expect(outcome).toBe('blocked')
 	})
 
-	test('REQ-BQCC-005: an editor who is not an owner is refused', async ({ page }) => {
+	test('REQ-BQCC-005: an editor who is not an owner is refused', async ({
+		page,
+	}) => {
 		// @e2e openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-only-owners-write-code-and-only-when-allowed-req-bqcc-005
 		await loginAs(page, EDITOR_USER, EDITOR_PASS)
 
-		const saved = await saveCode(page, { ...CODE, js: "document.body.textContent = 'editor';" })
+		const saved = await saveCode(page, {
+			...CODE,
+			js: "document.body.textContent = 'editor';",
+		})
 
 		expect(saved.status).toBe(403)
 		// This endpoint writes the production version, which only an owner
 		// changes since T27, so the editor can be refused by that rule before
 		// the code rule is reached: either way only an owner writes code.
-		expect(['buildiq.code.owners_only', 'buildiq.rbac.owner_required']).toContain(saved.data.code)
+		expect([
+			'buildiq.code.owners_only',
+			'buildiq.rbac.owner_required',
+		]).toContain(saved.data.code)
 	})
 
-	test('REQ-BQCC-005: with the instance setting off, even an owner is refused', async ({ browser, page }) => {
+	test('REQ-BQCC-005: with the instance setting off, even an owner is refused', async ({
+		browser,
+		page,
+	}) => {
 		// @e2e openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-only-owners-write-code-and-only-when-allowed-req-bqcc-005
 		await setPageCode(browser, false)
 		try {
 			await loginAs(page, OWNER_USER, OWNER_PASS)
-			const saved = await saveCode(page, { ...CODE, js: "document.body.textContent = 'off';" })
+			const saved = await saveCode(page, {
+				...CODE,
+				js: "document.body.textContent = 'off';",
+			})
 
 			expect(saved.status).toBe(403)
 			expect(saved.data.code).toBe('buildiq.code.disabled')

@@ -34,7 +34,9 @@
 				rows="2"
 				spellcheck="false"
 				:aria-label="t('buildiq', 'Visibility expression')"
-				:placeholder="t('buildiq', 'For example: values.wantsContact === true')"
+				:placeholder="
+					t('buildiq', 'For example: values.wantsContact === true')
+				"
 				:value="modelValue.expression"
 				@input="onExpressionInput($event.target.value)" />
 			<button

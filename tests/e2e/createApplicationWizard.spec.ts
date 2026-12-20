@@ -750,18 +750,25 @@ test.describe('Wizard — basics step (identity and icon)', () => {
 		await openWizard(page)
 		await fillStep1(page, 'Playwright Bad Slug App')
 
-		await wizard(page).locator('.wizard-step1__advanced-toggle', { hasText: /advanced/i }).first().click()
+		await wizard(page)
+			.locator('.wizard-step1__advanced-toggle', { hasText: /advanced/i })
+			.first()
+			.click()
 		const slugInput = page.locator('#wizard-app-slug')
 		await expect(slugInput).toBeVisible()
 		await slugInput.fill('Not A Kebab_Slug!')
 
 		// The slug field is outlined and names the problem.
 		await expect(slugInput).toHaveClass(/wizard-step1__input--error/)
-		await expect(page.locator('.wizard-step1__error-msg[role="alert"]').first()).toBeVisible()
+		await expect(
+			page.locator('.wizard-step1__error-msg[role="alert"]').first(),
+		).toBeVisible()
 		await expect(page.locator('.wizard-step1__slug-chip--error')).toBeVisible()
 
 		// The step is invalid: Next does not leave it.
-		await wizard(page).getByRole('button', { name: /^next$/i }).click()
+		await wizard(page)
+			.getByRole('button', { name: /^next$/i })
+			.click()
 		await expect(page.locator('.wizard-step2__preset-card')).toHaveCount(0)
 		await expect(page.locator('.wizard-step1')).toBeVisible()
 
@@ -769,7 +776,9 @@ test.describe('Wizard — basics step (identity and icon)', () => {
 		await slugInput.fill('playwright-bad-slug-app')
 		await expect(slugInput).not.toHaveClass(/wizard-step1__input--error/)
 		await clickNext(page)
-		await expect(page.locator('.wizard-step2__preset-card').first()).toBeVisible({ timeout: 5_000 })
+		await expect(page.locator('.wizard-step2__preset-card').first()).toBeVisible(
+			{ timeout: 5_000 },
+		)
 	})
 
 	test('a non-SVG icon upload is refused with a message and no preview', async ({
@@ -786,17 +795,29 @@ test.describe('Wizard — basics step (identity and icon)', () => {
 			mimeType: 'text/plain',
 			buffer: Buffer.from('not an svg'),
 		})
-		await expect(page.locator('.wizard-step1__error-msg[role="alert"]', { hasText: 'Only .svg files are accepted' })).toBeVisible()
+		await expect(
+			page.locator('.wizard-step1__error-msg[role="alert"]', {
+				hasText: 'Only .svg files are accepted',
+			}),
+		).toBeVisible()
 		await expect(page.locator('.wizard-step1__preview-svg')).toHaveCount(0)
 
 		// A real SVG is accepted: the error goes and the preview shows.
 		await upload.setInputFiles({
 			name: 'icon.svg',
 			mimeType: 'image/svg+xml',
-			buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>'),
+			buffer: Buffer.from(
+				'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>',
+			),
 		})
-		await expect(page.locator('.wizard-step1__error-msg[role="alert"]', { hasText: 'Only .svg files are accepted' })).toHaveCount(0)
-		await expect(page.locator('.wizard-step1__preview-svg').first()).toBeVisible()
+		await expect(
+			page.locator('.wizard-step1__error-msg[role="alert"]', {
+				hasText: 'Only .svg files are accepted',
+			}),
+		).toHaveCount(0)
+		await expect(
+			page.locator('.wizard-step1__preview-svg').first(),
+		).toBeVisible()
 	})
 })
 
@@ -809,12 +830,21 @@ test.describe('Wizard — custom chain ordering', () => {
 		await openWizard(page)
 		await fillStep1(page, 'Playwright Reorder App')
 		await clickNext(page)
-		await page.locator('.wizard-step2__preset-card').filter({ hasText: /custom/i }).first().click()
+		await page
+			.locator('.wizard-step2__preset-card')
+			.filter({ hasText: /custom/i })
+			.first()
+			.click()
 		await page.waitForTimeout(300)
 		await clickNext(page)
 
-		const names = page.locator('.wizard-step3__row input[id^="wizard-version-name"]')
-		const readNames = () => names.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value))
+		const names = page.locator(
+			'.wizard-step3__row input[id^="wizard-version-name"]',
+		)
+		const readNames = () =>
+			names.evaluateAll((els) =>
+				els.map((el) => (el as HTMLInputElement).value),
+			)
 		await names.first().fill('Alpha')
 		await page.locator('.wizard-step3__add-btn').first().click()
 		await names.nth(1).fill('Beta')

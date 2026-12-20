@@ -76,7 +76,11 @@
 			type="text"
 			class="field-validation-builder__field"
 			data-testid="field-validation-pattern"
-			:placeholder="formatDisplay ? t('buildiq', 'The format already checks this field.') : t('buildiq', 'Pattern (regex)')"
+			:placeholder="
+				formatDisplay
+					? t('buildiq', 'The format already checks this field.')
+					: t('buildiq', 'Pattern (regex)')
+			"
 			:aria-label="t('buildiq', 'Pattern')"
 			:aria-invalid="patternError"
 			:disabled="!!formatDisplay"
@@ -209,7 +213,9 @@ export default {
 			if (isDutchFormat(this.inheritedFormat)) {
 				return this.t('buildiq', 'Comes from the schema')
 			}
-			const option = this.formatOptions.find((entry) => entry.id === this.formatDisplay)
+			const option = this.formatOptions.find(
+				(entry) => entry.id === this.formatDisplay,
+			)
 			return option ? option.hint : ''
 		},
 

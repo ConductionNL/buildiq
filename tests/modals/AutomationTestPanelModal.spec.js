@@ -27,7 +27,9 @@ import axios from '@nextcloud/axios'
 import AutomationTestPanelModal from '../../src/modals/AutomationTestPanelModal.vue'
 
 function mountModal() {
-	return shallowMount(AutomationTestPanelModal, { props: { automation: { id: 'auto-7' } } })
+	return shallowMount(AutomationTestPanelModal, {
+		props: { automation: { id: 'auto-7' } },
+	})
 }
 
 beforeEach(() => {
@@ -36,12 +38,17 @@ beforeEach(() => {
 
 describe('AutomationTestPanelModal', () => {
 	it('posts the parsed payload to the dry-run route', async () => {
-		axios.post.mockResolvedValue({ data: { approvalState: 'approved', steps: [] } })
+		axios.post.mockResolvedValue({
+			data: { approvalState: 'approved', steps: [] },
+		})
 		const wrapper = mountModal()
 		wrapper.vm.payloadText = '{"case":"C-1"}'
 		await wrapper.vm.run()
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/buildiq/api/automations/auto-7/dry-run', { payload: { case: 'C-1' } })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/buildiq/api/automations/auto-7/dry-run',
+			{ payload: { case: 'C-1' } },
+		)
 		expect(wrapper.vm.result).toEqual({ approvalState: 'approved', steps: [] })
 		expect(wrapper.vm.running).toBe(false)
 		expect(wrapper.vm.errorMessage).toBe('')
@@ -90,7 +97,12 @@ describe('AutomationTestPanelModal', () => {
 	it('labels the approval state, and nothing for an unknown one', () => {
 		const wrapper = mountModal()
 		expect(wrapper.vm.approvalStateLabel).toBe('')
-		for (const [state, label] of [['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['other', '']]) {
+		for (const [state, label] of [
+			['pending', 'Pending'],
+			['approved', 'Approved'],
+			['rejected', 'Rejected'],
+			['other', ''],
+		]) {
 			wrapper.vm.result = { approvalState: state }
 			expect(wrapper.vm.approvalStateLabel).toBe(label)
 		}
@@ -101,27 +113,56 @@ describe('AutomationTestPanelModal', () => {
 			id: 'auto-7',
 			actions: [
 				{ type: 'send-notification' },
-				{ type: 'approval', assigneeGroup: 'a', form: { fields: [{ field: 'bedrag', required: true }, { field: 'motivering' }] } },
+				{
+					type: 'approval',
+					assigneeGroup: 'a',
+					form: {
+						fields: [
+							{ field: 'bedrag', required: true },
+							{ field: 'motivering' },
+						],
+					},
+				},
 				{ type: 'approval', assigneeGroup: 'b' },
-				{ type: 'approval', assigneeGroup: 'c', form: { fields: [{ field: 'besluit' }] } },
+				{
+					type: 'approval',
+					assigneeGroup: 'c',
+					form: { fields: [{ field: 'besluit' }] },
+				},
 			],
 		}
 
-		it('names each approval step\'s fields, in their order, with a plural for the count', () => {
+		it("names each approval step's fields, in their order, with a plural for the count", () => {
 			const spy = vi.spyOn(globalThis, 'n')
-			const wrapper = shallowMount(AutomationTestPanelModal, { props: { automation } })
+			const wrapper = shallowMount(AutomationTestPanelModal, {
+				props: { automation },
+			})
 
 			expect(wrapper.vm.approvalFormLines).toEqual([
 				'asks for {count} fields: {fields}',
 				'asks for {count} field: {fields}',
 			])
-			expect(spy).toHaveBeenCalledWith('buildiq', 'asks for {count} field: {fields}', 'asks for {count} fields: {fields}', 2, { count: 2, fields: 'bedrag, motivering' })
-			expect(spy).toHaveBeenCalledWith('buildiq', 'asks for {count} field: {fields}', 'asks for {count} fields: {fields}', 1, { count: 1, fields: 'besluit' })
+			expect(spy).toHaveBeenCalledWith(
+				'buildiq',
+				'asks for {count} field: {fields}',
+				'asks for {count} fields: {fields}',
+				2,
+				{ count: 2, fields: 'bedrag, motivering' },
+			)
+			expect(spy).toHaveBeenCalledWith(
+				'buildiq',
+				'asks for {count} field: {fields}',
+				'asks for {count} fields: {fields}',
+				1,
+				{ count: 1, fields: 'besluit' },
+			)
 			spy.mockRestore()
 		})
 
 		it('shows the lines with a matched dry run, and none without a form', async () => {
-			axios.post.mockResolvedValue({ data: { conditionMatched: true, actions: ['approval'] } })
+			axios.post.mockResolvedValue({
+				data: { conditionMatched: true, actions: ['approval'] },
+			})
 			const wrapper = shallowMount(AutomationTestPanelModal, {
 				props: { automation },
 				global: { stubs: { CnDialog: { template: '<div><slot /></div>' } } },
@@ -132,7 +173,9 @@ describe('AutomationTestPanelModal', () => {
 			expect(lines).toHaveLength(2)
 			expect(lines[0].isVisible()).toBe(true)
 
-			const plain = shallowMount(AutomationTestPanelModal, { props: { automation: { id: 'x', actions: [{ type: 'approval' }] } } })
+			const plain = shallowMount(AutomationTestPanelModal, {
+				props: { automation: { id: 'x', actions: [{ type: 'approval' }] } },
+			})
 			expect(plain.vm.approvalFormLines).toEqual([])
 		})
 	})

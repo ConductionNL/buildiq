@@ -10,7 +10,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { axiosMock } = vi.hoisted(() => ({ axiosMock: { get: vi.fn(), put: vi.fn() } }))
+const { axiosMock } = vi.hoisted(() => ({
+	axiosMock: { get: vi.fn(), put: vi.fn() },
+}))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
@@ -18,7 +20,8 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 }))
 vi.mock('@nextcloud/l10n', async (importOriginal) => ({
 	...(await importOriginal()),
-	translate: (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
+	translate: (_app, key, vars = {}) =>
+		key.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)),
 }))
 
 const mod = await import('../../src/mixins/builtAppHost.js')
@@ -42,7 +45,9 @@ function host(fields) {
 	for (const [name, fn] of Object.entries(builtAppHost.methods)) {
 		ctx[name] = fn.bind(ctx)
 	}
-	Object.defineProperty(ctx, 'applicationUuid', { get: () => builtAppHost.computed.applicationUuid.call(ctx) })
+	Object.defineProperty(ctx, 'applicationUuid', {
+		get: () => builtAppHost.computed.applicationUuid.call(ctx),
+	})
 	return ctx
 }
 
@@ -71,19 +76,27 @@ describe('builtAppHost fetchRouteApplication', () => {
 	})
 
 	it.each([
-		['a wrapped answer', { results: [{ slug: 'other' }, { slug: 'permits', id: 1 }] }],
+		[
+			'a wrapped answer',
+			{ results: [{ slug: 'other' }, { slug: 'permits', id: 1 }] },
+		],
 		['a bare list', [null, { slug: 'permits', id: 1 }]],
 	])('finds the route slug in %s', async (_label, data) => {
 		axiosMock.get.mockResolvedValue({ data })
 		const ctx = host()
 		expect(await ctx.fetchRouteApplication()).toEqual({ slug: 'permits', id: 1 })
-		expect(axiosMock.get).toHaveBeenCalledWith(BUILT_APPS, { params: { _limit: 100 } })
+		expect(axiosMock.get).toHaveBeenCalledWith(BUILT_APPS, {
+			params: { _limit: 100 },
+		})
 	})
 
-	it.each([[null], [{}], ['text'], [{ results: [{ slug: 'other' }] }]])('is null for %j', async (data) => {
-		axiosMock.get.mockResolvedValue({ data })
-		expect(await host().fetchRouteApplication()).toBeNull()
-	})
+	it.each([[null], [{}], ['text'], [{ results: [{ slug: 'other' }] }]])(
+		'is null for %j',
+		async (data) => {
+			axiosMock.get.mockResolvedValue({ data })
+			expect(await host().fetchRouteApplication()).toBeNull()
+		},
+	)
 })
 
 describe('builtAppHost load and seedManifest', () => {
@@ -105,7 +118,10 @@ describe('builtAppHost load and seedManifest', () => {
 	})
 
 	it('prefers the version manifest over the application one', () => {
-		const ctx = host({ applicationVersion: { manifest: { v: 1 } }, application: { manifest: { a: 1 } } })
+		const ctx = host({
+			applicationVersion: { manifest: { v: 1 } },
+			application: { manifest: { a: 1 } },
+		})
 		ctx.seedManifest()
 		expect(ctx.manifest).toEqual({ v: 1 })
 	})
@@ -143,17 +159,27 @@ describe('builtAppHost applicationUuid and saveOntoApplication', () => {
 
 	it('PUTs the application with the edited manifest and adopts the answer', async () => {
 		axiosMock.put.mockResolvedValue({ data: { uuid: 'u', saved: true } })
-		const ctx = host({ application: { uuid: 'u', manifest: { old: 1 }, name: 'A' }, manifest: { new: 1 } })
+		const ctx = host({
+			application: { uuid: 'u', manifest: { old: 1 }, name: 'A' },
+			manifest: { new: 1 },
+		})
 		await ctx.saveOntoApplication()
-		expect(axiosMock.put).toHaveBeenCalledWith(`${BUILT_APPS}/u`, { uuid: 'u', manifest: { new: 1 }, name: 'A' })
+		expect(axiosMock.put).toHaveBeenCalledWith(`${BUILT_APPS}/u`, {
+			uuid: 'u',
+			manifest: { new: 1 },
+			name: 'A',
+		})
 		expect(ctx.application).toEqual({ uuid: 'u', saved: true })
 	})
 
-	it.each([[null], ['ok']])('keeps the application when the answer is %j', async (data) => {
-		axiosMock.put.mockResolvedValue({ data })
-		const app = { uuid: 'u' }
-		const ctx = host({ application: app, manifest: {} })
-		await ctx.saveOntoApplication()
-		expect(ctx.application).toBe(app)
-	})
+	it.each([[null], ['ok']])(
+		'keeps the application when the answer is %j',
+		async (data) => {
+			axiosMock.put.mockResolvedValue({ data })
+			const app = { uuid: 'u' }
+			const ctx = host({ application: app, manifest: {} })
+			await ctx.saveOntoApplication()
+			expect(ctx.application).toBe(app)
+		},
+	)
 })

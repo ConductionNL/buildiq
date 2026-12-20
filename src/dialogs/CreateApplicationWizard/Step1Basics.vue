@@ -386,7 +386,11 @@ export default {
 			if (!choice) {
 				return true
 			}
-			return (choice.register || '') !== '' && Array.isArray(choice.schemas) && choice.schemas.length > 0
+			return (
+				(choice.register || '') !== ''
+				&& Array.isArray(choice.schemas)
+				&& choice.schemas.length > 0
+			)
 		},
 
 		/**
@@ -669,10 +673,12 @@ export default {
 	flex-shrink: 0;
 }
 
+/* intentional: simulated canvas for the light (white) glyph — must NOT track the theme */
 .wizard-step1__preview-box--light {
 	background: #1c1c1e;
 }
 
+/* intentional: simulated canvas for the dark glyph — must NOT track the theme */
 .wizard-step1__preview-box--dark {
 	background: #ffffff;
 }

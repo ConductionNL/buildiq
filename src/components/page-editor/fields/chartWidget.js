@@ -107,10 +107,17 @@ export function layoutWithItemFor(layout, widgetId) {
 	}
 
 	const firstFreeRow = items.reduce(
-		(row, item) => Math.max(row, (Number(item && item.gridY) || 0) + (Number(item && item.gridHeight) || 0)),
+		(row, item) =>
+			Math.max(
+				row,
+				(Number(item && item.gridY) || 0)
+					+ (Number(item && item.gridHeight) || 0),
+			),
 		0,
 	)
-	const nextId = items.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1
+	const nextId =
+		items.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0)
+		+ 1
 
 	return [
 		...items,

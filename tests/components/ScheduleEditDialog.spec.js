@@ -123,7 +123,9 @@ describe('ScheduleEditDialog', () => {
 		const entry = wrapper.vm.candidateEntry
 		expect(entry.action).toBe('openregister:flow')
 		expect(entry.arguments).toEqual({ flowId: 'flow-123' })
-		expect(wrapper.vm.actionOptions.map((o) => o.value)).toEqual(['openregister:flow'])
+		expect(wrapper.vm.actionOptions.map((o) => o.value)).toEqual([
+			'openregister:flow',
+		])
 	})
 
 	it('an entry on the classic synchronization keeps it and may move to a flow', async () => {
@@ -136,11 +138,17 @@ describe('ScheduleEditDialog', () => {
 		}
 		const wrapper = factory({ entry })
 		await openDialog(wrapper)
-		expect(wrapper.vm.candidateEntry.action).toBe('openconnector:synchronization')
-		expect(wrapper.vm.candidateEntry.arguments).toEqual({ synchronizationId: 'sync-123' })
+		expect(wrapper.vm.candidateEntry.action).toBe(
+			'openconnector:synchronization',
+		)
+		expect(wrapper.vm.candidateEntry.arguments).toEqual({
+			synchronizationId: 'sync-123',
+		})
 		expect(axios.get.mock.calls[0][0]).toContain('/synchronization')
 
-		axios.get.mockResolvedValueOnce({ data: { results: [{ uuid: 'f1', name: 'Import' }] } })
+		axios.get.mockResolvedValueOnce({
+			data: { results: [{ uuid: 'f1', name: 'Import' }] },
+		})
 		wrapper.vm.onActionSelect(wrapper.vm.actionOptions[0])
 		await flush()
 		expect(wrapper.vm.targetId).toBe('')

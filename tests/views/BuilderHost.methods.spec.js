@@ -50,10 +50,18 @@ describe('BuilderHost dataSourcesLoader', () => {
 	 * @return {void}
 	 */
 	function wire() {
-		mocks.fetchAppRegister.mockReset().mockResolvedValue({ id: 9, slug: 'buildiq-petstore' })
-		mocks.registerScope.mockReset().mockReturnValue({ registers: ['buildiq-petstore'] })
-		mocks.fetchDataSources.mockReset().mockResolvedValue({ registers: [{ id: 9 }] })
-		mocks.useRegisterPicker.mockReset().mockReturnValue({ fetchDataSources: mocks.fetchDataSources })
+		mocks.fetchAppRegister
+			.mockReset()
+			.mockResolvedValue({ id: 9, slug: 'buildiq-petstore' })
+		mocks.registerScope
+			.mockReset()
+			.mockReturnValue({ registers: ['buildiq-petstore'] })
+		mocks.fetchDataSources
+			.mockReset()
+			.mockResolvedValue({ registers: [{ id: 9 }] })
+		mocks.useRegisterPicker
+			.mockReset()
+			.mockReturnValue({ fetchDataSources: mocks.fetchDataSources })
 	}
 
 	it('scopes the picker to the app register and the current manifest', async () => {
@@ -66,17 +74,33 @@ describe('BuilderHost dataSourcesLoader', () => {
 		})
 
 		expect(mocks.fetchAppRegister).toHaveBeenCalledWith('petstore', 'v2')
-		expect(mocks.registerScope).toHaveBeenCalledWith({ id: 9, slug: 'buildiq-petstore' }, manifest)
+		expect(mocks.registerScope).toHaveBeenCalledWith(
+			{ id: 9, slug: 'buildiq-petstore' },
+			manifest,
+		)
 		expect(mocks.useRegisterPicker).toHaveBeenCalledWith({ appSlug: 'petstore' })
-		expect(mocks.fetchDataSources).toHaveBeenCalledWith({ registers: ['buildiq-petstore'] })
+		expect(mocks.fetchDataSources).toHaveBeenCalledWith({
+			registers: ['buildiq-petstore'],
+		})
 		expect(result).toEqual({ registers: [{ id: 9 }] })
 	})
 
 	it('passes no manifest while the version or its manifest is missing', async () => {
 		wire()
-		await BuilderHost.methods.dataSourcesLoader.call({ slug: 'petstore', versionSlug: '', applicationVersion: null })
-		await BuilderHost.methods.dataSourcesLoader.call({ slug: 'petstore', versionSlug: '', applicationVersion: { manifest: 'not an object' } })
+		await BuilderHost.methods.dataSourcesLoader.call({
+			slug: 'petstore',
+			versionSlug: '',
+			applicationVersion: null,
+		})
+		await BuilderHost.methods.dataSourcesLoader.call({
+			slug: 'petstore',
+			versionSlug: '',
+			applicationVersion: { manifest: 'not an object' },
+		})
 
-		expect(mocks.registerScope.mock.calls.map((call) => call[1])).toEqual([null, null])
+		expect(mocks.registerScope.mock.calls.map((call) => call[1])).toEqual([
+			null,
+			null,
+		])
 	})
 })

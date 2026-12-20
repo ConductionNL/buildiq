@@ -47,9 +47,11 @@ test.describe('registration-form leaf', () => {
 		expect(response.ok()).toBeTruthy()
 
 		const body = await response.json()
-		const entries = (body.integrations ?? body.items ?? body.results ?? body ?? []) as Array<
-			Record<string, unknown>
-		>
+		const entries = (body.integrations
+			?? body.items
+			?? body.results
+			?? body
+			?? []) as Array<Record<string, unknown>>
 
 		expect(entries.map((entry) => String(entry.id ?? ''))).toContain(LEAF_ID)
 	})
@@ -85,11 +87,21 @@ test.describe('registration-form leaf', () => {
 		// under an object that does not exist, before the leaf is asked. The
 		// seeded hello-world schema in buildiq's own register is the host; the
 		// forms below name it by register and by the object's id as type value.
-		const hostResponse = await request.post(HOST_OBJECTS, { headers: HEADERS, data: { title: `E2E form host ${Date.now()}` } })
-		test.skip(hostResponse.status() === 404, 'the hello-world fixture is not seeded here')
+		const hostResponse = await request.post(HOST_OBJECTS, {
+			headers: HEADERS,
+			data: { title: `E2E form host ${Date.now()}` },
+		})
+		test.skip(
+			hostResponse.status() === 404,
+			'the hello-world fixture is not seeded here',
+		)
 		expect(hostResponse.ok(), 'could not create the host object').toBeTruthy()
 		const hostObject = await hostResponse.json()
-		const host = { register: 'buildiq', schema: 'hello-message', id: String(hostObject.id ?? hostObject['@self']?.id ?? '') }
+		const host = {
+			register: 'buildiq',
+			schema: 'hello-message',
+			id: String(hostObject.id ?? hostObject['@self']?.id ?? ''),
+		}
 		const base = {
 			targetApp: 'dossiq',
 			register: host.register,
@@ -104,7 +116,10 @@ test.describe('registration-form leaf', () => {
 				...base,
 				name: 'E2E portal form',
 				channel: 'portal',
-				sections: [{ name: 'tweede', order: 2 }, { name: 'eerste', order: 1 }],
+				sections: [
+					{ name: 'tweede', order: 2 },
+					{ name: 'eerste', order: 1 },
+				],
 				fields: [
 					{ name: 'losVeld' },
 					{ name: 'telefoon', section: 'tweede', order: 1 },
@@ -119,11 +134,22 @@ test.describe('registration-form leaf', () => {
 		const created: string[] = []
 		try {
 			for (const row of rows) {
-				const response = await request.post(FORMS, { headers: HEADERS, data: row })
-				test.skip(response.status() === 404, 'buildiq or OpenRegister is not installed here')
-				expect(response.ok(), `could not write the fixture "${row.name}"`).toBeTruthy()
+				const response = await request.post(FORMS, {
+					headers: HEADERS,
+					data: row,
+				})
+				test.skip(
+					response.status() === 404,
+					'buildiq or OpenRegister is not installed here',
+				)
+				expect(
+					response.ok(),
+					`could not write the fixture "${row.name}"`,
+				).toBeTruthy()
 				const saved = await response.json()
-				created.push(String(saved.id ?? saved.uuid ?? saved['@self']?.id ?? ''))
+				created.push(
+					String(saved.id ?? saved.uuid ?? saved['@self']?.id ?? ''),
+				)
 			}
 
 			const response = await request.get(
@@ -135,12 +161,23 @@ test.describe('registration-form leaf', () => {
 			const items = (body.items ?? []) as Array<Record<string, any>>
 
 			// The channel's own form first, then the channel-less one; the desk form is not served.
-			expect(items.map((item) => item.name)).toEqual(['E2E portal form', 'E2E form without a channel'])
+			expect(items.map((item) => item.name)).toEqual([
+				'E2E portal form',
+				'E2E form without a channel',
+			])
 			expect(items[0].channel).toBe('portal')
 
 			// Sections in their own order, fields grouped by section and ordered inside it, section-less last.
-			expect((items[0].sections as Array<{ name: string }>).map((section) => section.name)).toEqual(['eerste', 'tweede'])
-			expect((items[0].fields as Array<{ name: string }>).map((field) => field.name)).toEqual(['voornaam', 'achternaam', 'telefoon', 'losVeld'])
+			expect(
+				(items[0].sections as Array<{ name: string }>).map(
+					(section) => section.name,
+				),
+			).toEqual(['eerste', 'tweede'])
+			expect(
+				(items[0].fields as Array<{ name: string }>).map(
+					(field) => field.name,
+				),
+			).toEqual(['voornaam', 'achternaam', 'telefoon', 'losVeld'])
 		} finally {
 			for (const id of created.filter(Boolean)) {
 				await request.delete(`${FORMS}/${id}`, { headers: HEADERS })
@@ -149,4 +186,3 @@ test.describe('registration-form leaf', () => {
 		}
 	})
 })
-

@@ -16,7 +16,9 @@ const requestProperties = { status: { type: 'string' }, date: { type: 'string' }
 vi.mock('../../../src/composables/useRegisterPicker.js', () => ({
 	useRegisterPicker: () => ({
 		fetchRegisters: async () => [],
-		fetchSchemas: async () => [{ slug: 'request', title: 'Request', properties: requestProperties }],
+		fetchSchemas: async () => [
+			{ slug: 'request', title: 'Request', properties: requestProperties },
+		],
 		fetchSchemaProperties: async () => requestProperties,
 		resolveAppRegister: () => 'app',
 	}),
@@ -53,7 +55,11 @@ function savedViewsSwitch(wrapper) {
 
 describe('IndexPageEditor saved views', () => {
 	it('switches allowSavedViews on and keeps the other keys', async () => {
-		const wrapper = await mountEditor({ register: 'r', schema: 'request', columns: ['status'] })
+		const wrapper = await mountEditor({
+			register: 'r',
+			schema: 'request',
+			columns: ['status'],
+		})
 		expect(savedViewsSwitch(wrapper).element.checked).toBe(false)
 		await savedViewsSwitch(wrapper).setValue(true)
 		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
@@ -65,7 +71,11 @@ describe('IndexPageEditor saved views', () => {
 	})
 
 	it('switching off deletes the key instead of storing false', async () => {
-		const wrapper = await mountEditor({ register: 'r', schema: 'request', allowSavedViews: true })
+		const wrapper = await mountEditor({
+			register: 'r',
+			schema: 'request',
+			allowSavedViews: true,
+		})
 		expect(savedViewsSwitch(wrapper).element.checked).toBe(true)
 		await savedViewsSwitch(wrapper).setValue(false)
 		const emitted = wrapper.emitted('update:config').at(-1)[0]
@@ -78,7 +88,12 @@ describe('IndexPageEditor saved views', () => {
 		const builder = wrapper.findComponent({ name: 'SavedViewsBuilder' })
 		expect(builder.props('schemaProperties')).toEqual(requestProperties)
 
-		const view = { slug: 'view-1', name: 'Open requests', filters: { status: 'open' }, sort: [{ key: 'date', order: 'desc' }] }
+		const view = {
+			slug: 'view-1',
+			name: 'Open requests',
+			filters: { status: 'open' },
+			sort: [{ key: 'date', order: 'desc' }],
+		}
 		builder.vm.$emit('update:modelValue', [view])
 		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
 			register: 'r',
@@ -87,6 +102,9 @@ describe('IndexPageEditor saved views', () => {
 		})
 
 		builder.vm.$emit('update:modelValue', [])
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ register: 'r', schema: 'request' })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			register: 'r',
+			schema: 'request',
+		})
 	})
 })

@@ -17,13 +17,20 @@ function mountWith(route, router) {
 }
 
 function routerMock() {
-	return { replace: vi.fn(() => Promise.resolve()), push: vi.fn(() => Promise.resolve()) }
+	return {
+		replace: vi.fn(() => Promise.resolve()),
+		push: vi.fn(() => Promise.resolve()),
+	}
 }
 
 describe('VirtualAppsActions setFilter', () => {
 	it.each([
 		[{ query: { page: '2' } }, 'virtual', { page: '2', filter: 'virtual' }],
-		[{ query: { filter: 'virtual', page: '2' } }, 'hybrid', { page: '2', filter: 'hybrid' }],
+		[
+			{ query: { filter: 'virtual', page: '2' } },
+			'hybrid',
+			{ page: '2', filter: 'hybrid' },
+		],
 		[{ query: { filter: 'hybrid', page: '2' } }, 'all', { page: '2' }],
 		[{ query: { filter: 'bogus' } }, 'virtual', { filter: 'virtual' }],
 	])('from %j choosing %s replaces the query with %j', (route, value, query) => {

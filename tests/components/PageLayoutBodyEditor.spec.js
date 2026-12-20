@@ -235,8 +235,20 @@ describe('addTab per kind', () => {
 	])('adds a %s tab with its empty reference', (kind, reference) => {
 		const tabs = addTab(null, kind)
 		expect(tabs).toHaveLength(1)
-		expect(tabs[0]).toEqual({ id: tabs[0].id, kind, label: '', order: 0, ...reference })
-		expect(Object.keys(tabs[0])).toEqual(['id', 'kind', 'label', 'order', ...Object.keys(reference)])
+		expect(tabs[0]).toEqual({
+			id: tabs[0].id,
+			kind,
+			label: '',
+			order: 0,
+			...reference,
+		})
+		expect(Object.keys(tabs[0])).toEqual([
+			'id',
+			'kind',
+			'label',
+			'order',
+			...Object.keys(reference),
+		])
 	})
 
 	it('never shares an empty reference between tabs, and appends in order', () => {

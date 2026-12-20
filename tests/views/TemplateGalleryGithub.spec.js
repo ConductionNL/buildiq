@@ -179,7 +179,9 @@ describe('TemplateGallery.vue — GitHub-only store', () => {
 		// asks the store once on mount; with `not_configured` (or any answer
 		// here) it asks nothing more until the maker searches.
 		await mountGallery()
-		const storeCalls = axiosMock.get.mock.calls.filter((c) => String(c[0]).includes('store/templates'))
+		const storeCalls = axiosMock.get.mock.calls.filter((c) =>
+			String(c[0]).includes('store/templates'),
+		)
 		expect(storeCalls).toHaveLength(1)
 		expect(storeCalls[0][1]).toEqual({ params: {} })
 	})

@@ -32,9 +32,12 @@ export function canHold(triggerType) {
  */
 export function holdOf(action) {
 	const hold = action && action.holdChange
-	const properties = hold && Array.isArray(hold.properties)
-		? hold.properties.filter((name) => typeof name === 'string' && name !== '')
-		: []
+	const properties =
+		hold && Array.isArray(hold.properties)
+			? hold.properties.filter(
+					(name) => typeof name === 'string' && name !== '',
+				)
+			: []
 	return { enabled: Boolean(hold && hold.enabled === true), properties }
 }
 
@@ -49,7 +52,10 @@ export function storedHold(hold) {
 	if (!hold || hold.enabled !== true) {
 		return null
 	}
-	return { enabled: true, properties: [...new Set(holdOf({ holdChange: hold }).properties)] }
+	return {
+		enabled: true,
+		properties: [...new Set(holdOf({ holdChange: hold }).properties)],
+	}
 }
 
 /**

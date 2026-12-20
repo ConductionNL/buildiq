@@ -239,11 +239,23 @@ const RECIPIENT_USER = 'fenna'
  * @param user    The user id.
  * @return {Promise<void>}
  */
-async function ensureGroupAndUser(request: APIRequestContext, group: string, user: string): Promise<void> {
+async function ensureGroupAndUser(
+	request: APIRequestContext,
+	group: string,
+	user: string,
+): Promise<void> {
 	const headers = { 'OCS-APIRequest': 'true' }
-	await request.post('/ocs/v2.php/cloud/groups', { headers, form: { groupid: group } })
-	await request.post('/ocs/v2.php/cloud/users', { headers, form: { userid: user, password: 'Fenna-e2e-2026!', displayName: user } })
-	const check = await request.get(`/ocs/v2.php/cloud/users/${user}?format=json`, { headers })
+	await request.post('/ocs/v2.php/cloud/groups', {
+		headers,
+		form: { groupid: group },
+	})
+	await request.post('/ocs/v2.php/cloud/users', {
+		headers,
+		form: { userid: user, password: 'Fenna-e2e-2026!', displayName: user },
+	})
+	const check = await request.get(`/ocs/v2.php/cloud/users/${user}?format=json`, {
+		headers,
+	})
 	expect(check.ok(), `user ${user} exists`).toBe(true)
 }
 
@@ -292,7 +304,10 @@ async function deleteStaleAutomations(request: APIRequestContext): Promise<void>
  * @param name    The automation name the test typed into the dialog.
  * @return {Promise<any>} The stored automation object, or undefined.
  */
-async function persistedAutomation(request: APIRequestContext, name: string): Promise<any> {
+async function persistedAutomation(
+	request: APIRequestContext,
+	name: string,
+): Promise<any> {
 	const resp = await request.get(
 		'/index.php/apps/openregister/api/objects/buildiq/automation?_limit=500',
 		{ headers: { 'OCS-APIRequest': 'true' } },
@@ -321,7 +336,10 @@ const HAND_ENTRY = {
  * @return {Promise<any>} The schema.
  */
 async function schemaBySlug(request: APIRequestContext, slug: string): Promise<any> {
-	const resp = await request.get('/index.php/apps/openregister/api/schemas?_limit=1000', { headers: { 'OCS-APIRequest': 'true' } })
+	const resp = await request.get(
+		'/index.php/apps/openregister/api/schemas?_limit=1000',
+		{ headers: { 'OCS-APIRequest': 'true' } },
+	)
 	expect(resp.ok(), 'the schema list is readable').toBe(true)
 	const body = await resp.json()
 	const schema = (body.results ?? body).find((s: any) => s?.slug === slug)
@@ -336,7 +354,10 @@ async function schemaBySlug(request: APIRequestContext, slug: string): Promise<a
  * @param slug    The schema slug.
  * @return {Promise<Record<string, any>>} The map, keyed by notification key.
  */
-async function schemaNotifications(request: APIRequestContext, slug: string): Promise<Record<string, any>> {
+async function schemaNotifications(
+	request: APIRequestContext,
+	slug: string,
+): Promise<Record<string, any>> {
 	const schema = await schemaBySlug(request, slug)
 	return schema?.configuration?.['x-openregister-notifications'] ?? {}
 }
@@ -349,7 +370,11 @@ async function schemaNotifications(request: APIRequestContext, slug: string): Pr
  * @param present Whether the entry should be there.
  * @return {Promise<void>}
  */
-async function setHandNotification(request: APIRequestContext, slug: string, present: boolean): Promise<void> {
+async function setHandNotification(
+	request: APIRequestContext,
+	slug: string,
+	present: boolean,
+): Promise<void> {
 	const schema = await schemaBySlug(request, slug)
 	const configuration = { ...(schema.configuration ?? {}) }
 	const map = { ...(configuration['x-openregister-notifications'] ?? {}) }
@@ -359,10 +384,13 @@ async function setHandNotification(request: APIRequestContext, slug: string, pre
 		delete map[HAND_KEY]
 	}
 	configuration['x-openregister-notifications'] = map
-	const resp = await request.patch(`/index.php/apps/openregister/api/schemas/${schema.id}`, {
-		headers: { 'OCS-APIRequest': 'true' },
-		data: { configuration },
-	})
+	const resp = await request.patch(
+		`/index.php/apps/openregister/api/schemas/${schema.id}`,
+		{
+			headers: { 'OCS-APIRequest': 'true' },
+			data: { configuration },
+		},
+	)
 	expect(resp.ok(), `PATCH schema ${slug}: ${resp.status()}`).toBe(true)
 }
 
@@ -374,14 +402,21 @@ async function setHandNotification(request: APIRequestContext, slug: string, pre
  * @param exclude     Entry ids to leave out.
  * @return {Promise<string[]>} The other ids, sorted.
  */
-async function otherScheduleIds(request: APIRequestContext, versionUuid: string, exclude: string[]): Promise<string[]> {
+async function otherScheduleIds(
+	request: APIRequestContext,
+	versionUuid: string,
+	exclude: string[],
+): Promise<string[]> {
 	const resp = await request.get(
 		`/index.php/apps/openregister/api/objects/buildiq/applicationVersion/${versionUuid}`,
 		{ headers: { 'OCS-APIRequest': 'true' } },
 	)
 	expect(resp.ok(), 'the version is readable').toBe(true)
 	const schedules = (await resp.json())?.manifest?.schedules ?? []
-	return (Array.isArray(schedules) ? schedules : []).map((e: any) => String(e?.id)).filter((id: string) => !exclude.includes(id)).sort()
+	return (Array.isArray(schedules) ? schedules : [])
+		.map((e: any) => String(e?.id))
+		.filter((id: string) => !exclude.includes(id))
+		.sort()
 }
 
 /**
@@ -392,14 +427,20 @@ async function otherScheduleIds(request: APIRequestContext, versionUuid: string,
  * @param id          The schedules entry id recorded in the automation's provenance.
  * @return {Promise<any>} The entry, or undefined when the manifest has none with that id.
  */
-async function scheduleEntry(request: APIRequestContext, versionUuid: string, id: string): Promise<any> {
+async function scheduleEntry(
+	request: APIRequestContext,
+	versionUuid: string,
+	id: string,
+): Promise<any> {
 	const resp = await request.get(
 		`/index.php/apps/openregister/api/objects/buildiq/applicationVersion/${versionUuid}`,
 		{ headers: { 'OCS-APIRequest': 'true' } },
 	)
 	expect(resp.ok(), 'the application version is readable').toBe(true)
 	const version = await resp.json()
-	const schedules = Array.isArray(version?.manifest?.schedules) ? version.manifest.schedules : []
+	const schedules = Array.isArray(version?.manifest?.schedules)
+		? version.manifest.schedules
+		: []
 	return schedules.find((entry: any) => entry?.id === id)
 }
 
@@ -501,19 +542,34 @@ test.describe('automation-designer — Automations page', () => {
 
 		// THEN: the stored automation carries the object-created trigger on the
 		// picked schema and the typed notification action with its subject.
-		const saved = await persistedAutomation(request, 'E2E notify on hello-message created')
+		const saved = await persistedAutomation(
+			request,
+			'E2E notify on hello-message created',
+		)
 		expect(saved, 'the automation is persisted').toBeTruthy()
-		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
+		expect(saved.trigger).toMatchObject({
+			type: 'object-created',
+			schema: 'hello-message',
+		})
 		expect(saved.actions).toHaveLength(1)
 		expect(saved.actions[0].type).toBe('send-notification')
 		expect(saved.actions[0].subject?.en).toBe('New hello-message')
 
 		// The compile wrote the provenance-listed notification key on the schema.
-		const keys: Array<{ schema: string, key: string }> = saved.provenance?.notificationKeys ?? []
-		expect(keys.length, 'the compile recorded its notification key in provenance').toBeGreaterThan(0)
+		const keys: Array<{ schema: string; key: string }> =
+			saved.provenance?.notificationKeys ?? []
+		expect(
+			keys.length,
+			'the compile recorded its notification key in provenance',
+		).toBeGreaterThan(0)
 		const compiledKey = keys[0].key
-		expect(compiledKey.startsWith('aut-'), `the compiled key ${compiledKey} carries the aut- prefix`).toBe(true)
-		expect(Object.keys(await schemaNotifications(request, 'hello-message'))).toContain(compiledKey)
+		expect(
+			compiledKey.startsWith('aut-'),
+			`the compiled key ${compiledKey} carries the aut- prefix`,
+		).toBe(true)
+		expect(
+			Object.keys(await schemaNotifications(request, 'hello-message')),
+		).toContain(compiledKey)
 
 		// A hand-authored notification on the same schema, key without the aut- prefix.
 		await setHandNotification(request, 'hello-message', true)
@@ -524,10 +580,19 @@ test.describe('automation-designer — Automations page', () => {
 			await expect(row).toHaveCount(0, { timeout: 10_000 })
 
 			// THEN exactly the compiled entry is gone and the hand-authored one is untouched.
-			await expect.poll(async () => Object.keys(await schemaNotifications(request, 'hello-message')), { timeout: 30_000 })
+			await expect
+				.poll(
+					async () =>
+						Object.keys(
+							await schemaNotifications(request, 'hello-message'),
+						),
+					{ timeout: 30_000 },
+				)
 				.not.toContain(compiledKey)
 			const after = await schemaNotifications(request, 'hello-message')
-			expect(after[HAND_KEY], 'the hand-authored entry is untouched').toEqual(HAND_ENTRY)
+			expect(after[HAND_KEY], 'the hand-authored entry is untouched').toEqual(
+				HAND_ENTRY,
+			)
 		} finally {
 			await setHandNotification(request, 'hello-message', false)
 		}
@@ -540,10 +605,7 @@ test.describe('automation-designer — Automations page', () => {
 	// `openregister:flow` schedule. With no flow on the instance the picker
 	// falls back to the "Flow id" field.
 	// @e2e automation-designer::compose-a-scheduled-flow-run
-	test('REQ-AUTD-002: compose a scheduled flow run', async ({
-		page,
-		request,
-	}) => {
+	test('REQ-AUTD-002: compose a scheduled flow run', async ({ page, request }) => {
 		test.skip(
 			(await automationSchemaIsUsable(request)) === false,
 			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
@@ -677,7 +739,10 @@ test.describe('automation-designer — Automations page', () => {
 		const saved = await persistedAutomation(request, 'E2E flag large claims')
 		expect(saved, 'the automation is persisted').toBeTruthy()
 		expect(saved.trigger?.type).toBe('manual')
-		expect(saved.condition).toMatchObject({ type: 'feel', expression: 'payload.amount > 1000' })
+		expect(saved.condition).toMatchObject({
+			type: 'feel',
+			expression: 'payload.amount > 1000',
+		})
 		expect(saved.actions).toHaveLength(1)
 		expect(saved.actions[0]).toMatchObject({
 			type: 'object-op',
@@ -711,10 +776,14 @@ test.describe('automation-designer — Automations page', () => {
 		await page.getByRole('combobox', { name: /action type/i }).click()
 		// A webhook step on an object event runs as a flow since
 		// logic-automation-actions-that-run; running a flow from one is still outside the matrix.
-		await page.getByRole('option', { name: looseOptionName('Run a flow') }).click()
+		await page
+			.getByRole('option', { name: looseOptionName('Run a flow') })
+			.click()
 
 		await expect(page.locator('[data-testid="action-blocked"]')).toBeVisible()
-		await expect(page.locator('[data-testid="action-blocked"]')).toContainText(/not yet expressible declaratively/i)
+		await expect(page.locator('[data-testid="action-blocked"]')).toContainText(
+			/not yet expressible declaratively/i,
+		)
 
 		// Save is clickable but a matrix-invalid shape never persists: the
 		// dialog stays open and shows the validation message instead of
@@ -729,7 +798,9 @@ test.describe('automation-designer — Automations page', () => {
 			.getByRole('option', { name: looseOptionName('Cron schedule') })
 			.click()
 		await expect(page.locator('[data-testid="condition-blocked"]')).toBeVisible()
-		await expect(page.locator('[data-testid="condition-blocked"]')).toContainText(/manual/i)
+		await expect(
+			page.locator('[data-testid="condition-blocked"]'),
+		).toContainText(/manual/i)
 
 		// ...and the automation cannot be saved in that shape: the dialog stays
 		// open with its error.
@@ -748,29 +819,51 @@ test.describe('automation-designer — Automations page', () => {
 			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
 		)
 		const saved = await persistedAutomation(request, 'E2E nightly sync')
-		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+		expect(
+			saved,
+			'the scheduled automation from the compose scenario exists',
+		).toBeTruthy()
 		const scheduleId: string = (saved.provenance?.scheduleIds ?? [])[0]
-		expect(scheduleId, 'the compile recorded its schedules entry in provenance').toBeTruthy()
+		expect(
+			scheduleId,
+			'the compile recorded its schedules entry in provenance',
+		).toBeTruthy()
 		const compiled = await scheduleEntry(request, saved.versionUuid, scheduleId)
-		expect(compiled, 'the compiled schedules entry is on the version manifest').toBeTruthy()
+		expect(
+			compiled,
+			'the compiled schedules entry is on the version manifest',
+		).toBeTruthy()
 
-		const row = page.locator('[data-testid="automation-row"]', { hasText: 'E2E nightly sync' })
+		const row = page.locator('[data-testid="automation-row"]', {
+			hasText: 'E2E nightly sync',
+		})
 		await expect(row).toHaveCount(1, { timeout: 10_000 })
-		await expect(row.locator('[data-testid="drift-badge"]'), 'no drift before the hand edit').toHaveCount(0)
+		await expect(
+			row.locator('[data-testid="drift-badge"]'),
+			'no drift before the hand edit',
+		).toHaveCount(0)
 
 		// WHEN the compiled schedules entry is hand-edited on the version manifest
 		// (what the page designer's Schedules section writes).
 		const versionUrl = `/index.php/apps/openregister/api/objects/buildiq/applicationVersion/${saved.versionUuid}`
-		const version = await (await request.get(versionUrl, { headers: { 'OCS-APIRequest': 'true' } })).json()
-		const schedules = (version.manifest.schedules as any[]).map((entry) => entry?.id === scheduleId
-			? { ...entry, interval: Number(entry.interval ?? 86400) + 3600 }
-			: entry)
+		const version = await (
+			await request.get(versionUrl, { headers: { 'OCS-APIRequest': 'true' } })
+		).json()
+		const schedules = (version.manifest.schedules as any[]).map((entry) =>
+			entry?.id === scheduleId
+				? { ...entry, interval: Number(entry.interval ?? 86400) + 3600 }
+				: entry,
+		)
 		const edit = await request.patch(versionUrl, {
 			headers: { 'OCS-APIRequest': 'true' },
 			data: { manifest: { ...version.manifest, schedules } },
 		})
-		expect(edit.ok(), `hand-edit the version manifest: ${edit.status()}`).toBe(true)
-		expect((await scheduleEntry(request, saved.versionUuid, scheduleId)).interval).not.toEqual(compiled.interval)
+		expect(edit.ok(), `hand-edit the version manifest: ${edit.status()}`).toBe(
+			true,
+		)
+		expect(
+			(await scheduleEntry(request, saved.versionUuid, scheduleId)).interval,
+		).not.toEqual(compiled.interval)
 
 		// ... and the Automations page is opened.
 		await page.reload()
@@ -802,18 +895,32 @@ test.describe('automation-designer — Automations page', () => {
 			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
 		)
 		const saved = await persistedAutomation(request, 'E2E nightly sync')
-		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+		expect(
+			saved,
+			'the scheduled automation from the compose scenario exists',
+		).toBeTruthy()
 
-		const row = page.locator('[data-testid="automation-row"]', { hasText: 'E2E nightly sync' })
+		const row = page.locator('[data-testid="automation-row"]', {
+			hasText: 'E2E nightly sync',
+		})
 		await expect(row).toHaveCount(1, { timeout: 10_000 })
 		await expect(row.locator('strong').first()).toHaveText('E2E nightly sync')
 		// Trigger summary and action summary, as the row renders them.
 		await expect(row).toContainText('On a schedule')
 		await expect(row).toContainText('run-flow')
 		// Enabled state: the switch is on for an enabled automation.
-		await expect(row.getByRole('switch').or(row.locator('input[type="checkbox"]')).first()).toBeChecked()
+		await expect(
+			row
+				.getByRole('switch')
+				.or(row.locator('input[type="checkbox"]'))
+				.first(),
+		).toBeChecked()
 		// No error on the page.
-		await expect(page.locator('.automations-page__error, [data-testid="automations-error"]')).toHaveCount(0)
+		await expect(
+			page.locator(
+				'.automations-page__error, [data-testid="automations-error"]',
+			),
+		).toHaveCount(0)
 	})
 
 	// @e2e automation-designer::empty-state-renders-without-error
@@ -827,17 +934,30 @@ test.describe('automation-designer — Automations page', () => {
 			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
 		)
 		const saved = await persistedAutomation(request, 'E2E nightly sync')
-		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+		expect(
+			saved,
+			'the scheduled automation from the compose scenario exists',
+		).toBeTruthy()
 
 		// GIVEN a second version of the app that has no automations.
 		const stamp = Date.now().toString(36)
 		const versionSlug = `pw-empty-${stamp}`
 		const versionName = `0.0.${Date.now() % 100000}`
-		const created = await request.post(`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`, {
-			headers: { 'OCS-APIRequest': 'true' },
-			data: { slug: versionSlug, name: versionName, manifest: { version: '1.0.0', pages: [] } },
-		})
-		expect(created.ok(), `create an empty version: ${created.status()} ${(await created.text()).slice(0, 200)}`).toBe(true)
+		const created = await request.post(
+			`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions`,
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+				data: {
+					slug: versionSlug,
+					name: versionName,
+					manifest: { version: '1.0.0', pages: [] },
+				},
+			},
+		)
+		expect(
+			created.ok(),
+			`create an empty version: ${created.status()} ${(await created.text()).slice(0, 200)}`,
+		).toBe(true)
 		try {
 			const automationsPage = page.locator('.automations-page')
 			const rows = automationsPage.locator('[data-testid="automation-row"]')
@@ -847,33 +967,61 @@ test.describe('automation-designer — Automations page', () => {
 			await page.reload()
 			await page.waitForSelector('.automations-page', { timeout: 20_000 })
 			await page.getByRole('combobox', { name: /application/i }).click()
-			await page.getByRole('option', { name: APP_TITLE_PATTERN }).first().click()
+			await page
+				.getByRole('option', { name: APP_TITLE_PATTERN })
+				.first()
+				.click()
 
 			// WHEN the empty version is selected.
 			await page.getByRole('combobox', { name: /version/i }).click()
-			await page.getByRole('option').filter({ hasText: versionName }).first().click()
+			await page
+				.getByRole('option')
+				.filter({ hasText: versionName })
+				.first()
+				.click()
 
 			// THEN an empty state with the "New automation" affordance renders, no row, no error.
-			await expect(automationsPage.locator('[class*="empty-content"]').first()).toContainText('No automations yet', { timeout: 15_000 })
+			await expect(
+				automationsPage.locator('[class*="empty-content"]').first(),
+			).toContainText('No automations yet', { timeout: 15_000 })
 			await expect(rows).toHaveCount(0)
-			await expect(page.getByRole('button', { name: /new automation/i })).toBeEnabled()
-			await expect(page.locator('.automations-page__error, [data-testid="automations-error"]')).toHaveCount(0)
+			await expect(
+				page.getByRole('button', { name: /new automation/i }),
+			).toBeEnabled()
+			await expect(
+				page.locator(
+					'.automations-page__error, [data-testid="automations-error"]',
+				),
+			).toHaveCount(0)
 
 			// WHEN the version the automation belongs to is selected again, its row is back ...
 			await page.getByRole('combobox', { name: /version/i }).click()
-			await page.getByRole('option').filter({ hasNotText: versionName }).first().click()
+			await page
+				.getByRole('option')
+				.filter({ hasNotText: versionName })
+				.first()
+				.click()
 			await expect(nightly).toHaveCount(1, { timeout: 15_000 })
 			// ... and every listed automation belongs to that version.
-			const listed = await (await request.get(
-				'/index.php/apps/openregister/api/objects/buildiq/automation?_limit=500',
-				{ headers: { 'OCS-APIRequest': 'true' } },
-			)).json()
-			const ofVersion = (listed.results ?? listed).filter((a: any) => a?.versionUuid === saved.versionUuid)
+			const listed = await (
+				await request.get(
+					'/index.php/apps/openregister/api/objects/buildiq/automation?_limit=500',
+					{ headers: { 'OCS-APIRequest': 'true' } },
+				)
+			).json()
+			const ofVersion = (listed.results ?? listed).filter(
+				(a: any) => a?.versionUuid === saved.versionUuid,
+			)
 			await expect(rows).toHaveCount(ofVersion.length)
 		} finally {
-			await request.delete(`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions/${versionSlug}?strategy=keep-register`, {
-				headers: { 'OCS-APIRequest': 'true' },
-			}).catch(() => {})
+			await request
+				.delete(
+					`/index.php/apps/buildiq/api/applications/${APP_SLUG}/versions/${versionSlug}?strategy=keep-register`,
+					{
+						headers: { 'OCS-APIRequest': 'true' },
+					},
+				)
+				.catch(() => {})
 		}
 	})
 
@@ -888,33 +1036,78 @@ test.describe('automation-designer — Automations page', () => {
 			'requires the "E2E nightly sync" automation from an earlier scenario in this file, which cannot be created — see automationSchemaIsUsable()',
 		)
 		const saved = await persistedAutomation(request, 'E2E nightly sync')
-		expect(saved, 'the scheduled automation from the compose scenario exists').toBeTruthy()
+		expect(
+			saved,
+			'the scheduled automation from the compose scenario exists',
+		).toBeTruthy()
 		const scheduleIds: string[] = saved.provenance?.scheduleIds ?? []
-		expect(scheduleIds.length, 'the compile recorded its schedules entry in provenance').toBeGreaterThan(0)
+		expect(
+			scheduleIds.length,
+			'the compile recorded its schedules entry in provenance',
+		).toBeGreaterThan(0)
 
-		const before = await scheduleEntry(request, saved.versionUuid, scheduleIds[0])
-		expect(before, 'the compiled schedules entry is on the version manifest').toBeTruthy()
+		const before = await scheduleEntry(
+			request,
+			saved.versionUuid,
+			scheduleIds[0],
+		)
+		expect(
+			before,
+			'the compiled schedules entry is on the version manifest',
+		).toBeTruthy()
 		expect(before.enabled).not.toBe(false)
 
-		const row = page.locator('[data-testid="automation-row"]', { hasText: 'E2E nightly sync' })
+		const row = page.locator('[data-testid="automation-row"]', {
+			hasText: 'E2E nightly sync',
+		})
 		await expect(row).toHaveCount(1, { timeout: 10_000 })
-		const toggle = row.getByRole('switch').or(row.locator('input[type="checkbox"]')).first()
+		const toggle = row
+			.getByRole('switch')
+			.or(row.locator('input[type="checkbox"]'))
+			.first()
 		await expect(toggle).toBeChecked()
 
 		// WHEN the editor disables it.
-		await row.locator('.checkbox-radio-switch, [class*="checkbox-radio-switch"]').first().click()
+		await row
+			.locator('.checkbox-radio-switch, [class*="checkbox-radio-switch"]')
+			.first()
+			.click()
 		// THEN the row shows the disabled state ...
 		await expect(toggle).not.toBeChecked({ timeout: 30_000 })
 		// ... the automation is stored disabled, and its schedules entry is inert but still there.
-		await expect.poll(async () => (await persistedAutomation(request, 'E2E nightly sync'))?.enabled, { timeout: 30_000 }).toBe(false)
-		const disabled = await scheduleEntry(request, saved.versionUuid, scheduleIds[0])
-		expect(disabled, 'a disabled automation keeps its schedules entry').toBeTruthy()
+		await expect
+			.poll(
+				async () =>
+					(await persistedAutomation(request, 'E2E nightly sync'))
+						?.enabled,
+				{ timeout: 30_000 },
+			)
+			.toBe(false)
+		const disabled = await scheduleEntry(
+			request,
+			saved.versionUuid,
+			scheduleIds[0],
+		)
+		expect(
+			disabled,
+			'a disabled automation keeps its schedules entry',
+		).toBeTruthy()
 		expect(disabled.enabled).toBe(false)
 
 		// WHEN the editor re-enables it.
-		await row.locator('.checkbox-radio-switch, [class*="checkbox-radio-switch"]').first().click()
+		await row
+			.locator('.checkbox-radio-switch, [class*="checkbox-radio-switch"]')
+			.first()
+			.click()
 		await expect(toggle).toBeChecked({ timeout: 30_000 })
-		await expect.poll(async () => (await persistedAutomation(request, 'E2E nightly sync'))?.enabled, { timeout: 30_000 }).not.toBe(false)
+		await expect
+			.poll(
+				async () =>
+					(await persistedAutomation(request, 'E2E nightly sync'))
+						?.enabled,
+				{ timeout: 30_000 },
+			)
+			.not.toBe(false)
 		// THEN the schedules entry is enabled again with its other fields unchanged.
 		const after = await scheduleEntry(request, saved.versionUuid, scheduleIds[0])
 		expect(after.enabled).toBe(true)
@@ -924,13 +1117,25 @@ test.describe('automation-designer — Automations page', () => {
 
 		// REQ-AUTD-005, the schedules half: deleting it removes exactly its
 		// schedules entry from the version manifest, and no other entry.
-		const others = await otherScheduleIds(request, saved.versionUuid, scheduleIds)
+		const others = await otherScheduleIds(
+			request,
+			saved.versionUuid,
+			scheduleIds,
+		)
 		await row.getByRole('button', { name: /delete/i }).click()
 		await confirmAction(page, 'Delete automation', /^delete$/i)
 		await expect(row).toHaveCount(0, { timeout: 10_000 })
-		await expect.poll(async () => await scheduleEntry(request, saved.versionUuid, scheduleIds[0]), { timeout: 30_000 })
+		await expect
+			.poll(
+				async () =>
+					await scheduleEntry(request, saved.versionUuid, scheduleIds[0]),
+				{ timeout: 30_000 },
+			)
 			.toBeUndefined()
-		expect(await otherScheduleIds(request, saved.versionUuid, scheduleIds), 'other schedules entries stay').toEqual(others)
+		expect(
+			await otherScheduleIds(request, saved.versionUuid, scheduleIds),
+			'other schedules entries stay',
+		).toEqual(others)
 	})
 
 	// @e2e automation-designer::dry-run-shows-would-be-actions-without-executing-them
@@ -984,7 +1189,9 @@ test.describe('automation-designer — Automations page', () => {
 		await page.getByRole('textbox', { name: /^name$/i }).fill(PICKS_NAME)
 		// Manual is the default trigger; a new notification step tells the access list.
 		await page.getByRole('button', { name: /add action/i }).click()
-		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('Permit received')
+		await page
+			.getByRole('textbox', { name: /subject \(english\)/i })
+			.fill('Permit received')
 		const picker = page.locator('[data-testid="notification-recipients"]')
 		await expect(picker).toContainText('People who can manage the record')
 
@@ -995,22 +1202,41 @@ test.describe('automation-designer — Automations page', () => {
 		)
 		await expect(page.locator('.automation-edit')).toHaveCount(1)
 		// AND no flow is published: nothing is stored, so nothing was compiled.
-		expect(await persistedAutomation(request, PICKS_NAME), 'nothing is stored').toBeUndefined()
+		expect(
+			await persistedAutomation(request, PICKS_NAME),
+			'nothing is stored',
+		).toBeUndefined()
 
 		// WHEN the maker drops the access list and picks group and user.
-		await picker.getByRole('button', { name: /deselect people who can manage the record/i }).click()
+		await picker
+			.getByRole('button', {
+				name: /deselect people who can manage the record/i,
+			})
+			.click()
 		// The picker's search box is its "Tell" combobox.
 		const search = page.getByRole('combobox', { name: /^tell$/i })
 		await search.fill(RECIPIENT_GROUP.slice(0, 5))
-		await page.getByRole('option', { name: looseOptionName(`Group: ${RECIPIENT_GROUP}`) }).first().click()
+		await page
+			.getByRole('option', {
+				name: looseOptionName(`Group: ${RECIPIENT_GROUP}`),
+			})
+			.first()
+			.click()
 		await search.fill('fen')
-		await page.getByRole('option', { name: looseOptionName(`User: ${RECIPIENT_USER}`) }).first().click()
+		await page
+			.getByRole('option', {
+				name: looseOptionName(`User: ${RECIPIENT_USER}`),
+			})
+			.first()
+			.click()
 		await page.keyboard.press('Escape')
 		await expect(page.locator('.automation-edit__error')).toHaveCount(0)
 
 		// THEN the composer allows saving and the step stores exactly the picks.
 		await page.getByRole('button', { name: /^save$/i }).click()
-		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+		await expect(page.locator('.automation-edit')).toHaveCount(0, {
+			timeout: 30_000,
+		})
 		const saved = await persistedAutomation(request, PICKS_NAME)
 		expect(saved, 'the automation is persisted').toBeTruthy()
 		expect(saved.trigger?.type).toBe('manual')
@@ -1039,34 +1265,63 @@ test.describe('automation-designer — Automations page', () => {
 		await page.getByRole('textbox', { name: /^name$/i }).fill(GROUP_ONLY_NAME)
 		// Manual is the default trigger; a notification with a bilingual subject.
 		await page.getByRole('button', { name: /add action/i }).click()
-		await page.getByRole('textbox', { name: /subject \(dutch\)/i }).fill('Vergunning binnen')
-		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('Permit received')
+		await page
+			.getByRole('textbox', { name: /subject \(dutch\)/i })
+			.fill('Vergunning binnen')
+		await page
+			.getByRole('textbox', { name: /subject \(english\)/i })
+			.fill('Permit received')
 		const picker = page.locator('[data-testid="notification-recipients"]')
-		await picker.getByRole('button', { name: /deselect people who can manage the record/i }).click()
+		await picker
+			.getByRole('button', {
+				name: /deselect people who can manage the record/i,
+			})
+			.click()
 		const search = page.getByRole('combobox', { name: /^tell$/i })
 		await search.fill(RECIPIENT_GROUP.slice(0, 5))
-		await page.getByRole('option', { name: looseOptionName(`Group: ${RECIPIENT_GROUP}`) }).first().click()
+		await page
+			.getByRole('option', {
+				name: looseOptionName(`Group: ${RECIPIENT_GROUP}`),
+			})
+			.first()
+			.click()
 		await page.keyboard.press('Escape')
 
 		// WHEN it compiles (saving a manual automation compiles it to a flow).
-		const compile = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/compile$/.test(r.url()) && r.request().method() === 'POST')
+		const compile = page.waitForResponse(
+			(r) =>
+				/\/api\/automations\/[^/]+\/compile$/.test(r.url())
+				&& r.request().method() === 'POST',
+		)
 		await page.getByRole('button', { name: /^save$/i }).click()
-		expect((await compile).status(), 'OpenRegister accepts the flow').toBeLessThan(300)
-		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+		expect(
+			(await compile).status(),
+			'OpenRegister accepts the flow',
+		).toBeLessThan(300)
+		await expect(page.locator('.automation-edit')).toHaveCount(0, {
+			timeout: 30_000,
+		})
 
 		const saved = await persistedAutomation(request, GROUP_ONLY_NAME)
 		expect(saved, 'the automation is persisted').toBeTruthy()
-		expect(saved.actions[0].recipients).toEqual([{ kind: 'group', id: RECIPIENT_GROUP }])
+		expect(saved.actions[0].recipients).toEqual([
+			{ kind: 'group', id: RECIPIENT_GROUP },
+		])
 		const flowUuid = String(saved.provenance?.flowUuid ?? '')
 		expect(flowUuid, 'the compile published a flow').not.toBe('')
 
 		// THEN the flow step config is exactly {recipients, title, message}, English first.
-		const flowResp = await request.get(`/index.php/apps/openregister/api/flows/${flowUuid}`, {
-			headers: { 'OCS-APIRequest': 'true' },
-		})
+		const flowResp = await request.get(
+			`/index.php/apps/openregister/api/flows/${flowUuid}`,
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+			},
+		)
 		expect(flowResp.ok(), 'the flow is readable').toBe(true)
 		const flow = await flowResp.json()
-		const steps = (flow.nodes ?? []).filter((node: any) => node.type === 'openregister.send-notification')
+		const steps = (flow.nodes ?? []).filter(
+			(node: any) => node.type === 'openregister.send-notification',
+		)
 		expect(steps).toHaveLength(1)
 		expect(steps[0].config).toEqual({
 			recipients: [RECIPIENT_GROUP],
@@ -1093,10 +1348,20 @@ test.describe('automation-designer — Automations page', () => {
 		// Manual is the default trigger; a create step on hello-message, nothing mapped.
 		await page.getByRole('button', { name: /add action/i }).click()
 		await page.getByRole('combobox', { name: /action type/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Create/update an object') }).click()
-		await page.getByRole('textbox', { name: /target schema/i }).fill('hello-message')
+		await page
+			.getByRole('option', {
+				name: looseOptionName('Create/update an object'),
+			})
+			.click()
+		await page
+			.getByRole('textbox', { name: /target schema/i })
+			.fill('hello-message')
 
-		const compile = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/compile$/.test(r.url()) && r.request().method() === 'POST')
+		const compile = page.waitForResponse(
+			(r) =>
+				/\/api\/automations\/[^/]+\/compile$/.test(r.url())
+				&& r.request().method() === 'POST',
+		)
 		await page.getByRole('button', { name: /^save$/i }).click()
 
 		// THEN compiling is refused, with the reason that asks for a field to write.
@@ -1108,7 +1373,10 @@ test.describe('automation-designer — Automations page', () => {
 		// Nothing was compiled: the stored automation carries no flow.
 		const saved = await persistedAutomation(request, NO_MAPPING_NAME)
 		expect(saved, 'the automation itself is stored').toBeTruthy()
-		expect(saved.provenance?.flowUuid ?? null, 'no flow is published').toBeFalsy()
+		expect(
+			saved.provenance?.flowUuid ?? null,
+			'no flow is published',
+		).toBeFalsy()
 	})
 
 	// @e2e automation-designer::a-target-schema-from-another-app-is-refused
@@ -1127,14 +1395,26 @@ test.describe('automation-designer — Automations page', () => {
 		await page.getByRole('button', { name: /new automation/i }).click()
 		await page.waitForSelector('.automation-edit')
 		await page.waitForTimeout(1_500)
-		await page.getByRole('textbox', { name: /^name$/i }).fill(FOREIGN_TARGET_NAME)
+		await page
+			.getByRole('textbox', { name: /^name$/i })
+			.fill(FOREIGN_TARGET_NAME)
 		await page.getByRole('button', { name: /add action/i }).click()
 		await page.getByRole('combobox', { name: /action type/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Create/update an object') }).click()
-		await page.getByRole('textbox', { name: /target schema/i }).fill(FOREIGN_SCHEMA)
+		await page
+			.getByRole('option', {
+				name: looseOptionName('Create/update an object'),
+			})
+			.click()
+		await page
+			.getByRole('textbox', { name: /target schema/i })
+			.fill(FOREIGN_SCHEMA)
 
 		// WHEN the maker saves the automation
-		const compile = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/compile$/.test(r.url()) && r.request().method() === 'POST')
+		const compile = page.waitForResponse(
+			(r) =>
+				/\/api\/automations\/[^/]+\/compile$/.test(r.url())
+				&& r.request().method() === 'POST',
+		)
 		await page.getByRole('button', { name: /^save$/i }).click()
 
 		// THEN the save fails and names the schema as outside this app.
@@ -1145,7 +1425,10 @@ test.describe('automation-designer — Automations page', () => {
 		)
 		const saved = await persistedAutomation(request, FOREIGN_TARGET_NAME)
 		expect(saved, 'the automation itself is stored').toBeTruthy()
-		expect(saved.provenance?.flowUuid ?? null, 'no flow is published').toBeFalsy()
+		expect(
+			saved.provenance?.flowUuid ?? null,
+			'no flow is published',
+		).toBeFalsy()
 	})
 
 	// @e2e automation-designer::compose-an-approval-action-with-on-approve-and-on-reject-follow-ups
@@ -1172,11 +1455,21 @@ test.describe('automation-designer — Automations page', () => {
 		await page.waitForTimeout(1_500)
 		await page.getByRole('textbox', { name: /^name$/i }).fill(FOLLOW_UPS_NAME)
 		await page.getByRole('combobox', { name: /^when$/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Object created') }).click()
+		await page
+			.getByRole('option', { name: looseOptionName('Object created') })
+			.click()
 		await selectTriggerSchema(page, 'Hello Message', 'hello-message')
-		await page.getByRole('button', { name: /add action/i }).first().click()
-		await page.getByRole('combobox', { name: /action type/i }).first().click()
-		await page.getByRole('option', { name: looseOptionName('Require approval') }).click()
+		await page
+			.getByRole('button', { name: /add action/i })
+			.first()
+			.click()
+		await page
+			.getByRole('combobox', { name: /action type/i })
+			.first()
+			.click()
+		await page
+			.getByRole('option', { name: looseOptionName('Require approval') })
+			.click()
 		await selectAssigneeGroup(page, REVIEWER_GROUP)
 
 		// On approve: update the record's status.
@@ -1184,48 +1477,89 @@ test.describe('automation-designer — Automations page', () => {
 		await onApprove.getByRole('button', { name: /add action/i }).click()
 		const approveRow = onApprove.getByTestId('follow-up-action-row')
 		await approveRow.getByRole('combobox', { name: /action type/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Create/update an object') }).click()
-		await approveRow.getByRole('textbox', { name: /target schema/i }).fill('hello-message')
-		await approveRow.getByRole('textbox', { name: /field mapping/i }).fill('{"status": "approved"}')
+		await page
+			.getByRole('option', {
+				name: looseOptionName('Create/update an object'),
+			})
+			.click()
+		await approveRow
+			.getByRole('textbox', { name: /target schema/i })
+			.fill('hello-message')
+		await approveRow
+			.getByRole('textbox', { name: /field mapping/i })
+			.fill('{"status": "approved"}')
 
 		// On reject: tell the requester.
 		const onReject = page.getByTestId('on-reject-editor')
 		await onReject.getByRole('button', { name: /add action/i }).click()
 		const rejectRow = onReject.getByTestId('follow-up-action-row')
 		await rejectRow.getByRole('combobox', { name: /action type/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Send notification') }).click()
-		await rejectRow.getByRole('textbox', { name: /subject \(english\)/i }).fill('Your request was rejected')
+		await page
+			.getByRole('option', { name: looseOptionName('Send notification') })
+			.click()
+		await rejectRow
+			.getByRole('textbox', { name: /subject \(english\)/i })
+			.fill('Your request was rejected')
 
 		await page.getByRole('button', { name: /^save$/i }).click()
-		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+		await expect(page.locator('.automation-edit')).toHaveCount(0, {
+			timeout: 30_000,
+		})
 
 		// THEN the stored automation carries the typed approval and both follow-up lists.
 		const saved = await persistedAutomation(request, FOLLOW_UPS_NAME)
 		expect(saved, 'the automation is persisted').toBeTruthy()
-		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
+		expect(saved.trigger).toMatchObject({
+			type: 'object-created',
+			schema: 'hello-message',
+		})
 		expect(saved.actions).toHaveLength(1)
 		const approval = saved.actions[0]
 		expect(approval.type).toBe('approval')
 		expect(approval.assigneeGroup).toBe(REVIEWER_GROUP)
 		expect(approval.onApprove).toHaveLength(1)
-		expect(approval.onApprove[0]).toMatchObject({ type: 'object-op', operation: 'update', schema: 'hello-message', fieldMapping: { status: 'approved' } })
+		expect(approval.onApprove[0]).toMatchObject({
+			type: 'object-op',
+			operation: 'update',
+			schema: 'hello-message',
+			fieldMapping: { status: 'approved' },
+		})
 		expect(approval.onReject).toHaveLength(1)
 		expect(approval.onReject[0].type).toBe('send-notification')
-		expect(JSON.stringify(approval.onReject[0])).toContain('Your request was rejected')
+		expect(JSON.stringify(approval.onReject[0])).toContain(
+			'Your request was rejected',
+		)
 
 		// WHEN the maker dry-runs it against a matching sample payload,
 		// THEN the panel lists the approval as would-be (dry-run, skipped)
 		// AND no approval is put in flight for it.
-		const row = page.locator('[data-testid="automation-row"]', { hasText: FOLLOW_UPS_NAME })
+		const row = page.locator('[data-testid="automation-row"]', {
+			hasText: FOLLOW_UPS_NAME,
+		})
 		await expect(row).toBeVisible({ timeout: 10_000 })
 		await row.getByRole('button', { name: /^test$/i }).click()
-		await page.locator('[data-testid="dry-run-payload"]').fill('{"payload":{"title":"Dry-run sample"}}')
-		const dryRun = page.waitForResponse((r) => /\/api\/automations\/[^/]+\/dry-run$/.test(r.url()) && r.request().method() === 'POST')
+		await page
+			.locator('[data-testid="dry-run-payload"]')
+			.fill('{"payload":{"title":"Dry-run sample"}}')
+		const dryRun = page.waitForResponse(
+			(r) =>
+				/\/api\/automations\/[^/]+\/dry-run$/.test(r.url())
+				&& r.request().method() === 'POST',
+		)
 		await page.locator('[data-testid="dry-run-button"]').click()
 		const body = await (await dryRun).json()
-		await expect(page.locator('[data-testid="dry-run-result"]')).toContainText('Condition matched. Would-be actions:')
-		await expect(page.locator('[data-testid="dry-run-action"]').filter({ hasText: 'approval (dry-run, skipped)' })).toHaveCount(1)
-		expect(body.approvalState, 'no approval is in flight after a dry-run').not.toBe('pending')
+		await expect(page.locator('[data-testid="dry-run-result"]')).toContainText(
+			'Condition matched. Would-be actions:',
+		)
+		await expect(
+			page
+				.locator('[data-testid="dry-run-action"]')
+				.filter({ hasText: 'approval (dry-run, skipped)' }),
+		).toHaveCount(1)
+		expect(
+			body.approvalState,
+			'no approval is in flight after a dry-run',
+		).not.toBe('pending')
 	})
 
 	// @e2e automation-designer::a-record-trigger-keeps-the-access-list
@@ -1242,18 +1576,31 @@ test.describe('automation-designer — Automations page', () => {
 		await page.waitForTimeout(1_500)
 		await page.getByRole('textbox', { name: /^name$/i }).fill(ACL_NAME)
 		await page.getByRole('combobox', { name: /^when$/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Object created') }).click()
+		await page
+			.getByRole('option', { name: looseOptionName('Object created') })
+			.click()
 		await selectTriggerSchema(page, 'Hello Message', 'hello-message')
 		await page.getByRole('button', { name: /add action/i }).click()
-		await page.getByRole('textbox', { name: /subject \(english\)/i }).fill('New hello-message for its managers')
-		await expect(page.locator('[data-testid="notification-recipients"]')).toContainText('People who can manage the record')
+		await page
+			.getByRole('textbox', { name: /subject \(english\)/i })
+			.fill('New hello-message for its managers')
+		await expect(
+			page.locator('[data-testid="notification-recipients"]'),
+		).toContainText('People who can manage the record')
 
 		await page.getByRole('button', { name: /^save$/i }).click()
-		await expect(page.locator('.automation-edit')).toHaveCount(0, { timeout: 30_000 })
+		await expect(page.locator('.automation-edit')).toHaveCount(0, {
+			timeout: 30_000,
+		})
 		const saved = await persistedAutomation(request, ACL_NAME)
 		expect(saved, 'the automation is persisted').toBeTruthy()
-		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
-		expect(saved.actions[0].recipients).toEqual([{ kind: 'object-acl', permission: 'manage' }])
+		expect(saved.trigger).toMatchObject({
+			type: 'object-created',
+			schema: 'hello-message',
+		})
+		expect(saved.actions[0].recipients).toEqual([
+			{ kind: 'object-acl', permission: 'manage' },
+		])
 	})
 })
 
@@ -1342,10 +1689,19 @@ test.describe('automation-approval-steps — approval action end to end', () => 
 
 		// THEN: the editor accepted the combination and the typed approval
 		// action is stored with its assignee group.
-		const saved = await persistedAutomation(request, 'E2E route hello-message for approval')
+		const saved = await persistedAutomation(
+			request,
+			'E2E route hello-message for approval',
+		)
 		expect(saved, 'the automation is persisted').toBeTruthy()
-		expect(saved.trigger).toMatchObject({ type: 'object-created', schema: 'hello-message' })
-		expect(saved.actions[0]).toMatchObject({ type: 'approval', assigneeGroup: 'admin' })
+		expect(saved.trigger).toMatchObject({
+			type: 'object-created',
+			schema: 'hello-message',
+		})
+		expect(saved.actions[0]).toMatchObject({
+			type: 'approval',
+			assigneeGroup: 'admin',
+		})
 	})
 
 	test('My Approvals widget lists a pending step and approve/reject call OpenRegister directly (no Buildiq pass-through route)', async ({
@@ -1548,23 +1904,34 @@ test.describe('automation-document-action — generateDocument action', () => {
 		await page.waitForSelector('.automation-edit')
 		await page.waitForTimeout(1_500)
 
-		await page.getByRole('textbox', { name: /^name$/i }).fill('E2E bad approval automation')
+		await page
+			.getByRole('textbox', { name: /^name$/i })
+			.fill('E2E bad approval automation')
 		await page.getByRole('combobox', { name: /^when$/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Cron schedule') }).click()
+		await page
+			.getByRole('option', { name: looseOptionName('Cron schedule') })
+			.click()
 
 		await page.getByRole('button', { name: /add action/i }).click()
 		await page.getByRole('combobox', { name: /action type/i }).click()
-		await page.getByRole('option', { name: looseOptionName('Require approval') }).click()
+		await page
+			.getByRole('option', { name: looseOptionName('Require approval') })
+			.click()
 
 		// THEN the editor blocks the combination with the matrix message.
 		const blocked = page.locator('[data-testid="action-blocked"]')
 		await expect(blocked).toBeVisible({ timeout: 10_000 })
-		await expect(blocked).toContainText(/approval actions are only supported on object-event and lifecycle-transition triggers/i)
+		await expect(blocked).toContainText(
+			/approval actions are only supported on object-event and lifecycle-transition triggers/i,
+		)
 
 		// ... and it cannot be saved in that shape.
 		await page.getByRole('button', { name: /^save$/i }).click()
 		await expect(page.locator('.automation-edit')).toBeVisible()
 		await expect(page.locator('.automation-edit__error')).toBeVisible()
-		expect(await persistedAutomation(request, 'E2E bad approval automation'), 'nothing is stored').toBeUndefined()
+		expect(
+			await persistedAutomation(request, 'E2E bad approval automation'),
+			'nothing is stored',
+		).toBeUndefined()
 	})
 })

@@ -55,13 +55,22 @@ vi.mock('../../../src/composables/useLivePreview.js', () => ({
 	useLivePreview: () => ({ available: ref(false), previewProps: () => null }),
 }))
 
-const PreviewSandbox = (await import('../../../src/components/page-editor/PreviewSandbox.vue')).default
-const BuildiqFormPage = (await import('../../../src/components/runtime/BuildiqFormPage.vue')).default
+const PreviewSandbox = (
+	await import('../../../src/components/page-editor/PreviewSandbox.vue')
+).default
+const BuildiqFormPage = (
+	await import('../../../src/components/runtime/BuildiqFormPage.vue')
+).default
 const PageDesigner = (await import('../../../src/views/PageDesigner.vue')).default
 
 const FIELDS = [
 	{ key: 'naam', label: 'Naam', type: 'string' },
-	{ key: 'bedrijf', label: 'Bedrijfsnaam', type: 'string', visibleWhen: { field: 'naam', op: 'notEmpty' } },
+	{
+		key: 'bedrijf',
+		label: 'Bedrijfsnaam',
+		type: 'string',
+		visibleWhen: { field: 'naam', op: 'notEmpty' },
+	},
 	{ key: 'toelichting', label: 'Toelichting', type: 'textarea' },
 ]
 
@@ -154,7 +163,10 @@ describe('A draft form page previews as its users see it (REQ-BQCV-025)', () => 
 		const page = props.manifest.pages[0]
 		expect(page.type).toBe('form')
 		expect(page.config.fields).toEqual(FIELDS)
-		expect(page.config.fields[1].visibleWhen).toEqual({ field: 'naam', op: 'notEmpty' })
+		expect(page.config.fields[1].visibleWhen).toEqual({
+			field: 'naam',
+			op: 'notEmpty',
+		})
 		expect(page.config.submitLabel).toBe('Aanvraag indienen')
 		// The preview is not an editor: no Buildiq edit button in it.
 		expect(props.manifest.openbuildEditable).toBe(false)
@@ -182,7 +194,13 @@ describe('A draft form page previews as its users see it (REQ-BQCV-025)', () => 
 		input.value = 'Jan'
 		input.dispatchEvent(new Event('input', { bubbles: true }))
 		button.click()
-		button.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+		button.dispatchEvent(
+			new window.KeyboardEvent('keydown', {
+				key: 'Enter',
+				bubbles: true,
+				cancelable: true,
+			}),
+		)
 		await flushPromises()
 
 		expect(submitted).not.toHaveBeenCalled()

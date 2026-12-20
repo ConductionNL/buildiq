@@ -34,21 +34,41 @@ function lastEmit(wrapper) {
 
 describe('RelationLinkBuilder', () => {
 	it('saves a link button storing into the open record field', async () => {
-		const wrapper = mountBuilder([{ label: 'Link contact', register: 'crm', schema: 'contacts' }])
+		const wrapper = mountBuilder([
+			{ label: 'Link contact', register: 'crm', schema: 'contacts' },
+		])
 		await flushPromises()
 
 		const selects = wrapper.findAll('select')
-		expect(selects[2].findAll('option').map((o) => o.element.value)).toEqual(['', 'name', 'primaryContact'])
-		expect(selects[3].findAll('option').map((o) => o.element.value)).toEqual(['', 'fullName', 'email'])
+		expect(selects[2].findAll('option').map((o) => o.element.value)).toEqual([
+			'',
+			'name',
+			'primaryContact',
+		])
+		expect(selects[3].findAll('option').map((o) => o.element.value)).toEqual([
+			'',
+			'fullName',
+			'email',
+		])
 
 		await selects[2].setValue('primaryContact')
 		expect(lastEmit(wrapper)).toEqual([
-			{ label: 'Link contact', register: 'crm', schema: 'contacts', fkField: 'primaryContact' },
+			{
+				label: 'Link contact',
+				register: 'crm',
+				schema: 'contacts',
+				fkField: 'primaryContact',
+			},
 		])
 	})
 
 	it('writes labelField and allowCreate, and removes allowCreate when off', async () => {
-		const entry = { label: 'L', register: 'crm', schema: 'contacts', fkField: 'primaryContact' }
+		const entry = {
+			label: 'L',
+			register: 'crm',
+			schema: 'contacts',
+			fkField: 'primaryContact',
+		}
 		const wrapper = mountBuilder([entry])
 
 		wrapper.vm.updateField(0, 'labelField', 'fullName')
@@ -61,21 +81,36 @@ describe('RelationLinkBuilder', () => {
 	})
 
 	it('marks a button without fkField', () => {
-		const wrapper = mountBuilder([{ label: 'L', register: 'crm', schema: 'contacts' }])
+		const wrapper = mountBuilder([
+			{ label: 'L', register: 'crm', schema: 'contacts' },
+		])
 		const mark = wrapper.find('.inline-field-mark')
 		expect(mark.exists()).toBe(true)
-		expect(mark.text()).toContain('Pick the field on this record that stores the link.')
+		expect(mark.text()).toContain(
+			'Pick the field on this record that stores the link.',
+		)
 	})
 
 	it('shows no mark on a complete button', () => {
-		const wrapper = mountBuilder([{ register: 'crm', schema: 'contacts', fkField: 'primaryContact' }])
+		const wrapper = mountBuilder([
+			{ register: 'crm', schema: 'contacts', fkField: 'primaryContact' },
+		])
 		expect(wrapper.find('.inline-field-mark').exists()).toBe(false)
 	})
 
 	it('picking another schema drops the picker label field', () => {
-		const wrapper = mountBuilder([{ register: 'crm', schema: 'contacts', fkField: 'x', labelField: 'email' }])
+		const wrapper = mountBuilder([
+			{
+				register: 'crm',
+				schema: 'contacts',
+				fkField: 'x',
+				labelField: 'email',
+			},
+		])
 		wrapper.vm.updateSchema(0, 'clients')
-		expect(lastEmit(wrapper)).toEqual([{ register: 'crm', schema: 'clients', fkField: 'x' }])
+		expect(lastEmit(wrapper)).toEqual([
+			{ register: 'crm', schema: 'clients', fkField: 'x' },
+		])
 	})
 
 	it('adds a button on the page register', async () => {

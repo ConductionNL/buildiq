@@ -38,7 +38,11 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { ensureApp, suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	ensureApp,
+	suppressSetupWizard,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 import { dismissFirstVisitOverlays } from './support/overlays.ts'
@@ -69,7 +73,11 @@ const FEE_TABLE = {
 	inputColumns: [{ name: 'attendees', type: 'number' }],
 	outputColumns: [{ name: 'fee', type: 'number', defaultValue: 40 }],
 	rules: [
-		{ conditions: { attendees: '>=100' }, values: { fee: 250 }, label: 'Large event' },
+		{
+			conditions: { attendees: '>=100' },
+			values: { fee: 250 },
+			label: 'Large event',
+		},
 		{ conditions: {}, values: { fee: 40 }, label: 'Small event' },
 	],
 }
@@ -86,8 +94,16 @@ const CHECK_TABLE = {
 		{ name: 'reason', type: 'string', defaultValue: UNMET },
 	],
 	rules: [
-		{ conditions: { attendees: '<=500' }, values: { decision: 'approved', reason: '' }, label: 'Within limit' },
-		{ conditions: {}, values: { decision: 'rejected', reason: UNMET }, label: 'Over limit' },
+		{
+			conditions: { attendees: '<=500' },
+			values: { decision: 'approved', reason: '' },
+			label: 'Within limit',
+		},
+		{
+			conditions: {},
+			values: { decision: 'rejected', reason: UNMET },
+			label: 'Over limit',
+		},
 	],
 }
 
@@ -107,7 +123,9 @@ async function ensureDecisionTable(
 	name: string,
 	table: Record<string, unknown>,
 ): Promise<void> {
-	const listed = await request.get(`${RULE_SETS}?slug=${slug}&_limit=1`, { headers: OCS })
+	const listed = await request.get(`${RULE_SETS}?slug=${slug}&_limit=1`, {
+		headers: OCS,
+	})
 	expect(listed.ok(), `listing rule set ${slug} must succeed`).toBeTruthy()
 	const body = await listed.json()
 	const rows = Array.isArray(body) ? body : (body?.results ?? [])
@@ -125,7 +143,8 @@ async function ensureDecisionTable(
 		expect(created.ok(), `creating rule set ${slug} must succeed`).toBeTruthy()
 		current = await created.json()
 	}
-	const path = { draft: ['test', 'active'], test: ['active'] }[current.status] ?? []
+	const path =
+		{ draft: ['test', 'active'], test: ['active'] }[current.status] ?? []
 	if (current.ruleType !== 'decision-table' && path.length === 0) {
 		path.push(current.status)
 	}
@@ -134,11 +153,17 @@ async function ensureDecisionTable(
 		const uuid = current['@self']?.id ?? current.id
 		const next = { ...current, ...record, status }
 		delete next['@self']
-		const updated = await request.put(`${RULE_SETS}/${encodeURIComponent(String(uuid))}`, {
-			headers: OCS,
-			data: next,
-		})
-		expect(updated.ok(), `moving rule set ${slug} to ${status} must succeed`).toBeTruthy()
+		const updated = await request.put(
+			`${RULE_SETS}/${encodeURIComponent(String(uuid))}`,
+			{
+				headers: OCS,
+				data: next,
+			},
+		)
+		expect(
+			updated.ok(),
+			`moving rule set ${slug} to ${status} must succeed`,
+		).toBeTruthy()
 		current = await updated.json()
 	}
 
@@ -146,7 +171,10 @@ async function ensureDecisionTable(
 		`${BASE_URL}/index.php/apps/buildiq/api/rules/${slug}/decision-table`,
 		{ headers: OCS, data: table },
 	)
-	expect(saved.ok(), `saving the decision table of ${slug} must succeed`).toBeTruthy()
+	expect(
+		saved.ok(),
+		`saving the decision table of ${slug} must succeed`,
+	).toBeTruthy()
 }
 
 /**
@@ -159,7 +187,9 @@ async function seedPermitForm(request: APIRequestContext): Promise<void> {
 	const current = await request.get(MANIFEST, { headers: OCS })
 	expect(current.ok(), 'GET manifest must succeed').toBeTruthy()
 	const manifest = await current.json()
-	const pages = (manifest.pages || []).filter((p: { id?: string }) => p.id !== PAGE_ID)
+	const pages = (manifest.pages || []).filter(
+		(p: { id?: string }) => p.id !== PAGE_ID,
+	)
 	pages.push({
 		id: PAGE_ID,
 		type: 'form',
@@ -167,13 +197,22 @@ async function seedPermitForm(request: APIRequestContext): Promise<void> {
 		title: 'Event permit',
 		config: {
 			fields: [
-				{ key: 'applicantEmail', label: 'Your e-mail', type: 'string', default: '@me.email' },
+				{
+					key: 'applicantEmail',
+					label: 'Your e-mail',
+					type: 'string',
+					default: '@me.email',
+				},
 				{ key: 'attendees', label: 'Attendees', type: 'number' },
 				{
 					key: 'fee',
 					label: 'Fee',
 					type: 'number',
-					calculate: { ruleSet: FEE_RULES, output: 'fee', inputs: ['attendees'] },
+					calculate: {
+						ruleSet: FEE_RULES,
+						output: 'fee',
+						inputs: ['attendees'],
+					},
 				},
 			],
 			eligibility: {
@@ -185,8 +224,14 @@ async function seedPermitForm(request: APIRequestContext): Promise<void> {
 		},
 	})
 	// The manifest endpoint reads plain and writes wrapped.
-	const written = await request.put(MANIFEST, { headers: OCS, data: { manifest: { ...manifest, pages } } })
-	expect(written.ok(), 'seeding the permit form via the manifest API must succeed').toBeTruthy()
+	const written = await request.put(MANIFEST, {
+		headers: OCS,
+		data: { manifest: { ...manifest, pages } },
+	})
+	expect(
+		written.ok(),
+		'seeding the permit form via the manifest API must succeed',
+	).toBeTruthy()
 }
 
 /**
@@ -203,16 +248,33 @@ async function ensureColleague(request: APIRequestContext): Promise<void> {
 	})
 	const created = await request.post(users, {
 		headers: OCS,
-		form: { userid: COLLEAGUE.id, password: COLLEAGUE.pass, email: COLLEAGUE.email, 'groups[]': COLLEAGUE.group },
+		form: {
+			userid: COLLEAGUE.id,
+			password: COLLEAGUE.pass,
+			email: COLLEAGUE.email,
+			'groups[]': COLLEAGUE.group,
+		},
 	})
 	if (!created.ok()) {
 		// Already there: put back the password, the e-mail and the group.
 		const user = `${users}/${encodeURIComponent(COLLEAGUE.id)}`
-		for (const [key, value] of [['password', COLLEAGUE.pass], ['email', COLLEAGUE.email]]) {
-			const edited = await request.put(user, { headers: OCS, form: { key, value } })
-			expect(edited.ok(), `resetting the colleague ${key} must succeed`).toBeTruthy()
+		for (const [key, value] of [
+			['password', COLLEAGUE.pass],
+			['email', COLLEAGUE.email],
+		]) {
+			const edited = await request.put(user, {
+				headers: OCS,
+				form: { key, value },
+			})
+			expect(
+				edited.ok(),
+				`resetting the colleague ${key} must succeed`,
+			).toBeTruthy()
 		}
-		await request.post(`${user}/groups`, { headers: OCS, form: { groupid: COLLEAGUE.group } })
+		await request.post(`${user}/groups`, {
+			headers: OCS,
+			form: { groupid: COLLEAGUE.group },
+		})
 	}
 }
 
@@ -222,20 +284,34 @@ async function ensureColleague(request: APIRequestContext): Promise<void> {
  * @param browser - The Playwright browser.
  * @return {Promise<{ page: Page, close: () => Promise<void> }>}
  */
-async function openAsColleague(browser: Browser): Promise<{ page: Page, close: () => Promise<void> }> {
-	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+async function openAsColleague(
+	browser: Browser,
+): Promise<{ page: Page; close: () => Promise<void> }> {
+	const context = await browser.newContext({
+		storageState: { cookies: [], origins: [] },
+	})
 	const page = await context.newPage()
 	await suppressSupportDialog(page)
 	await suppressSetupWizard(page)
 	await page.goto(`${BASE_URL}/index.php/login`, { waitUntil: 'domcontentloaded' })
 	await page.locator('input[name="user"]').fill(COLLEAGUE.id)
 	await page.locator('input[name="password"]').fill(COLLEAGUE.pass)
-	await page.locator('form').first().evaluate((form: HTMLFormElement) => form.requestSubmit())
-	await page.waitForURL((url) => !/\/login(\?|$|\/)/.test(url.toString()), { timeout: 60_000 })
+	await page
+		.locator('form')
+		.first()
+		.evaluate((form: HTMLFormElement) => form.requestSubmit())
+	await page.waitForURL((url) => !/\/login(\?|$|\/)/.test(url.toString()), {
+		timeout: 60_000,
+	})
 
-	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/${PAGE_ID}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissFirstVisitOverlays(page)
-	await expect(page.getByLabel('Attendees'), 'the permit form must render for the colleague').toBeVisible({ timeout: 30_000 })
+	await expect(
+		page.getByLabel('Attendees'),
+		'the permit form must render for the colleague',
+	).toBeVisible({ timeout: 30_000 })
 
 	return { page, close: () => context.close() }
 }
@@ -248,17 +324,31 @@ test.describe('a running form prefills, calculates and checks as it is filled in
 			await suppressSupportDialog(page)
 			await suppressSetupWizard(page)
 			await ensureApp(page, APP_SLUG, 'PW Live Values')
-			await ensureDecisionTable(page.request, FEE_RULES, 'E2E event fee', FEE_TABLE)
-			await ensureDecisionTable(page.request, CHECK_RULES, 'E2E permit eligibility', CHECK_TABLE)
+			await ensureDecisionTable(
+				page.request,
+				FEE_RULES,
+				'E2E event fee',
+				FEE_TABLE,
+			)
+			await ensureDecisionTable(
+				page.request,
+				CHECK_RULES,
+				'E2E permit eligibility',
+				CHECK_TABLE,
+			)
 			await seedPermitForm(page.request)
 			await ensureColleague(page.request)
-			await grantAppRoles(page, APP_SLUG, { viewers: [`group:${COLLEAGUE.group}`] })
+			await grantAppRoles(page, APP_SLUG, {
+				viewers: [`group:${COLLEAGUE.group}`],
+			})
 		} finally {
 			await context.close()
 		}
 	})
 
-	test("the applicant's e-mail is filled in for the signed-in colleague and can be edited", async ({ browser }) => {
+	test("the applicant's e-mail is filled in for the signed-in colleague and can be edited", async ({
+		browser,
+	}) => {
 		const { page, close } = await openAsColleague(browser)
 		try {
 			const email = page.getByLabel('Your e-mail')
@@ -271,14 +361,24 @@ test.describe('a running form prefills, calculates and checks as it is filled in
 		}
 	})
 
-	test('the fee follows the size of the event without leaving the field', async ({ browser }) => {
+	test('the fee follows the size of the event without leaving the field', async ({
+		browser,
+	}) => {
 		const { page, close } = await openAsColleague(browser)
 		try {
-			const evaluations: Array<{ slug: string, body: Record<string, unknown> }> = []
+			const evaluations: Array<{
+				slug: string
+				body: Record<string, unknown>
+			}> = []
 			page.on('request', (request) => {
-				const match = request.url().match(/\/api\/rules\/([a-z0-9-]+)\/evaluate/)
+				const match = request
+					.url()
+					.match(/\/api\/rules\/([a-z0-9-]+)\/evaluate/)
 				if (match !== null && request.method() === 'POST') {
-					evaluations.push({ slug: match[1], body: request.postDataJSON() })
+					evaluations.push({
+						slug: match[1],
+						body: request.postDataJSON(),
+					})
 				}
 			})
 
@@ -301,19 +401,25 @@ test.describe('a running form prefills, calculates and checks as it is filled in
 			expect(feeCalls.length).toBeGreaterThan(0)
 			for (const call of feeCalls) {
 				expect(call.body).toMatchObject({ mode: 'preview' })
-				expect(Object.keys(call.body.payload as object)).toEqual(['attendees'])
+				expect(Object.keys(call.body.payload as object)).toEqual([
+					'attendees',
+				])
 			}
 		} finally {
 			await close()
 		}
 	})
 
-	test('submit waits on the eligibility check and explains the unmet condition', async ({ browser }) => {
+	test('submit waits on the eligibility check and explains the unmet condition', async ({
+		browser,
+	}) => {
 		const { page, close } = await openAsColleague(browser)
 		try {
 			const attendees = page.getByLabel('Attendees')
 			const unmet = page.getByTestId('cn-form-page-unmet')
-			const submit = page.locator('.cn-form-page__submit button[type="submit"]')
+			const submit = page.locator(
+				'.cn-form-page__submit button[type="submit"]',
+			)
 
 			await attendees.fill('800')
 			await expect(unmet).toContainText(UNMET, { timeout: 10_000 })

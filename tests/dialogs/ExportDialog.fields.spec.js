@@ -26,35 +26,48 @@ import ExportDialog from '../../src/dialogs/ExportDialog.vue'
 const stubs = {
 	CnDialog: {
 		emits: ['closing'],
-		template: '<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
+		template:
+			'<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},
 	NcSelect: {
 		props: ['modelValue', 'inputLabel', 'options'],
 		emits: ['update:modelValue'],
-		template: '<select :data-label="inputLabel" @change="$emit(\'update:modelValue\', options.find((o) => String(o.value) === $event.target.value))"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+		template:
+			'<select :data-label="inputLabel" @change="$emit(\'update:modelValue\', options.find((o) => String(o.value) === $event.target.value))"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
 	},
 	NcCheckboxRadioSwitch: {
 		props: ['modelValue'],
 		emits: ['update:modelValue'],
-		template: '<label class="switch"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" /><slot /></label>',
+		template:
+			'<label class="switch"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" /><slot /></label>',
 	},
 	NcTextField: {
 		props: ['modelValue', 'label'],
 		emits: ['update:modelValue'],
-		template: '<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 	NcButton: { template: '<button><slot /></button>' },
 	NcNoteCard: { template: '<div><slot /></div>' },
 	NcLoadingIcon: { template: '<span />' },
 }
 
-function mountDialog (props = {}) {
-  return mount(ExportDialog, {
-	props: { applicationSlug: 'permit-tracker', availableVersions: [{ id: 'v1', version: '1.0.0' }], ...props },
-	global: { stubs },
-})
+function mountDialog(props = {}) {
+	return mount(ExportDialog, {
+		props: {
+			applicationSlug: 'permit-tracker',
+			availableVersions: [{ id: 'v1', version: '1.0.0' }],
+			...props,
+		},
+		global: { stubs },
+	})
 }
-const switchFor = (wrapper, text) => wrapper.findAll('.switch').find((s) => s.text().includes(text)).find('input')
+function switchFor(wrapper, text) {
+	return wrapper
+		.findAll('.switch')
+		.find((s) => s.text().includes(text))
+		.find('input')
+}
 
 describe('ExportDialog — fields', () => {
 	it('writes the target, licence and seed-data choice', async () => {
@@ -67,7 +80,9 @@ describe('ExportDialog — fields', () => {
 		expect(wrapper.vm.form.target.value).toBe('server')
 		expect(wrapper.vm.form.license).toEqual({ label: 'MIT', value: 'MIT' })
 		expect(wrapper.vm.form.includeSeedData).toBe(true)
-		expect(wrapper.find('[data-test="export-server-section"]').exists()).toBe(true)
+		expect(wrapper.find('[data-test="export-server-section"]').exists()).toBe(
+			true,
+		)
 
 		await switchFor(wrapper, 'Docker Compose file').setValue(true)
 		expect(wrapper.vm.form.includeServerBundle).toBe(true)
@@ -80,7 +95,9 @@ describe('ExportDialog — fields', () => {
 		})
 
 		await wrapper.findAll('.switch')[1].find('input').setValue(true)
-		await wrapper.find('[data-test="export-flow-notify-applicant"] input').setValue(false)
+		await wrapper
+			.find('[data-test="export-flow-notify-applicant"] input')
+			.setValue(false)
 
 		expect(wrapper.vm.dataRegisterChoices[0].includeData).toBe(true)
 		expect(wrapper.vm.flowChoices[0].include).toBe(false)
@@ -90,13 +107,21 @@ describe('ExportDialog — fields', () => {
 		const wrapper = mountDialog()
 		await wrapper.find('[data-label="Target"]').setValue('github')
 
-		await wrapper.find('[data-label="GitHub organisation"]').setValue('gemeente-voorbeeld')
-		await wrapper.find('[data-label="Repository name"]').setValue('permit-tracker')
-		await wrapper.find('[data-label="Visibility"]').setValue(wrapper.vm.visibilityOptions[1].value)
+		await wrapper
+			.find('[data-label="GitHub organisation"]')
+			.setValue('gemeente-voorbeeld')
+		await wrapper
+			.find('[data-label="Repository name"]')
+			.setValue('permit-tracker')
+		await wrapper
+			.find('[data-label="Visibility"]')
+			.setValue(wrapper.vm.visibilityOptions[1].value)
 
 		expect(wrapper.vm.form.githubOrg).toBe('gemeente-voorbeeld')
 		expect(wrapper.vm.form.githubRepo).toBe('permit-tracker')
-		expect(wrapper.vm.form.githubVisibility).toEqual(wrapper.vm.visibilityOptions[1])
+		expect(wrapper.vm.form.githubVisibility).toEqual(
+			wrapper.vm.visibilityOptions[1],
+		)
 	})
 
 	it('emits close when the dialog closes, but not while an export is submitted', async () => {

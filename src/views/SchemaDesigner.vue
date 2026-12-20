@@ -48,7 +48,10 @@
 						{{ t('buildiq', 'Diagram') }}
 					</NcButton>
 				</div>
-				<NcButton v-if="canImport" variant="secondary" @click="showImportWizard = true">
+				<NcButton
+					v-if="canImport"
+					variant="secondary"
+					@click="showImportWizard = true">
 					{{ t('buildiq', 'Import data') }}
 				</NcButton>
 				<!-- REQ-BQDB-005/006: administrators only; OpenRegister refuses
@@ -63,8 +66,12 @@
 			</div>
 			<template v-if="isDiagram">
 				<!-- REQ-BQMD-005: the version's own register and the app's data registers. -->
-				<div v-if="diagramRegisters.length > 1" class="buildiq-schema-designer__register">
-					<label for="buildiq-diagram-register">{{ t('buildiq', 'Register') }}</label>
+				<div
+					v-if="diagramRegisters.length > 1"
+					class="buildiq-schema-designer__register">
+					<label for="buildiq-diagram-register">{{
+						t('buildiq', 'Register')
+					}}</label>
 					<select
 						id="buildiq-diagram-register"
 						:value="activeDiagramRegister"
@@ -516,13 +523,23 @@ export default {
 			if (this.registerSlug) {
 				options.push({
 					register: this.registerSlug,
-					label: this.t('buildiq', 'This version ({register})', { register: this.registerSlug }),
+					label: this.t('buildiq', 'This version ({register})', {
+						register: this.registerSlug,
+					}),
 				})
 			}
-			const bound = (this.applicationRecord && this.applicationRecord.dataRegisters) || []
+			const bound =
+				(this.applicationRecord && this.applicationRecord.dataRegisters)
+				|| []
 			for (const binding of Array.isArray(bound) ? bound : []) {
-				const register = binding && typeof binding.register === 'string' ? binding.register : ''
-				if (register && !options.some((option) => option.register === register)) {
+				const register =
+					binding && typeof binding.register === 'string'
+						? binding.register
+						: ''
+				if (
+					register
+					&& !options.some((option) => option.register === register)
+				) {
 					options.push({ register, label: binding.label || register })
 				}
 			}
@@ -537,8 +554,12 @@ export default {
 		 * @return {string} Register slug, or '' until the version resolves.
 		 */
 		activeDiagramRegister() {
-			if (this.diagramRegister
-				&& this.diagramRegisters.some((option) => option.register === this.diagramRegister)) {
+			if (
+				this.diagramRegister
+				&& this.diagramRegisters.some(
+					(option) => option.register === this.diagramRegister,
+				)
+			) {
 				return this.diagramRegister
 			}
 			return this.registerSlug
@@ -574,7 +595,11 @@ export default {
 		 * @return {boolean}
 		 */
 		isAdministrator() {
-			return !!(typeof OC !== 'undefined' && OC.isUserAdmin && OC.isUserAdmin())
+			return !!(
+				typeof OC !== 'undefined'
+				&& OC.isUserAdmin
+				&& OC.isUserAdmin()
+			)
 		},
 
 		/**
@@ -636,7 +661,12 @@ export default {
 		 */
 		applicationVersionUuid() {
 			const version = this.applicationVersion || {}
-			return String(version.uuid || version.id || (version['@self'] && version['@self'].id) || '')
+			return String(
+				version.uuid
+					|| version.id
+					|| (version['@self'] && version['@self'].id)
+					|| '',
+			)
 		},
 
 		/**
@@ -650,7 +680,10 @@ export default {
 			if (!this.staged) {
 				return null
 			}
-			return editorToAccess(this.staged.access, this.staged.rawAuthorization) || null
+			return (
+				editorToAccess(this.staged.access, this.staged.rawAuthorization)
+				|| null
+			)
 		},
 
 		fieldNames() {
@@ -731,7 +764,8 @@ export default {
 				typeof pv === 'string' ? pv : (pv && (pv.uuid || pv.id)) || null
 			// The version endpoint serves the uuid as `id`; `uuid` is absent.
 			const v = this.applicationVersion
-			const versionUuid = v.uuid || v.id || (v['@self'] && v['@self'].id) || null
+			const versionUuid =
+				v.uuid || v.id || (v['@self'] && v['@self'].id) || null
 			return !!productionUuid && productionUuid === versionUuid
 		},
 
@@ -1152,7 +1186,10 @@ export default {
 					`/apps/openregister/api/registers/${encodeURIComponent(register)}/model`,
 				)
 				const { data } = await axios.get(url)
-				this.model = data && typeof data === 'object' ? data : { nodes: [], edges: [] }
+				this.model =
+					data && typeof data === 'object'
+						? data
+						: { nodes: [], edges: [] }
 				this.modelFor = register
 			} catch (e) {
 				this.model = null
@@ -1425,7 +1462,10 @@ export default {
 		 */
 		onAiFieldDeclare({ name, property }) {
 			const [field] = schemaToFields({ properties: { [name]: property } })
-			this.commitStaged({ ...this.staged, fields: [...this.staged.fields, field] })
+			this.commitStaged({
+				...this.staged,
+				fields: [...this.staged.fields, field],
+			})
 		},
 
 		/**
@@ -1436,7 +1476,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-a-schema-field-can-be-filled-by-ai-req-bqls-004
 		 */
 		onAiFieldRemove(name) {
-			this.commitStaged({ ...this.staged, fields: this.staged.fields.filter((field) => field.name !== name) })
+			this.commitStaged({
+				...this.staged,
+				fields: this.staged.fields.filter((field) => field.name !== name),
+			})
 		},
 
 		/**

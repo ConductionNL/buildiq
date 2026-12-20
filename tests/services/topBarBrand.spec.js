@@ -27,7 +27,9 @@ function topBar() {
 	const trigger = document.querySelector('button')
 	return [
 		name ? name.textContent : '-',
-		icon ? `${icon.getAttribute('src')} ${icon.getAttribute('alt')} ${icon.style.filter}` : '-',
+		icon
+			? `${icon.getAttribute('src')} ${icon.getAttribute('alt')} ${icon.style.filter}`
+			: '-',
 		trigger ? trigger.getAttribute('aria-label') : '-',
 	].join(' | ')
 }
@@ -94,7 +96,10 @@ describe('brandTopBar', () => {
 	})
 
 	it('leaves an icon that already shows the app icon untouched', () => {
-		document.body.innerHTML = HEADER.replace('/old.svg', '/index.php/apps/buildiq/icons/x.svg')
+		document.body.innerHTML = HEADER.replace(
+			'/old.svg',
+			'/index.php/apps/buildiq/icons/x.svg',
+		)
 		brandTopBar('X', 'x')
 		expect(topBar()).toBe(
 			'X | /index.php/apps/buildiq/icons/x.svg null  | Open apps menu, currently in X',
@@ -102,7 +107,8 @@ describe('brandTopBar', () => {
 	})
 
 	it('skips the parts the page does not have', async () => {
-		document.body.innerHTML = '<div><span class="app-menu__current-app-name">Old</span></div>'
+		document.body.innerHTML =
+			'<div><span class="app-menu__current-app-name">Old</span></div>'
 		brandTopBar('Only Name', 'o')
 		expect(topBar()).toBe('Only Name | - | -')
 		document.body.innerHTML = '<button aria-label="Unrelated"></button>'

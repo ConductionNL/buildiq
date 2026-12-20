@@ -125,7 +125,10 @@ async function mountBound(component, config) {
 
 describe('MapPageEditor template wiring', () => {
 	it('the centre inputs write their own half of the pair', async () => {
-		const wrapper = await mountBound(MapPageEditor, { center: [1, 2], keep: 'x' })
+		const wrapper = await mountBound(MapPageEditor, {
+			center: [1, 2],
+			keep: 'x',
+		})
 
 		await type(field(wrapper, 'Centre latitude'), '52.5')
 		expect(last(wrapper)).toEqual({ center: [52.5, 2], keep: 'x' })
@@ -164,7 +167,10 @@ describe('MapPageEditor template wiring', () => {
 
 	it('layer rows are added, edited by type and URL, and removed', async () => {
 		const wrapper = await mountBound(MapPageEditor, {
-			layers: [{ type: 'tile', url: 'a' }, { type: 'wms', url: 'b' }],
+			layers: [
+				{ type: 'tile', url: 'a' },
+				{ type: 'wms', url: 'b' },
+			],
 		})
 
 		await wrapper.find('.map-page-editor__row-add').trigger('click')
@@ -178,26 +184,42 @@ describe('MapPageEditor template wiring', () => {
 		await choose(rows[1].find('select'), 'geojson')
 		expect(last(wrapper).layers[1]).toEqual({ type: 'geojson', url: 'b' })
 
-		await type(rows[0].find('.map-page-editor__row-url'), 'https://tiles.example')
-		expect(last(wrapper).layers[0]).toEqual({ type: 'tile', url: 'https://tiles.example' })
+		await type(
+			rows[0].find('.map-page-editor__row-url'),
+			'https://tiles.example',
+		)
+		expect(last(wrapper).layers[0]).toEqual({
+			type: 'tile',
+			url: 'https://tiles.example',
+		})
 
 		await rows[0].find('.map-page-editor__row-remove').trigger('click')
 		expect(last(wrapper).layers).toEqual([{ type: 'wms', url: 'b' }])
 	})
 
 	it('removing the last layer drops the layers key', async () => {
-		const wrapper = await mountBound(MapPageEditor, { layers: [{ type: 'tile', url: 'a' }] })
+		const wrapper = await mountBound(MapPageEditor, {
+			layers: [{ type: 'tile', url: 'a' }],
+		})
 
 		await wrapper.find('.map-page-editor__row-remove').trigger('click')
 		expect(last(wrapper)).toEqual({})
 	})
 
 	it('the marker source URL writes markers.dataSource.url and keeps sibling keys', async () => {
-		const wrapper = await mountBound(MapPageEditor, { markers: { clustering: true } })
+		const wrapper = await mountBound(MapPageEditor, {
+			markers: { clustering: true },
+		})
 
-		await type(field(wrapper, 'Marker source URL'), 'https://m.example/markers.json')
+		await type(
+			field(wrapper, 'Marker source URL'),
+			'https://m.example/markers.json',
+		)
 		expect(last(wrapper)).toEqual({
-			markers: { clustering: true, dataSource: { url: 'https://m.example/markers.json' } },
+			markers: {
+				clustering: true,
+				dataSource: { url: 'https://m.example/markers.json' },
+			},
 		})
 	})
 
@@ -220,7 +242,9 @@ describe('MapPageEditor template wiring', () => {
 		expect(last(wrapper)).toEqual({ markers: {} })
 
 		await wrapper.setProps({
-			config: { markers: { dataSource: { register: 'places', schema: 'locations' } } },
+			config: {
+				markers: { dataSource: { register: 'places', schema: 'locations' } },
+			},
 		})
 		await wrapper.findAll('input[type="radio"]')[0].trigger('change')
 		expect(last(wrapper)).toEqual({ markers: {} })
@@ -232,7 +256,9 @@ describe('MapPageEditor template wiring', () => {
 		})
 
 		await wrapper.findAll('input[type="radio"]')[1].trigger('change')
-		expect(last(wrapper)).toEqual({ markers: { dataSource: { register: 'places' } } })
+		expect(last(wrapper)).toEqual({
+			markers: { dataSource: { register: 'places' } },
+		})
 	})
 
 	it('picking a marker register resets the schema; the schema select writes the schema', async () => {
@@ -242,7 +268,9 @@ describe('MapPageEditor template wiring', () => {
 		expect(wrapper.find('[role="note"]').exists()).toBe(true)
 
 		await choose(field(wrapper, 'Register', 'select'), 'docs')
-		expect(last(wrapper)).toEqual({ markers: { dataSource: { register: 'docs' } } })
+		expect(last(wrapper)).toEqual({
+			markers: { dataSource: { register: 'docs' } },
+		})
 
 		await choose(field(wrapper, 'Schema', 'select'), 'articles')
 		expect(last(wrapper)).toEqual({
@@ -261,22 +289,32 @@ describe('MapPageEditor template wiring', () => {
 
 		// Bound to a schema, the property fields are selects over its keys.
 		await choose(field(wrapper, 'Latitude field', 'select'), 'lat')
-		expect(last(wrapper)).toEqual({ markers: { dataSource: ds, latField: 'lat' } })
+		expect(last(wrapper)).toEqual({
+			markers: { dataSource: ds, latField: 'lat' },
+		})
 
 		await choose(field(wrapper, 'Longitude field', 'select'), 'lng')
-		expect(last(wrapper)).toEqual({ markers: { dataSource: ds, lngField: 'lng' } })
+		expect(last(wrapper)).toEqual({
+			markers: { dataSource: ds, lngField: 'lng' },
+		})
 
 		await choose(field(wrapper, 'Popup field', 'select'), 'body')
-		expect(last(wrapper)).toEqual({ markers: { dataSource: ds, popupField: 'body' } })
+		expect(last(wrapper)).toEqual({
+			markers: { dataSource: ds, popupField: 'body' },
+		})
 
 		const box = field(wrapper, 'Clustering')
 		box.element.checked = true
 		await box.trigger('change')
-		expect(last(wrapper)).toEqual({ markers: { dataSource: ds, clustering: true } })
+		expect(last(wrapper)).toEqual({
+			markers: { dataSource: ds, clustering: true },
+		})
 	})
 
 	it('emptying a marker field removes it from markers', async () => {
-		const wrapper = await mountBound(MapPageEditor, { markers: { latField: 'y' } })
+		const wrapper = await mountBound(MapPageEditor, {
+			markers: { latField: 'y' },
+		})
 
 		await type(field(wrapper, 'Latitude field'), '')
 		expect(last(wrapper)).toEqual({ markers: {} })
@@ -342,7 +380,10 @@ describe('WikiPageEditor template wiring', () => {
 		const wrapper = await mountBound(WikiPageEditor, { register: 'docs' })
 
 		await choose(field(wrapper, 'Sidebar schema', 'select'), 'articles')
-		expect(last(wrapper)).toEqual({ register: 'docs', sidebarSchema: 'articles' })
+		expect(last(wrapper)).toEqual({
+			register: 'docs',
+			sidebarSchema: 'articles',
+		})
 	})
 })
 
@@ -351,7 +392,10 @@ describe('IndexPageEditor template wiring', () => {
 		const wrapper = await mountBound(IndexPageEditor, { register: 'places' })
 
 		await type(field(wrapper, 'Card component'), 'PlaceCard')
-		expect(last(wrapper)).toEqual({ register: 'places', cardComponent: 'PlaceCard' })
+		expect(last(wrapper)).toEqual({
+			register: 'places',
+			cardComponent: 'PlaceCard',
+		})
 	})
 
 	it('register and schema events from the picker write their keys', async () => {
@@ -368,10 +412,14 @@ describe('IndexPageEditor template wiring', () => {
 	it('the column and action builders write columns and actions', async () => {
 		const wrapper = await mountBound(IndexPageEditor, {})
 
-		wrapper.findComponent({ name: 'ColumnBuilder' }).vm.$emit('update:modelValue', ['title'])
+		wrapper
+			.findComponent({ name: 'ColumnBuilder' })
+			.vm.$emit('update:modelValue', ['title'])
 		expect(last(wrapper)).toEqual({ columns: ['title'] })
 
-		wrapper.findComponent({ name: 'ActionBuilder' }).vm.$emit('update:modelValue', [{ id: 'open' }])
+		wrapper
+			.findComponent({ name: 'ActionBuilder' })
+			.vm.$emit('update:modelValue', [{ id: 'open' }])
 		expect(last(wrapper)).toEqual({ actions: [{ id: 'open' }] })
 	})
 
@@ -379,8 +427,12 @@ describe('IndexPageEditor template wiring', () => {
 		const wrapper = await mountBound(IndexPageEditor, { sidebar: true })
 		const groups = [{ title: 'Main', columns: ['title'] }]
 
-		wrapper.findComponent({ name: 'SidebarSectionBuilder' }).vm.$emit('update:modelValue', groups)
-		expect(last(wrapper)).toEqual({ sidebar: { enabled: true, columnGroups: groups } })
+		wrapper
+			.findComponent({ name: 'SidebarSectionBuilder' })
+			.vm.$emit('update:modelValue', groups)
+		expect(last(wrapper)).toEqual({
+			sidebar: { enabled: true, columnGroups: groups },
+		})
 	})
 
 	it('a sidebar edit keeps the other keys of an object sidebar', async () => {
@@ -388,7 +440,9 @@ describe('IndexPageEditor template wiring', () => {
 			sidebar: { enabled: true, width: 300, columnGroups: [{ title: 'Old' }] },
 		})
 
-		wrapper.findComponent({ name: 'SidebarSectionBuilder' }).vm.$emit('update:modelValue', [])
+		wrapper
+			.findComponent({ name: 'SidebarSectionBuilder' })
+			.vm.$emit('update:modelValue', [])
 		expect(last(wrapper)).toEqual({
 			sidebar: { enabled: true, width: 300, columnGroups: [] },
 		})
@@ -402,8 +456,12 @@ describe('IndexPageEditor template wiring', () => {
 		toggle.vm.$emit('update:dataSource', connector)
 		expect(last(wrapper)).toEqual({ register: 'places', dataSource: connector })
 
-		await wrapper.setProps({ config: { register: 'places', dataSource: connector } })
-		expect(wrapper.findComponent({ name: 'RegisterSchemaFields' }).exists()).toBe(false)
+		await wrapper.setProps({
+			config: { register: 'places', dataSource: connector },
+		})
+		expect(
+			wrapper.findComponent({ name: 'RegisterSchemaFields' }).exists(),
+		).toBe(false)
 
 		toggle.vm.$emit('update:dataSource', {})
 		expect(last(wrapper)).toEqual({ register: 'places' })
@@ -464,7 +522,9 @@ describe('MenuTreeEditor template wiring', () => {
 		const wrapper = mountMenu([{ id: 'a', label: 'old' }])
 
 		await type(byAria(wrapper, 'label (i18n key)'), 'menu.inbox')
-		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'a', label: 'menu.inbox', order: 0 }])
+		expect(last(wrapper, 'update:menu')).toEqual([
+			{ id: 'a', label: 'menu.inbox', order: 0 },
+		])
 
 		await type(byAria(wrapper, 'label (i18n key)'), '')
 		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'a', order: 0 }])
@@ -475,7 +535,9 @@ describe('MenuTreeEditor template wiring', () => {
 		const [target] = wrapper.findAll('select')
 
 		await choose(target, 'settings')
-		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'a', target: 'settings', order: 0 }])
+		expect(last(wrapper, 'update:menu')).toEqual([
+			{ id: 'a', target: 'settings', order: 0 },
+		])
 	})
 
 	it('the action select clears route and href, and clearing it removes the action', async () => {
@@ -483,10 +545,14 @@ describe('MenuTreeEditor template wiring', () => {
 		const action = wrapper.findAll('select')[1]
 
 		await choose(action, 'user-settings')
-		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'a', action: 'user-settings', order: 0 }])
+		expect(last(wrapper, 'update:menu')).toEqual([
+			{ id: 'a', action: 'user-settings', order: 0 },
+		])
 
 		await wrapper.setProps({ menu: [{ id: 'a', action: 'user-settings' }] })
-		expect(wrapper.text()).toContain('Route and href are ignored when an action is set.')
+		expect(wrapper.text()).toContain(
+			'Route and href are ignored when an action is set.',
+		)
 		expect(byAria(wrapper, 'route name').attributes('disabled')).toBeDefined()
 
 		await choose(wrapper.findAll('select')[1], '')
@@ -512,7 +578,9 @@ describe('MenuTreeEditor template wiring', () => {
 		const permission = wrapper.findComponent({ name: 'PermissionGroupField' })
 
 		permission.vm.$emit('update:permission', 'group:admin')
-		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'a', permission: 'group:admin', order: 0 }])
+		expect(last(wrapper, 'update:menu')).toEqual([
+			{ id: 'a', permission: 'group:admin', order: 0 },
+		])
 
 		permission.vm.$emit('update:permission', null)
 		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'a', order: 0 }])
@@ -526,7 +594,9 @@ describe('MenuTreeEditor template wiring', () => {
 		]
 
 		for (const [name, key, value] of cases) {
-			const wrapper = mountMenu([{ id: 'p', children: [{ id: 'c0' }, { id: 'c1' }] }])
+			const wrapper = mountMenu([
+				{ id: 'p', children: [{ id: 'c0' }, { id: 'c1' }] },
+			])
 			// The parent row carries the first "icon" / "route name" control.
 			const nth = name === 'child id' ? 1 : 2
 			await type(byAria(wrapper, name, nth), value)
@@ -541,14 +611,20 @@ describe('MenuTreeEditor template wiring', () => {
 		const wrapper = mountMenu([{ id: 'p', children: [{ id: 'c0' }] }])
 
 		await type(byAria(wrapper, 'label (i18n key)', 1), 'menu.sub')
-		expect(last(wrapper, 'update:menu')[0].children).toEqual([{ id: 'c0', label: 'menu.sub' }])
+		expect(last(wrapper, 'update:menu')[0].children).toEqual([
+			{ id: 'c0', label: 'menu.sub' },
+		])
 	})
 
 	it('removing a child keeps the rest, and removing the last drops children', async () => {
-		const wrapper = mountMenu([{ id: 'p', children: [{ id: 'c0' }, { id: 'c1' }] }])
+		const wrapper = mountMenu([
+			{ id: 'p', children: [{ id: 'c0' }, { id: 'c1' }] },
+		])
 
 		await wrapper.findAll('[title="Remove child"]')[0].trigger('click')
-		expect(last(wrapper, 'update:menu')).toEqual([{ id: 'p', children: [{ id: 'c1' }], order: 0 }])
+		expect(last(wrapper, 'update:menu')).toEqual([
+			{ id: 'p', children: [{ id: 'c1' }], order: 0 },
+		])
 
 		await wrapper.setProps({ menu: [{ id: 'p', children: [{ id: 'c1' }] }] })
 		await wrapper.find('[title="Remove child"]').trigger('click')
@@ -556,7 +632,9 @@ describe('MenuTreeEditor template wiring', () => {
 	})
 
 	it('a reorder of the child list is stored on its parent', async () => {
-		const wrapper = mountMenu([{ id: 'p', children: [{ id: 'c0' }, { id: 'c1' }] }])
+		const wrapper = mountMenu([
+			{ id: 'p', children: [{ id: 'c0' }, { id: 'c1' }] },
+		])
 		const children = wrapper.findAllComponents(stubDraggable)[1]
 
 		children.vm.$emit('update:modelValue', [{ id: 'c1' }, { id: 'c0' }])

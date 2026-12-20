@@ -5,6 +5,13 @@
 OC.L10N.register(
     "buildiq",
     {
+        "Flow ID": "Flow-ID",
+        "Held fields": "Vastgehouden velden",
+        "Hold the change": "Wijziging vasthouden",
+        "The fields of the trigger schema the hold guards; a write that changes none of them goes through.": "De velden van het triggerschema die het vasthouden bewaakt; een schrijfactie die geen ervan wijzigt, gaat door.",
+        "Whether the change waits for approval.": "Of de wijziging op goedkeuring wacht.",
+        "approval: hold the new or changed record until it is approved (automation-approval-holds-the-change). Compiles to OpenRegister's change gate on the trigger schema: the write waits as a pending change and is applied on approval. Only on a record created or record updated trigger, with at least one field.": "approval: houd het nieuwe of gewijzigde record vast tot het is goedgekeurd (automation-approval-holds-the-change). Wordt omgezet naar de wijzigingspoort van OpenRegister op het triggerschema: de schrijfactie wacht als openstaande wijziging en wordt bij goedkeuring toegepast. Alleen bij een trigger op een aangemaakt of bijgewerkt record, met ten minste één veld.",
+        "run-flow: uuid of the OpenRegister flow the schedule runs.": "run-flow: uuid van de OpenRegister-flow die de planning uitvoert.",
         "Demo Record": "Demorecord",
         "Demo Records": "Demorecords",
         "Record UUID": "Record-UUID",
@@ -451,6 +458,7 @@ OC.L10N.register(
         "Edit": "Bewerken",
         "Editor": "Bewerker",
         "Editor or owner role required to save the manifest.": "Bewerker- of eigenaar-rol vereist om het manifest op te slaan.",
+        "Owner role required to publish or unpublish this app.": "Eigenaar-rol vereist om deze app te publiceren of de publicatie in te trekken.",
         "Editors (can save drafts)": "Bewerkers (kunnen concepten opslaan)",
         "Empty start (destructive)": "Lege start (destructief)",
         "Empty start will permanently delete every row in the target's register. Type \"{slug}\" to confirm.": "Lege start verwijdert permanent elke rij in het register van het doel. Typ \"{slug}\" ter bevestiging.",
@@ -3590,7 +3598,16 @@ OC.L10N.register(
         "_+%n more schema_::_+%n more schemas_": ["+%n schema meer","+%n schema's meer"],
         "_{n} property_::_{n} properties_": ["{n} eigenschap","{n} eigenschappen"],
         "_{n} lifecycle state_::_{n} lifecycle states_": ["{n} levenscyclus-status","{n} levenscyclus-statussen"],
-        "_%n row could not be imported._::_%n rows could not be imported._": ["%n rij kon niet worden geïmporteerd.","%n rijen konden niet worden geïmporteerd."]
+        "_%n row could not be imported._::_%n rows could not be imported._": ["%n rij kon niet worden geïmporteerd.","%n rijen konden niet worden geïmporteerd."],
+        "Mailbox Subscription": "Mailboxabonnement",
+        "Webhook Endpoint": "Webhook-eindpunt",
+        "Endpoint Rule": "Eindpuntregel",
+        "Consumer": "Afnemer",
+        "Slug of the schema of the object the run acted on.": "Slug van het schema van het object waarop de uitvoering werkte.",
+        "UUID of the object the run acted on.": "UUID van het object waarop de uitvoering werkte.",
+        "The automation action this step ran.": "De automatiseringsactie die deze stap uitvoerde.",
+        "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.": "Hoe de stap eindigde: geslaagd, mislukt, overgeslagen, wachtend of overgedragen aan OpenRegister.",
+        "What the step reported, shown in the run history.": "Wat de stap meldde, getoond in de uitvoeringsgeschiedenis."
     },
     "nplurals=2; plural=(n != 1);"
 )

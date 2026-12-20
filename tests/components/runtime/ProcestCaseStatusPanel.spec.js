@@ -41,7 +41,13 @@ function mountPanel(detail) {
 
 describe('ProcestCaseStatusPanel currentStatus', () => {
 	it.each([
-		[{ statusName: 'Open', status: { statustypeOmschrijving: 'S', naam: 'N' } }, 'Open'],
+		[
+			{
+				statusName: 'Open',
+				status: { statustypeOmschrijving: 'S', naam: 'N' },
+			},
+			'Open',
+		],
 		[{ status: { statustypeOmschrijving: 'S', naam: 'N' } }, 'S'],
 		[{ status: { naam: 'N' } }, 'N'],
 		[{ status: {} }, 'Unknown'],

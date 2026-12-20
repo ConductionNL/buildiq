@@ -11,7 +11,8 @@ import { generateUrl } from '@nextcloud/router'
 import { TEMPLATE_CATEGORIES } from '../services/templateCapture.js'
 
 /** The OpenRegister object collection of application templates. */
-export const OR_TEMPLATES = '/apps/openregister/api/objects/buildiq/application-template'
+export const OR_TEMPLATES =
+	'/apps/openregister/api/objects/buildiq/application-template'
 
 const CATEGORY_LABELS = {
 	'government-services': 'Government services',
@@ -41,9 +42,6 @@ export function templateCategoryOptions() {
  * @spec openspec/specs/save-as-template/spec.md
  */
 export function templateRecordUrl(record) {
-	const uuid =
-		(record['@self'] && record['@self'].id)
-		|| record.uuid
-		|| record.id
+	const uuid = (record['@self'] && record['@self'].id) || record.uuid || record.id
 	return generateUrl(`${OR_TEMPLATES}/${encodeURIComponent(uuid)}`)
 }

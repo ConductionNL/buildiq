@@ -86,7 +86,9 @@
 					" />
 				<InlineFieldMark :error="markFor('conversationSource')" />
 			</label>
-			<label v-else-if="transportShape === 'postUrl'" class="chat-page-editor__group-row">
+			<label
+				v-else-if="transportShape === 'postUrl'"
+				class="chat-page-editor__group-row">
 				{{ t('buildiq', 'postUrl') }}
 				<input
 					type="text"
@@ -116,7 +118,11 @@
 					:value="config.schema || ''"
 					:placeholder="t('buildiq', 'e.g. message')"
 					:aria-invalid="isInvalid('schema')"
-					@input="transportShape === 'records' ? setRecords('schema', $event.target.value) : update('schema', $event.target.value)" />
+					@input="
+						transportShape === 'records'
+							? setRecords('schema', $event.target.value)
+							: update('schema', $event.target.value)
+					" />
 				<InlineFieldMark :error="markFor('schema')" />
 			</label>
 		</fieldset>
@@ -176,7 +182,10 @@ export default {
 		transportShape() {
 			// A present `register` (empty while the maker types) keeps the
 			// records branch open.
-			if (Object.hasOwn(this.config, 'register') && !this.config.conversationSource) {
+			if (
+				Object.hasOwn(this.config, 'register')
+				&& !this.config.conversationSource
+			) {
 				return 'records'
 			}
 			if (this.config.postUrl && !this.config.conversationSource) {

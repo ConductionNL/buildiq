@@ -8,8 +8,9 @@ name: Exporter E2E
 
 on:
   push:
-    branches: [main, 'stable*', feature/**, bugfix/**, hotfix/**]
+    branches: [main, 'stable*']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   workflow_dispatch:
 
@@ -18,6 +19,7 @@ permissions:
 
 jobs:
   exporter-e2e:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     # Observed over 30 runs: max 0.8 min.
     timeout-minutes: 20
@@ -28,7 +30,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           tools: composer
           coverage: none
 

@@ -18,7 +18,10 @@ vi.mock('../../src/store/store.js', () => ({
 }))
 
 vi.mock('../../src/views/settings/Settings.vue', () => ({
-	default: { name: 'Settings', render: () => h('section', { class: 'spec-configuration' }) },
+	default: {
+		name: 'Settings',
+		render: () => h('section', { class: 'spec-configuration' }),
+	},
 }))
 
 const { default: AdminRoot } = await import('../../src/views/settings/AdminRoot.vue')
@@ -26,11 +29,25 @@ const { default: AdminRoot } = await import('../../src/views/settings/AdminRoot.
 /** A shell that records its props and draws the default slot and every `tab-<id>` slot. */
 const ShellStub = defineComponent({
 	name: 'CnAdminSettingsShell',
-	props: ['appId', 'appName', 'look', 'tabs', 'tabsVariant', 'tabInFragment', 'lazyTabs'],
+	props: [
+		'appId',
+		'appName',
+		'look',
+		'tabs',
+		'tabsVariant',
+		'tabInFragment',
+		'lazyTabs',
+	],
 	render() {
 		return h('div', { class: 'spec-shell' }, [
 			h('div', { class: 'spec-default' }, this.$slots.default?.()),
-			...(this.tabs || []).map((tab) => h('div', { class: `spec-tab-${tab.id}` }, this.$slots[`tab-${tab.id}`]?.())),
+			...(this.tabs || []).map((tab) =>
+				h(
+					'div',
+					{ class: `spec-tab-${tab.id}` },
+					this.$slots[`tab-${tab.id}`]?.(),
+				),
+			),
 		])
 	},
 })
@@ -50,7 +67,12 @@ const ActionCardStub = defineComponent({
  */
 async function mountRoot() {
 	const wrapper = mount(AdminRoot, {
-		global: { stubs: { CnAdminSettingsShell: ShellStub, CnAdminActionCard: ActionCardStub } },
+		global: {
+			stubs: {
+				CnAdminSettingsShell: ShellStub,
+				CnAdminActionCard: ActionCardStub,
+			},
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -82,9 +104,13 @@ describe('AdminRoot tabs', () => {
 		expect(wrapper.find('.spec-default .spec-configuration').exists()).toBe(true)
 		expect(wrapper.find('.spec-default .spec-action-card').exists()).toBe(false)
 
-		const card = wrapper.find('.spec-tab-templates').findComponent(ActionCardStub)
+		const card = wrapper
+			.find('.spec-tab-templates')
+			.findComponent(ActionCardStub)
 		expect(card.exists()).toBe(true)
 		expect(card.props('action')).toBe('seed-templates')
-		expect(wrapper.find('.spec-tab-templates .spec-configuration').exists()).toBe(false)
+		expect(
+			wrapper.find('.spec-tab-templates .spec-configuration').exists(),
+		).toBe(false)
 	})
 })

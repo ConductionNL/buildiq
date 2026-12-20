@@ -9,7 +9,16 @@
  * and the JSON download of an export.
  */
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest'
 
 const { axiosMock } = vi.hoisted(() => ({
 	axiosMock: { get: vi.fn(), post: vi.fn() },
@@ -22,7 +31,8 @@ vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 
 const realT = globalThis.t
 beforeAll(() => {
-	globalThis.t = (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+	globalThis.t = (_app, key, vars = {}) =>
+		key.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 })
 afterAll(() => {
 	globalThis.t = realT
@@ -63,9 +73,14 @@ async function mountView(props = {}) {
 }
 
 beforeEach(() => {
-	libraryResponse = () => Promise.resolve({ data: { results: [{ slug: 'taken', name: 'Taken' }] } })
+	libraryResponse = () =>
+		Promise.resolve({ data: { results: [{ slug: 'taken', name: 'Taken' }] } })
 	githubResponse = () => Promise.resolve({ data: { cards: [], outcome: 'ok' } })
-	axiosMock.get.mockReset().mockImplementation((url) => (url === LIBRARY ? libraryResponse() : githubResponse()))
+	axiosMock.get
+		.mockReset()
+		.mockImplementation((url) =>
+			url === LIBRARY ? libraryResponse() : githubResponse(),
+		)
 	axiosMock.post.mockReset().mockResolvedValue({ data: {} })
 })
 
@@ -76,7 +91,9 @@ afterEach(() => {
 describe('load', () => {
 	it('reads the library with a 200 limit', async () => {
 		const wrapper = await mountView()
-		expect(axiosMock.get).toHaveBeenCalledWith(LIBRARY, { params: { _limit: 200 } })
+		expect(axiosMock.get).toHaveBeenCalledWith(LIBRARY, {
+			params: { _limit: 200 },
+		})
 		expect(wrapper.vm.forms).toEqual([{ slug: 'taken', name: 'Taken' }])
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -92,8 +109,22 @@ describe('load', () => {
 
 describe('GitHub cards and categories', () => {
 	const cards = [
-		{ owner: 'a', repo: 'one', name: 'One', category: 'field-work', publisher: 'A', installable: true },
-		{ owner: 'b', repo: 'two', name: 'Two', category: 'unknown-cat', publisher: 'B', installable: false },
+		{
+			owner: 'a',
+			repo: 'one',
+			name: 'One',
+			category: 'field-work',
+			publisher: 'A',
+			installable: true,
+		},
+		{
+			owner: 'b',
+			repo: 'two',
+			name: 'Two',
+			category: 'unknown-cat',
+			publisher: 'B',
+			installable: false,
+		},
 	]
 
 	beforeEach(() => {
@@ -146,7 +177,9 @@ describe('onQuery', () => {
 		expect(axiosMock.get).not.toHaveBeenCalled()
 		vi.advanceTimersByTime(1)
 		expect(axiosMock.get).toHaveBeenCalledTimes(1)
-		expect(axiosMock.get).toHaveBeenCalledWith(GITHUB, { params: { q: 'subsidie' } })
+		expect(axiosMock.get).toHaveBeenCalledWith(GITHUB, {
+			params: { q: 'subsidie' },
+		})
 		expect(wrapper.vm.query).toBe('subsidie')
 	})
 
@@ -173,20 +206,30 @@ describe('onImportFile', () => {
 	it('imports the chosen file, clears the input and reloads the library', async () => {
 		const wrapper = await mountView()
 		axiosMock.get.mockClear()
-		const target = { files: [{ text: async () => exportOf(VALID) }], value: 'C:\\fake\\form.json' }
+		const target = {
+			files: [{ text: async () => exportOf(VALID) }],
+			value: 'C:\\fake\\form.json',
+		}
 		await wrapper.vm.onImportFile({ target })
 		expect(target.value).toBe('')
 		expect(axiosMock.post).toHaveBeenCalledWith(LIBRARY, VALID)
-		expect(axiosMock.get).toHaveBeenCalledWith(LIBRARY, { params: { _limit: 200 } })
+		expect(axiosMock.get).toHaveBeenCalledWith(LIBRARY, {
+			params: { _limit: 200 },
+		})
 		expect(wrapper.vm.notice).toBe('Site visit is in your form library.')
 	})
 
 	it('reports an incomplete form in a form export', async () => {
 		const wrapper = await mountView()
-		const target = { files: [{ text: async () => exportOf({ ...VALID, form: null }) }], value: 'x' }
+		const target = {
+			files: [{ text: async () => exportOf({ ...VALID, form: null }) }],
+			value: 'x',
+		}
 		await wrapper.vm.onImportFile({ target })
 		expect(axiosMock.post).not.toHaveBeenCalled()
-		expect(wrapper.vm.error).toBe('This file is a form export, but the form in it is not complete.')
+		expect(wrapper.vm.error).toBe(
+			'This file is a form export, but the form in it is not complete.',
+		)
 	})
 })
 
@@ -202,7 +245,9 @@ describe('use and export', () => {
 
 	it('downloads a form as <slug>.json', async () => {
 		const wrapper = await mountView()
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => {})
 		const created = []
 		const origCreate = URL.createObjectURL
 		const origRevoke = URL.revokeObjectURL

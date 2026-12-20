@@ -53,27 +53,49 @@
 		</div>
 
 		<!-- The pages "Start from a database" makes (REQ-BQDB-003). -->
-		<div v-if="databasePages.length > 0" class="wizard-step4__chain-section" data-testid="wizard-review-database">
+		<div
+			v-if="databasePages.length > 0"
+			class="wizard-step4__chain-section"
+			data-testid="wizard-review-database">
 			<h4 class="wizard-step4__subheading">
-				{{ t('buildiq', 'Pages from {database}', { database: payload.fromDatabase.register }) }}
+				{{
+					t('buildiq', 'Pages from {database}', {
+						database: payload.fromDatabase.register,
+					})
+				}}
 			</h4>
 			<ul class="wizard-step4__pages">
 				<li v-for="page in databasePages" :key="page.slug">
-					{{ t('buildiq', '{table}: a list page and a detail page, with a menu entry', { table: page.title }) }}
+					{{
+						t(
+							'buildiq',
+							'{table}: a list page and a detail page, with a menu entry',
+							{ table: page.title },
+						)
+					}}
 				</li>
 			</ul>
 		</div>
 
 		<!-- REQ-BQCV-030: demo records only when the maker asks for them. -->
-		<div class="wizard-step4__chain-section" data-testid="wizard-review-demo-records">
+		<div
+			class="wizard-step4__chain-section"
+			data-testid="wizard-review-demo-records">
 			<NcCheckboxRadioSwitch
 				type="switch"
 				:modelValue="Boolean(payload.demoRecords)"
-				@update:modelValue="$emit('update:payload', { demoRecords: $event })">
+				@update:modelValue="
+					$emit('update:payload', { demoRecords: $event })
+				">
 				{{ t('buildiq', 'Fill with demo records') }}
 			</NcCheckboxRadioSwitch>
 			<p class="wizard-step4__description">
-				{{ t('buildiq', 'Adds a few records to each schema so you can try the app. Remove them later with one action on the app page.') }}
+				{{
+					t(
+						'buildiq',
+						'Adds a few records to each schema so you can try the app. Remove them later with one action on the app page.',
+					)
+				}}
 			</p>
 		</div>
 
@@ -163,8 +185,13 @@ export default {
 			if (!choice || !choice.register || !Array.isArray(choice.schemas)) {
 				return []
 			}
-			const titles = new Map((choice.tables || []).map((table) => [table.slug, table.title]))
-			return choice.schemas.map((slug) => ({ slug, title: titles.get(slug) || slug }))
+			const titles = new Map(
+				(choice.tables || []).map((table) => [table.slug, table.title]),
+			)
+			return choice.schemas.map((slug) => ({
+				slug,
+				title: titles.get(slug) || slug,
+			}))
 		},
 
 		/**
@@ -278,6 +305,7 @@ export default {
 	gap: 16px;
 }
 
+/* intentional: simulated light-glyph canvas for icon preview (dark background) — must NOT track the theme */
 .wizard-step4__icon-preview {
 	display: flex;
 	flex-direction: column;
@@ -312,6 +340,7 @@ export default {
 	height: 100%;
 }
 
+/* intentional: caption inside the simulated light-glyph icon-preview canvas — must NOT track the theme */
 .wizard-step4__icon-preview figcaption {
 	font-size: 0.75rem;
 	color: #ccc;

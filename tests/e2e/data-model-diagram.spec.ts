@@ -74,12 +74,20 @@ async function openSchemaList(page: Page, query = ''): Promise<void> {
  * @param slug The namespaced slug.
  * @return The schema body, or null when it does not exist.
  */
-async function readSchema(page: Page, slug: string): Promise<Record<string, unknown> | null> {
+async function readSchema(
+	page: Page,
+	slug: string,
+): Promise<Record<string, unknown> | null> {
 	return page.evaluate(async (slug) => {
-		const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken ?? ''
-		const resp = await fetch(`/index.php/apps/openregister/api/schemas/${encodeURIComponent(slug)}`, {
-			headers: { requesttoken: tok },
-		})
+		const tok =
+			(window as unknown as { OC?: { requestToken?: string } }).OC
+				?.requestToken ?? ''
+		const resp = await fetch(
+			`/index.php/apps/openregister/api/schemas/${encodeURIComponent(slug)}`,
+			{
+				headers: { requesttoken: tok },
+			},
+		)
 		return resp.ok ? ((await resp.json()) as Record<string, unknown>) : null
 	}, slug)
 }
@@ -97,15 +105,23 @@ async function ensureSchema(page: Page, slug: string, title: string): Promise<vo
 		return
 	}
 
-	await page.getByRole('button', { name: /add schema/i }).first().click()
-	const dialog = page.locator('[role="dialog"]').filter({ hasText: /add schema/i }).first()
+	await page
+		.getByRole('button', { name: /add schema/i })
+		.first()
+		.click()
+	const dialog = page
+		.locator('[role="dialog"]')
+		.filter({ hasText: /add schema/i })
+		.first()
 	await expect(dialog).toBeVisible({ timeout: 15_000 })
 	await dialog.getByRole('textbox', { name: /schema slug/i }).fill(slug)
 	await dialog.getByRole('textbox', { name: /^title$/i }).fill(title)
 	await dialog.getByRole('button', { name: /^add schema$/i }).click()
-	await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({
-		timeout: 45_000,
-	})
+	await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible(
+		{
+			timeout: 45_000,
+		},
+	)
 	await openSchemaList(page)
 }
 
@@ -120,10 +136,16 @@ async function linkSchemas(page: Page): Promise<void> {
 	const fields: Record<string, Record<string, unknown>> = {
 		permit: {
 			reference: { type: 'string' },
-			applicant: { type: 'object', $ref: `#/components/schemas/${namespaced('applicant')}` },
+			applicant: {
+				type: 'object',
+				$ref: `#/components/schemas/${namespaced('applicant')}`,
+			},
 			documents: {
 				type: 'array',
-				items: { type: 'object', $ref: `#/components/schemas/${namespaced('document')}` },
+				items: {
+					type: 'object',
+					$ref: `#/components/schemas/${namespaced('document')}`,
+				},
 			},
 		},
 		applicant: { name: { type: 'string' } },
@@ -135,13 +157,21 @@ async function linkSchemas(page: Page): Promise<void> {
 		expect(schema, `schema ${namespaced(slug)} must exist`).not.toBeNull()
 		const status = await page.evaluate(
 			async ({ schema, properties }) => {
-				const tok = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken ?? ''
+				const tok =
+					(window as unknown as { OC?: { requestToken?: string } }).OC
+						?.requestToken ?? ''
 				const id = String(schema.id ?? '')
-				const resp = await fetch(`/index.php/apps/openregister/api/schemas/${id}`, {
-					method: 'PUT',
-					headers: { requesttoken: tok, 'Content-Type': 'application/json' },
-					body: JSON.stringify({ ...schema, properties }),
-				})
+				const resp = await fetch(
+					`/index.php/apps/openregister/api/schemas/${id}`,
+					{
+						method: 'PUT',
+						headers: {
+							requesttoken: tok,
+							'Content-Type': 'application/json',
+						},
+						body: JSON.stringify({ ...schema, properties }),
+					},
+				)
 				return resp.status
 			},
 			{ schema: schema as Record<string, unknown>, properties },
@@ -169,7 +199,9 @@ test.describe('Data model diagram (REQ-BQMD-001, -003, -004)', () => {
 
 	// @e2e data-model-diagram::a-maker-sees-how-permits-applicants-and-documents-link
 	// @e2e data-model-diagram::a-screen-reader-user-reads-the-model
-	test('the diagram draws the boxes and the table lists the relations', async ({ page }) => {
+	test('the diagram draws the boxes and the table lists the relations', async ({
+		page,
+	}) => {
 		await openSchemaList(page)
 		await page.getByRole('button', { name: /^diagram$/i }).click()
 		await expect(page).toHaveURL(/[?&]view=diagram(&|$)/)
@@ -178,12 +210,19 @@ test.describe('Data model diagram (REQ-BQMD-001, -003, -004)', () => {
 		await expect(canvas).toBeVisible({ timeout: 30_000 })
 		const boxes = page.getByTestId('data-model-box')
 		for (const schema of SCHEMAS) {
-			await expect(boxes.filter({ hasText: schema.title }).first()).toBeVisible()
+			await expect(
+				boxes.filter({ hasText: schema.title }).first(),
+			).toBeVisible()
 		}
-		await expect(boxes.filter({ hasText: 'Permit' }).first()).toContainText('reference')
+		await expect(boxes.filter({ hasText: 'Permit' }).first()).toContainText(
+			'reference',
+		)
 
 		const rows = page.getByTestId('data-model-relation-row')
-		const applicantRow = rows.filter({ hasText: 'applicant' }).filter({ hasText: 'Applicant' }).first()
+		const applicantRow = rows
+			.filter({ hasText: 'applicant' })
+			.filter({ hasText: 'Applicant' })
+			.first()
 		await expect(applicantRow).toContainText('Permit')
 		// The cells' text runs together ("…Applicantone…"), so read the
 		// cardinality from its own cell (from, field, to, cardinality, open).
@@ -199,7 +238,9 @@ test.describe('Data model diagram (REQ-BQMD-001, -003, -004)', () => {
 
 		// A link opens the same view.
 		await openSchemaList(page, 'view=diagram')
-		await expect(page.getByTestId('data-model-canvas')).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByTestId('data-model-canvas')).toBeVisible({
+			timeout: 30_000,
+		})
 	})
 
 	// @e2e data-model-diagram::dragging-does-not-make-a-relation
@@ -208,9 +249,14 @@ test.describe('Data model diagram (REQ-BQMD-001, -003, -004)', () => {
 		const boxes = page.getByTestId('data-model-box')
 		await expect(boxes.first()).toBeVisible({ timeout: 30_000 })
 		const before = await page.getByTestId('data-model-relation-row').count()
-		const applicantBefore = JSON.stringify((await readSchema(page, namespaced('applicant')))?.properties ?? {})
+		const applicantBefore = JSON.stringify(
+			(await readSchema(page, namespaced('applicant')))?.properties ?? {},
+		)
 
-		const from = await boxes.filter({ hasText: 'Applicant' }).first().boundingBox()
+		const from = await boxes
+			.filter({ hasText: 'Applicant' })
+			.first()
+			.boundingBox()
 		const to = await boxes.filter({ hasText: 'Document' }).first().boundingBox()
 		expect(from).not.toBeNull()
 		expect(to).not.toBeNull()
@@ -220,18 +266,29 @@ test.describe('Data model diagram (REQ-BQMD-001, -003, -004)', () => {
 		await page.mouse.up()
 
 		await expect(page.getByTestId('data-model-relation-row')).toHaveCount(before)
-		const applicantAfter = JSON.stringify((await readSchema(page, namespaced('applicant')))?.properties ?? {})
-		expect(applicantAfter, 'a drag must not change the schema').toBe(applicantBefore)
+		const applicantAfter = JSON.stringify(
+			(await readSchema(page, namespaced('applicant')))?.properties ?? {},
+		)
+		expect(applicantAfter, 'a drag must not change the schema').toBe(
+			applicantBefore,
+		)
 	})
 
 	// @e2e data-model-diagram::a-maker-opens-the-document-schema-from-the-diagram
-	test('Enter on a focused box opens that schema in the designer', async ({ page }) => {
+	test('Enter on a focused box opens that schema in the designer', async ({
+		page,
+	}) => {
 		await openSchemaList(page, 'view=diagram')
 		// By its title: the Permit box lists a `documents` field, so a text
 		// filter on 'Document' found Permit first.
-		const box = page.getByTestId('data-model-box').filter({
-			has: page.locator('.buildiq-data-model__box-title', { hasText: /^\s*Document\s*$/ }),
-		}).first()
+		const box = page
+			.getByTestId('data-model-box')
+			.filter({
+				has: page.locator('.buildiq-data-model__box-title', {
+					hasText: /^\s*Document\s*$/,
+				}),
+			})
+			.first()
 		await expect(box).toBeVisible({ timeout: 30_000 })
 
 		// The canvas makes each node focusable; focus the one holding the box.
@@ -241,26 +298,52 @@ test.describe('Data model diagram (REQ-BQMD-001, -003, -004)', () => {
 		})
 		await page.keyboard.press('Enter')
 
-		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({
+		await expect(
+			page.getByRole('button', { name: /back to schemas/i }),
+		).toBeVisible({
 			timeout: 30_000,
 		})
-		await expect(page).toHaveURL(new RegExp(`${namespaced('document')}|/document(\\?|$)`))
+		await expect(page).toHaveURL(
+			new RegExp(`${namespaced('document')}|/document(\\?|$)`),
+		)
 		await expect(page).toHaveURL(/_version=production/)
 	})
 
 	// T06: the view passes an axe check.
-	test('the diagram view has no serious or critical axe violations', async ({ page }) => {
+	test('the diagram view has no serious or critical axe violations', async ({
+		page,
+	}) => {
 		await openSchemaList(page, 'view=diagram')
-		await expect(page.getByTestId('data-model-table')).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByTestId('data-model-table')).toBeVisible({
+			timeout: 30_000,
+		})
 
 		await page.addScriptTag({ content: axeCore.source })
 		const violations = await page.evaluate(async () => {
-			const axe = (window as unknown as {
-				axe: { run: (ctx: unknown, opts: unknown) => Promise<{ violations: { id: string, impact: string | null, nodes: unknown[] }[] }> }
-			}).axe
+			const axe = (
+				window as unknown as {
+					axe: {
+						run: (
+							ctx: unknown,
+							opts: unknown,
+						) => Promise<{
+							violations: {
+								id: string
+								impact: string | null
+								nodes: unknown[]
+							}[]
+						}>
+					}
+				}
+			).axe
 			const result = await axe.run(
 				{ include: [['.buildiq-data-model']] },
-				{ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } },
+				{
+					runOnly: {
+						type: 'tag',
+						values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+					},
+				},
 			)
 			return result.violations
 				.filter((v) => v.impact === 'serious' || v.impact === 'critical')

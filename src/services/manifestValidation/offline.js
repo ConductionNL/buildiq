@@ -11,7 +11,11 @@
  * @spec openspec/specs/installable-offline-apps/spec.md#requirement-a-maker-declares-what-goes-offline-req-bqom-003
  */
 
-import { OFFLINE_LIMIT_MAX, OFFLINE_TAKE_ALONG_MAX, OFFLINE_TTL_MAX } from '../offlineManifest.js'
+import {
+	OFFLINE_LIMIT_MAX,
+	OFFLINE_TAKE_ALONG_MAX,
+	OFFLINE_TTL_MAX,
+} from '../offlineManifest.js'
 
 const BLOCK_KEYS = ['takeAlong', 'forms']
 const ENTRY_KEYS = ['schema', 'filter', 'limit', 'ttlHours']
@@ -53,8 +57,16 @@ function unknownKeyErrors(object, allowed, pointer) {
 
 // The checks of one take-along entry, in report order: key, test, error code.
 const ENTRY_RULES = [
-	['schema', (entry) => typeof entry.schema === 'string' && entry.schema.trim() !== '', 'schema-required'],
-	['filter', (entry) => entry.filter === undefined || isPlainObject(entry.filter), 'filter-not-object'],
+	[
+		'schema',
+		(entry) => typeof entry.schema === 'string' && entry.schema.trim() !== '',
+		'schema-required',
+	],
+	[
+		'filter',
+		(entry) => entry.filter === undefined || isPlainObject(entry.filter),
+		'filter-not-object',
+	],
 	['limit', (entry) => inRange(entry.limit, OFFLINE_LIMIT_MAX), 'limit-range'],
 	['ttlHours', (entry) => inRange(entry.ttlHours, OFFLINE_TTL_MAX), 'ttl-range'],
 ]
@@ -70,9 +82,9 @@ function entryErrors(entry, pointer) {
 	if (!isPlainObject(entry)) {
 		return [`${pointer}: buildiq.offline.error.entry-not-object`]
 	}
-	const failed = ENTRY_RULES
-		.filter(([, test]) => !test(entry))
-		.map(([key, , code]) => `${pointer}/${key}: buildiq.offline.error.${code}`)
+	const failed = ENTRY_RULES.filter(([, test]) => !test(entry)).map(
+		([key, , code]) => `${pointer}/${key}: buildiq.offline.error.${code}`,
+	)
 	return [...unknownKeyErrors(entry, ENTRY_KEYS, pointer), ...failed]
 }
 
@@ -148,8 +160,10 @@ export function validateOffline(manifest) {
 		...unknownKeyErrors(block, BLOCK_KEYS, '/offline'),
 		...takeAlongCountErrors(block.takeAlong),
 		...listErrors(block.takeAlong, '/offline/takeAlong', entryErrors),
-		...listErrors(block.forms, '/offline/forms', (id, pointer) => (
-			formPages.has(id) ? [] : [`${pointer}: buildiq.offline.error.not-a-form-page`]
-		)),
+		...listErrors(block.forms, '/offline/forms', (id, pointer) =>
+			formPages.has(id)
+				? []
+				: [`${pointer}: buildiq.offline.error.not-a-form-page`],
+		),
 	]
 }

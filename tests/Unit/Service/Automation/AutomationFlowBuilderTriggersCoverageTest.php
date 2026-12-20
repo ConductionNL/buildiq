@@ -39,6 +39,7 @@ use PHPUnit\Framework\TestCase;
  * @link     https://github.com/ConductionNL/buildiq
  */
 #[CoversClass(AutomationFlowBuilder::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
 #[UsesClass(AiStepNodes::class)]
 #[UsesClass(CompileInput::class)]
 #[UsesClass(FeelParser::class)]

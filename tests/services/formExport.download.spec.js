@@ -6,16 +6,33 @@
  * identity, as a JSON file named after the form slug.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { downloadFormExport, exportFormPayload, FORM_EXPORT_KIND } from '../../src/services/formExport.js'
+import {
+	downloadFormExport,
+	exportFormPayload,
+	FORM_EXPORT_KIND,
+} from '../../src/services/formExport.js'
 
 describe('downloadFormExport', () => {
 	afterEach(() => vi.restoreAllMocks())
 
 	it.each([
-		[{ uuid: 'u', id: 3, createdBy: 'a', organisation: 'o', '@self': {}, slug: 'intake', name: 'Intake' }, 'intake.json'],
+		[
+			{
+				uuid: 'u',
+				id: 3,
+				createdBy: 'a',
+				organisation: 'o',
+				'@self': {},
+				slug: 'intake',
+				name: 'Intake',
+			},
+			'intake.json',
+		],
 		[null, 'form-template.json'],
 	])('downloads %#', async (form, filename) => {
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => {})
 		let blob
 		URL.createObjectURL = vi.fn((b) => {
 			blob = b

@@ -17,7 +17,9 @@ import { expect, test } from '@playwright/test'
 const PAGE = '/index.php/settings/admin/buildiq'
 
 test.describe('Admin page in tabs', () => {
-	test('the page opens on General with Configuration and no install action', async ({ page }) => {
+	test('the page opens on General with Configuration and no install action', async ({
+		page,
+	}) => {
 		// @e2e settings-and-observability::the-page-opens-on-general
 		await page.goto(PAGE)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
@@ -27,7 +29,9 @@ test.describe('Admin page in tabs', () => {
 		await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
 		await expect(page.locator('#register')).toBeVisible()
 		// The Starter templates panel is not mounted.
-		await expect(page.getByRole('button', { name: 'Install templates' })).toHaveCount(0)
+		await expect(
+			page.getByRole('button', { name: 'Install templates' }),
+		).toHaveCount(0)
 	})
 
 	test('a link opens the Starter templates tab', async ({ page }) => {
@@ -35,28 +39,43 @@ test.describe('Admin page in tabs', () => {
 		await page.goto(`${PAGE}#templates`)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
-		await expect(strip.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true')
-		await expect(page.getByRole('button', { name: 'Install templates' })).toBeVisible()
+		await expect(strip.getByRole('tab').nth(1)).toHaveAttribute(
+			'aria-selected',
+			'true',
+		)
+		await expect(
+			page.getByRole('button', { name: 'Install templates' }),
+		).toBeVisible()
 		await expect(page.locator('#register')).toHaveCount(0)
 	})
 
-	test('opening a tab puts it in the address and a reload keeps it', async ({ page }) => {
+	test('opening a tab puts it in the address and a reload keeps it', async ({
+		page,
+	}) => {
 		await page.goto(PAGE)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
 		await strip.getByRole('tab').nth(1).click()
-		await expect(page.getByRole('button', { name: 'Install templates' })).toBeVisible()
+		await expect(
+			page.getByRole('button', { name: 'Install templates' }),
+		).toBeVisible()
 		await expect(page).toHaveURL(/#templates$/)
 		await page.reload()
-		await expect(page.getByRole('button', { name: 'Install templates' })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByRole('button', { name: 'Install templates' }),
+		).toBeVisible({ timeout: 30_000 })
 	})
 
-	test('the store anchor of the Integrations page still lands on General', async ({ page }) => {
+	test('the store anchor of the Integrations page still lands on General', async ({
+		page,
+	}) => {
 		// @e2e settings-and-observability::an-anchor-that-names-no-tab-opens-general
 		// lib/Settings/connections.json links the Template store row to
 		// `#section-store`; a fragment that names no tab opens the first one.
 		await page.goto(`${PAGE}#section-store`)
-		await expect(page.getByTestId('cn-admin-settings-tabs')).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByTestId('cn-admin-settings-tabs')).toBeVisible({
+			timeout: 30_000,
+		})
 		await expect(page.locator('#section-store')).toBeVisible()
 	})
 })

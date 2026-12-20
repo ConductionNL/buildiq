@@ -75,7 +75,10 @@ export const schemaListCacheMixin = {
 				return []
 			}
 			const match = this.schemasOf(register).find(
-				(s) => s && (String(s.slug) === String(schema) || String(s.id) === String(schema)),
+				(s) =>
+					s
+					&& (String(s.slug) === String(schema)
+						|| String(s.id) === String(schema)),
 			)
 			const properties = (match && match.properties) || {}
 			return Object.keys(properties)

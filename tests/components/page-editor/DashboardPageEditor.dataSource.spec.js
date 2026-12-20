@@ -15,7 +15,12 @@ import DashboardPageEditor from '../../../src/components/page-editor/DashboardPa
 
 function mountEditor(config) {
 	return shallowMount(DashboardPageEditor, {
-		props: { config, pageType: 'dashboard', appSlug: 'hello-world', parentRoute: '/' },
+		props: {
+			config,
+			pageType: 'dashboard',
+			appSlug: 'hello-world',
+			parentRoute: '/',
+		},
 		global: {
 			mocks: {
 				$validator: {
@@ -37,12 +42,18 @@ describe('DashboardPageEditor data source', () => {
 
 		wrapper.vm.onDataSourceUpdate(dataSource)
 
-		expect(wrapper.emitted('update:config')[0][0]).toEqual({ widgets: [{ id: 'w1' }], dataSource })
+		expect(wrapper.emitted('update:config')[0][0]).toEqual({
+			widgets: [{ id: 'w1' }],
+			dataSource,
+		})
 		expect(config).not.toHaveProperty('dataSource')
 	})
 
 	it('an empty data source removes the key', () => {
-		const wrapper = mountEditor({ widgets: [{ id: 'w1' }], dataSource: { register: 'r' } })
+		const wrapper = mountEditor({
+			widgets: [{ id: 'w1' }],
+			dataSource: { register: 'r' },
+		})
 
 		wrapper.vm.onDataSourceUpdate({})
 		wrapper.vm.onDataSourceUpdate(null)

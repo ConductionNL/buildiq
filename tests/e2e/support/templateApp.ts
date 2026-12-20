@@ -61,7 +61,8 @@ export async function api(
 ): Promise<{ status: number; json: any }> {
 	return page.evaluate(
 		async ({ method, url, body }) => {
-			const token = (window as any).OC?.requestToken
+			const token =
+				(window as any).OC?.requestToken
 				?? document.head.dataset.requesttoken
 				?? ''
 			const resp = await fetch(url, {
@@ -105,7 +106,10 @@ export function idOf(obj: any): string {
  * @return The page.
  */
 export async function adminPage(browser: Browser): Promise<Page> {
-	const page = await browser.newPage({ baseURL: E2E_BASE_URL, storageState: ADMIN_STATE })
+	const page = await browser.newPage({
+		baseURL: E2E_BASE_URL,
+		storageState: ADMIN_STATE,
+	})
 	await page.goto('/index.php/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 	return page
 }
@@ -137,15 +141,25 @@ export async function cloneTemplateApp(
 	name: string,
 	template = 'incident-reporter',
 ): Promise<TemplateApp> {
-	const created = await api(page, 'POST', `/index.php/apps/buildiq/api/applications/from-template/${template}`, { name, slug })
+	const created = await api(
+		page,
+		'POST',
+		`/index.php/apps/buildiq/api/applications/from-template/${template}`,
+		{ name, slug },
+	)
 	if (created.status >= 300) {
-		throw new Error(`cloning ${template} into ${slug} failed: ${created.status} ${JSON.stringify(created.json).slice(0, 300)}`)
+		throw new Error(
+			`cloning ${template} into ${slug} failed: ${created.status} ${JSON.stringify(created.json).slice(0, 300)}`,
+		)
 	}
 	const manifest = await readManifest(page, slug)
 	const pages = (manifest.pages ?? []) as Array<Record<string, any>>
-	const bound = pages.find((p) => p.type === 'index' && p.config?.schema)
+	const bound =
+		pages.find((p) => p.type === 'index' && p.config?.schema)
 		?? pages.find((p) => p.config?.schema)
-	const register = String(created.json?.register ?? bound?.config?.register ?? `buildiq-${slug}`)
+	const register = String(
+		created.json?.register ?? bound?.config?.register ?? `buildiq-${slug}`,
+	)
 	return {
 		slug,
 		uuid: idOf(created.json?.application ?? created.json),
@@ -166,7 +180,11 @@ export async function deleteApp(page: Page, uuid: string): Promise<void> {
 	if (uuid === '') {
 		return
 	}
-	await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${uuid}?deleteData=1`).catch(() => undefined)
+	await api(
+		page,
+		'DELETE',
+		`/index.php/apps/buildiq/api/applications/${uuid}?deleteData=1`,
+	).catch(() => undefined)
 }
 
 /**
@@ -176,8 +194,15 @@ export async function deleteApp(page: Page, uuid: string): Promise<void> {
  * @param slug The app slug.
  * @return The manifest.
  */
-export async function readManifest(page: Page, slug: string): Promise<Record<string, any>> {
-	const read = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${slug}/manifest`)
+export async function readManifest(
+	page: Page,
+	slug: string,
+): Promise<Record<string, any>> {
+	const read = await api(
+		page,
+		'GET',
+		`/index.php/apps/buildiq/api/applications/${slug}/manifest`,
+	)
 	if (read.status !== 200) {
 		throw new Error(`reading the manifest of ${slug} failed: ${read.status}`)
 	}
@@ -193,9 +218,20 @@ export async function readManifest(page: Page, slug: string): Promise<Record<str
  * @return Resolves once stored.
  * @throws {Error} When the save is refused.
  */
-export async function writeManifest(page: Page, slug: string, manifest: Record<string, any>): Promise<void> {
-	const saved = await api(page, 'PUT', `/index.php/apps/buildiq/api/applications/${slug}/manifest`, { manifest })
+export async function writeManifest(
+	page: Page,
+	slug: string,
+	manifest: Record<string, any>,
+): Promise<void> {
+	const saved = await api(
+		page,
+		'PUT',
+		`/index.php/apps/buildiq/api/applications/${slug}/manifest`,
+		{ manifest },
+	)
 	if (saved.status >= 300) {
-		throw new Error(`saving the manifest of ${slug} failed: ${saved.status} ${JSON.stringify(saved.json).slice(0, 300)}`)
+		throw new Error(
+			`saving the manifest of ${slug} failed: ${saved.status} ${JSON.stringify(saved.json).slice(0, 300)}`,
+		)
 	}
 }

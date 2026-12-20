@@ -226,7 +226,8 @@ class ApplicationCreationFromFileTest extends TestCase {
 		$imported = [];
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturnCallback(
 			static function (ImportRequest $request) use (&$imported): array {
-				$rows = array_map('str_getcsv', array_filter(explode("\n", (string)file_get_contents($request->filePath))));
+				$lines = array_filter(explode("\n", (string)file_get_contents($request->filePath)));
+				$rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
 				$imported = ['rows' => (count($rows) - 1), 'header' => $rows[0], 'schema' => $request->scope->schema->getSlug()];
 				return ['permits' => ['created' => 40, 'errors' => []], 'importJobId' => 'job-1'];
 			}

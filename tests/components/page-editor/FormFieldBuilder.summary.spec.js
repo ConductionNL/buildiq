@@ -17,7 +17,9 @@ const FIELDS = [
 ]
 
 function vm() {
-	return mount(FormFieldBuilder, { propsData: { modelValue: FIELDS, showLogic: true } }).vm
+	return mount(FormFieldBuilder, {
+		propsData: { modelValue: FIELDS, showLogic: true },
+	}).vm
 }
 
 describe('FormFieldBuilder summaryFor', () => {

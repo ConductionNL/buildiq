@@ -21,7 +21,9 @@ const schemaProperties = { title: { type: 'string' }, status: { type: 'string' }
  * @return {import('@vue/test-utils').VueWrapper}
  */
 function render(modelValue, props = {}) {
-	return mount(ColumnBuilder, { props: { modelValue, schemaProperties, ...props } })
+	return mount(ColumnBuilder, {
+		props: { modelValue, schemaProperties, ...props },
+	})
 }
 
 /**
@@ -40,8 +42,14 @@ describe('ColumnBuilder rows', () => {
 		const select = render(['title']).find('select')
 		const groups = select.findAll('optgroup')
 
-		expect(groups.map((g) => g.attributes('label'))).toEqual(['Schema properties', 'Metadata (@self.*)'])
-		expect(groups[0].findAll('option').map((o) => o.text())).toEqual(['title', 'status'])
+		expect(groups.map((g) => g.attributes('label'))).toEqual([
+			'Schema properties',
+			'Metadata (@self.*)',
+		])
+		expect(groups[0].findAll('option').map((o) => o.text())).toEqual([
+			'title',
+			'status',
+		])
 		expect(groups[1].findAll('option').map((o) => o.element.value)).toEqual([
 			'@self.uuid',
 			'@self.created',
@@ -52,12 +60,27 @@ describe('ColumnBuilder rows', () => {
 		])
 	})
 
-	it('shows each row\'s key and label, whatever its shape', () => {
-		const wrapper = render(['title', { key: 'status', label: 'State' }, { property: '@self.owner' }, null])
+	it("shows each row's key and label, whatever its shape", () => {
+		const wrapper = render([
+			'title',
+			{ key: 'status', label: 'State' },
+			{ property: '@self.owner' },
+			null,
+		])
 		const rows = wrapper.findAll('.column-builder__row')
 
-		expect(rows.map((r) => r.find('select').element.value)).toEqual(['title', 'status', '@self.owner', ''])
-		expect(rows.map((r) => r.find('input').element.value)).toEqual(['', 'State', '', ''])
+		expect(rows.map((r) => r.find('select').element.value)).toEqual([
+			'title',
+			'status',
+			'@self.owner',
+			'',
+		])
+		expect(rows.map((r) => r.find('input').element.value)).toEqual([
+			'',
+			'State',
+			'',
+			'',
+		])
 	})
 
 	it('a key change keeps a string row a string', async () => {
@@ -70,12 +93,14 @@ describe('ColumnBuilder rows', () => {
 		expect(columns).toEqual(['title'])
 	})
 
-	it('a key change keeps an object row\'s other settings', async () => {
+	it("a key change keeps an object row's other settings", async () => {
 		const wrapper = render([{ key: 'title', label: 'Title', width: 2 }])
 
 		await wrapper.find('select').setValue('@self.created')
 
-		expect(lastEmitted(wrapper)).toEqual([{ key: '@self.created', label: 'Title', width: 2 }])
+		expect(lastEmitted(wrapper)).toEqual([
+			{ key: '@self.created', label: 'Title', width: 2 },
+		])
 	})
 
 	it('typing a label through the input promotes the row', async () => {

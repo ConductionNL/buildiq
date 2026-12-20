@@ -47,8 +47,8 @@ test.describe('the read-only MCP dialect on the imported register', () => {
 
 			const schema = await response.json()
 			const dialect =
-				schema?.configuration?.['x-openregister-mcp'] ??
-				schema?.['x-openregister-mcp']
+				schema?.configuration?.['x-openregister-mcp']
+				?? schema?.['x-openregister-mcp']
 			expect(
 				dialect,
 				`${slug} lost its x-openregister-mcp block on import`,
@@ -60,7 +60,9 @@ test.describe('the read-only MCP dialect on the imported register', () => {
 			}
 			// The order is not part of the dialect: the register import keeps
 			// the filters, sorted.
-			expect([...dialect.tools.search.filters].sort()).toEqual([...filters].sort())
+			expect([...dialect.tools.search.filters].sort()).toEqual(
+				[...filters].sort(),
+			)
 		})
 	}
 })

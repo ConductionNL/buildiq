@@ -23,7 +23,12 @@ function mountDialog(props = {}) {
 describe('AddSchemaDialog', () => {
 	it('starts empty at version 0.1.0 and invalid', () => {
 		const wrapper = mountDialog()
-		expect(wrapper.vm.local).toEqual({ slug: '', title: '', description: '', version: '0.1.0' })
+		expect(wrapper.vm.local).toEqual({
+			slug: '',
+			title: '',
+			description: '',
+			version: '0.1.0',
+		})
 		expect(wrapper.vm.isValid).toBe(false)
 	})
 
@@ -55,10 +60,20 @@ describe('AddSchemaDialog', () => {
 
 	it('confirms with a copy of the form', () => {
 		const wrapper = mountDialog()
-		wrapper.vm.onInput({ slug: 'case', title: 'Case', description: 'Cases', version: '1.2.3' })
+		wrapper.vm.onInput({
+			slug: 'case',
+			title: 'Case',
+			description: 'Cases',
+			version: '1.2.3',
+		})
 		wrapper.vm.onConfirm()
 		const [payload] = wrapper.emitted('confirm')[0]
-		expect(payload).toEqual({ slug: 'case', title: 'Case', description: 'Cases', version: '1.2.3' })
+		expect(payload).toEqual({
+			slug: 'case',
+			title: 'Case',
+			description: 'Cases',
+			version: '1.2.3',
+		})
 		expect(payload).not.toBe(wrapper.vm.local)
 	})
 
@@ -66,7 +81,12 @@ describe('AddSchemaDialog', () => {
 		const wrapper = mountDialog()
 		wrapper.vm.onInput({ slug: 'case', title: 'Case', version: '2.0.0' })
 		await wrapper.setProps({ open: true })
-		expect(wrapper.vm.local).toEqual({ slug: '', title: '', description: '', version: '0.1.0' })
+		expect(wrapper.vm.local).toEqual({
+			slug: '',
+			title: '',
+			description: '',
+			version: '0.1.0',
+		})
 	})
 
 	it('keeps the form when closed', async () => {
