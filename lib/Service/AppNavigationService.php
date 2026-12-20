@@ -180,81 +180,73 @@ class AppNavigationService implements AppNavigationServiceInterface {
 	 * @return void
 	 */
 	private function addNavEntry(INavigationManager $nav, array $application, int $orderBase): void {
+		$entry = $this->staticEntry(application: $application, orderBase: $orderBase);
+		if ($entry === []) {
+			return;
+		}
+
+		// Resolved per request: who may see the entry depends on the signed-in user.
+		$nav->add(fn (): array => $this->liveEntry(entry: $entry, application: $application));
+	}//end addNavEntry()
+
+	/**
+	 * The parts of an Application's top-bar entry that do not depend on the user.
+	 *
+	 * @param array<string, mixed> $application The published Application.
+	 * @param int                  $orderBase   The configured order base.
+	 *
+	 * @return array<string, mixed> `id`, `name`, `href`, `icon` and `order`; empty when it has no slug.
+	 */
+	private function staticEntry(array $application, int $orderBase): array {
 		$identity = $this->navIdentity(application: $application);
 		if ($identity === []) {
-			return;
+			return [];
 		}
 
 		[$slug, $name] = $identity;
 
+		// Point at the virtual-app runtime host (/builder/{slug}). Generate the
+		// href via IURLGenerator (not a hand-built string) so linkToRoute adds
+		// the `/index.php` front-controller segment exactly when the instance
+		// requires it: the link then resolves on both instance kinds.
+		return [
+			'id' => self::ENTRY_ID_PREFIX . $slug,
+			'name' => $name,
+			'href' => $this->urlGenerator->linkToRoute('buildiq.dashboard.builder', ['slug' => $slug]),
+			'icon' => $this->urlGenerator->linkToRouteAbsolute('buildiq.icon.iconLight', ['slug' => $slug]),
+			'order' => ($orderBase + (abs(crc32($slug)) % 100)),
+		];
+	}//end staticEntry()
+
+	/**
+	 * The entry as the navigation manager reads it for the current user.
+	 *
+	 * NavigationManager has no 'enabled' concept: entries are filtered by
+	 * 'type' (getAll('link')). Returning a non-'link' type is the only way a
+	 * closure entry can hide itself from the app menu per user.
+	 *
+	 * @param array<string, mixed> $entry       The user-independent parts.
+	 * @param array<string, mixed> $application The published Application.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function liveEntry(array $entry, array $application): array {
 		$permissions = ($application['permissions'] ?? []);
 		if (is_array($permissions) === false) {
 			$permissions = [];
 		}
 
-		$iconUrl = $this->urlGenerator->linkToRouteAbsolute(
-			'buildiq.icon.iconLight',
-			['slug' => $slug]
-		);
+		// Organisation scope first (REQ-BQOS-002), then the role check.
+		$visible = $this->visibleToOrganisation(application: $application, userSession: $this->userSession)
+			&& $this->isVisibleForCurrentUser(permissions: $permissions, userSession: $this->userSession, groupManager: $this->groupManager);
 
-		// Point at the virtual-app runtime host (/builder/{slug}). Generate the
-		// href via IURLGenerator (not a hand-built string) so linkToRoute adds
-		// the `/index.php` front-controller segment exactly when the instance
-		// requires it — the link then resolves on both instance kinds.
-		$appUrl = $this->urlGenerator->linkToRoute('buildiq.dashboard.builder', ['slug' => $slug]);
-		$entryId = self::ENTRY_ID_PREFIX . $slug;
-		$order = $orderBase + (abs(crc32($slug)) % 100);
+		$entryType = 'openbuild-hidden';
+		if ($visible === true) {
+			$entryType = 'link';
+		}
 
-		// Capture variables for the closure — PHP closures close over
-		// variables by reference unless 'use' explicitly binds them by value.
-		$capturedPermissions = $permissions;
-		$capturedApplication = $application;
-		$userSession = $this->userSession;
-		$groupManager = $this->groupManager;
-
-		$nav->add(
-			function () use (
-				$entryId,
-				$name,
-				$appUrl,
-				$iconUrl,
-				$order,
-				$capturedPermissions,
-				$capturedApplication,
-				$userSession,
-				$groupManager
-			): array {
-				// Organisation scope first (REQ-BQOS-002), then the role check.
-				$visible = $this->visibleToOrganisation(application: $capturedApplication, userSession: $userSession)
-					&& $this->isVisibleForCurrentUser(
-						permissions: $capturedPermissions,
-						userSession: $userSession,
-						groupManager: $groupManager
-					);
-
-				// NavigationManager has no 'enabled' concept — entries
-				// are filtered by 'type' (getAll('link')). Returning a
-				// non-'link' type is the only way a closure entry can
-				// hide itself from the app menu per user.
-				$entryType = 'openbuild-hidden';
-				if ($visible === true) {
-					$entryType = 'link';
-				}
-
-				return [
-					'id' => $entryId,
-					'name' => $name,
-					'href' => $appUrl,
-					'icon' => $iconUrl,
-					'order' => $order,
-					'type' => $entryType,
-					'active' => false,
-					'classes' => '',
-					'enabled' => $visible,
-				];
-			}
-		);
-	}//end addNavEntry()
+		return ($entry + ['type' => $entryType, 'active' => false, 'classes' => '', 'enabled' => $visible]);
+	}//end liveEntry()
 
 	/**
 	 * Whether the current user may see the app at all, by its organisation scope.
