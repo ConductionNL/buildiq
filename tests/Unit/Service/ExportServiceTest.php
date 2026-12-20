@@ -321,6 +321,50 @@ final class ExportServiceTest extends TestCase {
 	}//end testGenerateAppZipCarriesTheApplicationContent()
 
 	/**
+	 * An app with a bound flow and an agent pointing at it exports both
+	 * definitions into the produced ZIP: the flow under its UUID with its
+	 * graph, the agent under its id without the OpenRegister envelope.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#an-operator-exports-an-app-with-its-flows-and-agents
+	 */
+	public function testTheZipCarriesTheBoundFlowAndTheAppsAgent(): void {
+		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
+		$flow = new \OCA\OpenRegister\Db\Flow();
+		$flow->setUuid($uuid);
+		$flow->setName('Intake');
+		$flow->setNodes([['id' => 'start', 'type' => 'openregister.trigger-schedule']]);
+		$flow->setEdges([]);
+		$flowMapper = $this->createMock(\OCA\OpenRegister\Db\FlowMapper::class);
+		$flowMapper->method('findByUuid')->with($uuid)->willReturn($flow);
+		$agents = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$agents->method('findAll')->willReturn([['@self' => ['id' => 'agent-1'], 'name' => 'Intake helper', 'applicationSlug' => 'toezicht']]);
+		$service = $this->buildService(
+			flowAndAgentBundler: new \OCA\Buildiq\Service\FlowAndAgentExportBundler(
+				$flowMapper,
+				$agents,
+				appManager: $this->createMock(originalClassName: \OCP\App\IAppManager::class),
+				logger: new NullLogger()
+			)
+		);
+
+		$entries = $this->export(service: $service, flows: [['flow' => $uuid]]);
+
+		$flowFile = 'lib/Settings/flows/' . $uuid . '.json';
+		$agentFile = 'lib/Settings/agents/agent-1.json';
+		self::assertArrayHasKey($flowFile, $entries);
+		self::assertArrayHasKey($agentFile, $entries);
+		$writtenFlow = json_decode($entries[$flowFile], true);
+		self::assertSame($uuid, $writtenFlow['uuid']);
+		self::assertSame([['id' => 'start', 'type' => 'openregister.trigger-schedule']], $writtenFlow['nodes']);
+		$writtenAgent = json_decode($entries[$agentFile], true);
+		self::assertSame('Intake helper', $writtenAgent['name']);
+		self::assertArrayNotHasKey('@self', $writtenAgent);
+		self::assertSame([], $service->lastSkipped());
+	}//end testTheZipCarriesTheBoundFlowAndTheAppsAgent()
+
+	/**
 	 * The snapshot bookkeeping files are artefacts of Buildiq, not of the
 	 * produced app, and must never reach the exported tree.
 	 */
@@ -654,12 +698,13 @@ final class ExportServiceTest extends TestCase {
 		?array $source = null,
 		bool $includeServerBundle = false,
 		?string $mobileBundleId = null,
+		array $flows = [],
 	): array {
 		$jobUuid = 'unit-' . bin2hex(random_bytes(6));
 
 		$zipPath = ($service ?? $this->buildService())->generateAppZip(
 			target: new ExportTarget(applicationUuid: 'app-uuid', versionSlug: '1.2.3', jobUuid: $jobUuid, applicationSlug: 'toezicht'),
-			contents: new ExportContents(context: $this->context(), dataRegisters: $dataRegisters, source: $source),
+			contents: new ExportContents(context: $this->context(), dataRegisters: $dataRegisters, flows: $flows, source: $source),
 			includeServerBundle: $includeServerBundle,
 			mobileBundleId: $mobileBundleId
 		);
@@ -721,6 +766,7 @@ final class ExportServiceTest extends TestCase {
 		?ExportAppContentBundler $contentBundler = null,
 		?ServerBundleWriter $serverBundleWriter = null,
 		?MobileProjectWriter $mobileProjectWriter = null,
+		?\OCA\Buildiq\Service\FlowAndAgentExportBundler $flowAndAgentBundler = null,
 	): ExportService {
 		$appData = $this->createStub(IAppData::class);
 		$bundler = new DataRegisterExportBundler(
@@ -736,7 +782,7 @@ final class ExportServiceTest extends TestCase {
 			logger: new NullLogger(),
 			bundlers: new ExportBundlers(
 				dataRegisterBundler: $bundler,
-				flowAndAgentBundler: new \OCA\Buildiq\Service\FlowAndAgentExportBundler(
+				flowAndAgentBundler: $flowAndAgentBundler ?? new \OCA\Buildiq\Service\FlowAndAgentExportBundler(
 					$this->createMock(\OCA\OpenRegister\Db\FlowMapper::class),
 					$this->createMock(\OCA\OpenRegister\Service\ObjectService::class),
 					appManager: $this->createMock(originalClassName: \OCP\App\IAppManager::class),
