@@ -178,17 +178,9 @@ final class AutomationRunLog {
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-an-approval-run-waits-and-is-completed-by-the-decision
 	 */
 	public function approvalDecided(array $automation, string $objectUuid, bool $approved, array $followUps): void {
-		$decision = 'Rejected';
-		if ($approved === true) {
-			$decision = 'Approved';
-		}
-
-		$steps   = array_merge([['action' => 'approval', 'outcome' => 'succeeded', 'message' => $decision]], $followUps);
+		$steps   = array_merge([['action' => 'approval', 'outcome' => 'succeeded', 'message' => self::decisionOf(approved: $approved)]], $followUps);
 		$failure = $this->steps->firstFailure(steps: $steps);
-		$outcome = 'succeeded';
-		if ($failure !== null) {
-			$outcome = 'failed';
-		}
+		$outcome = self::outcomeFor(failure: $failure);
 
 		try {
 			$waiting = $this->waitingRun(automationUuid: self::idOf(automation: $automation), objectUuid: $objectUuid);
@@ -384,4 +376,34 @@ final class AutomationRunLog {
 			['exception' => $error]
 		);
 	}//end failed()
+
+	/**
+	 * The decision word an approval run records.
+	 *
+	 * @param bool $approved Whether the approval was granted.
+	 *
+	 * @return string
+	 */
+	private static function decisionOf(bool $approved): string {
+		if ($approved === true) {
+			return 'Approved';
+		}
+
+		return 'Rejected';
+	}//end decisionOf()
+
+	/**
+	 * The outcome of a run whose steps had this first failure, or none.
+	 *
+	 * @param string|null $failure The first failure's message.
+	 *
+	 * @return string
+	 */
+	private static function outcomeFor(?string $failure): string {
+		if ($failure !== null) {
+			return 'failed';
+		}
+
+		return 'succeeded';
+	}//end outcomeFor()
 }//end class
