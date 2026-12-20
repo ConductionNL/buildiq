@@ -208,13 +208,24 @@ final class FiredAutomationTrigger {
 			return false;
 		}
 
+		return $this->triggerMatches(trigger: $trigger);
+	}//end fires()
+
+	/**
+	 * Whether a trigger block names the trigger type, schema and (for a lifecycle transition) action that fired.
+	 *
+	 * @param array<string,mixed> $trigger The automation's `trigger` block.
+	 *
+	 * @return bool
+	 */
+	private function triggerMatches(array $trigger): bool {
 		[$triggerType, $schemaSlug, , $transitionAction] = $this->fired;
 		if ((string)($trigger['type'] ?? '') !== $triggerType || (string)($trigger['schema'] ?? '') !== $schemaSlug) {
 			return false;
 		}
 
 		return $triggerType !== 'lifecycle-transition' || (string)($trigger['transition'] ?? '') === (string)$transitionAction;
-	}//end fires()
+	}//end triggerMatches()
 
 	/**
 	 * Whether the automation carries at least one action of the given type.

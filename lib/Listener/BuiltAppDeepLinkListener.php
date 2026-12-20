@@ -331,7 +331,7 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			return $pageRegister;
 		}
 
-		if ($version['register'] !== '' && ctype_digit($version['register']) === false) {
+		if ($this->isSlug(register: $version['register']) === true) {
 			return $version['register'];
 		}
 
@@ -341,6 +341,17 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 
 		return VersionRegisterSlug::forVersion(appSlug: $appSlug, versionSlug: $version['slug']);
 	}//end registerOf()
+
+	/**
+	 * Whether a stored register value is a slug (non-empty and not a bare numeric id).
+	 *
+	 * @param string $register The stored register value.
+	 *
+	 * @return bool
+	 */
+	private function isSlug(string $register): bool {
+		return $register !== '' && ctype_digit($register) === false;
+	}//end isSlug()
 
 	/**
 	 * The page route with its single parameter replaced by `{uuid}`.
