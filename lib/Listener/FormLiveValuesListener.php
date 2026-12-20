@@ -217,25 +217,60 @@ class FormLiveValuesListener implements IEventListener {
 	private function checkDutchFormats(array $data, array $bindings): array {
 		$changes = [];
 		foreach ($bindings as $binding) {
-			foreach ((array)($binding['formats'] ?? []) as $field => $format) {
-				$value = $data[$field] ?? null;
-				if ($this->isCheckable(format: (string)$format, value: $value) === false) {
-					continue;
-				}
-
-				$normalised = $this->dutchFormats->normalise(format: (string)$format, value: $value);
-				if ($normalised === null) {
-					return ['refusal' => $this->dutchFormats->message(format: (string)$format), 'field' => (string)$field, 'changes' => []];
-				}
-
-				if ($normalised !== $value) {
-					$changes[(string)$field] = $normalised;
-				}
+			$checked = $this->checkFormats(data: $data, formats: (array)($binding['formats'] ?? []));
+			if ($checked['refusal'] !== null) {
+				return $checked;
 			}
+
+			$changes = array_replace($changes, $checked['changes']);
 		}
 
 		return ['refusal' => null, 'field' => null, 'changes' => $changes];
 	}//end checkDutchFormats()
+
+	/**
+	 * Check the Dutch formats of one binding against the submitted data.
+	 *
+	 * @param array<string,mixed>     $data    The submitted data.
+	 * @param array<int|string,mixed> $formats The binding's formats, keyed by field.
+	 *
+	 * @return array{refusal: string|null, field: string|null, changes: array<string,string>}
+	 */
+	private function checkFormats(array $data, array $formats): array {
+		$changes = [];
+		foreach ($this->checkableFormats(data: $data, formats: $formats) as $field => $format) {
+			$value      = $data[$field];
+			$normalised = $this->dutchFormats->normalise(format: (string)$format, value: $value);
+			if ($normalised === null) {
+				return ['refusal' => $this->dutchFormats->message(format: (string)$format), 'field' => (string)$field, 'changes' => []];
+			}
+
+			if ($normalised !== $value) {
+				$changes[(string)$field] = $normalised;
+			}
+		}
+
+		return ['refusal' => null, 'field' => null, 'changes' => $changes];
+	}//end checkFormats()
+
+	/**
+	 * The formats whose field holds a value that can be checked, keyed by field.
+	 *
+	 * @param array<string,mixed>     $data    The submitted data.
+	 * @param array<int|string,mixed> $formats The binding's formats, keyed by field.
+	 *
+	 * @return array<int|string,string>
+	 */
+	private function checkableFormats(array $data, array $formats): array {
+		$checkable = [];
+		foreach ($formats as $field => $format) {
+			if ($this->isCheckable(format: (string)$format, value: ($data[$field] ?? null)) === true) {
+				$checkable[$field] = (string)$format;
+			}
+		}
+
+		return $checkable;
+	}//end checkableFormats()
 
 	/**
 	 * Whether a value is non-blank text in a format the Dutch-format service knows.

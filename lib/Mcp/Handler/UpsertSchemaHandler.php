@@ -200,13 +200,8 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 	 * @return array<string, mixed>
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$versionSlug = (string)($args['versionSlug'] ?? 'development');
-		$rawSlug = (string)($args['slug'] ?? '');
-		$title = (string)($args['title'] ?? '');
-		$description = (string)($args['description'] ?? '');
-
-		$slugError = $this->validateSlugsAndTitle(appSlug: $appSlug, versionSlug: $versionSlug, rawSlug: $rawSlug, title: $title);
+		$text = self::textArgs(args: $args);
+		$slugError = $this->validateSlugsAndTitle(text: $text);
 		if ($slugError !== null) {
 			return ['error' => $slugError];
 		}
@@ -216,47 +211,64 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 			return $bodyResult;
 		}
 
-		return [
-			'appSlug' => $appSlug,
-			'versionSlug' => $versionSlug,
-			'rawSlug' => $rawSlug,
-			'title' => $title,
-			'description' => $description,
-			'properties' => $bodyResult['properties'],
-			'required' => $bodyResult['required'],
-		];
+		return $text + ['properties' => $bodyResult['properties'], 'required' => $bodyResult['required']];
 
 	}//end validateArgs()
 
 	/**
+	 * The text arguments of upsertSchema, with their defaults.
+	 *
+	 * @param array<string, mixed> $args Raw tool arguments.
+	 *
+	 * @return array{appSlug:string,versionSlug:string,rawSlug:string,title:string,description:string}
+	 */
+	private static function textArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'versionSlug' => (string)($args['versionSlug'] ?? 'development'),
+			'rawSlug' => (string)($args['slug'] ?? ''),
+			'title' => (string)($args['title'] ?? ''),
+			'description' => (string)($args['description'] ?? ''),
+		];
+	}//end textArgs()
+
+	/**
 	 * Validate the slug and title fields, returning an error string or null on success.
 	 *
-	 * @param string $appSlug Application slug.
-	 * @param string $versionSlug Version slug.
-	 * @param string $rawSlug Schema slug (before namespacing).
-	 * @param string $title Schema title.
+	 * @param array{appSlug:string,versionSlug:string,rawSlug:string,title:string,description:string} $text The text arguments.
 	 *
 	 * @return string|null
 	 */
-	private function validateSlugsAndTitle(string $appSlug, string $versionSlug, string $rawSlug, string $title): ?string {
-		if ($appSlug === '' || $this->isValidSlug(candidate: $appSlug) === false) {
-			return "Invalid appSlug '{$appSlug}'.";
+	private function validateSlugsAndTitle(array $text): ?string {
+		if ($this->isGivenSlug(slug: $text['appSlug']) === false) {
+			return "Invalid appSlug '{$text['appSlug']}'.";
 		}
 
-		if ($this->isValidSlug(candidate: $versionSlug) === false) {
-			return "Invalid versionSlug '{$versionSlug}'.";
+		if ($this->isValidSlug(candidate: $text['versionSlug']) === false) {
+			return "Invalid versionSlug '{$text['versionSlug']}'.";
 		}
 
-		if ($rawSlug === '' || $this->isValidSlug(candidate: $rawSlug) === false) {
-			return "Invalid schema slug '{$rawSlug}'.";
+		if ($this->isGivenSlug(slug: $text['rawSlug']) === false) {
+			return "Invalid schema slug '{$text['rawSlug']}'.";
 		}
 
-		if ($title === '') {
+		if ($text['title'] === '') {
 			return 'title is required.';
 		}
 
 		return null;
 	}//end validateSlugsAndTitle()
+
+	/**
+	 * Whether a slug argument is given and well-formed.
+	 *
+	 * @param string $slug The slug.
+	 *
+	 * @return bool
+	 */
+	private function isGivenSlug(string $slug): bool {
+		return $slug !== '' && $this->isValidSlug(candidate: $slug) === true;
+	}//end isGivenSlug()
 
 	/**
 	 * Validate and normalise the properties + required fields of the schema body.
