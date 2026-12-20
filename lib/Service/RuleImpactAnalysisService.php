@@ -125,8 +125,29 @@ class RuleImpactAnalysisService {
 	private function fetchLogs(string $ruleSetId, int $windowDays): array {
 		$since = gmdate('Y-m-d\TH:i:s\Z', strtotime("-{$windowDays} days"));
 
+		$logs = [];
+		foreach ($this->logRows(ruleSetId: $ruleSetId) as $row) {
+			$entry = ObjectRecord::toArray(object: $row);
+			// Filter: only include entries within the window.
+			$timestamp = (string)($entry['timestamp'] ?? '');
+			if ($entry !== [] && ($timestamp === '' || $timestamp >= $since)) {
+				$logs[] = $entry;
+			}
+		}
+
+		return $logs;
+	}//end fetchLogs()
+
+	/**
+	 * Every execution log row of a rule set; none when they cannot be read.
+	 *
+	 * @param string $ruleSetId The RuleSet slug.
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function logRows(string $ruleSetId): iterable {
 		try {
-			$results = $this->objectService->findAll(
+			return $this->objectService->findAll(
 				config: [
 					'filters' => [
 						'register' => RuleEngineService::REGISTER_SLUG,
@@ -142,25 +163,7 @@ class RuleImpactAnalysisService {
 			);
 			return [];
 		}
-
-		$logs = [];
-		foreach ($results as $row) {
-			$entry = ObjectRecord::toArray(object: $row);
-			if ($entry === []) {
-				continue;
-			}
-
-			// Filter: only include entries within the window.
-			$timestamp = (string)($entry['timestamp'] ?? '');
-			if ($timestamp !== '' && $timestamp < $since) {
-				continue;
-			}
-
-			$logs[] = $entry;
-		}
-
-		return $logs;
-	}//end fetchLogs()
+	}//end logRows()
 
 	/**
 	 * Group log entries by the userId / appId field.
