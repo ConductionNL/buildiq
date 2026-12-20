@@ -126,58 +126,89 @@ class AddWidgetHandler extends AbstractToolHandler {
 	 * @return array<string, mixed>
 	 */
 	private function addWidget(array $validation): array {
-		$appSlug = $validation['appSlug'];
-		$versionSlug = $validation['versionSlug'];
-		$pageId = $validation['pageId'];
-		$widgetType = $validation['widgetType'];
-		$widgetConfig = $validation['widgetConfig'];
-
-		$loaded = $this->loadManifestForEdit(appSlug: $appSlug, versionSlug: $versionSlug);
+		$loaded = $this->loadManifestForEdit(appSlug: $validation['appSlug'], versionSlug: $validation['versionSlug']);
 		if (isset($loaded['isError']) === true) {
 			return $loaded;
 		}
 
-		$manifest = $loaded['manifest'];
-		$pages = (array)($manifest['pages'] ?? []);
-
-		$foundIdx = $this->findPageIndex(pages: $pages, pageId: $pageId);
+		$pages = (array)($loaded['manifest']['pages'] ?? []);
+		$foundIdx = $this->findPageIndex(pages: $pages, pageId: $validation['pageId']);
 		if ($foundIdx === null) {
-			return $this->errorResult(error: 'not_found', message: "Page '{$pageId}' not found in manifest.");
+			return $this->errorResult(error: 'not_found', message: "Page '{$validation['pageId']}' not found in manifest.");
 		}
 
+		return $this->placeWidget(
+			validation: $validation,
+			loaded: ['manifest' => $loaded['manifest'], 'version' => $loaded['version'], 'pages' => $pages, 'pageIdx' => $foundIdx]
+		);
+	}//end addWidget()
+
+	/**
+	 * Append the widget to the found page, enforce the caps and save the manifest.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $loaded     The loaded manifest, version, pages and the page index.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function placeWidget(array $validation, array $loaded): array {
+		$pageIdx = $loaded['pageIdx'];
 		[$pages, $widget] = $this->appendWidget(
-			pages: $pages,
-			pageIdx: $foundIdx,
-			spec: new WidgetSpec(type: $widgetType, config: $widgetConfig, id: $validation['widgetId'], title: $validation['title'])
+			pages: $loaded['pages'],
+			pageIdx: $pageIdx,
+			spec: new WidgetSpec(
+				type: $validation['widgetType'],
+				config: $validation['widgetConfig'],
+				id: $validation['widgetId'],
+				title: $validation['title']
+			)
 		);
 
+		$manifest = $loaded['manifest'];
 		$manifest['pages'] = array_values($pages);
 
 		// H4: enforce widgets-per-page (50) and total manifest size (256 KB).
-		$capError = $this->checkManifestCaps(manifest: $manifest, pageIdx: $foundIdx);
+		$capError = $this->checkManifestCaps(manifest: $manifest, pageIdx: $pageIdx);
 		if ($capError !== null) {
 			return $capError;
 		}
 
 		$saved = $this->saveVersionManifest(objectService: $this->objectService, version: $loaded['version'], manifest: $manifest);
+		$pageConfig = (array)($pages[$pageIdx]['config'] ?? []);
 
-		$pageConfig = (array)($pages[$foundIdx]['config'] ?? []);
-		$widgetCount = count((array)($pageConfig['widgets'] ?? []));
+		return $this->addedResult(
+			validation: $validation,
+			added: [
+				'widget' => $widget,
+				'widgetCount' => count((array)($pageConfig['widgets'] ?? [])),
+				'version' => $this->versionSummary(saved: $saved, versionSlug: $validation['versionSlug']),
+			]
+		);
+	}//end placeWidget()
 
+	/**
+	 * The tool result for a widget that was added.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $added      The widget, the page's widget count and the version summary.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function addedResult(array $validation, array $added): array {
 		$result = [
 			'success' => true,
 			'added' => true,
-			'widget' => $widget,
-			'pageId' => $pageId,
-			'widgetCount' => $widgetCount,
-			'version' => $this->versionSummary(saved: $saved, versionSlug: $versionSlug),
+			'widget' => $added['widget'],
+			'pageId' => $validation['pageId'],
+			'widgetCount' => $added['widgetCount'],
+			'version' => $added['version'],
 		];
 		if ($validation['codeNotice'] !== null) {
 			$result['notice'] = $validation['codeNotice'];
 		}
 
 		return $result;
-	}//end addWidget()
+	}//end addedResult()
 
 	/**
 	 * Validate and extract typed arguments for addWidget.

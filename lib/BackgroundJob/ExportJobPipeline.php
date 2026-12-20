@@ -92,52 +92,81 @@ final class ExportJobPipeline {
 			);
 		}
 
+		$target = $this->targetOf(job: $job, jobUuid: $jobUuid);
+		$this->generateZip(job: $job, target: $target);
+		$this->succeed(jobUuid: $jobUuid, job: $job);
+	}//end execute()
+
+	/**
+	 * The export target the job names.
+	 *
+	 * @param array<string, mixed> $job     The ExportJob record.
+	 * @param string               $jobUuid Job UUID.
+	 *
+	 * @return ExportTarget
+	 */
+	private function targetOf(array $job, string $jobUuid): ExportTarget {
 		$applicationUuid = (string)($job['applicationUuid'] ?? '');
-		$applicationVersion = (string)($job['applicationVersion'] ?? '0.1.0');
-		$applicationSlug = (string)($job['applicationSlug'] ?? 'exported-app');
-		$license = (string)($job['license'] ?? 'EUPL-1.2');
-
-		$dataRegisters = $this->listField(job: $job, key: 'dataRegisters');
-		$flows = $this->listField(job: $job, key: 'flows');
-
 		if ($applicationUuid === '') {
 			throw new RuntimeException(
 				sprintf('Buildiq RunExportJob: ExportJob %s has an empty applicationUuid', $jobUuid)
 			);
 		}
 
-		$target = new ExportTarget(
+		return new ExportTarget(
 			applicationUuid: $applicationUuid,
-			versionSlug: $applicationVersion,
+			versionSlug: (string)($job['applicationVersion'] ?? '0.1.0'),
 			jobUuid: $jobUuid,
 			// The application's own slug IS the agent lookup: agents carry
 			// `applicationSlug`, so there is no agent binding to pass.
-			applicationSlug: $applicationSlug
+			applicationSlug: (string)($job['applicationSlug'] ?? 'exported-app')
 		);
+	}//end targetOf()
+
+	/**
+	 * Build the app ZIP of the job's application.
+	 *
+	 * @param array<string, mixed> $job    The ExportJob record.
+	 * @param ExportTarget         $target The export target.
+	 *
+	 * @return void
+	 */
+	private function generateZip(array $job, ExportTarget $target): void {
+		$applicationSlug = $target->applicationSlug;
 		$source = $this->resolveSource(job: $job, target: $target);
 
 		$context = $this->nameFromSource(source: $source, context: [
 			'appId' => $applicationSlug,
 			'appNamespace' => $this->slugToNamespace(slug: $applicationSlug),
 			'appName' => $this->slugToLabel(slug: $applicationSlug),
-			'appVersion' => $applicationVersion,
+			'appVersion' => $target->versionSlug,
 			'authorName' => 'Buildiq Citizen Developer',
 			'authorEmail' => 'dev@conduction.nl',
-			'license' => $license,
+			'license' => (string)($job['license'] ?? 'EUPL-1.2'),
 		]);
 
 		$this->exportService->generateAppZip(
 			target: $target,
 			contents: new ExportContents(
 				context: $context,
-				dataRegisters: $dataRegisters,
-				flows: $flows,
+				dataRegisters: $this->listField(job: $job, key: 'dataRegisters'),
+				flows: $this->listField(job: $job, key: 'flows'),
 				source: $source
 			),
 			includeServerBundle: ($job['includeServerBundle'] ?? false) === true,
 			mobileBundleId: $this->mobileBundleId(job: $job)
 		);
+	}//end generateZip()
 
+	/**
+	 * Push when asked, then drive the succeed transition with the result fields.
+	 *
+	 * @param string               $jobUuid Job UUID.
+	 * @param array<string, mixed> $job     The ExportJob record.
+	 *
+	 * @return void
+	 */
+	private function succeed(string $jobUuid, array $job): void {
 		// Name what could not be resolved on the job itself. A skip that only
 		// reaches the log reaches nobody: the operator reads the finished job.
 		$skipped = $this->exportService->lastSkipped();
@@ -153,7 +182,7 @@ final class ExportJobPipeline {
 
 		$this->exportJobService->transitionJob(jobUuid: $jobUuid, action: 'succeed', extraFields: $extra);
 		$this->logger->info('Buildiq export succeeded', ['jobUuid' => $jobUuid]);
-	}//end execute()
+	}//end succeed()
 
 	/**
 	 * An array field of the job record, or [] when it is absent or not an array.

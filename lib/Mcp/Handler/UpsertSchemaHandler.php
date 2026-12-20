@@ -84,83 +84,135 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 	 * @return array<string, mixed>
 	 */
 	private function upsert(array $validation): array {
-		$appSlug = $validation['appSlug'];
-		$versionSlug = $validation['versionSlug'];
-		$rawSlug = $validation['rawSlug'];
-		$title = $validation['title'];
-		$description = $validation['description'];
-		$properties = $validation['properties'];
-		$required = $validation['required'];
-		$namespacedSlug = $appSlug . '-' . $versionSlug . '-' . $rawSlug;
-		// Prefix from the constant, never typed: see
-		// ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX for why it is
-		// separate from REGISTER_SLUG and why it stays `openbuild-`.
-		$registerSlug = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $appSlug . '-' . $versionSlug;
-
 		// ADR-083 rule 1: establish availability BEFORE the reach.
 		if ($this->schemaMappersAvailable() === false) {
 			return $this->errorResult(error: 'openregister_unavailable', message: self::OR_ABSENT);
 		}
 
-		$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-		$registerMapper = $this->container->get('OCA\OpenRegister\Db\RegisterMapper');
-
-		$blob = [
-			'slug' => $namespacedSlug,
-			'title' => $title,
-			'description' => $description,
-			'type' => 'object',
-			'required' => array_values(array_filter((array)$required, 'is_string')),
-			'properties' => (array)$properties,
-		];
-
-		$existing = $this->findExistingSchema(schemaMapper: $schemaMapper, namespacedSlug: $namespacedSlug);
-
+		$existing = $this->findExistingSchema(
+			schemaMapper: $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
+			namespacedSlug: self::namespacedSlugOf(validation: $validation)
+		);
 		if ($existing !== null) {
-			// Ownership guard: verify the found schema belongs to the expected
-			// per-version register before allowing an update (issue #168).
-			$ownershipError = $this->verifySchemaOwnership(
-				registerMapper: $registerMapper,
-				registerSlug: $registerSlug,
-				schemaId: $existing->getId()
-			);
-			if ($ownershipError !== null) {
-				return $ownershipError;
-			}
+			return $this->updateSchema(validation: $validation, existing: $existing);
+		}
 
-			$schema = $schemaMapper->updateFromArray($existing->getId(), $blob);
-			return [
-				'success' => true,
-				'action' => 'updated',
-				'schema' => [
-					'id' => $schema->getId(),
-					'slug' => $namespacedSlug,
-					'shortSlug' => $rawSlug,
-					'title' => $title,
-					'register' => $registerSlug,
-				],
-			];
-		}//end if
+		return $this->createSchema(validation: $validation);
+	}//end upsert()
 
-		$schema = $schemaMapper->createFromArray($blob);
+	/**
+	 * Update the schema that already exists, after the ownership guard.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param object               $existing   The schema found under the namespaced slug.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function updateSchema(array $validation, object $existing): array {
+		// Ownership guard: verify the found schema belongs to the expected
+		// per-version register before allowing an update (issue #168).
+		$ownershipError = $this->verifySchemaOwnership(
+			registerMapper: $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
+			registerSlug: self::registerSlugOf(validation: $validation),
+			schemaId: $existing->getId()
+		);
+		if ($ownershipError !== null) {
+			return $ownershipError;
+		}
+
+		$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+		$schema = $schemaMapper->updateFromArray($existing->getId(), self::schemaBlob(validation: $validation));
+		return [
+			'success' => true,
+			'action' => 'updated',
+			'schema' => self::schemaSummary(validation: $validation, schemaId: $schema->getId()),
+		];
+	}//end updateSchema()
+
+	/**
+	 * Create the schema and attach it to the version's register.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function createSchema(array $validation): array {
+		$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+		$schema = $schemaMapper->createFromArray(self::schemaBlob(validation: $validation));
 		$this->attachSchemaToRegister(
-			registerMapper: $registerMapper,
-			registerSlug: $registerSlug,
+			registerMapper: $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
+			registerSlug: self::registerSlugOf(validation: $validation),
 			schemaId: $schema->getId()
 		);
 
 		return [
 			'success' => true,
 			'action' => 'created',
-			'schema' => [
-				'id' => $schema->getId(),
-				'slug' => $namespacedSlug,
-				'shortSlug' => $rawSlug,
-				'title' => $title,
-				'register' => $registerSlug,
-			],
+			'schema' => self::schemaSummary(validation: $validation, schemaId: $schema->getId()),
 		];
-	}//end upsert()
+	}//end createSchema()
+
+	/**
+	 * The schema slug namespaced by app and version.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return string
+	 */
+	private static function namespacedSlugOf(array $validation): string {
+		return $validation['appSlug'] . '-' . $validation['versionSlug'] . '-' . $validation['rawSlug'];
+	}//end namespacedSlugOf()
+
+	/**
+	 * The slug of the version's register.
+	 *
+	 * Prefix from the constant, never typed: see
+	 * ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX for why it is
+	 * separate from REGISTER_SLUG and why it stays `openbuild-`.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return string
+	 */
+	private static function registerSlugOf(array $validation): string {
+		return ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $validation['appSlug'] . '-' . $validation['versionSlug'];
+	}//end registerSlugOf()
+
+	/**
+	 * The schema definition written to OpenRegister.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function schemaBlob(array $validation): array {
+		return [
+			'slug' => self::namespacedSlugOf(validation: $validation),
+			'title' => $validation['title'],
+			'description' => $validation['description'],
+			'type' => 'object',
+			'required' => array_values(array_filter((array)$validation['required'], 'is_string')),
+			'properties' => (array)$validation['properties'],
+		];
+	}//end schemaBlob()
+
+	/**
+	 * The schema block of the tool result.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param mixed                $schemaId   The stored schema's id.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function schemaSummary(array $validation, mixed $schemaId): array {
+		return [
+			'id' => $schemaId,
+			'slug' => self::namespacedSlugOf(validation: $validation),
+			'shortSlug' => $validation['rawSlug'],
+			'title' => $validation['title'],
+			'register' => self::registerSlugOf(validation: $validation),
+		];
+	}//end schemaSummary()
 
 	/**
 	 * Whether OpenRegister's schema/register mappers can be reached at all.
