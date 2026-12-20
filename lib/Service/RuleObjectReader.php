@@ -159,6 +159,21 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			return [];
 		}
 
+		return self::rowsOf(results: $results, limit: $limit);
+
+	}//end find()
+
+	/**
+	 * The search results as non-empty arrays, at most `$limit` of them.
+	 *
+	 * @param mixed    $results What the search returned.
+	 * @param int|null $limit   Optional row cap.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private static function rowsOf(mixed $results, ?int $limit): array {
 		if (is_array($results) === false) {
 			return [];
 		}
@@ -171,13 +186,12 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			}
 		}
 
-		if ($limit !== null && count($rows) > $limit) {
+		if ($limit !== null) {
 			$rows = array_slice($rows, 0, $limit);
 		}
 
 		return $rows;
-
-	}//end find()
+	}//end rowsOf()
 
 	/**
 	 * The `buildiq` register id and the id of one of its schemas.
