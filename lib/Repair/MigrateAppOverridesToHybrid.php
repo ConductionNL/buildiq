@@ -212,7 +212,26 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return false;
 		}
 
-		$updatedBy = (string)($row['updatedBy'] ?? '');
+		if ($this->upsertOverride(row: $row, output: $output) === false) {
+			return false;
+		}
+
+		$this->deleteSource(row: $row, appId: $appId);
+
+		$output->info('Migrate-app-overrides-to-hybrid: migrated override \'' . $appId . '\' to a hybrid app.');
+		return true;
+	}//end migrateOne()
+
+	/**
+	 * Create or update the hybrid app for one legacy override row.
+	 *
+	 * @param array<string, mixed> $row The legacy AppOverride row.
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return bool True when the upsert succeeded; false (source row kept) when it threw.
+	 */
+	private function upsertOverride(array $row, IOutput $output): bool {
+		$appId = (string)($row['appId'] ?? '');
 
 		try {
 			// Repair steps run as the Anonymous system user, which cannot
@@ -222,7 +241,7 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 				appId: $appId,
 				delta: $this->deltaOf(row: $row),
 				baseRef: $this->encodedBaseRef(row: $row),
-				updatedBy: $updatedBy,
+				updatedBy: (string)($row['updatedBy'] ?? ''),
 				systemContext: true
 			);
 		} catch (Throwable $e) {
@@ -236,11 +255,8 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return false;
 		}//end try
 
-		$this->deleteSource(row: $row, appId: $appId);
-
-		$output->info('Migrate-app-overrides-to-hybrid: migrated override \'' . $appId . '\' to a hybrid app.');
 		return true;
-	}//end migrateOne()
+	}//end upsertOverride()
 
 	/**
 	 * The manifest delta of an override row, [] when it is not an array.
