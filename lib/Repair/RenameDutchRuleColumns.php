@@ -58,6 +58,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Repair;
 
 use OCP\DB\Exception;
+use OCP\DB\IPreparedStatement;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -214,10 +215,31 @@ class RenameDutchRuleColumns implements IRepairStep {
 	 * @return array<int, string>
 	 */
 	private function shardTables(): array {
+		$ids = $this->schemaIds();
+		if ($ids === []) {
+			return [];
+		}
+
+		// Suffix match on the schema id, so every register's shard is found.
+		$suffixes = array_map(static fn (mixed $id): string => '_' . ((int)$id), $ids);
+		$tables = array_filter(
+			$this->shardCandidates(),
+			fn (string $name): bool => $this->isShardOfSchema(table: $name, suffixes: $suffixes)
+		);
+
+		return array_values(array_unique($tables));
+	}//end shardTables()
+
+	/**
+	 * The ids of the affected schemas, empty when they cannot be resolved.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function schemaIds(): array {
 		$placeholders = implode(',', array_fill(0, count(self::SCHEMA_TITLES), '?'));
 
 		try {
-			$ids = $this->db->executeQuery(
+			return $this->db->executeQuery(
 				'SELECT id FROM `*PREFIX*openregister_schemas` WHERE title IN (' . $placeholders . ')',
 				self::SCHEMA_TITLES
 			)->fetchAll(\PDO::FETCH_COLUMN);
@@ -228,21 +250,23 @@ class RenameDutchRuleColumns implements IRepairStep {
 			);
 			return [];
 		}
+	}//end schemaIds()
 
-		if ($ids === []) {
-			return [];
-		}
-
-		// Table discovery goes through information_schema, NOT IDBConnection.
-		// OCP\IDBConnection exposes neither getSchema() nor getPrefix(); both
-		// exist only on the concrete OC\DB\Connection. Calling them is a runtime
-		// fatal that `php -l` and phpcs both report as clean — only phpstan
-		// catches it. Pattern follows openregister's own RegisterService: anchor
-		// on the `openregister_table_` MARKER, never on a computed prefix.
+	/**
+	 * Every table name that carries the openregister shard marker, empty when they cannot be listed.
+	 *
+	 * Table discovery goes through information_schema, NOT IDBConnection.
+	 * OCP\IDBConnection exposes neither getSchema() nor getPrefix(); both
+	 * exist only on the concrete OC\DB\Connection. Calling them is a runtime
+	 * fatal that `php -l` and phpcs both report as clean, and only phpstan
+	 * catches it. Pattern follows openregister's own RegisterService: anchor
+	 * on the `openregister_table_` MARKER, never on a computed prefix.
+	 *
+	 * @return array<int, string>
+	 */
+	private function shardCandidates(): array {
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-			);
+			$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 			$stmt->bindValue('pattern', '%openregister\_table\_%');
 			$stmt->execute();
 		} catch (\Throwable $e) {
@@ -253,22 +277,8 @@ class RenameDutchRuleColumns implements IRepairStep {
 			return [];
 		}
 
-		// Suffix match on the schema id, so every register's shard is found.
-		$suffixes = [];
-		foreach ($ids as $id) {
-			$suffixes[] = '_' . ((int)$id);
-		}
-
-		$tables = [];
-		while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-			$name = (string)($row['table_name'] ?? '');
-			if ($this->isShardOfSchema(table: $name, suffixes: $suffixes) === true) {
-				$tables[] = $name;
-			}
-		}
-
-		return array_values(array_unique($tables));
-	}//end shardTables()
+		return self::valuesOf(stmt: $stmt, column: 'table_name');
+	}//end shardCandidates()
 
 	/**
 	 * Whether a table name is an openregister shard ending in one of the ids.
@@ -302,9 +312,7 @@ class RenameDutchRuleColumns implements IRepairStep {
 	private function columnsOf(string $table): array {
 		// Queried from information_schema — IDBConnection has no getSchema().
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT column_name FROM information_schema.columns WHERE table_name = :table'
-			);
+			$stmt = $this->db->prepare('SELECT column_name FROM information_schema.columns WHERE table_name = :table');
 			$stmt->bindValue('table', $table);
 			$stmt->execute();
 		} catch (\Throwable $e) {
@@ -315,16 +323,28 @@ class RenameDutchRuleColumns implements IRepairStep {
 			return [];
 		}
 
-		$columns = [];
+		return self::valuesOf(stmt: $stmt, column: 'column_name');
+	}//end columnsOf()
+
+	/**
+	 * The non-empty values of one column of a statement's rows.
+	 *
+	 * @param IPreparedStatement $stmt   The executed statement.
+	 * @param string             $column The column to read.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function valuesOf(IPreparedStatement $stmt, string $column): array {
+		$values = [];
 		while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-			$name = (string)($row['column_name'] ?? '');
-			if ($name !== '') {
-				$columns[] = $name;
+			$value = (string)($row[$column] ?? '');
+			if ($value !== '') {
+				$values[] = $value;
 			}
 		}
 
-		return $columns;
-	}//end columnsOf()
+		return $values;
+	}//end valuesOf()
 
 	/**
 	 * Execute one DDL/DML statement, logging and swallowing failure.
