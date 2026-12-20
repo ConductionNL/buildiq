@@ -212,19 +212,6 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return false;
 		}
 
-		$delta = ($row['manifestDelta'] ?? []);
-		if (is_array($delta) === false) {
-			$delta = [];
-		}
-
-		$baseRef = null;
-		if (isset($row['baseRef']) === true && is_array($row['baseRef']) === true) {
-			$encoded = json_encode($row['baseRef']);
-			if (is_string($encoded) === true) {
-				$baseRef = $encoded;
-			}
-		}
-
 		$updatedBy = (string)($row['updatedBy'] ?? '');
 
 		try {
@@ -233,8 +220,8 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			// system context so OR RBAC + multitenancy are bypassed.
 			$this->appOverrideService->upsert(
 				appId: $appId,
-				delta: $delta,
-				baseRef: $baseRef,
+				delta: $this->deltaOf(row: $row),
+				baseRef: $this->encodedBaseRef(row: $row),
 				updatedBy: $updatedBy,
 				systemContext: true
 			);
@@ -249,24 +236,73 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return false;
 		}//end try
 
-		// Copy verified — delete the source AppOverride row (clean break).
-		$uuid = (string)($row['id'] ?? ($row['uuid'] ?? ($row['@self']['id'] ?? '')));
-		if ($uuid !== '') {
-			try {
-				// System-context delete — Anonymous cannot satisfy the
-				// app-override delete:[admin] guard during a repair run.
-				$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid), _rbac: false, _multitenancy: false);
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'Buildiq: MigrateAppOverridesToHybrid: migrated but failed to delete source row',
-					['appId' => $appId, 'exception' => $e->getMessage()]
-				);
-			}
-		}
+		$this->deleteSource(row: $row, appId: $appId);
 
 		$output->info('Migrate-app-overrides-to-hybrid: migrated override \'' . $appId . '\' to a hybrid app.');
 		return true;
 	}//end migrateOne()
+
+	/**
+	 * The manifest delta of an override row, [] when it is not an array.
+	 *
+	 * @param array<string,mixed> $row The AppOverride row.
+	 *
+	 * @return array<string,mixed> The delta.
+	 */
+	private function deltaOf(array $row): array {
+		$delta = ($row['manifestDelta'] ?? []);
+		if (is_array($delta) === false) {
+			return [];
+		}
+
+		return $delta;
+	}//end deltaOf()
+
+	/**
+	 * The row's base ref as a JSON string, null when it has none.
+	 *
+	 * @param array<string,mixed> $row The AppOverride row.
+	 *
+	 * @return string|null The encoded base ref.
+	 */
+	private function encodedBaseRef(array $row): ?string {
+		if (isset($row['baseRef']) === false || is_array($row['baseRef']) === false) {
+			return null;
+		}
+
+		$encoded = json_encode($row['baseRef']);
+		if (is_string($encoded) === false) {
+			return null;
+		}
+
+		return $encoded;
+	}//end encodedBaseRef()
+
+	/**
+	 * Delete the source AppOverride row once its copy is verified (clean break).
+	 *
+	 * @param array<string,mixed> $row   The AppOverride row.
+	 * @param string              $appId The override's app id, for the log.
+	 *
+	 * @return void
+	 */
+	private function deleteSource(array $row, string $appId): void {
+		$uuid = (string)($row['id'] ?? ($row['uuid'] ?? ($row['@self']['id'] ?? '')));
+		if ($uuid === '') {
+			return;
+		}
+
+		try {
+			// System-context delete — Anonymous cannot satisfy the
+			// app-override delete:[admin] guard during a repair run.
+			$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid), _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: MigrateAppOverridesToHybrid: migrated but failed to delete source row',
+				['appId' => $appId, 'exception' => $e->getMessage()]
+			);
+		}
+	}//end deleteSource()
 
 	/**
 	 * Drop the now-empty legacy `app-override` schema (best-effort).
