@@ -15,17 +15,21 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dryRunDashboards, findDashboardPages } from '../src/services/cnPageDryRun.js'
+import { dryRunDashboards, findDashboardPages } from './lib/cnPageDryRun.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const templates = join(root, 'lib', 'Settings', 'templates')
-const files = process.argv.length > 2
-	? process.argv.slice(2)
-	: [
-		join(root, 'src', 'manifest.json'),
-		join(root, 'lib', 'Resources', 'wizard', 'default-manifest.json'),
-		...readdirSync(templates).filter((name) => name.endsWith('.json')).sort().map((name) => join(templates, name)),
-	]
+const files =
+	process.argv.length > 2
+		? process.argv.slice(2)
+		: [
+				join(root, 'src', 'manifest.json'),
+				join(root, 'lib', 'Resources', 'wizard', 'default-manifest.json'),
+				...readdirSync(templates)
+					.filter((name) => name.endsWith('.json'))
+					.sort()
+					.map((name) => join(templates, name)),
+			]
 
 let failed = false
 let seen = 0
@@ -38,7 +42,9 @@ for (const file of files) {
 	const report = dryRunDashboards(dashboards)
 	const bad = report.problems.length > 0 || report.lossy.length > 0
 	failed = failed || bad
-	console.log(`${bad ? 'FAIL' : 'ok  '} ${relative(process.cwd(), file)}: ${report.ok}/${report.dashboards} dashboards, ${report.widgets} widgets`)
+	console.log(
+		`${bad ? 'FAIL' : 'ok  '} ${relative(process.cwd(), file)}: ${report.ok}/${report.dashboards} dashboards, ${report.widgets} widgets`,
+	)
 	for (const entry of report.problems) {
 		console.log(`     ${entry.id}: ${entry.problems.join('; ')}`)
 	}

@@ -6,7 +6,8 @@
 	answers only to whoever may see the version's insights.
 -->
 <template>
-	<section class="ob-health" data-testid="app-health">
+	<!-- A caller who may not see the version's insights gets no section at all. -->
+	<section v-if="state !== 'forbidden'" class="ob-health" data-testid="app-health">
 		<header class="ob-health__header">
 			<h3>{{ t('buildiq', 'Performance and errors') }}</h3>
 			<p class="ob-health__hint">
@@ -111,6 +112,18 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
 /**
+ * The state a failed health read leaves the section in. The endpoint answers
+ * 403/404 to whoever may not see the version's insights: that is not a
+ * failure to show, it is no section at all.
+ *
+ * @param {object} error The rejected request.
+ * @return {string} 'forbidden' or 'error'.
+ */
+function failureState(error) {
+	return [403, 404].includes(error?.response?.status) ? 'forbidden' : 'error'
+}
+
+/**
  * A health answer as the section's state: the body when it is an object,
  * null otherwise.
  *
@@ -209,9 +222,9 @@ export default {
 			try {
 				this.health = healthOf(await this.readHealth())
 				this.state = 'done'
-			} catch {
+			} catch (error) {
 				this.health = null
-				this.state = 'error'
+				this.state = failureState(error)
 			}
 		},
 
