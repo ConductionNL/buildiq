@@ -556,36 +556,12 @@ class ExportJobService implements ExportJobServiceInterface {
 	#[\Override]
 	public function loadJob(string $jobUuid): ?array {
 		try {
-			if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			$service = $this->findingObjectService();
+			if ($service === null) {
 				return null;
 			}
 
-			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-			if (method_exists($service, 'find') === false) {
-				return null;
-			}
-
-			$object = $service->find($jobUuid);
-			if ($object === null) {
-				return null;
-			}
-
-			// Some OR versions return the array directly. Checked first:
-			// method_exists() throws a TypeError on an array.
-			if (is_array($object) === true) {
-				return $object;
-			}
-
-			if (is_object($object) === true && method_exists($object, 'getObject') === true) {
-				$data = $object->getObject() ?? [];
-				if (is_array($data) === true) {
-					return $data;
-				}
-
-				return null;
-			}
-
-			return null;
+			return self::jobDataOf(object: $service->find($jobUuid));
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq ExportJobService: loadJob failed for job ' . $jobUuid . ': ' . $e->getMessage()
@@ -593,6 +569,45 @@ class ExportJobService implements ExportJobServiceInterface {
 			return null;
 		}//end try
 	}//end loadJob()
+
+	/**
+	 * OpenRegister's ObjectService, when it is installed and can find by UUID.
+	 *
+	 * @return object|null The service, or null when it is absent or has no `find()`.
+	 */
+	private function findingObjectService(): ?object {
+		if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			return null;
+		}
+
+		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+		if (method_exists($service, 'find') === false) {
+			return null;
+		}
+
+		return $service;
+	}//end findingObjectService()
+
+	/**
+	 * The job data of what `find()` returned: the array itself (some OR
+	 * versions), or the entity's `getObject()` array.
+	 *
+	 * @param mixed $object What ObjectService::find() returned.
+	 *
+	 * @return array<string, mixed>|null The job data, or null when there is none.
+	 */
+	private static function jobDataOf(mixed $object): ?array {
+		// is_object() first: method_exists() throws a TypeError on an array.
+		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
+			$object = ($object->getObject() ?? []);
+		}
+
+		if (is_array($object) === true) {
+			return $object;
+		}
+
+		return null;
+	}//end jobDataOf()
 
 	/**
 	 * Generate a UUIDv4.
