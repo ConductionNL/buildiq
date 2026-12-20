@@ -106,22 +106,13 @@ class ExportAppSchemaReader {
 
 		$out = [];
 		foreach ((array)$register->getSchemas() as $schemaId) {
-			try {
-				$schema = $this->schemaMapper->find($schemaId, _multitenancy: false);
-			} catch (Throwable $e) {
-				$this->logger->info('Buildiq export: schema ' . ((string)$schemaId) . ' not found: ' . $e->getMessage());
+			$schema = $this->findSchema(schemaId: $schemaId);
+			if ($schema === null || (string)$schema->getSlug() === '') {
 				continue;
 			}
 
 			$sourceSlug = (string)$schema->getSlug();
-			if ($sourceSlug === '') {
-				continue;
-			}
-
-			$slug = $sourceSlug;
-			if ($prefix !== '' && str_starts_with($sourceSlug, $prefix) === true && strlen($sourceSlug) > strlen($prefix)) {
-				$slug = substr($sourceSlug, strlen($prefix));
-			}
+			$slug       = self::withoutPrefix(slug: $sourceSlug, prefix: $prefix);
 
 			$out[] = [
 				'sourceSlug' => $sourceSlug,
@@ -134,6 +125,38 @@ class ExportAppSchemaReader {
 
 		return $out;
 	}//end collectSchemas()
+
+	/**
+	 * The schema with this id, or null (logged) when it cannot be read.
+	 *
+	 * @param mixed $schemaId The schema id.
+	 *
+	 * @return object|null
+	 */
+	private function findSchema(mixed $schemaId): ?object {
+		try {
+			return $this->schemaMapper->find($schemaId, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->info('Buildiq export: schema ' . ((string)$schemaId) . ' not found: ' . $e->getMessage());
+			return null;
+		}
+	}//end findSchema()
+
+	/**
+	 * The slug without the app prefix, unchanged when it does not carry one.
+	 *
+	 * @param string $slug   The source slug.
+	 * @param string $prefix The app prefix.
+	 *
+	 * @return string
+	 */
+	private static function withoutPrefix(string $slug, string $prefix): string {
+		if ($prefix !== '' && str_starts_with($slug, $prefix) === true && strlen($slug) > strlen($prefix)) {
+			return substr($slug, strlen($prefix));
+		}
+
+		return $slug;
+	}//end withoutPrefix()
 
 	/**
 	 * Reduce a serialised schema to the portable definition.
