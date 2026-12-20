@@ -216,12 +216,8 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 	 * @spec openspec/changes/apps-unified-search-deep-links/specs/deep-link-registration/spec.md#requirement-records-of-a-built-app-open-on-their-page-in-the-app-req-obdl-003
 	 */
 	private function pageLink(array $page, string $appSlug, array $version): ?array {
-		if (($page['type'] ?? null) !== 'detail') {
-			return null;
-		}
-
-		$config = ($page['config'] ?? null);
-		if (is_array($config) === false) {
+		$config = self::detailConfig(page: $page);
+		if ($config === null) {
 			return null;
 		}
 
@@ -242,13 +238,41 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			'urlTemplate' => self::BUILDER_PATH . $appSlug . $path,
 		];
 
+		return self::withTitle(link: $link, page: $page);
+	}//end pageLink()
+
+	/**
+	 * The config of a detail page, or null for any other page or a page without one.
+	 *
+	 * @param array<string, mixed> $page One manifest page.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function detailConfig(array $page): ?array {
+		$config = ($page['config'] ?? null);
+		if (($page['type'] ?? null) !== 'detail' || is_array($config) === false) {
+			return null;
+		}
+
+		return $config;
+	}//end detailConfig()
+
+	/**
+	 * The link with the page title as its display name, when the page has one.
+	 *
+	 * @param array<string, string> $link The deep link.
+	 * @param array<string, mixed>  $page The manifest page.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function withTitle(array $link, array $page): array {
 		$title = ($page['title'] ?? null);
 		if (is_string($title) === true && $title !== '') {
 			$link['displayName'] = $title;
 		}
 
 		return $link;
-	}//end pageLink()
+	}//end withTitle()
 
 	/**
 	 * The register a page's records live in.
