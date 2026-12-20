@@ -97,34 +97,47 @@ final class RegistrationFormTargetWarnings implements RegistrationFormTargetWarn
 	 */
 	public function findings(array $form): array {
 		$fields = $this->fieldsByName(form: $form);
-		$options = [];
-		$audience = $this->audienceOf(form: $form);
-		if ($audience !== null) {
-			$options['audience'] = $audience;
-		}
-
 		$found = $this->check->check(
 			register: (string)($form['register'] ?? ''),
 			schema: (string)($form['schema'] ?? ''),
 			mapping: $this->mappingOf(form: $form),
-			options: $options
+			options: $this->checkOptions(form: $form)
 		);
 
-		$kept = [];
-		foreach ($found as $finding) {
-			$field = (string)($finding['field'] ?? '');
-			if ($field !== ''
-				&& in_array((string)($finding['code'] ?? ''), self::RENDERED_FROM_PROPERTY, true) === true
-				&& $this->declaresOwnConstraints(field: ($fields[$field] ?? [])) === false
-			) {
-				continue;
-			}
+		return array_values(array_filter($found, fn (array $finding): bool => $this->isKept(finding: $finding, fields: $fields)));
+	}//end findings()
 
-			$kept[] = $finding;
+	/**
+	 * The check's options: the form's audience when it names one.
+	 *
+	 * @param array<string, mixed> $form The registration form.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function checkOptions(array $form): array {
+		$audience = $this->audienceOf(form: $form);
+		if ($audience === null) {
+			return [];
 		}
 
-		return $kept;
-	}//end findings()
+		return ['audience' => $audience];
+	}//end checkOptions()
+
+	/**
+	 * Whether a finding stays: a finding about a constraint the field renders
+	 * from the property is dropped unless the field declares its own constraints.
+	 *
+	 * @param array<string, mixed>                $finding The finding.
+	 * @param array<string, array<string, mixed>> $fields  The form's fields by name.
+	 *
+	 * @return bool
+	 */
+	private function isKept(array $finding, array $fields): bool {
+		$field = (string)($finding['field'] ?? '');
+		return $field === ''
+			|| in_array((string)($finding['code'] ?? ''), self::RENDERED_FROM_PROPERTY, true) === false
+			|| $this->declaresOwnConstraints(field: ($fields[$field] ?? [])) === true;
+	}//end isKept()
 
 	/**
 	 * The form as OpenRegister's validator reads it: fields and fixed values.
