@@ -275,7 +275,7 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-happens-on-update-not-only-on-first-install
 	 */
 	public function testTheSeedingStepRunsOnUpgradeAsWellAsInstall(): void {
-		$info = simplexml_load_file(__DIR__ . '/../../../lib/Resources/template/appinfo/info.xml');
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../lib/Resources/template/appinfo/info.xml'));
 		$this->assertNotFalse($info);
 		$step = 'OCA\\AppTemplate\\Repair\\InitializeSettings';
 		$install = array_map('trim', array_map('strval', $info->xpath('/info/repair-steps/install/step')));
