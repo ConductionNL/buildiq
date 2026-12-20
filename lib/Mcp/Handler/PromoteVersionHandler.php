@@ -131,21 +131,31 @@ class PromoteVersionHandler extends AbstractToolHandler {
 	 */
 	private function promotedResult(array $promotion, array $loaded): array {
 		$source = $promotion['source'];
-		$target = $promotion['target'];
 
 		return [
 			'success' => true,
 			'promoted' => true,
 			'strategy' => $promotion['strategy'],
 			'from' => ['uuid' => $this->extractUuid(item: $source), 'slug' => $promotion['sourceSlug']],
-			'to' => [
-				'uuid' => $this->extractUuid(item: $target),
-				'slug' => (string)($target['slug'] ?? ''),
-				'status' => (string)($target['status'] ?? ''),
-			],
+			'to' => $this->targetSummary(target: $promotion['target']),
 			'sources' => [$this->sourceDescriptor(uuid: $loaded['appUuid'], slug: $loaded['appSlug'], label: $loaded['appName'])],
 		];
 	}//end promotedResult()
+
+	/**
+	 * Describe the promoted target version.
+	 *
+	 * @param array<string, mixed> $target The updated target version.
+	 *
+	 * @return array<string, string>
+	 */
+	private function targetSummary(array $target): array {
+		return [
+			'uuid' => $this->extractUuid(item: $target),
+			'slug' => (string)($target['slug'] ?? ''),
+			'status' => (string)($target['status'] ?? ''),
+		];
+	}//end targetSummary()
 
 	/**
 	 * Validate and extract typed arguments for promoteVersion.
