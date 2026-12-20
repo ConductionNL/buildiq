@@ -67,6 +67,8 @@ the result. A direct self reference SHALL be refused at compile.
 
 #### Scenario: A step reuses a shared check
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testARunAutomationStepCompilesToAWaitingSubFlowBeforeTheRecordStep (phpunit)
+
 - **GIVEN** a shared automation "Controleer adres" that sets `adresGeldig`
 - **WHEN** a maker adds "Run another automation" with it before a record step that reads `adresGeldig`
 - **THEN** the compiled flow holds a sub-flow step that waits, followed by the record step
