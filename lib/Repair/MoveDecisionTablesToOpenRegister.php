@@ -299,7 +299,8 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function schemaRows(int $registerId, int $schemaId): array {
-		$rows = array_map(static fn ($object): array => ObjectRecord::serialised(object: $object), $this->searchSchema(registerId: $registerId, schemaId: $schemaId));
+		$found = $this->searchSchema(registerId: $registerId, schemaId: $schemaId);
+		$rows = array_map(static fn ($object): array => ObjectRecord::serialised(object: $object), $found);
 
 		return array_values(array_filter($rows, static fn (array $data): bool => $data !== []));
 	}//end schemaRows()
