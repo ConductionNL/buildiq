@@ -264,23 +264,35 @@ class ExportAppSchemaReader {
 				continue;
 			}
 
-			if (is_string($value) === false) {
-				continue;
+			if (is_string($value) === true) {
+				$node[$key] = $this->renamedSlug(value: $value, renames: $renames);
 			}
-
-			if (isset($renames[$value]) === true) {
-				$node[$key] = $renames[$value];
-				continue;
-			}
-
-			$slash = strrpos($value, '/');
-			if ($slash !== false && isset($renames[substr($value, $slash + 1)]) === true) {
-				$node[$key] = substr($value, 0, $slash + 1) . $renames[substr($value, $slash + 1)];
-			}
-		}//end foreach
+		}
 
 		return $node;
 	}//end renameSlugs()
+
+	/**
+	 * The value with a renamed slug: the slug itself, or the last segment of a
+	 * path-like reference; unchanged when it names no renamed slug.
+	 *
+	 * @param string                $value   A string value of the structure.
+	 * @param array<string, string> $renames Old slug to new slug.
+	 *
+	 * @return string
+	 */
+	private function renamedSlug(string $value, array $renames): string {
+		if (isset($renames[$value]) === true) {
+			return $renames[$value];
+		}
+
+		$slash = strrpos($value, '/');
+		if ($slash !== false && isset($renames[substr($value, $slash + 1)]) === true) {
+			return substr($value, 0, $slash + 1) . $renames[substr($value, $slash + 1)];
+		}
+
+		return $value;
+	}//end renamedSlug()
 
 	/**
 	 * The UUID of a serialised object.

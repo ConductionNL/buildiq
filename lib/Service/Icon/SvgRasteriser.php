@@ -79,21 +79,32 @@ class SvgRasteriser {
 		}
 
 		try {
-			$image = new \Imagick();
-			$image->setBackgroundColor(new \ImagickPixel('transparent'));
-			$image->readImageBlob($svg);
-			$image->setImageFormat('png32');
-			$image->resizeImage($size, $size, \Imagick::FILTER_LANCZOS, 1, true);
-			$png = $image->getImageBlob();
-			$image->clear();
+			return $this->render(svg: $svg, size: $size);
 		} catch (Throwable $e) {
 			return null;
 		}
+	}//end toPng()
 
+	/**
+	 * Rasterise the SVG to a square transparent PNG with Imagick.
+	 *
+	 * @param string $svg  The SVG markup.
+	 * @param int    $size The edge in pixels.
+	 *
+	 * @return string|null The PNG bytes, or null when Imagick produced none.
+	 */
+	private function render(string $svg, int $size): ?string {
+		$image = new \Imagick();
+		$image->setBackgroundColor(new \ImagickPixel('transparent'));
+		$image->readImageBlob($svg);
+		$image->setImageFormat('png32');
+		$image->resizeImage($size, $size, \Imagick::FILTER_LANCZOS, 1, true);
+		$png = $image->getImageBlob();
+		$image->clear();
 		if ($png === '') {
 			return null;
 		}
 
 		return $png;
-	}//end toPng()
+	}//end render()
 }//end class
