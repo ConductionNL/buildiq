@@ -206,9 +206,7 @@ final class FormPageConfig {
 		}
 
 		$field['key'] = $key;
-		if (is_string(($field['label'] ?? null)) === false || trim($field['label']) === '') {
-			$field['label'] = self::humanise(value: $key);
-		}
+		$field['label'] = self::labelOf(field: $field, key: $key);
 
 		if (in_array(($field['type'] ?? null), self::FORM_FIELD_TYPES, true) === false) {
 			$field['type'] = 'string';
@@ -216,6 +214,23 @@ final class FormPageConfig {
 
 		return $field;
 	}//end fieldFromEntry()
+
+	/**
+	 * The field's own label, or its key made readable when it has none.
+	 *
+	 * @param array<string, mixed> $field The field object.
+	 * @param string               $key   The field's key.
+	 *
+	 * @return string
+	 */
+	private static function labelOf(array $field, string $key): string {
+		$label = ($field['label'] ?? null);
+		if (is_string($label) === false || trim($label) === '') {
+			return self::humanise(value: $key);
+		}
+
+		return $label;
+	}//end labelOf()
 	/**
 	 * Read a value as a trimmed string, or '' when it is not one.
 	 *
