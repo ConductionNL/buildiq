@@ -45,6 +45,8 @@ drag-reorder steps.
 
 #### Scenario: A step defaults its sinceVersion to the current app version
 
+@e2e exclude covered by tests/components/WalkthroughDesigner.spec.js > "defaults a new step's sinceVersion to the current app version" (vitest)
+
 - **GIVEN** the app's current version is `1.3.0`
 - **WHEN** the owner records a new step
 - **THEN** its `sinceVersion` SHALL default to `1.3.0`
