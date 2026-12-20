@@ -46,12 +46,15 @@ class CreateAppHandler extends AbstractToolHandler {
 	 */
 	#[\Override]
 	public function handle(array $args): array {
-		$slug = (string)($args['slug'] ?? '');
-		$name = (string)($args['name'] ?? '');
-		$description = (string)($args['description'] ?? '');
-		$preset = (string)($args['preset'] ?? 'dev-prod');
+		$spec = [
+			'slug' => (string)($args['slug'] ?? ''),
+			'name' => (string)($args['name'] ?? ''),
+			'description' => (string)($args['description'] ?? ''),
+			'preset' => (string)($args['preset'] ?? 'dev-prod'),
+			'stories' => ($args['stories'] ?? []),
+		];
 
-		$argError = $this->validateArgs(slug: $slug, name: $name, preset: $preset);
+		$argError = $this->validateArgs(slug: $spec['slug'], name: $spec['name'], preset: $spec['preset']);
 		if ($argError !== null) {
 			return $this->errorResult(error: 'invalid_arguments', message: $argError);
 		}
@@ -63,33 +66,36 @@ class CreateAppHandler extends AbstractToolHandler {
 			return $adminError;
 		}
 
+		return $this->create(spec: $spec);
+	}//end handle()
+
+	/**
+	 * Create the app and report it, or report that creating it failed.
+	 *
+	 * @param array<string, mixed> $spec The validated slug, name, description, preset and raw stories.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function create(array $spec): array {
 		try {
-			$creationService = $this->container->get(ApplicationCreationServiceInterface::class);
-			$appUuid = $creationService->createApplication(
-				[
-					'slug' => $slug,
-					'name' => $name,
-					'description' => $description,
-					'preset' => $preset,
-					'stories' => ApplicationStories::sanitise(stories: ($args['stories'] ?? [])),
-				]
+			$appUuid = $this->container->get(ApplicationCreationServiceInterface::class)->createApplication(
+				['stories' => ApplicationStories::sanitise(stories: $spec['stories'])] + $spec
 			);
 
 			return [
 				'success' => true,
 				'created' => true,
-				'app' => ['uuid' => $appUuid, 'slug' => $slug, 'name' => $name, 'preset' => $preset],
-				'sources' => [$this->sourceDescriptor(uuid: $appUuid, slug: $slug, label: $name)],
+				'app' => ['uuid' => $appUuid, 'slug' => $spec['slug'], 'name' => $spec['name'], 'preset' => $spec['preset']],
+				'sources' => [$this->sourceDescriptor(uuid: $appUuid, slug: $spec['slug'], label: $spec['name'])],
 			];
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'Buildiq MCP: createApp failed',
-				['slug' => $slug, 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
+				['slug' => $spec['slug'], 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 			return $this->errorResult(error: 'create_failed', message: 'Failed to create virtual app. See server logs for details.');
-		}//end try
-
-	}//end handle()
+		}
+	}//end create()
 
 	/**
 	 * Validate the arguments for createApp, returning an error string or null on success.
