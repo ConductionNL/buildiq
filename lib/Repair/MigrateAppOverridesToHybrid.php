@@ -232,7 +232,6 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 	 */
 	private function upsertOverride(array $row, IOutput $output): bool {
 		$appId = (string)($row['appId'] ?? '');
-
 		try {
 			// Repair steps run as the Anonymous system user, which cannot
 			// satisfy the Application schema's create:[admin] guard — write in
@@ -244,12 +243,12 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 				updatedBy: (string)($row['updatedBy'] ?? ''),
 				systemContext: true
 			);
+
+			return true;
 		} catch (Throwable $e) {
 			$this->reportUpsertFailure(output: $output, failure: ['appId' => $appId, 'message' => $e->getMessage()]);
 			return false;
 		}//end try
-
-		return true;
 	}//end upsertOverride()
 
 	/**
