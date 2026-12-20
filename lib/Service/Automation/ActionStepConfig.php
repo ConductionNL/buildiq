@@ -108,19 +108,15 @@ final class ActionStepConfig {
 	 * @throws UnsupportedAutomationCombinationException When nobody is named a flow can reach.
 	 */
 	private static function notificationRecipients(mixed $recipients): array {
-		$ids = [];
 		$entries = [$recipients];
 		if (is_array($recipients) === true) {
 			$entries = $recipients;
 		}
 
-		foreach ($entries as $entry) {
-			$id = self::recipientId(entry: $entry);
-			if ($id !== null) {
-				$ids[] = $id;
-			}
-		}
-
+		$ids = array_filter(
+			array_map(static fn (mixed $entry): ?string => self::recipientId(entry: $entry), $entries),
+			static fn (?string $id): bool => $id !== null
+		);
 		if ($ids === []) {
 			throw new UnsupportedAutomationCombinationException(
 				message: 'A notification step in a flow needs users or groups to tell; "the people who can manage the record" cannot be reached from a flow yet.'
@@ -138,15 +134,27 @@ final class ActionStepConfig {
 	 * @return string|null The trimmed id.
 	 */
 	private static function recipientId(mixed $entry): ?string {
-		if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
-			$entry = ($entry['id'] ?? '');
-		}
-
-		if (is_string($entry) === true && trim($entry) !== '') {
-			return trim($entry);
+		$id = self::kindedId(entry: $entry);
+		if (is_string($id) === true && trim($id) !== '') {
+			return trim($id);
 		}
 
 		return null;
+	}//end recipientId()
+
+	/**
+	 * The id inside a `{kind: user|group, id}` entry; any other entry as it is.
+	 *
+	 * @param mixed $entry A plain id, or a `{kind, id}` entry.
+	 *
+	 * @return mixed
+	 */
+	private static function kindedId(mixed $entry): mixed {
+		if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
+			return ($entry['id'] ?? '');
+		}
+
+		return $entry;
 	}//end recipientId()
 
 	/**
@@ -174,9 +182,7 @@ final class ActionStepConfig {
 			'fields' => self::templated(mapping: (array)($action['fieldMapping'] ?? [])),
 		];
 		if ($config['fields'] === []) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'A record step needs at least one field to write; map a value onto a field of "' . $config['schema'] . '".'
-			);
+			throw self::noFieldsRefusal(schema: $config['schema']);
 		}
 
 		if ($config['operation'] === 'update') {
@@ -185,6 +191,19 @@ final class ActionStepConfig {
 
 		return $config;
 	}//end recordConfig()
+
+	/**
+	 * The refusal of a record step that writes no field.
+	 *
+	 * @param string $schema The schema the step writes to.
+	 *
+	 * @return UnsupportedAutomationCombinationException
+	 */
+	private static function noFieldsRefusal(string $schema): UnsupportedAutomationCombinationException {
+		return new UnsupportedAutomationCombinationException(
+			message: 'A record step needs at least one field to write; map a value onto a field of "' . $schema . '".'
+		);
+	}//end noFieldsRefusal()
 
 	/**
 	 * The schema a record step writes to, when it is one of the app's.
