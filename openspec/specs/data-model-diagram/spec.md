@@ -87,6 +87,8 @@ chosen register's model.
 
 #### Scenario: A maker looks at a bound data register
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'offers the version register and the app data registers, and draws the one picked' (the picked register's model is read) + tests/components/schema-editor/DataModelDiagram.spec.js > 'runs the canvas read only with one schema box per node' + 'labels a line with the relation name and its marker' (vitest)
+
 - **GIVEN** the app `vergunningen` with the data register `permits-db` bound
 - **WHEN** a maker opens the diagram and picks `permits-db` in the register switch
 - **THEN** the diagram shows the schemas of `permits-db` and their relations
