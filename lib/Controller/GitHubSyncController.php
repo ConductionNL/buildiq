@@ -108,17 +108,9 @@ class GitHubSyncController extends Controller {
 			return $gate;
 		}
 
-		$owner = (string)($this->request->getParam('owner') ?? '');
-		$name = (string)($this->request->getParam('name') ?? '');
-		$org = (string)($this->request->getParam('org') ?? '');
-		if (preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $owner) !== 1
-			|| preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $name) !== 1
-		) {
-			return $this->error(code: 'invalid_repo', status: Http::STATUS_BAD_REQUEST);
-		}
-
-		if ($org !== '' && preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $org) !== 1) {
-			return $this->error(code: 'invalid_org', status: Http::STATUS_BAD_REQUEST);
+		$refusal = $this->linkParamsRefusal();
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$linkage = $this->syncService->link(
@@ -128,6 +120,36 @@ class GitHubSyncController extends Controller {
 
 		return new JSONResponse(data: $linkage, statusCode: Http::STATUS_OK);
 	}//end link()
+
+	/**
+	 * The 400 refusal when the link request's owner, name or optional org is malformed, else null.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function linkParamsRefusal(): ?JSONResponse {
+		if ($this->isRepoPart(param: 'owner') === false || $this->isRepoPart(param: 'name') === false) {
+			return $this->error(code: 'invalid_repo', status: Http::STATUS_BAD_REQUEST);
+		}
+
+		if ((string)($this->request->getParam('org') ?? '') !== '' && $this->isRepoPart(param: 'org') === false) {
+			return $this->error(code: 'invalid_org', status: Http::STATUS_BAD_REQUEST);
+		}
+
+		return null;
+	}//end linkParamsRefusal()
+
+	/**
+	 * Whether the named request parameter matches the owner/repo name pattern.
+	 *
+	 * @param string $param The request parameter name.
+	 *
+	 * @return bool
+	 */
+	private function isRepoPart(string $param): bool {
+		$value = (string)($this->request->getParam($param) ?? '');
+
+		return preg_match(SyncRequestParamsInterface::OWNER_REPO_PATTERN, $value) === 1;
+	}//end isRepoPart()
 
 	/**
 	 * Publish (push) the chosen version to GitHub through the broker (owner-only).
@@ -151,15 +173,28 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'invalid_credential', status: Http::STATUS_BAD_REQUEST);
 		}
 
-		$result = $this->syncService->push(
-			application: $gate,
-			request: $this->params()->pushRequest(credentialId: $credentialId, actingUserId: $this->uid())
-		);
-
-		$this->connectionReporter?->reportGitHubSync(outcome: (string)($result['outcome'] ?? GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE));
+		$result = $this->pushAndReport(application: $gate, credentialId: $credentialId);
 
 		return $this->outcomeResponse(result: $result, okStatus: Http::STATUS_OK);
 	}//end push()
+
+	/**
+	 * Push the application and report the outcome to the connection reporter.
+	 *
+	 * @param array<string,mixed> $application  The owner-checked application.
+	 * @param string              $credentialId The validated credential id.
+	 *
+	 * @return array<string,mixed> The service result.
+	 */
+	private function pushAndReport(array $application, string $credentialId): array {
+		$result = $this->syncService->push(
+			application: $application,
+			request: $this->params()->pushRequest(credentialId: $credentialId, actingUserId: $this->uid())
+		);
+		$this->connectionReporter?->reportGitHubSync(outcome: (string)($result['outcome'] ?? GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE));
+
+		return $result;
+	}//end pushAndReport()
 
 	/**
 	 * Pull a ref into a new draft version (owner-only, never overwrites production).
@@ -307,24 +342,37 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'application_not_found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
-		$allowed = $this->permissionResolver->matchesCaller(
-			permissions: $permissions,
-			caller: $caller,
-			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
-			allowAdminBypass: false,
-			roles: $roles
-		);
+		$allowed = $this->roleAllowed(application: $application, roles: $roles);
 		if ($allowed === false) {
 			return $this->error(code: 'forbidden', status: Http::STATUS_FORBIDDEN);
 		}
 
 		return $application;
 	}//end requireRole()
+
+	/**
+	 * Whether the signed-in caller holds one of the roles on the application (no admin bypass).
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array<int,string>   $roles       The role buckets that authorise the call.
+	 *
+	 * @return bool
+	 */
+	private function roleAllowed(array $application, array $roles): bool {
+		$caller = $this->userSession->getUser();
+		if ($caller === null) {
+			return false;
+		}
+
+		$permissions = ($application['permissions'] ?? []);
+		return $this->permissionResolver->matchesCaller(
+			permissions: (is_array($permissions) === true) ? $permissions : [],
+			caller: $caller,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
+			allowAdminBypass: false,
+			roles: $roles
+		);
+	}//end roleAllowed()
 
 	/**
 	 * Map a service outcome array to a JSONResponse (ok → okStatus, else 4xx).
