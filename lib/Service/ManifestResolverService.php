@@ -557,32 +557,13 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				return null;
 			}
 
-			$registerId = $this->registerMapper->find(ApplicationVersionService::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find(ApplicationVersionService::APPLICATION_VERSION_SCHEMA, _multitenancy: false)->getId();
-
 			// Two-step: filter ApplicationVersions by parent application UUID + slug.
-			// OR compound-filter note: OR's searchObjects supports direct property
-			// equality. For the application relation we filter by UUID equality on
-			// the `application` field. For installations where OR stores the relation
-			// as a nested object, we fall back to PHP-side filtering after fetchAll.
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $schemaId,
-					],
-					'slug' => $versionSlug,
-					'application' => $applicationUuid,
-				],
-				_multitenancy: false
-			);
-
-			if (empty($results) === false) {
-				$version = ObjectRecord::toArray(object: $results[0]);
-				// Verify application relation ownership (IDOR guard).
-				if ($this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true) {
-					return $version;
-				}
+			// OR's searchObjects supports direct property equality; where it stores the
+			// relation as a nested object, the fallback filters in PHP after a fetch-all.
+			$results = $this->searchVersions(applicationUuid: $applicationUuid, versionSlug: $versionSlug);
+			$version = $this->ownedFirstVersion(results: $results, applicationUuid: $applicationUuid);
+			if ($version !== null) {
+				return $version;
 			}
 
 			// Fallback: fetch this app's versions and match the slug in PHP, for when
@@ -612,19 +593,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 */
 	private function findVersionBySlugFallback(string $applicationUuid, string $versionSlug): ?array {
 		try {
-			$registerId = $this->registerMapper->find(ApplicationVersionService::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find(ApplicationVersionService::APPLICATION_VERSION_SCHEMA, _multitenancy: false)->getId();
-
-			$allVersions = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $schemaId,
-					],
-					'application' => $applicationUuid,
-				],
-				_multitenancy: false
-			);
+			$allVersions = $this->searchVersions(applicationUuid: $applicationUuid, versionSlug: null);
 
 			foreach ($allVersions as $entry) {
 				$version = ObjectRecord::toArray(object: $entry);
@@ -644,6 +613,50 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}//end try
 	}//end findVersionBySlugFallback()
+
+	/**
+	 * Search the ApplicationVersions of an application, narrowed to one slug when given.
+	 *
+	 * @param string      $applicationUuid Parent Application UUID.
+	 * @param string|null $versionSlug     The version slug, or null for every version.
+	 *
+	 * @return mixed The search results.
+	 */
+	private function searchVersions(string $applicationUuid, ?string $versionSlug): mixed {
+		$registerId = $this->registerMapper->find(ApplicationVersionService::REGISTER_SLUG, _multitenancy: false)->getId();
+		$schemaId = $this->schemaMapper->find(ApplicationVersionService::APPLICATION_VERSION_SCHEMA, _multitenancy: false)->getId();
+		$query = ['@self' => ['register' => $registerId, 'schema' => $schemaId]];
+		if ($versionSlug !== null) {
+			$query['slug'] = $versionSlug;
+		}
+
+		$query['application'] = $applicationUuid;
+
+		return $this->objectService->searchObjects(query: $query, _multitenancy: false);
+	}//end searchVersions()
+
+	/**
+	 * The first search result as a version when it belongs to the application (IDOR guard), else null.
+	 *
+	 * @param mixed  $results         The search results.
+	 * @param string $applicationUuid Parent Application UUID.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function ownedFirstVersion(mixed $results, string $applicationUuid): ?array {
+		if (empty($results) === true) {
+			return null;
+		}
+
+		$version = ObjectRecord::toArray(object: $results[0]);
+		if ($this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true) {
+			return $version;
+		}
+
+		return null;
+	}//end ownedFirstVersion()
 
 	/**
 	 * Fetch an ApplicationVersion by its UUID.
