@@ -203,16 +203,27 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 		return ObjectRecord::toArray(
 			object: $this->objects->saveObject(
 				object: $this->branches->versions->onSave(current: $current, next: $next),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-							schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-						),
-					uuid: $uuid
-				)
+				options: $this->versionSaveOptions(uuid: $uuid)
 			)
 		);
 	}//end saveTarget()
+
+	/**
+	 * The save options that address one ApplicationVersion by uuid.
+	 *
+	 * @param string $uuid The version's uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function versionSaveOptions(string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(
+				register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+			),
+			uuid: $uuid
+		);
+	}//end versionSaveOptions()
 
 	/**
 	 * The base, source and target states of an allowed merge.

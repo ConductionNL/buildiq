@@ -140,13 +140,6 @@ final class RuleDecisionNodes {
 	 * @return array<string, mixed>
 	 */
 	private function writeNode(string $id, array $outputMapping): array {
-		$fields = [];
-		foreach ($outputMapping as $field) {
-			$fields[$field] = '{{' . $field . '}}';
-		}
-
-		ksort($fields);
-
 		return [
 			'id' => $id,
 			'type' => 'openregister.object-write',
@@ -155,10 +148,27 @@ final class RuleDecisionNodes {
 				'schema' => $this->schema,
 				'operation' => 'update',
 				'match' => ['uuid' => AutomationFlowBuilder::RECORD_ID],
-				'fields' => $fields,
+				'fields' => $this->templateFields(outputMapping: $outputMapping),
 			],
 		];
 	}//end writeNode()
+
+	/**
+	 * Each mapped output field as its own `{{field}}` template, sorted by field.
+	 *
+	 * @param array<int,string> $outputMapping The output field names.
+	 *
+	 * @return array<string,string>
+	 */
+	private function templateFields(array $outputMapping): array {
+		$fields = [];
+		foreach ($outputMapping as $field) {
+			$fields[$field] = '{{' . $field . '}}';
+		}
+
+		ksort($fields);
+		return $fields;
+	}//end templateFields()
 
 	/**
 	 * Where each table output is written: the action's own mapping, or its one

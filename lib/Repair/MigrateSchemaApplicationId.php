@@ -228,11 +228,22 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return [];
 		}
 
+		return self::slugsOf(rows: $rows);
+	}//end slugsUnderOldAppId()
+
+	/**
+	 * The non-empty slugs of schema rows.
+	 *
+	 * @param array<int,array<string,mixed>> $rows The rows.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function slugsOf(array $rows): array {
 		return array_values(array_filter(array_map(
 			static fn (array $row): string => (string)($row['slug'] ?? ''),
 			$rows
 		)));
-	}//end slugsUnderOldAppId()
+	}//end slugsOf()
 
 	/**
 	 * Move one schema onto the new application id.

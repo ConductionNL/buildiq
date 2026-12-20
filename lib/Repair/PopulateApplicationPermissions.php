@@ -229,15 +229,7 @@ class PopulateApplicationPermissions implements IRepairStep {
 	 */
 	private function save(array $application, string $uuid): bool {
 		try {
-			// Defence in depth alongside the runAsSystem() elevation: the
-			// Application schema's update:[admin] guard would otherwise deny
-			// the Anonymous repair-step caller.
-			$this->objectService->saveObject(
-				object: $application,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->persist(application: $application);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: PopulateApplicationPermissions could not save ' . $uuid,
@@ -248,6 +240,26 @@ class PopulateApplicationPermissions implements IRepairStep {
 
 		return true;
 	}//end save()
+
+	/**
+	 * Write the application with RBAC and multitenancy off.
+	 *
+	 * Defence in depth alongside the runAsSystem() elevation: the Application
+	 * schema's update:[admin] guard would otherwise deny the Anonymous
+	 * repair-step caller.
+	 *
+	 * @param array<string,mixed> $application The application row.
+	 *
+	 * @return void
+	 */
+	private function persist(array $application): void {
+		$this->objectService->saveObject(
+			object: $application,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end persist()
 
 	/**
 	 * Decide whether an Application needs the permissions migration.
