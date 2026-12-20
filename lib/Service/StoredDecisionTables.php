@@ -178,12 +178,42 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 			return null;
 		}
 
+		$keys = $this->candidateKeys(ruleSet: $ruleSet, slug: $slug);
+		$found = $this->firstRunnable(keys: $keys, slug: $slug);
+		if ($found === null) {
+			$this->logger->info('Buildiq: rule set "' . $slug . '" has no runnable decision table in OpenRegister', ['keys' => $keys]);
+		}
+
+		return $found;
+	}//end findStored()
+
+	/**
+	 * The keys a rule set's table may be stored under: its own, then the shared one.
+	 *
+	 * @param array<string,mixed> $ruleSet The resolved rule set.
+	 * @param string              $slug    The rule set's slug.
+	 *
+	 * @return array<int,string>
+	 */
+	private function candidateKeys(array $ruleSet, string $slug): array {
 		$keys = [$this->keyOfRuleSet(ruleSet: $ruleSet)];
 		$shared = $this->keyFor(ruleSetSlug: $slug, organisation: null);
 		if (in_array($shared, $keys, true) === false) {
 			$keys[] = $shared;
 		}
 
+		return $keys;
+	}//end candidateKeys()
+
+	/**
+	 * The first key with a runnable stored table, and that row.
+	 *
+	 * @param array<int,string> $keys The candidate keys, in order.
+	 * @param string            $slug The rule set's slug, for the log.
+	 *
+	 * @return array{key:string,row:mixed}|null
+	 */
+	private function firstRunnable(array $keys, string $slug): ?array {
 		foreach ($keys as $key) {
 			try {
 				return ['key' => $key, 'row' => $this->store->find(reference: $key)];
@@ -195,11 +225,8 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 			}
 		}
 
-		$this->logger->info('Buildiq: rule set "' . $slug . '" has no runnable decision table in OpenRegister', ['keys' => $keys]);
-
 		return null;
-
-	}//end findStored()
+	}//end firstRunnable()
 
 	/**
 	 * Write a rule set's table into OpenRegister, replacing the one it had.
