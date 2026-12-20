@@ -186,6 +186,8 @@ CSS variables only (per ADR-010 — no hardcoded colours).
 
 #### Scenario: Filtering by category narrows the gallery
 
+@e2e exclude covered by tests/components/blockCatalogue.golden.spec.js > 'switching to Blocks and picking a category shows only that category's blocks' (vitest)
+
 - **WHEN** a user opens `/apps/buildiq/templates` and switches to the "Blocks"
   tab, then selects a `category` in its filter
 - **THEN** the gallery shows only the `ComponentBlock`s in that category
