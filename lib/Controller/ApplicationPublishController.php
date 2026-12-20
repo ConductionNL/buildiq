@@ -167,19 +167,19 @@ class ApplicationPublishController extends Controller {
 	public function destroy(string $appUuid): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return self::errorResponse(error: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
+			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
 			return $this->deleteAs(user: $user, appUuid: $appUuid);
 		} catch (InsufficientPermissionException $e) {
-			return self::errorResponse(error: 'forbidden', status: Http::STATUS_FORBIDDEN, detail: $e->getMessage());
+			return new JSONResponse(data: ['error' => 'forbidden', 'detail' => $e->getMessage()], statusCode: Http::STATUS_FORBIDDEN);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: delete failed for {uuid}: {message}',
 				['uuid' => $appUuid, 'message' => $e->getMessage(), 'exception' => $e]
 			);
-			return self::errorResponse(error: 'internal_error', status: Http::STATUS_INTERNAL_SERVER_ERROR, detail: $e->getMessage());
+			return new JSONResponse(data: ['error' => 'internal_error', 'detail' => $e->getMessage()], statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end destroy()
 
@@ -196,7 +196,7 @@ class ApplicationPublishController extends Controller {
 	private function deleteAs(IUser $user, string $appUuid): JSONResponse {
 		$application = $this->loadApplication(uuid: $appUuid);
 		if ($application === null) {
-			return self::errorResponse(error: 'not_found', status: Http::STATUS_NOT_FOUND, detail: 'Application ' . $appUuid . ' not found');
+			return new JSONResponse(data: ['error' => 'not_found', 'detail' => 'Application ' . $appUuid . ' not found'], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
 		$this->assertOwner(application: $application, user: $user);
@@ -208,24 +208,6 @@ class ApplicationPublishController extends Controller {
 
 		return new JSONResponse(data: ['deleted' => true, 'orphanedResources' => $orphaned], statusCode: Http::STATUS_OK);
 	}//end deleteAs()
-
-	/**
-	 * An error envelope: the error code and, when given, a detail line.
-	 *
-	 * @param string      $error  The error code.
-	 * @param int         $status The HTTP status.
-	 * @param string|null $detail The detail line, or null for none.
-	 *
-	 * @return JSONResponse
-	 */
-	private static function errorResponse(string $error, int $status, ?string $detail=null): JSONResponse {
-		$data = ['error' => $error];
-		if ($detail !== null) {
-			$data['detail'] = $detail;
-		}
-
-		return new JSONResponse(data: $data, statusCode: $status);
-	}//end errorResponse()
 
 	/**
 	 * Resolve the destructive data-purge opt-in from the request, safe-by-default.
