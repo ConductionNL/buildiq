@@ -260,36 +260,28 @@ final class RegistrationFormValidator {
 	 * @throws InvalidArgumentException When the name is taken.
 	 */
 	private function assertNameIsFree(array $form, array $existing): void {
-		foreach ($existing as $candidate) {
-			if ($this->clashesWith(candidate: $candidate, form: $form) === true) {
-				throw new InvalidArgumentException(
-					sprintf('A form called "%s" already exists for this type; rename this one or edit that one.', (string)$form['name'])
-				);
-			}
-		}
-	}//end assertNameIsFree()
-
-	/**
-	 * Whether a stored form is another form with the same name on the same type.
-	 *
-	 * @param mixed                $candidate A stored form.
-	 * @param array<string, mixed> $form      The form being saved.
-	 *
-	 * @return bool
-	 */
-	private function clashesWith(mixed $candidate, array $form): bool {
-		if (is_array($candidate) === false || $this->tupleKey(form: $candidate) !== $this->tupleKey(form: $form)) {
-			return false;
-		}
-
-		if ((string)($candidate['name'] ?? '') !== (string)$form['name']) {
-			return false;
-		}
-
+		$key = $this->tupleKey(form: $form);
+		$name = (string)$form['name'];
 		$selfId = (string)($form['id'] ?? '');
 
-		return $selfId === '' || (string)($candidate['id'] ?? '') !== $selfId;
-	}//end clashesWith()
+		foreach ($existing as $candidate) {
+			if (is_array($candidate) === false || $this->tupleKey(form: $candidate) !== $key) {
+				continue;
+			}
+
+			if ((string)($candidate['name'] ?? '') !== $name) {
+				continue;
+			}
+
+			if ($selfId !== '' && (string)($candidate['id'] ?? '') === $selfId) {
+				continue;
+			}
+
+			throw new InvalidArgumentException(
+				sprintf('A form called "%s" already exists for this type; rename this one or edit that one.', $name)
+			);
+		}
+	}//end assertNameIsFree()
 
 	/**
 	 * Refuse a second default for the same audience and channel, naming the form
