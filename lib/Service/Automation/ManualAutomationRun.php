@@ -112,33 +112,32 @@ class ManualAutomationRun {
 	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords is a pure coercion with no collaborators.
 	 */
 	public function listFor(string $applicationSlug, string $schemaSlug): array {
-		$results = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER_SLUG,
-					'schema' => self::AUTOMATION_SCHEMA,
-					'applicationSlug' => $applicationSlug,
-				],
-				'limit' => self::LIST_LIMIT,
-			],
-			_rbac: false
-		);
-
 		$out = [];
-		foreach ($results as $result) {
+		foreach ($this->automationsOf(applicationSlug: $applicationSlug) as $result) {
 			$automation = AutomationRecords::toArray(object: $result);
-			if ($this->isRunnable(automation: $automation) === false || (string)($automation['trigger']['schema'] ?? '') !== $schemaSlug) {
-				continue;
+			if ($this->isRunnable(automation: $automation) === true && (string)($automation['trigger']['schema'] ?? '') === $schemaSlug) {
+				$out[] = [
+					'uuid' => (string)($automation['id'] ?? $automation['uuid'] ?? ''),
+					'name' => (string)($automation['name'] ?? $automation['slug'] ?? ''),
+				];
 			}
-
-			$out[] = [
-				'uuid' => (string)($automation['id'] ?? $automation['uuid'] ?? ''),
-				'name' => (string)($automation['name'] ?? $automation['slug'] ?? ''),
-			];
 		}
 
 		return $out;
 	}//end listFor()
+
+	/**
+	 * The automation records of an app, read in system context.
+	 *
+	 * @param string $applicationSlug The app.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function automationsOf(string $applicationSlug): array {
+		$filters = ['register' => self::REGISTER_SLUG, 'schema' => self::AUTOMATION_SCHEMA, 'applicationSlug' => $applicationSlug];
+
+		return $this->objectService->findAll(config: ['filters' => $filters, 'limit' => self::LIST_LIMIT], _rbac: false);
+	}//end automationsOf()
 
 	/**
 	 * The run subject `{uuid, register, schema}` of a record the caller can read, or null.
