@@ -278,22 +278,41 @@ class AgentKnowledgeReader {
 			return null;
 		}
 
-		try {
-			$file = $this->container->get(FileService::class)->getFile(object: $objectId, file: $fileName);
-			if ($file === null) {
-				return null;
-			}
-
-			$content = $file->getContent();
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq agent knowledge: could not read "' . $fileName . '": ' . $e->getMessage());
-			return null;
-		}
-
-		if (is_string($content) === false || trim($content) === '' || mb_check_encoding($content, 'UTF-8') === false) {
+		$content = $this->fileContent(objectId: $objectId, fileName: $fileName);
+		if (self::isText(content: $content) === false) {
 			return null;
 		}
 
 		return $content;
 	}//end readText()
+
+	/**
+	 * The content of one attached file; null when it is missing or cannot be read (logged).
+	 *
+	 * @param string $objectId The agent object id.
+	 * @param string $fileName The attached file name.
+	 *
+	 * @return mixed The content.
+	 */
+	private function fileContent(string $objectId, string $fileName): mixed {
+		try {
+			return $this->container->get(FileService::class)->getFile(object: $objectId, file: $fileName)?->getContent();
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq agent knowledge: could not read "' . $fileName . '": ' . $e->getMessage());
+			return null;
+		}
+	}//end fileContent()
+
+	/**
+	 * Whether file content is non-blank UTF-8 text.
+	 *
+	 * @param mixed $content The content.
+	 *
+	 * @return bool True for readable text.
+	 *
+	 * @psalm-assert-if-true string $content
+	 */
+	private static function isText(mixed $content): bool {
+		return is_string($content) === true && trim($content) !== '' && mb_check_encoding($content, 'UTF-8') === true;
+	}//end isText()
 }//end class
