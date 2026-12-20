@@ -402,9 +402,8 @@ class AppOverrideController extends Controller {
 			return false;
 		}
 
-		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false || $permissions === []) {
+		$permissions = $this->permissionsBlock(appId: $appId);
+		if ($permissions === []) {
 			return $this->permissionResolver->isAdmin(caller: $caller);
 		}
 
@@ -416,6 +415,23 @@ class AppOverrideController extends Controller {
 			roles: ['owners', 'editors']
 		);
 	}//end maintains()
+
+	/**
+	 * The app's `permissions` block, or [] when it has none.
+	 *
+	 * @param string $appId The fleet app id.
+	 *
+	 * @return array<array-key, mixed>
+	 */
+	private function permissionsBlock(string $appId): array {
+		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
+		$permissions = ($application['permissions'] ?? []);
+		if (is_array($permissions) === false) {
+			return [];
+		}
+
+		return $permissions;
+	}//end permissionsBlock()
 
 	/**
 	 * Upsert the manifest delta for a fleet app (the write endpoint).
