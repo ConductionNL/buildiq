@@ -169,6 +169,18 @@ class RegistrationFormController extends Controller {
 			return $this->error(code: 'invalid_form', status: Http::STATUS_UNPROCESSABLE_ENTITY, detail: 'The body has to be one form object.');
 		}
 
+		return $this->saved(form: $form);
+	}//end save()
+
+	/**
+	 * Save the form and answer the result, or the refusal: every destination
+	 * finding, a rule's refusal, or a generic failure.
+	 *
+	 * @param array<string, mixed> $form The form object from the request body.
+	 *
+	 * @return JSONResponse
+	 */
+	private function saved(array $form): JSONResponse {
 		try {
 			$result = $this->authoring->save($form);
 		} catch (FormDestinationRefusedException $e) {
@@ -184,7 +196,7 @@ class RegistrationFormController extends Controller {
 		}
 
 		return new JSONResponse($result, Http::STATUS_OK);
-	}//end save()
+	}//end saved()
 
 
 	/**
