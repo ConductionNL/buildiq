@@ -80,6 +80,34 @@ final class FlowRunOutcome {
 			$reason = self::reasonOf(error: $error, log: $log);
 		}
 
+		$outcome = 'failed';
+		if ($succeeded === true) {
+			$outcome = 'succeeded';
+		}
+
+		if ($succeeded === true && self::conditionHeldNothing(log: $log) === true) {
+			$outcome = 'skipped';
+			$reason  = self::skipReason(condition: $condition);
+		}
+
+		return [
+			'outcome' => $outcome,
+			'reason' => $reason,
+			'durationMs' => self::durationOf(log: $log),
+			'steps' => self::stepsOf(log: $log, actions: $actions),
+		];
+	}//end fromFlowRun()
+
+	/**
+	 * One step per action, in order, each read from the log entries of its node
+	 * (`step-1`, `step-2`, ...).
+	 *
+	 * @param array<int, mixed> $log     The flow run's log entries.
+	 * @param array<int, mixed> $actions The automation's actions.
+	 *
+	 * @return list<array{action: string, outcome: string, message: string}>
+	 */
+	private static function stepsOf(array $log, array $actions): array {
 		$steps = [];
 		foreach (array_values($actions) as $index => $action) {
 			$type = '';
@@ -90,26 +118,23 @@ final class FlowRunOutcome {
 			$steps[] = self::stepOf(action: $type, entries: self::entriesOf(log: $log, nodeId: 'step-' . ($index + 1)));
 		}
 
-		$outcome = 'failed';
-		if ($succeeded === true) {
-			$outcome = 'succeeded';
+		return $steps;
+	}//end stepsOf()
+
+	/**
+	 * The reason a run whose condition let nothing through was skipped.
+	 *
+	 * @param string $condition The automation's condition, as written.
+	 *
+	 * @return string
+	 */
+	private static function skipReason(string $condition): string {
+		if (trim($condition) !== '') {
+			return 'The condition was false: ' . trim($condition) . '.';
 		}
 
-		if ($succeeded === true && self::conditionHeldNothing(log: $log) === true) {
-			$outcome = 'skipped';
-			$reason  = 'The condition was false.';
-			if (trim($condition) !== '') {
-				$reason = 'The condition was false: ' . trim($condition) . '.';
-			}
-		}
-
-		return [
-			'outcome' => $outcome,
-			'reason' => $reason,
-			'durationMs' => self::durationOf(log: $log),
-			'steps' => $steps,
-		];
-	}//end fromFlowRun()
+		return 'The condition was false.';
+	}//end skipReason()
 
 	/**
 	 * Whether the condition node let no record through: the run ended
