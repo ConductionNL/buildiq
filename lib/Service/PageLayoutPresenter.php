@@ -177,40 +177,44 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 	 * @return bool True when they all hold.
 	 */
 	private function conditionsHold(mixed $conditions, array $object): bool {
-		if (is_array($conditions) === false || $conditions === []) {
+		if (is_array($conditions) === false) {
 			return true;
 		}
 
 		foreach ($conditions as $condition) {
-			if (is_array($condition) === false) {
-				continue;
-			}
-
-			$field = (string)($condition['field'] ?? '');
-			$operator = (string)($condition['operator'] ?? '');
-			$expected = (string)($condition['value'] ?? '');
-			$actual = ($object[$field] ?? null);
-			$actualText = '';
-			if (is_scalar($actual) === true) {
-				$actualText = (string)$actual;
-			}
-
-			$holds = match ($operator) {
-				'equals' => ($actualText === $expected),
-				'notEquals' => ($actualText !== $expected),
-				'isEmpty' => ($actualText === ''),
-				'isNotEmpty' => ($actualText !== ''),
-				'contains' => ($expected !== '' && str_contains($actualText, $expected)),
-				// An operator nothing evaluates must not silently pass: a widget
-				// shown on every case because of a typo is worse than one missing.
-				default => false,
-			};
-
-			if ($holds === false) {
+			if (is_array($condition) === true && self::conditionHolds(condition: $condition, object: $object) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end conditionsHold()
+
+	/**
+	 * Whether one condition holds against the host object, comparing as text.
+	 *
+	 * @param array<string, mixed> $condition The condition: field, operator, value.
+	 * @param array<string, mixed> $object    The host object.
+	 *
+	 * @return bool
+	 */
+	private static function conditionHolds(array $condition, array $object): bool {
+		$actual = ($object[(string)($condition['field'] ?? '')] ?? null);
+		$actualText = '';
+		if (is_scalar($actual) === true) {
+			$actualText = (string)$actual;
+		}
+
+		$expected = (string)($condition['value'] ?? '');
+		return match ((string)($condition['operator'] ?? '')) {
+			'equals' => ($actualText === $expected),
+			'notEquals' => ($actualText !== $expected),
+			'isEmpty' => ($actualText === ''),
+			'isNotEmpty' => ($actualText !== ''),
+			'contains' => ($expected !== '' && str_contains($actualText, $expected)),
+			// An operator nothing evaluates must not silently pass: a widget
+			// shown on every case because of a typo is worse than one missing.
+			default => false,
+		};
+	}//end conditionHolds()
 }//end class
