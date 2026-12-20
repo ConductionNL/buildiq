@@ -96,30 +96,32 @@ class ApplicationInsightsController extends Controller {
 			return self::badWindow();
 		}
 
-		$caller = $this->userSession->getUser();
-
-		// RBAC guard — REQ-OBAI-002. Mirrors the service's internal check
-		// (defence in depth + hydra gate-7 explicit-controller-guard rule).
-		// Returns null for unknown app, unknown version, IDOR mismatch, OR
-		// RBAC denial; all map to 404 here (no existence leak).
-		$resolved = $this->service->requireAuthorisedCaller(
-			appUuid: $appUuid,
-			versionUuid: $versionUuid,
-			caller: $caller
-		);
-		if ($resolved === null) {
-			return $this->insightsResponse(payload: null);
-		}
-
 		return $this->insightsResponse(
-			payload: $this->service->computeInsights(
-				appUuid: $appUuid,
-				versionUuid: $versionUuid,
-				window: $window,
-				caller: $caller
-			)
+			payload: $this->insightsFor(query: ['appUuid' => $appUuid, 'versionUuid' => $versionUuid, 'window' => $window])
 		);
 	}//end getInsights()
+
+	/**
+	 * The insights of the version, or null when the caller may not see them.
+	 *
+	 * RBAC guard — REQ-OBAI-002. Mirrors the service's internal check
+	 * (defence in depth + hydra gate-7 explicit-controller-guard rule).
+	 * Null stands for unknown app, unknown version, IDOR mismatch and OR RBAC
+	 * denial; all map to 404 (no existence leak).
+	 *
+	 * @param array{appUuid: string, versionUuid: string, window: string} $query The app, version and window asked for.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function insightsFor(array $query): ?array {
+		$caller = $this->userSession->getUser();
+		$resolved = $this->service->requireAuthorisedCaller(appUuid: $query['appUuid'], versionUuid: $query['versionUuid'], caller: $caller);
+		if ($resolved === null) {
+			return null;
+		}
+
+		return $this->service->computeInsights(appUuid: $query['appUuid'], versionUuid: $query['versionUuid'], window: $query['window'], caller: $caller);
+	}//end insightsFor()
 
 	/**
 	 * The 400 response for a window outside the allowed set.
