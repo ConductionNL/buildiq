@@ -58,6 +58,8 @@ final class AutomationFlowBuilder {
 	 * @param array<string, mixed> $target The register, schema and fields to write.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */
 	public static function recordWriteNode(string $id, array $target): array {
 		return [

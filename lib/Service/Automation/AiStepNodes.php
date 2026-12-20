@@ -199,14 +199,13 @@ final class AiStepNodes {
 	 */
 	public function build(array $action, int $index): array {
 		$step = $this->validatedStep(action: $action);
+		// The written fields are checked first: their refusal names the label to fix.
+		$fields = $this->writtenFields(action: $action, preset: $step['preset'], sources: $step['sources']);
 		$id = 'step-' . ($index + 1);
 
 		return [
 			$this->agentNode(id: $id, step: $step + ['action' => $action]),
-			$this->writeNode(
-				id: $id . '-write',
-				fields: $this->writtenFields(action: $action, preset: $step['preset'], sources: $step['sources'])
-			),
+			$this->writeNode(id: $id . '-write', fields: $fields),
 		];
 	}//end build()
 
