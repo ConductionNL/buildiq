@@ -272,25 +272,59 @@ class AppRecordsImporter {
 	 * @return array{importer:?ObjectImporterInterface,register:?RegisterInterface,schemas:array<string,SchemaInterface>,user:?\OCP\IUser} The target.
 	 */
 	private function target(array $installed): array {
-		$target = ['importer' => null, 'register' => null, 'schemas' => [], 'user' => null];
-		// Asked with get(), not has(): buildiq's own container answers has()
-		// with false for an interface OpenRegister binds in its container,
-		// while get() hands the lookup on to the server and resolves it.
-		if (interface_exists(ObjectImporterInterface::class) === true) {
-			try {
-				$target['importer'] = $this->container->get(ObjectImporterInterface::class);
-			} catch (Throwable $unresolved) {
-				$target['importer'] = null;
-			}
+		return [
+			'importer' => $this->resolveImporter(),
+			'register' => $this->resolveRegister(installed: $installed),
+			'schemas' => $this->resolveSchemas(installed: $installed),
+			'user' => $this->users->get((string)($installed['owner'] ?? '')),
+		];
+	}//end target()
+
+	/**
+	 * OpenRegister's object importer, or null when it is not there.
+	 *
+	 * Asked with get(), not has(): buildiq's own container answers has() with
+	 * false for an interface OpenRegister binds in its container, while get()
+	 * hands the lookup on to the server and resolves it.
+	 *
+	 * @return object|null The importer; typed loosely because which interface OpenRegister has loaded varies.
+	 */
+	private function resolveImporter(): ?object {
+		if (interface_exists(ObjectImporterInterface::class) === false) {
+			return null;
 		}
 
-		$target['user'] = $this->users->get((string)($installed['owner'] ?? ''));
 		try {
-			$target['register'] = $this->registers->find(id: (string)($installed['register'] ?? ''), _rbac: false, _multitenancy: false);
-		} catch (Throwable $exception) {
-			$target['register'] = null;
+			return $this->container->get(ObjectImporterInterface::class);
+		} catch (Throwable $unresolved) {
+			return null;
 		}
+	}//end resolveImporter()
 
+	/**
+	 * The register the install created, or null when it cannot be found.
+	 *
+	 * @param array<string,mixed> $installed The install result.
+	 *
+	 * @return object|null The register; typed loosely for the same reason as the importer.
+	 */
+	private function resolveRegister(array $installed): ?object {
+		try {
+			return $this->registers->find(id: (string)($installed['register'] ?? ''), _rbac: false, _multitenancy: false);
+		} catch (Throwable $exception) {
+			return null;
+		}
+	}//end resolveRegister()
+
+	/**
+	 * The companion schemas of the install by slug; one that cannot be found is left out.
+	 *
+	 * @param array<string,mixed> $installed The install result.
+	 *
+	 * @return array<string,SchemaInterface>
+	 */
+	private function resolveSchemas(array $installed): array {
+		$schemas = [];
 		foreach ((array)($installed['companionSchemas'] ?? []) as $schemaId) {
 			try {
 				$schema = $this->schemas->find(id: $schemaId, _rbac: false, _multitenancy: false);
@@ -298,11 +332,11 @@ class AppRecordsImporter {
 				continue;
 			}
 
-			$target['schemas'][(string)$schema->getSlug()] = $schema;
+			$schemas[(string)$schema->getSlug()] = $schema;
 		}
 
-		return $target;
-	}//end target()
+		return $schemas;
+	}//end resolveSchemas()
 
 	/**
 	 * Why a schema's records cannot be written, or null when they can.
