@@ -59,17 +59,41 @@ final class ServedManifestShape {
 			return 'the manifest has no string `version`';
 		}
 
-		if (array_key_exists('menu', $manifest) === true && is_array($manifest['menu']) === false) {
+		if (self::hasNonArrayMenu(manifest: $manifest) === true) {
 			return '`menu` is not an array';
 		}
 
 		$pages = ($manifest['pages'] ?? null);
-		if (is_array($pages) === false || array_is_list($pages) === false) {
+		if (self::isList(value: $pages) === false) {
 			return 'the manifest has no `pages` array';
 		}
 
 		return $this->pagesProblem(pages: $pages);
 	}//end problem()
+
+	/**
+	 * Whether the manifest has a menu key that is not an array.
+	 *
+	 * @param array<string,mixed> $manifest The manifest.
+	 *
+	 * @return bool
+	 */
+	private static function hasNonArrayMenu(array $manifest): bool {
+		return array_key_exists('menu', $manifest) === true && is_array($manifest['menu']) === false;
+	}//end hasNonArrayMenu()
+
+	/**
+	 * Whether the value is a list array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true list<mixed> $value
+	 */
+	private static function isList(mixed $value): bool {
+		return is_array($value) === true && array_is_list($value) === true;
+	}//end isList()
 
 	/**
 	 * Throw when a manifest has a problem; the manifest endpoint answers it with its correlation-id error.

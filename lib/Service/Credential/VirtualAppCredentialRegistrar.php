@@ -236,6 +236,17 @@ class VirtualAppCredentialRegistrar implements VirtualAppCredentialRegistrarInte
 			return null;
 		}
 
+		return self::firstDescribingText(manifest: $manifest);
+	}//end manifestDescription()
+
+	/**
+	 * The manifest's description, else its name, else its title; null when none is set.
+	 *
+	 * @param array<string,mixed> $manifest The manifest.
+	 *
+	 * @return string|null
+	 */
+	private static function firstDescribingText(array $manifest): ?string {
 		foreach (['description', 'name', 'title'] as $key) {
 			$value = ($manifest[$key] ?? null);
 			if (is_string($value) === true && $value !== '') {
@@ -244,7 +255,7 @@ class VirtualAppCredentialRegistrar implements VirtualAppCredentialRegistrarInte
 		}
 
 		return null;
-	}//end manifestDescription()
+	}//end firstDescribingText()
 
 	/**
 	 * Resolve an optional OpenRegister credential service, or null when unavailable.

@@ -172,22 +172,51 @@ class VersionSaveHistory {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function manifest(string $versionUuid, string $saveId): ?array {
-		if (preg_match(self::ID_PATTERN, $versionUuid) !== 1 || preg_match(self::ID_PATTERN, $saveId) !== 1) {
+		if (self::areIds(versionUuid: $versionUuid, saveId: $saveId) === false) {
 			return null;
 		}
 
-		$folder = $this->folder(versionUuid: $versionUuid, create: false);
-		if ($folder === null || $folder->fileExists($saveId . '.json') === false) {
+		$file = $this->saveFile(versionUuid: $versionUuid, saveId: $saveId);
+		if ($file === null) {
 			return null;
 		}
 
-		$manifest = ($this->decode(file: $folder->getFile($saveId . '.json'))['manifest'] ?? null);
+		$manifest = ($this->decode(file: $file)['manifest'] ?? null);
 		if (is_array($manifest) === false) {
 			return null;
 		}
 
 		return $manifest;
 	}//end manifest()
+
+	/**
+	 * The stored file of one save, or null when the version has no such save.
+	 *
+	 * @param string $versionUuid The version uuid.
+	 * @param string $saveId      The save id.
+	 *
+	 * @return ISimpleFile|null
+	 */
+	private function saveFile(string $versionUuid, string $saveId): ?ISimpleFile {
+		$folder = $this->folder(versionUuid: $versionUuid, create: false);
+		if ($folder === null || $folder->fileExists($saveId . '.json') === false) {
+			return null;
+		}
+
+		return $folder->getFile($saveId . '.json');
+	}//end saveFile()
+
+	/**
+	 * Whether both the version uuid and the save id have the shape of an id.
+	 *
+	 * @param string $versionUuid The version uuid.
+	 * @param string $saveId      The save id.
+	 *
+	 * @return bool
+	 */
+	private static function areIds(string $versionUuid, string $saveId): bool {
+		return preg_match(self::ID_PATTERN, $versionUuid) === 1 && preg_match(self::ID_PATTERN, $saveId) === 1;
+	}//end areIds()
 
 	/**
 	 * The ids of a manifest's pages, in order.

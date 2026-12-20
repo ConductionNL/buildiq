@@ -229,18 +229,9 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 	 */
 	private function principalsMatchGroups(array $principals, array $userGroups): bool {
 		foreach ($principals as $principal) {
-			if (is_string($principal) === false) {
-				continue;
-			}
-
-			// Strip "group:" prefix for the normalised comparison.
-			$gid = $principal;
-			if (str_starts_with($principal, 'group:') === true) {
-				$gid = substr($principal, strlen('group:'));
-			}
-
-			if ($gid === '*') {
-				// Already handled by the wildcard sentinel in the caller.
+			$gid = self::groupIdOf(principal: $principal);
+			if ($gid === null || $gid === '*') {
+				// Not a principal, or the wildcard the caller already handled.
 				continue;
 			}
 
@@ -251,4 +242,23 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 
 		return false;
 	}//end principalsMatchGroups()
+
+	/**
+	 * The group id a principal names, without its "group:" prefix; null for a non-string.
+	 *
+	 * @param mixed $principal One principal.
+	 *
+	 * @return string|null
+	 */
+	private static function groupIdOf(mixed $principal): ?string {
+		if (is_string($principal) === false) {
+			return null;
+		}
+
+		if (str_starts_with($principal, 'group:') === true) {
+			return substr($principal, strlen('group:'));
+		}
+
+		return $principal;
+	}//end groupIdOf()
 }//end class
