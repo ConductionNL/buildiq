@@ -42,6 +42,8 @@ and an audio length whose clip would pass the inline file cap.
 
 #### Scenario: A clip that is too long is refused
 
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.deviceFields.spec.js > 'an audio field longer than the inline cap names the longest length that fits' (vitest)
+
 - **GIVEN** an audio field
 - **WHEN** the maker sets the maximum length above what fits in the inline file cap
 - **THEN** validation marks the field and names the longest length that fits
@@ -75,6 +77,8 @@ others. Audio and location fields SHALL be refused on forms in `public` mode.
 - **THEN** the page policy allows geolocation for the page itself and still refuses the microphone
 
 #### Scenario: A public form cannot ask for a position
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.deviceFields.spec.js > 'a public form marks a location or audio field, and leaves a signature alone' (vitest)
 
 - **GIVEN** a form page in `public` mode
 - **WHEN** the maker adds a location field

@@ -129,6 +129,8 @@ re-implement `mergeMenuItems`, `applyMenuRelocations`,
 
 #### Scenario: Manifest build delegates to the shared util
 
+@e2e exclude covered by tests/scripts/manifestBuildDelegation.spec.js > 'main.js merges base, fragments and menu layout with the shared buildManifest' (vitest)
+
 - **WHEN** the Buildiq shell boots and resolves its effective manifest
 - **THEN** the merge of the bundled base manifest with every
   `src/manifest.d/*.json` fragment is performed by
@@ -176,6 +178,8 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 `l10n/nl.json` (and `l10n/nl.js` if it carries a separate key set) SHALL contain a non-empty translation for every key present in `l10n/en.json`/`l10n/en.js`. CI SHALL run `tests/l10n/check-l10n-parity.js` scoped to at least the `nl` locale (`L10N_REQUIRED_LOCALES=nl` or wider) as a required check, so a PR that adds an English string without its Dutch translation fails CI rather than silently falling back to English at runtime.
 
 #### Scenario: New English string ships without its Dutch translation
+
+@e2e exclude covered by tests/l10n/parityBlocksMissingKey.spec.js > 'fails when a new English key has no Dutch value' (vitest)
 
 - **GIVEN** a PR that adds a new `t('buildiq', '...')` call with a new English source key
 - **WHEN** the PR does not add the corresponding key to `l10n/nl.json`
