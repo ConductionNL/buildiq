@@ -1630,9 +1630,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function findApplicationUuidBySlug(string $slug, mixed $registerId): ?string {
-		try {
-			$appSchema = $this->schemaMapper->find(ApplicationVersionServiceInterface::APPLICATION_SCHEMA, _multitenancy: false)->getId();
-		} catch (Throwable $e) {
+		$appSchema = $this->applicationSchemaId();
+		if ($appSchema === null) {
 			return null;
 		}
 
@@ -1647,13 +1646,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		);
 
 		foreach ((array)$results as $result) {
-			$application = ObjectRecord::toArray(object: $result);
-			if (($application['slug'] ?? null) !== $slug) {
-				continue;
-			}
-
-			$uuid = ($application['id'] ?? $application['uuid'] ?? $application['@self']['id'] ?? null);
-			if (is_string($uuid) === true && $uuid !== '') {
+			$uuid = self::uuidIfSlug(application: ObjectRecord::toArray(object: $result), slug: $slug);
+			if ($uuid !== null) {
 				return $uuid;
 			}
 		}
@@ -2033,22 +2027,12 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		$byUuid = [];
 		foreach ($rows as $row) {
 			$version = ObjectRecord::toArray(object: $row);
-			if ($version === []) {
-				continue;
-			}
-
 			$uuid = (string)($version['id'] ?? $version['uuid'] ?? '');
 			if ($uuid === '' || isset($wanted[$uuid]) === false) {
 				continue;
 			}
 
-			$byUuid[$uuid] = [
-				'uuid' => $uuid,
-				'slug' => ($version['slug'] ?? null),
-				'name' => ($version['name'] ?? null),
-				'semver' => ($version['semver'] ?? null),
-				'status' => ($version['status'] ?? null),
-			];
+			$byUuid[$uuid] = self::versionCard(version: $version, uuid: $uuid);
 		}
 
 		return $byUuid;
@@ -3155,24 +3139,20 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @return string The owner UID, or empty string when not determinable.
 	 */
 	private function extractRegisterOwner(mixed $register): string {
-		if (is_object($register) === true && method_exists($register, 'getOwner') === true) {
+		if (is_object($register) === false) {
+			return '';
+		}
+
+		$owner = null;
+		if (method_exists($register, 'getOwner') === true) {
 			$owner = $register->getOwner();
-			if (is_string($owner) === true) {
-				return $owner;
-			}
 		}
 
-		if (is_object($register) === true && method_exists($register, 'jsonSerialize') === true) {
-			$data = $register->jsonSerialize();
-			if (is_array($data) === true) {
-				$owner = ($data['owner'] ?? ($data['@self']['owner'] ?? null));
-				if (is_string($owner) === true) {
-					return $owner;
-				}
-			}
+		if (is_string($owner) === true) {
+			return $owner;
 		}
 
-		return '';
+		return self::serialisedOwner(register: $register);
 	}//end extractRegisterOwner()
 
 	/**
@@ -3340,4 +3320,81 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		return ['applicationUuid' => $liveUuid];
 	}//end routeAmong()
+
+	/**
+	 * The id of the Application schema, or null when it cannot be found.
+	 *
+	 * @return mixed
+	 */
+	private function applicationSchemaId(): mixed {
+		try {
+			return $this->schemaMapper->find(ApplicationVersionServiceInterface::APPLICATION_SCHEMA, _multitenancy: false)->getId();
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end applicationSchemaId()
+
+	/**
+	 * An application's uuid when its slug is exactly the one asked for, else null.
+	 *
+	 * @param array<string,mixed> $application The application record.
+	 * @param string $slug The slug asked for.
+	 *
+	 * @return string|null
+	 */
+	private static function uuidIfSlug(array $application, string $slug): ?string {
+		if (($application['slug'] ?? null) !== $slug) {
+			return null;
+		}
+
+		$uuid = ($application['id'] ?? $application['uuid'] ?? $application['@self']['id'] ?? null);
+		if (is_string($uuid) === true && $uuid !== '') {
+			return $uuid;
+		}
+
+		return null;
+	}//end uuidIfSlug()
+
+	/**
+	 * The card fields of one version for the applications index.
+	 *
+	 * @param array<string,mixed> $version The version record.
+	 * @param string $uuid The version's uuid.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function versionCard(array $version, string $uuid): array {
+		return [
+			'uuid' => $uuid,
+			'slug' => ($version['slug'] ?? null),
+			'name' => ($version['name'] ?? null),
+			'semver' => ($version['semver'] ?? null),
+			'status' => ($version['status'] ?? null),
+		];
+	}//end versionCard()
+
+	/**
+	 * A register's owner from its serialised form, or the empty string without one.
+	 *
+	 * @param object $register The register.
+	 *
+	 * @return string
+	 */
+	private static function serialisedOwner(object $register): string {
+		$data = null;
+		if (method_exists($register, 'jsonSerialize') === true) {
+			$data = $register->jsonSerialize();
+		}
+
+		$owner = null;
+		if (is_array($data) === true) {
+			$owner = ($data['owner'] ?? ($data['@self']['owner'] ?? null));
+		}
+
+		if (is_string($owner) === true) {
+			return $owner;
+		}
+
+		return '';
+	}//end serialisedOwner()
 }//end class

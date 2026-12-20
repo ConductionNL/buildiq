@@ -386,4 +386,35 @@ final class ApplicationsControllerPrivateBranchesCoverageTest extends TestCase {
 		self::assertStringContainsString('copy_ambiguous_schemas', json_encode($response->getData()));
 		self::assertStringContainsString('slug-collision', json_encode($response->getData()));
 	}//end testCopyWithAmbiguousSchemasIsAConflict()
+
+	/**
+	 * A register's own owner getter wins; without a string owner the serialised owner (or its @self owner) is read.
+	 *
+	 * @return void
+	 */
+	public function testRegisterOwnerPrefersTheGetterOverTheSerialisedForm(): void {
+		$controller = $this->controller(null);
+		$withGetter = new class {
+			public function getOwner(): string {
+				return 'anna';
+			}
+
+			public function jsonSerialize(): array {
+				return ['owner' => 'bert'];
+			}
+		};
+		$serialisedOnly = new class {
+			public function getOwner(): ?string {
+				return null;
+			}
+
+			public function jsonSerialize(): array {
+				return ['@self' => ['owner' => 'carla']];
+			}
+		};
+
+		self::assertSame('anna', $this->call($controller, 'extractRegisterOwner', ['register' => $withGetter]));
+		self::assertSame('carla', $this->call($controller, 'extractRegisterOwner', ['register' => $serialisedOnly]));
+		self::assertSame('', $this->call($controller, 'extractRegisterOwner', ['register' => ['owner' => 'dirk']]));
+	}//end testRegisterOwnerPrefersTheGetterOverTheSerialisedForm()
 }//end class
