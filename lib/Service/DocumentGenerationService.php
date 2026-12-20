@@ -402,24 +402,36 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return array<int,string>
 	 */
 	private static function knownModes(mixed $raw): array {
-		$modes = [];
-		if (is_array($raw) === true) {
-			$modes = $raw;
-		} elseif (is_string($raw) === true && $raw !== '') {
-			// Tolerate the single-string shorthand shown in design.md's seed
-			// data example.
-			$modes = [$raw];
-		}
-
 		return array_values(
 			array_unique(
 				array_filter(
-					$modes,
+					self::rawModeList(raw: $raw),
 					static fn ($mode): bool => is_string($mode) === true && in_array($mode, self::OUTPUT_MODES, true) === true
 				)
 			)
 		);
 	}//end knownModes()
+
+	/**
+	 * The raw `output` value as a list: an array as is, a non-empty string as a single mode.
+	 *
+	 * Tolerates the single-string shorthand shown in design.md's seed data example.
+	 *
+	 * @param mixed $raw The action's raw `output` value.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function rawModeList(mixed $raw): array {
+		if (is_array($raw) === true) {
+			return $raw;
+		}
+
+		if (is_string($raw) === true && $raw !== '') {
+			return [$raw];
+		}
+
+		return [];
+	}//end rawModeList()
 
 	/**
 	 * Whether the modes notify without attaching or linking anything (rejected as incomplete).
