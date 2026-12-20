@@ -108,18 +108,21 @@ class FormLiveValuesListener implements IEventListener {
 			return;
 		}
 
-		$entity = $this->entityOf(event: $event);
+		$this->dispatch(event: $event, entity: $this->entityOf(event: $event));
+	}//end handle()
 
-		$schemaSlug = $this->slugs->schemaSlug(entity: $entity);
-		$registerSlug = $this->slugs->registerSlug(entity: $entity);
-		$data = $entity->getObject();
-		if (is_array($data) === false) {
-			$data = [];
-		}
-
-		if ($registerSlug === ObjectSchemaSlugResolverInterface::REGISTER_SLUG
-			&& $schemaSlug === ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-		) {
+	/**
+	 * Reindex when the saved record is an application version, else recompute the live forms writing to it.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The save event
+	 * @param ObjectEntity                            $entity The saved object
+	 *
+	 * @return void
+	 */
+	private function dispatch(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $entity): void {
+		$keys = ['register' => $this->slugs->registerSlug(entity: $entity), 'schema' => $this->slugs->schemaSlug(entity: $entity)];
+		$data = self::dataOf(entity: $entity);
+		if (self::isVersionRecord(keys: $keys) === true) {
 			$this->reindex(entity: $entity, version: $data);
 			return;
 		}
@@ -128,14 +131,54 @@ class FormLiveValuesListener implements IEventListener {
 			return;
 		}
 
-		$bindings = $this->index->bindingsFor(
-			registerKeys: [$registerSlug, (string)$entity->getRegister()],
-			schemaKeys: [$schemaSlug, (string)$entity->getSchema()]
-		);
+		$bindings = $this->bindingsFor(entity: $entity, keys: $keys);
 		if ($bindings !== []) {
 			$this->apply(event: $event, data: $data, bindings: $bindings);
 		}
-	}//end handle()
+	}//end dispatch()
+
+	/**
+	 * The entity's data, or none when it is not an array.
+	 *
+	 * @param ObjectEntity $entity The saved object
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function dataOf(ObjectEntity $entity): array {
+		$data = $entity->getObject();
+		if (is_array($data) === false) {
+			return [];
+		}
+
+		return $data;
+	}//end dataOf()
+
+	/**
+	 * Whether the slugs name an application version.
+	 *
+	 * @param array{register:string,schema:string} $keys The register and schema slugs
+	 *
+	 * @return bool
+	 */
+	private static function isVersionRecord(array $keys): bool {
+		return $keys['register'] === ObjectSchemaSlugResolverInterface::REGISTER_SLUG
+			&& $keys['schema'] === ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
+	}//end isVersionRecord()
+
+	/**
+	 * The live bindings writing to the entity's register and schema.
+	 *
+	 * @param ObjectEntity                         $entity The saved object
+	 * @param array{register:string,schema:string} $keys   The register and schema slugs
+	 *
+	 * @return list<LiveBinding>
+	 */
+	private function bindingsFor(ObjectEntity $entity, array $keys): array {
+		return $this->index->bindingsFor(
+			registerKeys: [$keys['register'], (string)$entity->getRegister()],
+			schemaKeys: [$keys['schema'], (string)$entity->getSchema()]
+		);
+	}//end bindingsFor()
 
 	/**
 	 * The object an OpenRegister save event carries.

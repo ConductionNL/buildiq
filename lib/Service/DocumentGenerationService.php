@@ -386,6 +386,22 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return array<int,string> Normalised modes, or `[]` when invalid.
 	 */
 	private function normaliseOutputModes(mixed $raw): array {
+		$modes = self::knownModes(raw: $raw);
+		if ($modes === [] || self::isNotifyOnly(modes: $modes) === true) {
+			return [];
+		}
+
+		return $modes;
+	}//end normaliseOutputModes()
+
+	/**
+	 * The distinct known output modes of the raw `output` value.
+	 *
+	 * @param mixed $raw The action's raw `output` value.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function knownModes(mixed $raw): array {
 		$modes = [];
 		if (is_array($raw) === true) {
 			$modes = $raw;
@@ -395,7 +411,7 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 			$modes = [$raw];
 		}
 
-		$modes = array_values(
+		return array_values(
 			array_unique(
 				array_filter(
 					$modes,
@@ -403,19 +419,20 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 				)
 			)
 		);
+	}//end knownModes()
 
-		if ($modes === []) {
-			return [];
-		}
-
-		$hasNotify = in_array('notify', $modes, true);
+	/**
+	 * Whether the modes notify without attaching or linking anything (rejected as incomplete).
+	 *
+	 * @param array<int,string> $modes The known output modes.
+	 *
+	 * @return bool
+	 */
+	private static function isNotifyOnly(array $modes): bool {
 		$hasDeliveryMode = in_array('attach', $modes, true) === true || in_array('download-link', $modes, true) === true;
-		if ($hasNotify === true && $hasDeliveryMode === false) {
-			return [];
-		}
 
-		return $modes;
-	}//end normaliseOutputModes()
+		return in_array('notify', $modes, true) === true && $hasDeliveryMode === false;
+	}//end isNotifyOnly()
 
 	/**
 	 * Resolve the owning Application's uuid by slug (established scattered
