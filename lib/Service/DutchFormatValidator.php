@@ -192,13 +192,7 @@ class DutchFormatValidator implements DutchFormatValidatorInterface {
 			return null;
 		}
 
-		$sum = 0;
-		for ($index = 0; $index < 8; $index++) {
-			$sum += ((9 - $index) * (int)$value[$index]);
-		}
-
-		$sum -= (int)$value[8];
-		if (($sum % 11) !== 0) {
+		if (self::bsnSum(value: $value) % 11 !== 0) {
 			return null;
 		}
 
@@ -218,12 +212,7 @@ class DutchFormatValidator implements DutchFormatValidatorInterface {
 			return null;
 		}
 
-		$length = ($this->rules()['ibanLengths'][substr($iban, 0, 2)] ?? null);
-		if ($length !== null && strlen($iban) !== (int)$length) {
-			return null;
-		}
-
-		if (self::mod97(iban: $iban) !== 1) {
+		if ($this->hasCountryLength(iban: $iban) === false || self::mod97(iban: $iban) !== 1) {
 			return null;
 		}
 
@@ -345,4 +334,32 @@ class DutchFormatValidator implements DutchFormatValidatorInterface {
 
 		return $match[1] . $letters;
 	}//end postcode()
+
+	/**
+	 * Whether an IBAN has the length its country prescribes (any length for an unlisted country).
+	 *
+	 * @param string $iban The normalised IBAN.
+	 *
+	 * @return bool
+	 */
+	private function hasCountryLength(string $iban): bool {
+		$length = ($this->rules()['ibanLengths'][substr($iban, 0, 2)] ?? null);
+		return $length === null || strlen($iban) === (int)$length;
+	}//end hasCountryLength()
+
+	/**
+	 * The weighted digit sum of a nine-digit BSN (a valid BSN gives a multiple of 11).
+	 *
+	 * @param string $value Nine digits.
+	 *
+	 * @return int
+	 */
+	private static function bsnSum(string $value): int {
+		$sum = 0;
+		for ($index = 0; $index < 8; $index++) {
+			$sum += ((9 - $index) * (int)$value[$index]);
+		}
+
+		return ($sum - (int)$value[8]);
+	}//end bsnSum()
 }//end class

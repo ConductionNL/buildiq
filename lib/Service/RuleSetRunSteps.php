@@ -154,8 +154,9 @@ final class RuleSetRunSteps {
 	public function falseConditionReason(array $rules): string {
 		$conditions = [];
 		foreach ($rules as $rule) {
-			if (is_array($rule) === true && ($rule['active'] ?? true) !== false && (string)($rule['condition'] ?? '') !== '') {
-				$conditions[] = (string)$rule['condition'];
+			$condition = self::activeCondition(rule: $rule);
+			if ($condition !== '') {
+				$conditions[] = $condition;
 			}
 		}
 
@@ -182,4 +183,19 @@ final class RuleSetRunSteps {
 
 		return null;
 	}//end firstFailure()
+
+	/**
+	 * The condition text of a rule that is switched on, or '' for a rule that is off, has none or is no rule.
+	 *
+	 * @param mixed $rule One rule row.
+	 *
+	 * @return string
+	 */
+	private static function activeCondition(mixed $rule): string {
+		if (is_array($rule) === false || ($rule['active'] ?? true) === false) {
+			return '';
+		}
+
+		return (string)($rule['condition'] ?? '');
+	}//end activeCondition()
 }//end class

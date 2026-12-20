@@ -51,11 +51,7 @@ final class ObjectRecord {
 			return $object;
 		}
 
-		$serialised = null;
-		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-			$serialised = $object->jsonSerialize();
-		}
-
+		$serialised = self::jsonOf(object: $object);
 		if (is_array($serialised) === false) {
 			return null;
 		}
@@ -180,4 +176,19 @@ final class ObjectRecord {
 
 		return ($self['id'] ?? ($self['uuid'] ?? null));
 	}//end selfId()
+
+	/**
+	 * What an object's jsonSerialize returns, or null for a value that has none.
+	 *
+	 * @param mixed $object The value.
+	 *
+	 * @return mixed
+	 */
+	private static function jsonOf(mixed $object): mixed {
+		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
+			return $object->jsonSerialize();
+		}
+
+		return null;
+	}//end jsonOf()
 }//end class

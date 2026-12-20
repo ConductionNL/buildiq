@@ -103,11 +103,7 @@ final class RunAutomationNodes {
 	public static function targetUuids(array $actions): array {
 		$uuids = [];
 		foreach ($actions as $action) {
-			if (is_array($action) === false || ($action['type'] ?? null) !== self::ACTION) {
-				continue;
-			}
-
-			$uuid = trim((string)($action['automation'] ?? ''));
+			$uuid = self::targetOf(action: $action);
 			if ($uuid !== '' && in_array($uuid, $uuids, true) === false) {
 				$uuids[] = $uuid;
 			}
@@ -250,4 +246,19 @@ final class RunAutomationNodes {
 
 		return trim((string)($provenance['flowUuid'] ?? ''));
 	}//end flowUuidOf()
+
+	/**
+	 * The automation a run-automation action points at, or '' for any other action.
+	 *
+	 * @param mixed $action One action row.
+	 *
+	 * @return string
+	 */
+	private static function targetOf(mixed $action): string {
+		if (is_array($action) === false || ($action['type'] ?? null) !== self::ACTION) {
+			return '';
+		}
+
+		return trim((string)($action['automation'] ?? ''));
+	}//end targetOf()
 }//end class
