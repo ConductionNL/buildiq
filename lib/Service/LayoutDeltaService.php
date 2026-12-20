@@ -124,18 +124,7 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 		$value = $entry[$key];
 
 		if ($this->isKeyedListPatch(key: $key, value: $value) === true) {
-			$baseList = [];
-			if (is_array($result[$key] ?? null) === true) {
-				$baseList = $result[$key];
-			}
-
-			$result[$key] = $this->keyedLists->apply(
-				baseList: $baseList,
-				patch: $value,
-				order: $this->keyedLists->orderFor(patch: $value),
-				deltas: $this
-			);
-			return $result;
+			return $this->withKeyedList(result: $result, entry: $entry);
 		}
 
 		if (is_array($value) === true && ($value['$op'] ?? null) === self::REMOVE_MARKER) {
@@ -146,6 +135,31 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 		$result[$key] = $this->mergedValue(baseValue: ($result[$key] ?? null), value: $value);
 		return $result;
 	}//end withEntry()
+
+	/**
+	 * The result with one keyed-list patch applied to the list the base holds under its key.
+	 *
+	 * @param array<string, mixed> $result The layout so far.
+	 * @param array<int|string, mixed> $entry The keyed-list patch, as a one-element map of key to patch.
+	 *
+	 * @return array<string, mixed> The layout with the list patched.
+	 */
+	private function withKeyedList(array $result, array $entry): array {
+		$key = array_key_first($entry);
+		$baseList = [];
+		if (is_array($result[$key] ?? null) === true) {
+			$baseList = $result[$key];
+		}
+
+		$result[$key] = $this->keyedLists->apply(
+			baseList: $baseList,
+			patch: $entry[$key],
+			order: $this->keyedLists->orderFor(patch: $entry[$key]),
+			deltas: $this
+		);
+
+		return $result;
+	}//end withKeyedList()
 
 	/**
 	 * Whether this key and value are a patch OF a keyed list rather than a
