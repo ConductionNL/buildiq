@@ -94,19 +94,30 @@ final class CallerContext {
 			$permissions = [];
 		}
 
-		$roles = $need->roles;
-		if ($need->productionRoles !== null && $this->isProductionVersion(application: $application, versionUuid: $need->versionUuid) === true) {
-			$roles = $need->productionRoles;
-		}
-
 		return $this->permissionResolver->matchesCaller(
 			permissions: $permissions,
 			caller: $need->user,
 			userGroups: $this->permissionResolver->resolveUserGroups(user: $need->user),
 			allowAdminBypass: $need->adminBypass === AdminBypass::Allowed,
-			roles: $roles
+			roles: $this->rolesFor(application: $application, need: $need)
 		);
 	}//end holds()
+
+	/**
+	 * The roles the need asks for: the production roles on the production version, when it names any.
+	 *
+	 * @param array<string, mixed> $application The Application, as OpenRegister renders it.
+	 * @param RoleNeed $need Who is asking and which roles will do.
+	 *
+	 * @return array<int,string>
+	 */
+	private function rolesFor(array $application, RoleNeed $need): array {
+		if ($need->productionRoles !== null && $this->isProductionVersion(application: $application, versionUuid: $need->versionUuid) === true) {
+			return $need->productionRoles;
+		}
+
+		return $need->roles;
+	}//end rolesFor()
 
 	/**
 	 * Whether an ApplicationVersion uuid is the Application's current production version.

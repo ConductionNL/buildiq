@@ -619,7 +619,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$provenance['ruleSetVersions'] = $plan['ruleSetVersions'];
 		}
 
-		return self::withNames(provenance: $provenance, ruleSetSlug: $ruleSetSlug, approvalChainName: $approvalChainName);
+		return self::withNames(provenance: $provenance, names: ['ruleSetSlug' => $ruleSetSlug, 'approvalChainName' => $approvalChainName]);
 	}//end apply()
 
 	/**
@@ -660,15 +660,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	/**
 	 * The provenance with the rule set and approval chain names, each only when it is set.
 	 *
-	 * @param array<string,mixed> $provenance        The provenance so far.
-	 * @param string|null         $ruleSetSlug       The applied rule set, or null.
-	 * @param string|null         $approvalChainName The applied approval chain, or null.
+	 * @param array<string,mixed> $provenance The provenance so far.
+	 * @param array<string,?string> $names The applied `ruleSetSlug` and `approvalChainName`, each null when none applied.
 	 *
 	 * @return array<string,mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
 	 */
-	private static function withNames(array $provenance, ?string $ruleSetSlug, ?string $approvalChainName): array {
+	private static function withNames(array $provenance, array $names): array {
 		// `ruleSetSlug` and `approvalChainName` are declared `"type": "string"`
 		// in 40-automations.json even though both descriptions say "or null",
 		// and both applyX() helpers legitimately return null — approvalChainName
@@ -690,15 +689,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		// `null` AND `{}` for a nested typed property. Omitting the key is the
 		// only accepted shape. Every reader of these two fields already goes
 		// through `?? null` / `?? ''`, so an absent key is what they all expect.
-		if ($ruleSetSlug !== null) {
-			$provenance['ruleSetSlug'] = $ruleSetSlug;
-		}
-
-		if ($approvalChainName !== null) {
-			$provenance['approvalChainName'] = $approvalChainName;
-		}
-
-		return $provenance;
+		return array_merge($provenance, array_filter($names, static fn (?string $name): bool => $name !== null));
 	}//end withNames()
 
 	/**
