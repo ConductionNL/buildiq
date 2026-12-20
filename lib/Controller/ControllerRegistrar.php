@@ -167,6 +167,18 @@ final class ControllerRegistrar {
 		// dependency is resolved INSIDE the closure, so nothing touches the
 		// OCA\OpenRegister namespace until the container resolves the controller
 		// at request time — deferring the binding instead of guarding at boot.
+		$this->registerHealthController(context: $context);
+		$this->registerMetricsController(context: $context);
+	}//end registerObservabilityControllers()
+
+	/**
+	 * Bind the health controller to OpenRegister's generic implementation, resolved lazily.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerHealthController(IRegistrationContext $context): void {
 		$context->registerService(
 			'OCA\\Buildiq\\Controller\\HealthController',
 			static function ($c) {
@@ -180,6 +192,16 @@ final class ControllerRegistrar {
 				);
 			}
 		);
+	}//end registerHealthController()
+
+	/**
+	 * Bind the metrics controller to OpenRegister's generic implementation, resolved lazily.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerMetricsController(IRegistrationContext $context): void {
 		$context->registerService(
 			'OCA\\Buildiq\\Controller\\MetricsController',
 			static function ($c) {
@@ -196,7 +218,7 @@ final class ControllerRegistrar {
 				);
 			}
 		);
-	}//end registerObservabilityControllers()
+	}//end registerMetricsController()
 
 	/**
 	 * Establish that OpenRegister is installed before a probe controller
