@@ -1152,33 +1152,32 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 	 * @return int
 	 */
 	private function sumChartSeries(mixed $chart): int {
-		if (is_array($chart) === false) {
-			return 0;
-		}
-
-		$series = ($chart['series'] ?? []);
-		if (is_array($series) === false) {
+		if (is_array($chart) === false || is_array($chart['series'] ?? null) === false) {
 			return 0;
 		}
 
 		$total = 0;
-		foreach ($series as $seriesEntry) {
-			if (is_array($seriesEntry) === false) {
-				continue;
-			}
-
-			$data = ($seriesEntry['data'] ?? []);
-			if (is_array($data) === false) {
-				continue;
-			}
-
-			foreach ($data as $count) {
-				$total += (int)$count;
-			}
+		foreach ($chart['series'] as $seriesEntry) {
+			$total += self::sumSeriesData(seriesEntry: $seriesEntry);
 		}
 
 		return $total;
 	}//end sumChartSeries()
+
+	/**
+	 * The sum of the counts in one chart series, 0 when it carries no data list.
+	 *
+	 * @param mixed $seriesEntry One entry of the chart's `series`.
+	 *
+	 * @return int
+	 */
+	private static function sumSeriesData(mixed $seriesEntry): int {
+		if (is_array($seriesEntry) === false || is_array($seriesEntry['data'] ?? null) === false) {
+			return 0;
+		}
+
+		return (int)array_sum(array_map('intval', $seriesEntry['data']));
+	}//end sumSeriesData()
 
 	/**
 	 * Activity timeline (REQ-OBAI-005): one bucket per (date, total-events)
