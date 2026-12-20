@@ -166,6 +166,19 @@ final class ListenerRegistrar {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	public function registerApprovalListeners(IRegistrationContext $context): void {
+		$this->registerApprovalTriggers(context: $context);
+		$this->registerCatalogueListeners(context: $context);
+		$this->registerApprovalOutcomes(context: $context);
+	}//end registerApprovalListeners()
+
+	/**
+	 * Start a compiled approval chain when an object event or lifecycle transition fires.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerApprovalTriggers(IRegistrationContext $context): void {
 		// Automation-approval-steps: trigger-fire half of the `approval`
 		// action kind (spec REQ-AUTD-004 approval scenarios). No declarative
 		// primitive already dispatches "start a compiled ApprovalChain
@@ -189,6 +202,28 @@ final class ListenerRegistrar {
 			listener: AutomationApprovalTriggerListener::class
 		);
 
+		$context->registerEventListener(
+			event: ObjectUpdatedEvent::class,
+			listener: AutomationApprovalTriggerListener::class
+		);
+		$context->registerEventListener(
+			event: ObjectDeletedEvent::class,
+			listener: AutomationApprovalTriggerListener::class
+		);
+		$context->registerEventListener(
+			event: ObjectTransitionedEvent::class,
+			listener: AutomationApprovalTriggerListener::class
+		);
+	}//end registerApprovalTriggers()
+
+	/**
+	 * Contribute buildiq's leaves and published forms to OpenRegister's catalogues.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerCatalogueListeners(IRegistrationContext $context): void {
 		// Contribute buildiq's leaves to OpenRegister's catalogue
 		// (forms-per-case-type REQ-OBRF-006), so a consuming app can ask which
 		// form to show for a type without buildiq knowing the app. Guarded on
@@ -210,19 +245,16 @@ final class ListenerRegistrar {
 				listener: \OCA\Buildiq\Listener\FormDestinationDependentsListener::class
 			);
 		}
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectDeletedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectTransitionedEvent::class,
-			listener: AutomationApprovalTriggerListener::class
-		);
+	}//end registerCatalogueListeners()
 
+	/**
+	 * Dispatch the on-approve/on-reject follow-ups when a sequence concludes.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerApprovalOutcomes(IRegistrationContext $context): void {
 		// Automation-approval-steps: on-approve/on-reject follow-up dispatch
 		// (design.md Decision 3). OpenRegister dispatches these typed events for
 		// every decision regardless of who started the sequence; this listener
@@ -243,7 +275,7 @@ final class ListenerRegistrar {
 			event: TaskTerminalEvent::class,
 			listener: ApprovalOutcomeListener::class
 		);
-	}//end registerApprovalListeners()
+	}//end registerApprovalOutcomes()
 
 	/**
 	 * Register the document generation automation listeners.
