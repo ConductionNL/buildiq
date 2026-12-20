@@ -320,20 +320,27 @@ class AppOverrideDeltaValidator {
 		}
 
 		foreach ($node as $key => $entry) {
-			// Structural keys do not themselves render.
-			if ($key === '__order') {
-				continue;
+			if ($this->entryRenders(key: $key, entry: $entry) === true) {
+				return true;
 			}
-
-			if (is_array($entry) === true && ($entry['$op'] ?? null) === self::REMOVE_MARKER) {
-				// A removal contributes nothing renderable.
-				continue;
-			}
-
-			// Any surviving entry (object addition/edit or scalar) is renderable.
-			return true;
-		}//end foreach
+		}
 
 		return false;
 	}//end branchHasRenderableEntries()
+
+	/**
+	 * Whether one branch entry leaves something renderable.
+	 *
+	 * @param int|string $key   The entry key; `__order` is structural.
+	 * @param mixed      $entry The entry; a removal marker contributes nothing.
+	 *
+	 * @return bool True when the entry renders.
+	 */
+	private function entryRenders(int|string $key, mixed $entry): bool {
+		if ($key === '__order') {
+			return false;
+		}
+
+		return (is_array($entry) === true && ($entry['$op'] ?? null) === self::REMOVE_MARKER) === false;
+	}//end entryRenders()
 }//end class

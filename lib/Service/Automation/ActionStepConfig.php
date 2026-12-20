@@ -115,12 +115,9 @@ final class ActionStepConfig {
 		}
 
 		foreach ($entries as $entry) {
-			if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
-				$entry = ($entry['id'] ?? '');
-			}
-
-			if (is_string($entry) === true && trim($entry) !== '') {
-				$ids[] = trim($entry);
+			$id = self::recipientId(entry: $entry);
+			if ($id !== null) {
+				$ids[] = $id;
 			}
 		}
 
@@ -132,6 +129,25 @@ final class ActionStepConfig {
 
 		return array_values(array_unique($ids));
 	}//end notificationRecipients()
+
+	/**
+	 * The user or group id one recipient entry names, null when it names none.
+	 *
+	 * @param mixed $entry A plain id, or a `{kind: user|group, id}` entry.
+	 *
+	 * @return string|null The trimmed id.
+	 */
+	private static function recipientId(mixed $entry): ?string {
+		if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
+			$entry = ($entry['id'] ?? '');
+		}
+
+		if (is_string($entry) === true && trim($entry) !== '') {
+			return trim($entry);
+		}
+
+		return null;
+	}//end recipientId()
 
 	/**
 	 * The `openregister.object-write` config of a record step, limited to the
