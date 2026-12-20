@@ -581,7 +581,11 @@ class ExportJobService implements ExportJobServiceInterface {
 		}
 
 		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-		return (method_exists($service, 'find') === true) ? $service : null;
+		if (method_exists($service, 'find') === true) {
+			return $service;
+		}
+
+		return null;
 	}//end findingObjectService()
 
 	/**
