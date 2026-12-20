@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Mcp\Handler;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
@@ -298,6 +299,8 @@ abstract class AbstractToolHandler {
 	 * @param array<string, mixed> $app Application data array.
 	 *
 	 * @return array{isError: true, error: string, message: string}|null Null on allow.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LiveVersionWriteGuard::permissionsOf is a pure read of the permissions block.
 	 */
 	protected function requireAnyRoleOnApp(array $app): ?array {
 		$uid = $this->requireAuthenticatedUser();
@@ -309,23 +312,15 @@ abstract class AbstractToolHandler {
 		// Organisation scope before any role (REQ-BQOS-002): another
 		// organisation's scoped app answers as an app that does not exist.
 		if ($this->visibleToOrganisation(app: $app, caller: $caller) === false) {
-			$slug = (string)($app['slug'] ?? '');
-			return $this->errorResult(error: 'not_found', message: "No published virtual app found for slug '{$slug}'.");
+			return $this->errorResult(error: 'not_found', message: "No published virtual app found for slug '" . (string)($app['slug'] ?? '') . "'.");
 		}
 
-		$permissions = ($app['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
+		$permissions = LiveVersionWriteGuard::permissionsOf(application: $app);
 		if ($this->hasAnyRole(app: $app, permissions: $permissions, caller: $caller, uid: $uid) === true) {
 			return null;
 		}
 
-		return $this->errorResult(
-			error: 'forbidden',
-			message: 'You do not have access to this application.'
-		);
+		return $this->errorResult(error: 'forbidden', message: 'You do not have access to this application.');
 
 	}//end requireAnyRoleOnApp()
 
