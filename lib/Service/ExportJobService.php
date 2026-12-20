@@ -581,11 +581,7 @@ class ExportJobService implements ExportJobServiceInterface {
 		}
 
 		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-		if (method_exists($service, 'find') === false) {
-			return null;
-		}
-
-		return $service;
+		return (method_exists($service, 'find') === true) ? $service : null;
 	}//end findingObjectService()
 
 	/**
@@ -597,7 +593,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 * @return array<string, mixed>|null The job data, or null when there is none.
 	 */
 	private static function jobDataOf(mixed $object): ?array {
-		// is_object() first: method_exists() throws a TypeError on an array.
+		// The object test comes first: method_exists() throws a TypeError on an array.
 		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
 			$object = ($object->getObject() ?? []);
 		}
