@@ -304,11 +304,7 @@ class FlowAndAgentExportBundler {
 				'enabled' => (bool)$flow->getEnabled(),
 			],
 			$this->triggerFields(flow: $flow),
-			[
-				'nodes' => (array)$flow->getNodes(),
-				'edges' => (array)$flow->getEdges(),
-				'limits' => $flow->getLimits(),
-			]
+			$this->graphFields(flow: $flow)
 		);
 	}//end flowDefinition()
 
@@ -328,6 +324,21 @@ class FlowAndAgentExportBundler {
 			'executionMode' => $flow->getExecutionMode(),
 		];
 	}//end triggerFields()
+
+	/**
+	 * The flow's graph and its limits.
+	 *
+	 * @param object $flow The flow entity.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function graphFields(object $flow): array {
+		return [
+			'nodes' => (array)$flow->getNodes(),
+			'edges' => (array)$flow->getEdges(),
+			'limits' => $flow->getLimits(),
+		];
+	}//end graphFields()
 
 	/**
 	 * Write the agents that point at this application.
