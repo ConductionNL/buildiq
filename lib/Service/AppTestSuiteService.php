@@ -186,50 +186,19 @@ class AppTestSuiteService {
 			return [self::check(kind: self::KIND_STRUCTURE, name: $pageName, outcome: self::FAILED, message: $properties)];
 		}
 
-		return array_merge(
-			[self::check(kind: self::KIND_STRUCTURE, name: $pageName, outcome: self::PASSED, message: '')],
-			$this->boundKeyChecks(page: $page, properties: $properties)
-		);
-	}//end pageChecks()
-
-	/**
-	 * One check per property key a page binds to, failed when the schema has no such property.
-	 *
-	 * @param array<string, mixed> $page The manifest page.
-	 * @param array<int, string> $properties The property names of the page's schema.
-	 *
-	 * @return list<array{kind: string, name: string, outcome: string, message: string}>
-	 */
-	private function boundKeyChecks(array $page, array $properties): array {
-		$schema = trim((string)(((array)($page['config'] ?? []))['schema'] ?? ''));
-		$checks = [];
+		$checks = [self::check(kind: self::KIND_STRUCTURE, name: $pageName, outcome: self::PASSED, message: '')];
 		foreach (self::boundKeys(page: $page) as [$what, $key]) {
-			$failure = 'No such property on ' . $schema . '.';
+			$name = $pageName . ', ' . $what . ' ' . $key;
 			if (in_array($key, $properties, true) === true) {
-				$failure = '';
+				$checks[] = self::check(kind: self::KIND_STRUCTURE, name: $name, outcome: self::PASSED, message: '');
+				continue;
 			}
 
-			$checks[] = self::outcomeCheck(name: 'Page ' . (string)($page['id'] ?? '') . ', ' . $what . ' ' . $key, failure: $failure);
+			$checks[] = self::check(kind: self::KIND_STRUCTURE, name: $name, outcome: self::FAILED, message: 'No such property on ' . $schema . '.');
 		}
 
 		return $checks;
-	}//end boundKeyChecks()
-
-	/**
-	 * A structure check that passed, or failed with the given message.
-	 *
-	 * @param string $name The check name.
-	 * @param string $failure The failure message; empty when the check passed.
-	 *
-	 * @return array{kind: string, name: string, outcome: string, message: string}
-	 */
-	private static function outcomeCheck(string $name, string $failure): array {
-		if ($failure === '') {
-			return self::check(kind: self::KIND_STRUCTURE, name: $name, outcome: self::PASSED, message: '');
-		}
-
-		return self::check(kind: self::KIND_STRUCTURE, name: $name, outcome: self::FAILED, message: $failure);
-	}//end outcomeCheck()
+	}//end pageChecks()
 
 	/**
 	 * The property names of a schema, or why they cannot be had.
