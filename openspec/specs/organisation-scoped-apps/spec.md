@@ -26,6 +26,8 @@ NOT be offered.
 
 #### Scenario: An app from before the change stays shared
 
+@e2e exclude covered by tests/Unit/Service/ManifestResolverOrganisationScopeTest.php::testAnAppFromBeforeTheChangeStaysShared (phpunit)
+
 - **GIVEN** the app `vergunningen`, created before this change, with no scope
 - **WHEN** a user of any organisation opens it
 - **THEN** it opens as it did before
