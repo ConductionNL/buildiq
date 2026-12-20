@@ -63,6 +63,13 @@ use Throwable;
  */
 class ManifestResolverService implements ManifestResolverServiceInterface {
 	/**
+	 * Hides menu items and pages by `permission`.
+	 *
+	 * @var ManifestEntryFilter
+	 */
+	private readonly ManifestEntryFilter $entryFilter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object service (ADR-022)
@@ -89,6 +96,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		private readonly ?AppOrganisationGuard $organisationGuard = null,
 		private readonly ?ManifestBaseResolver $baseResolver = null,
 	) {
+		$this->entryFilter = new ManifestEntryFilter();
 	}//end __construct()
 
 	/**
@@ -812,14 +820,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			$callerPermissions = $this->buildCallerPermissionSet(caller: $caller);
 		}
 
-		if (isset($manifest['menu']) === true && is_array($manifest['menu']) === true) {
-			$manifest['menu'] = $this->filterMenuEntries(entries: $manifest['menu'], callerPermissions: $callerPermissions);
-		}
-
-		if (isset($manifest['pages']) === true && is_array($manifest['pages']) === true) {
-			$pages = $this->filterEntriesByPermission(entries: $manifest['pages'], callerPermissions: $callerPermissions);
-			$manifest['pages'] = $this->promoteLandingDashboard(pages: $pages);
-		}
+		$manifest = $this->entryFilter->filter(manifest: $manifest, callerPermissions: $callerPermissions);
 
 		return $this->widgetRoleFilter->filterManifest(manifest: $manifest, caller: $caller);
 	}//end filterManifestForCaller()
@@ -926,134 +927,4 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		return $permissions;
 	}//end buildCallerPermissionSet()
 
-	/**
-	 * Filter a `menu[]` array by `permission`, recursing one level into each
-	 * entry's `children[]` (mirrors `CnAppNav`'s own one-level nesting
-	 * support).
-	 *
-	 * @param array<int, mixed> $entries The manifest `menu[]` array.
-	 * @param array<int, string> $callerPermissions The caller's permission strings.
-	 *
-	 * @return array<int, array<string, mixed>> The filtered menu array.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-menu-items-and-pages-must-be-filterable-by-permission
-	 */
-	private function filterMenuEntries(array $entries, array $callerPermissions): array {
-		$filtered = [];
-		foreach ($entries as $entry) {
-			if (is_array($entry) === false) {
-				continue;
-			}
-
-			if ($this->entryPasses(entry: $entry, callerPermissions: $callerPermissions) === false) {
-				continue;
-			}
-
-			if (isset($entry['children']) === true && is_array($entry['children']) === true) {
-				$entry['children'] = $this->filterEntriesByPermission(entries: $entry['children'], callerPermissions: $callerPermissions);
-			}
-
-			$filtered[] = $entry;
-		}//end foreach
-
-		return $filtered;
-	}//end filterMenuEntries()
-
-	/**
-	 * Filter an array of entries (menu children or pages) by `permission`,
-	 * without recursing further.
-	 *
-	 * @param array<int, mixed> $entries The entries to filter.
-	 * @param array<int, string> $callerPermissions The caller's permission strings.
-	 *
-	 * @return array<int, array<string, mixed>> The filtered entries, reindexed.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-menu-items-and-pages-must-be-filterable-by-permission
-	 */
-	private function filterEntriesByPermission(array $entries, array $callerPermissions): array {
-		$filtered = [];
-		foreach ($entries as $entry) {
-			if (is_array($entry) === false) {
-				continue;
-			}
-
-			if ($this->entryPasses(entry: $entry, callerPermissions: $callerPermissions) === true) {
-				$filtered[] = $entry;
-			}
-		}
-
-		return $filtered;
-	}//end filterEntriesByPermission()
-
-	/**
-	 * Whether a single menu/page entry's `permission` (string, list, or
-	 * absent) is satisfied by the caller's permission set. Multiple
-	 * permissions on an item = visible if the caller holds ANY of them (OR
-	 * semantics), matching `CnAppNav.passesPermission`. An absent/empty
-	 * `permission` always passes (back-compat default-open).
-	 *
-	 * @param array<string, mixed> $entry The menu item or page entry.
-	 * @param array<int, string> $callerPermissions The caller's permission strings.
-	 *
-	 * @return bool True when the entry is visible to the caller.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-menu-items-and-pages-must-be-filterable-by-permission
-	 */
-	private function entryPasses(array $entry, array $callerPermissions): bool {
-		$required = ($entry['permission'] ?? null);
-		if ($required === null || $required === '' || $required === []) {
-			return true;
-		}
-
-		$requiredList = $required;
-		if (is_array($requiredList) === false) {
-			$requiredList = [$requiredList];
-		}
-
-		return array_intersect($requiredList, $callerPermissions) !== [];
-	}//end entryPasses()
-
-	/**
-	 * Promote the landing dashboard: the FIRST already-filtered `pages[]`
-	 * entry with `type === 'dashboard'` AND a non-empty `permission` (i.e. a
-	 * group-scoped dashboard the caller satisfies — it would not have
-	 * survived {@see filterEntriesByPermission()} otherwise) is moved to
-	 * index 0, ahead of the default dashboard. `src/builder.js`'s
-	 * `routesFromManifest()` treats `pages[0]` as the app's home route, so
-	 * this is what actually lands the caller on their group dashboard.
-	 *
-	 * A caller who does not satisfy any group-scoped dashboard's permission
-	 * never has one in the filtered array, so this is a no-op for them — they
-	 * keep the manifest author's original page order (default dashboard
-	 * first, per REQ "falling back to the default dashboard when none
-	 * match").
-	 *
-	 * @param array<int, array<string, mixed>> $pages The already permission-filtered pages array.
-	 *
-	 * @return array<int, array<string, mixed>> The pages array, reordered if needed.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-a-group-scoped-dashboard-may-be-the-landing-page-for-its-group
-	 */
-	private function promoteLandingDashboard(array $pages): array {
-		$landingIndex = null;
-		foreach ($pages as $index => $page) {
-			$isDashboard = (($page['type'] ?? null) === 'dashboard');
-			$permission = ($page['permission'] ?? null);
-			$isScoped = ($permission !== null && $permission !== '' && $permission !== []);
-			if ($isDashboard === true && $isScoped === true) {
-				$landingIndex = $index;
-				break;
-			}
-		}
-
-		if ($landingIndex === null || $landingIndex === 0) {
-			return $pages;
-		}
-
-		$landing = $pages[$landingIndex];
-		unset($pages[$landingIndex]);
-		array_unshift($pages, $landing);
-
-		return array_values($pages);
-	}//end promoteLandingDashboard()
 }//end class
