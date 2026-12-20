@@ -331,6 +331,27 @@ class VersionMergeService {
 	 * @return array<string,mixed>|null The merged schema, or null when its settings were deleted.
 	 */
 	private function mergeSchema(string $slug, array $split): ?array {
+		$sides = $this->schemaSides(slug: $slug, split: $split);
+		$merged = $this->mergeUnit(unit: 'schema:' . $slug, sides: $sides['meta']);
+		if (array_key_exists($slug, $merged) === false) {
+			return null;
+		}
+
+		$schema = $merged[$slug];
+		$schema['properties'] = $this->mergedProperties(slug: $slug, qualified: $sides['qualified']);
+
+		return $schema;
+	}//end mergeSchema()
+
+	/**
+	 * Each side's schema settings, and its properties named `<slug>.<name>`, ready to merge.
+	 *
+	 * @param string                                                           $slug  The schema slug.
+	 * @param array<string,array{meta: array<string,mixed>, properties: array}> $split Each side's settings and properties.
+	 *
+	 * @return array{meta: array<string,array<string,mixed>>, qualified: array<string,array<string,mixed>>}
+	 */
+	private function schemaSides(string $slug, array $split): array {
 		$meta = [];
 		$qualified = [];
 		foreach (self::SIDES as $side) {
@@ -341,21 +362,27 @@ class VersionMergeService {
 			}
 		}
 
-		$merged = $this->mergeUnit(unit: 'schema:' . $slug, sides: $meta);
-		if (array_key_exists($slug, $merged) === false) {
-			return null;
-		}
+		return ['meta' => $meta, 'qualified' => $qualified];
+	}//end schemaSides()
 
-		$schema = $merged[$slug];
-		$schema['properties'] = [];
+	/**
+	 * The merged properties of a schema, by their bare names.
+	 *
+	 * @param string                           $slug      The schema slug.
+	 * @param array<string,array<string,mixed>> $qualified Each side's properties named `<slug>.<name>`.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function mergedProperties(string $slug, array $qualified): array {
+		$properties = [];
 		foreach ($this->orderedKeys(sides: $qualified) as $name) {
 			foreach ($this->mergeUnit(unit: 'property:' . $name, sides: $qualified) as $definition) {
-				$schema['properties'][substr((string)$name, strlen($slug) + 1)] = $definition;
+				$properties[substr((string)$name, strlen($slug) + 1)] = $definition;
 			}
 		}
 
-		return $schema;
-	}//end mergeSchema()
+		return $properties;
+	}//end mergedProperties()
 
 	/**
 	 * One side's schema split into its settings and its properties, or null when absent.

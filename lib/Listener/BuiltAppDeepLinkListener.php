@@ -183,6 +183,17 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			return null;
 		}
 
+		return $this->bareVersion(appSlug: $appSlug);
+	}//end productionVersion()
+
+	/**
+	 * The production version behind a bare UUID pointer, resolved without caller filtering.
+	 *
+	 * @param string $appSlug The Application slug.
+	 *
+	 * @return array{manifest: array<string, mixed>, slug: string, register: string}|null
+	 */
+	private function bareVersion(string $appSlug): ?array {
 		try {
 			$manifest = $this->manifestResolver->resolve(appSlug: $appSlug, versionSlug: null, caller: null);
 		} catch (Throwable $e) {
@@ -198,7 +209,7 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 		}
 
 		return ['manifest' => $manifest, 'slug' => '', 'register' => ''];
-	}//end productionVersion()
+	}//end bareVersion()
 
 	/**
 	 * The production version as the Application record carries it embedded,
