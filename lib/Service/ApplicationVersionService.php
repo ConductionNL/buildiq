@@ -803,29 +803,9 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return false;
 		}
 
-		$applicationData = ObjectRecord::toArray(object: $application);
-		$productionVersion = ($applicationData['productionVersion'] ?? null);
-
-		$productionRegister = '';
-		if (is_array($productionVersion) === true) {
-			$productionRegister = (string)($productionVersion['register'] ?? '');
-		}
-
-		if (is_array($productionVersion) === false) {
-			$productionUuid = (string)($productionVersion ?? '');
-			if ($productionUuid !== '') {
-				$prod = $this->objectService->find(
-					id: $productionUuid,
-					options: new ObjectFindOptions(
-						register: self::REGISTER_SLUG,
-						schema: self::APPLICATION_VERSION_SCHEMA
-					)
-				);
-				if ($prod !== null) {
-					$productionRegister = (string)(ObjectRecord::toArray(object: $prod)['register'] ?? '');
-				}
-			}
-		}
+		$productionRegister = $this->productionRegisterOf(
+			productionVersion: (ObjectRecord::toArray(object: $application)['productionVersion'] ?? null)
+		);
 
 		return ($productionRegister !== '' && $productionRegister === $registerSlug);
 	}//end registerSharedWithProduction()
@@ -1150,4 +1130,36 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 
 		return (string)$register->getSlug();
 	}//end describeRegister()
+
+	/**
+	 * The register slug of an application's production version, inline or referenced.
+	 *
+	 * @param mixed $productionVersion The application's `productionVersion` value.
+	 *
+	 * @return string The register slug, '' when none can be read.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function productionRegisterOf(mixed $productionVersion): string {
+		if (is_array($productionVersion) === true) {
+			return (string)($productionVersion['register'] ?? '');
+		}
+
+		$productionUuid = (string)($productionVersion ?? '');
+		if ($productionUuid === '') {
+			return '';
+		}
+
+		$prod = $this->objectService->find(
+			id: $productionUuid,
+			options: new ObjectFindOptions(
+				register: self::REGISTER_SLUG,
+				schema: self::APPLICATION_VERSION_SCHEMA
+			)
+		);
+		if ($prod === null) {
+			return '';
+		}
+
+		return (string)(ObjectRecord::toArray(object: $prod)['register'] ?? '');
+	}//end productionRegisterOf()
 }//end class
