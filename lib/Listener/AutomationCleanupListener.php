@@ -139,11 +139,8 @@ class AutomationCleanupListener implements IEventListener {
 		// The register is checked as well as the schema: `automation` is not a
 		// unique slug on this instance (two schemas carry it), so matching on
 		// the schema slug alone would delete artifacts for another app's rows.
-		if ($this->slugs->isBuildiqSchema(
-			entity: $entity,
-			schemaSlug: AutomationCompilerServiceInterface::AUTOMATION_SCHEMA
-		) === false
-		) {
+		$schemaSlug = AutomationCompilerServiceInterface::AUTOMATION_SCHEMA;
+		if ($this->slugs->isBuildiqSchema(entity: $entity, schemaSlug: $schemaSlug) === false) {
 			return null;
 		}
 

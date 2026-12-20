@@ -255,6 +255,18 @@ class RulesController extends Controller {
 			return $this->error(code: 'invalid_request', detail: 'callableBy is required', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		return new JSONResponse(data: ['results' => $this->callableRuleSets(app: $app)], statusCode: Http::STATUS_OK);
+
+	}//end index()
+
+	/**
+	 * The list entries of every active rule set the app may call.
+	 *
+	 * @param string $app The calling app id.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function callableRuleSets(string $app): array {
 		$results = [];
 		foreach ($this->query(schema: RuleEngineServiceInterface::RULE_SET_SCHEMA, filters: ['status' => 'active'], limit: null) as $ruleSet) {
 			if ($this->isCallableBy(ruleSet: $ruleSet, app: $app) === true) {
@@ -262,9 +274,8 @@ class RulesController extends Controller {
 			}
 		}
 
-		return new JSONResponse(data: ['results' => $results], statusCode: Http::STATUS_OK);
-
-	}//end index()
+		return $results;
+	}//end callableRuleSets()
 
 	/**
 	 * Whether a rule set is active and names the app in its `callableBy` list.

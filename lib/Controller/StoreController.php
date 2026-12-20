@@ -189,16 +189,26 @@ class StoreController extends Controller {
 			// Detail to the log, generic outcome to the browser: a registry's
 			// internals are not the caller's business.
 			$this->logger->error('Buildiq store: search failed: ' . $e->getMessage());
-			$this->connectionReporter?->reportStoreSearch(outcome: GenericStoreService::OUTCOME_UNREACHABLE);
-			return new JSONResponse(
-				data: ['outcome' => GenericStoreService::OUTCOME_UNREACHABLE, 'cards' => [], 'source' => $this->catalogueHost()],
-				statusCode: Http::STATUS_OK
-			);
+			return $this->unreachableSearch();
 		}
 
 		$this->connectionReporter?->reportStoreSearch(outcome: (string)$result['outcome']);
 		return new JSONResponse(data: $this->searchData(result: $result), statusCode: Http::STATUS_OK);
 	}//end search()
+
+	/**
+	 * The search answer when the catalogue could not be reached: reported as
+	 * unreachable, a 200 with no cards so the section shows its notice.
+	 *
+	 * @return JSONResponse
+	 */
+	private function unreachableSearch(): JSONResponse {
+		$this->connectionReporter?->reportStoreSearch(outcome: GenericStoreService::OUTCOME_UNREACHABLE);
+		return new JSONResponse(
+			data: ['outcome' => GenericStoreService::OUTCOME_UNREACHABLE, 'cards' => [], 'source' => $this->catalogueHost()],
+			statusCode: Http::STATUS_OK
+		);
+	}//end unreachableSearch()
 
 	/**
 	 * A request parameter as a string, or null when it is absent or not a string.
