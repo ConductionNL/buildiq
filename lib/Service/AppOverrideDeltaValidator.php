@@ -183,24 +183,13 @@ class AppOverrideDeltaValidator {
 	private function checkDeltaKey(string $key, mixed $value, string $path, array &$violations): void {
 		// `$op` markers must be the known deletion marker.
 		if ($key === '$op') {
-			if ($value !== self::REMOVE_MARKER) {
-				$shown = 'non-scalar';
-				if (is_scalar($value) === true) {
-					$shown = (string)$value;
-				}
-
-				$violations[] = $path . '.$op has unknown marker "' . $shown . '" (only "' . self::REMOVE_MARKER . '" is supported)';
-			}
-
+			array_push($violations, ...self::markerViolations(value: $value, path: $path));
 			return;
 		}
 
 		// `__order` must be an array (list of ids) or an object of id orderings.
 		if ($key === '__order') {
-			if (is_array($value) === false) {
-				$violations[] = $path . '.__order must be an array or object of ids';
-			}
-
+			array_push($violations, ...self::orderViolations(value: $value, path: $path));
 			return;
 		}
 
@@ -227,6 +216,43 @@ class AppOverrideDeltaValidator {
 		$this->collectDeltaViolations(node: $value, path: $path . '.' . $key, violations: $violations);
 
 	}//end checkDeltaKey()
+
+	/**
+	 * The violation of a `$op` marker other than the deletion marker, if any.
+	 *
+	 * @param mixed  $value The marker.
+	 * @param string $path  The breadcrumb for messages.
+	 *
+	 * @return array<int,string> None, or the one violation.
+	 */
+	private static function markerViolations(mixed $value, string $path): array {
+		if ($value === self::REMOVE_MARKER) {
+			return [];
+		}
+
+		$shown = 'non-scalar';
+		if (is_scalar($value) === true) {
+			$shown = (string)$value;
+		}
+
+		return [$path . '.$op has unknown marker "' . $shown . '" (only "' . self::REMOVE_MARKER . '" is supported)'];
+	}//end markerViolations()
+
+	/**
+	 * The violation of an `__order` that is not an array, if any.
+	 *
+	 * @param mixed  $value The ordering.
+	 * @param string $path  The breadcrumb for messages.
+	 *
+	 * @return array<int,string> None, or the one violation.
+	 */
+	private static function orderViolations(mixed $value, string $path): array {
+		if (is_array($value) === true) {
+			return [];
+		}
+
+		return [$path . '.__order must be an array or object of ids'];
+	}//end orderViolations()
 
 	/**
 	 * Validate a keyed list of entries inside a delta.
