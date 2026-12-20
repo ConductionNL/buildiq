@@ -272,7 +272,9 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 
 		$key = self::foldKey(stack: $stack);
 		$cached = $this->cache->get($key);
-		if (self::isFold(cached: $cached) === true) {
+		if (is_array($cached) === true && is_array($cached['composed'] ?? null) === true
+			&& is_array($cached['applied'] ?? null) === true && is_array($cached['withheld'] ?? null) === true
+		) {
 			return $cached;
 		}
 
@@ -281,18 +283,6 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 
 		return $fold;
 	}//end foldCached()
-
-	/**
-	 * Whether a cache hit has the shape of a fold (composed, applied and withheld all arrays).
-	 *
-	 * @param mixed $cached The cache hit.
-	 *
-	 * @return bool
-	 */
-	private static function isFold(mixed $cached): bool {
-		return is_array($cached) === true && is_array($cached['composed'] ?? null) === true
-			&& is_array($cached['applied'] ?? null) === true && is_array($cached['withheld'] ?? null) === true;
-	}//end isFold()
 
 	/**
 	 * The cache key of a layer stack: its layers' ids and content hashes, in order.
