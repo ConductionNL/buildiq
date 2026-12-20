@@ -398,13 +398,9 @@ class AppOverrideController extends Controller {
 	 */
 	private function maintains(string $appId): bool {
 		$caller = $this->userSession->getUser();
-		if ($caller === null) {
-			return false;
-		}
-
 		$permissions = $this->permissionsBlock(appId: $appId);
-		if ($permissions === []) {
-			return $this->permissionResolver->isAdmin(caller: $caller);
+		if ($caller === null || $permissions === []) {
+			return $caller !== null && $this->permissionResolver->isAdmin(caller: $caller);
 		}
 
 		return $this->permissionResolver->matchesCaller(
