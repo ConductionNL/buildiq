@@ -77,8 +77,19 @@ final class ApprovalHoldDeclaration {
 			return null;
 		}
 
+		return self::uniqueNames(properties: (array)($hold['properties'] ?? []));
+	}//end heldFields()
+
+	/**
+	 * The trimmed, non-empty property names, each once, in their order.
+	 *
+	 * @param array<int|string,mixed> $properties The declared property names.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function uniqueNames(array $properties): array {
 		$fields = [];
-		foreach ((array)($hold['properties'] ?? []) as $field) {
+		foreach ($properties as $field) {
 			$name = trim((string)$field);
 			if ($name !== '' && in_array($name, $fields, true) === false) {
 				$fields[] = $name;
@@ -86,7 +97,7 @@ final class ApprovalHoldDeclaration {
 		}
 
 		return $fields;
-	}//end heldFields()
+	}//end uniqueNames()
 
 	/**
 	 * The `gate` block a held approval compiles to, or null without a hold.

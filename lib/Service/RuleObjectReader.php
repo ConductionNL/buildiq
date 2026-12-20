@@ -260,11 +260,22 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			$inRegister = $candidates;
 		}
 
-		if (count($inRegister) !== 1) {
+		return self::soleId(ids: $inRegister);
+
+	}//end schemaIdInRegister()
+
+	/**
+	 * The one id of a list, or null when it holds none or several.
+	 *
+	 * @param array<int,string> $ids The ids.
+	 *
+	 * @return int|null
+	 */
+	private static function soleId(array $ids): ?int {
+		if (count($ids) !== 1) {
 			return null;
 		}
 
-		return (int)$inRegister[0];
-
-	}//end schemaIdInRegister()
+		return (int)$ids[0];
+	}//end soleId()
 }//end class

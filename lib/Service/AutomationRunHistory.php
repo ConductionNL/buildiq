@@ -208,7 +208,17 @@ final class AutomationRunHistory {
 			return false;
 		}
 
-		$actions = $automation['actions'] ?? [];
+		return self::hasRecordedAction(actions: ($automation['actions'] ?? []));
+	}//end executesInOpenRegister()
+
+	/**
+	 * Whether one of the actions is a kind OpenRegister records a run of.
+	 *
+	 * @param mixed $actions The automation's actions.
+	 *
+	 * @return bool
+	 */
+	private static function hasRecordedAction(mixed $actions): bool {
 		if (is_array($actions) === false) {
 			return false;
 		}
@@ -220,7 +230,7 @@ final class AutomationRunHistory {
 		}
 
 		return false;
-	}//end executesInOpenRegister()
+	}//end hasRecordedAction()
 
 	/**
 	 * One outcome as a run with one step.
