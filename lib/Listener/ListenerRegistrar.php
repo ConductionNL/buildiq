@@ -66,7 +66,8 @@ final class ListenerRegistrar {
 	public function registerObjectGuardListeners(IRegistrationContext $context): void {
 		$this->registerGuardListeners(context: $context);
 		$this->registerLiveValuesListeners(context: $context);
-		$this->registerDeviceAndVersionListeners(context: $context);
+		$this->registerDeviceFeaturesListeners(context: $context);
+		$this->registerVersionSaveListeners(context: $context);
 	}//end registerObjectGuardListeners()
 
 	/**
@@ -157,13 +158,13 @@ final class ListenerRegistrar {
 	}//end registerLiveValuesListeners()
 
 	/**
-	 * Register the device features and version save listeners.
+	 * Register the device features listener on object creates and updates.
 	 *
 	 * @param IRegistrationContext $context The registration context
 	 *
 	 * @return void
 	 */
-	private function registerDeviceAndVersionListeners(IRegistrationContext $context): void {
+	private function registerDeviceFeaturesListeners(IRegistrationContext $context): void {
 		// Device features (forms-signature-audio-and-location REQ-BQSA-004,
 		// pages-qr-and-barcodes REQ-BQQR-004): every ApplicationVersion save
 		// stores the browser devices its manifest uses (the camera where it
@@ -176,6 +177,16 @@ final class ListenerRegistrar {
 			event: ObjectUpdatingEvent::class,
 			listener: DeviceFeaturesListener::class
 		);
+	}//end registerDeviceFeaturesListeners()
+
+	/**
+	 * Register the version save listener on object creates and updates.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerVersionSaveListeners(IRegistrationContext $context): void {
 		// Version saves (capability-requirements-backfill REQ-BQCV-015): after
 		// every ApplicationVersion save, whatever wrote it, keep its manifest so
 		// the version history can roll the version back to an earlier save.
@@ -187,7 +198,7 @@ final class ListenerRegistrar {
 			event: ObjectUpdatedEvent::class,
 			listener: VersionSaveListener::class
 		);
-	}//end registerDeviceAndVersionListeners()
+	}//end registerVersionSaveListeners()
 
 	/**
 	 * Register the approval automation listeners and the form catalogue listeners.
