@@ -266,28 +266,42 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 			return null;
 		}
 
-		try {
-			$entity = $this->objects->find(
-				id: $formId,
-				options: new ObjectFindOptions(register: self::FORM_REGISTER, schema: self::FORM_SCHEMA, audit: false),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable) {
-			return null;
-		}
-
-		if ($entity === null) {
-			return null;
-		}
-
-		$form = $entity->getObject();
-		if (trim((string)($form['register'] ?? '')) === '' || trim((string)($form['schema'] ?? '')) === '') {
+		$form = $this->storedForm(formId: $formId);
+		if ($form === null || self::isBound(form: $form) === false) {
 			return null;
 		}
 
 		return $form;
 	}//end formOf()
+
+	/**
+	 * The stored data of the registration form with this id, or null when it cannot be read.
+	 *
+	 * @param string $formId The form's uuid.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function storedForm(string $formId): ?array {
+		$options = new ObjectFindOptions(register: self::FORM_REGISTER, schema: self::FORM_SCHEMA, audit: false);
+		try {
+			$entity = $this->objects->find(id: $formId, options: $options, _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+
+		return $entity?->getObject();
+	}//end storedForm()
+
+	/**
+	 * Whether a form names both its destination register and schema.
+	 *
+	 * @param array<string, mixed> $form The form's data.
+	 *
+	 * @return bool
+	 */
+	private static function isBound(array $form): bool {
+		return trim((string)($form['register'] ?? '')) !== '' && trim((string)($form['schema'] ?? '')) !== '';
+	}//end isBound()
 
 	/**
 	 * Where the journey writes: the caller's destination, else the form's own target.
