@@ -30,6 +30,8 @@ Both paths SHALL call the same applier, so that a future channel cannot be wired
 path and forgotten in the other.
 
 #### Scenario: Pulling a v2 repo applies its channels
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullChannelsTest.php::testPullHandsTheLinkedRepoAndLocalApplicationToTheApplier and tests/Unit/Service/AppChannelApplierTest.php::testAppliesTheChannelShapeTheParserActuallyProduces (phpunit)
 - **WHEN** `GitHubAppSyncService::pull()` parses a repo whose template declares a data
   register and four connector kinds
 - **THEN** the bound register and every declared connector are applied to the instance
