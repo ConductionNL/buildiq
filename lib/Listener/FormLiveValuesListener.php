@@ -298,17 +298,7 @@ class FormLiveValuesListener implements IEventListener {
 	 * @return void
 	 */
 	private function reindex(ObjectEntity $entity, array $version): void {
-		$versionId = '';
-		try {
-			$versionId = (string)$entity->getUuid();
-		} catch (Throwable) {
-			$versionId = '';
-		}
-
-		if ($versionId === '') {
-			$versionId = (string)($version['id'] ?? ($version['slug'] ?? ''));
-		}
-
+		$versionId = $this->versionIdOf(entity: $entity, version: $version);
 		if ($versionId === '') {
 			return;
 		}
@@ -322,4 +312,26 @@ class FormLiveValuesListener implements IEventListener {
 			);
 		}
 	}//end reindex()
+
+	/**
+	 * The id a version is indexed under: the entity uuid, else the row id or slug.
+	 *
+	 * @param ObjectEntity         $entity  The saved version entity.
+	 * @param array<string, mixed> $version The version row.
+	 *
+	 * @return string The id, or '' when the version has none.
+	 */
+	private function versionIdOf(ObjectEntity $entity, array $version): string {
+		try {
+			$versionId = (string)$entity->getUuid();
+		} catch (Throwable) {
+			$versionId = '';
+		}
+
+		if ($versionId !== '') {
+			return $versionId;
+		}
+
+		return (string)($version['id'] ?? ($version['slug'] ?? ''));
+	}//end versionIdOf()
 }//end class
