@@ -378,12 +378,32 @@ class SetupController extends Controller {
 		}
 
 		if ($picked === DemoDataServiceInterface::NONE_DATASET) {
-			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
-			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
-
-			return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
+			return $this->skipDataset();
 		}
 
+		return $this->installDataset(picked: $picked);
+	}//end loadDataset()
+
+	/**
+	 * Record that the operator chose no example data.
+	 *
+	 * @return JSONResponse
+	 */
+	private function skipDataset(): JSONResponse {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
+
+		return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
+	}//end skipDataset()
+
+	/**
+	 * Import the picked dataset and record the pick once the import returned.
+	 *
+	 * @param string $picked The dataset id.
+	 *
+	 * @return JSONResponse
+	 */
+	private function installDataset(string $picked): JSONResponse {
 		try {
 			$imported = $this->setup->demoDataService->install();
 		} catch (Throwable $e) {
@@ -411,7 +431,7 @@ class SetupController extends Controller {
 				'detail' => $imported,
 			]
 		);
-	}//end loadDataset()
+	}//end installDataset()
 
 	/**
 	 * The dataset to load: the posted one when the body names one, the stored
