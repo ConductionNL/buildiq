@@ -187,32 +187,77 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 	 * @return string `moved`, `disabled` or `failed`.
 	 */
 	private function move(array $automation): string {
-		$uuid = (string)($automation['id'] ?? ($automation['uuid'] ?? ''));
 		try {
 			$this->compiler->remove(automation: $automation, provenance: (array)$automation['provenance']);
 		} catch (Throwable $e) {
-			$this->logger->warning('MoveStuckAutomationsToFlows: could not remove the old artefacts of "' . $uuid . '": ' . $e->getMessage());
+			$this->logger->warning('MoveStuckAutomationsToFlows: could not remove the old artefacts of "' . self::uuidOf(automation: $automation) . '": ' . $e->getMessage());
 			return 'failed';
 		}
 
-		$outcome = 'moved';
+		[$automation, $outcome] = $this->recompiled(automation: $automation);
+
+		return $this->saved(automation: $automation, outcome: $outcome);
+	}//end move()
+
+	/**
+	 * The identity of the automation record.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 *
+	 * @return string
+	 */
+	private static function uuidOf(array $automation): string {
+		return (string)($automation['id'] ?? ($automation['uuid'] ?? ''));
+	}//end uuidOf()
+
+	/**
+	 * Recompile the automation into a flow, or disable it with the reason.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 *
+	 * @return array{0: array<string, mixed>, 1: string} The automation to save and `moved` or `disabled`.
+	 */
+	private function recompiled(array $automation): array {
 		try {
 			$plan = $this->compiler->compile(automation: $automation);
 			$automation['provenance'] = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: []);
 			unset($automation['disabledReason']);
+			return [$automation, 'moved'];
 		} catch (UnsupportedAutomationCombinationException $e) {
-			$outcome = 'disabled';
-			$automation['enabled'] = false;
-			$automation['disabledReason'] = $e->getMessage();
-			$automation['provenance'] = ['notificationKeys' => [], 'lifecycleActions' => [], 'scheduleIds' => [], 'openconnectorObjects' => []];
+			return [self::disabled(automation: $automation, reason: $e->getMessage()), 'disabled'];
 		} catch (Throwable $e) {
-			$this->logger->warning('MoveStuckAutomationsToFlows: could not recompile "' . $uuid . '": ' . $e->getMessage());
-			$outcome = 'disabled';
-			$automation['enabled'] = false;
-			$automation['disabledReason'] = 'This automation could not be moved to a flow; open it and save it again.';
-			$automation['provenance'] = ['notificationKeys' => [], 'lifecycleActions' => [], 'scheduleIds' => [], 'openconnectorObjects' => []];
-		}//end try
+			$this->logger->warning('MoveStuckAutomationsToFlows: could not recompile "' . self::uuidOf(automation: $automation) . '": ' . $e->getMessage());
+			$reason = 'This automation could not be moved to a flow; open it and save it again.';
+			return [self::disabled(automation: $automation, reason: $reason), 'disabled'];
+		}
+	}//end recompiled()
 
+	/**
+	 * The automation switched off, with the reason and no provenance.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param string               $reason     Why it was disabled.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function disabled(array $automation, string $reason): array {
+		$automation['enabled'] = false;
+		$automation['disabledReason'] = $reason;
+		$automation['provenance'] = ['notificationKeys' => [], 'lifecycleActions' => [], 'scheduleIds' => [], 'openconnectorObjects' => []];
+
+		return $automation;
+	}//end disabled()
+
+	/**
+	 * Save the automation record, answering `failed` when that does not work.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param string               $outcome    The outcome so far.
+	 *
+	 * @return string `moved`, `disabled` or `failed`.
+	 */
+	private function saved(array $automation, string $outcome): string {
+		$uuid = self::uuidOf(automation: $automation);
 		try {
 			$this->objectService->saveObject(
 				object: $automation,
@@ -229,5 +274,5 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 		}
 
 		return $outcome;
-	}//end move()
+	}//end saved()
 }//end class

@@ -70,50 +70,70 @@ class ListAppsHandler extends AbstractToolHandler {
 	 * @return array<string, mixed>
 	 */
 	private function listApps(array $validation): array {
-		// ADR-083 rule 1 / ADR-084: use the constructor-injected contract
-		// rather than reaching into the container by string name.
-		$objectService = $this->objectService;
-
-		$filters = [];
-		if ($validation['statusFilter'] !== 'any') {
-			$filters['status'] = $validation['statusFilter'];
-		}
-
-		$rawApps = (new SlugSearch(register: self::REGISTER_SLUG, schema: 'built-app'))->run(
-			objectService: $objectService,
-			filters: $filters,
-			rbac: true,
-			multitenancy: false
+		$rawApps = array_slice(
+			array: $this->authorisedApps(statusFilter: $validation['statusFilter']),
+			offset: 0,
+			length: min($validation['limit'], self::ITEMS_CAP)
 		);
-		if (is_array(value: $rawApps) === false) {
-			$rawApps = [];
-		}
-
-		// C1 fix: filter to apps the caller has at least one role on before
-		// applying the count cap, so the cap is against authorised results only.
-		$rawApps = array_values(
-			array_filter(
-				$rawApps,
-				function (mixed $raw): bool {
-					$app = $this->toArray(item: $raw);
-					return $this->requireAnyRoleOnApp(app: $app) === null;
-				}
-			)
-		);
-
-		$rawApps = array_slice(array: $rawApps, offset: 0, length: min($validation['limit'], self::ITEMS_CAP));
 
 		$apps = [];
 		$sources = [];
 		foreach ($rawApps as $raw) {
-			$app = $this->toArray(item: $raw);
-			$mapped = $this->mapApplication(raw: $app);
+			$mapped = $this->mapApplication(raw: $this->toArray(item: $raw));
 			$apps[] = $mapped;
 			$sources[] = $this->sourceDescriptor(uuid: $mapped['uuid'], slug: $mapped['slug'], label: $mapped['name']);
 		}
 
 		return ['success' => true, 'apps' => $apps, 'sources' => $sources];
 	}//end listApps()
+
+	/**
+	 * The apps of the status the caller holds a role on.
+	 *
+	 * C1 fix: filter to apps the caller has at least one role on before
+	 * the count cap applies, so the cap is against authorised results only.
+	 *
+	 * @param string $statusFilter The status to list, or `any`.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function authorisedApps(string $statusFilter): array {
+		return array_values(
+			array_filter(
+				$this->searchApps(statusFilter: $statusFilter),
+				fn (mixed $raw): bool => $this->requireAnyRoleOnApp(app: $this->toArray(item: $raw)) === null
+			)
+		);
+	}//end authorisedApps()
+
+	/**
+	 * Search the built apps of the status.
+	 *
+	 * @param string $statusFilter The status to list, or `any`.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function searchApps(string $statusFilter): array {
+		$filters = [];
+		if ($statusFilter !== 'any') {
+			$filters['status'] = $statusFilter;
+		}
+
+		// ADR-083 rule 1 / ADR-084: use the constructor-injected contract
+		// rather than reaching into the container by string name.
+		$rawApps = (new SlugSearch(register: self::REGISTER_SLUG, schema: 'built-app'))->run(
+			objectService: $this->objectService,
+			filters: $filters,
+			rbac: true,
+			multitenancy: false
+		);
+
+		if (is_array(value: $rawApps) === false) {
+			return [];
+		}
+
+		return $rawApps;
+	}//end searchApps()
 
 	/**
 	 * Validate and normalise arguments for the listApps tool.

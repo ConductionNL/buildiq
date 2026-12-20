@@ -108,6 +108,32 @@ class ApplicationCreationController extends Controller {
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	#[UserRateLimit(limit: 10, period: 3600)]
 	public function wizard(): JSONResponse {
+		$refusal = $this->callerRefusal();
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		// Collect the JSON payload from the request body.
+		$payload = $this->collectPayload();
+
+		try {
+			return new JSONResponse(
+				data: ['applicationUuid' => $this->creationService->createApplication(payload: $payload)],
+				statusCode: Http::STATUS_CREATED
+			);
+		} catch (WizardCreationException $e) {
+			return $this->wizardFailure(exception: $e);
+		} catch (Throwable $e) {
+			return $this->unhandledFailure(exception: $e);
+		}
+	}//end wizard()
+
+	/**
+	 * The refusal for a caller who may not create an app, or null when they may.
+	 *
+	 * @return JSONResponse|null 401 without a user, 403 for a non-admin.
+	 */
+	private function callerRefusal(): ?JSONResponse {
 		// Require authentication.
 		$user = $this->userSession->getUser();
 		if ($user === null) {
@@ -128,35 +154,32 @@ class ApplicationCreationController extends Controller {
 			);
 		}
 
-		// Collect the JSON payload from the request body.
-		$payload = $this->collectPayload();
+		return null;
+	}//end callerRefusal()
 
-		try {
-			$applicationUuid = $this->creationService->createApplication(payload: $payload);
+	/**
+	 * The 500 response for an exception the wizard did not expect.
+	 *
+	 * @param Throwable $exception The exception.
+	 *
+	 * @return JSONResponse
+	 */
+	private function unhandledFailure(Throwable $exception): JSONResponse {
+		$this->logger->error(
+			'Buildiq: ApplicationCreationController::wizard unhandled exception: ' . $exception->getMessage(),
+			['exception' => $exception]
+		);
 
-			return new JSONResponse(
-				data: ['applicationUuid' => $applicationUuid],
-				statusCode: Http::STATUS_CREATED
-			);
-		} catch (WizardCreationException $e) {
-			return $this->wizardFailure(exception: $e);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: ApplicationCreationController::wizard unhandled exception: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-
-			return new JSONResponse(
-				data: [
-					'code' => 'wizard_rollback',
-					'failedAtStep' => 'unknown',
-					'message' => $e->getMessage(),
-					'rollbackStatus' => 'unknown',
-				],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
-	}//end wizard()
+		return new JSONResponse(
+			data: [
+				'code' => 'wizard_rollback',
+				'failedAtStep' => 'unknown',
+				'message' => $exception->getMessage(),
+				'rollbackStatus' => 'unknown',
+			],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end unhandledFailure()
 
 	/**
 	 * The response to a wizard failure: 422 for a validation failure, 500 for a
