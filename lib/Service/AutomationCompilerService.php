@@ -858,30 +858,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}
 
 		try {
-			$live = [
-				'notifications' => $this->fetchLiveNotifications(
-					keys: $this->orArray(value: $provenance['notificationKeys'] ?? null)
-				),
-				'lifecycleActions' => $this->fetchLiveLifecycleActions(
-					slug: (string)($automation['slug'] ?? ''),
-					marked: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
-				),
-				'schedules' => $this->fetchLiveSchedules(
-					versionUuid: (string)($automation['versionUuid'] ?? ''),
-					ids: $this->orArray(value: $provenance['scheduleIds'] ?? null)
-				),
-				'ruleSet' => $this->fetchLiveRuleSet(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
-				'conditionActionRule' => $this->fetchLiveConditionActionRule(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
-				'approvalChain' => $this->fetchLiveApprovalChain(
-					schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
-					name: ($provenance['approvalChainName'] ?? null)
-				),
-			];
-
-			$flowUuid = $this->orNullString(value: $provenance['flowUuid'] ?? null);
-			if ($flowUuid !== null) {
-				$live['flow'] = $this->flowBackend()->live(flowUuid: $flowUuid);
-			}
+			$live = $this->fetchLivePlan(automation: $automation, provenance: $provenance);
 		} catch (Throwable $e) {
 			// A fetch failure means live state cannot be confirmed —
 			// fail safe by reporting drift so the operator is prompted to
@@ -1235,24 +1212,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$type = (string)($action['type'] ?? '');
 		$marker = 'aut-' . $input->slug;
-		if ($type === 'object-op') {
-			$body = [
-				'type' => 'related-object-upsert',
-				'operation' => (string)($action['operation'] ?? 'create'),
-				'schema' => (string)($action['schema'] ?? ''),
-				'fieldMapping' => (array)($action['fieldMapping'] ?? []),
-				'marker' => $marker,
-			];
-		} elseif ($type === 'webhook') {
-			$body = [
-				'type' => 'webhook-dispatch',
-				'url' => (string)($action['url'] ?? ''),
-				'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
-				'marker' => $marker,
-			];
-		} else {
+		$body = $this->lifecycleActionBody(action: $action, marker: $marker);
+		if ($body === null) {
 			return null;
 		}
 
@@ -2304,16 +2266,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				continue;
 			}
 
-			$target = $this->configuredSchema(slug: $schemaSlug);
-			if ($target === null) {
-				continue;
-			}
-
-			$config = $target[1];
-			$lifecycle = $this->orArray(value: $config['x-openregister-lifecycle'] ?? null);
-			$transitions = $this->orArray(value: $lifecycle['transitions'] ?? null);
-			$actions = $this->orArray(value: $transitions[$tName]['actions'] ?? null);
-
+			$actions = $this->liveTransitionActions(schemaSlug: $schemaSlug, transition: $tName);
 			foreach ($actions as $a) {
 				if (is_array($a) === true && ($a['marker'] ?? null) === $marker) {
 					$result[] = ['schema' => $schemaSlug, 'transition' => $tName, 'marker' => $marker, 'action' => $a];
@@ -2377,14 +2330,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		return [
-			'slug' => (string)($ruleSet['slug'] ?? ''),
-			'name' => (string)($ruleSet['name'] ?? ''),
-			'version' => (string)($ruleSet['version'] ?? ''),
-			'status' => (string)($ruleSet['status'] ?? ''),
-			'ruleType' => (string)($ruleSet['ruleType'] ?? ''),
-			'ownerApp' => (string)($ruleSet['ownerApp'] ?? ''),
-		];
+		return self::stringFields(row: $ruleSet, keys: ['slug', 'name', 'version', 'status', 'ruleType', 'ownerApp']);
 
 	}//end fetchLiveRuleSet()
 
@@ -2925,4 +2871,104 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $chain;
 	}//end plannedApprovalChain()
+
+	/**
+	 * The live artifacts of an automation, in the shape its compiled hash was taken over.
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $provenance The automation's `provenance` block.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function fetchLivePlan(array $automation, array $provenance): array {
+		$live = [
+			'notifications' => $this->fetchLiveNotifications(
+				keys: $this->orArray(value: $provenance['notificationKeys'] ?? null)
+			),
+			'lifecycleActions' => $this->fetchLiveLifecycleActions(
+				slug: (string)($automation['slug'] ?? ''),
+				marked: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
+			),
+			'schedules' => $this->fetchLiveSchedules(
+				versionUuid: (string)($automation['versionUuid'] ?? ''),
+				ids: $this->orArray(value: $provenance['scheduleIds'] ?? null)
+			),
+			'ruleSet' => $this->fetchLiveRuleSet(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
+			'conditionActionRule' => $this->fetchLiveConditionActionRule(ruleSetSlug: ($provenance['ruleSetSlug'] ?? null)),
+			'approvalChain' => $this->fetchLiveApprovalChain(
+				schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
+				name: ($provenance['approvalChainName'] ?? null)
+			),
+		];
+
+		$flowUuid = $this->orNullString(value: $provenance['flowUuid'] ?? null);
+		if ($flowUuid !== null) {
+			$live['flow'] = $this->flowBackend()->live(flowUuid: $flowUuid);
+		}
+
+		return $live;
+	}//end fetchLivePlan()
+
+	/**
+	 * The dialect body of one `object-op` or `webhook` lifecycle action, or null for any other action type.
+	 *
+	 * @param array<string,mixed> $action The action record.
+	 * @param string $marker The automation's marker.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function lifecycleActionBody(array $action, string $marker): ?array {
+		return match ((string)($action['type'] ?? '')) {
+			'object-op' => [
+				'type' => 'related-object-upsert',
+				'operation' => (string)($action['operation'] ?? 'create'),
+				'schema' => (string)($action['schema'] ?? ''),
+				'fieldMapping' => (array)($action['fieldMapping'] ?? []),
+				'marker' => $marker,
+			],
+			'webhook' => [
+				'type' => 'webhook-dispatch',
+				'url' => (string)($action['url'] ?? ''),
+				'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
+				'marker' => $marker,
+			],
+			default => null,
+		};
+	}//end lifecycleActionBody()
+
+	/**
+	 * The actions a configured schema's lifecycle carries on one transition, or none when the schema is not configured.
+	 *
+	 * @param string $schemaSlug The schema slug.
+	 * @param string $transition The transition name.
+	 *
+	 * @return array<mixed>
+	 */
+	private function liveTransitionActions(string $schemaSlug, string $transition): array {
+		$target = $this->configuredSchema(slug: $schemaSlug);
+		if ($target === null) {
+			return [];
+		}
+
+		$lifecycle = $this->orArray(value: $target[1]['x-openregister-lifecycle'] ?? null);
+		$transitions = $this->orArray(value: $lifecycle['transitions'] ?? null);
+		return $this->orArray(value: $transitions[$transition]['actions'] ?? null);
+	}//end liveTransitionActions()
+
+	/**
+	 * The named fields of a row as strings, an absent field as the empty string.
+	 *
+	 * @param array<string,mixed> $row The row.
+	 * @param array<int,string> $keys The field names, in output order.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function stringFields(array $row, array $keys): array {
+		$fields = [];
+		foreach ($keys as $key) {
+			$fields[$key] = (string)($row[$key] ?? '');
+		}
+
+		return $fields;
+	}//end stringFields()
 }//end class

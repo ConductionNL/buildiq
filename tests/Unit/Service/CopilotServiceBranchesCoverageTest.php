@@ -543,4 +543,22 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 
 		self::assertSame(['available' => false, 'reason' => 'unsupported_server'], $this->service()->health());
 	}//end testHealthWithoutTheTaskProcessingInterfaceIsUnsupported()
+
+	/**
+	 * An authored schema is keyed by the version its step names, and by `development` when the step names none or an empty one.
+	 *
+	 * @return void
+	 */
+	public function testAuthoredSchemasAreKeyedByTheirStepVersion(): void {
+		$steps = [
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'Case', 'appSlug' => 'crm', 'versionSlug' => 'production']],
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'lead', 'appSlug' => 'crm', 'versionSlug' => '']],
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'note', 'appSlug' => 'crm']],
+		];
+
+		$slugs = self::call($this->service(), 'authoredSchemaSlugs', $steps);
+
+		self::assertSame(['case'], array_keys($slugs['crm@production']));
+		self::assertSame(['lead', 'note'], array_keys($slugs['crm@development']));
+	}//end testAuthoredSchemasAreKeyedByTheirStepVersion()
 }//end class

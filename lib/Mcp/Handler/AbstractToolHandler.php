@@ -195,14 +195,7 @@ abstract class AbstractToolHandler {
 				// _fields are in play, which would otherwise skip the audit; find()
 				// returns a hydrated ObjectEntity regardless, at parity with the
 				// Copilot path (harden-rules-authz-and-audit-parity, L2 / #3).
-				$appEntity = null;
-				try {
-					$appEntity = $this->objectService->find((string)($app['uuid'] ?? ($app['id'] ?? '')));
-				} catch (\Throwable $e) {
-					$appEntity = null;
-				}
-
-				$this->recordAdminBypass(appEntity: $appEntity, appSlug: $appSlug, uid: $uid);
+				$this->recordAdminBypass(appEntity: $this->appEntityOf(app: $app), appSlug: $appSlug, uid: $uid);
 			}
 
 			return null;
@@ -588,46 +581,12 @@ abstract class AbstractToolHandler {
 	 * @return array{isError: true, error: string, message: string}|null Null on pass.
 	 */
 	protected function checkManifestCaps(array $manifest, ?int $pageIdx = null): ?array {
-		// 256 KB total size cap.
-		$json = json_encode($manifest);
-		if ($json !== false && strlen($json) > 256 * 1024) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum size of 256 KB.'
-			);
+		$message = self::manifestCapMessage(manifest: $manifest, pageIdx: $pageIdx);
+		if ($message === null) {
+			return null;
 		}
 
-		// 100 pages per manifest.
-		$pages = (array)($manifest['pages'] ?? []);
-		if (count($pages) > 100) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum of 100 pages.'
-			);
-		}
-
-		// 30 menu items per manifest.
-		$menu = (array)($manifest['menu'] ?? []);
-		if (count($menu) > 30) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum of 30 menu items.'
-			);
-		}
-
-		// 50 widgets per page (only when a specific page is being written).
-		if ($pageIdx !== null && isset($pages[$pageIdx]) === true) {
-			$pageConfig = (array)($pages[$pageIdx]['config'] ?? []);
-			$widgets = (array)($pageConfig['widgets'] ?? []);
-			if (count($widgets) > 50) {
-				return $this->errorResult(
-					error: 'invalid_arguments',
-					message: 'Page exceeds maximum of 50 widgets.'
-				);
-			}
-		}
-
-		return null;
+		return $this->errorResult(error: 'invalid_arguments', message: $message);
 	}//end checkManifestCaps()
 
 	/**
@@ -919,4 +878,45 @@ abstract class AbstractToolHandler {
 			multitenancy: false
 		);
 	}//end appsWithSlug()
+
+	/**
+	 * The first manifest cap a manifest breaks, as its message, or null when it keeps every cap:
+	 * 256 KB in total, 100 pages, 30 menu items and, for the page being written, 50 widgets.
+	 *
+	 * @param array<string,mixed> $manifest The manifest about to be stored.
+	 * @param int|null $pageIdx Index of the page being written, or null.
+	 *
+	 * @return string|null
+	 */
+	private static function manifestCapMessage(array $manifest, ?int $pageIdx): ?string {
+		$json = json_encode($manifest);
+		$pages = (array)($manifest['pages'] ?? []);
+		$caps = [
+			'Manifest exceeds maximum size of 256 KB.' => ($json !== false && strlen($json) > 256 * 1024),
+			'Manifest exceeds maximum of 100 pages.' => (count($pages) > 100),
+			'Manifest exceeds maximum of 30 menu items.' => (count((array)($manifest['menu'] ?? [])) > 30),
+			'Page exceeds maximum of 50 widgets.' => ($pageIdx !== null && count((array)($pages[$pageIdx]['config']['widgets'] ?? [])) > 50),
+		];
+		$broken = array_search(true, $caps, true);
+		if (is_string($broken) === true) {
+			return $broken;
+		}
+
+		return null;
+	}//end manifestCapMessage()
+
+	/**
+	 * The app as a hydrated ObjectEntity for an audit write, or null when it cannot be found.
+	 *
+	 * @param array<string,mixed> $app The app as found by slug.
+	 *
+	 * @return mixed
+	 */
+	private function appEntityOf(array $app): mixed {
+		try {
+			return $this->objectService->find((string)($app['uuid'] ?? ($app['id'] ?? '')));
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}//end appEntityOf()
 }//end class

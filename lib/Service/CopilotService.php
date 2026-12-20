@@ -796,16 +796,11 @@ class CopilotService implements CopilotServiceInterface {
 			$args = (array)($step['arguments'] ?? []);
 			$slug = strtolower(trim((string)($args['slug'] ?? '')));
 			$appSlug = (string)($args['appSlug'] ?? '');
-			$versionSlug = (string)($args['versionSlug'] ?? 'development');
 			if ($slug === '' || $appSlug === '') {
 				continue;
 			}
 
-			if ($versionSlug === '') {
-				$versionSlug = 'development';
-			}
-
-			$slugs[$appSlug . '@' . $versionSlug][$slug] = ['required' => self::requiredNames(args: $args)];
+			$slugs[$appSlug . '@' . self::versionSlugOf(args: $args)][$slug] = ['required' => self::requiredNames(args: $args)];
 		}
 
 		return $slugs;
@@ -2017,12 +2012,9 @@ class CopilotService implements CopilotServiceInterface {
 		$pageId = (string)($args['pageId'] ?? '');
 		$pages = (array)($manifest['pages'] ?? []);
 
-		$pageIdLc = strtolower($pageId);
-		foreach ($pages as $i => $page) {
-			if (is_array($page) === false || strtolower((string)($page['id'] ?? '')) !== $pageIdLc) {
-				continue;
-			}
-
+		$index = self::pageIndex(pages: $pages, pageId: $pageId);
+		if ($index !== null) {
+			$page = $pages[$index];
 			// Shared with AddWidgetHandler so the manifest shown on the review
 			// screen and the manifest that gets stored cannot disagree about
 			// the widget's id, title or placement.
@@ -2035,8 +2027,7 @@ class CopilotService implements CopilotServiceInterface {
 					title: (string)($args['title'] ?? '')
 				)
 			);
-			$pages[$i] = $page;
-			break;
+			$pages[$index] = $page;
 		}
 
 		$manifest['pages'] = $pages;
@@ -2110,18 +2101,9 @@ class CopilotService implements CopilotServiceInterface {
 			return null;
 		}
 
-		$pageIdLc = strtolower($pageId);
-		foreach ($pages as $page) {
-			if (is_array($page) === false || strtolower((string)($page['id'] ?? '')) !== $pageIdLc) {
-				continue;
-			}
-
-			$widgets = (array)(($page['config']['widgets'] ?? []));
-			if (count($widgets) > 50) {
-				return 'Page exceeds maximum of 50 widgets.';
-			}
-
-			break;
+		$index = self::pageIndex(pages: $pages, pageId: $pageId);
+		if ($index !== null && count((array)($pages[$index]['config']['widgets'] ?? [])) > 50) {
+			return 'Page exceeds maximum of 50 widgets.';
 		}
 
 		return null;
@@ -2435,4 +2417,39 @@ class CopilotService implements CopilotServiceInterface {
 			throw new CopilotException(errorCode: 'plan_invalid', message: $capMessage, httpStatus: 422);
 		}
 	}//end assertWithinManifestCaps()
+
+	/**
+	 * The key of the first page whose id matches, ignoring case, or null when none does.
+	 *
+	 * @param array<int|string, mixed> $pages Manifest pages.
+	 * @param string $pageId The page id.
+	 *
+	 * @return int|string|null
+	 */
+	private static function pageIndex(array $pages, string $pageId): int|string|null {
+		$pageIdLc = strtolower($pageId);
+		foreach ($pages as $index => $page) {
+			if (is_array($page) === true && strtolower((string)($page['id'] ?? '')) === $pageIdLc) {
+				return $index;
+			}
+		}
+
+		return null;
+	}//end pageIndex()
+
+	/**
+	 * The version a step's arguments target, `development` when they name none.
+	 *
+	 * @param array<string, mixed> $args The step's arguments.
+	 *
+	 * @return string
+	 */
+	private static function versionSlugOf(array $args): string {
+		$versionSlug = (string)($args['versionSlug'] ?? '');
+		if ($versionSlug === '') {
+			return 'development';
+		}
+
+		return $versionSlug;
+	}//end versionSlugOf()
 }//end class
