@@ -153,7 +153,39 @@ class PopulateApplicationPermissions implements IRepairStep {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function patchApplicationsMissingPermissions(IOutput $output): ?int {
-		$applications = $this->objectService->findAll(
+		$applications = $this->allApplications();
+		if (empty($applications) === true) {
+			return null;
+		}
+
+		$patched = 0;
+		$refused = [];
+		foreach ($applications as $applicationEntry) {
+			$result = $this->patchEntry(applicationEntry: $applicationEntry, output: $output);
+			if ($result === null) {
+				continue;
+			}
+
+			if ($result['saved'] === false) {
+				$refused[] = $result['uuid'];
+				continue;
+			}
+
+			$patched++;
+		}
+
+		$this->reportRefused(refused: $refused, output: $output);
+
+		return $patched;
+	}//end patchApplicationsMissingPermissions()
+
+	/**
+	 * Every built app of the buildiq register (up to 1000).
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function allApplications(): iterable {
+		return $this->objectService->findAll(
 			config: [
 				'filters' => [
 					'register' => 'buildiq',
@@ -162,43 +194,38 @@ class PopulateApplicationPermissions implements IRepairStep {
 				'limit' => 1000,
 			]
 		);
+	}//end allApplications()
 
-		if (empty($applications) === true) {
+	/**
+	 * Give one Application the fallback permissions when it needs them.
+	 *
+	 * @param mixed   $applicationEntry The Application as findAll returned it.
+	 * @param IOutput $output           The migration output.
+	 *
+	 * @return array{uuid:string,saved:bool}|null Null when nothing was to be saved.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function patchEntry(mixed $applicationEntry, IOutput $output): ?array {
+		$applicationArray = ObjectRecord::toArray(object: $applicationEntry);
+		if ($this->needsMigration(application: $applicationArray) === false) {
 			return null;
 		}
 
-		$patched = 0;
-		$refused = [];
-		foreach ($applications as $applicationEntry) {
-			$applicationArray = ObjectRecord::toArray(object: $applicationEntry);
-			if ($this->needsMigration(application: $applicationArray) === false) {
-				continue;
-			}
+		$uuid = ObjectRecord::uuid(record: $applicationArray);
+		if ($uuid === null) {
+			$output->warning('Skipping an Application without a resolvable UUID.');
+			return null;
+		}
 
-			$uuid = ObjectRecord::uuid(record: $applicationArray);
-			if ($uuid === null) {
-				$output->warning('Skipping an Application without a resolvable UUID.');
-				continue;
-			}
+		$applicationArray['permissions'] = [
+			'owners' => [self::FALLBACK_OWNER_GROUP],
+			'editors' => [],
+			'viewers' => [],
+		];
 
-			$applicationArray['permissions'] = [
-				'owners' => [self::FALLBACK_OWNER_GROUP],
-				'editors' => [],
-				'viewers' => [],
-			];
-
-			if ($this->save(application: $applicationArray, uuid: $uuid) === false) {
-				$refused[] = $uuid;
-				continue;
-			}
-
-			$patched++;
-		}//end foreach
-
-		$this->reportRefused(refused: $refused, output: $output);
-
-		return $patched;
-	}//end patchApplicationsMissingPermissions()
+		return ['uuid' => $uuid, 'saved' => $this->save(application: $applicationArray, uuid: $uuid)];
+	}//end patchEntry()
 
 	/**
 	 * Name the Applications whose save was refused, when there are any.

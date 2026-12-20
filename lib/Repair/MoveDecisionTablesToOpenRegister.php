@@ -270,7 +270,7 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 	 */
 	private function oldRows(array $schemaIds): array {
 		try {
-			$register = $this->registerMapper->find(RuleEngineServiceInterface::REGISTER_SLUG, _multitenancy: false);
+			$registerId = (int)$this->registerMapper->find(RuleEngineServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'MoveDecisionTablesToOpenRegister: the buildiq register is not resolvable; nothing moved.',
@@ -281,31 +281,42 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 
 		$rows = [];
 		foreach ($schemaIds as $schemaId) {
-			try {
-				$found = $this->objects->searchObjects(
-					query: ['@self' => ['register' => (int)$register->getId(), 'schema' => $schemaId]],
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'MoveDecisionTablesToOpenRegister: the old decision tables could not be read.',
-					['schema' => $schemaId, 'exception' => $e->getMessage()]
-				);
-				continue;
-			}
-
-			foreach ((array)$found as $object) {
-				$data = ObjectRecord::serialised(object: $object);
-				if ($data !== []) {
-					$rows[] = $data;
-				}
-			}
-		}//end foreach
+			array_push($rows, ...$this->schemaRows(registerId: $registerId, schemaId: $schemaId));
+		}
 
 		return $rows;
 
 	}//end oldRows()
+
+	/**
+	 * The non-empty rows of one old schema, or none when they cannot be read.
+	 *
+	 * @param int $registerId The buildiq register id.
+	 * @param int $schemaId   The old schema id.
+	 *
+	 * @return list<array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function schemaRows(int $registerId, int $schemaId): array {
+		try {
+			$found = $this->objects->searchObjects(
+				query: ['@self' => ['register' => $registerId, 'schema' => $schemaId]],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'MoveDecisionTablesToOpenRegister: the old decision tables could not be read.',
+				['schema' => $schemaId, 'exception' => $e->getMessage()]
+			);
+			return [];
+		}
+
+		$rows = array_map(static fn ($object): array => ObjectRecord::serialised(object: $object), (array)$found);
+
+		return array_values(array_filter($rows, static fn (array $data): bool => $data !== []));
+	}//end schemaRows()
 
 	/**
 	 * Rename the old schema's slug so `decision-table` names only OpenRegister's schema.
