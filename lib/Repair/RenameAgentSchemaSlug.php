@@ -118,9 +118,9 @@ class RenameAgentSchemaSlug implements IRepairStep {
 	#[\Override]
 	public function run(IOutput $output): void {
 		$old = $this->schemaIds(slug: self::OLD_SLUG);
-		$refusal = $this->refusal(old: $old, new: $this->schemaIds(slug: self::NEW_SLUG));
-		if ($refusal !== null || $old === null) {
-			$this->report(output: $output, refusal: ($refusal ?? ['info', '']));
+		$refusal = $this->refusal(ids: ['old' => $old, 'new' => $this->schemaIds(slug: self::NEW_SLUG)]);
+		if ($refusal !== [] || $old === null) {
+			$this->report(output: $output, refusal: $refusal);
 			return;
 		}
 
@@ -136,15 +136,17 @@ class RenameAgentSchemaSlug implements IRepairStep {
 	}//end run()
 
 	/**
-	 * Why the slug is left alone, as an output level and message; null when the
+	 * Why the slug is left alone, as an output level and message; [] when the
 	 * single old schema can be renamed.
 	 *
-	 * @param array<int, mixed>|null $old Ids of the schemas with the old slug, null when unreadable.
-	 * @param array<int, mixed>|null $new Ids of the schemas with the new slug, null when unreadable.
+	 * @param array{old: array<int, mixed>|null, new: array<int, mixed>|null} $ids Ids of the schemas with the old and
+	 *                                                                              the new slug, null when unreadable.
 	 *
-	 * @return array{0: 'info'|'warning', 1: string}|null
+	 * @return array{0: 'info'|'warning', 1: string}|array{}
 	 */
-	private function refusal(?array $old, ?array $new): ?array {
+	private function refusal(array $ids): array {
+		$old = $ids['old'];
+		$new = $ids['new'];
 		if ($old === null || $new === null) {
 			return ['info', 'RenameAgentSchemaSlug: schema table unreadable; leaving the slug alone.'];
 		}
@@ -158,7 +160,7 @@ class RenameAgentSchemaSlug implements IRepairStep {
 			return ['warning', $conflict];
 		}
 
-		return null;
+		return [];
 	}//end refusal()
 
 	/**
@@ -189,18 +191,19 @@ class RenameAgentSchemaSlug implements IRepairStep {
 	/**
 	 * Write a refusal to the repair output at its level.
 	 *
-	 * @param IOutput                               $output  Repair output.
-	 * @param array{0: 'info'|'warning', 1: string} $refusal The level and message.
+	 * @param IOutput           $output  Repair output.
+	 * @param array<int, string> $refusal The level and message.
 	 *
 	 * @return void
 	 */
 	private function report(IOutput $output, array $refusal): void {
-		if ($refusal[0] === 'info') {
-			$output->info($refusal[1]);
+		$message = ($refusal[1] ?? '');
+		if (($refusal[0] ?? 'info') === 'info') {
+			$output->info($message);
 			return;
 		}
 
-		$output->warning($refusal[1]);
+		$output->warning($message);
 	}//end report()
 
 	/**
