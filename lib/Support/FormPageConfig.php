@@ -147,14 +147,30 @@ final class FormPageConfig {
 			}
 		}
 
-		$register = self::stringValue(value: ($config['register'] ?? null));
-		$schema = self::stringValue(value: ($config['schema'] ?? null));
-		if ($register !== '' && $schema !== '') {
-			$config['submitEndpoint'] = '/apps/openregister/api/objects/' . $register . '/' . $schema;
+		$endpoint = self::objectsEndpoint(config: $config);
+		if ($endpoint !== '') {
+			$config['submitEndpoint'] = $endpoint;
 		}
 
 		return $config;
 	}//end withSubmitDestination()
+
+	/**
+	 * The OpenRegister objects endpoint of the config's register and schema, or '' when either is missing.
+	 *
+	 * @param array<string, mixed> $config The form page config.
+	 *
+	 * @return string
+	 */
+	private static function objectsEndpoint(array $config): string {
+		$register = self::stringValue(value: ($config['register'] ?? null));
+		$schema = self::stringValue(value: ($config['schema'] ?? null));
+		if ($register === '' || $schema === '') {
+			return '';
+		}
+
+		return '/apps/openregister/api/objects/' . $register . '/' . $schema;
+	}//end objectsEndpoint()
 	/**
 	 * Turn one `fields[]` entry into the `{key, label, type}` object the
 	 * validator wants, or drop it when there is no key to build on.

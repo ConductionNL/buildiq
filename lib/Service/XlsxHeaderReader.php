@@ -265,7 +265,7 @@ final class XlsxHeaderReader {
 	 * @return SimpleXMLElement|null
 	 */
 	private function xml(string|false $xml): ?SimpleXMLElement {
-		if (is_string($xml) === false || $xml === '' || stripos($xml, '<!DOCTYPE') !== false) {
+		if (self::isPlainXml(xml: $xml) === false) {
 			return null;
 		}
 
@@ -280,4 +280,17 @@ final class XlsxHeaderReader {
 
 		return $doc;
 	}//end xml()
+
+	/**
+	 * Whether the part is a non-empty string without a DOCTYPE (a DOCTYPE could declare entities).
+	 *
+	 * @param string|false $xml The part as read from the archive.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true string $xml
+	 */
+	private static function isPlainXml(string|false $xml): bool {
+		return is_string($xml) === true && $xml !== '' && stripos($xml, '<!DOCTYPE') === false;
+	}//end isPlainXml()
 }//end class

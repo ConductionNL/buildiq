@@ -198,9 +198,7 @@ final class FormDestinationDependentsListener implements IEventListener {
 		$forms = [];
 		foreach ((array)$rows as $row) {
 			$form = $this->asArray(row: $row);
-			if ((string)($form['status'] ?? '') !== 'published'
-				|| strtolower((string)($form['schema'] ?? '')) !== $schemaSlug
-			) {
+			if (self::isPublishedFor(form: $form, schemaSlug: $schemaSlug) === false) {
 				continue;
 			}
 
@@ -209,6 +207,19 @@ final class FormDestinationDependentsListener implements IEventListener {
 
 		return $forms;
 	}//end publishedForms()
+
+	/**
+	 * Whether a form is published and posts to this schema.
+	 *
+	 * @param array<string, mixed> $form       The form.
+	 * @param string               $schemaSlug The schema slug, lower case.
+	 *
+	 * @return bool
+	 */
+	private static function isPublishedFor(array $form, string $schemaSlug): bool {
+		return (string)($form['status'] ?? '') === 'published'
+			&& strtolower((string)($form['schema'] ?? '')) === $schemaSlug;
+	}//end isPublishedFor()
 
 	/**
 	 * Whether a register holds the schema with this id.

@@ -251,12 +251,25 @@ class FormDestinationCheck {
 			return null;
 		}
 
-		if (is_object($validator) === false || method_exists($validator, 'validate') === false) {
+		if (self::canValidate(validator: $validator) === false) {
 			return null;
 		}
 
 		return $validator;
 	}//end validator()
+
+	/**
+	 * Whether the container gave an object with a validate() method.
+	 *
+	 * @param mixed $validator What the container returned.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true object $validator
+	 */
+	private static function canValidate(mixed $validator): bool {
+		return is_object($validator) === true && method_exists($validator, 'validate') === true;
+	}//end canValidate()
 
 	/**
 	 * One buildiq-side finding, shaped like OpenRegister's.
