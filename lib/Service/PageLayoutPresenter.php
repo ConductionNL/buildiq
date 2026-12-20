@@ -199,12 +199,7 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 	 * @return bool
 	 */
 	private static function conditionHolds(array $condition, array $object): bool {
-		$actual = ($object[(string)($condition['field'] ?? '')] ?? null);
-		$actualText = '';
-		if (is_scalar($actual) === true) {
-			$actualText = (string)$actual;
-		}
-
+		$actualText = self::textOf(value: ($object[(string)($condition['field'] ?? '')] ?? null));
 		$expected = (string)($condition['value'] ?? '');
 		return match ((string)($condition['operator'] ?? '')) {
 			'equals' => ($actualText === $expected),
@@ -217,4 +212,19 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 			default => false,
 		};
 	}//end conditionHolds()
+
+	/**
+	 * A scalar as text; anything else as the empty text.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string
+	 */
+	private static function textOf(mixed $value): string {
+		if (is_scalar($value) === true) {
+			return (string)$value;
+		}
+
+		return '';
+	}//end textOf()
 }//end class
