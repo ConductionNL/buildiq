@@ -153,20 +153,40 @@ class ManifestDeltaMerger {
 	 */
 	private function mergeChild(string $key, mixed $base, mixed $delta, string $path, array &$orphans): mixed {
 		$keyField = (self::KEYED_ARRAYS[$key] ?? null);
-		if ($keyField !== null
-			&& $this->shape->isList(value: $delta) === true
-			&& $this->shape->isList(value: $base) === true
-			&& $this->allKeyed(entries: $delta, keyField: $keyField) === true
-		) {
+		if ($keyField !== null && $this->bothLists(base: $base, delta: $delta) === true && $this->allKeyed(entries: $delta, keyField: $keyField) === true) {
 			return $this->mergeKeyedArray(base: $base, delta: $delta, keyField: $keyField, path: $path, orphans: $orphans);
 		}
 
-		if ($this->shape->isObject(value: $delta) === true && $this->shape->isObject(value: $base) === true) {
+		if ($this->bothObjects(base: $base, delta: $delta) === true) {
 			return $this->mergeValue(base: $base, delta: $delta, path: $path, orphans: $orphans);
 		}
 
 		return $delta;
 	}//end mergeChild()
+
+	/**
+	 * Whether the base and the delta are both lists.
+	 *
+	 * @param mixed $base  The base value.
+	 * @param mixed $delta The delta value.
+	 *
+	 * @return bool
+	 */
+	private function bothLists(mixed $base, mixed $delta): bool {
+		return $this->shape->isList(value: $delta) === true && $this->shape->isList(value: $base) === true;
+	}//end bothLists()
+
+	/**
+	 * Whether the base and the delta are both objects.
+	 *
+	 * @param mixed $base  The base value.
+	 * @param mixed $delta The delta value.
+	 *
+	 * @return bool
+	 */
+	private function bothObjects(mixed $base, mixed $delta): bool {
+		return $this->shape->isObject(value: $delta) === true && $this->shape->isObject(value: $base) === true;
+	}//end bothObjects()
 
 	/**
 	 * Whether every entry of a delta list is an object carrying its key.
