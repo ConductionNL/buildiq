@@ -123,30 +123,8 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 	 */
 	#[\Override]
 	public function save(array $layout, string $author): array {
-		$register = (string)($layout['register'] ?? '');
-		$schema = (string)($layout['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			throw new InvalidArgumentException('A layout has to say which register and schema it is for.');
-		}
-
-		$delta = ($layout['layoutDelta'] ?? null);
-		$isOverride = (is_array($delta) === true && $delta !== []);
-
-		if ($isOverride === false) {
-			// A whole layout is not pinned to anything, and a fingerprint left
-			// on it from an earlier save would make it read as a patch.
-			unset($layout['baseFingerprint'], $layout['baseCutAt']);
-		}
-
-		if ($isOverride === true) {
-			$layout = $this->pin(override: $layout);
-			if ((string)($layout['maintainer'] ?? '') === '') {
-				// Who to tell when this override drifts. Without it the
-				// notification has no addressee and the override is one nobody
-				// will ever re-cut.
-				$layout['maintainer'] = $author;
-			}
-		}
+		[$register, $schema] = self::targetOf(layout: $layout);
+		$layout = $this->settled(layout: $layout, author: $author);
 
 		$warnings = $this->validator->validate(
 			$layout,
@@ -156,6 +134,53 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 
 		return ['layout' => $this->store(layout: $layout), 'warnings' => $warnings];
 	}//end save()
+
+	/**
+	 * The register and schema a layout is for.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 *
+	 * @return array{0: string, 1: string} The register and the schema.
+	 *
+	 * @throws InvalidArgumentException When the layout names no register or no schema.
+	 */
+	private static function targetOf(array $layout): array {
+		$register = (string)($layout['register'] ?? '');
+		$schema = (string)($layout['schema'] ?? '');
+		if ($register === '' || $schema === '') {
+			throw new InvalidArgumentException('A layout has to say which register and schema it is for.');
+		}
+
+		return [$register, $schema];
+	}//end targetOf()
+
+	/**
+	 * The layout as it is stored: a whole layout carries no pin, an override is pinned and has a maintainer.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 * @param string               $author Who saves it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function settled(array $layout, string $author): array {
+		$delta = ($layout['layoutDelta'] ?? null);
+		if (is_array($delta) === false || $delta === []) {
+			// A whole layout is not pinned to anything, and a fingerprint left
+			// on it from an earlier save would make it read as a patch.
+			unset($layout['baseFingerprint'], $layout['baseCutAt']);
+			return $layout;
+		}
+
+		$layout = $this->pin(override: $layout);
+		if ((string)($layout['maintainer'] ?? '') === '') {
+			// Who to tell when this override drifts. Without it the
+			// notification has no addressee and the override is one nobody
+			// will ever re-cut.
+			$layout['maintainer'] = $author;
+		}
+
+		return $layout;
+	}//end settled()
 
 	/**
 	 * The leaf ids the integration registry knows, or null when it cannot be read.
