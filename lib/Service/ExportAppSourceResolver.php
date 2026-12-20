@@ -195,17 +195,9 @@ class ExportAppSourceResolver {
 		}
 
 		// Production first, so a semver shared by two versions resolves to the published one.
-		usort(
-			$versions,
-			fn (array $left, array $right): int => (int)($this->uuidOf(object: $right) === $productionUuid)
-				- (int)($this->uuidOf(object: $left) === $productionUuid)
-		);
+		$versions = $this->productionFirst(versions: $versions, productionUuid: $productionUuid);
 
-		$candidates = [
-			static fn (array $row): bool => $versionSlug !== '' && (string)($row['slug'] ?? '') === $versionSlug,
-			static fn (array $row): bool => $semver !== '' && (string)($row['semver'] ?? '') === $semver,
-		];
-		foreach ($candidates as $matches) {
+		foreach ($this->matchers(semver: $semver, versionSlug: $versionSlug) as $matches) {
 			foreach ($versions as $version) {
 				if ($matches($version) === true) {
 					return $version;
@@ -216,6 +208,39 @@ class ExportAppSourceResolver {
 		// Sorted production-first, so this is the production version when there is one.
 		return $versions[0];
 	}//end pickVersion()
+
+	/**
+	 * The versions with the production version first.
+	 *
+	 * @param array<int,array<string,mixed>> $versions       The application's versions.
+	 * @param string                         $productionUuid The application's production version UUID.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function productionFirst(array $versions, string $productionUuid): array {
+		usort(
+			$versions,
+			fn (array $left, array $right): int => (int)($this->uuidOf(object: $right) === $productionUuid)
+				- (int)($this->uuidOf(object: $left) === $productionUuid)
+		);
+
+		return $versions;
+	}//end productionFirst()
+
+	/**
+	 * The ways a job names a version, most specific first: by slug, then by semver.
+	 *
+	 * @param string $semver      The semver on the job.
+	 * @param string $versionSlug The version slug on the job.
+	 *
+	 * @return list<callable(array<string,mixed>): bool>
+	 */
+	private function matchers(string $semver, string $versionSlug): array {
+		return [
+			static fn (array $row): bool => $versionSlug !== '' && (string)($row['slug'] ?? '') === $versionSlug,
+			static fn (array $row): bool => $semver !== '' && (string)($row['semver'] ?? '') === $semver,
+		];
+	}//end matchers()
 
 	/**
 	 * The UUID of a serialised object.

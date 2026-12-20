@@ -264,13 +264,11 @@ class DutchFormatValidator implements DutchFormatValidatorInterface {
 			return null;
 		}
 
-		$shape = (string)preg_replace(['/[A-Z]/', '/\d/'], ['L', 'D'], $plate);
-		$index = array_search($shape, (array)$this->rules()['plateSideCodes'], true);
-		if ($index === false) {
+		$sideCode = $this->plateSideCode(plate: $plate);
+		if ($sideCode === null) {
 			return null;
 		}
 
-		$sideCode = ((int)$index + 1);
 		$forbidden = (string)$this->rules()['plateForbiddenLetters'];
 		if ($sideCode >= (int)$this->rules()['plateVowelFreeFrom'] && strpbrk($plate, $forbidden) !== false) {
 			return null;
@@ -278,6 +276,23 @@ class DutchFormatValidator implements DutchFormatValidatorInterface {
 
 		return $plate;
 	}//end plate()
+
+	/**
+	 * The side code (1-based) whose shape a plate has, or null when no side code fits.
+	 *
+	 * @param string $plate The plate in capitals without dashes.
+	 *
+	 * @return int|null
+	 */
+	private function plateSideCode(string $plate): ?int {
+		$shape = (string)preg_replace(['/[A-Z]/', '/\d/'], ['L', 'D'], $plate);
+		$index = array_search($shape, (array)$this->rules()['plateSideCodes'], true);
+		if ($index === false) {
+			return null;
+		}
+
+		return ((int)$index + 1);
+	}//end plateSideCode()
 
 	/**
 	 * A Dutch phone number: 0 and nine digits, or +31 or 0031 and nine digits.

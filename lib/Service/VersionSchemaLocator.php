@@ -224,20 +224,50 @@ class VersionSchemaLocator {
 	private function schemaNames(string $appSlug, array $versionSlugs, array $schemaIds): array {
 		$names = [];
 		foreach ($schemaIds as $schemaId) {
-			try {
-				$slug = (string)$this->schemaMapper->find(id: $schemaId, _rbac: false, _multitenancy: false)->getSlug();
-			} catch (Throwable $e) {
+			$slug = $this->slugOf(schemaId: $schemaId);
+			if ($slug === null) {
 				continue;
 			}
 
 			foreach ($versionSlugs as $versionSlug) {
-				$prefix = $appSlug . '-' . $versionSlug . '-';
-				if (str_starts_with($slug, $prefix) === true && strlen($slug) > strlen($prefix)) {
-					$names[substr($slug, strlen($prefix))] = true;
+				$name = $this->nameAfterPrefix(slug: $slug, prefix: $appSlug . '-' . $versionSlug . '-');
+				if ($name !== null) {
+					$names[$name] = true;
 				}
 			}
 		}
 
 		return array_keys($names);
 	}//end schemaNames()
+
+	/**
+	 * A schema's slug, or null when the schema cannot be read.
+	 *
+	 * @param int|string $schemaId The schema id.
+	 *
+	 * @return string|null
+	 */
+	private function slugOf(int|string $schemaId): ?string {
+		try {
+			return (string)$this->schemaMapper->find(id: $schemaId, _rbac: false, _multitenancy: false)->getSlug();
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end slugOf()
+
+	/**
+	 * What follows the prefix in a slug, or null when the slug lacks the prefix or ends with it.
+	 *
+	 * @param string $slug   The schema slug.
+	 * @param string $prefix The `{app}-{version}-` prefix.
+	 *
+	 * @return string|null
+	 */
+	private function nameAfterPrefix(string $slug, string $prefix): ?string {
+		if (str_starts_with($slug, $prefix) === true && strlen($slug) > strlen($prefix)) {
+			return substr($slug, strlen($prefix));
+		}
+
+		return null;
+	}//end nameAfterPrefix()
 }//end class
