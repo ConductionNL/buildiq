@@ -492,22 +492,37 @@ class ExportsController extends Controller {
 			return '';
 		}
 
-		// '' is the not-found answer; `ownRegisterSlug()` logs why at warning, so the ways of arriving at '' stay distinguishable in the log.
+		$apps = $this->findBuiltApps(service: $service, applicationSlug: $applicationSlug);
+		if ($apps === null) {
+			return '';
+		}
+
+		return self::objectUuid(app: ObjectRecord::serialised(object: $apps[0]));
+	}//end applicationUuidOf()
+
+	/**
+	 * The built apps the slug names, or null when the register is unknown or nothing matches.
+	 *
+	 * `ownRegisterSlug()` logs why at warning, so the ways of arriving at null stay distinguishable in the log.
+	 *
+	 * @param object $service         OpenRegister's object service.
+	 * @param string $applicationSlug Application slug.
+	 *
+	 * @return array<int,mixed>|null
+	 */
+	private function findBuiltApps(object $service, string $applicationSlug): ?array {
 		$registerSlug = $this->ownRegisterSlug();
 		if ($registerSlug === null) {
-			return '';
+			return null;
 		}
 
 		$apps = (new SlugSearch(register: $registerSlug, schema: 'built-app'))->run(
 			objectService: $service,
 			filters: ['slug' => $applicationSlug]
 		);
-		if (is_array($apps) === false || $apps === []) {
-			return '';
-		}
 
-		return self::objectUuid(app: ObjectRecord::serialised(object: $apps[0]));
-	}//end applicationUuidOf()
+		return (is_array($apps) === true && $apps !== []) ? $apps : null;
+	}//end findBuiltApps()
 
 	/**
 	 * The object id of a serialised OpenRegister object ('' when it has none).
