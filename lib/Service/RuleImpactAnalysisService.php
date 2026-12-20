@@ -169,17 +169,7 @@ class RuleImpactAnalysisService {
 	private function groupByApp(array $logs): array {
 		$grouped = [];
 		foreach ($logs as $entry) {
-			$appId = (string)($entry['userId'] ?? '');
-			$timestamp = (string)($entry['timestamp'] ?? '');
-
-			if (isset($grouped[$appId]) === false) {
-				$grouped[$appId] = ['callCount' => 0, 'lastCallAt' => $timestamp];
-			}
-
-			$grouped[$appId]['callCount']++;
-			if ($timestamp > $grouped[$appId]['lastCallAt']) {
-				$grouped[$appId]['lastCallAt'] = $timestamp;
-			}
+			$grouped = self::tally(grouped: $grouped, entry: $entry);
 		}
 
 		// Sort by callCount descending so the most active consumer is first.
@@ -187,6 +177,29 @@ class RuleImpactAnalysisService {
 
 		return $grouped;
 	}//end groupByApp()
+
+	/**
+	 * Count one log entry against its app and keep the app's latest call time.
+	 *
+	 * @param array<string,array{callCount: int, lastCallAt: string}> $grouped The tally so far.
+	 * @param array<string,mixed>                                     $entry   The log entry.
+	 *
+	 * @return array<string,array{callCount: int, lastCallAt: string}>
+	 */
+	private static function tally(array $grouped, array $entry): array {
+		$appId = (string)($entry['userId'] ?? '');
+		$timestamp = (string)($entry['timestamp'] ?? '');
+		if (isset($grouped[$appId]) === false) {
+			$grouped[$appId] = ['callCount' => 0, 'lastCallAt' => $timestamp];
+		}
+
+		$grouped[$appId]['callCount']++;
+		if ($timestamp > $grouped[$appId]['lastCallAt']) {
+			$grouped[$appId]['lastCallAt'] = $timestamp;
+		}
+
+		return $grouped;
+	}//end tally()
 
 	/**
 	 * Convert the grouped map into the consumerApps list format.

@@ -120,6 +120,17 @@ class FormDestinationController extends Controller {
 			return new JSONResponse(['error' => 'forbidden', 'message' => 'Only someone who may edit this app can check its forms.'], Http::STATUS_FORBIDDEN);
 		}
 
+		return $this->checked(manifest: $manifest);
+	}//end check()
+
+	/**
+	 * The destination findings of a manifest, or a 500 when the check itself failed.
+	 *
+	 * @param array<string,mixed> $manifest The manifest to check.
+	 *
+	 * @return JSONResponse
+	 */
+	private function checked(array $manifest): JSONResponse {
 		try {
 			$findings = $this->destinations->findings(manifest: $manifest);
 		} catch (Throwable $e) {
@@ -128,7 +139,7 @@ class FormDestinationController extends Controller {
 		}
 
 		return new JSONResponse(['accepted' => ($findings === []), 'findings' => $findings], Http::STATUS_OK);
-	}//end check()
+	}//end checked()
 
 	/**
 	 * Whether the caller may edit the pages of the Application with this slug.

@@ -152,6 +152,21 @@ class VersionState {
 			return [];
 		}
 
+		$own = $this->schemasUnder(registerSlug: $registerSlug, stem: $stem);
+		ksort($own);
+
+		return $own;
+	}//end ownSchemas()
+
+	/**
+	 * The register's schemas whose slug starts with the stem, keyed by the rest of the slug.
+	 *
+	 * @param string $registerSlug The register slug.
+	 * @param string $stem         The slug stem of the version.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function schemasUnder(string $registerSlug, string $stem): array {
 		$own = [];
 		foreach ($this->schemaIdsOf(registerSlug: $registerSlug) as $schemaId) {
 			$schema = $this->schemaMapper->find($schemaId, _rbac: false, _multitenancy: false);
@@ -161,10 +176,8 @@ class VersionState {
 			}
 		}
 
-		ksort($own);
-
 		return $own;
-	}//end ownSchemas()
+	}//end schemasUnder()
 
 	/**
 	 * The schema ids a register lists; none when the register is missing.
