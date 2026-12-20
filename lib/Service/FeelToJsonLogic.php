@@ -230,7 +230,7 @@ class FeelToJsonLogic {
 		$operands = [];
 		foreach ([(array) $node['left'], (array) $node['right']] as $side) {
 			$translated = $this->translateNode(node: $side);
-			if (($side['type'] ?? null) === 'logical' && ($side['op'] ?? null) === $operator) {
+			if (self::isSameLogical(side: $side, operator: $operator) === true) {
 				$operands = array_merge($operands, $translated[$operator]);
 				continue;
 			}
@@ -240,6 +240,18 @@ class FeelToJsonLogic {
 
 		return [$operator => $operands];
 	}//end logical()
+
+	/**
+	 * Whether one side of a logical node is itself a logical node with the same operator.
+	 *
+	 * @param array<string,mixed> $side     The side.
+	 * @param string              $operator The operator, and or or.
+	 *
+	 * @return bool
+	 */
+	private static function isSameLogical(array $side, string $operator): bool {
+		return ($side['type'] ?? null) === 'logical' && ($side['op'] ?? null) === $operator;
+	}//end isSameLogical()
 
 	/**
 	 * `is null` / `is not null`, strict as ExpressionEvaluator's check is.

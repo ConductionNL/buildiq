@@ -100,11 +100,23 @@ final class RegistrationFormFee {
 			);
 		}
 
-		$description = ($fee['description'] ?? null);
+		self::assertDescription(description: ($fee['description'] ?? null));
+	}//end assertParts()
+
+	/**
+	 * Refuse a fee description that is given but is not text.
+	 *
+	 * @param mixed $description The fee's description.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When it is not text.
+	 */
+	private static function assertDescription(mixed $description): void {
 		if ($description !== null && is_string($description) === false) {
 			throw new InvalidArgumentException('A fee description is text.');
 		}
-	}//end assertParts()
+	}//end assertDescription()
 
 	/**
 	 * The fee the form serves, or null for a form that costs nothing. Only a

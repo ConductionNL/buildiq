@@ -199,7 +199,7 @@ final class RuleSetColumns {
 
 		$type = strtolower($type);
 		if (in_array($type, self::NUMBER_TYPES, true) === true) {
-			return is_int($value) === true || is_float($value) === true;
+			return self::isNumber(value: $value);
 		}
 
 		if ($type === 'boolean') {
@@ -213,4 +213,15 @@ final class RuleSetColumns {
 		return true;
 
 	}//end fits()
+
+	/**
+	 * Whether the value is an int or a float.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function isNumber(mixed $value): bool {
+		return is_int($value) === true || is_float($value) === true;
+	}//end isNumber()
 }//end class
