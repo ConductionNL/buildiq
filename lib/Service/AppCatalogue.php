@@ -95,7 +95,7 @@ class AppCatalogue implements AppCatalogueInterface {
 		$apps = [];
 		foreach ($this->search(schema: self::APPLICATION_SCHEMA, filters: $filters) as $app) {
 			// The slug filter is re-checked: OpenRegister's filter is not always exact.
-			if ($slug === null || (string)($app['slug'] ?? '') === $slug) {
+			if (self::matchesSlug(app: $app, slug: $slug) === true) {
 				$apps[] = $app;
 			}
 		}
@@ -103,6 +103,20 @@ class AppCatalogue implements AppCatalogueInterface {
 		usort($apps, static fn (array $left, array $right): int => strcmp((string)($left['slug'] ?? ''), (string)($right['slug'] ?? '')));
 		return $apps;
 	}//end apps()
+
+	/**
+	 * Whether an app passes the slug filter: no filter, or an exact slug match.
+	 *
+	 * @param array       $app  The app object.
+	 * @param string|null $slug The slug filter, or null for every app.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-list-apps-from-the-command-line-req-bqic-004
+	 */
+	private static function matchesSlug(array $app, string|null $slug): bool {
+		return $slug === null || (string)($app['slug'] ?? '') === $slug;
+	}//end matchesSlug()
 
 	/**
 	 * The app with the given slug, or null.
