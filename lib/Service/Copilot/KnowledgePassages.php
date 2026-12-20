@@ -102,17 +102,7 @@ final class KnowledgePassages {
 	 * @spec openspec/changes/archive/2026-11-20-ai-agents-knowledge-and-run-trace/specs/agent-knowledge-base/spec.md#requirement-an-agents-plan-reads-its-knowledge-req-bqag-002
 	 */
 	public function rank(string $query, array $files, int $budget): ?array {
-		$query = trim($query);
-		if ($query === '' || $files === []) {
-			return null;
-		}
-
-		$facade = $this->facade();
-		if ($facade === null) {
-			return null;
-		}
-
-		$rows = $this->searchRows(facade: $facade, query: $query);
+		$rows = $this->rowsFor(query: trim($query), files: $files);
 		if ($rows === null) {
 			return null;
 		}
@@ -274,4 +264,25 @@ final class KnowledgePassages {
 			&& method_exists($facade, 'isAvailable') === true
 			&& method_exists($facade, 'searchHybrid') === true;
 	}//end isSearchFacade()
+
+	/**
+	 * The search rows for a request, or null when there is nothing to search or retrieval cannot answer.
+	 *
+	 * @param string                                              $query The trimmed request.
+	 * @param array<int, array{fileName: string, fileId: string}> $files The agent's knowledge files.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private function rowsFor(string $query, array $files): ?array {
+		if ($query === '' || $files === []) {
+			return null;
+		}
+
+		$facade = $this->facade();
+		if ($facade === null) {
+			return null;
+		}
+
+		return $this->searchRows(facade: $facade, query: $query);
+	}//end rowsFor()
 }//end class

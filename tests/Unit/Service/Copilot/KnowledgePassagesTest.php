@@ -159,4 +159,18 @@ final class KnowledgePassagesTest extends TestCase {
 		self::assertNull($this->passages(facade: self::facade(rows: []))->rank(query: ' ', files: $files, budget: 100));
 		self::assertNull($this->passages(facade: self::facade(rows: []))->rank(query: 'q', files: [], budget: 100));
 	}//end testFallsBackWhenRetrievalCannotAnswer()
+
+	/**
+	 * An agent without knowledge files never reaches the search.
+	 *
+	 * @return void
+	 */
+	public function testNoFilesNeverReachesTheSearch(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::never())->method('get');
+
+		$passages = new KnowledgePassages(container: $container, logger: $this->createMock(LoggerInterface::class));
+
+		self::assertNull($passages->rank(query: 'q', files: [], budget: 100));
+	}//end testNoFilesNeverReachesTheSearch()
 }//end class
