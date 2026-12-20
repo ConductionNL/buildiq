@@ -279,19 +279,32 @@ class DecisionTableShape {
 				continue;
 			}
 
-			$kept = ['name' => $name, 'type' => (string)($column['type'] ?? 'string')];
-			if ($input === true) {
-				$kept['expressionPath'] = (string)($column['expressionPath'] ?? $name);
-			}
-
-			if ($input === false && array_key_exists('defaultValue', $column) === true) {
-				$kept['defaultValue'] = $column['defaultValue'];
-			}
-
-			$columns[] = $kept;
+			$kept      = ['name' => $name, 'type' => (string)($column['type'] ?? 'string')];
+			$columns[] = $kept + self::extrasOf(column: (['name' => $name] + $column), input: $input);
 		}
 
 		return $columns;
 
 	}//end columns()
+
+	/**
+	 * The extra keys a kept column carries: an input column its expressionPath,
+	 * an output column its defaultValue when it has one.
+	 *
+	 * @param array<string,mixed> $column The column, its name already trimmed.
+	 * @param bool                $input  Whether it is an input column.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function extrasOf(array $column, bool $input): array {
+		if ($input === true) {
+			return ['expressionPath' => (string)($column['expressionPath'] ?? $column['name'])];
+		}
+
+		if (array_key_exists('defaultValue', $column) === true) {
+			return ['defaultValue' => $column['defaultValue']];
+		}
+
+		return [];
+	}//end extrasOf()
 }//end class

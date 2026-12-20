@@ -233,11 +233,7 @@ class RecordTestRunner {
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-a-maker-writes-record-tests-req-bqrt-003
 	 */
 	private static function refusedFields(mixed $verdict): ?array {
-		$answer = $verdict;
-		if ($verdict instanceof JsonSerializable) {
-			$answer = $verdict->jsonSerialize();
-		}
-
+		$answer = self::answerOf(verdict: $verdict);
 		if (is_array($answer) === false) {
 			return [];
 		}
@@ -254,6 +250,21 @@ class RecordTestRunner {
 
 		return array_values(array_unique($fields));
 	}//end refusedFields()
+
+	/**
+	 * The validator's verdict as plain data.
+	 *
+	 * @param mixed $verdict The verdict.
+	 *
+	 * @return mixed
+	 */
+	private static function answerOf(mixed $verdict): mixed {
+		if ($verdict instanceof JsonSerializable) {
+			return $verdict->jsonSerialize();
+		}
+
+		return $verdict;
+	}//end answerOf()
 
 	/**
 	 * The property one refusal names, or `(record)` when it names none.

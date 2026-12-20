@@ -215,10 +215,7 @@ final class KnowledgePassages {
 	private function facade(): ?object {
 		try {
 			$facade = $this->container->get(self::FACADE);
-			if (is_object($facade) === false
-				|| method_exists($facade, 'isAvailable') === false
-				|| method_exists($facade, 'searchHybrid') === false
-			) {
+			if (self::isSearchFacade(facade: $facade) === false) {
 				return null;
 			}
 
@@ -232,4 +229,17 @@ final class KnowledgePassages {
 			return null;
 		}
 	}//end facade()
+
+	/**
+	 * Whether the service found offers isAvailable() and searchHybrid().
+	 *
+	 * @param mixed $facade The service the container returned.
+	 *
+	 * @return bool
+	 */
+	private static function isSearchFacade(mixed $facade): bool {
+		return is_object($facade) === true
+			&& method_exists($facade, 'isAvailable') === true
+			&& method_exists($facade, 'searchHybrid') === true;
+	}//end isSearchFacade()
 }//end class

@@ -71,18 +71,7 @@ final class WidgetIdAllocator {
 	 * @return string A non-empty id not present in $taken.
 	 */
 	private static function resolveFree(array $sources, array $taken): string {
-		$base = '';
-		foreach ($sources as $source) {
-			$base = self::slug(value: $source);
-			if ($base !== '') {
-				break;
-			}
-		}
-
-		if ($base === '') {
-			$base = 'widget';
-		}
-
+		$base = self::baseOf(sources: $sources);
 		if (isset($taken[$base]) === false) {
 			return $base;
 		}
@@ -94,6 +83,24 @@ final class WidgetIdAllocator {
 
 		return ($base . '-' . $suffix);
 	}//end resolveFree()
+
+	/**
+	 * The slug of the first source that gives one, else 'widget'.
+	 *
+	 * @param array<int,string> $sources The candidate names, in order.
+	 *
+	 * @return string
+	 */
+	private static function baseOf(array $sources): string {
+		foreach ($sources as $source) {
+			$base = self::slug(value: $source);
+			if ($base !== '') {
+				return $base;
+			}
+		}
+
+		return 'widget';
+	}//end baseOf()
 	/**
 	 * Collect the ids already spoken for on a page.
 	 *

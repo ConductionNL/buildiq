@@ -296,23 +296,26 @@ class MigrateToVersionedModel implements IRepairStep {
 			return true;
 		}
 
-		if ($applications === []) {
-			return true;
-		}
+		return self::anyPreVersionedRow(applications: $applications) === false;
+	}//end isAlreadyVersioned()
 
+	/**
+	 * Whether one of the Application rows still carries a pre-spec-C key.
+	 *
+	 * @param array<int,array<string,mixed>> $applications The Application rows.
+	 *
+	 * @return bool
+	 */
+	private static function anyPreVersionedRow(array $applications): bool {
 		foreach ($applications as $row) {
 			// Pre-C shape keys we need to migrate away from.
-			if (array_key_exists('currentVersion', $row) === true
-				|| array_key_exists('manifest', $row) === true
-				|| array_key_exists('version', $row) === true
-				|| array_key_exists('status', $row) === true
-			) {
-				return false;
+			if (array_intersect_key($row, array_flip(['currentVersion', 'manifest', 'version', 'status'])) !== []) {
+				return true;
 			}
 		}
 
-		return true;
-	}//end isAlreadyVersioned()
+		return false;
+	}//end anyPreVersionedRow()
 
 	/**
 	 * Fetch every Application row in the `buildiq` register.
