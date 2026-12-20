@@ -330,25 +330,7 @@ class IconService implements IconServiceInterface {
 	 */
 	private function fetchAttachedFileStream(array $application, string $filename, mixed $entity = null): mixed {
 		try {
-			// Hand OR the entity back when we actually have one. FileService::getFile()
-			// takes an ObjectEntity or a UUID string — but given a STRING it calls
-			// objectMapper->find($uuid), and a bare UUID carries no register/schema, so OR
-			// has to search every magic table to work out which one owns the object. On
-			// this instance that is ~1,960 tables, and it cost ~2s PER ICON, twice per page
-			// load. We already hold the entity; passing it skips the search entirely.
-			//
-			// Only an ObjectEntity may be passed through: findAll() can also yield plain
-			// arrays, and getFile() would reject one with a TypeError. Anything else falls
-			// back to the UUID string (correct, just slow).
-			$target = null;
-			if ($entity instanceof ObjectEntity) {
-				$target = $entity;
-			}
-
-			if ($target === null) {
-				$target = ObjectRecord::uuid(record: $application);
-			}
-
+			$target = $this->fileTarget(application: $application, entity: $entity);
 			if ($target === null) {
 				return null;
 			}
@@ -358,20 +340,7 @@ class IconService implements IconServiceInterface {
 				return null;
 			}
 
-			$content = $file->getContent();
-			if ($content === '' || $content === false) {
-				return null;
-			}
-
-			$stream = fopen(filename: 'php://memory', mode: 'r+');
-			if ($stream === false) {
-				return null;
-			}
-
-			fwrite($stream, $content);
-			rewind($stream);
-
-			return $stream;
+			return self::memoryStreamOf(content: $file->getContent());
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'IconService: could not fetch attached file "' . $filename . '": ' . $e->getMessage()
@@ -379,6 +348,57 @@ class IconService implements IconServiceInterface {
 			return null;
 		}//end try
 	}//end fetchAttachedFileStream()
+
+	/**
+	 * What to hand FileService::getFile(): the entity when we hold one, else
+	 * the Application's UUID.
+	 *
+	 * @param array<string,mixed> $application Application data array.
+	 * @param mixed               $entity      The Application entity, when known.
+	 *
+	 * @return ObjectEntity|string|null The entity, the UUID, or null when there is neither.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function fileTarget(array $application, mixed $entity): ObjectEntity|string|null {
+		// Hand OR the entity back when we actually have one. FileService::getFile()
+		// takes an ObjectEntity or a UUID string — but given a STRING it calls
+		// objectMapper->find($uuid), and a bare UUID carries no register/schema, so OR
+		// has to search every magic table to work out which one owns the object. On
+		// this instance that is ~1,960 tables, and it cost ~2s PER ICON, twice per page
+		// load. We already hold the entity; passing it skips the search entirely.
+		//
+		// Only an ObjectEntity may be passed through: findAll() can also yield plain
+		// arrays, and getFile() would reject one with a TypeError. Anything else falls
+		// back to the UUID string (correct, just slow).
+		if ($entity instanceof ObjectEntity) {
+			return $entity;
+		}
+
+		return ObjectRecord::uuid(record: $application);
+	}//end fileTarget()
+
+	/**
+	 * A rewound in-memory stream holding the content.
+	 *
+	 * @param mixed $content The file content (a string; anything else is no content).
+	 *
+	 * @return resource|null The stream, or null for no content or when php://memory cannot be opened.
+	 */
+	private static function memoryStreamOf(mixed $content): mixed {
+		if (is_string($content) === false || $content === '') {
+			return null;
+		}
+
+		$stream = fopen(filename: 'php://memory', mode: 'r+');
+		if ($stream === false) {
+			return null;
+		}
+
+		fwrite($stream, $content);
+		rewind($stream);
+
+		return $stream;
+	}//end memoryStreamOf()
 
 	/**
 	 * Open a filesystem file as a stream.
