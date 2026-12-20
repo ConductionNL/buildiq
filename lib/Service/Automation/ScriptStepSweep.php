@@ -94,6 +94,8 @@ class ScriptStepSweep {
 	 * @param array<int,array<string,mixed>> $automations The automation rows.
 	 *
 	 * @return array{disabled: int, failed: int}
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ScriptSteps is a pure read.
 	 */
 	private function sweep(array $automations): array {
 		$counts = ['disabled' => 0, 'failed' => 0];
