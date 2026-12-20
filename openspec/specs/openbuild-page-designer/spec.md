@@ -303,8 +303,7 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Preview pane renders the in-flight manifest
 
-@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'keys the sandbox mount by the manifest content hash for clean re-mounts' (vitest)
-@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'rendering the preview never emits a manifest write (no PUT/save path)' (vitest)
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'keys the sandbox mount by the manifest content hash for clean re-mounts' (vitest) and tests/views/PageDesigner.preview.spec.js > 'rendering the preview never emits a manifest write (no PUT/save path)' (vitest)
 
 - **WHEN** chain spec #2's in-memory manifest loader is available
 - **AND** the user edits a page's `title` field
@@ -839,8 +838,7 @@ The page designer SHALL let a maker add a page of type chat and set in its edito
 
 #### Scenario: A maker adds a chat page
 
-@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'adds a page of type chat with an empty conversation source' (vitest)
-@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'writes the conversation source the maker sets into config.conversationSource' (vitest)
+@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'adds a page of type chat with an empty conversation source' (vitest) and tests/vitest/ChatPageScenarios.spec.js > 'writes the conversation source the maker sets into config.conversationSource' (vitest)
 
 - **GIVEN** an app with a messages source
 - **WHEN** a maker adds a chat page, sets its conversation source and saves

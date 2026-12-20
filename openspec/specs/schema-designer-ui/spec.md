@@ -44,8 +44,7 @@ slug for a given application (`registerSlugForApp`).
 
 #### Scenario: Guarded delete
 
-@e2e exclude covered by tests/components/schema-editor/SchemaListPanel.spec.js > 'REQ-OBSD-008: delete action surfaces the confirm dialog first and only fires @delete on confirmation' (vitest)
-@e2e exclude covered by tests/components/schema-editor/FieldEditor.spec.js > 'REQ-OBSD-003 + REQ-OBSD-008: requestRemove opens the dialog; only confirm fires the removal' (vitest)
+@e2e exclude covered by tests/components/schema-editor/SchemaListPanel.spec.js > 'REQ-OBSD-008: delete action surfaces the confirm dialog first and only fires @delete on confirmation' (vitest) and tests/components/schema-editor/FieldEditor.spec.js > 'REQ-OBSD-003 + REQ-OBSD-008: requestRemove opens the dialog; only confirm fires the removal' (vitest)
 
 - **WHEN** the user requests schema or field deletion
 - **THEN** a confirmation dialog gates the destructive action until
@@ -87,8 +86,7 @@ state via `setInitial`, and emit updated states and transitions upward.
 
 #### Scenario: Define a state machine
 
-@e2e exclude covered by tests/components/schema-editor/LifecycleEditor.spec.js > 'REQ-OBSD-004: setInitial — only the chosen state is marked initial' (vitest)
-@e2e exclude covered by tests/components/schema-editor/LifecycleEditor.spec.js > 'REQ-OBSD-004: addTransition wires from/to to the first two states' (vitest)
+@e2e exclude covered by tests/components/schema-editor/LifecycleEditor.spec.js > 'REQ-OBSD-004: setInitial — only the chosen state is marked initial' (vitest) and tests/components/schema-editor/LifecycleEditor.spec.js > 'REQ-OBSD-004: addTransition wires from/to to the first two states' (vitest)
 
 - **WHEN** the user adds states, marks one initial, and adds
   transitions between them

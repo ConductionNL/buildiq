@@ -163,8 +163,7 @@ falsely claimed.
 
 #### Scenario: Review shows the operations and a manifest diff
 
-@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'renders the summary and every step' (vitest)
-@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'mounts one ManifestDiff per touched version' (vitest)
+@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'renders the summary and every step' (vitest) and tests/components/CopilotProposal.spec.js > 'mounts one ManifestDiff per touched version' (vitest)
 
 - **WHEN** a plan targeting an existing app returns with a predicted
   manifest
@@ -173,8 +172,7 @@ falsely claimed.
 
 #### Scenario: A v2-invalid predicted manifest blocks approval
 
-@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'Approve is disabled while canApprove is false' (vitest)
-@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'shows the validation-failed hint when canApprove is false' (vitest)
+@e2e exclude covered by tests/components/CopilotProposal.spec.js > 'Approve is disabled while canApprove is false' (vitest) and tests/components/CopilotProposal.spec.js > 'shows the validation-failed hint when canApprove is false' (vitest)
 
 - **WHEN** the predicted manifest fails the canonical manifest v2 validator
 - **THEN** the Approve action is disabled and the validation errors are

@@ -70,8 +70,7 @@ The system SHALL provide `ConnectorFieldMapper.vue`, mounted under the picker, w
 
 #### Scenario: Click-to-map builds itemsPath and fields
 
-@e2e exclude covered by tests/components/ConnectorFieldMapper.spec.js > 'emits itemsPath when an array node is clicked' (vitest)
-@e2e exclude covered by tests/components/ConnectorFieldMapper.spec.js > 'asks for the display name before emitting a field mapping' (vitest)
+@e2e exclude covered by tests/components/ConnectorFieldMapper.spec.js > 'emits itemsPath when an array node is clicked' (vitest) and tests/components/ConnectorFieldMapper.spec.js > 'asks for the display name before emitting a field mapping' (vitest)
 
 - **GIVEN** a sample response `{ "resultaten": [ { "naam": "Acme", "kvkNummer": "123" } ], "totaal": 1 }`
 - **WHEN** the builder clicks the `resultaten` array node and then the `naam` and `kvkNummer` leaves, accepting the suggested names
@@ -148,8 +147,7 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Cache hit suppresses duplicate calls
 
-@e2e exclude covered by tests/services/connectorCache.spec.js > 'serves a fresh entry without refetching, refetches after TTL' (vitest)
-@e2e exclude covered by tests/services/connectorCache.spec.js > 'dedupes concurrent loads into one request' (vitest)
+@e2e exclude covered by tests/services/connectorCache.spec.js > 'serves a fresh entry without refetching, refetches after TTL' (vitest) and tests/services/connectorCache.spec.js > 'dedupes concurrent loads into one request' (vitest)
 
 - **GIVEN** a dashboard with three widgets bound to the same endpoint and query
 - **WHEN** the dashboard mounts
@@ -167,8 +165,7 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Error state without cache
 
-@e2e exclude covered by tests/services/connectorCache.spec.js > 'throws when refresh fails and no cache entry exists' (vitest)
-@e2e exclude covered by tests/components/runtime/ConnectorDataView.spec.js > 'shows the error state with a retry that asks the resolver again' (vitest)
+@e2e exclude covered by tests/services/connectorCache.spec.js > 'throws when refresh fails and no cache entry exists' (vitest) and tests/components/runtime/ConnectorDataView.spec.js > 'shows the error state with a retry that asks the resolver again' (vitest)
 
 - **GIVEN** no cache entry for the binding
 - **WHEN** the fetch fails with a 5xx

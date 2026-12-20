@@ -51,8 +51,7 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting Custom shows the custom-chain composer
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'inserts the Custom step only for the custom preset' (vitest)
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step2Preset.spec.js > 'clicking custom with empty versions seeds a Production default row' (vitest)
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'inserts the Custom step only for the custom preset' (vitest) and tests/dialogs/CreateApplicationWizard/Step2Preset.spec.js > 'clicking custom with empty versions seeds a Production default row' (vitest)
 
 - **WHEN** the admin selects the `custom` preset in step 2 and clicks Next
 - **THEN** the wizard advances to step 3 (Custom chain)
