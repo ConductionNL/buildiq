@@ -131,17 +131,25 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			return [];
 		}
 
+		return $this->pageLinks(appSlug: $appSlug, version: $version);
+	}//end applicationLinks()
+
+	/**
+	 * The deep links of the production version's pages.
+	 *
+	 * @param string $appSlug The Application slug.
+	 * @param array{manifest: array<string, mixed>, slug: string, register: string} $version The production version.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function pageLinks(string $appSlug, array $version): array {
 		$pages = ($version['manifest']['pages'] ?? null);
 		if (is_array($pages) === false) {
 			return [];
 		}
 
 		$links = [];
-		foreach ($pages as $page) {
-			if (is_array($page) === false) {
-				continue;
-			}
-
+		foreach (array_filter($pages, 'is_array') as $page) {
 			$link = $this->pageLink(page: $page, appSlug: $appSlug, version: $version);
 			if ($link !== null) {
 				$links[] = $link;
@@ -149,7 +157,7 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 		}
 
 		return $links;
-	}//end applicationLinks()
+	}//end pageLinks()
 
 	/**
 	 * The production version of an Application: its manifest, slug and stored register.

@@ -177,21 +177,12 @@ final class ApplicationStories {
 
 		$kept = [];
 		foreach ($servedBy as $reference) {
-			if (is_array($reference) === false || in_array(($reference['kind'] ?? null), self::SERVING_TOOLS, true) === false) {
+			$entry = self::servedByEntry(reference: $reference);
+			if ($entry === null) {
 				continue;
 			}
 
-			$referenceId = self::text(value: ($reference['id'] ?? null), field: 'id');
-			if ($referenceId === '') {
-				continue;
-			}
-
-			$title = self::text(value: ($reference['title'] ?? null), field: 'title');
-			if ($title === '') {
-				$title = $referenceId;
-			}
-
-			$kept[] = ['kind' => (string)$reference['kind'], 'id' => $referenceId, 'title' => $title];
+			$kept[] = $entry;
 			if (count($kept) >= self::MAX_SERVED_BY) {
 				break;
 			}
@@ -199,6 +190,45 @@ final class ApplicationStories {
 
 		return $kept;
 	}//end sanitiseServedBy()
+
+	/**
+	 * One well-formed `servedBy` reference, its title falling back to its id;
+	 * null for one of an unknown tool or without an id.
+	 *
+	 * @param mixed $reference One reference as given.
+	 *
+	 * @return array{kind: string, id: string, title: string}|null
+	 */
+	private static function servedByEntry(mixed $reference): ?array {
+		if (self::isServingReference(reference: $reference) === false) {
+			return null;
+		}
+
+		$referenceId = self::text(value: ($reference['id'] ?? null), field: 'id');
+		if ($referenceId === '') {
+			return null;
+		}
+
+		$title = self::text(value: ($reference['title'] ?? null), field: 'title');
+		if ($title === '') {
+			$title = $referenceId;
+		}
+
+		return ['kind' => (string)$reference['kind'], 'id' => $referenceId, 'title' => $title];
+	}//end servedByEntry()
+
+	/**
+	 * Whether a reference is an array naming one of the serving tools.
+	 *
+	 * @param mixed $reference One reference as given.
+	 *
+	 * @return bool True for a serving-tool reference.
+	 *
+	 * @psalm-assert-if-true array{kind: string} $reference
+	 */
+	private static function isServingReference(mixed $reference): bool {
+		return is_array($reference) === true && in_array(($reference['kind'] ?? null), self::SERVING_TOOLS, true) === true;
+	}//end isServingReference()
 
 	/**
 	 * The reference a schema or page step stands for, or null for any other step.
