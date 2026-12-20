@@ -36,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Buildiq\Service\PromotedPlacement
  * @covers \OCA\Buildiq\Service\WidgetSource
  * @covers \OCA\Buildiq\Service\WidgetHostPage
+ * @covers \OCA\Buildiq\Kernel\Values\WidgetApplication
  */
 final class CarrierValuesTest extends TestCase {
 
