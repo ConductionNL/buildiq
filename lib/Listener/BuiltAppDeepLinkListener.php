@@ -168,16 +168,7 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 		$productionVersion = ($application['productionVersion'] ?? null);
 
 		if (is_array($productionVersion) === true) {
-			$manifest = ($productionVersion['manifest'] ?? null);
-			if (is_array($manifest) === false) {
-				return null;
-			}
-
-			return [
-				'manifest' => $manifest,
-				'slug' => self::stringOrEmpty(value: ($productionVersion['slug'] ?? null)),
-				'register' => self::stringOrEmpty(value: ($productionVersion['register'] ?? null)),
-			];
+			return self::embeddedVersion(productionVersion: $productionVersion);
 		}
 
 		if (is_string($productionVersion) === false || $productionVersion === '') {
@@ -200,6 +191,27 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 
 		return ['manifest' => $manifest, 'slug' => '', 'register' => ''];
 	}//end productionVersion()
+
+	/**
+	 * The production version as the Application record carries it embedded,
+	 * or null when it has no manifest.
+	 *
+	 * @param array<string, mixed> $productionVersion The embedded production version.
+	 *
+	 * @return array{manifest: array<string, mixed>, slug: string, register: string}|null
+	 */
+	private static function embeddedVersion(array $productionVersion): ?array {
+		$manifest = ($productionVersion['manifest'] ?? null);
+		if (is_array($manifest) === false) {
+			return null;
+		}
+
+		return [
+			'manifest' => $manifest,
+			'slug' => self::stringOrEmpty(value: ($productionVersion['slug'] ?? null)),
+			'register' => self::stringOrEmpty(value: ($productionVersion['register'] ?? null)),
+		];
+	}//end embeddedVersion()
 
 	/**
 	 * The deep link of one manifest page, or null when the page does not get one.

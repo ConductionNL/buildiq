@@ -107,16 +107,10 @@ class AppDemoRecordsService {
 				continue;
 			}
 
-			foreach ($records as $record) {
-				$uuid = $this->create(record: $record, target: new ObjectFindTarget(register: $register, schema: $slug));
-				if ($uuid === null) {
-					$result['failed']++;
-					continue;
-				}
-
-				$listed[] = ['register' => $register, 'schema' => $slug, 'uuid' => $uuid];
-				$result['created']++;
-			}
+			$made = $this->createAll(where: ['register' => $register, 'schema' => $slug], records: $records);
+			array_push($listed, ...$made['listed']);
+			$result['created'] += count($made['listed']);
+			$result['failed']  += $made['failed'];
 		}
 
 		if ($result['created'] > 0) {
@@ -127,6 +121,30 @@ class AppDemoRecordsService {
 		$result['total'] = count($listed);
 		return $result;
 	}//end fill()
+
+	/**
+	 * Create one schema's demo records: the marker entries of those made, and
+	 * how many failed.
+	 *
+	 * @param array{register: string, schema: string} $where   The register and schema slug.
+	 * @param list<array<string, mixed>>               $records The demo records.
+	 *
+	 * @return array{listed: list<array{register: string, schema: string, uuid: string}>, failed: int}
+	 */
+	private function createAll(array $where, array $records): array {
+		$made = ['listed' => [], 'failed' => 0];
+		foreach ($records as $record) {
+			$uuid = $this->create(record: $record, target: new ObjectFindTarget(register: $where['register'], schema: $where['schema']));
+			if ($uuid === null) {
+				$made['failed']++;
+				continue;
+			}
+
+			$made['listed'][] = ['register' => $where['register'], 'schema' => $where['schema'], 'uuid' => $uuid];
+		}
+
+		return $made;
+	}//end createAll()
 
 	/**
 	 * Delete the app's demo records; one that cannot be deleted stays listed.

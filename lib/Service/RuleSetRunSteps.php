@@ -47,31 +47,70 @@ final class RuleSetRunSteps {
 				continue;
 			}
 
-			$stopped = false;
-			foreach ((array)($rule['actions'] ?? []) as $action) {
-				$type = '';
-				if (is_array($action) === true) {
-					$type = (string)($action['type'] ?? '');
-				}
-
-				if ($stopped === true) {
-					$steps[] = ['action' => $type, 'outcome' => 'skipped', 'message' => 'Not run: an earlier action failed.'];
-					continue;
-				}
-
-				$message = $this->failureOf(type: $type, rule: (string)($rule['name'] ?? ''), errors: $errors);
-				if ($message === null) {
-					$steps[] = ['action' => $type, 'outcome' => 'succeeded', 'message' => ''];
-					continue;
-				}
-
-				$steps[] = ['action' => $type, 'outcome' => 'failed', 'message' => $message];
-				$stopped = ((bool)($rule['continueOnError'] ?? false) === false);
-			}
-		}//end foreach
+			array_push($steps, ...$this->stepsOfRule(rule: $rule, errors: $errors));
+		}
 
 		return $steps;
 	}//end stepsOf()
+
+	/**
+	 * The steps of one active rule: after a failure the rest is skipped unless
+	 * the rule continues on error.
+	 *
+	 * @param array<string, mixed> $rule   One condition-action rule.
+	 * @param array<int, string>   $errors The engine's errors.
+	 *
+	 * @return list<array{action: string, outcome: string, message: string}>
+	 */
+	private function stepsOfRule(array $rule, array $errors): array {
+		$steps   = [];
+		$stopped = false;
+		$context = ['rule' => (string)($rule['name'] ?? ''), 'errors' => $errors];
+		foreach ((array)($rule['actions'] ?? []) as $action) {
+			$type = $this->actionTypeOf(action: $action);
+			if ($stopped === true) {
+				$steps[] = ['action' => $type, 'outcome' => 'skipped', 'message' => 'Not run: an earlier action failed.'];
+				continue;
+			}
+
+			$steps[] = $this->ranStep(type: $type, context: $context);
+			$stopped = ($steps[array_key_last($steps)]['outcome'] === 'failed' && (bool)($rule['continueOnError'] ?? false) === false);
+		}
+
+		return $steps;
+	}//end stepsOfRule()
+
+	/**
+	 * The step of an action that ran: failed with the executor's message, or succeeded.
+	 *
+	 * @param string                                         $type    The action type.
+	 * @param array{rule: string, errors: array<int, string>} $context The rule name and the engine's errors.
+	 *
+	 * @return array{action: string, outcome: string, message: string}
+	 */
+	private function ranStep(string $type, array $context): array {
+		$message = $this->failureOf(type: $type, rule: $context['rule'], errors: $context['errors']);
+		if ($message === null) {
+			return ['action' => $type, 'outcome' => 'succeeded', 'message' => ''];
+		}
+
+		return ['action' => $type, 'outcome' => 'failed', 'message' => $message];
+	}//end ranStep()
+
+	/**
+	 * The type of one compiled action, or '' when the action is not an array.
+	 *
+	 * @param mixed $action One compiled action.
+	 *
+	 * @return string The action type.
+	 */
+	private function actionTypeOf(mixed $action): string {
+		if (is_array($action) === false) {
+			return '';
+		}
+
+		return (string)($action['type'] ?? '');
+	}//end actionTypeOf()
 
 	/**
 	 * The message the executor gave for a failed action, or null.

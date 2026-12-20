@@ -147,40 +147,84 @@ class FlowAgentChannelCollector {
 	 */
 	private function readChannelDir(string $dir): array {
 		$out = [];
+		foreach ($this->channelEntries(dir: $dir) as $entry) {
+			$payload = $this->channelPayload(dir: $dir, entry: $entry);
+			if ($payload !== null) {
+				$out[$payload[0]] = $payload[1];
+			}
+		}
+
+		return $out;
+	}//end readChannelDir()
+
+	/**
+	 * The file names in a scratch subdirectory; none when it does not exist or
+	 * cannot be listed.
+	 *
+	 * @param string $dir The scratch subdirectory (may not exist).
+	 *
+	 * @return array<int,string> The entries.
+	 */
+	private function channelEntries(string $dir): array {
 		if (is_dir($dir) === false) {
-			return $out;
+			return [];
 		}
 
 		$entries = scandir($dir);
 		if ($entries === false) {
-			return $out;
+			return [];
 		}
 
-		foreach ($entries as $entry) {
-			if (str_ends_with($entry, '.json') === false) {
-				continue;
-			}
+		return $entries;
+	}//end channelEntries()
 
-			$uuid = substr($entry, 0, -strlen('.json'));
-			if (preg_match(self::UUID_PATTERN, $uuid) !== 1) {
-				continue;
-			}
+	/**
+	 * One `<uuid>.json` entry as its UUID and decoded payload; null for any
+	 * other name, an unreadable file or a body that is not a JSON object.
+	 *
+	 * @param string $dir   The scratch subdirectory.
+	 * @param string $entry The file name.
+	 *
+	 * @return array{0: string, 1: array<string,mixed>}|null
+	 */
+	private function channelPayload(string $dir, string $entry): ?array {
+		$uuid = $this->uuidOfEntry(entry: $entry);
+		if ($uuid === null) {
+			return null;
+		}
 
-			$contents = file_get_contents($dir . '/' . $entry);
-			if ($contents === false) {
-				continue;
-			}
+		$contents = file_get_contents($dir . '/' . $entry);
+		if ($contents === false) {
+			return null;
+		}
 
-			$decoded = json_decode($contents, true);
-			if (is_array($decoded) === false) {
-				continue;
-			}
+		$decoded = json_decode($contents, true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
 
-			$out[$uuid] = $decoded;
-		}//end foreach
+		return [$uuid, $decoded];
+	}//end channelPayload()
 
-		return $out;
-	}//end readChannelDir()
+	/**
+	 * The UUID a `<uuid>.json` file name carries; null for any other name.
+	 *
+	 * @param string $entry The file name.
+	 *
+	 * @return string|null The UUID.
+	 */
+	private function uuidOfEntry(string $entry): ?string {
+		if (str_ends_with($entry, '.json') === false) {
+			return null;
+		}
+
+		$uuid = substr($entry, 0, -strlen('.json'));
+		if (preg_match(self::UUID_PATTERN, $uuid) !== 1) {
+			return null;
+		}
+
+		return $uuid;
+	}//end uuidOfEntry()
 
 	/**
 	 * Recursively remove a scratch directory tree.

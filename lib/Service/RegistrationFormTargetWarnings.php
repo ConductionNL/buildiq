@@ -139,22 +139,45 @@ final class RegistrationFormTargetWarnings implements RegistrationFormTargetWarn
 	public function mappingOf(array $form): array {
 		$fields = [];
 		foreach ($this->fieldsByName(form: $form) as $name => $field) {
-			$entry = ['field' => $name, 'property' => $name];
-			$type = (string)($field['type'] ?? '');
-			if ($type !== '') {
-				$entry['type'] = $type;
-			}
-
-			foreach (self::OWN_CONSTRAINTS as $key) {
-				if (array_key_exists($key, $field) === true) {
-					$entry[$key] = $field[$key];
-				}
-			}
-
-			$fields[] = $entry;
+			$fields[] = $this->fieldEntry(name: (string)$name, field: $field);
 		}
 
-		// A preset on the type property wins over the form's own type.
+		return ['fields' => $fields, 'fixed' => $this->fixedOf(form: $form)];
+	}//end mappingOf()
+
+	/**
+	 * One field as the validator reads it: its name, its type and its own constraints.
+	 *
+	 * @param string               $name  The field name.
+	 * @param array<string, mixed> $field The field.
+	 *
+	 * @return array<string, mixed> The field entry.
+	 */
+	private function fieldEntry(string $name, array $field): array {
+		$entry = ['field' => $name, 'property' => $name];
+		$type = (string)($field['type'] ?? '');
+		if ($type !== '') {
+			$entry['type'] = $type;
+		}
+
+		foreach (self::OWN_CONSTRAINTS as $key) {
+			if (array_key_exists($key, $field) === true) {
+				$entry[$key] = $field[$key];
+			}
+		}
+
+		return $entry;
+	}//end fieldEntry()
+
+	/**
+	 * The form's fixed values: its type, then its presets (a preset on the type
+	 * property wins over the form's own type).
+	 *
+	 * @param array<string, mixed> $form The registration form.
+	 *
+	 * @return array<string, mixed> The fixed values by property.
+	 */
+	private function fixedOf(array $form): array {
 		$fixed = $this->typeFixed(form: $form);
 		foreach ((array)($form['presets'] ?? []) as $preset) {
 			if (is_array($preset) === false) {
@@ -167,8 +190,8 @@ final class RegistrationFormTargetWarnings implements RegistrationFormTargetWarn
 			}
 		}
 
-		return ['fields' => $fields, 'fixed' => $fixed];
-	}//end mappingOf()
+		return $fixed;
+	}//end fixedOf()
 
 	/**
 	 * The form's type as a fixed value on its type property, or nothing.

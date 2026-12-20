@@ -266,31 +266,60 @@ class VersionSchemaCarrier {
 	 * @return mixed The value to write
 	 */
 	private function rewireValue(mixed $key, mixed $value, string $sourceRegister, string $targetRegister, array $maps): mixed {
-		if (is_string($value) === false && is_int($value) === false) {
+		$text = $this->scalarText(value: $value);
+		if ($text === null) {
 			return $value;
 		}
 
-		$asString = (string)$value;
-		if ($key === 'register') {
-			if ($sourceRegister !== '' && $asString === $sourceRegister) {
-				return $targetRegister;
-			}
-
-			return $value;
+		if ($key !== 'register') {
+			return $this->rewiredSchema(value: $value, maps: $maps);
 		}
 
-		if (isset($maps['schemaSlugs'][$asString]) === true) {
-			return $maps['schemaSlugs'][$asString];
+		if ($sourceRegister !== '' && $text === $sourceRegister) {
+			return $targetRegister;
 		}
 
-		if (isset($maps['schemaIds'][$asString]) === false) {
+		return $value;
+	}//end rewireValue()
+
+	/**
+	 * A string or integer value as text; null for any other value.
+	 *
+	 * @param mixed $value The value in the source manifest
+	 *
+	 * @return string|null The value as text, or null
+	 */
+	private function scalarText(mixed $value): ?string {
+		if (is_string($value) === true || is_int($value) === true) {
+			return (string)$value;
+		}
+
+		return null;
+	}//end scalarText()
+
+	/**
+	 * The target counterpart of one `schema` value: by slug first, then by id
+	 * (an integer id stays an integer).
+	 *
+	 * @param string|int $value The schema value in the source manifest
+	 * @param array{schemaSlugs: array<string,string>, schemaIds: array<string,string>} $maps Source to target schema maps
+	 *
+	 * @return string|int The value to write
+	 */
+	private function rewiredSchema(string|int $value, array $maps): string|int {
+		$text = (string)$value;
+		if (isset($maps['schemaSlugs'][$text]) === true) {
+			return $maps['schemaSlugs'][$text];
+		}
+
+		if (isset($maps['schemaIds'][$text]) === false) {
 			return $value;
 		}
 
 		if (is_int($value) === true) {
-			return (int)$maps['schemaIds'][$asString];
+			return (int)$maps['schemaIds'][$text];
 		}
 
-		return $maps['schemaIds'][$asString];
-	}//end rewireValue()
+		return $maps['schemaIds'][$text];
+	}//end rewiredSchema()
 }//end class

@@ -319,8 +319,22 @@ class FlowAndAgentExportBundler {
 			return [['kind' => 'agents', 'ref' => $applicationSlug, 'reason' => 'agent lookup failed']];
 		}
 
+		$this->writeAgents(rootDir: $rootDir, agents: $agents);
+		return [];
+	}//end bundleAgents()
+
+	/**
+	 * Write each agent with an id as `lib/Settings/agents/<uuid>.json`, without
+	 * its `@self` block.
+	 *
+	 * @param string            $rootDir Exported tree root.
+	 * @param array<int, mixed> $agents  The agents, arrays or entities.
+	 *
+	 * @return void
+	 */
+	private function writeAgents(string $rootDir, array $agents): void {
 		if ($agents === []) {
-			return [];
+			return;
 		}
 
 		$targetDir = $rootDir . '/lib/Settings/agents';
@@ -329,23 +343,30 @@ class FlowAndAgentExportBundler {
 		}
 
 		foreach ($agents as $agent) {
-			$record = $agent;
-			if (is_array($agent) === false) {
-				$record = $agent->jsonSerialize();
+			[$uuid, $record] = self::agentRecord(agent: $agent);
+			if ($uuid !== '') {
+				$this->writeJson(path: $targetDir . '/' . $uuid . '.json', payload: $record);
 			}
+		}
+	}//end writeAgents()
 
-			$uuid = (string)($record['@self']['id'] ?? '');
-			unset($record['@self']);
-
-			if ($uuid === '') {
-				continue;
-			}
-
-			$this->writeJson(path: $targetDir . '/' . $uuid . '.json', payload: $record);
+	/**
+	 * One agent as its uuid and its record without the `@self` block.
+	 *
+	 * @param mixed $agent An agent array or entity.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>} The uuid ('' when it has none) and the record.
+	 */
+	private static function agentRecord(mixed $agent): array {
+		$record = $agent;
+		if (is_array($agent) === false) {
+			$record = $agent->jsonSerialize();
 		}
 
-		return [];
-	}//end bundleAgents()
+		$uuid = (string)($record['@self']['id'] ?? '');
+		unset($record['@self']);
+		return [$uuid, $record];
+	}//end agentRecord()
 
 	/**
 	 * Resolve an application's agents: buildiq's own schema first, falling
