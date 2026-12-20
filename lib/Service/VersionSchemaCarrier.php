@@ -105,7 +105,6 @@ class VersionSchemaCarrier {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-63
 	 */
 	public function carrySchemas(array $source, array $target): array {
-		$maps = ['schemaSlugs' => [], 'schemaIds' => []];
 		$sourceRegisterSlug = (string)($source['register'] ?? '');
 		$targetRegisterSlug = (string)($target['register'] ?? '');
 
@@ -114,44 +113,88 @@ class VersionSchemaCarrier {
 				'Buildiq: carrySchemas skipped, source and target do not have two distinct registers'
 				. ' (source=' . $sourceRegisterSlug . ', target=' . $targetRegisterSlug . ').'
 			);
-			return $maps;
+			return ['schemaSlugs' => [], 'schemaIds' => []];
 		}
 
+		return $this->carryBetween(sourceRegisterSlug: $sourceRegisterSlug, targetRegisterSlug: $targetRegisterSlug);
+	}//end carrySchemas()
+
+	/**
+	 * Carry the source register's schemas into the target register (see carrySchemas()).
+	 *
+	 * @param string $sourceRegisterSlug The source version's register slug
+	 * @param string $targetRegisterSlug The target version's register slug
+	 *
+	 * @return array{schemaSlugs: array<string,string>, schemaIds: array<string,string>} Source to target maps
+	 */
+	private function carryBetween(string $sourceRegisterSlug, string $targetRegisterSlug): array {
 		$sourceRegister = $this->registerMapper->find($sourceRegisterSlug, _multitenancy: false);
 		$targetRegister = $this->registerMapper->find($targetRegisterSlug, _multitenancy: false);
 
-		$sourceStem = $this->schemaStem(registerSlug: $sourceRegisterSlug);
-		$targetStem = $this->schemaStem(registerSlug: $targetRegisterSlug);
+		$carried = $this->carriedSchemas(
+			schemaIds: (array)($sourceRegister->getSchemas() ?? []),
+			stems: [$this->schemaStem(registerSlug: $sourceRegisterSlug), $this->schemaStem(registerSlug: $targetRegisterSlug)]
+		);
+
+		$targetRegister->setSchemas(array_values(array_unique($carried['ids'])));
+		$this->registerMapper->update($targetRegister);
+
+		$this->logger->info(
+			'Buildiq: carrySchemas: target register ' . $targetRegisterSlug
+			. ' now holds ' . count($carried['ids']) . ' schemas carried over from ' . $sourceRegisterSlug . '.'
+		);
+
+		return $carried['maps'];
+	}//end carryBetween()
+
+	/**
+	 * The target register's schema ids and the source-to-target maps.
+	 *
+	 * @param array<mixed>               $schemaIds The source register's schema ids
+	 * @param array{0: string, 1: string} $stems     The source and target schema slug stems
+	 *
+	 * @return array{ids: array<mixed>, maps: array{schemaSlugs: array<string,string>, schemaIds: array<string,string>}}
+	 */
+	private function carriedSchemas(array $schemaIds, array $stems): array {
+		$maps = ['schemaSlugs' => [], 'schemaIds' => []];
 		$targetSchemaIds = [];
 
-		foreach ((array)($sourceRegister->getSchemas() ?? []) as $sourceSchemaId) {
+		foreach ($schemaIds as $sourceSchemaId) {
 			$sourceSchema = $this->schemaMapper->find($sourceSchemaId, _rbac: false, _multitenancy: false);
-			$sourceSlug = (string)$sourceSchema->getSlug();
-
-			if ($sourceStem === '' || str_starts_with($sourceSlug, $sourceStem) === false) {
+			$carried = $this->carryOne(sourceSchema: $sourceSchema, stems: $stems);
+			if ($carried === null) {
 				// Not namespaced to the source version: a shared schema.
 				$targetSchemaIds[] = $sourceSchemaId;
 				continue;
 			}
 
-			$targetSlug = $targetStem . substr($sourceSlug, strlen($sourceStem));
-			$targetSchema = $this->syncTargetSchema(sourceSchema: $sourceSchema, targetSlug: $targetSlug);
-
+			[$targetSlug, $targetSchema] = $carried;
 			$targetSchemaIds[] = $targetSchema->getId();
-			$maps['schemaSlugs'][$sourceSlug] = $targetSlug;
+			$maps['schemaSlugs'][(string)$sourceSchema->getSlug()] = $targetSlug;
 			$maps['schemaIds'][(string)$sourceSchema->getId()] = (string)$targetSchema->getId();
-		}//end foreach
+		}
 
-		$targetRegister->setSchemas(array_values(array_unique($targetSchemaIds)));
-		$this->registerMapper->update($targetRegister);
+		return ['ids' => $targetSchemaIds, 'maps' => $maps];
+	}//end carriedSchemas()
 
-		$this->logger->info(
-			'Buildiq: carrySchemas: target register ' . $targetRegisterSlug
-			. ' now holds ' . count($targetSchemaIds) . ' schemas carried over from ' . $sourceRegisterSlug . '.'
-		);
+	/**
+	 * Carry one schema into the target version, or null for a shared schema.
+	 *
+	 * @param Schema                      $sourceSchema The source version's schema
+	 * @param array{0: string, 1: string} $stems        The source and target schema slug stems
+	 *
+	 * @return array{0: string, 1: Schema}|null The target slug and schema, or null.
+	 */
+	private function carryOne(Schema $sourceSchema, array $stems): ?array {
+		[$sourceStem, $targetStem] = $stems;
+		$sourceSlug = (string)$sourceSchema->getSlug();
+		if ($sourceStem === '' || str_starts_with($sourceSlug, $sourceStem) === false) {
+			return null;
+		}
 
-		return $maps;
-	}//end carrySchemas()
+		$targetSlug = $targetStem . substr($sourceSlug, strlen($sourceStem));
+		return [$targetSlug, $this->syncTargetSchema(sourceSchema: $sourceSchema, targetSlug: $targetSlug)];
+	}//end carryOne()
 
 	/**
 	 * Give the target version's schema the source schema's definition.
