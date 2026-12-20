@@ -64,6 +64,19 @@ final class ListenerRegistrar {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	public function registerObjectGuardListeners(IRegistrationContext $context): void {
+		$this->registerGuardListeners(context: $context);
+		$this->registerLiveValuesListeners(context: $context);
+		$this->registerDeviceAndVersionListeners(context: $context);
+	}//end registerObjectGuardListeners()
+
+	/**
+	 * Register the integrity, metadata-lock and live-version guards on object updates.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerGuardListeners(IRegistrationContext $context): void {
 		// Per ADR-002 the snapshot-on-publish writeback listener has been
 		// retired. ApplicationVersion is now a first-class long-lived row,
 		// not an append-only snapshot, and `Application.currentVersion` has
@@ -114,6 +127,16 @@ final class ListenerRegistrar {
 			listener: LiveVersionWriteListener::class
 		);
 
+	}//end registerGuardListeners()
+
+	/**
+	 * Register the live form values listener on object creates and updates.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerLiveValuesListeners(IRegistrationContext $context): void {
 		// Live form values (forms-live-values-and-checks, REQ-BQLV-005).
 		// Before any object is stored, recompute the fields a built app's form
 		// calculates and enforce its blocking eligibility check, so a value
@@ -131,6 +154,16 @@ final class ListenerRegistrar {
 			event: ObjectUpdatingEvent::class,
 			listener: FormLiveValuesListener::class
 		);
+	}//end registerLiveValuesListeners()
+
+	/**
+	 * Register the device features and version save listeners.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 */
+	private function registerDeviceAndVersionListeners(IRegistrationContext $context): void {
 		// Device features (forms-signature-audio-and-location REQ-BQSA-004,
 		// pages-qr-and-barcodes REQ-BQQR-004): every ApplicationVersion save
 		// stores the browser devices its manifest uses (the camera where it
@@ -154,7 +187,7 @@ final class ListenerRegistrar {
 			event: ObjectUpdatedEvent::class,
 			listener: VersionSaveListener::class
 		);
-	}//end registerObjectGuardListeners()
+	}//end registerDeviceAndVersionListeners()
 
 	/**
 	 * Register the approval automation listeners and the form catalogue listeners.
