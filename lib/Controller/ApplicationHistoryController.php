@@ -31,6 +31,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\AppChangeHistory;
+use OCA\Buildiq\Support\ObjectRecord;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -138,13 +139,8 @@ class ApplicationHistoryController extends Controller {
 	 * @return bool True when a read role matches.
 	 */
 	private function mayRead(array $application, IUser $caller): bool {
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
 		return $this->permissionResolver->matchesCaller(
-			permissions: $permissions,
+			permissions: (ObjectRecord::arrayOrNull(object: ($application['permissions'] ?? null)) ?? []),
 			caller: $caller,
 			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
 			allowAdminBypass: false,
