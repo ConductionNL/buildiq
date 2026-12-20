@@ -42,6 +42,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\Http\Client\IClientService;
@@ -241,11 +242,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$hits = $this->collectTopicHits(
-			term: $term,
-			actingUserId: $actingUserId,
-			credentialId: $credentialId
-		);
+		$caller = new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId);
+		$hits   = $this->collectTopicHits(term: $term, caller: $caller);
 
 		if ($hits['anyOk'] === false) {
 			// Every accepted topic failed to answer. Nothing was measured, so
@@ -257,11 +255,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		$payload = [
 			'outcome' => self::OUTCOME_OK,
-			'cards' => $this->buildCards(
-				items: $hits['items'],
-				actingUserId: $actingUserId,
-				credentialId: $credentialId
-			),
+			'cards' => $this->buildCards(items: $hits['items'], caller: $caller),
 			'brokerUsed' => $hits['brokerUsed'],
 			// At least one topic answered, so the catalogue is real. If another
 			// topic was rate-limited the set may be incomplete, and saying so is
@@ -302,17 +296,12 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * needs its own request. Results are merged and de-duplicated by full_name
 	 * before any card is built.
 	 *
-	 * @param string      $term         The user's search text, already trimmed.
-	 * @param string|null $actingUserId Who is asking, for credential resolution.
-	 * @param string|null $credentialId The advisory github credential, if any.
+	 * @param string       $term   The user's search text, already trimmed.
+	 * @param GitHubCaller $caller Who is asking, and the advisory github credential, if any.
 	 *
 	 * @return array{items: array<int, array>, anyOk: bool, brokerUsed: bool, rateLimited: bool}
 	 */
-	private function collectTopicHits(
-		string $term,
-		?string $actingUserId,
-		?string $credentialId
-	): array {
+	private function collectTopicHits(string $term, GitHubCaller $caller): array {
 		$items = [];
 		$seen = [];
 		$brokerUsed = false;
@@ -323,8 +312,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			$page = $this->fetchTopic(
 				topic: $topic,
 				term: $term,
-				actingUserId: $actingUserId,
-				credentialId: $credentialId
+				actingUserId: $caller->actingUserId,
+				credentialId: $caller->credentialId
 			);
 
 			$brokerUsed = ($brokerUsed || $page['brokerUsed']);
@@ -396,7 +385,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		$path = '/search/repositories?q=' . rawurlencode($queryString) . '&per_page=' . self::MAX_HITS;
 
-		$result = $this->get(path: $path, actingUserId: $actingUserId, credentialId: $credentialId);
+		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId));
 		$failed = [
 			'ok' => false,
 			'items' => [],
@@ -457,20 +446,15 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * Every entry was already shape-checked while merging the per-topic
 	 * responses, so no is_array() guard is needed here.
 	 *
-	 * @param array<int, array> $items        The merged, de-duplicated hits.
-	 * @param string|null       $actingUserId Who is asking.
-	 * @param string|null       $credentialId The advisory github credential, if any.
+	 * @param array<int, array> $items  The merged, de-duplicated hits.
+	 * @param GitHubCaller      $caller Who is asking, and the advisory github credential, if any.
 	 *
 	 * @return array<int, array> The cards, skipping any that would not build.
 	 */
-	private function buildCards(
-		array $items,
-		?string $actingUserId,
-		?string $credentialId
-	): array {
+	private function buildCards(array $items, GitHubCaller $caller): array {
 		$cards = [];
 		foreach (array_slice($items, 0, self::MAX_HITS) as $item) {
-			$card = $this->buildCard(item: $item, actingUserId: $actingUserId, credentialId: $credentialId);
+			$card = $this->buildCard(item: $item, caller: $caller);
 			if ($card !== null) {
 				$cards[] = $card;
 			}
@@ -532,7 +516,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		}
 
 		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/commits/' . rawurlencode($ref);
-		$result = $this->get(path: $path, actingUserId: $actingUserId, credentialId: $source->credentialId);
+		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
 		if ($result['ok'] === false) {
 			return null;
 		}
@@ -680,8 +664,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		$result = $this->get(
 			path: '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo)
 				. '/git/trees/' . rawurlencode($treeRef) . '?recursive=1',
-			actingUserId: $actingUserId,
-			credentialId: $source->credentialId
+			caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId)
 		);
 		if ($result['ok'] === false) {
 			return [];
@@ -726,12 +709,11 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * descriptor is missing/unparseable — the hit is surfaced, never dropped).
 	 *
 	 * @param array<string,mixed> $item A GitHub search-result item.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
-	 * @param string|null $credentialId Optional allowed `github` credential.
+	 * @param GitHubCaller $caller The session user (broker identity) and the optional allowed `github` credential.
 	 *
 	 * @return array<string,mixed>|null The card, or null when the item lacks an owner/name.
 	 */
-	private function buildCard(array $item, ?string $actingUserId, ?string $credentialId): ?array {
+	private function buildCard(array $item, GitHubCaller $caller): ?array {
 		$coordinates = $this->repoCoordinates(item: $item);
 		if ($coordinates === null) {
 			return null;
@@ -744,8 +726,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			'stars' => (int)($item['stargazers_count'] ?? 0),
 		];
 		$descriptor = $this->fetchDescriptor(
-			source: new RepoSource(owner: $owner, repo: $repo, ref: null, credentialId: $credentialId),
-			actingUserId: $actingUserId
+			source: new RepoSource(owner: $owner, repo: $repo, ref: null, credentialId: $caller->credentialId),
+			actingUserId: $caller->actingUserId
 		);
 
 		if ($descriptor === null) {
@@ -826,7 +808,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			$path .= '?ref=' . rawurlencode($source->ref);
 		}
 
-		$result = $this->get(path: $path, actingUserId: $actingUserId, credentialId: $source->credentialId);
+		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
 		if ($result['ok'] === false) {
 			return [];
 		}
@@ -869,7 +851,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			$apiPath .= '?ref=' . rawurlencode($source->ref);
 		}
 
-		$result = $this->get(path: $apiPath, actingUserId: $actingUserId, credentialId: $source->credentialId);
+		$result = $this->get(path: $apiPath, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
 		if ($result['ok'] === false) {
 			return null;
 		}
@@ -902,14 +884,13 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * admits the call, else anonymously (feature-detect + fall back).
 	 *
 	 * @param string $path The GitHub-relative path (starts with `/`).
-	 * @param string|null $actingUserId The session UID (broker owner-guard identity), or null.
-	 * @param string|null $credentialId Optional allowed `github` credential.
+	 * @param GitHubCaller $caller The session user and the optional allowed `github` credential.
 	 *
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
 	 */
-	private function get(string $path, ?string $actingUserId, ?string $credentialId): array {
-		if ($credentialId !== null && $credentialId !== '' && $this->isBrokerAvailable() === true) {
-			$brokered = $this->brokerGet(path: $path, credentialId: $credentialId, actingUserId: $actingUserId);
+	private function get(string $path, GitHubCaller $caller): array {
+		if ($caller->credentialId !== null && $caller->credentialId !== '' && $this->isBrokerAvailable() === true) {
+			$brokered = $this->brokerGet(path: $path, caller: $caller);
 			if ($brokered !== null) {
 				return $brokered;
 			}
@@ -924,23 +905,22 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * Route a GET through the OpenRegister credential broker.
 	 *
 	 * @param string $path The GitHub-relative path.
-	 * @param string $credentialId The `github` credential UUID.
-	 * @param string|null $actingUserId The session UID for the broker owner guard.
+	 * @param GitHubCaller $caller The session user (broker owner guard) and the `github` credential.
 	 *
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}|null Null when the broker
 	 *                                                                                     denies the call (caller falls back to anonymous).
 	 */
-	private function brokerGet(string $path, string $credentialId, ?string $actingUserId): ?array {
+	private function brokerGet(string $path, GitHubCaller $caller): ?array {
 		try {
 			$broker = $this->container->get(self::BROKER_CLASS);
 			$response = $broker->request(
-				$credentialId,
+				(string)$caller->credentialId,
 				self::APP_ID,
 				'GET',
 				$path,
 				['Accept' => 'application/vnd.github+json'],
 				null,
-				$actingUserId
+				$caller->actingUserId
 			);
 		} catch (Throwable $e) {
 			$this->logger->debug('Buildiq GitHub catalog: broker call not admitted, falling back to anonymous.');
