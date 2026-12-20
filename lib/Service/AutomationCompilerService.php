@@ -2194,17 +2194,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$chains = [];
 		}
 
-		// The declared shape ApprovalChainAnnotationInstaller::compile() reads:
-		// one `approvers` entry per ordered position, each carrying a role. The
-		// compiler assigns `order` itself, so it is not written here.
-		$approvers = [];
-		foreach ((array)($payload['steps'] ?? []) as $step) {
-			$role = trim((string)($step['role'] ?? ''));
-			if ($role !== '') {
-				$approvers[] = self::approverEntry(role: $role, step: (array)$step);
-			}
-		}
-
+		$approvers = self::declaredApprovers(steps: (array)($payload['steps'] ?? []));
 		if ($approvers === []) {
 			$this->logger->warning(
 				'Buildiq: AutomationCompilerService declared no approver role for approval chain "' . $payload['name'] . '".'
@@ -2212,16 +2202,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return;
 		}
 
-		$chains[(string)$payload['name']] = [
-			'approvers' => $approvers,
-			'enabled' => (bool)($payload['enabled'] ?? true),
-		];
-		// Automation-approval-holds-the-change D2: the write waits for the
-		// chain, and approval applies it.
-		if (is_array($payload['gate'] ?? null) === true) {
-			$chains[(string)$payload['name']]['gate'] = $payload['gate'];
-			$chains[(string)$payload['name']]['onApprove'] = 'applyChange';
-		}
+		$chains[(string)$payload['name']] = self::declaredChain(approvers: $approvers, payload: $payload);
 		$config[self::APPROVAL_CHAINS_KEY] = $chains;
 
 		$this->saveSchemaConfiguration(
@@ -2865,4 +2846,47 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $map;
 	}//end notificationMap()
+
+	/**
+	 * The declared shape ApprovalChainAnnotationInstaller::compile() reads:
+	 * one `approvers` entry per ordered position, each carrying a role. The
+	 * compiler assigns `order` itself, so it is not written here.
+	 *
+	 * @param array<mixed> $steps The chain payload's steps.
+	 *
+	 * @return array<int,array<string,mixed>> One entry per step with a role.
+	 */
+	private static function declaredApprovers(array $steps): array {
+		$approvers = [];
+		foreach ($steps as $step) {
+			$role = trim((string)($step['role'] ?? ''));
+			if ($role !== '') {
+				$approvers[] = self::approverEntry(role: $role, step: (array)$step);
+			}
+		}
+
+		return $approvers;
+	}//end declaredApprovers()
+
+	/**
+	 * One declared chain entry. Automation-approval-holds-the-change D2: with a
+	 * gate the write waits for the chain, and approval applies it.
+	 *
+	 * @param array<int,array<string,mixed>> $approvers The declared approvers.
+	 * @param array<string,mixed> $payload The chain payload.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function declaredChain(array $approvers, array $payload): array {
+		$chain = [
+			'approvers' => $approvers,
+			'enabled' => (bool)($payload['enabled'] ?? true),
+		];
+		if (is_array($payload['gate'] ?? null) === true) {
+			$chain['gate'] = $payload['gate'];
+			$chain['onApprove'] = 'applyChange';
+		}
+
+		return $chain;
+	}//end declaredChain()
 }//end class
