@@ -556,17 +556,11 @@ class SetupController extends Controller {
 	private function requireAdmin(): ?JSONResponse {
 		$user = $this->caller->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				['error' => 'unauthenticated'],
-				Http::STATUS_UNAUTHORIZED
-			);
+			return new JSONResponse(['error' => 'unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
 		if ($this->caller->groupManager->isAdmin($user->getUID()) === false) {
-			return new JSONResponse(
-				['error' => 'forbidden', 'message' => 'Setup requires Nextcloud admin privileges.'],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => 'forbidden', 'message' => 'Setup requires Nextcloud admin privileges.'], Http::STATUS_FORBIDDEN);
 		}
 
 		return null;
