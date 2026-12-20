@@ -59,6 +59,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use OCP\IUser;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -179,49 +180,79 @@ class AgentsController extends Controller {
 		}
 
 		try {
-			$agent = $this->loadAgent(uuid: $uuid);
-			if ($agent === null) {
-				return $this->error(code: 'not_found', detail: 'Agent ' . $uuid . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$applicationSlug = (string)($agent['applicationSlug'] ?? '');
-			$application = $this->loadApplication(slug: $applicationSlug);
-			// Organisation scope before any role, admins included: another
-			// organisation's scoped app answers as an unknown one (REQ-BQOS-002).
-			if ($application === null || $this->caller->seesApplication(application: $application) === false) {
-				return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$permissions = $this->orArray(value: $application['permissions'] ?? null);
-			$userGroups = $this->permissionResolver->resolveUserGroups(user: $user);
-			$allowed = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $user,
-				userGroups: $userGroups,
-				allowAdminBypass: true,
-				roles: self::READ_ROLES
-			);
-
-			if ($allowed === false) {
-				return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
-			}
-
-			if ($this->groupManager->isAdmin($user->getUID()) === true) {
-				$this->logger->info(
-					'Buildiq AgentsController: rbac.admin_bypass',
-					['actor' => $user->getUID(), 'applicationSlug' => $applicationSlug]
-				);
-			}
-
-			$agentUuid = (string)($agent['id'] ?? $agent['uuid'] ?? $uuid);
-			$runs = $this->loadRunsForAgent(agentUuid: $agentUuid);
-
-			return new JSONResponse(data: $runs, statusCode: Http::STATUS_OK);
+			return $this->runsFor(uuid: $uuid, user: $user);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AgentsController::runs failed for ' . $uuid . ': ' . $e->getMessage(), ['exception' => $e]);
 			return $this->error(code: 'internal_error', detail: $e->getMessage(), status: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end runs()
+
+	/**
+	 * Answer an agent's runs once the caller may see its app and read it.
+	 *
+	 * @param string $uuid The Agent object uuid.
+	 * @param IUser  $user The signed-in user.
+	 *
+	 * @return JSONResponse The run list, or the refusal.
+	 */
+	private function runsFor(string $uuid, IUser $user): JSONResponse {
+		$agent = $this->loadAgent(uuid: $uuid);
+		if ($agent === null) {
+			return $this->error(code: 'not_found', detail: 'Agent ' . $uuid . ' not found', status: Http::STATUS_NOT_FOUND);
+		}
+
+		$applicationSlug = (string)($agent['applicationSlug'] ?? '');
+		$application = $this->loadApplication(slug: $applicationSlug);
+		// Organisation scope before any role, admins included: another
+		// organisation's scoped app answers as an unknown one (REQ-BQOS-002).
+		if ($application === null || $this->caller->seesApplication(application: $application) === false) {
+			return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
+		}
+
+		if ($this->mayReadRuns(application: $application, user: $user) === false) {
+			return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
+		}
+
+		$this->logAdminBypass(user: $user, applicationSlug: $applicationSlug);
+		$runs = $this->loadRunsForAgent(agentUuid: (string)($agent['id'] ?? $agent['uuid'] ?? $uuid));
+
+		return new JSONResponse(data: $runs, statusCode: Http::STATUS_OK);
+	}//end runsFor()
+
+	/**
+	 * Whether the user holds a read role on the app (admin bypass allowed).
+	 *
+	 * @param array<string,mixed> $application The app object.
+	 * @param IUser               $user        The signed-in user.
+	 *
+	 * @return bool True when a read role matches.
+	 */
+	private function mayReadRuns(array $application, IUser $user): bool {
+		return $this->permissionResolver->matchesCaller(
+			permissions: $this->orArray(value: $application['permissions'] ?? null),
+			caller: $user,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $user),
+			allowAdminBypass: true,
+			roles: self::READ_ROLES
+		);
+	}//end mayReadRuns()
+
+	/**
+	 * Log an admin reading an app's runs through the RBAC bypass.
+	 *
+	 * @param IUser  $user            The signed-in user.
+	 * @param string $applicationSlug The app slug.
+	 *
+	 * @return void
+	 */
+	private function logAdminBypass(IUser $user, string $applicationSlug): void {
+		if ($this->groupManager->isAdmin($user->getUID()) === true) {
+			$this->logger->info(
+				'Buildiq AgentsController: rbac.admin_bypass',
+				['actor' => $user->getUID(), 'applicationSlug' => $applicationSlug]
+			);
+		}
+	}//end logAdminBypass()
 
 	/**
 	 * Load every `AgentRun` row belonging to the given agent uuid, newest first.
