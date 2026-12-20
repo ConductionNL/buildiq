@@ -219,11 +219,7 @@ class FormLiveValuesListener implements IEventListener {
 		foreach ($bindings as $binding) {
 			foreach ((array)($binding['formats'] ?? []) as $field => $format) {
 				$value = $data[$field] ?? null;
-				if ($this->dutchFormats === null || $this->dutchFormats->knows(format: (string)$format) === false) {
-					continue;
-				}
-
-				if (is_string($value) === false || trim($value) === '') {
+				if ($this->isCheckable(format: (string)$format, value: $value) === false) {
 					continue;
 				}
 
@@ -240,6 +236,22 @@ class FormLiveValuesListener implements IEventListener {
 
 		return ['refusal' => null, 'field' => null, 'changes' => $changes];
 	}//end checkDutchFormats()
+
+	/**
+	 * Whether a value is non-blank text in a format the Dutch-format service knows.
+	 *
+	 * @param string $format The declared format.
+	 * @param mixed  $value  The submitted value.
+	 *
+	 * @return bool
+	 */
+	private function isCheckable(string $format, mixed $value): bool {
+		if ($this->dutchFormats === null || $this->dutchFormats->knows(format: $format) === false) {
+			return false;
+		}
+
+		return is_string($value) === true && trim($value) !== '';
+	}//end isCheckable()
 
 	/**
 	 * Read an app version's manifest into the index. A failure is logged and

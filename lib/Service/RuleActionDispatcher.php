@@ -226,33 +226,15 @@ class RuleActionDispatcher implements RuleActionDispatcherInterface {
 			return null;
 		}
 
-		$register = (string)($params['register'] ?? 'buildiq');
 		$operation = (string)($params['operation'] ?? 'create');
-		$object = [];
-		if (is_array($params['object'] ?? null) === true) {
-			$object = $params['object'];
-		}
-
-		$id = (string)($params['id'] ?? '');
+		$id        = (string)($params['id'] ?? '');
 
 		if ($operation === 'update' && $id === '') {
 			$this->logger->warning('Buildiq: object-op update action missing "id" — skipped.');
 			return null;
 		}
 
-		$write = function () use ($object, $register, $schema, $operation, $id) {
-			if ($operation === 'update') {
-				return $this->objectService->saveObject(
-					object: $object,
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id)
-				);
-			}
-
-			return $this->objectService->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema))
-			);
-		};
+		$write = fn () => $this->writeObject(params: $params);
 
 		if ($this->userSession->getUser() === null && $id !== '') {
 			$saved = $this->ownerImpersonator->runAsOwner(objectId: $id, work: $write);
@@ -262,6 +244,30 @@ class RuleActionDispatcher implements RuleActionDispatcherInterface {
 
 		return ObjectRecord::arrayOrNull(object: $saved);
 	}//end dispatchObjectOp()
+
+	/**
+	 * Create the object an object-op action describes, or update it when the operation says so.
+	 *
+	 * @param array<string,mixed> $params Action parameters.
+	 *
+	 * @return mixed The saved object as OpenRegister returns it.
+	 */
+	private function writeObject(array $params): mixed {
+		$target = new ObjectFindTarget(register: (string)($params['register'] ?? 'buildiq'), schema: (string)($params['schema'] ?? ''));
+		$object = [];
+		if (is_array($params['object'] ?? null) === true) {
+			$object = $params['object'];
+		}
+
+		if ((string)($params['operation'] ?? 'create') === 'update') {
+			return $this->objectService->saveObject(
+				object: $object,
+				options: new ObjectSaveOptions(target: $target, uuid: (string)($params['id'] ?? ''))
+			);
+		}
+
+		return $this->objectService->saveObject(object: $object, options: new ObjectSaveOptions(target: $target));
+	}//end writeObject()
 
 	/**
 	 * Webhook — POST the compiled target via NC's HTTP client service.
