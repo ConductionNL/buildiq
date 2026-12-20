@@ -202,6 +202,8 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Re-running the repair step is idempotent
 
+@e2e exclude covered by tests/Unit/Command/SeedHelloWorldFixtureFlowTest.php::testAFullySeededInstanceIsNotWritten (phpunit)
+
 - **WHEN** the repair step runs a second time on an already-seeded
   install
 - **THEN** no duplicate `hello-world` Application is created

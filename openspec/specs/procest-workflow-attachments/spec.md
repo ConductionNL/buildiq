@@ -163,6 +163,8 @@ When a manifest contains at least one `workflows[]` attachment, the save flow SH
 
 #### Scenario: Dependency auto-added on save
 
+@e2e exclude covered by tests/services/manifestDependencies.spec.js > 'adds procest once when an attachment exists' (vitest)
+
 - **WHEN** the builder saves a manifest containing its first workflow attachment
 - **THEN** the persisted manifest's `dependencies` array contains `"procest"` exactly once
 - **AND** re-saving does not duplicate the entry

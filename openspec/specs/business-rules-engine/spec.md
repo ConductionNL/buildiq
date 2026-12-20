@@ -71,6 +71,8 @@ The system SHALL declare a `ConditionActionRule` schema carrying properties: `uu
 
 #### Scenario: Multiple rules with priority ordering
 
+@e2e exclude covered by tests/Unit/Service/ConditionActionRuleScenariosTest.php::testRulesFireByPriorityAndAllActWithoutAStop (phpunit)
+
 - **GIVEN** a RuleSet with three ConditionActionRules:
   - Rule A: `prioriteit: 200`, condition `invoice.total > 5000`, action `send-notification to finance-director`
   - Rule B: `prioriteit: 100`, condition `invoice.total > 1000`, action `send-notification to manager`
@@ -80,6 +82,8 @@ The system SHALL declare a `ConditionActionRule` schema carrying properties: `uu
 - **AND** all three rules' actions execute because there is no explicit stop condition (unless design.md Decision 4 specifies otherwise)
 
 #### Scenario: Action chain with notification + workflow
+
+@e2e exclude covered by tests/Unit/Service/ConditionActionRuleScenariosTest.php::testTheChainRunsNotificationThenWorkflow and ::testAFailedNotificationDoesNotStartTheWorkflow (phpunit)
 
 - **GIVEN** a ConditionActionRule with condition `complaint.severity == "critical"` and actions:
   - Action 1: `send-notification` to complaints-manager

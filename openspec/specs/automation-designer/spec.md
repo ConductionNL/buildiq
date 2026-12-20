@@ -573,6 +573,8 @@ Without integriq the webhook kind SHALL be disabled with the reason.
 
 #### Scenario: A maker posts new requests to the planning system
 
+@e2e exclude covered by tests/Unit/Service/Automation/AutomationFlowBuilderTest.php::testAWebhookCallsAConfiguredSource (phpunit)
+
 - **GIVEN** an integriq source `planning` the maker may use
 - **WHEN** they add a webhook step with source `planning`, path `/intake` and a payload template, and save
 - **THEN** the compiled flow holds an `openconnector.source-call` node with source `planning` and endpoint `/intake`
@@ -646,6 +648,8 @@ recompile each affected automation to a flow, and disable any it cannot compile
 with the reason recorded and shown on the automations page.
 
 #### Scenario: A transition webhook is disabled and says why
+
+@e2e exclude covered by tests/Unit/Repair/MoveStuckAutomationsToFlowsTest.php::testMovesDisablesAndLeavesAlone (phpunit)
 
 - **GIVEN** an automation compiled before this change with a lifecycle transition trigger and a webhook step
 - **WHEN** the app upgrades
@@ -885,6 +889,8 @@ An automation whose trigger is a lifecycle transition SHALL run when a record of
 - **THEN** the automation runs once and the reviewers get the notification
 
 #### Scenario: Another transition does not start it
+
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testAStatusChangeAutomationListensToItsTransitionOnly (phpunit)
 
 - **WHEN** a request moves from in review to closed
 - **THEN** the automation does not run

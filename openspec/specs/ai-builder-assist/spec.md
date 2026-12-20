@@ -21,11 +21,15 @@ unavailable.
 
 #### Scenario: A maker sees the button next to a rule condition
 
+@e2e exclude covered by tests/dialogs/ruleSetEditors.assist.spec.js > 'sits beside the condition, scoped to the owner app, and stages an accepted condition' (vitest)
+
 - **GIVEN** a maker editing a condition-action rule, on an instance with a text2text provider
 - **WHEN** the condition-action rule editor opens
 - **THEN** an "Ask AI" button sits beside the "Condition (FEEL)" field
 
 #### Scenario: No provider, no button
+
+@e2e exclude covered by tests/components/CopilotAssistButton.spec.js > 'renders nothing when the copilot is unavailable' (vitest)
 
 - **GIVEN** an instance where `GET /api/copilot/health` answers unavailable
 - **WHEN** a maker opens the decision table editor
@@ -47,6 +51,8 @@ JSON. After one failed repair round-trip the endpoint SHALL answer 422
 - **THEN** the dialog shows the proposal `applicant.age < 18` with a one-line explanation, and Accept and Reject buttons
 
 #### Scenario: A mapping to a property that does not exist is refused
+
+@e2e exclude covered by tests/Unit/Service/Copilot/CopilotAssistServiceTest.php::testAMappingToAMissingPropertyIsRefusedNamingIt (phpunit)
 
 - **GIVEN** a record step whose target schema `permit` has no property `ownerEmail`
 - **WHEN** the model answers twice with a mapping that writes `ownerEmail`
@@ -77,6 +83,8 @@ proposal SHALL change only the editor's staged value.
 - **THEN** the stored rule keeps its previous condition
 
 #### Scenario: A viewer cannot use the assist
+
+@e2e exclude covered by tests/Unit/Service/Copilot/CopilotAssistServiceTest.php::testAViewerIsRefusedBeforeTheModel (phpunit)
 
 - **GIVEN** a colleague with only viewer access to app `permits`
 - **WHEN** they call `POST /api/copilot/assist` with `appSlug` `permits`
