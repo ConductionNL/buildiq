@@ -245,6 +245,8 @@ limited to owners and editors of the agent's app.
 
 #### Scenario: A colleague sees why a run took two calls
 
+@e2e exclude covered by tests/components/AgentRunHistory.spec.js > "lists a repaired run's model steps above its tool calls, with the refusal and knowledge used (REQ-BQAG-005)" (vitest)
+
 - **GIVEN** a colleague with editor access to app `permits` and a run with a repair
 - **WHEN** they open the agent's run history
 - **THEN** they see "Attempt 1, repair needed" with the parse error, then "Attempt 2" with its duration, then the tool calls

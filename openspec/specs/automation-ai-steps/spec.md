@@ -45,6 +45,8 @@ write step and SHALL leave the record unchanged.
 
 #### Scenario: A free text target is refused
 
+@e2e exclude covered by tests/Unit/Service/Automation/AiStepNodesTest.php::testAnIncompleteStepIsRefused (data set 'plain string target', phpunit) and tests/dialogs/AutomationEditDialog.spec.js > 'REQ-BQLS-003: the compiler refusal is shown, not a generic error' (vitest)
+
 - **GIVEN** a classify step whose target field `categorie` is a plain string
 - **WHEN** the maker saves the automation
 - **THEN** the save fails with "Make categorie a choice list of your labels first."
