@@ -161,13 +161,24 @@ class GeneratedDocumentController extends Controller {
 			return null;
 		}
 
-		if ((int)($meta['expiresAt'] ?? 0) <= time()) {
+		if (self::hasExpired(meta: $meta) === true) {
 			$this->deleteQuietly(folder: $folder);
 			return null;
 		}
 
 		return $meta;
 	}//end liveMeta()
+
+	/**
+	 * Whether the document's expiry time has passed (a missing one counts as passed).
+	 *
+	 * @param array<string, mixed> $meta The document's meta.json.
+	 *
+	 * @return bool
+	 */
+	private static function hasExpired(array $meta): bool {
+		return (int)($meta['expiresAt'] ?? 0) <= time();
+	}//end hasExpired()
 
 	/**
 	 * The download of the stored document, or the uniform 404 when it cannot be read.

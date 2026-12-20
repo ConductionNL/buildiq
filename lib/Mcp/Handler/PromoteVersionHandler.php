@@ -165,9 +165,7 @@ class PromoteVersionHandler extends AbstractToolHandler {
 	 * @return array{appSlug?: string, sourceVersionSlug?: string, strategy?: string, error?: string}
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$sourceVersionSlug = (string)($args['sourceVersionSlug'] ?? '');
-		$strategy = (string)($args['strategy'] ?? 'empty-start');
+		['appSlug' => $appSlug, 'sourceVersionSlug' => $sourceVersionSlug, 'strategy' => $strategy] = self::givenArgs(args: $args);
 
 		if ($this->isGivenSlug(slug: $appSlug) === false) {
 			return ['error' => "Invalid appSlug '{$appSlug}'."];
@@ -184,6 +182,21 @@ class PromoteVersionHandler extends AbstractToolHandler {
 		return ['appSlug' => $appSlug, 'sourceVersionSlug' => $sourceVersionSlug, 'strategy' => $strategy];
 
 	}//end validateArgs()
+
+	/**
+	 * The three arguments as strings, the strategy defaulting to empty-start.
+	 *
+	 * @param array<string, mixed> $args The tool arguments.
+	 *
+	 * @return array{appSlug: string, sourceVersionSlug: string, strategy: string}
+	 */
+	private static function givenArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'sourceVersionSlug' => (string)($args['sourceVersionSlug'] ?? ''),
+			'strategy' => (string)($args['strategy'] ?? 'empty-start'),
+		];
+	}//end givenArgs()
 
 	/**
 	 * Whether a slug argument is given and well-formed.

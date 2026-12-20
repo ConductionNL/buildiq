@@ -163,11 +163,7 @@ class AppImport extends Command {
 	 * @return string The line.
 	 */
 	private static function refusalLine(array $data): string {
-		$line = 'Import refused: ' . (string)($data['error'] ?? 'error');
-		$path = ($data['path'] ?? null);
-		if (is_string($path) === true && $path !== '') {
-			$line .= ' in ' . $path;
-		}
+		$line = 'Import refused: ' . (string)($data['error'] ?? 'error') . self::pathSuffix(data: $data);
 
 		$detail = ($data['detail'] ?? null);
 		if (is_scalar($detail) === true) {
@@ -176,6 +172,22 @@ class AppImport extends Command {
 
 		return $line;
 	}//end refusalLine()
+
+	/**
+	 * ' in <path>' when the refusal names a path, else an empty string.
+	 *
+	 * @param array<string, mixed> $data The refusal.
+	 *
+	 * @return string
+	 */
+	private static function pathSuffix(array $data): string {
+		$path = ($data['path'] ?? null);
+		if (is_string($path) === true && $path !== '') {
+			return ' in ' . $path;
+		}
+
+		return '';
+	}//end pathSuffix()
 
 	/**
 	 * Print one line per schema of an import with records: what arrived, and what did not and why.

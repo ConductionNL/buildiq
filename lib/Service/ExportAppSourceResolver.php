@@ -154,8 +154,22 @@ class ExportAppSourceResolver {
 			return [];
 		}
 
+		return self::versionsOf(results: (array)$results, applicationUuid: $applicationUuid);
+	}//end loadVersions()
+
+	/**
+	 * The serialised version rows that belong to this application.
+	 *
+	 * @param array<mixed> $results         The listed version objects.
+	 * @param string       $applicationUuid The application's uuid.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure helper.
+	 */
+	private static function versionsOf(array $results, string $applicationUuid): array {
 		$versions = [];
-		foreach ((array)$results as $result) {
+		foreach ($results as $result) {
 			$row = ObjectRecord::serialised(object: $result);
 			if ((string)($row['application'] ?? '') === $applicationUuid) {
 				$versions[] = $row;
@@ -163,7 +177,7 @@ class ExportAppSourceResolver {
 		}
 
 		return $versions;
-	}//end loadVersions()
+	}//end versionsOf()
 
 	/**
 	 * Pick the version an export job means.

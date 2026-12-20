@@ -188,6 +188,20 @@ final class RuleDecisionNodes {
 			throw new UnsupportedAutomationCombinationException(message: 'Pick the field the rule decision is written to.');
 		}
 
+		return [self::singleOutput(action: $action, ruleSet: $ruleSet) => $field];
+	}//end outputMapping()
+
+	/**
+	 * The one output a rule set decides; a rule set with more (or none) needs an explicit mapping.
+	 *
+	 * @param array<string, mixed> $action  The rule-decision action.
+	 * @param array<string, mixed> $ruleSet The rule set.
+	 *
+	 * @return string
+	 *
+	 * @throws UnsupportedAutomationCombinationException When the rule set does not decide exactly one output.
+	 */
+	private static function singleOutput(array $action, array $ruleSet): string {
 		$outputs = array_values((array)($ruleSet['outputs'] ?? []));
 		if (count($outputs) !== 1) {
 			$slug = trim((string)($action['ruleSetSlug'] ?? ''));
@@ -196,6 +210,6 @@ final class RuleDecisionNodes {
 			);
 		}
 
-		return [(string)$outputs[0] => $field];
-	}//end outputMapping()
+		return (string)$outputs[0];
+	}//end singleOutput()
 }//end class
