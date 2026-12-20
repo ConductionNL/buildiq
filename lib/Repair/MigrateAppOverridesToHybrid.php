@@ -231,13 +231,12 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 	 * @return bool True when the upsert succeeded; false (source row kept) when it threw.
 	 */
 	private function upsertOverride(array $row, IOutput $output): bool {
-		$appId = (string)($row['appId'] ?? '');
 		try {
 			// Repair steps run as the Anonymous system user, which cannot
 			// satisfy the Application schema's create:[admin] guard — write in
 			// system context so OR RBAC + multitenancy are bypassed.
 			$this->appOverrideService->upsert(
-				appId: $appId,
+				appId: (string)($row['appId'] ?? ''),
 				delta: $this->deltaOf(row: $row),
 				baseRef: $this->encodedBaseRef(row: $row),
 				updatedBy: (string)($row['updatedBy'] ?? ''),
@@ -246,7 +245,7 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 
 			return true;
 		} catch (Throwable $e) {
-			$this->reportUpsertFailure(output: $output, failure: ['appId' => $appId, 'message' => $e->getMessage()]);
+			$this->reportUpsertFailure(output: $output, failure: ['appId' => (string)($row['appId'] ?? ''), 'message' => $e->getMessage()]);
 			return false;
 		}//end try
 	}//end upsertOverride()
