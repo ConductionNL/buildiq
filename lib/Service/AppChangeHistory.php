@@ -197,17 +197,28 @@ final class AppChangeHistory {
 				continue;
 			}
 
-			$slug = (string)($version['slug'] ?? '');
-			$name = (string)($version['name'] ?? '');
-			if ($name === '') {
-				$name = $slug;
-			}
-
-			$subjects[$uuid] = ['object' => 'version', 'version' => $slug, 'versionName' => $name];
+			$subjects[$uuid] = $this->versionSubject(version: $version);
 		}
 
 		return $subjects;
 	}//end subjects()
+
+	/**
+	 * The history subject of a version: its slug, and its name (the slug when it has none).
+	 *
+	 * @param array<string,mixed> $version An ApplicationVersion record.
+	 *
+	 * @return array<string,string|null>
+	 */
+	private function versionSubject(array $version): array {
+		$slug = (string)($version['slug'] ?? '');
+		$name = (string)($version['name'] ?? '');
+		if ($name === '') {
+			$name = $slug;
+		}
+
+		return ['object' => 'version', 'version' => $slug, 'versionName' => $name];
+	}//end versionSubject()
 
 	/**
 	 * One history entry for an audit row, or null when the row is no save.

@@ -220,30 +220,50 @@ class RuleActionDispatcher implements RuleActionDispatcherInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function dispatchObjectOp(array $params): ?array {
-		$schema = (string)($params['schema'] ?? '');
-		if ($schema === '') {
-			$this->logger->warning('Buildiq: object-op action missing "schema" — skipped.');
+		$skipped = $this->objectOpSkipReason(params: $params);
+		if ($skipped !== null) {
+			$this->logger->warning($skipped);
 			return null;
 		}
 
-		$operation = (string)($params['operation'] ?? 'create');
-		$id        = (string)($params['id'] ?? '');
-
-		if ($operation === 'update' && $id === '') {
-			$this->logger->warning('Buildiq: object-op update action missing "id" — skipped.');
-			return null;
-		}
-
-		$write = fn () => $this->writeObject(params: $params);
-
-		if ($this->userSession->getUser() === null && $id !== '') {
-			$saved = $this->ownerImpersonator->runAsOwner(objectId: $id, work: $write);
-		} else {
-			$saved = $write();
-		}
-
-		return ObjectRecord::arrayOrNull(object: $saved);
+		return ObjectRecord::arrayOrNull(object: $this->saveObject(params: $params, id: (string)($params['id'] ?? '')));
 	}//end dispatchObjectOp()
+
+	/**
+	 * Why an object-op action is skipped (no schema, or an update without an id), or null to run it.
+	 *
+	 * @param array<string,mixed> $params Action parameters.
+	 *
+	 * @return string|null
+	 */
+	private function objectOpSkipReason(array $params): ?string {
+		if ((string)($params['schema'] ?? '') === '') {
+			return 'Buildiq: object-op action missing "schema" — skipped.';
+		}
+
+		if ((string)($params['operation'] ?? 'create') === 'update' && (string)($params['id'] ?? '') === '') {
+			return 'Buildiq: object-op update action missing "id" — skipped.';
+		}
+
+		return null;
+	}//end objectOpSkipReason()
+
+	/**
+	 * Write the object; without a signed-in user an existing object is written as its owner.
+	 *
+	 * @param array<string,mixed> $params Action parameters.
+	 * @param string              $id     The object to update; '' for a create.
+	 *
+	 * @return mixed The saved object.
+	 */
+	private function saveObject(array $params, string $id): mixed {
+		$write = fn () => $this->writeObject(params: $params);
+		if ($this->userSession->getUser() === null && $id !== '') {
+			return $this->ownerImpersonator->runAsOwner(objectId: $id, work: $write);
+		}
+
+		return $write();
+	}//end saveObject()
 
 	/**
 	 * Create the object an object-op action describes, or update it when the operation says so.
