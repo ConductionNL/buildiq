@@ -386,7 +386,19 @@ final class PageLayoutBodyRules {
 			return null;
 		}
 
-		$panel = $taskList['panel'];
+		return self::placedPanel(panel: $taskList['panel']);
+	}//end checkedPanel()
+
+	/**
+	 * The panel when it is an object with a placement a consumer can place.
+	 *
+	 * @param mixed $panel The declared task panel.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws InvalidArgumentException When it is not an object or names an unknown placement.
+	 */
+	private static function placedPanel(mixed $panel): array {
 		if (is_array($panel) === false) {
 			throw new InvalidArgumentException('The task panel has to be an object with a placement.');
 		}
@@ -399,7 +411,7 @@ final class PageLayoutBodyRules {
 		}
 
 		return $panel;
-	}//end checkedPanel()
+	}//end placedPanel()
 
 	/**
 	 * Refuse a task panel that names a tab the layout no longer declares.
