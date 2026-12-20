@@ -261,8 +261,7 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 	 * @throws VersionBranchRefused When the target cannot take a merge.
 	 */
 	private static function guardTarget(array $application, array $target): void {
-		$uuid = (string)($target['id'] ?? $target['uuid'] ?? '');
-		if ($uuid !== '' && $uuid === (string)($application['productionVersion'] ?? '')) {
+		if (self::isProduction(application: $application, version: $target) === true) {
 			throw new VersionBranchRefused(
 				errorCode: 'target_is_production',
 				detail: 'The production version changes through release and promotion only.',
@@ -274,6 +273,19 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 			throw new VersionBranchRefused(errorCode: 'target_not_draft', detail: 'Only a draft version takes a merge.', status: 422);
 		}
 	}//end guardTarget()
+
+	/**
+	 * Whether the version is the application's production version.
+	 *
+	 * @param array<string, mixed> $application The application.
+	 * @param array<string, mixed> $version     The version.
+	 *
+	 * @return bool
+	 */
+	private static function isProduction(array $application, array $version): bool {
+		$uuid = (string)($version['id'] ?? $version['uuid'] ?? '');
+		return $uuid !== '' && $uuid === (string)($application['productionVersion'] ?? '');
+	}//end isProduction()
 
 	/**
 	 * The hash of a version's manifest as stored.

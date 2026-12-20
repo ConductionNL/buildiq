@@ -267,12 +267,7 @@ final class DemoRecordValues {
 			return [true, []];
 		}
 
-		$items = ($property['items'] ?? []);
-		if (is_array($items) === false) {
-			$items = [];
-		}
-
-		[$filled, $item] = $this->value(property: $items, name: $name);
+		[$filled, $item] = $this->value(property: self::arrayField(property: $property, key: 'items'), name: $name);
 		if ($filled === false) {
 			return [false, null];
 		}
@@ -288,12 +283,10 @@ final class DemoRecordValues {
 	 * @return array{0: bool, 1: mixed}
 	 */
 	private function nested(array $property): array {
-		$properties = ($property['properties'] ?? []);
-		if (is_array($properties) === false) {
-			$properties = [];
-		}
-
-		$record = $this->record(properties: $properties, required: array_values(array_map('strval', (array)($property['required'] ?? []))));
+		$record = $this->record(
+			properties: self::arrayField(property: $property, key: 'properties'),
+			required: array_values(array_map('strval', (array)($property['required'] ?? [])))
+		);
 		if ($record === null) {
 			return [false, null];
 		}
@@ -304,4 +297,21 @@ final class DemoRecordValues {
 
 		return [true, $record];
 	}//end nested()
+
+	/**
+	 * One array-valued keyword of a property; anything but an array counts as empty.
+	 *
+	 * @param array<string, mixed> $property The property.
+	 * @param string               $key      The keyword, such as items or properties.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function arrayField(array $property, string $key): array {
+		$value = ($property[$key] ?? []);
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		return $value;
+	}//end arrayField()
 }//end class
