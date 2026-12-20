@@ -244,17 +244,39 @@ class VersionPromotionController extends Controller {
 		}
 
 		if ($error instanceof PromotionFailedException) {
-			$this->logger->error('Buildiq: promotion failed (500): ' . $error->getMessage(), ['exception' => $error]);
-			return new JSONResponse(
-				data: [
-					'error' => $error->getErrorCode(),
-					'strategy' => $error->getStrategy(),
-					'message' => $error->getMessage(),
-				],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->promotionFailedResponse(error: $error);
 		}
 
+		return $this->unexpectedFailureResponse(error: $error);
+	}//end mapExceptionToResponse()
+
+	/**
+	 * The 500 answer for a promotion the strategy itself could not finish.
+	 *
+	 * @param PromotionFailedException $error The failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function promotionFailedResponse(PromotionFailedException $error): JSONResponse {
+		$this->logger->error('Buildiq: promotion failed (500): ' . $error->getMessage(), ['exception' => $error]);
+		return new JSONResponse(
+			data: [
+				'error' => $error->getErrorCode(),
+				'strategy' => $error->getStrategy(),
+				'message' => $error->getMessage(),
+			],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end promotionFailedResponse()
+
+	/**
+	 * The 500 answer for a failure nothing above recognises.
+	 *
+	 * @param Throwable $error The failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function unexpectedFailureResponse(Throwable $error): JSONResponse {
 		$this->logger->error(
 			'Buildiq: VersionPromotionController::promote unexpected failure: ' . $error->getMessage(),
 			['exception' => $error]
@@ -264,7 +286,7 @@ class VersionPromotionController extends Controller {
 			detail: $error->getMessage(),
 			status: Http::STATUS_INTERNAL_SERVER_ERROR
 		);
-	}//end mapExceptionToResponse()
+	}//end unexpectedFailureResponse()
 
 	/**
 	 * The response to a rejected promotion (no target, invalid strategy,
