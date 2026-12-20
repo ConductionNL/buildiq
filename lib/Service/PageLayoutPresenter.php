@@ -90,7 +90,7 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 	 */
 	private function declaredPart(array $layout, ?array $schemaWide, string $key): ?array {
 		$own = ($layout[$key] ?? null);
-		if (is_array($own) === true && ($key !== 'uploadFields' || $own !== [])) {
+		if ($this->isDeclared(own: $own, key: $key) === true) {
 			return $own;
 		}
 
@@ -101,6 +101,18 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 
 		return null;
 	}//end declaredPart()
+
+	/**
+	 * Whether a layout declares a part itself: an array, and for `uploadFields` a non-empty one.
+	 *
+	 * @param mixed  $own The layout's own value for the part.
+	 * @param string $key The part.
+	 *
+	 * @return bool
+	 */
+	private function isDeclared(mixed $own, string $key): bool {
+		return is_array($own) === true && ($key !== 'uploadFields' || $own !== []);
+	}//end isDeclared()
 
 	/**
 	 * The tabs in their stored order, each carrying only the widgets that hold.

@@ -235,12 +235,28 @@ class ManifestWidgetRoleFilter {
 				continue;
 			}
 
-			$id = ($widget['id'] ?? null);
-			if (is_string($id) === true && $id !== '') {
+			$id = $this->removedId(widget: $widget);
+			if ($id !== null) {
 				$removedIds[$id] = true;
 			}
 		}
 
 		return $kept;
 	}//end filterWidgetList()
+
+	/**
+	 * The id of a removed widget, or null when it carries none.
+	 *
+	 * @param mixed $widget The removed widget.
+	 *
+	 * @return string|null A non-empty string id.
+	 */
+	private function removedId(mixed $widget): ?string {
+		$id = (is_array($widget) === true ? ($widget['id'] ?? null) : null);
+		if (is_string($id) === true && $id !== '') {
+			return $id;
+		}
+
+		return null;
+	}//end removedId()
 }//end class

@@ -157,7 +157,7 @@ final class KeyedListMerger {
 	 */
 	private function applyPatch(array $byId, array $sequence, array $patch, LayoutDeltaService $deltas): array {
 		foreach ($patch as $id => $entryPatch) {
-			if ($id === LayoutDeltaService::ORDER_KEY || is_string($id) === false || is_array($entryPatch) === false) {
+			if ($this->isEntryPatch(id: $id, entryPatch: $entryPatch) === false) {
 				continue;
 			}
 
@@ -178,6 +178,18 @@ final class KeyedListMerger {
 
 		return ['byId' => $byId, 'sequence' => $sequence];
 	}//end applyPatch()
+
+	/**
+	 * Whether a patch member is an entry patch: a string id other than the order key, with an array patch.
+	 *
+	 * @param mixed $id         The member key.
+	 * @param mixed $entryPatch The member value.
+	 *
+	 * @return bool
+	 */
+	private function isEntryPatch(mixed $id, mixed $entryPatch): bool {
+		return $id !== LayoutDeltaService::ORDER_KEY && is_string($id) === true && is_array($entryPatch) === true;
+	}//end isEntryPatch()
 
 	/**
 	 * Put the ids the patch asked for first, then whatever it did not name.

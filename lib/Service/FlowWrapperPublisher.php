@@ -112,14 +112,8 @@ final class FlowWrapperPublisher {
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-a-binding-runs-the-flow-on-the-apps-records-req-bqsf-002
 	 */
 	public function republishDraft(string $uuid, string $name, string $appSlug, array $definition): ?array {
-		try {
-			$flow  = $this->flowService->find(uuid: $uuid);
-			$state = (string)$flow->getLifecycleStatus();
-		} catch (Throwable) {
-			return null;
-		}
-
-		if ($state !== self::DRAFT || FlowBindingWrapperService::ownWrapper(flow: $flow, appSlug: $appSlug) === false) {
+		$flow = $this->ownDraft(uuid: $uuid, appSlug: $appSlug);
+		if ($flow === null) {
 			return null;
 		}
 
@@ -136,4 +130,29 @@ final class FlowWrapperPublisher {
 
 		return null;
 	}//end republishDraft()
+
+	/**
+	 * The flow, when it is still a draft and is this app's own wrapper.
+	 *
+	 * @param string $uuid    The flow uuid.
+	 * @param string $appSlug The application's slug.
+	 *
+	 * @return Flow|null Null when it cannot be read, is not a draft, or is not ours.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FlowBindingWrapperService::ownWrapper() is a pure check of the flow.
+	 */
+	private function ownDraft(string $uuid, string $appSlug): ?Flow {
+		try {
+			$flow  = $this->flowService->find(uuid: $uuid);
+			$state = (string)$flow->getLifecycleStatus();
+		} catch (Throwable) {
+			return null;
+		}
+
+		if ($state !== self::DRAFT || FlowBindingWrapperService::ownWrapper(flow: $flow, appSlug: $appSlug) === false) {
+			return null;
+		}
+
+		return $flow;
+	}//end ownDraft()
 }//end class

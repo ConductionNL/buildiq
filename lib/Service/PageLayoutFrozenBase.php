@@ -207,13 +207,22 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 		}
 
 		foreach ($layouts as $layout) {
-			if ((string)($layout['typeProperty'] ?? '') === $typeProperty
-				&& (string)($layout['typeValue'] ?? '') === $typeValue
-			) {
+			if ($this->typePairOf(layout: $layout) === [$typeProperty, $typeValue]) {
 				return $layout;
 			}
 		}
 
 		return null;
 	}//end typedAmong()
+
+	/**
+	 * The type property and value a layout declares, as strings.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 *
+	 * @return array{0: string, 1: string} The property, then the value; empty when undeclared.
+	 */
+	private function typePairOf(array $layout): array {
+		return [(string)($layout['typeProperty'] ?? ''), (string)($layout['typeValue'] ?? '')];
+	}//end typePairOf()
 }//end class
