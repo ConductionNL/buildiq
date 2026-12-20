@@ -84,6 +84,20 @@ final class ManifestDeltaMergerTest extends TestCase {
 	}//end testTheFixturesCoverTheContract()
 
 	/**
+	 * An `__order` entry that names no existing key, or names one twice, adds nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnOrderNamingAnUnknownOrRepeatedKeyAddsNothing(): void {
+		$base = ['pages' => [['id' => 'a'], ['id' => 'b'], ['id' => 'c']]];
+		$delta = ['__order' => ['pages' => ['zzz', 'b', 'b', 'a']]];
+
+		$merged = (new ManifestDeltaMerger())->merge(base: $base, delta: $delta);
+
+		$this->assertSame([['id' => 'b'], ['id' => 'a'], ['id' => 'c']], $merged['manifest']['pages']);
+	}//end testAnOrderNamingAnUnknownOrRepeatedKeyAddsNothing()
+
+	/**
 	 * The inputs are left as they were.
 	 *
 	 * @return void

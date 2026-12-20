@@ -133,8 +133,9 @@ class CreateAppHandler extends AbstractToolHandler {
 			return "Invalid slug '{$slug}'.";
 		}
 
-		if ($name === '' || strlen($name) < 2 || strlen($name) > 80) {
-			return 'Name must be between 2 and 80 characters.';
+		$nameError = $this->nameError(name: $name);
+		if ($nameError !== null) {
+			return $nameError;
 		}
 
 		if (in_array(needle: $preset, haystack: self::CREATE_PRESETS, strict: true) === false) {
@@ -143,4 +144,20 @@ class CreateAppHandler extends AbstractToolHandler {
 
 		return null;
 	}//end validateArgs()
+
+	/**
+	 * The refusal for a name outside 2 to 80 characters, or null when it fits.
+	 *
+	 * @param string $name Application display name.
+	 *
+	 * @return string|null
+	 */
+	private function nameError(string $name): ?string {
+		$length = strlen($name);
+		if ($length < 2 || $length > 80) {
+			return 'Name must be between 2 and 80 characters.';
+		}
+
+		return null;
+	}//end nameError()
 }//end class

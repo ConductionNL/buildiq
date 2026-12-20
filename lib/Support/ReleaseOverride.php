@@ -65,22 +65,31 @@ final class ReleaseOverride {
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
 	 */
 	public static function fromRequest(mixed $param, string $userId, bool $byOwner): ?self {
-		if (is_array($param) === true) {
-			return new self(reason: trim((string)($param['reason'] ?? '')), userId: $userId, byOwner: $byOwner);
-		}
-
 		if ($param === null || $param === false || $param === '') {
 			return null;
 		}
 
-		// A bare reason string, or any other "yes" (`true`), which carries no reason.
-		$reason = '';
-		if (is_string($param) === true) {
-			$reason = trim($param);
+		return new self(reason: self::reasonOf(param: $param), userId: $userId, byOwner: $byOwner);
+	}//end fromRequest()
+
+	/**
+	 * The reason an override request carries: from a `reason` key, or a bare string; any other "yes" has none.
+	 *
+	 * @param mixed $param The request parameter.
+	 *
+	 * @return string The trimmed reason, empty when there is none.
+	 */
+	private static function reasonOf(mixed $param): string {
+		if (is_array($param) === true) {
+			return trim((string)($param['reason'] ?? ''));
 		}
 
-		return new self(reason: $reason, userId: $userId, byOwner: $byOwner);
-	}//end fromRequest()
+		if (is_string($param) === true) {
+			return trim($param);
+		}
+
+		return '';
+	}//end reasonOf()
 
 	/**
 	 * Refuse the override unless an owner asks and gives a reason.

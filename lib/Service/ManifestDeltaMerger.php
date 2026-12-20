@@ -304,27 +304,41 @@ class ManifestDeltaMerger {
 	 * @return list<mixed> The reordered entries.
 	 */
 	private function applyOrder(array $entries, array $order, string $keyField): array {
-		$byKey = $this->firstByKey(entries: $entries, keyField: $keyField);
+		$picked = $this->pickInOrder(
+			byKey: $this->firstByKey(entries: $entries, keyField: $keyField),
+			order: $order
+		);
 
-		$result = [];
-		$used = [];
-		foreach ($order as $key) {
-			$lookup = $this->shape->lookupOf(value: $key);
-			if ($lookup !== null && array_key_exists($lookup, $byKey) === true && isset($used[$lookup]) === false) {
-				$result[] = $byKey[$lookup];
-				$used[$lookup] = true;
-			}
-		}
-
+		$result = array_values($picked);
 		foreach ($entries as $entry) {
 			$lookup = $this->shape->lookupOf(value: $this->shape->fieldOf(entry: $entry, keyField: $keyField));
-			if ($lookup === null || isset($used[$lookup]) === false) {
+			if ($lookup === null || array_key_exists($lookup, $picked) === false) {
 				$result[] = $entry;
 			}
 		}
 
 		return $result;
 	}//end applyOrder()
+
+	/**
+	 * The entries the order names, once each, in the order's sequence.
+	 *
+	 * @param array<string, mixed> $byKey The first entry for each lookup key.
+	 * @param list<mixed>          $order The wanted key sequence.
+	 *
+	 * @return array<string, mixed> The picked entries by lookup key.
+	 */
+	private function pickInOrder(array $byKey, array $order): array {
+		$picked = [];
+		foreach ($order as $key) {
+			$lookup = $this->shape->lookupOf(value: $key);
+			if ($lookup !== null && array_key_exists($lookup, $byKey) === true) {
+				$picked[$lookup] = $byKey[$lookup];
+			}
+		}
+
+		return $picked;
+	}//end pickInOrder()
 
 	/**
 	 * The first entry for each lookup key.
