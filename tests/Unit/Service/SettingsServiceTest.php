@@ -199,6 +199,23 @@ final class SettingsServiceTest extends TestCase {
 	}//end testUpdateSettingsPersistsOnlyWhitelistedKeys()
 
 	/**
+	 * A submitted write-only secret is stored as a sensitive app config value.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSettingsStoresASubmittedSecretAsSensitive(): void {
+		$this->appConfig->expects(self::once())
+			->method('setValueString')
+			->with(self::anything(), 'registry_token', 's3cret', false, true);
+
+		$this->appConfig->method('getValueString')->willReturn('');
+		$this->appManager->method('isInstalled')->willReturn(false);
+		$this->userSession->method('getUser')->willReturn(null);
+
+		$this->sut()->updateSettings(['registry_token' => 's3cret']);
+	}//end testUpdateSettingsStoresASubmittedSecretAsSensitive()
+
+	/**
 	 * REQ-OBS-002 — updateSettings() ignores keys not in CONFIG_KEYS.
 	 *
 	 * @return void
