@@ -302,14 +302,7 @@ class AgentsController extends Controller {
 		$registerId = $this->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId();
 		$schemaId = $this->schemaMapper->find(self::AGENT_RUN_SCHEMA, _multitenancy: false)->getId();
 
-		$rows = $this->objectService->searchObjects(
-			query: [
-				'@self' => [
-					'register' => $registerId,
-					'schema' => $schemaId,
-				],
-			]
-		);
+		$rows = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $schemaId]]);
 
 		if (is_array($rows) === true) {
 			return $rows;
