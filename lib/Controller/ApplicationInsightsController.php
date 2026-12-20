@@ -93,13 +93,7 @@ class ApplicationInsightsController extends Controller {
 	public function getInsights(string $appUuid, string $versionUuid): JSONResponse {
 		$window = (string)$this->request->getParam('window', '');
 		if (in_array($window, ApplicationInsightsServiceInterface::ALLOWED_WINDOWS, true) === false) {
-			return new JSONResponse(
-				data: [
-					'status' => Http::STATUS_BAD_REQUEST,
-					'message' => 'Invalid window parameter; expected one of: 7d, 30d, 90d',
-				],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return self::badWindow();
 		}
 
 		$caller = $this->userSession->getUser();
@@ -114,19 +108,42 @@ class ApplicationInsightsController extends Controller {
 			caller: $caller
 		);
 		if ($resolved === null) {
-			return new JSONResponse(
-				data: ['status' => Http::STATUS_NOT_FOUND, 'message' => 'Not Found'],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return $this->insightsResponse(payload: null);
 		}
 
-		$payload = $this->service->computeInsights(
-			appUuid: $appUuid,
-			versionUuid: $versionUuid,
-			window: $window,
-			caller: $caller
+		return $this->insightsResponse(
+			payload: $this->service->computeInsights(
+				appUuid: $appUuid,
+				versionUuid: $versionUuid,
+				window: $window,
+				caller: $caller
+			)
 		);
+	}//end getInsights()
 
+	/**
+	 * The 400 response for a window outside the allowed set.
+	 *
+	 * @return JSONResponse
+	 */
+	private static function badWindow(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'status' => Http::STATUS_BAD_REQUEST,
+				'message' => 'Invalid window parameter; expected one of: 7d, 30d, 90d',
+			],
+			statusCode: Http::STATUS_BAD_REQUEST
+		);
+	}//end badWindow()
+
+	/**
+	 * The insights response: the payload, never cached in a shared cache, or a 404.
+	 *
+	 * @param array<string, mixed>|null $payload The insights, or null when there is nothing to show.
+	 *
+	 * @return JSONResponse
+	 */
+	private function insightsResponse(?array $payload): JSONResponse {
 		if ($payload === null) {
 			return new JSONResponse(
 				data: ['status' => Http::STATUS_NOT_FOUND, 'message' => 'Not Found'],
@@ -140,5 +157,5 @@ class ApplicationInsightsController extends Controller {
 		// dashboard fresh and lets a transiently-stale value self-heal quickly.
 		$response->addHeader('Cache-Control', 'private, max-age=10');
 		return $response;
-	}//end getInsights()
+	}//end insightsResponse()
 }//end class
