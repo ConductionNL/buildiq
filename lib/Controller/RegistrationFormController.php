@@ -136,21 +136,22 @@ class RegistrationFormController extends Controller {
 			return $scope;
 		}
 
-		return $this->targetOf(scope: $scope);
+		return $this->targetOf(register: $scope->register, schema: $scope->schema);
 	}//end target()
 
 	/**
-	 * The target schema of one admin scope, or the failure answer.
+	 * The target schema of one register and schema, or the failure answer.
 	 *
-	 * @param AuthoringScope $scope The register and schema the admin works on.
+	 * @param string $register The register the admin works on.
+	 * @param string $schema   The schema the admin works on.
 	 *
 	 * @return JSONResponse
 	 */
-	private function targetOf(AuthoringScope $scope): JSONResponse {
+	private function targetOf(string $register, string $schema): JSONResponse {
 		try {
 			$target = $this->authoring->targetFor(
-				$scope->register,
-				$scope->schema,
+				$register,
+				$schema,
 				(string)$this->request->getParam('channelProperty', '')
 			);
 		} catch (Throwable $e) {
