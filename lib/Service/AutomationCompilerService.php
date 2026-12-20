@@ -1178,25 +1178,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				// automation-approval-steps) — a second `approval` action in
 				// the same automation would overwrite this entry, matching
 				// the "exactly one step per approval action" v1 scope.
-				$plan['approvalChain'] = [
-					'name' => 'aut-' . $input->slug,
-					'schema' => (string)($input->trigger['schema'] ?? ''),
-					'assigneeGroup' => (string)($action['assigneeGroup'] ?? ''),
-					'enabled' => $input->enabled,
-				];
-				// Logic-approval-task-form D3: the form rides on the chain's
-				// single position, and so in the compiled hash.
-				$form = ApprovalFormDeclaration::chainForm(action: $action);
-				if ($form !== null) {
-					$plan['approvalChain']['form'] = $form;
-				}
-
-				// Automation-approval-holds-the-change D2: a hold rides on the chain as its change gate.
-				$gate = ApprovalHoldDeclaration::gate(action: $action, triggerType: $input->triggerType);
-				if ($gate !== null) {
-					$plan['approvalChain']['hold'] = $gate;
-				}
-
+				$plan['approvalChain'] = self::plannedApprovalChain(input: $input, action: $action);
 				continue;
 			}
 
@@ -2911,4 +2893,36 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			);
 		}
 	}//end saveScheduledVersion()
+
+	/**
+	 * The planned approval chain of one `approval` action.
+	 *
+	 * @param CompileInput $input The compile input.
+	 * @param array<string,mixed> $action The approval action.
+	 *
+	 * @return array<string,mixed>
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApprovalFormDeclaration and ApprovalHoldDeclaration are pure readers.
+	 */
+	private static function plannedApprovalChain(CompileInput $input, array $action): array {
+		$chain = [
+			'name' => 'aut-' . $input->slug,
+			'schema' => (string)($input->trigger['schema'] ?? ''),
+			'assigneeGroup' => (string)($action['assigneeGroup'] ?? ''),
+			'enabled' => $input->enabled,
+		];
+		// Logic-approval-task-form D3: the form rides on the chain's
+		// single position, and so in the compiled hash.
+		$form = ApprovalFormDeclaration::chainForm(action: $action);
+		if ($form !== null) {
+			$chain['form'] = $form;
+		}
+
+		// Automation-approval-holds-the-change D2: a hold rides on the chain as its change gate.
+		$gate = ApprovalHoldDeclaration::gate(action: $action, triggerType: $input->triggerType);
+		if ($gate !== null) {
+			$chain['hold'] = $gate;
+		}
+
+		return $chain;
+	}//end plannedApprovalChain()
 }//end class
