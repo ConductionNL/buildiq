@@ -126,6 +126,17 @@ final class SpreadsheetHeaderReader {
 			return [];
 		}
 
+		return array_map('strval', str_getcsv($line, self::separatorOf(line: $line), '"', ''));
+	}//end csv()
+
+	/**
+	 * The separator that occurs most often in the header line; a comma on a tie.
+	 *
+	 * @param string $line The header line.
+	 *
+	 * @return string
+	 */
+	private static function separatorOf(string $line): string {
 		$separator = ',';
 		foreach (self::SEPARATORS as $candidate) {
 			if (substr_count($line, $candidate) > substr_count($line, $separator)) {
@@ -133,8 +144,8 @@ final class SpreadsheetHeaderReader {
 			}
 		}
 
-		return array_map('strval', str_getcsv($line, $separator, '"', ''));
-	}//end csv()
+		return $separator;
+	}//end separatorOf()
 
 	/**
 	 * The first row of an XLS (BIFF) workbook, read with the spreadsheet library OpenRegister ships.

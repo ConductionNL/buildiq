@@ -217,19 +217,9 @@ class ProductionVersionGuardListener implements IEventListener {
 	 * @return string UUID or empty string when not yet assigned
 	 */
 	private function extractUuid(object $entity, array $object): string {
-		// NOT method_exists(): getUuid() is an `@method` docblock on ObjectEntity,
-		// served by Entity::__call, so method_exists() is false and this branch
-		// never ran. is_callable() is true for any name on a __call class, so the
-		// call itself must be exception-safe.
-		if (is_callable([$entity, 'getUuid']) === true) {
-			try {
-				$uuid = $entity->getUuid();
-				if (is_string($uuid) === true && $uuid !== '') {
-					return $uuid;
-				}
-			} catch (Throwable $e) {
-				$this->logger->debug('Buildiq: getUuid() unavailable on ' . $entity::class . ': ' . $e->getMessage());
-			}
+		$uuid = $this->entityUuid(entity: $entity);
+		if ($uuid !== '') {
+			return $uuid;
 		}
 
 		foreach (['id', 'uuid'] as $key) {
@@ -240,4 +230,32 @@ class ProductionVersionGuardListener implements IEventListener {
 
 		return '';
 	}//end extractUuid()
+
+	/**
+	 * The entity's own getUuid() value, or '' when it has none.
+	 *
+	 * @param object $entity The ObjectEntity instance
+	 *
+	 * @return string
+	 */
+	private function entityUuid(object $entity): string {
+		// NOT method_exists(): getUuid() is an `@method` docblock on ObjectEntity,
+		// served by Entity::__call, so method_exists() is false and this branch
+		// never ran. is_callable() is true for any name on a __call class, so the
+		// call itself must be exception-safe.
+		if (is_callable([$entity, 'getUuid']) === false) {
+			return '';
+		}
+
+		try {
+			$uuid = $entity->getUuid();
+			if (is_string($uuid) === true) {
+				return $uuid;
+			}
+		} catch (Throwable $e) {
+			$this->logger->debug('Buildiq: getUuid() unavailable on ' . $entity::class . ': ' . $e->getMessage());
+		}
+
+		return '';
+	}//end entityUuid()
 }//end class

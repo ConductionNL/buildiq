@@ -60,6 +60,21 @@ final class RuleSetColumns {
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
 	 */
 	public static function fromTable(array $table): array {
+		return [
+			'inputs'  => self::inputColumnsOf(table: $table),
+			'outputs' => self::outputColumnsOf(table: $table),
+		];
+
+	}//end fromTable()
+
+	/**
+	 * The named input columns of a decision table.
+	 *
+	 * @param array<string,mixed> $table The decision table object.
+	 *
+	 * @return array<int,array{name:string,path:string,type:string}>
+	 */
+	private static function inputColumnsOf(array $table): array {
 		$inputs = [];
 		foreach ((array)($table['inputColumns'] ?? []) as $column) {
 			if (is_array($column) === true && is_string($column['name'] ?? null) === true) {
@@ -71,6 +86,17 @@ final class RuleSetColumns {
 			}
 		}
 
+		return $inputs;
+	}//end inputColumnsOf()
+
+	/**
+	 * The named output columns of a decision table.
+	 *
+	 * @param array<string,mixed> $table The decision table object.
+	 *
+	 * @return array<int,array{name:string,type:string}>
+	 */
+	private static function outputColumnsOf(array $table): array {
 		$outputs = [];
 		foreach ((array)($table['outputColumns'] ?? []) as $column) {
 			if (is_array($column) === true && is_string($column['name'] ?? null) === true) {
@@ -78,9 +104,8 @@ final class RuleSetColumns {
 			}
 		}
 
-		return ['inputs' => $inputs, 'outputs' => $outputs];
-
-	}//end fromTable()
+		return $outputs;
+	}//end outputColumnsOf()
 
 	/**
 	 * Another app's inputs, checked against the declared input columns.

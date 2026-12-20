@@ -298,19 +298,28 @@ class PopulateApplicationPermissions implements IRepairStep {
 	 * @return string|null The uuid, or null when missing
 	 */
 	private function extractUuid(array $application): ?string {
-		$self = ($application['@self'] ?? []);
-		if (is_array($self) === true) {
-			$candidate = ($self['id'] ?? ($self['uuid'] ?? null));
+		foreach ([self::selfIdOf(application: $application), ($application['uuid'] ?? null)] as $candidate) {
 			if (is_string($candidate) === true && $candidate !== '') {
 				return $candidate;
 			}
 		}
 
-		$direct = ($application['uuid'] ?? null);
-		if (is_string($direct) === true && $direct !== '') {
-			return $direct;
-		}
-
 		return null;
 	}//end extractUuid()
+
+	/**
+	 * The id (or else uuid) in the application's @self block, or null without one.
+	 *
+	 * @param array<string,mixed> $application The application object.
+	 *
+	 * @return mixed
+	 */
+	private static function selfIdOf(array $application): mixed {
+		$self = ($application['@self'] ?? []);
+		if (is_array($self) === false) {
+			return null;
+		}
+
+		return ($self['id'] ?? ($self['uuid'] ?? null));
+	}//end selfIdOf()
 }//end class

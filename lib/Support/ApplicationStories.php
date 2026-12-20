@@ -257,11 +257,7 @@ final class ApplicationStories {
 
 		$kind = self::SERVING_TOOLS[(string)$step['tool']];
 		$args = (array)($step['arguments'] ?? []);
-		$referenceId = (string)($args['slug'] ?? '');
-		if ($kind === 'page') {
-			$referenceId = (string)($args['pageId'] ?? '');
-		}
-
+		$referenceId = self::referenceIdOf(kind: $kind, args: $args);
 		if ($referenceId === '') {
 			return null;
 		}
@@ -273,6 +269,22 @@ final class ApplicationStories {
 
 		return ['kind' => $kind, 'id' => $referenceId, 'title' => $title];
 	}//end stepReference()
+
+	/**
+	 * The id a serving step refers to: its pageId for a page, else its slug.
+	 *
+	 * @param string              $kind The kind of thing the step serves.
+	 * @param array<string,mixed> $args The step's arguments.
+	 *
+	 * @return string The id, or '' when the step names none.
+	 */
+	private static function referenceIdOf(string $kind, array $args): string {
+		if ($kind === 'page') {
+			return (string)($args['pageId'] ?? '');
+		}
+
+		return (string)($args['slug'] ?? '');
+	}//end referenceIdOf()
 
 	/**
 	 * A trimmed string capped at the field's length, '' for anything that is not a string.
