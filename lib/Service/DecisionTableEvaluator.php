@@ -266,12 +266,7 @@ class DecisionTableEvaluator {
 				continue;
 			}
 
-			$sharedRules[] = [
-				'id' => (string)$index,
-				'inputEntries' => $inputEntries,
-				'outputEntries' => self::outputEntries(rule: $rule, outputNames: $outputNames),
-				'priority' => (int)($rule['priority'] ?? 0),
-			];
+			$sharedRules[] = ['id' => (string)$index, 'inputEntries' => $inputEntries] + self::outputPart(rule: $rule, outputNames: $outputNames);
 		}
 
 		return $sharedRules;
@@ -295,21 +290,21 @@ class DecisionTableEvaluator {
 	}//end inputColumnFlags()
 
 	/**
-	 * The rule's value for each output column, null where it has none.
+	 * The rule's value for each output column (null where it has none) and its priority.
 	 *
 	 * @param array<string,mixed> $rule        The rule.
 	 * @param array<int,string>   $outputNames The output column names.
 	 *
-	 * @return array<int,mixed>
+	 * @return array{outputEntries: array<int,mixed>, priority: int}
 	 */
-	private static function outputEntries(array $rule, array $outputNames): array {
+	private static function outputPart(array $rule, array $outputNames): array {
 		$entries = [];
 		foreach ($outputNames as $name) {
 			$entries[] = ($rule['values'][$name] ?? null);
 		}
 
-		return $entries;
-	}//end outputEntries()
+		return ['outputEntries' => $entries, 'priority' => (int)($rule['priority'] ?? 0)];
+	}//end outputPart()
 
 	/**
 	 * The names of the columns that have one, in column order.
