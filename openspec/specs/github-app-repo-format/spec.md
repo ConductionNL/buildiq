@@ -48,11 +48,15 @@ is a definition only Buildiq parses, never an installable Nextcloud app.
 - **THEN** the parser (REQ-GARF-006) recognises it as a conforming Buildiq app
   repo and produces an in-memory install payload
 
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'schemas ok', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
+
 #### Scenario: A repo without a root descriptor is not an Buildiq app repo
 
 - **WHEN** a repo file map has no `openbuild-app.json` at its root
 - **THEN** the parser rejects it with the `descriptor_missing` error and produces
   no payload
+
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'missing descriptor', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
 
 ### Requirement: openbuild-app.json descriptor contract
 
@@ -77,12 +81,16 @@ schema blobs (those live in `manifest.json` / `schemas/*.json`).
 - **THEN** those fields are mapped onto the in-memory install payload's `slug`,
   `title`, `description`, `category`, and `version`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'schemas ok', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
+
 #### Scenario: A descriptor with an unknown appType is rejected
 
 - **WHEN** the parser reads a descriptor whose `appType` is neither `virtual` nor
   `hybrid`
 - **THEN** the parse fails with the `app_type_unknown` error naming the offending
   value
+
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'apptype bad', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
 
 ### Requirement: Discovery contract via the buildiq-app topic
 
@@ -97,6 +105,8 @@ silently skipped).
 **ID:** REQ-GARF-003
 
 #### Scenario: The topic is the declared discovery key
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testTheTopicIsTheDeclaredDiscoveryKey (phpunit)
 
 - **WHEN** the format's discovery contract is consulted
 - **THEN** it names the GitHub topic `buildiq-app` as the search key AND a root
@@ -121,6 +131,8 @@ manifest validation the local clone path applies before use.
 - **THEN** the emitted `manifest.json` parses back to a blob byte-equal (after
   canonicalisation) to M
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testAnAppSerialisesToItsRepositoryFiles (phpunit)
+
 #### Scenario: An invalid manifest is rejected on parse
 
 - **WHEN** the parser reads a `manifest.json` that fails app-manifest schema
@@ -128,6 +140,8 @@ manifest validation the local clone path applies before use.
 - **THEN** the parse fails with the `manifest_invalid` error naming the failing
   manifest property path
 - **AND** no install payload is produced
+
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'manifest no version', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
 
 ### Requirement: companion schemas are one JSON file per schema
 
@@ -148,11 +162,15 @@ files resolving to the same slug SHALL be rejected (REQ-GARF-008,
 - **THEN** the install payload's `companionSchemas` array contains both parsed
   schema objects
 
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'schemas ok', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
+
 #### Scenario: A schema file with a non-slug base name is rejected
 
 - **WHEN** the parser reads a `schemas/` entry whose base filename is not a valid
   kebab-case slug (e.g. a path-traversal or spaced name)
 - **THEN** the parse fails with the `schema_invalid` error naming the file
+
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'schema bad base', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
 
 ### Requirement: AppRepoSerializer produces the repo file set
 
@@ -174,11 +192,15 @@ perform no network I/O and no OpenRegister writes.
 - **THEN** the produced file map contains `openbuild-app.json`, `manifest.json`,
   and exactly two `schemas/<slug>.json` files
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testAnAppSerialisesToItsRepositoryFiles (phpunit)
+
 #### Scenario: Re-serialising an unchanged app is byte-stable
 
 - **WHEN** `AppRepoSerializer` serialises the same Application + version twice
   with no intervening change
 - **THEN** the two produced file maps are byte-identical
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testSerialisingIsByteStableAndParsesBack (phpunit)
 
 ### Requirement: AppRepoParser maps a repo file set onto the clone seam
 
@@ -195,6 +217,8 @@ no network I/O and no OpenRegister writes — it is a pure function of the file 
 
 #### Scenario: Parse output matches the clone-seam input shape
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testParseOutputMatchesTheCloneSeamInputShape (phpunit)
+
 - **WHEN** `AppRepoParser::parse` runs on a conforming repo file map
 - **THEN** it returns an array carrying `slug`, `title`, `description`,
   `category`, `version`, `manifest`, and `companionSchemas`
@@ -206,6 +230,8 @@ no network I/O and no OpenRegister writes — it is a pure function of the file 
 - **WHEN** `AppRepoParser::parse` runs on a repo fetched from GitHub
 - **THEN** the returned array's `templateOrigin` records `source: "github"`, the
   repo identity, and the descriptor `version`
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testTemplateOriginRecordsTheGitHubSource (phpunit)
 
 ### Requirement: Strict, all-or-nothing, actionable import validation
 
@@ -231,6 +257,8 @@ bad file.
 - **THEN** the parse fails with the `schema_unparseable` error naming that file
 - **AND** no install payload is produced (nothing is imported partially)
 
+@e2e exclude covered by tests/Unit/Service/AppRepoParserGoldenTest.php::testCasesReplayAsRecorded (golden case 'schema unparseable', tests/Fixtures/app-repo-parser-golden.json) (phpunit)
+
 #### Scenario: An unsupported format version is rejected loudly
 
 - **WHEN** the parser reads a descriptor whose `formatVersion` major is not
@@ -238,12 +266,16 @@ bad file.
 - **THEN** the parse fails with the `format_version_unsupported` error naming the
   version
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testUnknownFormatMajorIsRefused (phpunit)
+
 #### Scenario: Duplicate schema slugs are rejected
 
 - **WHEN** the parser reads a repo where two `schemas/*.json` files resolve to the
   same schema slug
 - **THEN** the parse fails with the `schema_slug_duplicate` error naming the
   colliding files
+
+@e2e exclude covered by tests/Unit/Service/AppRepoParserRejectionTest.php::testRefusesTwoSchemasWithOneSlug (phpunit)
 
 ### Requirement: Credentials declaration in the descriptor
 
@@ -265,6 +297,8 @@ that disagree SHALL NOT fail the parse — the manifest wins.
 - **THEN** the emitted `openbuild-app.json` carries a matching `credentials`
   entry with `provider: "github"`, its `reason`, and its `scopes`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testAnAppSerialisesToItsRepositoryFiles (phpunit)
+
 #### Scenario: The manifest is authoritative on parse
 
 - **WHEN** the parser reads a repo whose descriptor `credentials` disagrees with
@@ -272,6 +306,8 @@ that disagree SHALL NOT fail the parse — the manifest wins.
 - **THEN** the parse succeeds using the manifest's `credentials[]` as
   authoritative
 - **AND** the descriptor mismatch does not fail the import
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatContractTest.php::testTheManifestCredentialsWinOverTheDescriptor (phpunit)
 
 ### Requirement: A published repository carries the app's whole configuration (v2)
 The system MUST emit, in addition to the v1 files, one entry per bound data register, per declared connector, per automation and per skill. The system MUST stamp `formatVersion` `2.0` and MUST record per-channel entry counts in the descriptor.
@@ -283,13 +319,20 @@ The system MUST emit, in addition to the v1 files, one entry per bound data regi
 - AND that file MUST carry the register's schema definitions
 - AND it MUST NOT carry register objects
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testBoundDataRegistersExportTheirSchemaDefinitions (phpunit)
+
 #### Scenario: Channel counts are recorded so an empty export is visible
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testEmptyChannelsAreRecordedNotHidden (phpunit)
 - GIVEN an application with no companion schemas of its own
 - WHEN it is serialised
 - THEN the descriptor MUST record `schemas: 0`
 - AND the publish MUST NOT present itself as complete when every channel is empty
 
 #### Scenario: A v1 repository still parses
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testV1RepositoryStillParses (phpunit)
+
 - GIVEN a repository stamped `formatVersion` `1.0` containing only the four v1 file kinds
 - WHEN it is parsed
 - THEN parsing MUST succeed
@@ -305,12 +348,16 @@ The system MUST select connectors from the application's own `connectors[]` bind
 - THEN exactly those two entries MUST be exported as declared
 - AND another application's connectors MUST NOT appear
 
+@e2e exclude covered by tests/Unit/Service/AppRepoConnectorExportTest.php::testDeclaredConnectorsExportWithTheirDirectReferences (phpunit)
+
 #### Scenario: A declared synchronization brings its source
 - GIVEN a declared `synchronization` referencing a source and a mapping
 - WHEN it is serialised
 - THEN that source and mapping MUST be exported alongside it
 - AND the descriptor MUST report them as resolved rather than declared
 - AND resolution MUST NOT continue beyond one level
+
+@e2e exclude covered by tests/Unit/Service/AppRepoConnectorExportTest.php::testDeclaredConnectorsExportWithTheirDirectReferences (phpunit)
 
 ### Requirement: Credential values never leave the instance
 The system MUST emit connector configuration with credential references only. The system MUST strip any inline secret-bearing value before it reaches the repository, and MUST record that a strip occurred.
@@ -321,11 +368,15 @@ The system MUST emit connector configuration with credential references only. Th
 - THEN the emitted file MUST NOT contain that value
 - AND the descriptor MUST record that a strip occurred for that entry
 
+@e2e exclude covered by tests/Unit/Service/AppRepoConnectorExportTest.php::testDeclaredConnectorsExportWithTheirDirectReferences (phpunit)
+
 #### Scenario: A credential reference survives
 - GIVEN a source authenticating through `configuration.authentication.credentialRef`
 - WHEN it is serialised
 - THEN the reference MUST be preserved
 - AND no credential value MUST be resolved or emitted
+
+@e2e exclude covered by tests/Unit/Service/AppRepoPayloadSafetyTest.php::testACredentialReferenceSurvivesTheStrip (phpunit)
 
 ### Requirement: Every channel path is validated before use
 The system MUST validate each slug and kind against its pattern before using it as a path component, on BOTH emit and parse. The system MUST reject an entry whose path would escape its channel prefix rather than rewriting it. Flow and agent channel entries are additionally UUID-keyed rather than slug-keyed (`Flow` and `agent` objects carry no slug the way a data register, connector or automation does); the parser re-validates every flow/agent filename against the UUID pattern before use, on the same posture.
@@ -336,11 +387,15 @@ The system MUST validate each slug and kind against its pattern before using it 
 - THEN that entry MUST be rejected
 - AND no file MUST be written outside `connectors/`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testCraftedBindingSlugIsRejected (phpunit)
+
 #### Scenario: The parser does not trust the repository
 - GIVEN a repository containing `connectors/source/../../evil.json`
 - WHEN it is parsed
 - THEN that entry MUST be ignored
 - AND parsing MUST NOT fail the whole repository on account of it
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFormatV2Test.php::testChannelsRoundTripThroughTheParser (phpunit)
 
 #### Scenario: A non-UUID flow filename is ignored on parse
 - GIVEN a repository containing `flows/not-a-uuid.json`
@@ -348,11 +403,15 @@ The system MUST validate each slug and kind against its pattern before using it 
 - THEN that entry MUST be ignored
 - AND parsing MUST NOT fail the whole repository on account of it
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testFlowsAndAgentsChannelsRoundTripThroughTheParser (phpunit)
+
 #### Scenario: A traversal attempt in the agents channel is ignored on parse
 - GIVEN a repository containing `agents/../../evil.json`
 - WHEN it is parsed
 - THEN that entry MUST be ignored
 - AND no file outside `agents/` MUST be treated as an agent
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testFlowsAndAgentsChannelsRoundTripThroughTheParser (phpunit)
 
 ### Requirement: A published repository carries the app's bound flows and agents
 The system MUST emit, in addition to the v2 channels above, one entry per
@@ -371,6 +430,8 @@ agents by `applicationSlug`, never a second binding. Export reuses
 - AND that file MUST carry the flow's uuid, name, nodes and edges
 - AND the descriptor MUST record it under `channels.flows.exported`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testABoundFlowIsEmittedAtItsChannelPath (phpunit)
+
 #### Scenario: An agent pointing at the application is exported at its channel path
 - GIVEN an agent whose `applicationSlug` matches the application
 - WHEN the application is serialised
@@ -378,11 +439,15 @@ agents by `applicationSlug`, never a second binding. Export reuses
 - AND that file MUST NOT carry the OpenRegister `@self` envelope
 - AND the descriptor MUST record it under `channels.agents`
 
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testAnAgentIsEmittedAtItsChannelPathWithoutTheOrEnvelope (phpunit)
+
 #### Scenario: A dangling flow binding is reported, not silently dropped
 - GIVEN an application whose `flows[]` binds a UUID that resolves to no `Flow` entity
 - WHEN it is serialised
 - THEN no `flows/<uuid>.json` file is written for that binding
 - AND the descriptor's `channels.flows.skipped` count MUST include it
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testADanglingFlowBindingIsCountedAsSkippedInTheDescriptor (phpunit)
 
 #### Scenario: The flows and agents channels degrade to empty without a collector
 - GIVEN a serializer constructed without a flow/agent collector (the v1 construction shape)
@@ -390,6 +455,8 @@ agents by `applicationSlug`, never a second binding. Export reuses
 - THEN no `flows/` or `agents/` file is written
 - AND the descriptor MUST still record `channels.flows.exported` as `0`
 - AND serialisation MUST NOT throw
+
+@e2e exclude covered by tests/Unit/Service/AppRepoFlowAgentChannelTest.php::testChannelsDegradeToEmptyWithoutABundlerInjected (phpunit)
 
 ## Non-Functional Requirements
 

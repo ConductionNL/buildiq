@@ -133,6 +133,8 @@ class ShopControllerTest extends TestCase {
 	 * githubSearch: anonymous callers get 401 and no outbound call is made.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#unauthenticated-search-is-rejected
 	 */
 	public function testGithubSearchRejectsAnonymous(): void {
 		$this->userSession->method('getUser')->willReturn(null);
@@ -149,6 +151,8 @@ class ShopControllerTest extends TestCase {
 	 * gets its outcome back.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#authenticated-search-returns-normalised-cards
 	 */
 	public function testGithubSearchReturnsCards(): void {
 		$this->authenticate();
@@ -169,9 +173,15 @@ class ShopControllerTest extends TestCase {
 				]
 			);
 
+		$this->catalogService->method('isBrokerAvailable')->willReturn(true);
+
 		$response = $this->controller()->githubSearch();
 
 		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame(
+			['outcome' => 'ok', 'cards' => [['slug' => 'demo-app']], 'brokerCredentialAvailable' => true, 'brokerUsed' => false, 'rateLimited' => false],
+			$response->getData()
+		);
 
 	}//end testGithubSearchReturnsCards()
 
@@ -179,6 +189,8 @@ class ShopControllerTest extends TestCase {
 	 * githubInstall: anonymous callers get 401 before any validation or work.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#unauthenticated-install-is-rejected
 	 */
 	public function testGithubInstallRejectsAnonymous(): void {
 		$this->userSession->method('getUser')->willReturn(null);
@@ -337,6 +349,8 @@ class ShopControllerTest extends TestCase {
 	 * parse error, and nothing is installed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-malformed-repo-creates-nothing-and-reports-the-file
 	 */
 	public function testGithubInstallParseFailureIsUnprocessable(): void {
 		$this->authenticate();
@@ -364,6 +378,39 @@ class ShopControllerTest extends TestCase {
 		);
 
 	}//end testGithubInstallParseFailureIsUnprocessable()
+
+	/**
+	 * githubInstall: a skills channel skipped for a missing credential scope
+	 * reaches the caller as a top-level `warnings` entry of the install answer,
+	 * exactly as the shared install seam reported it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#both-install-paths-surface-the-same-top-level-warning
+	 */
+	public function testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel(): void {
+		$warning = ['code' => 'credential-missing-hermiq-scope', 'channel' => 'skills', 'message' => 'This repository declares 3 skill(s) but the credential lacks hermiq scope.'];
+		$this->authenticate();
+		$this->request->method('getParam')->willReturnMap(
+			[
+				['owner', null, 'ConductionNL'],
+				['repo', null, 'buildiq'],
+				['ref', null, 'main'],
+				['name', null, 'Demo'],
+				['slug', null, 'demo-app'],
+			]
+		);
+		$this->catalogService->method('fetchRepoFiles')->willReturn(['manifest.json' => '{}']);
+		$this->repoParser->method('parse')->willReturn(['slug' => 'demo', 'manifest' => ['pages' => []]]);
+		$this->appsController->expects(self::once())->method('installFromTemplateArray')
+			->willReturn(['status' => Http::STATUS_CREATED, 'data' => ['slug' => 'demo-app', 'channels' => [], 'warnings' => [$warning]]]);
+
+		$response = $this->controller()->githubInstall();
+
+		self::assertSame(Http::STATUS_CREATED, $response->getStatus());
+		self::assertSame([$warning], $response->getData()['warnings']);
+
+	}//end testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel()
 
 	/**
 	 * githubInstall hands the install seam the parsed template, the requested

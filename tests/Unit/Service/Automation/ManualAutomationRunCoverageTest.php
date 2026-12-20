@@ -268,6 +268,33 @@ final class ManualAutomationRunCoverageTest extends TestCase {
 	}//end testStartQueuesAndRecordsWaiting()
 
 	/**
+	 * A recorder that could not write (it answers null and logs the error itself)
+	 * does not stop the automation: the flow run is still queued and returned.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-recorder-failure-does-not-stop-the-automation
+	 */
+	public function testARecorderThatCannotWriteDoesNotStopTheRun(): void {
+		$flowRun = new FlowRun();
+		$flowRun->setUuid('run-8');
+		$flows = $this->createMock(FlowService::class);
+		$flows->expects($this->once())->method('runForAction')->willReturn($flowRun);
+		$this->container->method('get')->with(FlowService::class)->willReturn($flows);
+
+		$runs = $this->createMock(AutomationRunRecorderInterface::class);
+		$runs->method('start')->willReturn(['uuid' => 'log-2']);
+		$runs->expects($this->once())->method('finish')->willReturn(null);
+
+		$svc = new ManualAutomationRun(container: $this->container, objectService: $this->objects, runs: $runs);
+
+		self::assertSame(
+			['flowUuid' => 'flow-1', 'run' => 'run-8'],
+			$svc->start(automation: self::automation(), subject: ['uuid' => 'obj-1', 'register' => '5', 'schema' => '12'], actor: 'olga')
+		);
+	}//end testARecorderThatCannotWriteDoesNotStopTheRun()
+
+	/**
 	 * A run without uuid is not recorded; the automation uuid falls back to `uuid`.
 	 *
 	 * @return void

@@ -19,11 +19,15 @@ named type that matches it.
 
 #### Scenario: A maker adds a date field
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.namedTypes.spec.js > 'a maker adding a date field stores type string with format date' (vitest)
+
 - **GIVEN** a maker editing the `Permit` schema in the schema designer
 - **WHEN** they add a field `decidedOn`, pick "Date" and save
 - **THEN** the stored property is `type: string` with `format: date`, and the published form shows a date picker for it
 
 #### Scenario: An existing date field opens as a date
+
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.namedTypes.spec.js > 'an existing date field opens as a date, not a string with a free-text format' (vitest)
 
 - **GIVEN** a schema whose property `startsOn` is `type: string, format: date`
 - **WHEN** the maker opens it in the schema designer
@@ -61,6 +65,8 @@ another tool. Changing a field's type SHALL still clear the previous type's own
 slots.
 
 #### Scenario: An imported enum survives a save
+
+@e2e exclude covered by tests/views/SchemaDesigner.access.spec.js > 'REQ-BQFT-004: an unrelated edit + save keeps an imported enum, title and x- key on another field (buildiq#990)' (vitest)
 
 - **GIVEN** a schema imported with a property `status` carrying an `enum` of three values
 - **WHEN** a maker opens the schema in the designer, renames another field and saves

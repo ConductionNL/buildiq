@@ -27,6 +27,8 @@ consumes as the published npm package.
 
 #### Scenario: A widget with no ncDashboard object stays inside the app
 
+@e2e exclude covered by tests/Unit/Service/DashboardWidgetRegistrarTest.php::testCollectsOneDescriptorPerPromotedEntry (phpunit)
+
 - **WHEN** a published app's manifest declares widgets and none carries `ncDashboard`
 - **THEN** the app registers no Nextcloud Dashboard widget
 - **AND** the Nextcloud dashboard widget picker offers nothing from that app
@@ -165,6 +167,8 @@ rather than an empty panel, so the failure is visible instead of silent.
 
 #### Scenario: An unresolvable widget key is visible as unknown
 
+@e2e exclude covered by tests/vitest/ncDashboardWidget.spec.js > 'shows the unknown-widget state naming an unresolvable key' (vitest)
+
 - **WHEN** a descriptor names a widget key the runtime registry does not hold
 - **THEN** the panel shows the unknown-widget state naming the key
 - **AND** the panel is not blank
@@ -275,6 +279,8 @@ translations once.
 
 #### Scenario: A Dashboard without a buildiq widget on the layout
 
+@e2e exclude covered by tests/vitest/ncDashboardBoot.spec.js > 'registers every promoted widget and boots none of the library', 'imports nothing from the library, vue or a stylesheet' and 'loads the widgets module only when a widget is drawn, once, and mounts it' (vitest)
+
 - **GIVEN** a user who may see a promoted buildiq widget
 - **AND** the widget is not on that user's Dashboard layout
 - **WHEN** the user opens the Nextcloud Dashboard
@@ -283,12 +289,16 @@ translations once.
 
 #### Scenario: The first buildiq widget is drawn
 
+@e2e exclude covered by tests/vitest/ncDashboardFirstWidget.spec.js > 'loads the widgets module once for two widgets and mounts each in its panel' (vitest)
+
 - **GIVEN** two promoted buildiq widgets on the user's Dashboard layout
 - **WHEN** the Dashboard draws them
 - **THEN** the widgets module loads once
 - **AND** each widget mounts in the Nextcloud panel chrome
 
 #### Scenario: The widgets module fails to load
+
+@e2e exclude covered by tests/vitest/ncDashboardBoot.spec.js > 'logs a widgets module that fails to load, naming the widget' (vitest)
 
 - **GIVEN** the widgets chunk cannot be fetched
 - **WHEN** the Dashboard draws a buildiq widget

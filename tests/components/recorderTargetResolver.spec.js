@@ -10,6 +10,8 @@ import {
 /**
  * Spec: buildiq-walkthrough-editor recorder (ADR-043). Clicking an element on
  * the running virtual app resolves to the most stable target descriptor.
+ *
+ * @spec openbuild-walkthrough-editor#clicking-a-menu-item-records-a-stable-nav-item-target
  */
 describe('recorderTargetResolver', () => {
 	beforeEach(() => {

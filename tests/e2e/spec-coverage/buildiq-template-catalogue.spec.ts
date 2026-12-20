@@ -97,11 +97,11 @@ test('REQ-OBTC-003 — applications page renders a gallery CTA for admin', async
 	// If no CTA, there are applications on this install — that is also valid
 })
 
-// @e2e buildiq-template-catalogue::clone-redirects-into-the-page-editor
+// @e2e openbuild-template-catalogue::clone-redirects-into-the-page-editor
 test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app and leaves the gallery', async ({
 	page,
 }) => {
-	// @e2e buildiq-template-catalogue::clone-redirects-into-the-page-editor
+	// @e2e openbuild-template-catalogue::clone-redirects-into-the-page-editor
 	test.skip(
 		!LIVE,
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',
@@ -181,11 +181,11 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 	}
 })
 
-// @e2e buildiq-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
+// @e2e openbuild-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
 test('REQ-OBTC-008 — seeded template cards do not show Edit or Delete controls', async ({
 	page,
 }) => {
-	// @e2e buildiq-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
+	// @e2e openbuild-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
 	test.skip(
 		!LIVE,
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',

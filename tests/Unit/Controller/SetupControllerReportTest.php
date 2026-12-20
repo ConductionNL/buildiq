@@ -114,6 +114,8 @@ class SetupControllerReportTest extends TestCase {
 	/**
 	 * A fresh install gets the completion stamp on the first read.
 	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#healthy-instance-is-pre-satisfied-on-upgrade
+	 *
 	 * @return void
 	 */
 	public function testTheFirstReadStampsCompletion(): void {
@@ -121,6 +123,8 @@ class SetupControllerReportTest extends TestCase {
 		$report = $this->controller(values: [], writes: $writes)->report();
 
 		$this->assertSame(expected: [['setup_completed_version', (string)$report['version']]], actual: $writes);
+		$this->assertTrue(condition: $report['completed']);
+		$this->assertTrue(condition: $report['templatesSeeded']);
 	}//end testTheFirstReadStampsCompletion()
 
 	/**

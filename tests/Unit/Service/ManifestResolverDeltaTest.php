@@ -153,6 +153,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-plus-delta-resolves-to-a-merged-manifest
 	 */
 	public function testTheProductionVersionServesItsDeltaOverItsBase(): void {
 		$service = $this->service(
@@ -275,6 +276,24 @@ final class ManifestResolverDeltaTest extends TestCase {
 	}//end testTheServingPathServesASoundMergedManifest()
 
 	/**
+	 * A merge with an orphaned delta path still serves the merged manifest, and the served body carries no diagnostics.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#diagnostics-omitted-from-public-response
+	 */
+	public function testTheServedManifestCarriesNoOrphanDiagnostics(): void {
+		$manifest = $this->servedService(delta: ['pages' => [['id' => 'gone', '$op' => 'remove'], ['id' => 'list', 'title' => 'Tickets']]])
+			->resolveServed('crm', null, null);
+
+		$this->assertSame(expected: ['Home', 'Tickets'], actual: array_column($manifest['pages'], 'title'));
+		$this->assertArrayNotHasKey(key: 'orphanedDeltaPaths', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'diagnostics', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'baseRef', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'manifestDelta', array: $manifest);
+	}//end testTheServedManifestCarriesNoOrphanDiagnostics()
+
+	/**
 	 * A delta that blanks a page key the renderer needs is refused on the serving path, and only there.
 	 *
 	 * @return void
@@ -328,6 +347,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
+	 * @spec openspec/specs/app-delta-storage/spec.md#pre-existing-blob-app-serves-verbatim
 	 */
 	public function testTheServingPathLeavesAStoredBlobAlone(): void {
 		$legacy = $this->service(application: ['uuid' => 'app-1', 'slug' => 'crm', 'productionVersion' => [

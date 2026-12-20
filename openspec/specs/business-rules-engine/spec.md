@@ -71,6 +71,8 @@ The system SHALL declare a `ConditionActionRule` schema carrying properties: `uu
 
 #### Scenario: Multiple rules with priority ordering
 
+@e2e exclude covered by tests/Unit/Service/ConditionActionExecutorTest.php::testPriorityAndSalienceOrdering (phpunit)
+
 - **GIVEN** a RuleSet with three ConditionActionRules:
   - Rule A: `prioriteit: 200`, condition `invoice.total > 5000`, action `send-notification to finance-director`
   - Rule B: `prioriteit: 100`, condition `invoice.total > 1000`, action `send-notification to manager`
@@ -80,6 +82,8 @@ The system SHALL declare a `ConditionActionRule` schema carrying properties: `uu
 - **AND** all three rules' actions execute because there is no explicit stop condition (unless design.md Decision 4 specifies otherwise)
 
 #### Scenario: Action chain with notification + workflow
+
+@e2e exclude covered by tests/Unit/Service/ConditionActionRuleScenariosTest.php::testTheChainRunsNotificationThenWorkflow and ::testAFailedNotificationDoesNotStartTheWorkflow (phpunit)
 
 - **GIVEN** a ConditionActionRule with condition `complaint.severity == "critical"` and actions:
   - Action 1: `send-notification` to complaints-manager
@@ -122,9 +126,11 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 
 #### Scenario: Promotion to active blocked if tests fail
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromoteBlockedByFailingTest (phpunit)
+
 - **GIVEN** a RuleSet in `test` status with one failing TestCase
 - **WHEN** the analyst clicks "Activate version"
-- **THEN** the system shows an error: "Cannot activate: 1 test case(s) failing. Fix the test cases first."
+- **THEN** the activation is refused with the error "Cannot activate RuleSet — failing test cases: <names of the failing cases>"
 - **AND** the RuleSet remains in `test` status
 
 ---
@@ -255,17 +261,19 @@ The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `
 
 #### Scenario: Valid FEEL expressions parsed
 
+@e2e exclude covered by tests/Unit/Service/ExpressionEvaluatorTest.php::testWellFormedExpressionsParseAndEvaluate (phpunit) and tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
+
 - **GIVEN** expressions: `age >= 18`, `status in ("active", "pending")`, `amount >= 1000 and amount <= 5000`
 - **WHEN** the parser processes these
 - **THEN** they parse successfully and produce an evaluable condition object
 
-@e2e exclude covered by tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
-
 #### Scenario: Invalid syntax rejected
+
+@e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsSingleEquals (phpunit)
 
 - **GIVEN** expression `age = 18` (single `=` instead of `==`)
 - **WHEN** the parser processes it
-- **THEN** it raises an exception: "Syntax error at position 5: unknown operator `=`, expected `==`"
+- **THEN** it raises an exception: `Syntax error at position 4: unknown operator "=" (use "==" for equality).` (the position counts from 0)
 
 ---
 
@@ -320,12 +328,16 @@ table reaches today MUST be the decision it reaches after delegation.
 - **THEN** the shared evaluator receives positional `inputs`, `outputs` and
   `inputEntries`, and each rule's id is its own index
 
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testTranslatesTheTableIntoTheSharedShape (phpunit)
+
 #### Scenario: buildiq's cell spellings are translated
 
 - **GIVEN** cells reading `==7`, `18..65`, `*` and `any`
 - **THEN** the shared evaluator receives `=7`, `[18..65]`, `-` and `-`
 - **AND** an untranslated `*` would be read as a literal and stop matching, which
   is a changed decision with no error raised
+
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testTranslatesBuildiqCellDialects (phpunit)
 
 #### Scenario: A decision is unchanged by delegation
 
@@ -351,10 +363,14 @@ unresolved columns and the rules testing them SHALL be withheld from it.
 - **THEN** those rules MUST NOT match, and the table MUST return its catch-all
   rule or its declared defaults rather than raising
 
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testAnUnresolvedColumnDropsOutWithTheRulesThatTestIt (phpunit)
+
 #### Scenario: A wildcard rule survives an unresolved column
 
 - **GIVEN** the same payload and a catch-all rule with no conditions
 - **THEN** the catch-all MUST still match
+
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testAWildcardRuleSurvivesAnUnresolvedColumn (phpunit)
 
 ### Requirement: REQ-BRE-022 An unrecognised hit policy still decides
 
@@ -369,6 +385,8 @@ table with a typo'd policy would begin erroring instead of deciding.
 
 - **GIVEN** a table declaring `hitPolicy: output-order`
 - **THEN** it MUST be evaluated as `FIRST`
+
+@e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testAnUnknownHitPolicyFallsBackToFirst (phpunit)
 
 ### Requirement: Rule-set resolution MUST be authorization-scoped, and its documentation MUST be accurate
 
@@ -387,7 +405,11 @@ enforced.
   rule-set outside their RBAC/organisation scope
 - **THEN** resolution returns not-found and the rule-set is not evaluated
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testOutOfScopeRuleSetResolvesNotFound (phpunit)
+
 #### Scenario: schema and test-all resolution are equally scoped
+
+@e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testSchemaOfAnotherOrganisationsRuleSetIsNotFound and ::testTestAllOnAnotherOrganisationsRuleSetIsNotFound (phpunit)
 - **WHEN** the same caller requests `/api/rules/{slug}/schema` or
   `/api/rules/{slug}/test-all` for an out-of-scope rule-set
 - **THEN** both resolve to not-found via the same authorization-scoped path
@@ -395,6 +417,8 @@ enforced.
 #### Scenario: An authorized caller resolves their own rule-set normally
 - **WHEN** a caller evaluates a rule-set within their authorization scope
 - **THEN** it resolves and evaluates as before, with no behaviour change
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testResolutionUsesAuthorizationScopedSearch (phpunit)
 
 ### Requirement: FEEL expression evaluation MUST be bounded against resource exhaustion
 
@@ -413,15 +437,21 @@ upon as the resource bound.
 - **THEN** `FeelParser::parse()` throws `InvalidArgumentException` and no
   recursive descent is attempted
 
+@e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsOverLengthExpression (phpunit)
+
 #### Scenario: Over-deep expression is rejected during parsing
 - **WHEN** an expression nests parentheses or unary operators beyond the maximum
   recursion depth
 - **THEN** the parser throws `InvalidArgumentException` before the PHP call stack
   is exhausted
 
+@e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsOverDeepNesting (phpunit)
+
 #### Scenario: A well-formed expression within the limits evaluates normally
 - **WHEN** an expression is within the length, depth, and node-count limits
 - **THEN** it parses and evaluates to its correct result with no behaviour change
+
+@e2e exclude covered by tests/Unit/Service/ExpressionEvaluatorTest.php::testWellFormedExpressionsParseAndEvaluate (phpunit)
 
 ### Requirement: `call-rule-set` dispatch MUST prevent unbounded re-entry
 
@@ -439,14 +469,20 @@ refused level.
 - **THEN** the re-entry is refused and evaluation returns an error result without
   a stack-overflow fatal
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testCallRuleSetSelfReferenceIsRefused (phpunit)
+
 #### Scenario: Mutually-referential rule sets are refused past the cap
 - **WHEN** rule set A calls B and B calls A
 - **THEN** the chain is stopped at the depth cap or on the repeated slug, and no
   further side effects fire for the refused level
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testMutuallyReferentialRuleSetsAreRefused (phpunit)
+
 #### Scenario: Legitimate distinct-slug nesting within the cap succeeds
 - **WHEN** a rule set calls a distinct rule set nested within the depth cap
 - **THEN** the nested evaluation completes normally
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testDistinctSlugNestingWithinTheCapSucceeds (phpunit)
 
 ### Requirement: The evaluate payload MUST be size-bounded before it is logged
 
@@ -459,6 +495,8 @@ unbounded log rows and a secondary recursion vector.
 - **WHEN** an evaluate request carries a payload larger than the maximum size
 - **THEN** the request is rejected (413/422) and no `RuleExecutionLog` row is
   written
+
+@e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testEvaluateRejectsOversizedPayload (phpunit; the engine, which writes the log, is never reached)
 
 ### Requirement: A rule set's decision table is held in OpenRegister's decision-tables register
 
@@ -533,6 +571,8 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 The rule sets page SHALL offer an Export action on each rule set. Export SHALL download one JSON file that holds the rule set's metadata together with its decision tables, condition-action rules and test cases, so the file can be imported elsewhere. Execution logs SHALL NOT be part of the file.
 
 #### Scenario: A maker exports a rule set
+
+@e2e exclude covered by tests/views/RuleSetsPageExport.spec.js > 'A maker exports a rule set: the browser downloads one JSON file named after the slug with the table and both test cases' (vitest)
 
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set

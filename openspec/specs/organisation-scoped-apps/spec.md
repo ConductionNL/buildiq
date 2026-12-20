@@ -26,6 +26,8 @@ NOT be offered.
 
 #### Scenario: An app from before the change stays shared
 
+@e2e exclude covered by tests/Unit/Service/ManifestResolverOrganisationScopeTest.php::testAnAppFromBeforeTheChangeStaysShared (phpunit)
+
 - **GIVEN** the app `vergunningen`, created before this change, with no scope
 - **WHEN** a user of any organisation opens it
 - **THEN** it opens as it did before
@@ -62,6 +64,8 @@ another organisation SHALL be refused with the same message as any taken slug,
 without naming that organisation.
 
 #### Scenario: A taken slug says nothing about who took it
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationOrganisationScopeTest.php::testATakenSlugSaysNothingAboutWhoTookIt (phpunit)
 
 - **GIVEN** the scoped app `toezicht` of "Omgevingsdienst Noord"
 - **WHEN** a maker of "Gemeente Zuid" creates an app with the slug `toezicht`

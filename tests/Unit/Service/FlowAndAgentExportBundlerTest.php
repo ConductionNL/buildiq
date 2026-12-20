@@ -146,6 +146,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * in the imported application pointing at nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#a-bound-flow-is-written-into-the-export
 	 */
 	public function testABoundFlowIsWrittenWithItsUuid(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
@@ -159,7 +161,12 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 
 		$written = json_decode((string)file_get_contents($path), true);
 		$this->assertSame(expected: $uuid, actual: $written['uuid'], message: 'the UUID must travel with the definition');
-		$this->assertCount(expectedCount: 1, haystack: $written['nodes']);
+		$this->assertSame(
+			expected: [['id' => 'start', 'type' => 'openregister.trigger-schedule']],
+			actual: $written['nodes'],
+			message: 'the nodes must match the Flow entity node for node'
+		);
+		$this->assertSame(expected: [['from' => 'a', 'to' => 'b']], actual: $written['edges']);
 		$this->assertSame(expected: [], actual: $skipped);
 
 	}//end testABoundFlowIsWrittenWithItsUuid()
@@ -207,6 +214,10 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * would have answered with one. The export must carry three.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#the-entity-is-the-source-not-the-mirror
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#resolution-reads-the-entity
 	 */
 	public function testTheEntityIsTheSourceWhenTheMirrorDisagrees(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
@@ -241,6 +252,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * file shape.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#an-agentic-flow-exports-like-any-other
 	 */
 	public function testAnAgenticFlowIsBundledLikeAnyOther(): void {
 		$plain = '11111111-1111-4111-8111-111111111111';
@@ -276,6 +289,10 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * looks like. The operator reads the finished job, never the log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#a-dangling-flow-binding-is-named-in-the-result
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#a-bound-flow-that-no-longer-exists-does-not-make-the-app-invalid
 	 */
 	public function testADanglingBindingIsReturnedAsASkip(): void {
 		$missing = '00000000-0000-0000-0000-000000000000';
@@ -287,6 +304,7 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $skipped);
 		$this->assertSame(expected: 'flow', actual: $skipped[0]['kind']);
 		$this->assertSame(expected: $missing, actual: $skipped[0]['ref']);
+		$this->assertSame(expected: 'no flow with that UUID', actual: $skipped[0]['reason']);
 		$this->assertDirectoryDoesNotExist(
 			$this->root . '/lib/Settings/flows',
 			'nothing should be written for a binding that resolved to nothing'
@@ -302,6 +320,10 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * with the first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#an-apps-agents-are-resolved-without-a-binding
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#an-apps-agents-are-found-without-a-binding
 	 */
 	public function testAgentsAreResolvedByApplicationSlugRatherThanABinding(): void {
 		$captured = [];

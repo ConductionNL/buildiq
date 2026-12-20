@@ -50,6 +50,7 @@ class ShopInstallSeamTest extends TestCase {
 	 * Every case hands the seam the expected arguments.
 	 *
 	 * @return void
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testGithubInstallHandsTheSeamTheTemplateOwnerAndSource(): void {
 		$cases = [

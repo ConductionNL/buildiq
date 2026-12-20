@@ -158,6 +158,12 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * The caller's own row is returned with its uuid; another owner's row is ignored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#another-users-delta-is-never-returned
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#foreign-user-is-denied-on-anothers-user-delta
 	 */
 	public function testGetUserDeltaReturnsOnlyTheCallersRow(): void {
 		$this->arrangeSearch(
@@ -270,6 +276,12 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * Writing a user delta is refused when the app does not allow user overrides.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#user-delta-write-rejected-when-overrides-disabled
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#user-scope-write-is-denied-when-the-flag-is-false
 	 */
 	public function testUpsertUserDeltaRefusesWhenTheAppDisallowsIt(): void {
 		$this->arrangeSearch(application: $this->application(allowUserOverrides: false));
@@ -285,6 +297,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * A first write creates a user-scoped row owned by the caller, linked to the admin version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#owner-writes-their-own-user-delta-when-enabled
 	 */
 	public function testUpsertUserDeltaCreatesAnOwnedRow(): void {
 		$this->arrangeSearch(application: $this->application(allowUserOverrides: true));
@@ -346,6 +360,8 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * A second write updates the caller's existing row in place.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#owner-edits-their-own-user-delta
 	 */
 	public function testUpsertUserDeltaUpdatesTheExistingRow(): void {
 		$this->arrangeSearch(

@@ -34,6 +34,8 @@ surface exercises it distinctly from any other schema-validated save.
 
 #### Scenario: Agent with a valid tool subset saves
 
+@e2e exclude covered by tests/dialogs/AgentEditDialog.spec.js > 'saving a new agent posts to the generic OpenRegister agent endpoint' (vitest)
+
 - **WHEN** an editor creates an `Agent` with
   `enabledTools: ["buildiq.upsertPage", "buildiq.addWidget"]`
 - **THEN** the `Agent` record is created
@@ -56,6 +58,8 @@ Sending a message in an agent's chat panel SHALL call
 SHALL call `POST /api/copilot/execute` with the same `agentId`.
 
 #### Scenario: Agent chat plans and executes scoped to that agent
+
+@e2e exclude covered by tests/components/CopilotPanel.spec.js > 'sending a message with an agentId includes it in the plan request' and 'approving a proposal with an agentId includes it in the execute request' (vitest)
 
 - **WHEN** a developer opens an agent's chat panel and asks it to add a page
 - **THEN** the plan request carries that agent's `agentId`
@@ -87,6 +91,8 @@ nothing" e2e scenario already exercises.
   empty `toolCalls[]`
 
 #### Scenario: Run history shows every tool call's arguments and result
+
+@e2e exclude covered by tests/components/AgentRunHistory.spec.js > 'renders each run with outcome badge, prompt, and tool-call detail' (vitest)
 
 - **WHEN** a developer opens the run-history list for an agent with a
   previously applied run
@@ -174,16 +180,22 @@ It SHALL refuse when both slugs exist and when the old slug is duplicated.
 - **WHEN** the repair step runs
 - **THEN** the row keeps its schema id, and so its shard table and objects.
 
+@e2e exclude covered by tests/Unit/Repair/RenameAgentSchemaSlugTest.php::testRenamesTheSlugInPlace (phpunit)
+
 #### Scenario: hermiq's row is not touched
 
 - **WHEN** the step looks for rows to rename
 - **THEN** the query is filtered on this app's application ids.
+
+@e2e exclude covered by tests/Unit/Repair/RenameAgentSchemaSlugTest.php::testTheLookupIsScopedToThisAppsRows (phpunit)
 
 #### Scenario: An ambiguous install is refused
 
 - **GIVEN** both `agent` and `buildAgent` exist under this app
 - **WHEN** the step runs
 - **THEN** it warns and renames neither.
+
+@e2e exclude covered by tests/Unit/Repair/RenameAgentSchemaSlugTest.php::testRefusesWhenBothSlugsExist (phpunit)
 
 ### Requirement: The app detail page leads to its agents (REQ-BQAG-003)
 
@@ -193,6 +205,8 @@ preselected through the `app` query parameter. The Agents page SHALL preselect
 the app named in `app` when the caller can see it.
 
 #### Scenario: A maker opens the agents of an app
+
+@e2e exclude covered by tests/components/AgentsPage.spec.js > 'preselects the app named in ?app= and lists its agents (REQ-BQAG-003)' (vitest)
 
 - **GIVEN** a maker on the detail page of app `permits`
 - **WHEN** they open the actions menu and choose "Agents"
@@ -210,6 +224,8 @@ only attach to a run of the same agent and the same user.
 
 #### Scenario: A repaired plan shows both attempts
 
+@e2e exclude covered by tests/components/AgentRunHistory.spec.js > 'lists a repaired run's model steps above its tool calls, with the refusal and knowledge used (REQ-BQAG-005)' (vitest)
+
 - **GIVEN** an agent whose first model answer was not valid JSON and whose repair succeeded
 - **WHEN** the maker applies the plan
 - **THEN** the saved run has two model steps, the first with the parse error as its refusal and the second with status successful
@@ -220,6 +236,8 @@ only attach to a run of the same agent and the same user.
 - **WHEN** the run is saved
 - **THEN** it carries `traceMissing: true` and an empty `modelSteps`, and its tool calls as before
 
+@e2e exclude covered by tests/Unit/Service/AgentRunLoggerTraceTest.php::testAnExpiredTraceIsRecordedAsLost (phpunit)
+
 ### Requirement: The run history shows the model steps (REQ-BQAG-005)
 
 The run history of an agent SHALL list each run's model steps above its tool
@@ -228,6 +246,8 @@ behind a disclosure. It SHALL list the knowledge files used. Access SHALL stay
 limited to owners and editors of the agent's app.
 
 #### Scenario: A colleague sees why a run took two calls
+
+@e2e exclude covered by tests/components/AgentRunHistory.spec.js > 'lists a repaired run's model steps above its tool calls, with the refusal and knowledge used (REQ-BQAG-005)' (vitest)
 
 - **GIVEN** a colleague with editor access to app `permits` and a run with a repair
 - **WHEN** they open the agent's run history

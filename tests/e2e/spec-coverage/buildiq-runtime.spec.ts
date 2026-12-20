@@ -186,7 +186,7 @@ async function activateSidebarTab(
 // REQ-OBR-002 — a published virtual app runs in its OWN standalone shell
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::a-published-app-renders-in-its-own-shell-not-inside-buildiqs
+// @e2e openbuild-runtime::a-published-app-renders-in-its-own-shell-not-inside-buildiqs
 test("REQ-OBR-002 — the runtime route mounts ONE shell, the app's own", async ({
 	page,
 }) => {
@@ -242,11 +242,11 @@ test("REQ-OBR-002 — the runtime route mounts ONE shell, the app's own", async 
 // REQ-OBR-004 — seeded hello-world Application exercises index, detail, form
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::fresh-install-renders-the-seeded-virtual-app
+// @e2e openbuild-runtime::fresh-install-renders-the-seeded-virtual-app
 test('REQ-OBR-004 — the seeded index lists the three sample messages and opens one', async ({
 	page,
 }) => {
-	// @e2e buildiq-runtime::fresh-install-renders-the-seeded-virtual-app
+	// @e2e openbuild-runtime::fresh-install-renders-the-seeded-virtual-app
 	await open(page, `/builder/${SLUG}`)
 
 	for (const title of SEEDED_TITLES) {
@@ -274,11 +274,11 @@ test('REQ-OBR-004 — the seeded index lists the three sample messages and opens
 	).toBeVisible({ timeout: 20_000 })
 })
 
-// @e2e buildiq-runtime::re-running-the-repair-step-is-idempotent
+// @e2e openbuild-runtime::re-running-the-repair-step-is-idempotent
 test('REQ-OBR-004 — re-running the seed creates no duplicate app or messages', async ({
 	request,
 }) => {
-	// @e2e buildiq-runtime::re-running-the-repair-step-is-idempotent
+	// @e2e openbuild-runtime::re-running-the-repair-step-is-idempotent
 	// globalSetup runs `buildiq:seed-hello-world-fixture` before every suite
 	// run against an instance that already holds the fixture from the previous
 	// run — so by the time this assertion executes the seed HAS been re-run on
@@ -322,12 +322,12 @@ test('REQ-OBR-004 — re-running the seed creates no duplicate app or messages',
 // REQ-OBR-005 — manifest editor validates before saving, and persists
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::invalid-edit-is-blocked-before-save
+// @e2e openbuild-runtime::invalid-edit-is-blocked-before-save
 test('REQ-OBR-005 — an invalid manifest is rejected inline and sends no write', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::invalid-edit-is-blocked-before-save
+	// @e2e openbuild-runtime::invalid-edit-is-blocked-before-save
 	const app = await fetchApplication(request)
 	await openDetailSidebar(page, objectIdOf(app))
 	await activateSidebarTab(page, 'manifest', 'Manifest')
@@ -380,12 +380,12 @@ test('REQ-OBR-005 — an invalid manifest is rejected inline and sends no write'
 	).toBeTruthy()
 })
 
-// @e2e buildiq-runtime::valid-edit-persists-and-reloads
+// @e2e openbuild-runtime::valid-edit-persists-and-reloads
 test('REQ-OBR-005 — a valid edit is PUT to OR and survives a reload', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::valid-edit-persists-and-reloads
+	// @e2e openbuild-runtime::valid-edit-persists-and-reloads
 	//
 	// This was skipped on a product defect it found: ApplicationManifestTab
 	// seeded its buffer from `app.manifest || {}`, but under the versioned model
@@ -494,12 +494,12 @@ test('REQ-OBR-005 — Design tab is the default sibling of Raw JSON', async () =
 	// surfaces that exist), not in this test.
 })
 
-// @e2e buildiq-runtime::unsaved-edits-survive-a-tab-switch
+// @e2e openbuild-runtime::unsaved-edits-survive-a-tab-switch
 test('REQ-OBR-005 — unsaved manifest edits survive a sidebar tab switch', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::unsaved-edits-survive-a-tab-switch
+	// @e2e openbuild-runtime::unsaved-edits-survive-a-tab-switch
 	//
 	// The requirement's subject is "the shared in-flight manifest state SHALL
 	// persist across tab switches without saving". The Design/Raw-JSON tab pair
@@ -546,11 +546,11 @@ test('REQ-OBR-005 — unsaved manifest edits survive a sidebar tab switch', asyn
 // REQ-OBR-006a — schema-designer routes vs. the virtual-app preview route
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
+// @e2e openbuild-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
 test('REQ-OBR-006a — /builder/:slug/schemas renders the designer and does NOT mount the virtual app', async ({
 	page,
 }) => {
-	// @e2e buildiq-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
+	// @e2e openbuild-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
 	await open(page, `/builder/${SLUG}/schemas`)
 
 	const names = await mountedComponentNames(page)
@@ -629,12 +629,12 @@ test('REQ-OBR-007a — the Schemas entry appears in the builder context', async 
 // REQ-OBR-006b — publish action
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::successful-publish-creates-a-snapshot
+// @e2e openbuild-runtime::successful-publish-creates-a-snapshot
 test('REQ-OBR-006b — the owner-only publish control is reachable and reflects lifecycle state', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::successful-publish-creates-a-snapshot
+	// @e2e openbuild-runtime::successful-publish-creates-a-snapshot
 	//
 	// The requirement puts Publish "alongside Save" on a single editor view. The
 	// shipped surface splits it in two: the app-level published/draft switch
@@ -691,12 +691,12 @@ test('REQ-OBR-006b — the owner-only publish control is reachable and reflects 
 	).toBe(storedPublished)
 })
 
-// @e2e buildiq-runtime::validation-blocks-publish
+// @e2e openbuild-runtime::validation-blocks-publish
 test('REQ-OBR-006b — an invalid manifest cannot be saved, so it can never be published', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::validation-blocks-publish
+	// @e2e openbuild-runtime::validation-blocks-publish
 	//
 	// The scenario's contract is "no save or lifecycle call is sent, and the
 	// editor surfaces the validation error inline (same contract as Save)". The
@@ -756,12 +756,12 @@ test('REQ-OBR-006b — an invalid manifest cannot be saved, so it can never be p
 // REQ-OBR-007b — draft-vs-published indicator
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::newly-published-application-shows-published-badge
+// @e2e openbuild-runtime::newly-published-application-shows-published-badge
 test('REQ-OBR-007b — every ApplicationCard carries a lifecycle status badge', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::newly-published-application-shows-published-badge
+	// @e2e openbuild-runtime::newly-published-application-shows-published-badge
 	await open(page, '/applications')
 
 	const card = page
@@ -810,7 +810,7 @@ test('REQ-OBR-007b — every ApplicationCard carries a lifecycle status badge', 
 	).toHaveText(new RegExp(`^${detail.status}$`, 'i'), { timeout: 15_000 })
 })
 
-// @e2e buildiq-runtime::edited-draft-shows-modified-indicator
+// @e2e openbuild-runtime::edited-draft-shows-modified-indicator
 test('REQ-OBR-007b — the detail header carries the same status badge as the list row', async ({
 	page,
 	request,
@@ -821,7 +821,7 @@ test('REQ-OBR-007b — the detail header carries the same status badge as the li
 	// budget for the work the scenario actually does, NOT headroom to absorb a
 	// failure -- every assertion below still carries its own tight timeout.
 	test.setTimeout(60_000)
-	// @e2e buildiq-runtime::edited-draft-shows-modified-indicator
+	// @e2e openbuild-runtime::edited-draft-shows-modified-indicator
 	//
 	// The scenario's second half — a "modified since last publish" marker on the
 	// editor header — is asserted as far as the shipped header goes: it renders
@@ -951,12 +951,12 @@ test('REQ-OBR-009a — cancelling the confirmation sends no write', async () => 
 // REQ-OBR-010 — ManifestDiff
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
+// @e2e openbuild-runtime::default-diff-shows-current-draft-vs-latest-published
 test('REQ-OBR-010: the diff view preselects the version promoting into production against production and diffs client-side', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
+	// @e2e openbuild-runtime::default-diff-shows-current-draft-vs-latest-published
 	//
 	// Apps keep no `draft` or `currentVersion` any more: the Diff tab compares
 	// two real versions, by default the one that promotes into production
@@ -1090,11 +1090,11 @@ test('REQ-OBR-010 — an arbitrary snapshot pair can be compared', async () => {
 // from UI e2e; kept here as the positive-path contract check only)
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::caller-in-any-role-gets-200
+// @e2e openbuild-runtime::caller-in-any-role-gets-200
 test('REQ-OBR-006c — a caller holding a role gets 200 and the stored manifest', async ({
 	request,
 }) => {
-	// @e2e buildiq-runtime::caller-in-any-role-gets-200
+	// @e2e openbuild-runtime::caller-in-any-role-gets-200
 	const res = await request.get(
 		`${BASE}/index.php/apps/buildiq/api/applications/${SLUG}/manifest`,
 		{ headers: { 'OCS-APIRequest': 'true' } },
@@ -1145,12 +1145,12 @@ test('REQ-OBR-006c — a caller with no role gets 403 and no metadata leak', asy
 // REQ-OBR-007c — application list filters by the caller's roles
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::user-sees-only-authorised-applications
+// @e2e openbuild-runtime::user-sees-only-authorised-applications
 test('REQ-OBR-007c — the list renders exactly the applications the API authorises', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::user-sees-only-authorised-applications
+	// @e2e openbuild-runtime::user-sees-only-authorised-applications
 	const res = await request.get(
 		`${BASE}/index.php/apps/buildiq/api/applications`,
 		{
@@ -1220,7 +1220,7 @@ test('REQ-OBR-007c — a caller with no roles sees an empty list and the ask-an-
 // REQ-OBR-008b — editor UIs gate destructive actions per role
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::owner-sees-all-controls
+// @e2e openbuild-runtime::owner-sees-all-controls
 test('REQ-OBR-008b — an owner sees the editable manifest, Save, and every owner-only action', async ({
 	page,
 	request,
@@ -1231,7 +1231,7 @@ test('REQ-OBR-008b — an owner sees the editable manifest, Save, and every owne
 	// budget for the work the scenario actually does, NOT headroom to absorb a
 	// failure -- every assertion below still carries its own tight timeout.
 	test.setTimeout(90_000)
-	// @e2e buildiq-runtime::owner-sees-all-controls
+	// @e2e openbuild-runtime::owner-sees-all-controls
 	const app = await fetchApplication(request)
 	const objectId = objectIdOf(app)
 

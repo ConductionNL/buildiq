@@ -13,6 +13,8 @@
  * stubbed, so every request the editor makes is visible here.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/page-designer-ui/spec.md#requirement-a-page-binds-to-another-app-s-schema-without-copying-it-req-bqcv-023
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#a-maker-builds-a-page-on-another-apps-object-type
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

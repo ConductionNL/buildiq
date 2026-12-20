@@ -234,4 +234,36 @@ final class ExportJobPipelineTest extends TestCase {
 		$this->expectExceptionMessage('The application has no version to export.');
 		$this->pipeline(bundler: $bundler)->execute(jobUuid: 'job-5');
 	}//end testSourceWithoutVersionThrows()
+
+	/**
+	 * A flow binding that resolves to nothing does not fail the export: the job succeeds and names the binding and the reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#a-dangling-flow-binding-is-named-in-the-result
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#the-skip-is-in-the-result-the-operator-sees
+	 */
+	public function testADanglingFlowBindingIsNamedOnTheSucceededJob(): void {
+		$skip = ['kind' => 'flow', 'ref' => '00000000-0000-0000-0000-000000000000', 'reason' => 'no flow with that UUID'];
+		$this->exportJobService->method('loadJob')->willReturn([
+			'applicationUuid' => 'app-1',
+			'applicationVersion' => '1.2.0',
+			'applicationSlug' => 'hydra-console',
+			'flows' => [['flow' => $skip['ref']]],
+		]);
+		$this->exportService->expects($this->once())->method('generateAppZip')->willReturn('/tmp/x.zip');
+		$this->exportService->method('lastSkipped')->willReturn([$skip]);
+		$this->exportService->method('lastContent')->willReturn(null);
+		$this->exportJobService->expects($this->once())
+			->method('transitionJob')
+			->with(
+				'job-9',
+				'succeed',
+				$this->callback(static fn (array $extra): bool => ($extra['skipped'] ?? null) === [$skip])
+			)
+			->willReturn(true);
+
+		$this->pipeline()->execute(jobUuid: 'job-9');
+	}//end testADanglingFlowBindingIsNamedOnTheSucceededJob()
 }//end class

@@ -18,6 +18,8 @@ widgetKey, `action` id, `page` route), then an injected `data-walkthrough-id`
 
 #### Scenario: Clicking a menu item records a stable nav-item target
 
+@e2e exclude covered by tests/components/recorderTargetResolver.spec.js > 'resolves a nav item via data-cn-route' (vitest)
+
 - **GIVEN** the owner is in Edit walkthrough mode
 - **WHEN** they click the Products menu item
 - **THEN** a step SHALL be created with `target: { kind: "nav-item", ref: "products-index" }`, not a CSS selector
@@ -44,6 +46,8 @@ The editor SHALL let the owner set each step's title, body, optional task,
 drag-reorder steps.
 
 #### Scenario: A step defaults its sinceVersion to the current app version
+
+@e2e exclude covered by tests/components/WalkthroughDesigner.spec.js > "defaults a new step's sinceVersion to the current app version" (vitest)
 
 - **GIVEN** the app's current version is `1.3.0`
 - **WHEN** the owner records a new step
@@ -76,6 +80,8 @@ The same editor panel SHALL edit a virtual app's `manifest.setup` steps
 manifest-configurable but had no visual editor.
 
 #### Scenario: Editing a setup choice step
+
+@e2e exclude covered by tests/components/WalkthroughDesigner.fields.spec.js > 'shows an option value as text and edits, adds and removes options' and tests/views/WalkthroughDesignerHost.spec.js > 'save() persists to the versions endpoint when a version is resolved' (vitest)
 
 - **GIVEN** a virtual app with a `setup` block
 - **WHEN** the owner edits a `choice` step's options in the panel and saves

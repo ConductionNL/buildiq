@@ -39,6 +39,8 @@ disabled-with-tooltip state on those fields.
 
 #### Scenario: Drag-reorder updates the manifest in order
 
+@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'vuedraggable @input forwards re-ordered array' (vitest)
+
 - **WHEN** the editor lists three menu entries and the user drags the
   third entry to the first position
 - **THEN** the in-flight manifest's `menu[]` array reflects the new
@@ -89,6 +91,8 @@ following invariants before allowing a save:
 
 #### Scenario: Page-type pick mounts the matching sub-editor
 
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'dispatcher picks FormPageEditor for type=form' (vitest)
+
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
 - **AND** the new page is appended to `pages[]` with `type: 'form'`
@@ -113,6 +117,8 @@ whose name matches the selected page's `type` field.
 **ID:** REQ-OBPD-003
 
 #### Scenario: Switching page type swaps the sub-editor
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'switching selectedIndex updates the rendered sub-editor' (vitest)
 
 - **WHEN** the user edits an existing `type: index` page and changes
   its type to `dashboard`
@@ -245,6 +251,8 @@ expects".
 
 #### Scenario: Registry-backed picker lists known components
 
+@e2e exclude covered by tests/components/page-editor/CustomPageEditor.registry.spec.js > 'offers the keys PageDesigner passes from its live preview' (vitest)
+
 - **WHEN** the live-preview pane is active and the registry exposes
   three custom-component keys
 - **THEN** the picker dropdown lists exactly those three keys
@@ -252,6 +260,8 @@ expects".
 - **AND** the free-form JSON editor opens with an empty `config: {}`
 
 #### Scenario: Free-text fallback when preview is unavailable
+
+@e2e exclude covered by tests/components/page-editor/CustomPageEditor.registry.spec.js > 'offers no suggestions and shows the free-form hint without a registry' (vitest)
 
 - **WHEN** the live-preview pane is unavailable (in-memory manifest
   loader from chain spec #2 not detected)
@@ -293,6 +303,8 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Preview pane renders the in-flight manifest
 
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'keys the sandbox mount by the manifest content hash for clean re-mounts' (vitest) and tests/views/PageDesigner.preview.spec.js > 'rendering the preview never emits a manifest write (no PUT/save path)' (vitest)
+
 - **WHEN** chain spec #2's in-memory manifest loader is available
 - **AND** the user edits a page's `title` field
 - **THEN** the right-hand pane re-renders the preview with the new
@@ -301,11 +313,15 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Fallback when in-memory loader is unavailable
 
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'renders the degraded fallback when preview is unavailable' (vitest)
+
 - **WHEN** chain spec #2's in-memory manifest loader is NOT detected
 - **THEN** the right-hand pane displays a "Save & open preview" button
   and no sandboxed `CnAppRoot` is mounted
 
 #### Scenario: Preview pane is not left blank when the loader IS detected
+
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'mounts the preview sandbox when preview is available' (vitest)
 
 - **WHEN** chain spec #2's in-memory manifest loader IS detected
   (`previewAvailable` is `true`)
@@ -337,6 +353,8 @@ manifest writes (ADR-022).
 - **AND** the editor's "dirty" indicator clears
 
 #### Scenario: Save is blocked when validator reports errors
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'canSaveAndPreview is false when validator reports errors' (vitest)
 
 - **WHEN** the validator has at least one open error in the
   side-panel error list
@@ -713,12 +731,16 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 **ID:** REQ-OBPD-012
 
 #### Scenario: A maker moves and widens a widget
+
+@e2e exclude covered by tests/components/page-editor/WidgetPlacementPanel.spec.js > 'stores the geometry a drag produced and leaves the sidebar alone' (vitest)
 - **GIVEN** a published app with a dashboard page holding three widgets
 - **WHEN** the maker switches to Edit with Buildiq, drags the first widget one column to the right, widens it by one column and saves
 - **THEN** the manifest stores the widget's new `x` and `w`
 - **AND** after a reload the dashboard shows the widget in its new place and size
 
 #### Scenario: A keyboard user moves a widget
+
+@e2e exclude covered by tests/components/page-editor/WidgetPlacementPanel.spec.js > 'reorders a placement without a pointer drag' (vitest)
 - **GIVEN** the same dashboard in edit mode
 - **WHEN** the maker focuses the second widget's handle, presses the right arrow key and saves
 - **THEN** the widget moves one column to the right and the manifest stores the new position
@@ -744,6 +766,8 @@ A list page in a built app SHALL offer an Export action in its actions menu, on 
 - **THEN** the browser downloads a CSV file with one row per permit
 
 #### Scenario: A maker switches export off
+
+@e2e exclude covered by tests/vitest/IndexPageEditorExport.spec.js > 'a maker switches export off: the saved page carries allowExport false and keeps its other keys' (vitest)
 
 - **GIVEN** the same list page
 - **WHEN** a maker turns the export action off and saves
@@ -771,6 +795,8 @@ A maker SHALL be able to add a list page, bind it to a register and schema and p
 
 #### Scenario: A maker adds a list of permits
 
+@e2e exclude covered by tests/vitest/IndexPageListTable.spec.js > 'a maker adds a list of permits with the columns title, status and created' (vitest)
+
 - **GIVEN** an app with the schema permit holding 60 records
 - **WHEN** a maker adds a list page bound to permit with the columns title, status and created, and saves
 - **THEN** the built app shows a table with those three columns and the first page of permits
@@ -788,6 +814,8 @@ The page designer SHALL let a maker add a page of type dashboard and, in its edi
 
 #### Scenario: A maker adds a dashboard page
 
+@e2e exclude covered by tests/vitest/DashboardPageCountAndChart.spec.js > 'a maker adds a dashboard page' (vitest)
+
 - **GIVEN** an app with the schema permit
 - **WHEN** a maker adds a dashboard page with a count widget of open permits and a chart widget, places both on the layout and saves
 - **THEN** the built app's dashboard page shows the count tile and the chart in the placed positions
@@ -798,6 +826,8 @@ The page designer SHALL let a maker add a page of type files and set in its edit
 
 #### Scenario: A maker adds a files page
 
+@e2e exclude covered by tests/vitest/FilesPageEditorFolder.spec.js > 'a maker adds a files page, sets the app folder, and the saved page browses it' (vitest)
+
 - **GIVEN** an app with documents stored for it in Files
 - **WHEN** a maker adds a files page, picks the app's folder and saves
 - **THEN** the built app shows a files page that lists the files and folders in that folder
@@ -807,6 +837,8 @@ The page designer SHALL let a maker add a page of type files and set in its edit
 The page designer SHALL let a maker add a page of type chat and set in its editor where the conversation comes from and where new messages go. The built app SHALL render the page as a conversation that shows the messages and lets the user post one.
 
 #### Scenario: A maker adds a chat page
+
+@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'adds a page of type chat with an empty conversation source' (vitest) and tests/vitest/ChatPageScenarios.spec.js > 'writes the conversation source the maker sets into config.conversationSource' (vitest)
 
 - **GIVEN** an app with a messages source
 - **WHEN** a maker adds a chat page, sets its conversation source and saves
@@ -819,6 +851,8 @@ The page designer SHALL let a maker add a page of type logs and set in its edito
 
 #### Scenario: A maker adds a log page
 
+@e2e exclude covered by tests/vitest/LogsPageScenarios.spec.js > 'binds the page to the register and the schema permit' (vitest)
+
 - **GIVEN** an app with the schema permit and recent changes to permits
 - **WHEN** a maker adds a logs page bound to permit and saves
 - **THEN** the built app shows a list of the recent changes to permits, newest first
@@ -828,6 +862,8 @@ The page designer SHALL let a maker add a page of type logs and set in its edito
 The page designer SHALL let a maker add a page of type settings and define its sections and options in its editor. The built app SHALL render the page so its users can change those options, and a saved change SHALL be kept for the next visit.
 
 #### Scenario: A maker adds a settings page
+
+@e2e exclude covered by tests/vitest/SettingsPageScenarios.spec.js > 'writes a section holding the option reply period into config.sections' (vitest)
 
 - **GIVEN** an app that needs a default reply period option
 - **WHEN** a maker adds a settings page with a section holding the option reply period and saves
@@ -840,12 +876,16 @@ The form-page sub-editor and the registration form editor SHALL let a maker ente
 
 #### Scenario: A visitor sees the confirmation after submitting
 
+@e2e exclude covered by tests/vitest/FormConfirmationScenarios.spec.js > 'hands the success message and the public mode on to CnFormPage' (vitest)
+
 - **GIVEN** a public form page whose success message is "Thank you, we received your request."
 - **WHEN** a visitor fills in the required fields and submits
 - **THEN** the page shows "Thank you, we received your request."
 - **AND** the form is no longer shown
 
 #### Scenario: A registration form carries its own confirmation
+
+@e2e exclude covered by tests/Unit/Integration/RegistrationFormConfirmationTextTest.php::testTheFormServedByIdCarriesItsConfirmationText (phpunit)
 
 - **GIVEN** a registration form with confirmation text "Your application is in."
 - **WHEN** the form is served to a portal
@@ -873,6 +913,8 @@ A built app's detail page SHALL show the record's data widget as editable unless
 The form page editor SHALL let a maker choose which properties of the bound schema appear on the form, add a property as a field, remove a field, and change the order of the fields. The saved form page SHALL render its fields in that order.
 
 #### Scenario: A maker builds a form from chosen fields
+
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.fieldOrder.spec.js > 'adds name, email and note, moves note above email, and saves them in that order without phone' (vitest)
 
 - **GIVEN** a form page bound to a schema with the properties name, email, phone and note
 - **WHEN** the maker adds name, email and note, moves note above email, and saves

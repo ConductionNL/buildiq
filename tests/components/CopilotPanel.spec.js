@@ -9,6 +9,8 @@ import { mount } from '@vue/test-utils'
  * Covers: user bubble renders synchronously, a proposal card appears once
  * the plan response resolves, Approve calls executePlan exactly once,
  * Discard never calls it.
+ *
+ * @spec openspec/specs/agent-workspace/spec.md#agent-chat-plans-and-executes-scoped-to-that-agent
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

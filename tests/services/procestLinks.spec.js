@@ -5,6 +5,8 @@
  * Vitest spec for the Procest deep-link helper.
  *
  * Spec: procest-workflow-attachments (REQ-PWA-005).
+ *
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#deep-link-opens-the-case-in-procest
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
