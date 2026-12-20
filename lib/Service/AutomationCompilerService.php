@@ -203,6 +203,16 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private const CHANGE_GATE_CLASS = 'OCA\\OpenRegister\\Listener\\ChangeGateListener';
 
 	/**
+	 * OpenRegister's approval chain installer, which names a chain's task template.
+	 */
+	private const CHAIN_INSTALLER_CLASS = 'OCA\\OpenRegister\\Service\\ApprovalChainAnnotationInstaller';
+
+	/**
+	 * OpenRegister's task sequence mapper, which finds a template's newest run.
+	 */
+	private const TASK_SEQUENCE_MAPPER_CLASS = 'OCA\\OpenRegister\\Db\\TaskSequenceMapper';
+
+	/**
 	 * Canonical id of the document app (`docudesk` renamed to `filinq`).
 	 *
 	 * Never compared against `IAppManager` directly: both ids are in the
@@ -2298,19 +2308,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$manifest = $this->orArray(value: $version['manifest'] ?? null);
 		$schedules = $this->orArray(value: $manifest['schedules'] ?? null);
 
-		$result = [];
-		foreach ($schedules as $s) {
-			$id = null;
-			if (is_array($s) === true) {
-				$id = ($s['id'] ?? null);
-			}
-
-			if (is_string($id) === true && in_array($id, $ids, true) === true) {
-				$result[] = $s;
-			}
-		}
-
-		return $result;
+		return array_values(
+			array_filter(
+				$schedules,
+				static fn (mixed $schedule): bool => in_array(self::scheduleId(schedule: $schedule), $ids, true)
+			)
+		);
 	}//end fetchLiveSchedules()
 
 	/**
@@ -2445,34 +2448,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @return object|null The newest sequence, or null when none has run.
 	 */
 	private function newestSequenceFor(int $schemaId, string $chainName): ?object {
-		$installer = 'OCA\\OpenRegister\\Service\\ApprovalChainAnnotationInstaller';
-		$mapper = 'OCA\\OpenRegister\\Db\\TaskSequenceMapper';
-		if ($schemaId === 0 || class_exists($installer) === false || class_exists($mapper) === false) {
+		if ($schemaId === 0 || class_exists(self::CHAIN_INSTALLER_CLASS) === false || class_exists(self::TASK_SEQUENCE_MAPPER_CLASS) === false) {
 			return null;
 		}
 
 		try {
-			// Narrowed through locals rather than chained off get(): the
-			// container returns `object`, so a chained call is unverifiable and
-			// phpstan says so. assert() rather than a docblock, matching
-			// AutomationApprovalTriggerListener — phpcs forbids an inline doc
-			// block in a method body, and assert costs nothing in production.
-			$compiler = $this->container->get($installer);
-			assert(is_object($compiler) && method_exists($compiler, 'templateIdFor'));
-			// Positional, not named: phpstan narrows a container `get()` result to
-			// stdClass, and named arguments on a method it cannot resolve are an
-			// error rather than a warning.
-			$templateId = (string)$compiler->templateIdFor($schemaId, $chainName);
-
-			$sequences = $this->container->get($mapper);
-			assert(is_object($sequences) && method_exists($sequences, 'findNewestForTemplate'));
-			$found = $sequences->findNewestForTemplate($templateId);
-
-			if (is_object($found) === false) {
-				return null;
-			}
-
-			return $found;
+			return $this->findNewestSequence(schemaId: $schemaId, chainName: $chainName);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: AutomationCompilerService could not read the approval state of "' . $chainName . '": ' . $e->getMessage()
@@ -3002,4 +2983,58 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
 		];
 	}//end webhookBody()
+
+	/**
+	 * The newest task sequence of a chain's template, asked of OpenRegister's installer and mapper.
+	 *
+	 * @param int    $schemaId  The schema the chain is declared on.
+	 * @param string $chainName The chain key.
+	 *
+	 * @return object|null The newest sequence, or null when none has run.
+	 *
+	 * @throws Throwable When OpenRegister cannot answer.
+	 */
+	private function findNewestSequence(int $schemaId, string $chainName): ?object {
+		// Narrowed through locals rather than chained off get(): the
+		// container returns `object`, so a chained call is unverifiable and
+		// phpstan says so. assert() rather than a docblock, matching
+		// AutomationApprovalTriggerListener — phpcs forbids an inline doc
+		// block in a method body, and assert costs nothing in production.
+		$compiler = $this->container->get(self::CHAIN_INSTALLER_CLASS);
+		assert(is_object($compiler) && method_exists($compiler, 'templateIdFor'));
+		// Positional, not named: phpstan narrows a container `get()` result to
+		// stdClass, and named arguments on a method it cannot resolve are an
+		// error rather than a warning.
+		$templateId = (string)$compiler->templateIdFor($schemaId, $chainName);
+
+		$sequences = $this->container->get(self::TASK_SEQUENCE_MAPPER_CLASS);
+		assert(is_object($sequences) && method_exists($sequences, 'findNewestForTemplate'));
+		$found = $sequences->findNewestForTemplate($templateId);
+
+		if (is_object($found) === false) {
+			return null;
+		}
+
+		return $found;
+	}//end findNewestSequence()
+
+	/**
+	 * A manifest schedule's id, or null when it has no string id.
+	 *
+	 * @param mixed $schedule The schedule entry.
+	 *
+	 * @return string|null
+	 */
+	private static function scheduleId(mixed $schedule): ?string {
+		$id = null;
+		if (is_array($schedule) === true) {
+			$id = ($schedule['id'] ?? null);
+		}
+
+		if (is_string($id) === true) {
+			return $id;
+		}
+
+		return null;
+	}//end scheduleId()
 }//end class

@@ -644,17 +644,9 @@ class CopilotService implements CopilotServiceInterface {
 		$steps = (array)($plan['steps'] ?? []);
 		foreach ($steps as $index => $step) {
 			$tool = (string)($step['tool'] ?? '');
-			if (in_array(needle: $tool, haystack: self::VERSION_SCOPED_TOOLS, strict: true) === false) {
-				continue;
+			if (in_array(needle: $tool, haystack: self::VERSION_SCOPED_TOOLS, strict: true) === true) {
+				$steps[$index]['arguments'] = self::withDefaultVersion(args: (array)($step['arguments'] ?? []), versionSlug: $versionSlug);
 			}
-
-			$args = (array)($step['arguments'] ?? []);
-			if (($args['versionSlug'] ?? '') !== '') {
-				continue;
-			}
-
-			$args['versionSlug'] = $versionSlug;
-			$steps[$index]['arguments'] = $args;
 		}
 
 		$plan['steps'] = $steps;
@@ -2452,4 +2444,20 @@ class CopilotService implements CopilotServiceInterface {
 
 		return $versionSlug;
 	}//end versionSlugOf()
+
+	/**
+	 * A step's arguments with a version filled in when they name none.
+	 *
+	 * @param array<string, mixed> $args The step's arguments.
+	 * @param string $versionSlug The version to fill in.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withDefaultVersion(array $args, string $versionSlug): array {
+		if (($args['versionSlug'] ?? '') === '') {
+			$args['versionSlug'] = $versionSlug;
+		}
+
+		return $args;
+	}//end withDefaultVersion()
 }//end class
