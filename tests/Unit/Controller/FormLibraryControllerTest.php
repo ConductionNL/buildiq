@@ -125,7 +125,7 @@ final class FormLibraryControllerTest extends TestCase {
 					'outcome' => 'ok',
 					'cards' => [['repo' => 'subsidie-formulier', 'installable' => true]],
 					'brokerUsed' => false,
-					'rateLimited' => false,
+					'rateLimited' => true,
 				]
 			);
 
@@ -134,6 +134,7 @@ final class FormLibraryControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_OK, $response->getStatus());
 		self::assertSame('subsidie-formulier', $response->getData()['cards'][0]['repo']);
 		self::assertSame('ok', $response->getData()['outcome']);
+		self::assertTrue($response->getData()['rateLimited']);
 	}//end testGithubFormSearchReturnsFormCards()
 
 	/**
@@ -151,5 +152,6 @@ final class FormLibraryControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_OK, $response->getStatus());
 		self::assertSame('github_unreachable', $response->getData()['outcome']);
 		self::assertSame([], $response->getData()['cards']);
+		self::assertFalse($response->getData()['rateLimited']);
 	}//end testGithubFormSearchFailureIsUnreachable()
 }//end class
