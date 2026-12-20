@@ -128,19 +128,32 @@ class TemplateSeedService implements TemplateSeedServiceInterface {
 				return array_merge($counts, ['errors' => [], 'deferred' => true]);
 			}
 
-			if ($outcome['result'] === 'error') {
-				$counts['errors'][] = $outcome['error'];
-				continue;
-			}
-
-			$result = $outcome['result'];
-			if (in_array($result, ['seeded', 'updated', 'skipped'], true) === true) {
-				++$counts[$result];
-			}
+			$counts = $this->tallied(counts: $counts, outcome: $outcome);
 		}
 
 		return $counts;
 	}//end seed()
+
+	/**
+	 * The counts with one template's outcome added: an error is listed, a known result is counted.
+	 *
+	 * @param array<string, mixed> $counts The counts so far.
+	 * @param array<string, mixed> $outcome The outcome of seeding one template.
+	 *
+	 * @return array<string, mixed> The counts with the outcome added.
+	 */
+	private function tallied(array $counts, array $outcome): array {
+		if ($outcome['result'] === 'error') {
+			$counts['errors'][] = $outcome['error'];
+			return $counts;
+		}
+
+		if (in_array($outcome['result'], ['seeded', 'updated', 'skipped'], true) === true) {
+			++$counts[$outcome['result']];
+		}
+
+		return $counts;
+	}//end tallied()
 
 	/**
 	 * Seed one bundled template: create it, upgrade it in place, or leave it.

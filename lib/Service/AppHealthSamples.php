@@ -157,18 +157,7 @@ class AppHealthSamples {
 	 * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/built-app-health-monitoring/spec.md#requirement-the-app-detail-page-shows-the-app-s-health-req-bqdm-006
 	 */
 	public function aggregate(iterable $samples): array {
-		$total = array_fill_keys(self::COUNTS, 0);
-		$pages = [];
-		foreach ($samples as $sample) {
-			$pageId = (string)($sample['pageId'] ?? '');
-			$pages[$pageId] ??= array_fill_keys(self::COUNTS, 0);
-			foreach (self::COUNTS as $count) {
-				$value = (int)($sample[$count] ?? 0);
-				$total[$count] += $value;
-				$pages[$pageId][$count] += $value;
-			}
-		}
-
+		[$total, $pages] = $this->totals(samples: $samples);
 		$rows = $this->pageRows(pages: $pages);
 
 		$failures = $total['failures4xx'] + $total['failures5xx'];
@@ -186,6 +175,29 @@ class AppHealthSamples {
 			'slowestPages' => array_slice($rows, 0, self::SLOWEST),
 		];
 	}//end aggregate()
+
+	/**
+	 * The counters summed over all samples, and per page.
+	 *
+	 * @param iterable<array<string, mixed>> $samples The samples.
+	 *
+	 * @return array{0: array<string, int>, 1: array<string, array<string, int>>} The totals and the per-page counters.
+	 */
+	private function totals(iterable $samples): array {
+		$total = array_fill_keys(self::COUNTS, 0);
+		$pages = [];
+		foreach ($samples as $sample) {
+			$pageId = (string)($sample['pageId'] ?? '');
+			$pages[$pageId] ??= array_fill_keys(self::COUNTS, 0);
+			foreach (self::COUNTS as $count) {
+				$value = (int)($sample[$count] ?? 0);
+				$total[$count] += $value;
+				$pages[$pageId][$count] += $value;
+			}
+		}
+
+		return [$total, $pages];
+	}//end totals()
 
 	/**
 	 * One row per page that loaded at least once, slowest average first.
