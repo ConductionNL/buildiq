@@ -470,74 +470,47 @@ class ExportsController extends Controller {
 	 */
 	private function resolveApplicationUuid(string $applicationSlug): string {
 		try {
-			return $this->applicationUuidOf(applicationSlug: $applicationSlug);
+			if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+				return '';
+			}
+
+			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+			if (method_exists($service, 'searchObjectsBySlug') === false) {
+				return '';
+			}
+
+			// Returns '' — "the slug does not resolve" — which is this method's
+			// existing not-found answer, and the caller already refuses to queue
+			// an export on it. `ownRegisterSlug()` logs the reason at warning, so
+			// the two ways of arriving at '' are distinguishable in the log even
+			// though they are not in the return value.
+			$registerSlug = $this->ownRegisterSlug();
+			if ($registerSlug === null) {
+				return '';
+			}
+
+			$apps = (new SlugSearch(register: $registerSlug, schema: 'built-app'))->run(
+				objectService: $service,
+				filters: ['slug' => $applicationSlug]
+			);
+			if (is_array($apps) === false || $apps === []) {
+				return '';
+			}
+
+			$app = ObjectRecord::serialised(object: $apps[0]);
+
+			// OR serialises the object id both at the top level and under `@self`.
+			$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
+			if (is_string($uuid) === false) {
+				return '';
+			}
+
+			return $uuid;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Buildiq export: could not resolve application UUID: ' . $e->getMessage());
 			return '';
-		}
+		}//end try
 	}//end resolveApplicationUuid()
-
-	/**
-	 * The UUID of the application the slug names, or '' when the lookup is unavailable or finds nothing.
-	 *
-	 * @param string $applicationSlug Application slug.
-	 *
-	 * @return string
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function applicationUuidOf(string $applicationSlug): string {
-		$service = $this->slugSearchService();
-		if ($service === null) {
-			return '';
-		}
-
-		$apps = $this->findBuiltApps(service: $service, applicationSlug: $applicationSlug);
-		if ($apps === null) {
-			return '';
-		}
-
-		return self::objectUuid(app: ObjectRecord::serialised(object: $apps[0]));
-	}//end applicationUuidOf()
-
-	/**
-	 * The built apps the slug names, or null when the register is unknown or nothing matches.
-	 *
-	 * `ownRegisterSlug()` logs why at warning, so the ways of arriving at null stay distinguishable in the log.
-	 *
-	 * @param object $service         OpenRegister's object service.
-	 * @param string $applicationSlug Application slug.
-	 *
-	 * @return array<int,mixed>|null
-	 */
-	private function findBuiltApps(object $service, string $applicationSlug): ?array {
-		$registerSlug = $this->ownRegisterSlug();
-		if ($registerSlug === null) {
-			return null;
-		}
-
-		$apps = (new SlugSearch(register: $registerSlug, schema: 'built-app'))->run(
-			objectService: $service,
-			filters: ['slug' => $applicationSlug]
-		);
-
-		return (is_array($apps) === true && $apps !== []) ? $apps : null;
-	}//end findBuiltApps()
-
-	/**
-	 * The object id of a serialised OpenRegister object ('' when it has none).
-	 *
-	 * OR serialises the id both at the top level and under `@self`.
-	 *
-	 * @param array<string,mixed> $app The serialised object.
-	 *
-	 * @return string
-	 */
-	private static function objectUuid(array $app): string {
-		$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
-
-		return (is_string($uuid) === true) ? $uuid : '';
-	}//end objectUuid()
 
 	/**
 	 * Validate the submit() request body.
