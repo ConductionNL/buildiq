@@ -158,17 +158,44 @@ class VersionDataSourceResolver {
 	 * @return array{0: string, 1: string}|null
 	 */
 	private function pairOf(mixed $page): ?array {
-		$config = [];
-		if (is_array($page) === true && is_array($page['config'] ?? null) === true) {
-			$config = $page['config'];
-		}
-
+		$config   = self::configOf(page: $page);
 		$register = ($config['register'] ?? '');
-		$schema = ($config['schema'] ?? '');
-		if (is_string($register) === true && $register !== '' && is_scalar($schema) === true && (string)$schema !== '') {
-			return [$register, (string)$schema];
+		$schema   = ($config['schema'] ?? '');
+		if (is_string($register) === false || is_scalar($schema) === false) {
+			return null;
 		}
 
-		return null;
+		return self::pairFrom(register: $register, schema: (string)$schema);
 	}//end pairOf()
+
+	/**
+	 * The config block of a manifest page, empty when it has none.
+	 *
+	 * @param mixed $page One manifest page.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function configOf(mixed $page): array {
+		if (is_array($page) === true && is_array($page['config'] ?? null) === true) {
+			return $page['config'];
+		}
+
+		return [];
+	}//end configOf()
+
+	/**
+	 * The pair, or null when either side is blank.
+	 *
+	 * @param string $register The register ref.
+	 * @param string $schema   The schema ref.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private static function pairFrom(string $register, string $schema): ?array {
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return [$register, $schema];
+	}//end pairFrom()
 }//end class
