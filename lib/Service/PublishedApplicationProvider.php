@@ -189,12 +189,7 @@ class PublishedApplicationProvider implements PublishedApplicationProviderInterf
 			_multitenancy: false
 		);
 
-		$applications = [];
-		foreach ($results as $item) {
-			$applications[] = ObjectRecord::toArray(object: $item);
-		}
-
-		return $applications;
+		return array_values(array_map(static fn (mixed $item): array => ObjectRecord::toArray(object: $item), $results));
 	}//end readPublishedApplications()
 
 	/**

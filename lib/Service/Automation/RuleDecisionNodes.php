@@ -138,19 +138,14 @@ final class RuleDecisionNodes {
 	 * @param array<string, string> $outputMapping Output column => field.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) recordWriteNode is a pure node shape shared by the step builders.
 	 */
 	private function writeNode(string $id, array $outputMapping): array {
-		return [
-			'id' => $id,
-			'type' => 'openregister.object-write',
-			'config' => [
-				'register' => $this->register,
-				'schema' => $this->schema,
-				'operation' => 'update',
-				'match' => ['uuid' => AutomationFlowBuilder::RECORD_ID],
-				'fields' => $this->templateFields(outputMapping: $outputMapping),
-			],
-		];
+		return AutomationFlowBuilder::recordWriteNode(
+			id: $id,
+			target: ['register' => $this->register, 'schema' => $this->schema, 'fields' => $this->templateFields(outputMapping: $outputMapping)]
+		);
 	}//end writeNode()
 
 	/**

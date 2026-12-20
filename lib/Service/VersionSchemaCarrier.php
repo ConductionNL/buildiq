@@ -160,18 +160,13 @@ class VersionSchemaCarrier {
 		$targetSchemaIds = [];
 
 		foreach ($schemaIds as $sourceSchemaId) {
-			$sourceSchema = $this->schemaMapper->find($sourceSchemaId, _rbac: false, _multitenancy: false);
-			$carried = $this->carryOne(sourceSchema: $sourceSchema, stems: $stems);
-			if ($carried === null) {
-				// Not namespaced to the source version: a shared schema.
-				$targetSchemaIds[] = $sourceSchemaId;
-				continue;
+			// A schema not namespaced to the source version is shared and kept as is.
+			$carried = $this->carryOne(sourceSchemaId: $sourceSchemaId, stems: $stems);
+			$targetSchemaIds[] = ($carried['targetId'] ?? $sourceSchemaId);
+			if ($carried !== null) {
+				$maps['schemaSlugs'][$carried['sourceSlug']] = $carried['targetSlug'];
+				$maps['schemaIds'][$carried['sourceId']] = (string)$carried['targetId'];
 			}
-
-			[$targetSlug, $targetSchema] = $carried;
-			$targetSchemaIds[] = $targetSchema->getId();
-			$maps['schemaSlugs'][(string)$sourceSchema->getSlug()] = $targetSlug;
-			$maps['schemaIds'][(string)$sourceSchema->getId()] = (string)$targetSchema->getId();
 		}
 
 		return ['ids' => $targetSchemaIds, 'maps' => $maps];
@@ -180,20 +175,26 @@ class VersionSchemaCarrier {
 	/**
 	 * Carry one schema into the target version, or null for a shared schema.
 	 *
-	 * @param Schema                      $sourceSchema The source version's schema
-	 * @param array{0: string, 1: string} $stems        The source and target schema slug stems
+	 * @param mixed                       $sourceSchemaId The source version's schema id
+	 * @param array{0: string, 1: string} $stems          The source and target schema slug stems
 	 *
-	 * @return array{0: string, 1: Schema}|null The target slug and schema, or null.
+	 * @return array{sourceSlug: string, sourceId: string, targetSlug: string, targetId: mixed}|null The carried pair, or null.
 	 */
-	private function carryOne(Schema $sourceSchema, array $stems): ?array {
-		[$sourceStem, $targetStem] = $stems;
+	private function carryOne(mixed $sourceSchemaId, array $stems): ?array {
+		$sourceSchema = $this->schemaMapper->find($sourceSchemaId, _rbac: false, _multitenancy: false);
 		$sourceSlug = (string)$sourceSchema->getSlug();
-		if ($sourceStem === '' || str_starts_with($sourceSlug, $sourceStem) === false) {
+		if ($stems[0] === '' || str_starts_with($sourceSlug, $stems[0]) === false) {
 			return null;
 		}
 
-		$targetSlug = $targetStem . substr($sourceSlug, strlen($sourceStem));
-		return [$targetSlug, $this->syncTargetSchema(sourceSchema: $sourceSchema, targetSlug: $targetSlug)];
+		$targetSlug = $stems[1] . substr($sourceSlug, strlen($stems[0]));
+		$targetSchema = $this->syncTargetSchema(sourceSchema: $sourceSchema, targetSlug: $targetSlug);
+		return [
+			'sourceSlug' => $sourceSlug,
+			'sourceId' => (string)$sourceSchema->getId(),
+			'targetSlug' => $targetSlug,
+			'targetId' => $targetSchema->getId(),
+		];
 	}//end carryOne()
 
 	/**

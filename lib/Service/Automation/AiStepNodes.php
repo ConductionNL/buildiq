@@ -238,19 +238,14 @@ final class AiStepNodes {
 	 * @param array<string, mixed> $fields The fields it writes.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) recordWriteNode is a pure node shape shared by the step builders.
 	 */
 	private function writeNode(string $id, array $fields): array {
-		return [
-			'id' => $id,
-			'type' => 'openregister.object-write',
-			'config' => [
-				'register' => $this->register,
-				'schema' => $this->schema,
-				'operation' => 'update',
-				'match' => ['uuid' => AutomationFlowBuilder::RECORD_ID],
-				'fields' => $fields,
-			],
-		];
+		return AutomationFlowBuilder::recordWriteNode(
+			id: $id,
+			target: ['register' => $this->register, 'schema' => $this->schema, 'fields' => $fields]
+		);
 	}//end writeNode()
 
 	/**
@@ -264,11 +259,7 @@ final class AiStepNodes {
 	 */
 	private function validatedStep(array $action): array {
 		$this->assertSchemaNamed();
-
-		$preset = (string)($action['preset'] ?? '');
-		if (in_array($preset, self::PRESETS, true) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick what the AI step does: ' . implode(', ', self::PRESETS) . '.');
-		}
+		$preset = $this->presetOf(action: $action);
 
 		$agent = trim((string)($action['agent'] ?? ''));
 		if ($agent === '') {
@@ -282,6 +273,24 @@ final class AiStepNodes {
 
 		return ['preset' => $preset, 'agent' => $agent, 'sources' => $sources];
 	}//end validatedStep()
+
+	/**
+	 * The AI step's preset, refused when it is not one buildiq knows.
+	 *
+	 * @param array<string, mixed> $action The action.
+	 *
+	 * @return string The preset.
+	 *
+	 * @throws UnsupportedAutomationCombinationException For an unknown preset.
+	 */
+	private function presetOf(array $action): string {
+		$preset = (string)($action['preset'] ?? '');
+		if (in_array($preset, self::PRESETS, true) === false) {
+			throw new UnsupportedAutomationCombinationException(message: 'Pick what the AI step does: ' . implode(', ', self::PRESETS) . '.');
+		}
+
+		return $preset;
+	}//end presetOf()
 
 	/**
 	 * Refuse an AI step whose trigger names no schema.

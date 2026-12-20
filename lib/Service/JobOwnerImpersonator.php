@@ -217,12 +217,12 @@ class JobOwnerImpersonator {
 		// fleet recognises. Not a behaviour change — NC's
 		// `SimpleContainer::has()` IS `isset(...) || class_exists($id)`
 		// (server/lib/private/AppFramework/Utility/SimpleContainer.php:50).
-		if (class_exists('\OCA\OpenRegister\Service\ObjectService') === false) {
-			return null;
+		$service = null;
+		if (class_exists('\OCA\OpenRegister\Service\ObjectService') === true) {
+			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
 		}
 
-		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-		if (method_exists($service, 'find') === false) {
+		if ($service === null || method_exists($service, 'find') === false) {
 			return null;
 		}
 
