@@ -554,8 +554,25 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return [];
 		}
 
+		$out = [];
+		foreach ($this->allRegisters() as $register) {
+			$entry = $this->installedRegisterEntry(register: $register, appSlug: $appSlug);
+			if ($entry !== null) {
+				$out[] = $entry;
+			}
+		}
+
+		return $out;
+	}//end resolveInstalledAppRegisters()
+
+	/**
+	 * Every register the mapper knows, or none when the lookup fails.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private function allRegisters(): array {
 		try {
-			$registers = $this->registerMapper->findAll(filters: [], _multitenancy: false);
+			return $this->registerMapper->findAll(filters: [], _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				'Buildiq: resolveInstalledAppRegisters findAll failed: {message}',
@@ -563,34 +580,36 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			);
 			return [];
 		}
+	}//end allRegisters()
 
-		$out = [];
-		foreach ($registers as $register) {
-			// NB: getApplication() is a magic getter (Entity __call), so a
-			// method_exists() guard would skip every register — don't add one.
-			if (is_object($register) === false) {
-				continue;
+	/**
+	 * The register id and schema ids of a register that belongs to the app, or null for any other.
+	 *
+	 * NB: getApplication() is a magic getter (Entity __call), so a method_exists()
+	 * guard would skip every register: don't add one.
+	 *
+	 * @param mixed  $register The register entity.
+	 * @param string $appSlug  The installed app id.
+	 *
+	 * @return array{registerId: int, schemaIds: array<int, int>}|null
+	 */
+	private function installedRegisterEntry(mixed $register, string $appSlug): ?array {
+		if (is_object($register) === false || (string)$register->getApplication() !== $appSlug) {
+			return null;
+		}
+
+		$schemaIds = [];
+		foreach ((array)$register->getSchemas() as $schemaId) {
+			if (is_numeric($schemaId) === true) {
+				$schemaIds[] = (int)$schemaId;
 			}
+		}
 
-			if ((string)$register->getApplication() !== $appSlug) {
-				continue;
-			}
-
-			$schemaIds = [];
-			foreach ((array)$register->getSchemas() as $schemaId) {
-				if (is_numeric($schemaId) === true) {
-					$schemaIds[] = (int)$schemaId;
-				}
-			}
-
-			$out[] = [
-				'registerId' => (int)$register->getId(),
-				'schemaIds' => array_values(array_unique($schemaIds)),
-			];
-		}//end foreach
-
-		return $out;
-	}//end resolveInstalledAppRegisters()
+		return [
+			'registerId' => (int)$register->getId(),
+			'schemaIds' => array_values(array_unique($schemaIds)),
+		];
+	}//end installedRegisterEntry()
 
 	/**
 	 * Derive the schema-set for the version per REQ-OBAI-003.

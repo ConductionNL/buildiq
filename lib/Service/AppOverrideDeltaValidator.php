@@ -311,17 +311,9 @@ class AppOverrideDeltaValidator {
 	 * @return bool True when the branch leaves at least one renderable entry.
 	 */
 	private function branchHasRenderableEntries(mixed $node): bool {
-		if ($node === null) {
-			return false;
-		}
-
 		if (is_array($node) === false) {
-			// A non-empty scalar (unusual for pages/menu) counts as "something".
-			return true;
-		}
-
-		if ($node === []) {
-			return false;
+			// A non-empty scalar (unusual for pages/menu) counts as "something"; null does not.
+			return $node !== null;
 		}
 
 		foreach ($node as $key => $entry) {

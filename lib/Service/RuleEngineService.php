@@ -604,35 +604,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return void
 	 */
 	private function persistLog(array $run, array $outcome): void {
-		$user = $this->userSession->getUser();
-		$userId = '';
-		if ($user !== null) {
-			$userId = $user->getUID();
-		}
-
-		$loggedInput = $run['payload'];
-		if ($run['maskPii'] === true) {
-			$loggedInput = $this->maskPii(payload: $run['payload']);
-		}
-
-		$log = [
-			'ruleSetId' => $run['ruleSetSlug'],
-			'ruleSetVersion' => $run['version'],
-			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
-			'triggerContext' => 'api',
-			'inputPayload' => $loggedInput,
-			'outputResult' => $outcome['result'],
-			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
-			'executionDurationMs' => $outcome['executionTime'],
-			'errors' => $outcome['errors'],
-			'userId' => $userId,
-			'archived' => false,
-		];
-		if ($run['callerApp'] !== '') {
-			// REQ-BQRX-002: an auditor sees which app used which rule set version.
-			$log['triggerContext'] = 'app';
-			$log['callerApp'] = $run['callerApp'];
-		}
+		$log = $this->logRecord(run: $run, outcome: $outcome);
 
 		try {
 			$this->objectService->saveObject(
@@ -649,6 +621,66 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		}
 
 	}//end persistLog()
+
+	/**
+	 * The RuleExecutionLog record of a run.
+	 *
+	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string} $run     The run.
+	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function logRecord(array $run, array $outcome): array {
+		$log = [
+			'ruleSetId' => $run['ruleSetSlug'],
+			'ruleSetVersion' => $run['version'],
+			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+			'triggerContext' => 'api',
+			'inputPayload' => $this->loggedInput(run: $run),
+			'outputResult' => $outcome['result'],
+			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
+			'executionDurationMs' => $outcome['executionTime'],
+			'errors' => $outcome['errors'],
+			'userId' => ($this->userSession->getUser()?->getUID() ?? ''),
+			'archived' => false,
+		];
+
+		return $this->withCallerApp(log: $log, callerApp: $run['callerApp']);
+	}//end logRecord()
+
+	/**
+	 * The input payload as logged: masked when the run asks for it.
+	 *
+	 * @param array{payload:array<string,mixed>,maskPii:bool} $run The run.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function loggedInput(array $run): array {
+		if ($run['maskPii'] === true) {
+			return $this->maskPii(payload: $run['payload']);
+		}
+
+		return $run['payload'];
+	}//end loggedInput()
+
+	/**
+	 * Tag the log with the app that asked, so an auditor sees which app used which rule set version (REQ-BQRX-002).
+	 *
+	 * @param array<string,mixed> $log       The log record.
+	 * @param string              $callerApp The asking app, empty for the API.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withCallerApp(array $log, string $callerApp): array {
+		if ($callerApp === '') {
+			return $log;
+		}
+
+		$log['triggerContext'] = 'app';
+		$log['callerApp'] = $callerApp;
+
+		return $log;
+	}//end withCallerApp()
 
 	/**
 	 * Recursively mask configured PII fields in a payload.

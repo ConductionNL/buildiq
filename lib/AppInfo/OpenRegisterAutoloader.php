@@ -154,18 +154,7 @@ final class OpenRegisterAutoloader {
 
 			// The app id is named at the call, so the ADR-040 gate (64) can read it.
 			$appPath = $appManager->getAppPath($appId ?? self::OPENREGISTER_APP_ID);
-			$path    = rtrim($appPath, '/');
-			if (is_dir($path.'/lib') === false) {
-				return;
-			}
-
-			self::$loader = static function (string $class) use ($path): void {
-				$file = self::classFile(appPath: $path, class: $class);
-				if ($file !== null && is_file($file) === true) {
-					require_once $file;
-				}
-			};
-			spl_autoload_register(self::$loader);
+			self::install(path: rtrim($appPath, '/'));
 		} catch (\Throwable) {
 			// OpenRegister absent, disabled, or the server container is not up
 			// (unit tests). The caller's class_exists() guard then skips the
@@ -175,6 +164,27 @@ final class OpenRegisterAutoloader {
 		}//end try
 
 	}//end register()
+
+	/**
+	 * Put the loader on the SPL chain for the app at the path, when it ships a `lib/` directory.
+	 *
+	 * @param string $path Absolute path to the openregister app, no trailing slash.
+	 *
+	 * @return void
+	 */
+	private static function install(string $path): void {
+		if (is_dir($path.'/lib') === false) {
+			return;
+		}
+
+		self::$loader = static function (string $class) use ($path): void {
+			$file = self::classFile(appPath: $path, class: $class);
+			if ($file !== null && is_file($file) === true) {
+				require_once $file;
+			}
+		};
+		spl_autoload_register(self::$loader);
+	}//end install()
 
 	/**
 	 * Take the loader off the SPL chain (tests, and OpenRegister disabled).
