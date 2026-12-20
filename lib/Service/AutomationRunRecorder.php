@@ -298,26 +298,39 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 		$cutoff  = gmdate('Y-m-d\TH:i:s', $now - (self::RETENTION_DAYS * 86400));
 		$deleted = 0;
 		foreach ($this->rows(filters: []) as $run) {
-			$uuid    = (string)($run['id'] ?? '');
-			$started = $this->page->startOf(run: $run);
-			if ($uuid === '' || $started === '' || $started >= $cutoff) {
+			$uuid = $this->page->expiredRunId(run: $run, cutoff: $cutoff);
+			if ($uuid === '') {
 				continue;
 			}
 
-			try {
-				$this->objectService->deleteObject(
-					new ObjectDeletion(uuid: $uuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG)),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->deleteRun(uuid: $uuid) === true) {
 				$deleted++;
-			} catch (Throwable $e) {
-				$this->logger->warning('Buildiq: an automation run could not be deleted', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
 			}
 		}
 
 		return $deleted;
 	}//end prune()
+
+	/**
+	 * Delete one run, logging instead of throwing when it cannot be deleted.
+	 *
+	 * @param string $uuid The run uuid.
+	 *
+	 * @return bool True when the run was deleted.
+	 */
+	private function deleteRun(string $uuid): bool {
+		try {
+			$this->objectService->deleteObject(
+				new ObjectDeletion(uuid: $uuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG)),
+				_rbac: false,
+				_multitenancy: false
+			);
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq: an automation run could not be deleted', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
+			return false;
+		}
+	}//end deleteRun()
 
 	/**
 	 * Every run of one automation, newest first.

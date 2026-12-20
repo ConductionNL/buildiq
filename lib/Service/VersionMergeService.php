@@ -89,17 +89,9 @@ class VersionMergeService {
 	public function baseFor(array $source, array $target): array {
 		// The target's base first: a merge moves the target's base, so it is the latest one.
 		foreach ([[$target, $source], [$source, $target]] as [$branch, $origin]) {
-			$base = ($branch['branchBase'] ?? null);
-			if (is_array($base) === true
-				&& ($base['source'] ?? null) === ($origin['slug'] ?? null)
-				&& is_array($base['manifest'] ?? null) === true
-			) {
-				$schemas = [];
-				if (is_array($base['schemas'] ?? null) === true) {
-					$schemas = $base['schemas'];
-				}
-
-				return ['manifest' => $base['manifest'], 'schemas' => $schemas];
+			$base = $this->recordedBase(branch: $branch, origin: $origin);
+			if ($base !== null) {
+				return $base;
 			}
 		}
 
@@ -111,6 +103,41 @@ class VersionMergeService {
 			)
 		);
 	}//end baseFor()
+
+	/**
+	 * The base a branch recorded against the version it was branched from, or null.
+	 *
+	 * @param array<string, mixed> $branch The version that may carry a recorded base.
+	 * @param array<string, mixed> $origin The version it must have been branched from.
+	 *
+	 * @return array{manifest: array<string,mixed>, schemas: array<string,mixed>}|null The base, or null.
+	 */
+	private function recordedBase(array $branch, array $origin): ?array {
+		$base = ($branch['branchBase'] ?? null);
+		if (is_array($base) === false
+			|| ($base['source'] ?? null) !== ($origin['slug'] ?? null)
+			|| is_array($base['manifest'] ?? null) === false
+		) {
+			return null;
+		}
+
+		return ['manifest' => $base['manifest'], 'schemas' => $this->schemasOf(base: $base)];
+	}//end recordedBase()
+
+	/**
+	 * The schemas a recorded base carries, or none.
+	 *
+	 * @param array<string, mixed> $base The recorded base.
+	 *
+	 * @return array<string, mixed> The schemas.
+	 */
+	private function schemasOf(array $base): array {
+		if (is_array($base['schemas'] ?? null) === true) {
+			return $base['schemas'];
+		}
+
+		return [];
+	}//end schemasOf()
 
 	/**
 	 * Merge source into target against base.
