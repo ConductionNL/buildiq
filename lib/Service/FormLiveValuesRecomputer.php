@@ -136,13 +136,25 @@ class FormLiveValuesRecomputer implements FormLiveValuesRecomputerInterface {
 			);
 		}
 
-		$passWhen = (array)($check['passWhen'] ?? []);
-		if ((string)($result[(string)($passWhen['output'] ?? '')] ?? '') === (string)($passWhen['equals'] ?? '')) {
+		if (self::passes(result: $result, check: $check) === true) {
 			return null;
 		}
 
 		return $this->refuse(code: 'buildiq.form_live.not_eligible', message: self::explanationOf(result: $result, check: $check));
 	}//end eligibilityRefusal()
+
+	/**
+	 * Whether the check's output equals the value its `passWhen` names.
+	 *
+	 * @param array<string,mixed> $result The check's result
+	 * @param array<string,mixed> $check  The binding's `eligibility` entry
+	 *
+	 * @return bool
+	 */
+	private static function passes(array $result, array $check): bool {
+		$passWhen = (array)($check['passWhen'] ?? []);
+		return (string)($result[(string)($passWhen['output'] ?? '')] ?? '') === (string)($passWhen['equals'] ?? '');
+	}//end passes()
 
 	/**
 	 * What a person is told when the check does not pass: the rule set's own
