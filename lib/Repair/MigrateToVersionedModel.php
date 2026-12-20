@@ -44,6 +44,7 @@ use Closure;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -376,50 +377,115 @@ class MigrateToVersionedModel implements IRepairStep {
 			return self::ROW_FAILED;
 		}
 
-		// Per-version register — NOT the app's register slug. See
-		// ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX.
-		$perAppRegisterSlug = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug;
-
 		if ($this->dropPerAppRegister(slug: $slug, output: $output) === false) {
 			return self::ROW_FAILED;
 		}
 
+		return $this->deleteApplicationRow(application: $application, output: $output);
+	}//end migrateOne()
+
+	/**
+	 * Delete the Application row once its per-app register is gone.
+	 *
+	 * @param array<string, mixed> $application The Application row.
+	 * @param IOutput              $output      The repair-step output.
+	 *
+	 * @return string ROW_OK or ROW_FAILED.
+	 */
+	private function deleteApplicationRow(array $application, IOutput $output): string {
+		$slug            = (string)($application['slug'] ?? '');
 		$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
 		if ($applicationUuid === '') {
-			$this->logger->warning(
-				'Buildiq: MigrateToVersionedModel: Application \'' . $slug . '\' has no UUID; cannot delete row.'
-			);
-			return self::ROW_FAILED;
+			return $this->rowWithoutUuid(slug: $slug);
 		}
 
 		try {
-			$this->runElevated(
-				work: function () use ($applicationUuid): void {
-					$this->objectService->deleteObject(new ObjectDeletion(uuid: $applicationUuid));
-				}
-			);
+			$this->deleteByUuid(uuid: $applicationUuid);
 		} catch (Throwable $e) {
-			$output->warning(
-				sprintf(
-					'Migrated-to-versioned-model: dropped register \'%s\''
-					. ' but FAILED to delete Application row \'%s\' (%s).',
-					$perAppRegisterSlug,
-					$slug,
-					$e->getMessage()
-				)
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel: row-delete failed after register dropped',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
+			$output->warning(self::rowDeleteFailedMessage(slug: $slug, reason: $e->getMessage()));
+			$this->logRowDeleteFailed(slug: $slug, reason: $e->getMessage());
 			return self::ROW_FAILED;
-		}//end try
+		}
 
+		return $this->reportRowDropped(slug: $slug, output: $output);
+	}//end deleteApplicationRow()
+
+	/**
+	 * Tell the operator an Application and its register were dropped.
+	 *
+	 * @param string  $slug   The Application slug.
+	 * @param IOutput $output The repair-step output.
+	 *
+	 * @return string ROW_OK.
+	 */
+	private function reportRowDropped(string $slug, IOutput $output): string {
 		$output->info(
 			"Migrated-to-versioned-model: dropped Application '" . $slug . "' and register 'buildiq-" . $slug . "'"
 		);
 		return self::ROW_OK;
-	}//end migrateOne()
+	}//end reportRowDropped()
+
+	/**
+	 * Log an Application row that has no uuid and so cannot be deleted.
+	 *
+	 * @param string $slug The Application slug.
+	 *
+	 * @return string ROW_FAILED.
+	 */
+	private function rowWithoutUuid(string $slug): string {
+		$this->logger->warning(
+			'Buildiq: MigrateToVersionedModel: Application \'' . $slug . '\' has no UUID; cannot delete row.'
+		);
+		return self::ROW_FAILED;
+	}//end rowWithoutUuid()
+
+	/**
+	 * Delete one Application object with elevated rights.
+	 *
+	 * @param string $uuid The Application uuid.
+	 *
+	 * @return void
+	 */
+	private function deleteByUuid(string $uuid): void {
+		$this->runElevated(
+			work: function () use ($uuid): void {
+				$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid));
+			}
+		);
+	}//end deleteByUuid()
+
+	/**
+	 * Log a row delete that failed after the register was already dropped.
+	 *
+	 * @param string $slug   The Application slug.
+	 * @param string $reason The failure message.
+	 *
+	 * @return void
+	 */
+	private function logRowDeleteFailed(string $slug, string $reason): void {
+		$this->logger->error(
+			'Buildiq: MigrateToVersionedModel: row-delete failed after register dropped',
+			['slug' => $slug, 'exception' => $reason]
+		);
+	}//end logRowDeleteFailed()
+
+	/**
+	 * Warning text for an Application row that could not be deleted after its register was dropped.
+	 *
+	 * @param string $slug   The Application slug.
+	 * @param string $reason The failure message.
+	 *
+	 * @return string The warning.
+	 */
+	private static function rowDeleteFailedMessage(string $slug, string $reason): string {
+		return sprintf(
+			'Migrated-to-versioned-model: dropped register \'%s\''
+			. ' but FAILED to delete Application row \'%s\' (%s).',
+			ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug,
+			$slug,
+			$reason
+		);
+	}//end rowDeleteFailedMessage()
 
 	/**
 	 * Drop the Application's per-version register when it exists.
@@ -430,51 +496,94 @@ class MigrateToVersionedModel implements IRepairStep {
 	 * @return bool False when the register exists but could not be dropped.
 	 */
 	private function dropPerAppRegister(string $slug, IOutput $output): bool {
-		$perAppRegisterSlug = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug;
-
-		try {
-			$register = $this->registerMapper->find($perAppRegisterSlug, _multitenancy: false);
-		} catch (Throwable $e) {
-			// No per-app register to drop — proceed to delete the row.
-			$this->logger->debug(
-				'Buildiq: MigrateToVersionedModel: register ' . $perAppRegisterSlug . ' not found (' . $e->getMessage() . '); proceeding to row delete.'
-			);
-			return true;
-		}
-
+		$register = $this->findPerAppRegister(slug: $slug);
 		if ($register === null) {
 			return true;
 		}
 
 		try {
-			$this->runElevated(
-				work: function () use ($register): void {
-					$this->registerService->delete(register: $register);
-				}
-			);
+			$this->deleteRegister(register: $register);
 		} catch (Throwable $e) {
-			$output->warning(
-				sprintf(
-					'Migrated-to-versioned-model: FAILED to drop register \'%s\''
-					. ' for Application \'%s\' (%s); Application row NOT deleted.',
-					$perAppRegisterSlug,
-					$slug,
-					$e->getMessage()
-				)
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel: register-delete failed; preserving Application row',
-				[
-					'slug' => $slug,
-					'register' => $perAppRegisterSlug,
-					'exception' => $e->getMessage(),
-				]
-			);
+			$output->warning(self::registerDropFailedMessage(slug: $slug, reason: $e->getMessage()));
+			$this->logRegisterDropFailed(slug: $slug, reason: $e->getMessage());
 			return false;
-		}//end try
+		}
 
 		return true;
 	}//end dropPerAppRegister()
+
+	/**
+	 * Delete a register with elevated rights.
+	 *
+	 * @param Register $register The register to delete.
+	 *
+	 * @return void
+	 */
+	private function deleteRegister(Register $register): void {
+		$this->runElevated(
+			work: function () use ($register): void {
+				$this->registerService->delete(register: $register);
+			}
+		);
+	}//end deleteRegister()
+
+	/**
+	 * The per-app version register, or null when there is none to drop.
+	 *
+	 * @param string $slug The Application slug.
+	 *
+	 * @return Register|null The register, or null when it does not exist.
+	 */
+	private function findPerAppRegister(string $slug): ?Register {
+		$perAppRegisterSlug = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug;
+
+		try {
+			return $this->registerMapper->find($perAppRegisterSlug, _multitenancy: false);
+		} catch (Throwable $e) {
+			// No per-app register to drop; proceed to delete the row.
+			$this->logger->debug(
+				'Buildiq: MigrateToVersionedModel: register ' . $perAppRegisterSlug . ' not found (' . $e->getMessage() . '); proceeding to row delete.'
+			);
+			return null;
+		}
+	}//end findPerAppRegister()
+
+	/**
+	 * Warning text for a register that could not be dropped.
+	 *
+	 * @param string $slug   The Application slug.
+	 * @param string $reason The failure message.
+	 *
+	 * @return string The warning.
+	 */
+	private static function registerDropFailedMessage(string $slug, string $reason): string {
+		return sprintf(
+			'Migrated-to-versioned-model: FAILED to drop register \'%s\''
+			. ' for Application \'%s\' (%s); Application row NOT deleted.',
+			ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug,
+			$slug,
+			$reason
+		);
+	}//end registerDropFailedMessage()
+
+	/**
+	 * Log that the register could not be dropped, so the Application row is kept.
+	 *
+	 * @param string $slug   The Application slug.
+	 * @param string $reason The failure message.
+	 *
+	 * @return void
+	 */
+	private function logRegisterDropFailed(string $slug, string $reason): void {
+		$this->logger->error(
+			'Buildiq: MigrateToVersionedModel: register-delete failed; preserving Application row',
+			[
+				'slug'      => $slug,
+				'register'  => ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug,
+				'exception' => $reason,
+			]
+		);
+	}//end logRegisterDropFailed()
 
 	/**
 	 * Run a unit of work under OpenRegister's system context.

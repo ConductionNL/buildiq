@@ -1711,67 +1711,128 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		try {
 			$user = $this->userSession->getUser();
 			if ($user === null) {
-				return new JSONResponse(
-					data: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->noRoleResponse();
 			}
 
-			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-			$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
-
-			// Fetch all Applications scoped to the buildiq register +
-			// application schema. OR's multitenancy + RBAC still applies;
-			// the per-Application filter below is the load-bearing
-			// authorization boundary.
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $appSchema,
-					],
-				]
-			);
-
-			if (is_array($results) === false) {
-				$results = [];
-			}
-
-			$userGroups = $this->permissionResolver->resolveUserGroups($user);
-			$isAdmin = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
-
-			[$filtered, $adminBypassUsed] = $this->filterApplicationsByRole(
-				results: $results,
-				userGroups: $userGroups,
-				isAdmin: $isAdmin
-			);
-
-			if ($adminBypassUsed === true) {
-				$this->logger->info(
-					'Buildiq: rbac.admin_bypass exercised on Application list',
-					[
-						'actor' => $user->getUID(),
-						'event' => self::EVENT_ADMIN_BYPASS . '.list',
-						'count' => count($filtered),
-						'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-					]
-				);
-			}
-
-			$filtered = $this->attachProductionVersionDetail(applications: $filtered);
-
-			return new JSONResponse(data: $filtered, statusCode: Http::STATUS_OK);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: listMine failed: ' . $e->getMessage(),
-				['exception' => $e]
-			);
 			return new JSONResponse(
-				data: ['error' => 'internal_error', 'message' => 'Failed to load applications'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+				data: $this->visibleApplicationsFor(user: $user),
+				statusCode: Http::STATUS_OK
 			);
-		}//end try
+		} catch (Throwable $e) {
+			return $this->listFailedResponse(error: $e);
+		}
 	}//end listMine()
+
+	/**
+	 * The 403 answered when there is no signed-in caller.
+	 *
+	 * @return JSONResponse The forbidden response.
+	 */
+	private function noRoleResponse(): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'],
+			statusCode: Http::STATUS_FORBIDDEN
+		);
+	}//end noRoleResponse()
+
+	/**
+	 * Log a failed Application list and answer the generic 500.
+	 *
+	 * @param Throwable $error What went wrong.
+	 *
+	 * @return JSONResponse The 500 response.
+	 */
+	private function listFailedResponse(Throwable $error): JSONResponse {
+		$this->logger->error(
+			'Buildiq: listMine failed: ' . $error->getMessage(),
+			['exception' => $error]
+		);
+		return new JSONResponse(
+			data: ['error' => 'internal_error', 'message' => 'Failed to load applications'],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end listFailedResponse()
+
+	/**
+	 * Applications the user may see, with the production-version detail attached.
+	 *
+	 * @param IUser $user The signed-in caller.
+	 *
+	 * @return array<int, mixed> The visible applications.
+	 */
+	private function visibleApplicationsFor(IUser $user): array {
+		$results = $this->allApplications();
+
+		$userGroups = $this->permissionResolver->resolveUserGroups($user);
+		$isAdmin    = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
+
+		[$filtered, $adminBypassUsed] = $this->filterApplicationsByRole(
+			results: $results,
+			userGroups: $userGroups,
+			isAdmin: $isAdmin
+		);
+
+		if ($adminBypassUsed === true) {
+			$this->logListBypass(user: $user, count: count($filtered));
+		}
+
+		return $this->attachProductionVersionDetail(applications: $filtered);
+	}//end visibleApplicationsFor()
+
+	/**
+	 * Log that an admin saw the Application list through the bypass.
+	 *
+	 * @param IUser $user  The admin caller.
+	 * @param int   $count How many applications were returned.
+	 *
+	 * @return void
+	 */
+	private function logListBypass(IUser $user, int $count): void {
+		$this->logger->info(
+			'Buildiq: rbac.admin_bypass exercised on Application list',
+			[
+				'actor'     => $user->getUID(),
+				'event'     => self::EVENT_ADMIN_BYPASS . '.list',
+				'count'     => $count,
+				'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+			]
+		);
+	}//end logListBypass()
+
+	/**
+	 * Every Application in the buildiq register, before the per-caller filter.
+	 *
+	 * OR's multitenancy and RBAC still apply; the per-Application filter in
+	 * filterApplicationsByRole() is the load-bearing authorization boundary.
+	 *
+	 * @return array<int, mixed> The raw search results.
+	 */
+	private function allApplications(): array {
+		$results = $this->objectService->searchObjects(query: $this->applicationQuery());
+
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		return $results;
+	}//end allApplications()
+
+	/**
+	 * The search query scoped to the buildiq register and the built-app schema.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private function applicationQuery(): array {
+		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
+		$appSchema  = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
+
+		return [
+			'@self' => [
+				'register' => $registerId,
+				'schema'   => $appSchema,
+			],
+		];
+	}//end applicationQuery()
 
 	/**
 	 * Filter a raw OR result set to Applications the caller is authorised to see.
