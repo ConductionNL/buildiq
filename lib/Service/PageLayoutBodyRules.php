@@ -362,9 +362,28 @@ final class PageLayoutBodyRules {
 	 * @spec openspec/specs/page-layout-task-panel/spec.md (REQ-BQTP-001, REQ-BQTP-002)
 	 */
 	public function assertTaskPanel(array $layout): void {
+		$panel = self::checkedPanel(layout: $layout);
+		$delta = ($layout['layoutDelta'] ?? null);
+		if ($panel === null || (is_array($delta) === true && $delta !== [])) {
+			return;
+		}
+
+		$this->assertPanelTabs(layout: $layout, panel: $panel);
+	}//end assertTaskPanel()
+
+	/**
+	 * The layout's task panel once its shape and placement are checked, or null when it declares none.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @throws InvalidArgumentException When the panel is not one a consumer can place.
+	 */
+	private static function checkedPanel(array $layout): ?array {
 		$taskList = ($layout['taskList'] ?? null);
 		if (is_array($taskList) === false || array_key_exists('panel', $taskList) === false) {
-			return;
+			return null;
 		}
 
 		$panel = $taskList['panel'];
@@ -379,13 +398,8 @@ final class PageLayoutBodyRules {
 			);
 		}
 
-		$delta = ($layout['layoutDelta'] ?? null);
-		if (is_array($delta) === true && $delta !== []) {
-			return;
-		}
-
-		$this->assertPanelTabs(layout: $layout, panel: $panel);
-	}//end assertTaskPanel()
+		return $panel;
+	}//end checkedPanel()
 
 	/**
 	 * Refuse a task panel that names a tab the layout no longer declares.
