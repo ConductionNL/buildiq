@@ -211,12 +211,8 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 		$fields = [];
 
 		foreach (($form['fields'] ?? []) as $field) {
-			if (is_array($field) === false) {
-				continue;
-			}
-
-			$name = (string)($field['name'] ?? '');
-			if ($name === '' || in_array($name, $hidden, true) === true) {
+			$name = self::shownName(field: $field, hidden: $hidden);
+			if ($name === null) {
 				continue;
 			}
 
@@ -326,4 +322,25 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 
 		return array_merge($defaults, $rest);
 	}//end defaultsFirst()
+
+	/**
+	 * The name of a form field that is to be shown, or null for a row that is not a field or is hidden.
+	 *
+	 * @param mixed         $field  The field row.
+	 * @param array<string> $hidden The names of hidden fields.
+	 *
+	 * @return string|null
+	 */
+	private static function shownName(mixed $field, array $hidden): ?string {
+		if (is_array($field) === false) {
+			return null;
+		}
+
+		$name = (string)($field['name'] ?? '');
+		if ($name === '' || in_array($name, $hidden, true) === true) {
+			return null;
+		}
+
+		return $name;
+	}//end shownName()
 }//end class
