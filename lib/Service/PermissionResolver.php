@@ -115,7 +115,7 @@ class PermissionResolver implements PermissionResolverInterface {
 
 		// Admin bypass — checked before the role scan so it short-circuits cleanly.
 		// Only applied when $allowAdminBypass is explicitly true (not null / false).
-		if ($allowAdminBypass === true && $this->groupManager->isAdmin($callerUid) === true) {
+		if ($this->bypassesAsAdmin(allowAdminBypass: $allowAdminBypass, uid: $callerUid) === true) {
 			return true;
 		}
 
@@ -319,4 +319,16 @@ class PermissionResolver implements PermissionResolverInterface {
 		$groupSet[$principal] = true;
 
 	}//end classifyPrincipal()
+
+	/**
+	 * Whether the caller is an admin and the surface explicitly allows the admin bypass.
+	 *
+	 * @param bool|null $allowAdminBypass Only an explicit true allows the bypass.
+	 * @param string    $uid              The caller's uid.
+	 *
+	 * @return bool
+	 */
+	private function bypassesAsAdmin(?bool $allowAdminBypass, string $uid): bool {
+		return $allowAdminBypass === true && $this->groupManager->isAdmin($uid) === true;
+	}//end bypassesAsAdmin()
 }//end class
