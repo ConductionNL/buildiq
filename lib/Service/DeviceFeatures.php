@@ -157,6 +157,23 @@ class DeviceFeatures implements DeviceFeaturesInterface {
 			return [];
 		}
 
+		$features = $this->pageWideFeatures(page: $page, config: $config);
+		foreach ((array) ($config['fields'] ?? []) as $field) {
+			$features[] = $this->featureOfField(field: $field);
+		}
+
+		return array_values(array_filter($features, 'is_string'));
+	}//end featuresOfPage()
+
+	/**
+	 * The features the page itself needs: location on a map that shows it, the camera to scan.
+	 *
+	 * @param array<string,mixed> $page   The page.
+	 * @param array<string,mixed> $config The page's config.
+	 *
+	 * @return array<int,string>
+	 */
+	private function pageWideFeatures(array $page, array $config): array {
 		$features = [];
 		if (self::showsUserLocation(page: $page, config: $config) === true) {
 			$features[] = self::GEOLOCATION;
@@ -166,12 +183,8 @@ class DeviceFeatures implements DeviceFeaturesInterface {
 			$features[] = self::CAMERA;
 		}
 
-		foreach ((array) ($config['fields'] ?? []) as $field) {
-			$features[] = $this->featureOfField(field: $field);
-		}
-
-		return array_values(array_filter($features, 'is_string'));
-	}//end featuresOfPage()
+		return $features;
+	}//end pageWideFeatures()
 
 	/**
 	 * Whether the page is a map that shows the user's own location.

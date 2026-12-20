@@ -236,18 +236,28 @@ class CopilotDocumentReader {
 			return null;
 		}
 
-		try {
-			$reader = $this->container->get(self::FILE_TEXT_READER);
-		} catch (Throwable $e) {
-			return null;
-		}
-
+		$reader = self::lookUpFileTextReader(container: $this->container);
 		if (self::readsFileText(reader: $reader) === false) {
 			return null;
 		}
 
 		return $reader;
 	}//end fileTextReader()
+
+	/**
+	 * The file text reader service from the container, or null when it cannot be resolved.
+	 *
+	 * @param ContainerInterface $container The server container.
+	 *
+	 * @return mixed
+	 */
+	private static function lookUpFileTextReader(ContainerInterface $container): mixed {
+		try {
+			return $container->get(self::FILE_TEXT_READER);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end lookUpFileTextReader()
 
 	/**
 	 * Whether the service found is an object with readFileText().

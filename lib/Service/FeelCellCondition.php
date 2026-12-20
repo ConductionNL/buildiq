@@ -91,7 +91,7 @@ final class FeelCellCondition {
 			return true;
 		}
 
-		if (preg_match(self::LONE_EQUALS, $value) === 1 || $value === '=') {
+		if (self::isLoneEquals(value: $value) === true) {
 			return false;
 		}
 
@@ -108,6 +108,17 @@ final class FeelCellCondition {
 	private function isConditionShape(string $value): bool {
 		return in_array(mb_strtolower($value), self::DONT_CARE, true) === true || $this->hasOperatorShape(value: $value) === true;
 	}//end isConditionShape()
+
+	/**
+	 * Whether the cell is an equals sign with nothing to compare against.
+	 *
+	 * @param string $value The cell's source text.
+	 *
+	 * @return bool
+	 */
+	private static function isLoneEquals(string $value): bool {
+		return preg_match(self::LONE_EQUALS, $value) === 1 || $value === '=';
+	}//end isLoneEquals()
 
 	/**
 	 * The trimmed cell text, '' for none.

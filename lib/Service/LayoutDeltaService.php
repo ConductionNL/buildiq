@@ -197,18 +197,30 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 				continue;
 			}
 
-			$baseEntries = [];
-			if (is_array($base[$key] ?? null) === true) {
-				$baseEntries = $base[$key];
-			}
-
-			foreach ($this->orphansUnder(existing: $this->idsIn(entries: $baseEntries), patch: $value) as $id) {
+			$existing = $this->idsIn(entries: self::entriesAt(base: $base, key: $key));
+			foreach ($this->orphansUnder(existing: $existing, patch: $value) as $id) {
 				$orphans[] = $key . '.' . $id;
 			}
 		}
 
 		return $orphans;
 	}//end orphanedPaths()
+
+	/**
+	 * The base layout's entries under a key, or [] when it has none.
+	 *
+	 * @param array<string,mixed> $base The base layout.
+	 * @param int|string          $key  The keyed list's key.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function entriesAt(array $base, int|string $key): array {
+		if (is_array($base[$key] ?? null) === true) {
+			return $base[$key];
+		}
+
+		return [];
+	}//end entriesAt()
 
 	/**
 	 * Whether a delta entry patches one of the keyed lists (not the order key), in any shape.

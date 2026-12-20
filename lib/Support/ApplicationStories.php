@@ -274,13 +274,25 @@ final class ApplicationStories {
 			return null;
 		}
 
+		return ['kind' => $kind, 'id' => $referenceId, 'title' => self::titleOr(args: $args, fallback: $referenceId)];
+	}//end stepReference()
+
+	/**
+	 * The step's title argument, or the fallback when it has none.
+	 *
+	 * @param array<string,mixed> $args     The step's arguments.
+	 * @param string              $fallback What to show without a title.
+	 *
+	 * @return string
+	 */
+	private static function titleOr(array $args, string $fallback): string {
 		$title = (string)($args['title'] ?? '');
 		if ($title === '') {
-			$title = $referenceId;
+			return $fallback;
 		}
 
-		return ['kind' => $kind, 'id' => $referenceId, 'title' => $title];
-	}//end stepReference()
+		return $title;
+	}//end titleOr()
 
 	/**
 	 * The id a serving step refers to: its pageId for a page, else its slug.

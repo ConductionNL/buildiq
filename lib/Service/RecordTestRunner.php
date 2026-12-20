@@ -243,12 +243,7 @@ class RecordTestRunner {
 			return null;
 		}
 
-		$fields = [];
-		foreach ($errors as $error) {
-			$fields[] = self::fieldOf(error: $error);
-		}
-
-		return array_values(array_unique($fields));
+		return array_values(array_unique(array_map(self::fieldOf(...), $errors)));
 	}//end refusedFields()
 
 	/**

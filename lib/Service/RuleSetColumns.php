@@ -197,7 +197,19 @@ final class RuleSetColumns {
 			return true;
 		}
 
-		$type = strtolower($type);
+		return self::fitsType(value: $value, type: strtolower($type));
+
+	}//end fits()
+
+	/**
+	 * Whether a non-null value fits a lower-case column type; an unknown type takes anything.
+	 *
+	 * @param mixed  $value The value.
+	 * @param string $type  The column's type, lower case.
+	 *
+	 * @return bool
+	 */
+	private static function fitsType(mixed $value, string $type): bool {
 		if (in_array($type, self::NUMBER_TYPES, true) === true) {
 			return self::isNumber(value: $value);
 		}
@@ -211,8 +223,7 @@ final class RuleSetColumns {
 		}
 
 		return true;
-
-	}//end fits()
+	}//end fitsType()
 
 	/**
 	 * Whether the value is an int or a float.

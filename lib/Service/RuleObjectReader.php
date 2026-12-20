@@ -248,13 +248,7 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 	 */
 	private function schemaIdInRegister(string $schema, array $held): ?int {
 		$held = array_map('strval', $held);
-		$candidates = [];
-		foreach ($this->schemaMapper->findIdsBySlugs([$schema]) as $ids) {
-			foreach ($ids as $id) {
-				$candidates[] = (string)$id;
-			}
-		}
-
+		$candidates = $this->candidateIds(schema: $schema);
 		$inRegister = array_values(array_unique(array_intersect($candidates, $held)));
 		if ($inRegister === [] && in_array($schema, $held, true) === true && count($candidates) === 1) {
 			$inRegister = $candidates;
@@ -263,6 +257,24 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 		return self::soleId(ids: $inRegister);
 
 	}//end schemaIdInRegister()
+
+	/**
+	 * Every schema id, as a string, that the slug resolves to in any register.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array<int,string>
+	 */
+	private function candidateIds(string $schema): array {
+		$candidates = [];
+		foreach ($this->schemaMapper->findIdsBySlugs([$schema]) as $ids) {
+			foreach ($ids as $id) {
+				$candidates[] = (string)$id;
+			}
+		}
+
+		return $candidates;
+	}//end candidateIds()
 
 	/**
 	 * The one id of a list, or null when it holds none or several.
