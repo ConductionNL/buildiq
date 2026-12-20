@@ -240,13 +240,29 @@ class DecisionTableEvaluator {
 	 * @return array<string,mixed> The shared evaluator's table shape.
 	 */
 	private function toSharedTable(array $table, array $unresolved): array {
+		return [
+			'hitPolicy' => $table['hitPolicy'],
+			'inputs' => $this->sharedColumns(columns: $table['inputs'], exclude: $unresolved),
+			'outputs' => $this->sharedColumns(columns: $table['outputs']),
+			'rules' => $this->sharedRules(table: $table, unresolved: $unresolved),
+		];
+	}//end toSharedTable()
+
+	/**
+	 * The rules in the shared evaluator's shape; a rule with unusable input entries is left out.
+	 *
+	 * @param array<string,mixed> $table      buildiq's `inputs`, `outputs` and `rules`.
+	 * @param array<int,string>   $unresolved Columns whose payload path yielded null.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function sharedRules(array $table, array $unresolved): array {
 		$inputColumns = [];
 		foreach ($this->columnNames(columns: $table['inputs']) as $name) {
 			$inputColumns[] = [$name, in_array($name, $unresolved, true)];
 		}
 
 		$outputNames = $this->columnNames(columns: $table['outputs']);
-
 		$sharedRules = [];
 		foreach ($table['rules'] as $index => $rule) {
 			$inputEntries = $this->sharedInputEntries(rule: $rule, inputColumns: $inputColumns);
@@ -254,27 +270,33 @@ class DecisionTableEvaluator {
 				continue;
 			}
 
-			$outputEntries = [];
-			foreach ($outputNames as $name) {
-				$outputEntries[] = ($rule['values'][$name] ?? null);
-			}
-
 			$sharedRules[] = [
 				'id' => (string)$index,
 				'inputEntries' => $inputEntries,
-				'outputEntries' => $outputEntries,
+				'outputEntries' => self::outputEntries(rule: $rule, outputNames: $outputNames),
 				'priority' => (int)($rule['priority'] ?? 0),
 			];
-		}//end foreach
+		}
 
-		return [
-			'hitPolicy' => $table['hitPolicy'],
-			'inputs' => $this->sharedColumns(columns: $table['inputs'], exclude: $unresolved),
-			'outputs' => $this->sharedColumns(columns: $table['outputs']),
-			'rules' => $sharedRules,
-		];
+		return $sharedRules;
+	}//end sharedRules()
 
-	}//end toSharedTable()
+	/**
+	 * The rule's value for each output column, null where it has none.
+	 *
+	 * @param array<string,mixed> $rule        The rule.
+	 * @param array<int,string>   $outputNames The output column names.
+	 *
+	 * @return array<int,mixed>
+	 */
+	private static function outputEntries(array $rule, array $outputNames): array {
+		$entries = [];
+		foreach ($outputNames as $name) {
+			$entries[] = ($rule['values'][$name] ?? null);
+		}
+
+		return $entries;
+	}//end outputEntries()
 
 	/**
 	 * The names of the columns that have one, in column order.
