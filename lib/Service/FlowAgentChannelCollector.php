@@ -92,46 +92,92 @@ class FlowAgentChannelCollector {
 	 * @spec openspec/changes/archive/2026-08-19-app-repo-format-flow-agent-export/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-bound-flows-and-agents
 	 */
 	public function collect(array $application): array {
-		$empty = ['flows' => [], 'agents' => [], 'declaredFlows' => 0, 'skipped' => []];
 		if ($this->bundler === null) {
-			return $empty;
+			return $this->emptyChannel(declaredFlows: 0);
 		}
 
-		$bindings = ($application['flows'] ?? []);
-		if (is_array($bindings) === false) {
-			$bindings = [];
-		}
-
-		// Bounded BEFORE the bundler runs, mirroring collectDataRegisters()'s
-		// posture: one application must not be able to declare the whole
-		// instance's flows into its repository.
-		$bindings = array_slice($bindings, 0, self::MAX_CHANNEL_ENTRIES);
-		$empty['declaredFlows'] = count($bindings);
-
-		$slug = (string)($application['slug'] ?? '');
-		$scratch = sys_get_temp_dir() . '/buildiq-repo-flows-' . bin2hex(random_bytes(8));
-
-		if (is_dir($scratch) === false && mkdir($scratch, 0o700, true) === false) {
-			$this->logger->warning('Buildiq FlowAgentChannelCollector: could not create a scratch directory for the flows/agents channel.');
-			return $empty;
+		$bindings = $this->boundedBindings(application: $application);
+		$scratch = $this->newScratchDir();
+		if ($scratch === null) {
+			return $this->emptyChannel(declaredFlows: count($bindings));
 		}
 
 		try {
-			$skipped = $this->bundler->bundle(rootDir: $scratch, flows: $bindings, applicationSlug: $slug);
-
-			return [
-				'flows' => $this->readChannelDir(dir: $scratch . '/lib/Settings/flows'),
-				'agents' => $this->readChannelDir(dir: $scratch . '/lib/Settings/agents'),
-				'declaredFlows' => $empty['declaredFlows'],
-				'skipped' => $skipped,
-			];
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq FlowAgentChannelCollector: flows/agents bundling failed: ' . $e->getMessage());
-			return $empty;
+			return $this->bundleIn(scratch: $scratch, job: ['bindings' => $bindings, 'slug' => (string)($application['slug'] ?? '')]);
 		} finally {
 			$this->removeScratchDir(path: $scratch);
 		}
 	}//end collect()
+
+	/**
+	 * The channel result with no flows or agents.
+	 *
+	 * @param int $declaredFlows The number of flow bindings the application declared.
+	 *
+	 * @return array{flows:array<string,array<string,mixed>>,agents:array<string,array<string,mixed>>,declaredFlows:int,skipped:array<int,array<string,mixed>>}
+	 */
+	private function emptyChannel(int $declaredFlows): array {
+		return ['flows' => [], 'agents' => [], 'declaredFlows' => $declaredFlows, 'skipped' => []];
+	}//end emptyChannel()
+
+	/**
+	 * The application's flow bindings, at most MAX_CHANNEL_ENTRIES of them.
+	 *
+	 * Bounded BEFORE the bundler runs, mirroring collectDataRegisters()'s
+	 * posture: one application must not be able to declare the whole
+	 * instance's flows into its repository.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 *
+	 * @return array<array-key,mixed>
+	 */
+	private function boundedBindings(array $application): array {
+		$bindings = ($application['flows'] ?? []);
+		if (is_array($bindings) === false) {
+			return [];
+		}
+
+		return array_slice($bindings, 0, self::MAX_CHANNEL_ENTRIES);
+	}//end boundedBindings()
+
+	/**
+	 * Create a private scratch directory for the bundler, or null when it cannot be made.
+	 *
+	 * @return string|null
+	 */
+	private function newScratchDir(): ?string {
+		$scratch = sys_get_temp_dir() . '/buildiq-repo-flows-' . bin2hex(random_bytes(8));
+		if (is_dir($scratch) === false && mkdir($scratch, 0o700, true) === false) {
+			$this->logger->warning('Buildiq FlowAgentChannelCollector: could not create a scratch directory for the flows/agents channel.');
+			return null;
+		}
+
+		return $scratch;
+	}//end newScratchDir()
+
+	/**
+	 * Bundle the bindings into the scratch directory and read the flows and
+	 * agents back; an empty channel when bundling fails.
+	 *
+	 * @param string                                                $scratch The scratch directory.
+	 * @param array{bindings: array<array-key,mixed>, slug: string} $job     The bounded bindings and the application slug.
+	 *
+	 * @return array{flows:array<string,array<string,mixed>>,agents:array<string,array<string,mixed>>,declaredFlows:int,skipped:array<int,array<string,mixed>>}
+	 */
+	private function bundleIn(string $scratch, array $job): array {
+		try {
+			$skipped = ($this->bundler?->bundle(rootDir: $scratch, flows: $job['bindings'], applicationSlug: $job['slug']) ?? []);
+			return [
+				'flows' => $this->readChannelDir(dir: $scratch . '/lib/Settings/flows'),
+				'agents' => $this->readChannelDir(dir: $scratch . '/lib/Settings/agents'),
+				'declaredFlows' => count($job['bindings']),
+				'skipped' => $skipped,
+			];
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq FlowAgentChannelCollector: flows/agents bundling failed: ' . $e->getMessage());
+			return $this->emptyChannel(declaredFlows: count($job['bindings']));
+		}
+	}//end bundleIn()
 
 	/**
 	 * Read every `<uuid>.json` file the bundler wrote into one scratch directory.
