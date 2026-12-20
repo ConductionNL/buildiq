@@ -156,35 +156,56 @@ class AddWidgetHandler extends AbstractToolHandler {
 		[$pages, $widget] = $this->appendWidget(
 			pages: $loaded['pages'],
 			pageIdx: $pageIdx,
-			spec: new WidgetSpec(
-				type: $validation['widgetType'],
-				config: $validation['widgetConfig'],
-				id: $validation['widgetId'],
-				title: $validation['title']
-			)
+			spec: self::widgetSpecOf(validation: $validation)
 		);
-
-		$manifest = $loaded['manifest'];
-		$manifest['pages'] = array_values($pages);
+		$loaded['manifest']['pages'] = array_values($pages);
 
 		// H4: enforce widgets-per-page (50) and total manifest size (256 KB).
-		$capError = $this->checkManifestCaps(manifest: $manifest, pageIdx: $pageIdx);
+		$capError = $this->checkManifestCaps(manifest: $loaded['manifest'], pageIdx: $pageIdx);
 		if ($capError !== null) {
 			return $capError;
 		}
 
-		$saved = $this->saveVersionManifest(objectService: $this->objectService, version: $loaded['version'], manifest: $manifest);
-		$pageConfig = (array)($pages[$pageIdx]['config'] ?? []);
+		return $this->saveAdded(validation: $validation, loaded: array_merge($loaded, ['pages' => $pages, 'widget' => $widget]));
+	}//end placeWidget()
+
+	/**
+	 * Save the manifest with the added widget and report it.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $loaded     The manifest, version, pages, page index and the added widget.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function saveAdded(array $validation, array $loaded): array {
+		$saved = $this->saveVersionManifest(objectService: $this->objectService, version: $loaded['version'], manifest: $loaded['manifest']);
+		$pageConfig = (array)($loaded['pages'][$loaded['pageIdx']]['config'] ?? []);
 
 		return $this->addedResult(
 			validation: $validation,
 			added: [
-				'widget' => $widget,
+				'widget' => $loaded['widget'],
 				'widgetCount' => count((array)($pageConfig['widgets'] ?? [])),
 				'version' => $this->versionSummary(saved: $saved, versionSlug: $validation['versionSlug']),
 			]
 		);
-	}//end placeWidget()
+	}//end saveAdded()
+
+	/**
+	 * The widget spec the tool arguments describe.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return WidgetSpec
+	 */
+	private static function widgetSpecOf(array $validation): WidgetSpec {
+		return new WidgetSpec(
+			type: $validation['widgetType'],
+			config: $validation['widgetConfig'],
+			id: $validation['widgetId'],
+			title: $validation['title']
+		);
+	}//end widgetSpecOf()
 
 	/**
 	 * The tool result for a widget that was added.

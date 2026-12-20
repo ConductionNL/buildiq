@@ -132,31 +132,52 @@ final class ExportJobPipeline {
 	 * @return void
 	 */
 	private function generateZip(array $job, ExportTarget $target): void {
-		$applicationSlug = $target->applicationSlug;
-		$source = $this->resolveSource(job: $job, target: $target);
-
-		$context = $this->nameFromSource(source: $source, context: [
-			'appId' => $applicationSlug,
-			'appNamespace' => $this->slugToNamespace(slug: $applicationSlug),
-			'appName' => $this->slugToLabel(slug: $applicationSlug),
-			'appVersion' => $target->versionSlug,
-			'authorName' => 'Buildiq Citizen Developer',
-			'authorEmail' => 'dev@conduction.nl',
-			'license' => (string)($job['license'] ?? 'EUPL-1.2'),
-		]);
-
 		$this->exportService->generateAppZip(
 			target: $target,
-			contents: new ExportContents(
-				context: $context,
-				dataRegisters: $this->listField(job: $job, key: 'dataRegisters'),
-				flows: $this->listField(job: $job, key: 'flows'),
-				source: $source
-			),
+			contents: $this->contentsOf(job: $job, target: $target),
 			includeServerBundle: ($job['includeServerBundle'] ?? false) === true,
 			mobileBundleId: $this->mobileBundleId(job: $job)
 		);
 	}//end generateZip()
+
+	/**
+	 * What goes into the ZIP: the named context, the data registers, the flows and the source.
+	 *
+	 * @param array<string, mixed> $job    The ExportJob record.
+	 * @param ExportTarget         $target The export target.
+	 *
+	 * @return ExportContents
+	 */
+	private function contentsOf(array $job, ExportTarget $target): ExportContents {
+		$source = $this->resolveSource(job: $job, target: $target);
+
+		return new ExportContents(
+			context: $this->nameFromSource(source: $source, context: $this->baseContext(job: $job, target: $target)),
+			dataRegisters: $this->listField(job: $job, key: 'dataRegisters'),
+			flows: $this->listField(job: $job, key: 'flows'),
+			source: $source
+		);
+	}//end contentsOf()
+
+	/**
+	 * The template context before the source names anything.
+	 *
+	 * @param array<string, mixed> $job    The ExportJob record.
+	 * @param ExportTarget         $target The export target.
+	 *
+	 * @return array<string, string>
+	 */
+	private function baseContext(array $job, ExportTarget $target): array {
+		return [
+			'appId' => $target->applicationSlug,
+			'appNamespace' => $this->slugToNamespace(slug: $target->applicationSlug),
+			'appName' => $this->slugToLabel(slug: $target->applicationSlug),
+			'appVersion' => $target->versionSlug,
+			'authorName' => 'Buildiq Citizen Developer',
+			'authorEmail' => 'dev@conduction.nl',
+			'license' => (string)($job['license'] ?? 'EUPL-1.2'),
+		];
+	}//end baseContext()
 
 	/**
 	 * Push when asked, then drive the succeed transition with the result fields.

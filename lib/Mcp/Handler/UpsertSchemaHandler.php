@@ -120,13 +120,11 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 			return $ownershipError;
 		}
 
-		$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-		$schema = $schemaMapper->updateFromArray($existing->getId(), self::schemaBlob(validation: $validation));
-		return [
-			'success' => true,
-			'action' => 'updated',
-			'schema' => self::schemaSummary(validation: $validation, schemaId: $schema->getId()),
-		];
+		$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')->updateFromArray(
+			$existing->getId(),
+			self::schemaBlob(validation: $validation)
+		);
+		return self::outcome(action: 'updated', summary: self::schemaSummary(validation: $validation, schemaId: $schema->getId()));
 	}//end updateSchema()
 
 	/**
@@ -145,11 +143,7 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 			schemaId: $schema->getId()
 		);
 
-		return [
-			'success' => true,
-			'action' => 'created',
-			'schema' => self::schemaSummary(validation: $validation, schemaId: $schema->getId()),
-		];
+		return self::outcome(action: 'created', summary: self::schemaSummary(validation: $validation, schemaId: $schema->getId()));
 	}//end createSchema()
 
 	/**
@@ -195,6 +189,18 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 			'properties' => (array)$validation['properties'],
 		];
 	}//end schemaBlob()
+
+	/**
+	 * The tool result for a stored schema.
+	 *
+	 * @param string               $action  Either created or updated.
+	 * @param array<string, mixed> $summary The schema block.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function outcome(string $action, array $summary): array {
+		return ['success' => true, 'action' => $action, 'schema' => $summary];
+	}//end outcome()
 
 	/**
 	 * The schema block of the tool result.
