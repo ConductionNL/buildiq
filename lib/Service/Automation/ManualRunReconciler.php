@@ -193,7 +193,17 @@ class ManualRunReconciler {
 			return $none;
 		}
 
-		$record  = AutomationRecords::toArray(object: $automation);
+		return self::planFrom(record: AutomationRecords::toArray(object: $automation));
+	}//end planOf()
+
+	/**
+	 * The action list and condition text of an automation record.
+	 *
+	 * @param array<string, mixed> $record The automation record.
+	 *
+	 * @return array{actions: list<array<mixed>>, condition: string}
+	 */
+	private static function planFrom(array $record): array {
 		$actions = ($record['actions'] ?? []);
 		if (is_array($actions) === false) {
 			$actions = [];
@@ -203,7 +213,7 @@ class ManualRunReconciler {
 			'actions' => array_values(array_filter($actions, 'is_array')),
 			'condition' => self::conditionText(condition: ($record['condition'] ?? null)),
 		];
-	}//end planOf()
+	}//end planFrom()
 
 	/**
 	 * A stored condition as a person wrote it: the FEEL expression, or the rule set it names.

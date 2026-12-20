@@ -93,15 +93,26 @@ final class RegistrationFormFee {
 			throw new InvalidArgumentException('A fee needs an amount greater than zero.');
 		}
 
-		$currency = ($fee['currency'] ?? null);
+		self::assertCurrency(currency: ($fee['currency'] ?? null));
+		self::assertDescription(description: ($fee['description'] ?? null));
+	}//end assertParts()
+
+	/**
+	 * Refuse a currency that is given but is not a three-letter ISO 4217 code.
+	 *
+	 * @param mixed $currency The fee's currency, or null when none is given.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the currency is not a known code.
+	 */
+	private static function assertCurrency(mixed $currency): void {
 		if ($currency !== null && self::isCurrencyCode(currency: $currency) === false) {
 			throw new InvalidArgumentException(
 				sprintf('Unknown currency %s; expected a three-letter ISO 4217 code such as EUR.', var_export($currency, true))
 			);
 		}
-
-		self::assertDescription(description: ($fee['description'] ?? null));
-	}//end assertParts()
+	}//end assertCurrency()
 
 	/**
 	 * Refuse a fee description that is given but is not text.

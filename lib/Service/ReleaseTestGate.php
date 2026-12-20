@@ -203,8 +203,9 @@ class ReleaseTestGate {
 	 */
 	private static function savedId(mixed $saved): string {
 		// The stored entity names its uuid itself; anything else is read as an array.
-		if (is_object($saved) === true && method_exists($saved, 'getUuid') === true && (string)$saved->getUuid() !== '') {
-			return (string)$saved->getUuid();
+		$uuid = self::entityUuid(saved: $saved);
+		if ($uuid !== '') {
+			return $uuid;
 		}
 
 		if (is_object($saved) === true && method_exists($saved, 'jsonSerialize') === true) {
@@ -213,6 +214,21 @@ class ReleaseTestGate {
 
 		return self::idOf(object: (array)$saved);
 	}//end savedId()
+
+	/**
+	 * The uuid a stored entity names itself, or an empty string for anything else.
+	 *
+	 * @param mixed $saved What the object service returned.
+	 *
+	 * @return string
+	 */
+	private static function entityUuid(mixed $saved): string {
+		if (is_object($saved) === true && method_exists($saved, 'getUuid') === true) {
+			return (string)$saved->getUuid();
+		}
+
+		return '';
+	}//end entityUuid()
 
 	/**
 	 * The uuid of an object array: `id`, else `uuid`, else `@self.id`.

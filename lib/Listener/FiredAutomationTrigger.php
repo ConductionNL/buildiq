@@ -225,12 +225,7 @@ final class FiredAutomationTrigger {
 	 * @return bool
 	 */
 	private static function hasAction(array $automation, string $actionType): bool {
-		$actions = $automation['actions'] ?? [];
-		if (is_array($actions) === false) {
-			return false;
-		}
-
-		foreach ($actions as $action) {
+		foreach (self::actionsOf(automation: $automation) as $action) {
 			if (is_array($action) === true && ($action['type'] ?? '') === $actionType) {
 				return true;
 			}
@@ -238,6 +233,22 @@ final class FiredAutomationTrigger {
 
 		return false;
 	}//end hasAction()
+
+	/**
+	 * The automation's action list; anything but an array counts as none.
+	 *
+	 * @param array<string, mixed> $automation The automation record.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function actionsOf(array $automation): array {
+		$actions = ($automation['actions'] ?? []);
+		if (is_array($actions) === false) {
+			return [];
+		}
+
+		return $actions;
+	}//end actionsOf()
 
 	/**
 	 * A string read off an `ObjectEntity` getter, or '' when absent or not a string.

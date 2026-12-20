@@ -167,8 +167,7 @@ class VersionSchemaLocator {
 		$versionSlugs = [];
 		$listed = [];
 		foreach ($versions as $version) {
-			$versionSlug = (string)($version['slug'] ?? '');
-			$registerSlug = (string)($version['register'] ?? '');
+			[$versionSlug, $registerSlug] = self::slugsOf(version: $version);
 			if ($versionSlug === '' || $registerSlug === '') {
 				continue;
 			}
@@ -179,6 +178,17 @@ class VersionSchemaLocator {
 
 		return [$versionSlugs, $listed];
 	}//end listedSchemas()
+
+	/**
+	 * A version's own slug and its register slug, each an empty string when absent.
+	 *
+	 * @param array<string, mixed> $version The version record.
+	 *
+	 * @return array{0: string, 1: string}
+	 */
+	private static function slugsOf(array $version): array {
+		return [(string)($version['slug'] ?? ''), (string)($version['register'] ?? '')];
+	}//end slugsOf()
 
 	/**
 	 * The schema ids a register lists, as keys; none when the register cannot be read.

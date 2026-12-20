@@ -129,14 +129,30 @@ class RuleImpactAnalysisService {
 		foreach ($this->logRows(ruleSetId: $ruleSetId) as $row) {
 			$entry = ObjectRecord::toArray(object: $row);
 			// Filter: only include entries within the window.
-			$timestamp = (string)($entry['timestamp'] ?? '');
-			if ($entry !== [] && ($timestamp === '' || $timestamp >= $since)) {
+			if (self::isWithinWindow(entry: $entry, since: $since) === true) {
 				$logs[] = $entry;
 			}
 		}
 
 		return $logs;
 	}//end fetchLogs()
+
+	/**
+	 * Whether a log entry is non-empty and not older than the window start (an undated entry counts as inside).
+	 *
+	 * @param array<string, mixed> $entry The log entry.
+	 * @param string               $since The window start, ISO 8601 UTC.
+	 *
+	 * @return bool
+	 */
+	private static function isWithinWindow(array $entry, string $since): bool {
+		if ($entry === []) {
+			return false;
+		}
+
+		$timestamp = (string)($entry['timestamp'] ?? '');
+		return $timestamp === '' || $timestamp >= $since;
+	}//end isWithinWindow()
 
 	/**
 	 * Every execution log row of a rule set; none when they cannot be read.

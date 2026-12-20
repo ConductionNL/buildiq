@@ -204,13 +204,24 @@ final class RegistrationFormTargetSchemaReader {
 			return null;
 		}
 
-		$channels = array_values(array_filter($enum, static fn (mixed $value): bool => is_string($value) === true && $value !== ''));
-		if ($channels === []) {
+		return self::nonEmptyStrings(values: $enum);
+	}//end channelsOf()
+
+	/**
+	 * The non-empty strings of an enum, or null when it has none.
+	 *
+	 * @param array<mixed> $values The enum values.
+	 *
+	 * @return list<string>|null
+	 */
+	private static function nonEmptyStrings(array $values): ?array {
+		$strings = array_values(array_filter($values, static fn (mixed $value): bool => is_string($value) === true && $value !== ''));
+		if ($strings === []) {
 			return null;
 		}
 
-		return $channels;
-	}//end channelsOf()
+		return $strings;
+	}//end nonEmptyStrings()
 
 	/**
 	 * The `enum` of a property definition, or null when it declares none.
