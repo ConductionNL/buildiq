@@ -857,6 +857,19 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testAnAppThatIsNotListedIsNotAllowed()
 
 	/**
+	 * A blank app id is not allowed, even when the rule set lists a blank entry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
+	 */
+	public function testABlankAppIsNotAllowedEvenWhenTheListNamesOne(): void {
+		$this->storedRuleSets(ruleSets: [['slug' => 'blank', 'status' => 'active', 'callableBy' => ['']]]);
+
+		$this->assertSame(['status' => 'not-allowed', 'ruleSet' => null], $this->service->resolveForApp(app: ' ', slug: 'blank'));
+	}//end testABlankAppIsNotAllowedEvenWhenTheListNamesOne()
+
+	/**
 	 * No active rule set, two of them, or no slug: unknown, whoever asks.
 	 *
 	 * @return void
