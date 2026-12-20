@@ -228,37 +228,59 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 			return 'failed';
 		}
 
+		$ruleSet = $this->ruleSetOf(row: $row, slug: $ruleSetSlug);
+
+		try {
+			return $this->storeTable(ruleSet: $ruleSet, row: $row);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'MoveDecisionTablesToOpenRegister: OpenRegister refused the table of rule set "' . $ruleSetSlug . '"; left in place.',
+				['key' => $this->tables->keyOfRuleSet(ruleSet: $ruleSet), 'exception' => $e->getMessage()]
+			);
+			return 'failed';
+		}
+	}//end moveOne()
+
+	/**
+	 * The rule set an old row belongs to, keyed by its slug and organisation.
+	 *
+	 * @param array<string,mixed> $row  The old row, as the object service serialises it.
+	 * @param string              $slug The row's rule set slug.
+	 *
+	 * @return array<string,mixed> The rule set (slug, name, @self.organisation).
+	 */
+	private function ruleSetOf(array $row, string $slug): array {
 		$self = [];
 		if (is_array($row['@self'] ?? null) === true) {
 			$self = $row['@self'];
 		}
 
-		$ruleSet = [
-			'slug' => $ruleSetSlug,
-			'name' => $ruleSetSlug,
+		return [
+			'slug' => $slug,
+			'name' => $slug,
 			'@self' => ['organisation' => (string)($self['organisation'] ?? '')],
 		];
-		$key = $this->tables->keyOfRuleSet(ruleSet: $ruleSet);
+	}//end ruleSetOf()
 
-		try {
-			if ($this->tables->exists(key: $key) === true) {
-				// Either an earlier run moved it, or a rule set had two tables:
-				// the engine only ever evaluated the first, so the second stays.
-				return 'kept';
-			}
-
-			$this->tables->save(ruleSet: $ruleSet, table: $row);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'MoveDecisionTablesToOpenRegister: OpenRegister refused the table of rule set "' . $ruleSetSlug . '"; left in place.',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
-			return 'failed';
+	/**
+	 * Save the row unless OpenRegister already holds its key.
+	 *
+	 * @param array<string,mixed> $ruleSet The row's rule set.
+	 * @param array<string,mixed> $row     The old row.
+	 *
+	 * @return string `moved` or `kept` (the key is already held).
+	 */
+	private function storeTable(array $ruleSet, array $row): string {
+		if ($this->tables->exists(key: $this->tables->keyOfRuleSet(ruleSet: $ruleSet)) === true) {
+			// Either an earlier run moved it, or a rule set had two tables:
+			// the engine only ever evaluated the first, so the second stays.
+			return 'kept';
 		}
 
-		return 'moved';
+		$this->tables->save(ruleSet: $ruleSet, table: $row);
 
-	}//end moveOne()
+		return 'moved';
+	}//end storeTable()
 
 	/**
 	 * Every row of the old schema(s), across organisations.

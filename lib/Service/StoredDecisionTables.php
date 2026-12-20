@@ -248,28 +248,11 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 	 */
 	#[\Override]
 	public function save(array $ruleSet, array $table): array {
-		$slug = (string)($ruleSet['slug'] ?? '');
-		$name = trim((string)($ruleSet['name'] ?? ''));
-		if ($name === '') {
-			$name = $slug;
-		}
-
 		$key = $this->keyOfRuleSet(ruleSet: $ruleSet);
-		$row = $this->shape->toStored(key: $key, name: $name, table: $table);
+		$row = $this->shape->toStored(key: $key, name: $this->nameOfRuleSet(ruleSet: $ruleSet), table: $table);
 
 		try {
-			$this->objects->saveObject(
-				object: $row,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: DecisionTableStore::REGISTER,
-							schema: DecisionTableStore::SCHEMA
-						),
-					uuid: $this->existingUuid(key: $key)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->write(key: $key, row: $row);
 		} catch (Throwable $e) {
 			throw new RuntimeException(
 				'OpenRegister refused the decision table "' . $key . '": ' . $e->getMessage(),
@@ -281,6 +264,45 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 		return $row;
 
 	}//end save()
+
+	/**
+	 * The display name of a rule set: its name, else its slug.
+	 *
+	 * @param array<string,mixed> $ruleSet The resolved rule set.
+	 *
+	 * @return string
+	 */
+	private function nameOfRuleSet(array $ruleSet): string {
+		$name = trim((string)($ruleSet['name'] ?? ''));
+		if ($name === '') {
+			return (string)($ruleSet['slug'] ?? '');
+		}
+
+		return $name;
+	}//end nameOfRuleSet()
+
+	/**
+	 * Write the stored row, replacing the object already holding the key.
+	 *
+	 * @param string              $key The decision table key.
+	 * @param array<string,mixed> $row The stored row.
+	 *
+	 * @return void
+	 */
+	private function write(string $key, array $row): void {
+		$this->objects->saveObject(
+			object: $row,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: DecisionTableStore::REGISTER,
+						schema: DecisionTableStore::SCHEMA
+					),
+				uuid: $this->existingUuid(key: $key)
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end write()
 
 	/**
 	 * Whether OpenRegister already holds a table under a key.
