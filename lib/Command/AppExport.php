@@ -91,13 +91,80 @@ class AppExport extends Command {
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$slug = (string)$input->getArgument('slug');
-		$target = trim((string)$input->getOption('output'));
-		$refusal = self::outputRefusal(target: $target);
-		if ($refusal !== null) {
-			$output->writeln('<error>' . $refusal . ' Nothing was written.</error>');
-			return Command::INVALID;
+		$resolved = $this->resolveInput(input: $input, slug: $slug);
+		if (is_string($resolved) === true) {
+			return $this->refuse(output: $output, message: $resolved);
 		}
 
+		return $this->export(
+			slug: $slug,
+			payload: $this->payloadOf(input: $input, resolved: $resolved),
+			requestedBy: self::optionalString(value: $input->getOption('user')),
+			target: trim((string)$input->getOption('output')),
+			output: $output
+		);
+	}//end execute()
+
+	/**
+	 * The app's uuid and version to export, or the refusal when the target or either is unusable.
+	 *
+	 * @param InputInterface $input The command input.
+	 * @param string         $slug  The app slug.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>}|string The uuid and version, or the refusal.
+	 */
+	private function resolveInput(InputInterface $input, string $slug): array|string {
+		$refusal = self::outputRefusal(target: trim((string)$input->getOption('output')));
+		if ($refusal !== null) {
+			return $refusal . ' Nothing was written.';
+		}
+
+		return $this->resolveVersion(slug: $slug, wanted: trim((string)$input->getOption('app-version')));
+	}//end resolveInput()
+
+	/**
+	 * The export payload the dialog would send for the resolved version.
+	 *
+	 * @param InputInterface                           $input    The command input.
+	 * @param array{0: string, 1: array<string, mixed>} $resolved The app uuid and version.
+	 *
+	 * @return array<string, mixed> The payload.
+	 */
+	private function payloadOf(InputInterface $input, array $resolved): array {
+		[$appUuid, $version] = $resolved;
+		return [
+			'applicationUuid' => $appUuid,
+			'applicationVersion' => $version['semver'],
+			'applicationVersionSlug' => $version['slug'],
+			'target' => 'zip',
+			'includeSeedData' => (bool)$input->getOption('seed-data'),
+		];
+	}//end payloadOf()
+
+	/**
+	 * Write the refusal and answer the bad-input exit code.
+	 *
+	 * @param OutputInterface $output  The command output.
+	 * @param string          $message The refusal.
+	 *
+	 * @return int Command::INVALID.
+	 */
+	private function refuse(OutputInterface $output, string $message): int {
+		$output->writeln('<error>' . $message . '</error>');
+		return Command::INVALID;
+	}//end refuse()
+
+	/**
+	 * The app's uuid and the version to export, or the refusal when either is missing.
+	 *
+	 * @param string $slug   The app slug.
+	 * @param string $wanted The requested version, empty for the published one.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>}|string The uuid and version, or the refusal.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function resolveVersion(string $slug, string $wanted): array|string {
 		$app = $this->catalogue->app(slug: $slug);
 		$appUuid = null;
 		if ($app !== null) {
@@ -105,30 +172,16 @@ class AppExport extends Command {
 		}
 
 		if ($appUuid === null) {
-			$output->writeln('<error>No app with the slug "' . $slug . '". Nothing was written.</error>');
-			return Command::INVALID;
+			return 'No app with the slug "' . $slug . '". Nothing was written.';
 		}
 
-		$version = $this->chosenVersion(appUuid: $appUuid, wanted: trim((string)$input->getOption('app-version')));
+		$version = $this->chosenVersion(appUuid: $appUuid, wanted: $wanted);
 		if ($version === null) {
-			$output->writeln('<error>The app "' . $slug . '" has no such version, or no published one. Nothing was written.</error>');
-			return Command::INVALID;
+			return 'The app "' . $slug . '" has no such version, or no published one. Nothing was written.';
 		}
 
-		return $this->export(
-			slug: $slug,
-			payload: [
-				'applicationUuid' => $appUuid,
-				'applicationVersion' => $version['semver'],
-				'applicationVersionSlug' => $version['slug'],
-				'target' => 'zip',
-				'includeSeedData' => (bool)$input->getOption('seed-data'),
-			],
-			requestedBy: self::optionalString(value: $input->getOption('user')),
-			target: $target,
-			output: $output
-		);
-	}//end execute()
+		return [$appUuid, $version];
+	}//end resolveVersion()
 
 	/**
 	 * Queue and run the export, then copy its archive to the target.
