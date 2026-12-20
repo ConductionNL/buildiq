@@ -228,6 +228,10 @@ class UpsertMenuItemHandlerTest extends TestCase {
 		self::assertArrayNotHasKey(key: '@self', array: $captured);
 		self::assertArrayNotHasKey(key: 'id', array: $captured);
 		self::assertSame(expected: 5, actual: $captured['manifest']['menu'][1]['order']);
+		self::assertSame(
+			expected: ['id' => 'cases', 'label' => 'Cases', 'icon' => 'icon-folder', 'route' => 'cases', 'order' => 5],
+			actual: $captured['manifest']['menu'][1]
+		);
 	}//end testAppendsANewEntryUnderTheLock()
 
 	/**

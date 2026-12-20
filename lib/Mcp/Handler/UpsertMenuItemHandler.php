@@ -79,7 +79,6 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 	private function upsertMenuItem(array $validation): array {
 		$appSlug = $validation['appSlug'];
 		$versionSlug = $validation['versionSlug'];
-		$id = $validation['id'];
 
 		$loaded = $this->loadManifestForEdit(appSlug: $appSlug, versionSlug: $versionSlug);
 		if (isset($loaded['isError']) === true) {
@@ -89,13 +88,7 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 		$manifest = $loaded['manifest'];
 		$menu = (array)($manifest['menu'] ?? []);
 
-		$newItem = [
-			'id' => $id,
-			'label' => $validation['label'],
-			'icon' => $validation['icon'],
-			'route' => $validation['route'],
-			'order' => $validation['order'],
-		];
+		$newItem = $this->menuItemOf(validation: $validation);
 
 		[$menu, $replaced] = $this->upsertMenuItemInList(menu: $menu, newItem: $newItem);
 
@@ -116,6 +109,23 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 			'version' => $this->versionSummary(saved: $saved, versionSlug: $versionSlug),
 		];
 	}//end upsertMenuItem()
+
+	/**
+	 * The menu item described by the validated arguments.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function menuItemOf(array $validation): array {
+		return [
+			'id' => $validation['id'],
+			'label' => $validation['label'],
+			'icon' => $validation['icon'],
+			'route' => $validation['route'],
+			'order' => $validation['order'],
+		];
+	}//end menuItemOf()
 
 	/**
 	 * Validate and extract typed arguments for upsertMenuItem.
