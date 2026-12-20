@@ -197,43 +197,69 @@ final class PageLayoutBodyRules {
 		}
 
 		foreach ($widgets as $widget) {
-			if (is_array($widget) === false) {
-				continue;
-			}
-
-			$id = (string)($widget['id'] ?? '');
-			if ($id === '') {
-				throw new InvalidArgumentException(sprintf('A widget on %s does not say which widget it is.', $where));
-			}
-
-			$width = (string)($widget['width'] ?? 'medium');
-			if (in_array($width, self::WIDGET_WIDTHS, true) === false) {
-				// A width the grid does not know renders at zero, which looks
-				// exactly like a widget that failed to load.
-				throw new InvalidArgumentException(
-					sprintf('"%s" has width "%s"; the grid knows %s.', $id, $width, implode(', ', self::WIDGET_WIDTHS))
-				);
-			}
-
-			foreach (($widget['conditions'] ?? []) as $condition) {
-				if (is_array($condition) === false) {
-					continue;
-				}
-
-				$operator = (string)($condition['operator'] ?? '');
-				if (in_array($operator, self::CONDITION_OPERATORS, true) === false) {
-					throw new InvalidArgumentException(
-						sprintf(
-							'"%s" has a condition with operator "%s", which nothing evaluates; expected one of %s.',
-							$id,
-							$operator,
-							implode(', ', self::CONDITION_OPERATORS)
-						)
-					);
-				}
+			if (is_array($widget) === true) {
+				$this->assertWidget(widget: $widget, where: $where);
 			}
 		}
 	}//end assertWidgetList()
+
+	/**
+	 * Refuse one widget without an id, with an unknown width, or with a
+	 * condition nothing evaluates.
+	 *
+	 * @param array<string, mixed> $widget The widget.
+	 * @param string               $where  Where the widget sits, for the message.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the widget is not renderable.
+	 */
+	private function assertWidget(array $widget, string $where): void {
+		$id = (string)($widget['id'] ?? '');
+		if ($id === '') {
+			throw new InvalidArgumentException(sprintf('A widget on %s does not say which widget it is.', $where));
+		}
+
+		$width = (string)($widget['width'] ?? 'medium');
+		if (in_array($width, self::WIDGET_WIDTHS, true) === false) {
+			// A width the grid does not know renders at zero, which looks
+			// exactly like a widget that failed to load.
+			throw new InvalidArgumentException(
+				sprintf('"%s" has width "%s"; the grid knows %s.', $id, $width, implode(', ', self::WIDGET_WIDTHS))
+			);
+		}
+
+		foreach (($widget['conditions'] ?? []) as $condition) {
+			if (is_array($condition) === true) {
+				self::assertOperator(widgetId: $id, operator: (string)($condition['operator'] ?? ''));
+			}
+		}
+	}//end assertWidget()
+
+	/**
+	 * Refuse a condition operator nothing evaluates.
+	 *
+	 * @param string $widgetId The widget the condition is on, for the message.
+	 * @param string $operator The condition's operator.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When nothing evaluates the operator.
+	 */
+	private static function assertOperator(string $widgetId, string $operator): void {
+		if (in_array($operator, self::CONDITION_OPERATORS, true) === true) {
+			return;
+		}
+
+		throw new InvalidArgumentException(
+			sprintf(
+				'"%s" has a condition with operator "%s", which nothing evaluates; expected one of %s.',
+				$widgetId,
+				$operator,
+				implode(', ', self::CONDITION_OPERATORS)
+			)
+		);
+	}//end assertOperator()
 
 	/**
 	 * Refuse a hidden upload field with no default: it can never be filled, so
