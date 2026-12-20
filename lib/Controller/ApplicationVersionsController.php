@@ -1083,12 +1083,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return bool True only when the caller is an owner principal
 	 */
 	private function isOwnerStrict(array $application, IUser $user): bool {
-		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
-		if (in_array($user->getUID(), $authorised['users'], true) === true) {
-			return true;
-		}
-
-		return (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0);
+		return $this->holdsAnyRole(application: $application, user: $user, roles: ['owners']);
 	}//end isOwnerStrict()
 
 	/**
@@ -1192,12 +1187,7 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: $roles);
-		if (in_array($user->getUID(), $authorised['users'], true) === true) {
-			return null;
-		}
-
-		if (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0) {
+		if ($this->holdsAnyRole(application: $application, user: $user, roles: $roles) === true) {
 			return null;
 		}
 
@@ -1436,4 +1426,22 @@ class ApplicationVersionsController extends Controller {
 
 		return null;
 	}//end registerOfVersion()
+
+	/**
+	 * Whether the user, directly or through a group, holds one of the roles.
+	 *
+	 * @param array<string,mixed> $application Normalised Application data
+	 * @param IUser $user The calling user
+	 * @param array<int,string> $roles Role names to accept
+	 *
+	 * @return bool True when the user or one of their groups is in a role bucket
+	 */
+	private function holdsAnyRole(array $application, IUser $user, array $roles): bool {
+		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: $roles);
+		if (in_array($user->getUID(), $authorised['users'], true) === true) {
+			return true;
+		}
+
+		return (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0);
+	}//end holdsAnyRole()
 }//end class
