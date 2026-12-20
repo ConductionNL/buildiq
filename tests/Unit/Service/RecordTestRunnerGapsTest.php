@@ -54,6 +54,25 @@ final class RecordTestRunnerGapsTest extends TestCase {
 	}//end testARecordThatIsNotAMapIsCheckedAsEmpty()
 
 	/**
+	 * A test without a record is checked as an empty record.
+	 *
+	 * @return void
+	 */
+	public function testATestWithoutARecordIsCheckedAsEmpty(): void {
+		$records = $this->createMock(ObjectServiceInterface::class);
+		$records->expects($this->once())->method('validateObject')
+			->with([], 'plain-register', 'permit')
+			->willReturn(new ObjectValidationVerdict());
+
+		$result = (new RecordTestRunner(records: $records))->run(
+			test: ['schema' => 'permit', 'expect' => 'accept'],
+			register: 'plain-register'
+		);
+
+		self::assertSame(['outcome' => 'passed', 'message' => ''], $result);
+	}//end testATestWithoutARecordIsCheckedAsEmpty()
+
+	/**
 	 * An answer that is neither a map nor serialisable reads as a refusal naming no field,
 	 * and an acceptance test on it fails without an " on ..." list.
 	 *

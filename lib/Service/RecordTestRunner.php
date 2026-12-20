@@ -90,13 +90,8 @@ class RecordTestRunner {
 			return self::result(outcome: AppTestSuiteService::FAILED, message: self::NO_REGISTER);
 		}
 
-		$record = $test['record'] ?? [];
-		if (is_array($record) === false) {
-			$record = [];
-		}
-
 		try {
-			$verdict = self::validate(records: $records, record: $record, register: $register, schema: (string)($test['schema'] ?? ''));
+			$verdict = self::validate(records: $records, record: self::recordOf(test: $test), register: $register, schema: (string)($test['schema'] ?? ''));
 		} catch (Throwable $e) {
 			return self::result(outcome: AppTestSuiteService::FAILED, message: 'The record could not be checked: ' . $e->getMessage());
 		}
@@ -307,4 +302,20 @@ class RecordTestRunner {
 	private static function result(string $outcome, string $message): array {
 		return ['outcome' => $outcome, 'message' => $message];
 	}//end result()
+
+	/**
+	 * The record a test checks, or an empty one when the test carries none.
+	 *
+	 * @param array<string, mixed> $test The record test.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function recordOf(array $test): array {
+		$record = ($test['record'] ?? []);
+		if (is_array($record) === false) {
+			return [];
+		}
+
+		return $record;
+	}//end recordOf()
 }//end class

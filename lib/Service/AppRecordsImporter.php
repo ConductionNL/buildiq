@@ -101,13 +101,8 @@ class AppRecordsImporter {
 	public static function recordFiles(array $files): array {
 		$records = [];
 		foreach ($files as $path => $contents) {
-			$path = (string)$path;
-			if (str_starts_with($path, self::DATA_PREFIX) === false || str_ends_with($path, self::EXTENSION) === false) {
-				continue;
-			}
-
-			$slug = substr($path, strlen(self::DATA_PREFIX), -strlen(self::EXTENSION));
-			if ($slug === '' || str_contains($slug, '/') === true) {
+			$slug = self::schemaSlugOf(path: (string)$path);
+			if ($slug === null) {
 				continue;
 			}
 
@@ -435,4 +430,24 @@ class AppRecordsImporter {
 	private static function failure(string $slug, int $count, string $error): array {
 		return ['schema' => $slug, 'imported' => 0, 'failed' => $count, 'error' => $error];
 	}//end failure()
+
+	/**
+	 * The schema slug a `data/<slug>.jsonl` archive path names, or null for any other path.
+	 *
+	 * @param string $path The archive entry path.
+	 *
+	 * @return string|null
+	 */
+	private static function schemaSlugOf(string $path): ?string {
+		if (str_starts_with($path, self::DATA_PREFIX) === false || str_ends_with($path, self::EXTENSION) === false) {
+			return null;
+		}
+
+		$slug = substr($path, strlen(self::DATA_PREFIX), -strlen(self::EXTENSION));
+		if ($slug === '' || str_contains($slug, '/') === true) {
+			return null;
+		}
+
+		return $slug;
+	}//end schemaSlugOf()
 }//end class
