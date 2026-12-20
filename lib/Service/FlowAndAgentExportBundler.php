@@ -278,30 +278,39 @@ class FlowAndAgentExportBundler {
 			mkdir($targetDir, 0o755, true);
 		}
 
-		$this->writeJson(
-			path: $targetDir . '/' . $uuid . '.json',
-			payload: [
-				// The UUID travels WITH the definition. The importing side
-				// seeds it verbatim: mint a new one and every binding in
-				// the imported application points at nothing, while every
-				// file in the ZIP still looks correct.
-				'uuid' => $uuid,
-				'name' => (string)$flow->getName(),
-				'description' => (string)$flow->getDescription(),
-				'enabled' => (bool)$flow->getEnabled(),
-				'trigger' => $flow->getTrigger(),
-				'triggerRegister' => $flow->getTriggerRegister(),
-				'triggerSchema' => $flow->getTriggerSchema(),
-				'cron' => $flow->getCron(),
-				'executionMode' => $flow->getExecutionMode(),
-				'nodes' => (array)$flow->getNodes(),
-				'edges' => (array)$flow->getEdges(),
-				'limits' => $flow->getLimits(),
-			]
-		);
+		$this->writeJson(path: $targetDir . '/' . $uuid . '.json', payload: $this->flowDefinition(flow: $flow, uuid: $uuid));
 
 		return null;
 	}//end bundleFlow()
+
+	/**
+	 * The definition of one flow as it travels in the tree.
+	 *
+	 * @param object $flow The flow entity.
+	 * @param string $uuid The flow's UUID.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function flowDefinition(object $flow, string $uuid): array {
+		return [
+			// The UUID travels WITH the definition. The importing side
+			// seeds it verbatim: mint a new one and every binding in
+			// the imported application points at nothing, while every
+			// file in the ZIP still looks correct.
+			'uuid' => $uuid,
+			'name' => (string)$flow->getName(),
+			'description' => (string)$flow->getDescription(),
+			'enabled' => (bool)$flow->getEnabled(),
+			'trigger' => $flow->getTrigger(),
+			'triggerRegister' => $flow->getTriggerRegister(),
+			'triggerSchema' => $flow->getTriggerSchema(),
+			'cron' => $flow->getCron(),
+			'executionMode' => $flow->getExecutionMode(),
+			'nodes' => (array)$flow->getNodes(),
+			'edges' => (array)$flow->getEdges(),
+			'limits' => $flow->getLimits(),
+		];
+	}//end flowDefinition()
 
 	/**
 	 * Write the agents that point at this application.
