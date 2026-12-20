@@ -162,52 +162,93 @@ class RenameDutchRuleColumns implements IRepairStep {
 			return;
 		}
 
-		$renamed = 0;
-		$copied = 0;
-
-		foreach ($tables as $table) {
-			$columns = $this->columnsOf(table: $table);
-			$qTable = $this->quote(identifier: $table);
-
-			foreach (self::COLUMN_MAP as $old => $new) {
-				$hasOld = in_array($old, $columns, true);
-				$hasNew = in_array($new, $columns, true);
-
-				if ($hasOld === false) {
-					// Either already migrated, or this schema never had the property.
-					continue;
-				}
-
-				$qOld = $this->quote(identifier: $old);
-				$qNew = $this->quote(identifier: $new);
-
-				if ($hasNew === false) {
-					// Clean case: the mapper has not yet added the English column.
-					$sql = 'ALTER TABLE ' . $qTable . ' RENAME COLUMN ' . $qOld . ' TO ' . $qNew;
-					if ($this->exec(sql: $sql) === true) {
-						$renamed++;
-					}
-
-					continue;
-				}
-
-				// The mapper already added an empty English column. Copy the data
-				// across and LEAVE the Dutch column in place — dropping it here
-				// would make the step irreversible for no benefit.
-				$sql = 'UPDATE ' . $qTable . ' SET ' . $qNew . ' = ' . $qOld
-					. ' WHERE ' . $qNew . ' IS NULL AND ' . $qOld . ' IS NOT NULL';
-				if ($this->exec(sql: $sql) === true) {
-					$copied++;
-				}
-			}//end foreach
-		}//end foreach
-
-		$output->info(
-			'RenameDutchRuleColumns: ' . $renamed . ' column(s) renamed, '
-			. $copied . ' column(s) back-filled, across ' . count($tables) . ' shard table(s).'
-		);
-
+		$output->info(self::summary(done: $this->migrate(tables: $tables), tableCount: count($tables)));
 	}//end run()
+
+	/**
+	 * Run the migration statements of every table and count what each kind achieved.
+	 *
+	 * @param array<int, string> $tables The shard tables.
+	 *
+	 * @return array<string, int> The `renamed` and `copied` column counts.
+	 */
+	private function migrate(array $tables): array {
+		$done = ['renamed' => 0, 'copied' => 0];
+		foreach ($tables as $table) {
+			foreach ($this->migrationSteps(table: $table) as $step) {
+				if ($this->exec(sql: $step['sql']) === true) {
+					$done[$step['kind']]++;
+				}
+			}
+		}
+
+		return $done;
+	}//end migrate()
+
+	/**
+	 * The closing line of the repair run.
+	 *
+	 * @param array<string, int> $done       The `renamed` and `copied` column counts.
+	 * @param int                $tableCount How many shard tables were visited.
+	 *
+	 * @return string
+	 */
+	private static function summary(array $done, int $tableCount): string {
+		return 'RenameDutchRuleColumns: ' . $done['renamed'] . ' column(s) renamed, '
+			. $done['copied'] . ' column(s) back-filled, across ' . $tableCount . ' shard table(s).';
+	}//end summary()
+
+	/**
+	 * The statements that migrate one shard table, one per Dutch column it still has.
+	 *
+	 * A table that no longer has the Dutch column was already migrated (or never
+	 * had the property), so it yields nothing for it.
+	 *
+	 * @param string $table The shard table.
+	 *
+	 * @return array<int, array{kind: string, sql: string}>
+	 */
+	private function migrationSteps(string $table): array {
+		$columns = $this->columnsOf(table: $table);
+		$steps = [];
+		foreach (self::COLUMN_MAP as $old => $new) {
+			if (in_array($old, $columns, true) === true) {
+				$names = [
+					'table' => $this->quote(identifier: $table),
+					'old' => $this->quote(identifier: $old),
+					'new' => $this->quote(identifier: $new),
+				];
+				$steps[] = self::stepFor(names: $names, hasNew: in_array($new, $columns, true));
+			}
+		}
+
+		return $steps;
+	}//end migrationSteps()
+
+	/**
+	 * The statement for one column: rename it, or copy its data across.
+	 *
+	 * When the mapper already added an empty English column the data is copied
+	 * and the Dutch column is LEFT in place: dropping it here would make the
+	 * step irreversible for no benefit.
+	 *
+	 * @param array<string, string> $names  The quoted `table`, `old` and `new` identifiers.
+	 * @param bool                  $hasNew Whether the English column already exists.
+	 *
+	 * @return array{kind: string, sql: string}
+	 */
+	private static function stepFor(array $names, bool $hasNew): array {
+		if ($hasNew === false) {
+			$sql = 'ALTER TABLE ' . $names['table'] . ' RENAME COLUMN ' . $names['old'] . ' TO ' . $names['new'];
+
+			return ['kind' => 'renamed', 'sql' => $sql];
+		}
+
+		$sql = 'UPDATE ' . $names['table'] . ' SET ' . $names['new'] . ' = ' . $names['old']
+			. ' WHERE ' . $names['new'] . ' IS NULL AND ' . $names['old'] . ' IS NOT NULL';
+
+		return ['kind' => 'copied', 'sql' => $sql];
+	}//end stepFor()
 
 	/**
 	 * Resolve the shard tables for the affected schemas, across every register.
