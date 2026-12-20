@@ -129,6 +129,9 @@ final class RuleSetColumnsTest extends TestCase {
 			['bedrag' => 12.75],
 			RuleSetColumns::checkInputs(columns: [['name' => 'bedrag', 'path' => 'bedrag', 'type' => 'Double']], inputs: ['bedrag' => 12.75])
 		);
+		$this->assertNull(
+			RuleSetColumns::checkInputs(columns: [['name' => 'bedrag', 'path' => 'bedrag', 'type' => 'Number']], inputs: ['bedrag' => '12'])
+		);
 	}//end testANumberColumnTakesAnIntAndAFloat()
 
 	/**

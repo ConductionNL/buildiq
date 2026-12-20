@@ -69,4 +69,22 @@ final class RecordTestRunnerGapsTest extends TestCase {
 			$judged
 		);
 	}//end testAShapelessVerdictIsARefusalOnNoField()
+
+	/**
+	 * A refusal names each refused field once, in the order the validator gave them;
+	 * an error without a property names the record.
+	 *
+	 * @return void
+	 */
+	public function testARefusalNamesEachFieldOnce(): void {
+		$verdict = [
+			'valid' => false,
+			'errors' => [['property' => 'naam'], ['property' => 'leeftijd'], ['property' => 'naam'], ['message' => 'x'], 'kapot'],
+		];
+		$refused = (new \ReflectionMethod(RecordTestRunner::class, 'refusedFields'))->invoke(null, $verdict);
+		self::assertSame(['naam', 'leeftijd', '(record)'], $refused);
+
+		$accepted = (new \ReflectionMethod(RecordTestRunner::class, 'refusedFields'))->invoke(null, ['valid' => true, 'errors' => []]);
+		self::assertNull($accepted);
+	}//end testARefusalNamesEachFieldOnce()
 }//end class
