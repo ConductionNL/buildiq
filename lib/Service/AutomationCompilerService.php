@@ -2502,41 +2502,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$declared = $this->declaredApprovalChains(schemaSlug: $schemaSlug);
-		if ($declared === null) {
+		$spec = $this->declaredChainSpec(schemaSlug: $schemaSlug, name: $name);
+		if ($spec === null) {
 			return null;
 		}
 
-		$chains = $declared[1];
-		$spec = null;
-		if (is_array($chains) === true) {
-			$spec = ($chains[$name] ?? null);
-		}
-
-		if (is_array($spec) === false) {
-			return null;
-		}
-
-		// Reported in the retired row's shape, so every caller and every
-		// drift-comparison keeps working: `approvers` is the declared form of
-		// what used to be the chain's `steps` column.
-		$live = [
-			'name' => $name,
-			'steps' => self::liveApprovalSteps(spec: $spec),
-			'enabled' => (bool)($spec['enabled'] ?? true),
-		];
-		$form = self::liveApprovalForm(spec: $spec);
-		if ($form !== null) {
-			$live['form'] = $form;
-		}
-
-		// A gate changed outside buildiq shows as drift.
-		if (is_array($spec['gate']['change'] ?? null) === true) {
-			$live['hold'] = ['change' => $spec['gate']['change']];
-		}
-
-		return $live;
-
+		return self::liveChainRow(name: $name, spec: $spec);
 	}//end fetchLiveApprovalChain()
 
 	/**
@@ -2800,4 +2771,55 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return ObjectRecord::toArray(object: $results[0]);
 	}//end findOneObject()
+
+	/**
+	 * The declared spec of one approval chain on a schema.
+	 *
+	 * @param string $schemaSlug The schema slug the chain is scoped to.
+	 * @param string $name The chain name.
+	 *
+	 * @return array<string,mixed>|null Null when the schema declares no such chain.
+	 */
+	private function declaredChainSpec(string $schemaSlug, string $name): ?array {
+		$declared = $this->declaredApprovalChains(schemaSlug: $schemaSlug);
+		if ($declared === null || is_array($declared[1]) === false) {
+			return null;
+		}
+
+		$spec = ($declared[1][$name] ?? null);
+		if (is_array($spec) === false) {
+			return null;
+		}
+
+		return $spec;
+	}//end declaredChainSpec()
+
+	/**
+	 * A declared chain reported in the retired row's shape, so every caller and
+	 * every drift-comparison keeps working: `approvers` is the declared form of
+	 * what used to be the chain's `steps` column.
+	 *
+	 * @param string $name The chain name.
+	 * @param array<string,mixed> $spec The declared chain spec.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function liveChainRow(string $name, array $spec): array {
+		$live = [
+			'name' => $name,
+			'steps' => self::liveApprovalSteps(spec: $spec),
+			'enabled' => (bool)($spec['enabled'] ?? true),
+		];
+		$form = self::liveApprovalForm(spec: $spec);
+		if ($form !== null) {
+			$live['form'] = $form;
+		}
+
+		// A gate changed outside buildiq shows as drift.
+		if (is_array($spec['gate']['change'] ?? null) === true) {
+			$live['hold'] = ['change' => $spec['gate']['change']];
+		}
+
+		return $live;
+	}//end liveChainRow()
 }//end class
