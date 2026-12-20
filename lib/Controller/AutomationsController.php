@@ -81,11 +81,11 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
-use OCA\Buildiq\Service\Automation\AutomationAccess;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\Automation\ScriptSteps;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Service\RoleNeed;
 use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -145,11 +145,11 @@ class AutomationsController extends Controller {
 	private readonly IUserSession $userSession;
 
 	/**
-	 * Role checks against the parent Application's permissions.
+	 * The caller's session, group memberships and the shared permission matcher.
 	 *
-	 * @var AutomationAccess
+	 * @var CallerContext
 	 */
-	private readonly AutomationAccess $access;
+	private readonly CallerContext $callerContext;
 
 	/**
 	 * Constructor.
@@ -178,7 +178,7 @@ class AutomationsController extends Controller {
 		private readonly ?ManualAutomationRun $manualRuns = null,
 	) {
 		$this->userSession = $caller->userSession;
-		$this->access = new AutomationAccess(caller: $caller);
+		$this->callerContext = $caller;
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
 	}//end __construct()
@@ -564,7 +564,7 @@ class AutomationsController extends Controller {
 			return $this->error(code: 'not_found', detail: 'Application ' . $slug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		$allowed = $this->access->holds(application: $application, user: $user, roles: self::USE_ROLES);
+		$allowed = $this->callerContext->holds(application: $application, need: new RoleNeed(user: $user, roles: self::USE_ROLES));
 		if ($allowed === false) {
 			return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
 		}
@@ -664,13 +664,13 @@ class AutomationsController extends Controller {
 				return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
 
-			$effectiveRoles = $this->access->rolesFor(
-				application: $application,
-				versionUuid: (string)($automation['versionUuid'] ?? ''),
+			$need = new RoleNeed(
+				user: $user,
 				roles: $roles,
-				productionRoles: $productionRoles
+				productionRoles: $productionRoles,
+				versionUuid: (string)($automation['versionUuid'] ?? '')
 			);
-			$allowed = $this->access->holds(application: $application, user: $user, roles: $effectiveRoles);
+			$allowed = $this->callerContext->holds(application: $application, need: $need);
 
 			if ($allowed === false) {
 				return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);

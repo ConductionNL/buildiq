@@ -505,8 +505,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return null;
 		}
 
-		$decoded = json_decode($contents, true);
-		if (is_array($decoded) === false || array_is_list($decoded) === true) {
+		$decoded = $this->decodeObject(json: $contents);
+		if ($decoded === null) {
 			return null;
 		}
 
@@ -537,12 +537,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return null;
 		}
 
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
-			return null;
-		}
-
-		$sha = (string)($decoded['sha'] ?? '');
+		$sha = (string)$this->decodedField(json: $result['body'], key: 'sha');
 		if ($sha === '') {
 			return null;
 		}
@@ -641,6 +636,34 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	}//end fetchChannelFiles()
 
 	/**
+	 * Decode a JSON object body; null when it is not valid JSON or not an object.
+	 *
+	 * @param string $json The response body.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function decodeObject(string $json): ?array {
+		$decoded = json_decode($json, true);
+		if (is_array($decoded) === false || array_is_list($decoded) === true) {
+			return null;
+		}
+
+		return $decoded;
+	}//end decodeObject()
+
+	/**
+	 * One field of a JSON object body; null when the body is not an object or lacks the field.
+	 *
+	 * @param string $json The response body.
+	 * @param string $key The field to read.
+	 *
+	 * @return mixed
+	 */
+	private function decodedField(string $json, string $key): mixed {
+		return ($this->decodeObject(json: $json) ?? [])[$key] ?? null;
+	}//end decodedField()
+
+	/**
 	 * The entries of the repo's recursive tree.
 	 *
 	 * @param RepoSource $source Owner, repo, ref and credential.
@@ -664,12 +687,12 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return [];
 		}
 
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false || is_array($decoded['tree'] ?? null) === false) {
+		$tree = $this->decodedField(json: $result['body'], key: 'tree');
+		if (is_array($tree) === false) {
 			return [];
 		}
 
-		return $decoded['tree'];
+		return $tree;
 	}//end fetchTreeEntries()
 
 	/**
