@@ -104,7 +104,7 @@ class VersionSaveHistory {
 
 		$folder = $this->folder(versionUuid: $versionUuid, create: true);
 		$files  = $this->newestFirst(folder: $folder);
-		if ($files !== [] && ($this->decode(file: $files[0])['manifest'] ?? null) === $manifest) {
+		if ($this->isLatest(files: $files, manifest: $manifest) === true) {
 			return null;
 		}
 
@@ -121,6 +121,18 @@ class VersionSaveHistory {
 
 		return $id;
 	}//end record()
+
+	/**
+	 * Whether the newest save already holds exactly this manifest.
+	 *
+	 * @param list<ISimpleFile> $files    The saves, newest first.
+	 * @param array<mixed>      $manifest The manifest.
+	 *
+	 * @return bool
+	 */
+	private function isLatest(array $files, array $manifest): bool {
+		return $files !== [] && ($this->decode(file: $files[0])['manifest'] ?? null) === $manifest;
+	}//end isLatest()
 
 	/**
 	 * The saves of a version, newest first: id, time, who, and the ids of its pages.

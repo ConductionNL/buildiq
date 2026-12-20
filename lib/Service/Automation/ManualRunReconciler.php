@@ -150,13 +150,9 @@ class ManualRunReconciler {
 			return null;
 		}
 
-		$status = (string)$flowRun->getStatus();
-		if (in_array($status, self::TERMINAL, true) === false) {
+		$status = self::finishedStatus(flowRun: $flowRun);
+		if ($status === null) {
 			return null;
-		}
-
-		if (method_exists($flowRun, 'getOutcome') === true) {
-			$status = (string)$flowRun->getOutcome();
 		}
 
 		if ($plan === null) {
@@ -171,6 +167,25 @@ class ManualRunReconciler {
 			condition: $plan['condition']
 		);
 	}//end resultOf()
+
+	/**
+	 * The status a finished flow run reports (its outcome when it has one), or null while it is still running.
+	 *
+	 * @param object $flowRun The flow run.
+	 *
+	 * @return string|null
+	 */
+	private static function finishedStatus(object $flowRun): ?string {
+		if (in_array((string)$flowRun->getStatus(), self::TERMINAL, true) === false) {
+			return null;
+		}
+
+		if (method_exists($flowRun, 'getOutcome') === true) {
+			return (string)$flowRun->getOutcome();
+		}
+
+		return (string)$flowRun->getStatus();
+	}//end finishedStatus()
 
 	/**
 	 * The actions of the automation, in order, and its condition as written.
