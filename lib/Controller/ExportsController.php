@@ -487,7 +487,7 @@ class ExportsController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function applicationUuidOf(string $applicationSlug): string {
-		$service = $this->containerSlugSearchService();
+		$service = $this->slugSearchService();
 		if ($service === null) {
 			return '';
 		}
@@ -506,30 +506,23 @@ class ExportsController extends Controller {
 			return '';
 		}
 
-		// OR serialises the object id both at the top level and under `@self`.
-		$app = ObjectRecord::serialised(object: $apps[0]);
-		$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
-
-		return (is_string($uuid) === true) ? $uuid : '';
+		return self::objectUuid(app: ObjectRecord::serialised(object: $apps[0]));
 	}//end applicationUuidOf()
 
 	/**
-	 * OpenRegister's ObjectService when it is installed and can search by slug, else null.
+	 * The object id of a serialised OpenRegister object ('' when it has none).
 	 *
-	 * @return object|null
+	 * OR serialises the id both at the top level and under `@self`.
+	 *
+	 * @param array<string,mixed> $app The serialised object.
+	 *
+	 * @return string
 	 */
-	private function containerSlugSearchService(): ?object {
-		if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
-			return null;
-		}
+	private static function objectUuid(array $app): string {
+		$uuid = ($app['id'] ?? ($app['@self']['id'] ?? ''));
 
-		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-		if (method_exists($service, 'searchObjectsBySlug') === false) {
-			return null;
-		}
-
-		return $service;
-	}//end containerSlugSearchService()
+		return (is_string($uuid) === true) ? $uuid : '';
+	}//end objectUuid()
 
 	/**
 	 * Validate the submit() request body.
