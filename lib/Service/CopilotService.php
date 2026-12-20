@@ -1084,11 +1084,7 @@ class CopilotService implements CopilotServiceInterface {
 
 			$predicted = $this->applyStepToManifest(tool: $tool, args: $args, manifest: $manifests[$key]['predicted']);
 
-			$capMessage = $this->manifestCapViolation(manifest: $predicted, pageId: (string)($args['pageId'] ?? ''));
-			if ($capMessage !== null) {
-				throw new CopilotException(errorCode: 'plan_invalid', message: $capMessage, httpStatus: 422);
-			}
-
+			$this->assertWithinManifestCaps(manifest: $predicted, pageId: (string)($args['pageId'] ?? ''));
 			$manifests[$key]['predicted'] = $predicted;
 		}//end foreach
 
@@ -2422,4 +2418,21 @@ class CopilotService implements CopilotServiceInterface {
 			'manifest' => $snapshotManifest,
 		];
 	}//end snapshotOf()
+
+	/**
+	 * Refuse a predicted manifest that breaks a manifest cap.
+	 *
+	 * @param array<string, mixed> $manifest The predicted manifest.
+	 * @param string $pageId The page the step touched, '' for none.
+	 *
+	 * @return void
+	 *
+	 * @throws CopilotException (422) When a cap is exceeded.
+	 */
+	private function assertWithinManifestCaps(array $manifest, string $pageId): void {
+		$capMessage = $this->manifestCapViolation(manifest: $manifest, pageId: $pageId);
+		if ($capMessage !== null) {
+			throw new CopilotException(errorCode: 'plan_invalid', message: $capMessage, httpStatus: 422);
+		}
+	}//end assertWithinManifestCaps()
 }//end class
