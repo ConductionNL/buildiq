@@ -91,6 +91,19 @@ class StoreController extends Controller {
 	private const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
 
 	/**
+	 * The template fields a store card shows, by card slot.
+	 */
+	private const CARD_FIELDS = [
+		'slug' => 'slug',
+		'title' => 'title',
+		'description' => 'description',
+		'useCase' => 'useCase',
+		'category' => 'category',
+		'version' => 'version',
+		'screenshotUrl' => 'screenshotUrl',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request.
@@ -136,15 +149,7 @@ class StoreController extends Controller {
 				appId: AppIdentity::APP_ID,
 				schema: 'application-template',
 				defaultRegister: 'buildiq',
-				cardFields: [
-					'slug' => 'slug',
-					'title' => 'title',
-					'description' => 'description',
-					'useCase' => 'useCase',
-					'category' => 'category',
-					'version' => 'version',
-					'screenshotUrl' => 'screenshotUrl',
-				]
+				cardFields: self::CARD_FIELDS
 			)
 		);
 	}//end descriptor()

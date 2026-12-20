@@ -132,23 +132,35 @@ class DatabaseManifestBuilder {
 	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
 	 */
 	private function tablePages(array $table, array $source): array {
-		$route   = '/' . $table['segment'];
 		$binding = ['register' => $source['register'], 'schema' => $table['slug']];
 
 		return [
 			$this->indexPage(
-				page: ['id' => $table['pageId'] . 'Index', 'route' => $route, 'title' => $table['title']],
+				page: $this->tablePage(table: $table, kind: 'Index'),
 				binding: $binding,
 				columns: $this->columnsOf(schema: $table['schema']),
 				writable: $source['writable']
 			),
-			$this->detailPage(
-				page: ['id' => $table['pageId'] . 'Detail', 'route' => $route . '/:id', 'title' => $table['title']],
-				binding: $binding,
-				writable: $source['writable']
-			),
+			$this->detailPage(page: $this->tablePage(table: $table, kind: 'Detail'), binding: $binding, writable: $source['writable']),
 		];
 	}//end tablePages()
+
+	/**
+	 * The id, route and title of one table's index or detail page.
+	 *
+	 * @param array{segment: string, title: string, pageId: string} $table The table.
+	 * @param string                                                 $kind  'Index' or 'Detail'.
+	 *
+	 * @return array{id: string, route: string, title: string}
+	 */
+	private function tablePage(array $table, string $kind): array {
+		$route = '/' . $table['segment'];
+		if ($kind === 'Detail') {
+			$route .= '/:id';
+		}
+
+		return ['id' => $table['pageId'] . $kind, 'route' => $route, 'title' => $table['title']];
+	}//end tablePage()
 
 	/**
 	 * The menu entry of one table.

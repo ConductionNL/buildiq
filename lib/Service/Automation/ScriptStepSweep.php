@@ -113,11 +113,7 @@ class ScriptStepSweep {
 		$provenance = (array)($automation['provenance'] ?? []);
 		try {
 			$this->compiler->remove(automation: $automation, provenance: $provenance);
-			$automation['enabled'] = false;
-			$automation['disabledReason'] = ScriptSteps::DISABLED_REFUSAL;
-			$automation['provenance'] = array_intersect_key($provenance, [ScriptSteps::AUTHOR_KEY => true])
-				+ ['notificationKeys' => [], 'lifecycleActions' => [], 'scheduleIds' => [], 'openconnectorObjects' => []];
-			$this->writeService->saveCompiled(automation: $automation, uuid: $uuid);
+			$this->writeService->saveCompiled(automation: $this->disabledCopy(automation: $automation, provenance: $provenance), uuid: $uuid);
 		} catch (\Throwable $e) {
 			$this->logger->warning('ScriptStepSweep: could not disable "' . $uuid . '": ' . $e->getMessage());
 			return false;
@@ -125,4 +121,21 @@ class ScriptStepSweep {
 
 		return true;
 	}//end disable()
+
+	/**
+	 * The automation switched off with the refusal reason, keeping only its author provenance.
+	 *
+	 * @param array<string,mixed> $automation The automation row.
+	 * @param array<string,mixed> $provenance Its provenance.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function disabledCopy(array $automation, array $provenance): array {
+		$automation['enabled'] = false;
+		$automation['disabledReason'] = ScriptSteps::DISABLED_REFUSAL;
+		$automation['provenance'] = array_intersect_key($provenance, [ScriptSteps::AUTHOR_KEY => true])
+			+ ['notificationKeys' => [], 'lifecycleActions' => [], 'scheduleIds' => [], 'openconnectorObjects' => []];
+
+		return $automation;
+	}//end disabledCopy()
 }//end class
