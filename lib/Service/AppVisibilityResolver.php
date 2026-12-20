@@ -114,13 +114,8 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 			array_values($extraPrincipals)
 		);
 
-		// 1. Wildcard sentinel: visible to everyone signed in.
-		if (in_array(self::WILDCARD, $allPrincipals, strict: true) === true) {
-			return true;
-		}
-
-		// 2. Direct UID match.
-		if (in_array('user:' . $uid, $allPrincipals, strict: true) === true) {
+		// 1-2. Wildcard sentinel (everyone signed in), or a direct UID match.
+		if ($this->namesEveryoneOrUser(principals: $allPrincipals, uid: $uid) === true) {
 			return true;
 		}
 
@@ -133,6 +128,18 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 		// 4. Nextcloud admin always sees all surfaces.
 		return $groupManager->isAdmin($uid);
 	}//end isVisibleToUser()
+
+	/**
+	 * Whether the principals hold the wildcard sentinel or name the user directly.
+	 *
+	 * @param array<mixed> $principals The flattened principals.
+	 * @param string       $uid        The user id.
+	 *
+	 * @return bool
+	 */
+	private function namesEveryoneOrUser(array $principals, string $uid): bool {
+		return in_array(self::WILDCARD, $principals, strict: true) === true || in_array('user:' . $uid, $principals, strict: true) === true;
+	}//end namesEveryoneOrUser()
 
 	/**
 	 * Decide whether the given user may see one placement of this Application.

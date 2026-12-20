@@ -132,11 +132,7 @@ class CopilotTextTask {
 			return $this->readTaskOutput(task: $manager->runTask($task));
 		}
 
-		$manager->scheduleTask($task);
-		$taskId = $task->getId();
-		if ($taskId === null) {
-			throw $this->providerError(message: 'The AI provider did not accept the request.', detail: 'TaskProcessing did not assign a task id.');
-		}
+		$taskId = $this->schedule(manager: $manager, task: $task);
 
 		$budget = ($timeoutSeconds ?? self::TIMEOUT_SECONDS);
 		$deadline = microtime(as_float: true) + $budget;
@@ -145,7 +141,7 @@ class CopilotTextTask {
 			$current = $manager->getTask($taskId);
 			$status = $current->getStatus();
 
-			if ($status === Task::STATUS_SUCCESSFUL || $status === Task::STATUS_FAILED || $status === Task::STATUS_CANCELLED) {
+			if ($this->isFinished(status: $status) === true) {
 				return $this->readTaskOutput(task: $current);
 			}
 
@@ -160,6 +156,37 @@ class CopilotTextTask {
 			usleep(self::POLL_INTERVAL_MICROSECONDS);
 		}//end while
 	}//end run()
+
+	/**
+	 * Hand the task to the manager and return the id it assigned.
+	 *
+	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param Task   $task    The task to schedule.
+	 *
+	 * @return int The task id.
+	 *
+	 * @throws CopilotException (502) When no task id was assigned.
+	 */
+	private function schedule(object $manager, Task $task): int {
+		$manager->scheduleTask($task);
+		$taskId = $task->getId();
+		if ($taskId === null) {
+			throw $this->providerError(message: 'The AI provider did not accept the request.', detail: 'TaskProcessing did not assign a task id.');
+		}
+
+		return $taskId;
+	}//end schedule()
+
+	/**
+	 * Whether a task status is final: it succeeded, failed or was cancelled.
+	 *
+	 * @param int $status The task status.
+	 *
+	 * @return bool
+	 */
+	private function isFinished(int $status): bool {
+		return $status === Task::STATUS_SUCCESSFUL || $status === Task::STATUS_FAILED || $status === Task::STATUS_CANCELLED;
+	}//end isFinished()
 
 	/**
 	 * Whether the preferred provider for `core:text2text` can run in this

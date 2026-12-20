@@ -141,12 +141,7 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 			credentialId: $credentialId
 		);
 		if ($page['ok'] === false) {
-			$failure = GitHubCatalogService::OUTCOME_UNREACHABLE;
-			if ($page['rateLimited'] === true) {
-				$failure = GitHubCatalogService::OUTCOME_RATE_LIMITED;
-			}
-
-			return ['outcome' => $failure, 'cards' => [], 'brokerUsed' => $page['brokerUsed'], 'rateLimited' => $page['rateLimited']];
+			return $this->failedSearch(page: $page);
 		}
 
 		$cards = [];
@@ -167,6 +162,22 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		return $payload;
 	}//end searchForms()
+
+	/**
+	 * The answer for a topic search that failed: rate limited, or unreachable.
+	 *
+	 * @param array<string, mixed> $page The failed topic page.
+	 *
+	 * @return array{outcome: string, cards: array<int, array<string, mixed>>, brokerUsed: bool, rateLimited: bool}
+	 */
+	private function failedSearch(array $page): array {
+		$failure = GitHubCatalogService::OUTCOME_UNREACHABLE;
+		if ($page['rateLimited'] === true) {
+			$failure = GitHubCatalogService::OUTCOME_RATE_LIMITED;
+		}
+
+		return ['outcome' => $failure, 'cards' => [], 'brokerUsed' => $page['brokerUsed'], 'rateLimited' => $page['rateLimited']];
+	}//end failedSearch()
 
 	/**
 	 * One form card: the repository, and the form export its form.json holds.
