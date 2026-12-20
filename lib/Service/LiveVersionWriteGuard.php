@@ -82,17 +82,28 @@ class LiveVersionWriteGuard {
 			return true;
 		}
 
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
 		return $this->permissions->matchesCaller(
-			permissions: $permissions,
+			permissions: self::permissionsOf(application: $application),
 			caller: $user,
 			userGroups: $this->permissions->resolveUserGroups($user),
 			allowAdminBypass: false,
 			roles: ['owners']
 		);
 	}//end mayChangeLive()
+
+	/**
+	 * The application's permissions block; anything but an array counts as none.
+	 *
+	 * @param array<string,mixed> $application The application.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function permissionsOf(array $application): array {
+		$permissions = ($application['permissions'] ?? []);
+		if (is_array($permissions) === false) {
+			return [];
+		}
+
+		return $permissions;
+	}//end permissionsOf()
 }//end class

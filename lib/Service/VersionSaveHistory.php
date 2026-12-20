@@ -138,17 +138,28 @@ class VersionSaveHistory {
 
 		$saves = [];
 		foreach ($this->newestFirst(folder: $this->folder(versionUuid: $versionUuid, create: false)) as $file) {
-			$save    = $this->decode(file: $file);
-			$saves[] = [
-				'id'      => substr($file->getName(), 0, -5),
-				'savedAt' => (string)($save['savedAt'] ?? ''),
-				'user'    => (string)($save['user'] ?? ''),
-				'pages'   => self::pageIds(manifest: ($save['manifest'] ?? null)),
-			];
+			$saves[] = $this->summary(file: $file);
 		}
 
 		return $saves;
 	}//end saves()
+
+	/**
+	 * One save as the history lists it: id, time, user and the pages it holds.
+	 *
+	 * @param ISimpleFile $file The save file.
+	 *
+	 * @return array{id: string, savedAt: string, user: string, pages: array<int,string>}
+	 */
+	private function summary(ISimpleFile $file): array {
+		$save = $this->decode(file: $file);
+		return [
+			'id'      => substr($file->getName(), 0, -5),
+			'savedAt' => (string)($save['savedAt'] ?? ''),
+			'user'    => (string)($save['user'] ?? ''),
+			'pages'   => self::pageIds(manifest: ($save['manifest'] ?? null)),
+		];
+	}//end summary()
 
 	/**
 	 * The manifest of one save of a version.

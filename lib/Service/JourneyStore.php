@@ -114,10 +114,7 @@ class JourneyStore implements JourneyStoreInterface {
 		try {
 			$entity = $this->objects->saveObject(
 				object: $row,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-					uuid: $uuid
-				),
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA), uuid: $uuid),
 				_rbac: false,
 				_multitenancy: false
 			);
