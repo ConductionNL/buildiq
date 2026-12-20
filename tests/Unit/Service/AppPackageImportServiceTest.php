@@ -220,6 +220,9 @@ class AppPackageImportServiceTest extends TestCase {
 	/**
 	 * Unsafe archives are refused as a whole, naming the entry, and nothing is installed.
 	 *
+	 * @spec openspec/specs/app-package-import/spec.md#an-archive-with-a-path-outside-the-package-is-refused
+	 * @spec openspec/specs/app-package-import/spec.md#a-broken-schema-file-names-itself
+	 *
 	 * @return void
 	 */
 	public function testUnsafeArchivesAreRefused(): void {

@@ -96,6 +96,8 @@ final class ScriptStepSweepTest extends TestCase {
 	/**
 	 * Enabled script automations are disabled with the reason and keep their author; others are untouched.
 	 *
+	 * @spec openspec/specs/automation-script-step/spec.md#an-administrator-turns-scripts-off
+	 *
 	 * @return void
 	 */
 	public function testItDisablesEveryEnabledAutomationWithAScript(): void {

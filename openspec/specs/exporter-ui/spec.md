@@ -24,6 +24,8 @@ lists (`targetOptions`, `visibilityOptions`, `licenseOptions`,
 
 #### Scenario: Submit an export
 
+@e2e exclude covered by tests/vitest/views/ExporterUiScenarios.spec.js > 'queues a job with the chosen target, visibility, license and version, then closes' (vitest)
+
 - **WHEN** the user selects a target, visibility, license, and version and submits
 - **THEN** the dialog queues an export job with those options and closes
 
@@ -36,10 +38,14 @@ newly queued job (`onQueued`).
 
 #### Scenario: Poll a running job
 
+@e2e exclude covered by tests/vitest/views/ExporterUiScenarios.spec.js > 'polls a running job and updates its status label until it finishes' (vitest)
+
 - **WHEN** an export job is running
 - **THEN** the list polls and updates its status label until the job finishes
 
 #### Scenario: Reflect a new job
+
+@e2e exclude covered by tests/vitest/views/ExporterUiScenarios.spec.js > 'adds a job queued from the dialog and begins polling it' (vitest)
 
 - **WHEN** a new export is queued from the dialog
 - **THEN** the list adds the job and begins polling it

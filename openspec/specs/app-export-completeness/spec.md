@@ -115,6 +115,9 @@ The seeder MUST detect this and surface it.
 The behaviour MUST be verified through the interface an operator actually uses, and the verification MUST include the half that fails silently: importing and running.
 
 #### Scenario: An operator exports an app with its flows and agents
+
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testTheZipCarriesTheBoundFlowAndTheAppsAgent (phpunit)
+
 - **WHEN** an operator binds a flow and an agent to an application in the UI and runs an export
 - **THEN** the produced ZIP MUST contain both definitions
 

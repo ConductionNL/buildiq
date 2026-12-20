@@ -43,5 +43,7 @@ The system SHALL set `canEdit` to `true` when the calling user is within Buildiq
 
 #### Scenario: canEdit is not a security boundary
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerOutcomesTest.php::testOutOfScopeWriteIsRefused (phpunit)
+
 - **WHEN** a user whose `canEdit` would be `false` nonetheless calls the write endpoint
 - **THEN** the write endpoint SHALL independently re-check Buildiq access and reject the request, regardless of the advertised `canEdit` value

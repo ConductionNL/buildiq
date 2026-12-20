@@ -480,6 +480,8 @@ IInitialState, from `buildiq-rbac`) per ADR-037._
 
 #### Scenario: Cancelling the confirmation aborts the rollback
 
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
+
 - **WHEN** the integrator opens the confirmation modal and clicks
   Cancel
 - **THEN** no PUT is sent to OR

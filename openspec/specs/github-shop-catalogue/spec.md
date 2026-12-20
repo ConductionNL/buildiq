@@ -59,11 +59,15 @@ the results.
 
 #### Scenario: A conforming repo yields an installable card
 
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testAConformingRepoYieldsAnInstallableCard (phpunit)
+
 - **WHEN** a search hit's repo has a parseable root `openbuild-app.json`
 - **THEN** the card carries the descriptor's `slug`, `name`, `description`,
   `category`, `appType`, and `version`
 
 #### Scenario: A repo without a parseable descriptor is surfaced, not dropped
+
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testARepoWithoutADescriptorIsSurfacedNotDropped (phpunit)
 
 - **WHEN** a search hit's repo has no parseable `openbuild-app.json`
 - **THEN** the card is surfaced as a non-installable / unparseable candidate
@@ -128,6 +132,8 @@ default so the shop is usable with no credential configured.
 
 #### Scenario: An allowed github credential upgrades the request
 
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testAnAllowedCredentialRoutesThroughTheBroker (phpunit)
+
 - **GIVEN** the acting user has an allowed broker `github` credential and the
   widened allowRules are present
 - **WHEN** the GitHub shop search runs
@@ -135,6 +141,8 @@ default so the shop is usable with no credential configured.
 - **AND** no GitHub token is present in Buildiq's process or response
 
 #### Scenario: Missing broker or rules falls back to anonymous
+
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testADenyingBrokerFallsBackToAnonymous (phpunit)
 
 - **WHEN** the broker class is absent, the widened rules are missing, or the
   broker denies the call
@@ -189,6 +197,8 @@ path, and SHALL create nothing locally.
 **ID:** REQ-GHSC-006
 
 #### Scenario: Installing a conforming GitHub app creates a local Application
+
+@e2e exclude covered by the install chain (phpunit): tests/Unit/Controller/ShopInstallSeamTest.php::testGithubInstallHandsTheSeamTheTemplateOwnerAndSource (owner from the session, repo source handed on), tests/Unit/Controller/CreateFromTemplateTest.php::testTheStoredApplicationRecordsNameOwnerAndOrigin (status draft, owner), tests/Unit/Controller/CreateFromTemplateTest.php::testManifestSchemaRefsRewrittenWithNewSlugPrefix (schemas namespaced under the new slug), tests/Unit/Service/AppRepoFormatContractTest.php::testTemplateOriginRecordsTheGitHubSource (templateOrigin source github)
 
 - **WHEN** an authenticated user installs a resolvable conforming
   `topic:buildiq-app` repo with a valid new `name` + `slug`

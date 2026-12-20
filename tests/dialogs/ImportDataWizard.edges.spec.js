@@ -8,6 +8,8 @@ import { mount } from '@vue/test-utils'
  * rollback, and the error text it shows. The import client is stubbed.
  *
  * Spec: buildiq-data-import-wizard (tasks 2.1).
+ *
+ * @spec openspec/specs/data-import-wizard/spec.md#a-failed-undo-is-shown
  */
 import { describe, expect, it, vi } from 'vitest'
 

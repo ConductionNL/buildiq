@@ -75,6 +75,8 @@ with nl translations.
 
 #### Scenario: Builder enables external access from the Form page editor
 
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.externalAccess.spec.js > 'resolves register/schema from an OR-shaped submitEndpoint', 'opens the dialog on Configure click' and 'onExternalFormSave appends a new entry when none exists for this page', and tests/dialogs/ExternalFormAccessDialog.spec.js > 'enabling provisions OR authorization + a portalPage and emits the resolved entry' (vitest)
+
 - **GIVEN** a Form page whose `submitEndpoint` is `/api/objects/intake/report`
 - **WHEN** the builder opens the "External access" section and clicks "Configure"
 - **THEN** `ExternalFormAccessDialog` opens showing the resolved `register: "intake"`, `schema: "report"`
@@ -82,6 +84,8 @@ with nl translations.
 - **THEN** the in-flight manifest gains a `runtime.externalForms` entry with `status: "enabled"`
 
 #### Scenario: Section is disabled for handler-shaped forms
+
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.externalAccess.spec.js > 'is null (disabled) for a handler-shaped form' (vitest)
 
 - **GIVEN** a Form page with `submitShape === 'handler'`
 - **WHEN** the builder views the page editor
@@ -188,7 +192,7 @@ schema's `runtime.externalForms` entry has `trackLinkAction.enabled: true`.
 
 #### Scenario: Staff member mints a track-link for a submitted object
 
-@e2e exclude covered by tests/composables/useTrackLinkAction.spec.js > 'POSTs the shares integration route with type: public-token' and tests/components/runtime/TrackLinkAction.spec.js > 'mints a track-link and shows the resulting URL' (vitest)
+@e2e exclude covered by tests/composables/useTrackLinkAction.spec.js > 'POSTs the shares integration route with type: public-token' and 'builds the public case-token URL from the token when no url is returned', and tests/components/runtime/TrackLinkAction.spec.js > 'mints a track-link and shows the resulting URL' (vitest)
 
 - **GIVEN** an authenticated Buildiq session viewing an object of a schema whose external-form entry has `trackLinkAction.enabled: true`
 - **WHEN** the staff member clicks "Mint track-link"
@@ -197,7 +201,7 @@ schema's `runtime.externalForms` entry has `trackLinkAction.enabled: true`.
 
 #### Scenario: Track-link action absent when not enabled
 
-@e2e exclude covered by tests/components/runtime/TrackLinkAction.spec.js > 'renders nothing when no externalForms entry enables trackLinkAction for this schema' and 'is offered only for the schema whose entry has trackLinkAction.enabled' (vitest)
+@e2e exclude covered by tests/components/runtime/TrackLinkAction.spec.js > 'renders nothing for this schema when its entry has trackLinkAction.enabled false' (vitest)
 
 - **GIVEN** an external-form entry with `trackLinkAction.enabled: false`
 - **WHEN** the staff member views a submitted object of that schema

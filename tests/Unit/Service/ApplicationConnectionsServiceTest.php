@@ -138,6 +138,8 @@ final class ApplicationConnectionsServiceTest extends TestCase {
 	/**
 	 * A row of another app never comes back, even when the filter lets it through.
 	 *
+	 * @spec openspec/specs/app-connections/spec.md#another-apps-connections-stay-off-the-page
+	 *
 	 * @return void
 	 */
 	public function testRowsOfAnotherAppAreNeverReturned(): void {

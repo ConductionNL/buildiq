@@ -71,7 +71,7 @@ The system SHALL declare a `ConditionActionRule` schema carrying properties: `uu
 
 #### Scenario: Multiple rules with priority ordering
 
-@e2e exclude covered by tests/Unit/Service/ConditionActionRuleScenariosTest.php::testRulesFireByPriorityAndAllActWithoutAStop (phpunit)
+@e2e exclude covered by tests/Unit/Service/ConditionActionExecutorTest.php::testPriorityAndSalienceOrdering (phpunit)
 
 - **GIVEN** a RuleSet with three ConditionActionRules:
   - Rule A: `prioriteit: 200`, condition `invoice.total > 5000`, action `send-notification to finance-director`
@@ -260,6 +260,8 @@ When a RuleSet version is activated or archived, the system SHALL identify apps 
 The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `!=`, `<`, `>`, `<=`, `>=`), ranges (`5..10`), list membership (`in (1, 2, 3)`), logical operators (`and`, `or`, `not`), null checks (`is null`, `is not null`), and arithmetic (`+`, `-`, `*`, `/`). The parser SHALL raise a descriptive exception if an unsupported operator or syntax is encountered. Re-parsing an already-resolved string SHALL be a no-op.
 
 #### Scenario: Valid FEEL expressions parsed
+
+@e2e exclude covered by tests/Unit/Service/ExpressionEvaluatorTest.php::testWellFormedExpressionsParseAndEvaluate (phpunit)
 
 - **GIVEN** expressions: `age >= 18`, `status in ("active", "pending")`, `amount >= 1000 and amount <= 5000`
 - **WHEN** the parser processes these

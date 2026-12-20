@@ -887,6 +887,8 @@ The form-page sub-editor and the registration form editor SHALL let a maker ente
 
 #### Scenario: A registration form carries its own confirmation
 
+@e2e exclude covered by tests/Unit/Integration/RegistrationFormConfirmationTextTest.php::testTheFormServedByIdCarriesItsConfirmationText (phpunit)
+
 - **GIVEN** a registration form with confirmation text "Your application is in."
 - **WHEN** the form is served to a portal
 - **THEN** the served form carries that confirmation text

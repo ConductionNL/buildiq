@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for FileFieldSettings.vue (REQ-BQFK-001, REQ-BQFK-002).
+ *
+ * @spec openspec/specs/form-field-kinds/spec.md#a-photo-of-the-damage
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

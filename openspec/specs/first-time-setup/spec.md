@@ -30,7 +30,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 
 #### Scenario: A call without a body keeps working
 
-@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testAPartialImportNamesWhatLandedAndWhatWasSkipped (stored dataset, no body; phpunit)
+@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testAPartialImportNamesWhatLandedAndWhatWasSkipped (phpunit)
 
 - GIVEN a dataset was stored through `/api/setup/config`
 - WHEN `/api/setup/action/load-demo-data` is called without a body
@@ -39,7 +39,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 
 #### Scenario: A failed load leaves the step open
 
-@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testAFailedCardLoadStoresNothing and ::testAFailedLoadIsReportedAndLeavesTheStepUNDECIDED (phpunit)
+@e2e exclude covered by tests/unit/Controller/SetupControllerDemoDataTest.php::testAFailedCardLoadStoresNothing (phpunit)
 
 - GIVEN the load of the posted dataset fails
 - WHEN the server answers

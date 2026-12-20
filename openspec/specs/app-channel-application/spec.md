@@ -89,6 +89,8 @@ ones untouched, recording them as skipped. Applying an app must never rewrite th
 data that is already on the instance.
 
 #### Scenario: An existing register is not reshaped
+
+@e2e exclude covered by tests/Unit/Service/DataRegisterProvisionerTest.php::testSkipsAnExistingRegister (phpunit)
 - **WHEN** a declared data register slug already exists locally
 - **THEN** the existing register and its schemas are unchanged
 - **AND** the report records the register as skipped with reason `already-exists`
@@ -183,6 +185,9 @@ channel's nested `reason` field to learn something needs fixing.
 - **AND** `created + skipped + failed` equals five
 
 #### Scenario: Both install paths surface the same top-level warning
+
+@e2e exclude covered by the shared applier chain (phpunit): tests/Unit/Service/AppChannelApplierTest.php::testSkillsAreSkippedWithASpecificReasonWhenTheCredentialLacksHermiqScope (the one warning), tests/Unit/Controller/CreateFromTemplateTest.php::testInstallHandsTheNewApplicationToTheChannelApplier (install seam answers the applier's warnings top level), tests/Unit/Service/GitHubAppSyncPullChannelsTest.php::testPullHandsTheLinkedRepoAndLocalApplicationToTheApplier (pull answers them top level), tests/Unit/Controller/ShopControllerTest.php::testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel, tests/Unit/Controller/GitHubSyncControllerTest.php::testPullSurfacesTheSkippedSkillsWarningAtTheTopLevel
+
 - **WHEN** `ShopController::githubInstall()` installs a repo whose skills channel is
   skipped for a missing credential scope
 - **THEN** the response's `data.warnings` carries that warning

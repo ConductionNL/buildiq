@@ -27,6 +27,8 @@ consumes as the published npm package.
 
 #### Scenario: A widget with no ncDashboard object stays inside the app
 
+@e2e exclude covered by tests/Unit/Service/DashboardWidgetRegistrarTest.php::testCollectsOneDescriptorPerPromotedEntry (phpunit)
+
 - **WHEN** a published app's manifest declares widgets and none carries `ncDashboard`
 - **THEN** the app registers no Nextcloud Dashboard widget
 - **AND** the Nextcloud dashboard widget picker offers nothing from that app
@@ -277,6 +279,8 @@ translations once.
 
 #### Scenario: A Dashboard without a buildiq widget on the layout
 
+@e2e exclude covered by tests/vitest/ncDashboardBoot.spec.js > 'registers every promoted widget and boots none of the library', 'imports nothing from the library, vue or a stylesheet' and 'loads the widgets module only when a widget is drawn, once, and mounts it' (vitest)
+
 - **GIVEN** a user who may see a promoted buildiq widget
 - **AND** the widget is not on that user's Dashboard layout
 - **WHEN** the user opens the Nextcloud Dashboard
@@ -284,6 +288,8 @@ translations once.
 - **AND** it loads neither the widgets module, the nextcloud-vue chunk nor the library stylesheet
 
 #### Scenario: The first buildiq widget is drawn
+
+@e2e exclude covered by tests/vitest/ncDashboardFirstWidget.spec.js > 'loads the widgets module once for two widgets and mounts each in its panel' (vitest)
 
 - **GIVEN** two promoted buildiq widgets on the user's Dashboard layout
 - **WHEN** the Dashboard draws them

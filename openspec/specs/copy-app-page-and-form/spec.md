@@ -43,7 +43,7 @@ title "Copy of" the source's title.
 
 #### Scenario: A maker copies an intake form page
 
-@e2e exclude covered by tests/services/pageCopy.spec.js > 'inserts a copy below the source with a unique id, route and title' (vitest)
+@e2e exclude covered by tests/services/pageCopy.spec.js > 'inserts a copy below the source with a unique id, route and title' and 'emits the pages with the copy inserted below the row' (vitest)
 
 - **GIVEN** a maker in the page designer with a form page `intake` at route `/intake`
 - **WHEN** they choose "Copy page" on it
@@ -57,7 +57,7 @@ of" the source, and never marked as the default.
 
 #### Scenario: A maker copies the default citizen form
 
-@e2e exclude covered by tests/services/formCopy.spec.js > 'saves a draft copy and opens it, leaving the original the default' and 'is a draft, never the default, named as a copy, with the same fields, steps, rules and presets' (vitest)
+@e2e exclude covered by tests/services/formCopy.spec.js > 'saves a draft copy and opens it, leaving the original the default' (vitest)
 
 - **GIVEN** the default `client` form for building permits
 - **WHEN** a maker chooses "Copy form" on it

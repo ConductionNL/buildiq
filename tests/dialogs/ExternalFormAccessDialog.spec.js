@@ -6,6 +6,9 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for ExternalFormAccessDialog.vue.
  *
  * Spec: external-form-provisioning (REQ-EFP-002, REQ-EFP-003, REQ-EFP-004, REQ-EFP-005).
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#builder-enables-external-access-from-the-form-page-editor
+ * @spec openspec/specs/form-destination-authoring/spec.md#a-clean-external-form-gets-its-portal-page
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

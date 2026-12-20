@@ -81,6 +81,8 @@ SHALL NOT run.
 
 #### Scenario: The copilot does not write code
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testCodeIsLeftOutOfACopilotPage (phpunit)
+
 - **GIVEN** a maker asking the copilot for "a custom chart in JavaScript"
 - **WHEN** the plan is validated
 - **THEN** the plan holds no `code` or expression key, and the review says code is written by app owners

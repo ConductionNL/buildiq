@@ -7,6 +7,8 @@
  *
  * @spec openspec/specs/app-connections/spec.md#the-page-lists-the-apps-sources-and-integrations
  * @spec openspec/specs/app-connections/spec.md#without-integriq-the-sources-are-listed-without-health
+ * @spec openspec/specs/app-connections/spec.md#a-source-in-error-reads-error
+ * @spec openspec/specs/app-connections/spec.md#a-row-without-a-check-reads-not-checked
  */
 import { mount } from '@vue/test-utils'
 import * as fs from 'fs'

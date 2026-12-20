@@ -54,7 +54,7 @@ JSON. After one failed repair round-trip the endpoint SHALL answer 422
 
 #### Scenario: A mapping to a property that does not exist is refused
 
-@e2e exclude covered by tests/Unit/Service/Copilot/CopilotAssistServiceTest.php::testAMappingToAMissingPropertyIsRefusedNamingIt (phpunit)
+@e2e exclude covered by tests/Unit/Service/Copilot/CopilotAssistServiceTest.php::testAMappingToAMissingPropertyIsRefusedNamingIt (phpunit) and tests/dialogs/CopilotAssistDialog.spec.js > 'shows the refusal and no proposal' (vitest)
 
 - **GIVEN** a record step whose target schema `permit` has no property `ownerEmail`
 - **WHEN** the model answers twice with a mapping that writes `ownerEmail`

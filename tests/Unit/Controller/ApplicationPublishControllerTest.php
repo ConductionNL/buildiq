@@ -486,6 +486,8 @@ class ApplicationPublishControllerTest extends TestCase {
 	/**
 	 * destroy() is forbidden for a non-owner and never calls the service.
 	 *
+	 * @spec openspec/specs/application-rename-and-delete/spec.md#a-non-owner-cannot-delete
+	 *
 	 * @return void
 	 */
 	public function testDestroyForbiddenForNonOwner(): void {

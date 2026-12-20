@@ -384,6 +384,8 @@ it.
 
 #### Scenario: Someone else's file is not read
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanAnswers404ForAnUnreadableDocument (phpunit)
+
 - **GIVEN** a file id that belongs to another user and is not shared with the maker
 - **WHEN** the maker's plan request carries that id
 - **THEN** the endpoint answers 404 and no text task is scheduled

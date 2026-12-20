@@ -161,6 +161,8 @@ SHALL consume the same `useRole(application)` composable.
 
 #### Scenario: Viewer cannot save manifest edits
 
+@e2e exclude covered by tests/components/tabs/ApplicationManifestTab.save.spec.js > 'makes the textarea read-only and hides Save for a viewer' (vitest) and tests/Unit/Controller/ApplicationsControllerSaveManifestTest.php::testSaveManifestForbidsViewer (phpunit)
+
 - **WHEN** a user with only `viewer` role on an Application opens it
   in the textarea editor
 - **THEN** the textarea SHALL be rendered read-only (or the Save
@@ -251,6 +253,8 @@ exercised so the action is reviewable.
   (Nextcloud's existing navigation-permission middleware blocks it)
 
 #### Scenario: Admin bypass is audited
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerSaveManifestWritesTest.php::testAnAdminReadingTheManifestIsServedAndAudited (phpunit)
 
 - **WHEN** a Nextcloud administrator accesses an Application's
   manifest endpoint without being in any of the Application's

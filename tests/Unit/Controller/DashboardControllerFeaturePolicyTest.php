@@ -101,6 +101,8 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 	/**
 	 * An app that uses no device, an unknown slug and an unreadable app list keep Nextcloud's default policy.
 	 *
+	 * @spec openspec/specs/page-codes/spec.md#an-app-without-scanning-keeps-the-camera-closed
+	 *
 	 * @return void
 	 */
 	public function testOtherwiseTheDefaultPolicyStays(): void {

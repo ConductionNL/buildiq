@@ -167,6 +167,8 @@ class PageLayoutTaskPanelTest extends TestCase {
 	 * The served task list carries the panel; `none` on a type layout does not fall
 	 * through to the schema-wide side panel; a type layout without a task list inherits it.
 	 *
+	 * @spec openspec/specs/page-layout-task-panel/spec.md#a-case-type-hides-the-task-list
+	 *
 	 * @return void
 	 */
 	public function testThePanelIsServedAsDeclared(): void {

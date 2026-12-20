@@ -9,6 +9,7 @@ import { mount } from '@vue/test-utils'
  *
  * @spec openspec/specs/agent-workspace/spec.md#run-history-shows-every-tool-calls-arguments-and-result
  * @spec openspec/specs/agent-workspace/spec.md#a-repaired-plan-shows-both-attempts
+ * @spec openspec/specs/agent-workspace/spec.md#a-colleague-sees-why-a-run-took-two-calls
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

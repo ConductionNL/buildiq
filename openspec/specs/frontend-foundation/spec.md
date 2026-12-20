@@ -259,6 +259,8 @@ the create-app wizard SHALL load the first time they render, not with the entry.
 
 #### Scenario: A hidden tab
 
+@e2e exclude covered by tests/vitest/afterFirstPaint.spec.js > 'runs on the next task in a hidden document, which gets no frames' (vitest)
+
 - **GIVEN** the page loads in a background tab that gets no animation frames
 - **WHEN** the entry runs
 - **THEN** the app still loads, on the next task

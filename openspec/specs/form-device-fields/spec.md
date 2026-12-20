@@ -36,6 +36,8 @@ and an audio length whose clip would pass the inline file cap.
 
 #### Scenario: The builder adds the file property
 
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.deviceFields.spec.js > 'asks for the missing file property of a signature' and tests/components/page-editor/FormPageEditor.deviceProperties.spec.js > 'patches the schema with the addition and keeps what it had' (vitest)
+
 - **GIVEN** schema `oplevering` without a `handtekening` property
 - **WHEN** the maker adds the signature field and chooses "Add the property to oplevering"
 - **THEN** `oplevering` gains a `file` property `handtekening`, and validation passes

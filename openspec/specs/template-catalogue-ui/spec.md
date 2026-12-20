@@ -183,8 +183,8 @@ be kept in the `category` query parameter.
 > product decision, not a description of the current build.
 
 `TemplateGallery` SHALL present a top-level tablist with **Templates** — the
-GitHub source described below — and **Blocks** (`component-blocks`). "Templates"
-SHALL be the default selected tab.
+GitHub source described below — **Blocks** (`component-blocks`) and **Forms**
+(the form library, REQ-BQGL-003). "Templates" SHALL be the default selected tab.
 
 Seeded and user-authored `ApplicationTemplate`s are no longer surfaced by this
 page. They remain seeded by `Repair\SeedApplicationTemplates`, authored from an
@@ -197,8 +197,10 @@ tests.
 
 #### Scenario: The source tabs are rendered
 
+@e2e exclude covered by tests/views/TemplateGalleryGithub.spec.js > 'renders the Templates, Blocks and Forms tabs with Templates selected and the GitHub grid shown' (vitest)
+
 - **WHEN** the Templates page loads
-- **THEN** the page renders exactly two tabs, "Templates" and "Blocks"
+- **THEN** the page renders exactly three tabs, "Templates", "Blocks" and "Forms" (REQ-BQGL-003)
 - **AND** "Templates" is selected, showing the GitHub search field and card grid
 
 #### Scenario: No local or registry template source is offered

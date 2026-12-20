@@ -14,6 +14,8 @@ import { mount } from '@vue/test-utils'
  *  - User-delta lifecycle: createOverride / resetOverride / onUserDeltaSaved.
  *  - createDraft(): clone prod manifest, auto-name draft-N, POST, refresh.
  *  - Navigation: openInOpenRegister / goBack; formatDate / rowUuid helpers.
+ *
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#new-draft-is-offered-to-editors-and-owners-only
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -315,6 +317,25 @@ describe('ManifestLayersDetail', () => {
 			expect(wrapper.vm.hasRole('owners')).toBe(false)
 			expect(wrapper.vm.canRelease).toBe(false)
 			expect(wrapper.vm.canEdit).toBe(false)
+		})
+
+		it('offers New draft to an editor and an owner, and not to a viewer', async () => {
+			const roles = {
+				owners: ['user:alice'],
+				editors: ['user:erik'],
+				viewers: ['user:vera'],
+			}
+			const offered = {}
+			for (const uid of ['alice', 'erik', 'vera']) {
+				currentUid = uid
+				installGet({ app: { ...APP, permissions: roles } })
+				const wrapper = mountDetail()
+				await flush(wrapper)
+				offered[uid] = wrapper
+					.findAll('.ob-manifest-detail__history-actions button')
+					.some((button) => button.text().includes('New draft'))
+			}
+			expect(offered).toEqual({ alice: true, erik: true, vera: false })
 		})
 
 		it('isAdmin reads OC.isUserAdmin and lets an admin edit', async () => {

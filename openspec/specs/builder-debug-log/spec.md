@@ -27,6 +27,8 @@ entries and leave out the designer's own requests to buildiq's API.
 
 #### Scenario: The log can be filtered, reloaded and cleared
 
+@e2e exclude covered by tests/components/page-editor/DebugLogPanel.spec.js > 'filters each kind to its own entries, and offers reload and clear' (vitest)
+
 - **GIVEN** a maker in the page designer whose Error log holds a failed request, a broken binding and a render error
 - **WHEN** they open the log's filter
 - **THEN** it offers everything, failed requests, broken bindings and render errors, each keeping only its own entries

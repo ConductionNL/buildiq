@@ -203,6 +203,37 @@ final class SettingsServiceTest extends TestCase {
 	}//end testUpdateSettingsPersistsOnlyWhitelistedKeys()
 
 	/**
+	 * A saved registry URL is stored in the buildiq app config and read back by getSettings().
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-remote-template-store/spec.md#saving-a-registry-url-persists-it-as-an-app-config-value
+	 */
+	public function testASavedRegistryUrlIsStoredAndReadBack(): void {
+		$stored = [];
+		$this->appConfig->method('setValueString')->willReturnCallback(
+			static function (string $app, string $key, string $value) use (&$stored): bool {
+				$stored[$app][$key] = $value;
+				return true;
+			}
+		);
+		$this->appConfig->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key, string $default='') use (&$stored): string {
+				return $stored[$app][$key] ?? $default;
+			}
+		);
+		$this->appManager->method('isInstalled')->willReturn(false);
+		$this->userSession->method('getUser')->willReturn(null);
+
+		$this->sut()->updateSettings(['registry_url' => 'https://store.example.org']);
+
+		self::assertSame('https://store.example.org', $stored['buildiq']['registry_url'] ?? null);
+		$settings = $this->sut()->getSettings();
+		self::assertSame('https://store.example.org', $settings['registry_url']);
+		self::assertTrue($settings['storeConfigured']);
+	}//end testASavedRegistryUrlIsStoredAndReadBack()
+
+	/**
 	 * REQ-OBS-002 — updateSettings() ignores keys not in CONFIG_KEYS.
 	 *
 	 * @return void

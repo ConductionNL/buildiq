@@ -17,6 +17,8 @@ counts, per-row errors) with an Undo action backed by OpenRegister's import roll
 
 #### Scenario: Uploading a spreadsheet creates a schema and rows via OpenRegister
 
+@e2e exclude covered by tests/dialogs/ImportDataWizard.spec.js > 'create-schema path imports via OpenRegister with NO schema param' and 'Undo triggers OpenRegister rollback with the importJobId' (vitest)
+
 - **GIVEN** a maker with a build/manage role on an Application
 - **WHEN** they upload a CSV/XLSX in the Import-data wizard and choose "create schema from file"
 - **THEN** Buildiq MUST POST the file to OpenRegister's register import for the target register (no Buildiq-side parsing)
@@ -39,6 +41,8 @@ carried/isolated by promotion exactly like hand-entered data — the wizard MUST
 any new versioning or promotion surface.
 
 #### Scenario: Import targets the active version's register only
+
+@e2e exclude covered by tests/dialogs/ImportDataWizard.spec.js > 'target list = only the passed register schemas (shared dataRegisters excluded)' (vitest)
 
 - **WHEN** the maker opens the import-target picker
 - **THEN** only schemas in the active version's own register MUST be selectable
@@ -94,6 +98,8 @@ The import wizard's result summary SHALL offer an Undo action. Undo SHALL roll t
 - **AND** the summary says the import was undone
 
 #### Scenario: A failed undo is shown
+
+@e2e exclude covered by tests/dialogs/ImportDataWizard.edges.spec.js > 'a failed Undo shows the server error and keeps the import' (vitest)
 
 - **GIVEN** the same summary
 - **WHEN** the rollback call fails

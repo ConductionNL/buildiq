@@ -215,6 +215,7 @@ test.describe.serial('first-time setup', () => {
 		await context.close()
 	})
 
+	// @e2e openbuild-first-time-setup::tour-waits-for-setup
 	test('an admin completes the wizard, finds the templates, and the tour reaches create-app', async ({
 		page,
 	}) => {
@@ -243,6 +244,8 @@ test.describe.serial('first-time setup', () => {
 		await expect(page.getByText('Welcome to Buildiq').first()).toBeVisible({
 			timeout: 30_000,
 		})
+		// The wizard takes precedence: the first-visit tour waits behind it.
+		await expect(page.getByText('Build the pet store')).toHaveCount(0)
 		await advanceTo(page, 'All set')
 		await page
 			.getByRole('button', { name: /^(Finish|Done|Close|Get started)$/i })
