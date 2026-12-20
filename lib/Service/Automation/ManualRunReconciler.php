@@ -218,14 +218,25 @@ class ManualRunReconciler {
 		}
 
 		if (($condition['type'] ?? 'feel') === 'rule-set') {
-			$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
-			if ($slug === '') {
-				return '';
-			}
-
-			return 'rule set ' . $slug;
+			return self::ruleSetText(condition: $condition);
 		}
 
 		return trim((string)($condition['expression'] ?? ''));
 	}//end conditionText()
+
+	/**
+	 * How a rule-set condition reads: "rule set <slug>", or '' without a slug.
+	 *
+	 * @param array<string,mixed> $condition The condition.
+	 *
+	 * @return string
+	 */
+	private static function ruleSetText(array $condition): string {
+		$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
+		if ($slug === '') {
+			return '';
+		}
+
+		return 'rule set ' . $slug;
+	}//end ruleSetText()
 }//end class

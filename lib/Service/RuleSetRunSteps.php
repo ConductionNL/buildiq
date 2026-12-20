@@ -74,11 +74,23 @@ final class RuleSetRunSteps {
 			}
 
 			$steps[] = $this->ranStep(type: $type, context: $context);
-			$stopped = ($steps[array_key_last($steps)]['outcome'] === 'failed' && (bool)($rule['continueOnError'] ?? false) === false);
+			$stopped = self::stopsAfter(step: $steps[array_key_last($steps)], rule: $rule);
 		}
 
 		return $steps;
 	}//end stepsOfRule()
+
+	/**
+	 * Whether the rule stops after this step: it failed and the rule does not continue on error.
+	 *
+	 * @param array<string,mixed> $step The step that ran.
+	 * @param array<string,mixed> $rule The rule.
+	 *
+	 * @return bool
+	 */
+	private static function stopsAfter(array $step, array $rule): bool {
+		return $step['outcome'] === 'failed' && (bool)($rule['continueOnError'] ?? false) === false;
+	}//end stopsAfter()
 
 	/**
 	 * The step of an action that ran: failed with the executor's message, or succeeded.

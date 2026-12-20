@@ -162,12 +162,24 @@ final class RunAutomationNodes {
 			throw new UnsupportedAutomationCombinationException(message: self::UNKNOWN_REFUSAL);
 		}
 
+		$this->assertReachable(target: $target);
+		return $target;
+	}//end callableTarget()
+
+	/**
+	 * Refuse a target in another app that is not shared.
+	 *
+	 * @param array<string,mixed> $target The target automation.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException When it cannot be called from here.
+	 */
+	private function assertReachable(array $target): void {
 		if ($this->sameApp(target: $target) === false && ($target['shared'] ?? false) !== true) {
 			throw new UnsupportedAutomationCombinationException(message: self::NOT_SHARED_REFUSAL);
 		}
-
-		return $target;
-	}//end callableTarget()
+	}//end assertReachable()
 
 	/**
 	 * The flow of the called automation.

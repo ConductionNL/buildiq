@@ -131,20 +131,29 @@ class AppCatalogue implements AppCatalogueInterface {
 	public function versions(string $appUuid): array {
 		$versions = [];
 		foreach ($this->search(schema: self::VERSION_SCHEMA, filters: ['application' => $appUuid]) as $version) {
-			if ((string)($version['application'] ?? '') !== $appUuid) {
-				continue;
+			if ((string)($version['application'] ?? '') === $appUuid) {
+				$versions[] = self::versionRow(version: $version);
 			}
-
-			$versions[] = [
-				'slug' => (string)($version['slug'] ?? ''),
-				'semver' => (string)($version['semver'] ?? ''),
-				'status' => (string)($version['status'] ?? ''),
-			];
 		}
 
 		usort($versions, static fn (array $left, array $right): int => strcmp($left['slug'], $right['slug']));
 		return $versions;
 	}//end versions()
+
+	/**
+	 * The slug, semver and status of one ApplicationVersion object.
+	 *
+	 * @param array<string,mixed> $version The version object.
+	 *
+	 * @return array{slug:string,semver:string,status:string}
+	 */
+	private static function versionRow(array $version): array {
+		return [
+			'slug' => (string)($version['slug'] ?? ''),
+			'semver' => (string)($version['semver'] ?? ''),
+			'status' => (string)($version['status'] ?? ''),
+		];
+	}//end versionRow()
 
 	/**
 	 * The objects of one schema in the buildiq register, serialised.
