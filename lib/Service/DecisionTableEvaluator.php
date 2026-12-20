@@ -257,11 +257,7 @@ class DecisionTableEvaluator {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function sharedRules(array $table, array $unresolved): array {
-		$inputColumns = [];
-		foreach ($this->columnNames(columns: $table['inputs']) as $name) {
-			$inputColumns[] = [$name, in_array($name, $unresolved, true)];
-		}
-
+		$inputColumns = $this->inputColumnFlags(table: $table, unresolved: $unresolved);
 		$outputNames = $this->columnNames(columns: $table['outputs']);
 		$sharedRules = [];
 		foreach ($table['rules'] as $index => $rule) {
@@ -280,6 +276,23 @@ class DecisionTableEvaluator {
 
 		return $sharedRules;
 	}//end sharedRules()
+
+	/**
+	 * Each input column name paired with whether its payload path yielded null.
+	 *
+	 * @param array<string,mixed> $table      buildiq's `inputs`.
+	 * @param array<int,string>   $unresolved Columns whose payload path yielded null.
+	 *
+	 * @return array<int,array{0:string,1:bool}>
+	 */
+	private function inputColumnFlags(array $table, array $unresolved): array {
+		$flags = [];
+		foreach ($this->columnNames(columns: $table['inputs']) as $name) {
+			$flags[] = [$name, in_array($name, $unresolved, true)];
+		}
+
+		return $flags;
+	}//end inputColumnFlags()
 
 	/**
 	 * The rule's value for each output column, null where it has none.
