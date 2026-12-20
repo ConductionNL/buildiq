@@ -245,18 +245,30 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 				systemContext: true
 			);
 		} catch (Throwable $e) {
-			$output->warning(
-				'Migrate-app-overrides-to-hybrid: FAILED to migrate override \'' . $appId . '\' (' . $e->getMessage() . '); source row preserved.'
-			);
-			$this->logger->error(
-				'Buildiq: MigrateAppOverridesToHybrid: upsert failed; preserving source row',
-				['appId' => $appId, 'exception' => $e->getMessage()]
-			);
+			$this->reportUpsertFailure(output: $output, failure: ['appId' => $appId, 'message' => $e->getMessage()]);
 			return false;
 		}//end try
 
 		return true;
 	}//end upsertOverride()
+
+	/**
+	 * Report a failed upsert: the source row stays so the next run retries it.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 * @param array{appId: string, message: string} $failure The override and why it failed.
+	 *
+	 * @return void
+	 */
+	private function reportUpsertFailure(IOutput $output, array $failure): void {
+		$output->warning(
+			'Migrate-app-overrides-to-hybrid: FAILED to migrate override \'' . $failure['appId'] . '\' (' . $failure['message'] . '); source row preserved.'
+		);
+		$this->logger->error(
+			'Buildiq: MigrateAppOverridesToHybrid: upsert failed; preserving source row',
+			['appId' => $failure['appId'], 'exception' => $failure['message']]
+		);
+	}//end reportUpsertFailure()
 
 	/**
 	 * The manifest delta of an override row, [] when it is not an array.
