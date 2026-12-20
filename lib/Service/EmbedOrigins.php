@@ -95,7 +95,17 @@ class EmbedOrigins {
 			return [];
 		}
 
-		$origins = ($embed['origins'] ?? []);
+		return $this->validOrigins(origins: ($embed['origins'] ?? []));
+	}//end allowedFor()
+
+	/**
+	 * The listed origins that pass the origin check, trimmed and without repeats.
+	 *
+	 * @param mixed $origins The stored origins list.
+	 *
+	 * @return array<int,string> The origins.
+	 */
+	private function validOrigins(mixed $origins): array {
 		if (is_array($origins) === false) {
 			return [];
 		}
@@ -108,5 +118,5 @@ class EmbedOrigins {
 		}
 
 		return array_values(array_unique($allowed));
-	}//end allowedFor()
+	}//end validOrigins()
 }//end class

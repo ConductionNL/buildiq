@@ -169,23 +169,49 @@ class AppExport extends Command {
 	 * @return array{slug:string,semver:string,status:string}|null The version, or null when there is none.
 	 */
 	private function chosenVersion(string $appUuid, string $wanted): ?array {
-		$chosen = null;
-		foreach ($this->catalogue->versions(appUuid: $appUuid) as $version) {
-			if ($wanted !== '') {
-				if ($version['slug'] === $wanted) {
-					return $version;
-				}
+		$versions = $this->catalogue->versions(appUuid: $appUuid);
+		if ($wanted === '') {
+			return $this->newestPublished(versions: $versions);
+		}
 
-				continue;
+		foreach ($versions as $version) {
+			if ($version['slug'] === $wanted) {
+				return $version;
 			}
+		}
 
-			if ($version['status'] === 'published' && ($chosen === null || version_compare($version['semver'], $chosen['semver'], '>') === true)) {
+		return null;
+	}//end chosenVersion()
+
+	/**
+	 * The published version with the highest semver.
+	 *
+	 * @param array<int,array{slug:string,semver:string,status:string}> $versions The app's versions.
+	 *
+	 * @return array{slug:string,semver:string,status:string}|null The version, or null when none is published.
+	 */
+	private function newestPublished(array $versions): ?array {
+		$chosen = null;
+		foreach ($versions as $version) {
+			if ($version['status'] === 'published' && $this->isNewer(version: $version, chosen: $chosen) === true) {
 				$chosen = $version;
 			}
 		}
 
 		return $chosen;
-	}//end chosenVersion()
+	}//end newestPublished()
+
+	/**
+	 * Whether a version is newer than the one chosen so far.
+	 *
+	 * @param array{slug:string,semver:string,status:string}      $version The version.
+	 * @param array{slug:string,semver:string,status:string}|null $chosen  The version chosen so far, or null.
+	 *
+	 * @return bool
+	 */
+	private function isNewer(array $version, ?array $chosen): bool {
+		return $chosen === null || version_compare($version['semver'], $chosen['semver'], '>') === true;
+	}//end isNewer()
 
 	/**
 	 * Why the output path cannot be written, or null when it can.

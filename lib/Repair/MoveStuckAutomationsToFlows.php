@@ -159,6 +159,17 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 			return false;
 		}
 
+		return self::hasStuckTransitionAction(automation: $automation);
+	}//end isStuck()
+
+	/**
+	 * Whether one of the automation's actions is a transition action that no longer runs.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 *
+	 * @return bool
+	 */
+	private static function hasStuckTransitionAction(array $automation): bool {
 		foreach ((array)($automation['actions'] ?? []) as $action) {
 			if (is_array($action) === true && in_array((string)($action['type'] ?? ''), self::STUCK_TRANSITION_ACTIONS, true) === true) {
 				return true;
@@ -166,7 +177,7 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 		}
 
 		return false;
-	}//end isStuck()
+	}//end hasStuckTransitionAction()
 
 	/**
 	 * Remove the old artefacts and recompile, or disable with the reason.
