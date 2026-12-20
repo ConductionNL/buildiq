@@ -101,37 +101,33 @@ class ManualRunReconciler {
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
 	public function reconcile(string $automationUuid): int {
-		try {
-			$waiting = $this->runs->waitingOnFlowRuns(automationUuid: $automationUuid);
-		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: waiting automation runs could not be read', ['exception' => $e->getMessage()]);
-			return 0;
-		}
-
-		if ($waiting === []) {
-			return 0;
-		}
-
 		$plan      = null;
 		$completed = 0;
-		foreach ($waiting as $run) {
-			$result = $this->resultOf(
-				flowRunUuid: (string)$run['flowRun'],
-				plan: $plan,
-				automationUuid: $automationUuid
-			);
-			if ($result === null) {
-				continue;
-			}
-
-			$done = $this->runs->completeFromFlowRun(runUuid: (string)$run['id'], result: $result);
-			if ($done === true) {
+		foreach ($this->waitingRuns(automationUuid: $automationUuid) as $run) {
+			$result = $this->resultOf(flowRunUuid: (string)$run['flowRun'], plan: $plan, automationUuid: $automationUuid);
+			if ($result !== null && $this->runs->completeFromFlowRun(runUuid: (string)$run['id'], result: $result) === true) {
 				$completed++;
 			}
 		}
 
 		return $completed;
 	}//end reconcile()
+
+	/**
+	 * The automation's runs still waiting on a flow run; none when they cannot be read.
+	 *
+	 * @param string $automationUuid The automation.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function waitingRuns(string $automationUuid): array {
+		try {
+			return $this->runs->waitingOnFlowRuns(automationUuid: $automationUuid);
+		} catch (Throwable $e) {
+			$this->logger->error('Buildiq: waiting automation runs could not be read', ['exception' => $e->getMessage()]);
+			return [];
+		}
+	}//end waitingRuns()
 
 	/**
 	 * The outcome of one flow run, or null while it is still running.
