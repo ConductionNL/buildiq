@@ -210,7 +210,8 @@ final class KnowledgePassages {
 	 * @return array{file: string, chunk: string}|null
 	 */
 	private static function passageOf(mixed $row, array $names): ?array {
-		if (is_array($row) === false || ($row['entity_type'] ?? '') !== 'file') {
+		$row = self::fileRow(row: $row);
+		if ($row === null) {
 			return null;
 		}
 
@@ -222,6 +223,21 @@ final class KnowledgePassages {
 
 		return ['file' => $fileName, 'chunk' => $chunk];
 	}//end passageOf()
+
+	/**
+	 * The row, when it is an array describing a file.
+	 *
+	 * @param mixed $row One facade row.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private static function fileRow(mixed $row): ?array {
+		if (is_array($row) === false || ($row['entity_type'] ?? '') !== 'file') {
+			return null;
+		}
+
+		return $row;
+	}//end fileRow()
 
 	/**
 	 * The facade when it is registered and available, else null.
