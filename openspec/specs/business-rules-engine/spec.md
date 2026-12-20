@@ -83,6 +83,8 @@ The system SHALL declare a `ConditionActionRule` schema carrying properties: `uu
 
 #### Scenario: Action chain with notification + workflow
 
+@e2e exclude covered by tests/Unit/Service/ConditionActionRuleScenariosTest.php::testTheChainRunsNotificationThenWorkflow and ::testAFailedNotificationDoesNotStartTheWorkflow (phpunit)
+
 - **GIVEN** a ConditionActionRule with condition `complaint.severity == "critical"` and actions:
   - Action 1: `send-notification` to complaints-manager
   - Action 2: `start-workflow` id `escalation-chain`
@@ -259,13 +261,11 @@ The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `
 
 #### Scenario: Valid FEEL expressions parsed
 
-@e2e exclude covered by tests/Unit/Service/ExpressionEvaluatorTest.php::testWellFormedExpressionsParseAndEvaluate (phpunit)
+@e2e exclude covered by tests/Unit/Service/ExpressionEvaluatorTest.php::testWellFormedExpressionsParseAndEvaluate (phpunit) and tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
 
 - **GIVEN** expressions: `age >= 18`, `status in ("active", "pending")`, `amount >= 1000 and amount <= 5000`
 - **WHEN** the parser processes these
 - **THEN** they parse successfully and produce an evaluable condition object
-
-@e2e exclude covered by tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
 
 #### Scenario: Invalid syntax rejected
 

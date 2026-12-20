@@ -202,6 +202,8 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Re-running the repair step is idempotent
 
+@e2e exclude covered by tests/Unit/Command/SeedHelloWorldFixtureFlowTest.php::testAFullySeededInstanceIsNotWritten (phpunit)
+
 - **WHEN** the repair step runs a second time on an already-seeded
   install
 - **THEN** no duplicate `hello-world` Application is created
@@ -1042,8 +1044,7 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: A version preview shows the way back
 
-@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'shows in a version preview' (vitest)
-@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'links to Buildiq's app list' (vitest)
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'shows in a version preview' (vitest) and tests/components/runtime/BackToVirtualApps.spec.js > 'links to Buildiq's app list' (vitest)
 
 - **WHEN** a builder opens `/apps/buildiq/builder/{slug}?_version=development`
 - **THEN** the top of the app's navigation shows a "Back to virtual apps" link
