@@ -143,11 +143,7 @@ class PermissionResolver implements PermissionResolverInterface {
 			}
 
 			foreach ($bucket as $principal) {
-				$this->classifyPrincipal(
-					principal: $principal,
-					userSet: $userSet,
-					groupSet: $groupSet
-				);
+				$this->classifyPrincipal(principal: $principal, userSet: $userSet, groupSet: $groupSet);
 			}
 		}
 
