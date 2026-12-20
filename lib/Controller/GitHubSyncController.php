@@ -131,12 +131,21 @@ class GitHubSyncController extends Controller {
 			return $this->error(code: 'invalid_repo', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		return $this->orgRefusal();
+	}//end linkParamsRefusal()
+
+	/**
+	 * The 400 refusal when an optional org parameter is given but malformed, else null.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function orgRefusal(): ?JSONResponse {
 		if ((string)($this->request->getParam('org') ?? '') !== '' && $this->isRepoPart(param: 'org') === false) {
 			return $this->error(code: 'invalid_org', status: Http::STATUS_BAD_REQUEST);
 		}
 
 		return null;
-	}//end linkParamsRefusal()
+	}//end orgRefusal()
 
 	/**
 	 * Whether the named request parameter matches the owner/repo name pattern.
