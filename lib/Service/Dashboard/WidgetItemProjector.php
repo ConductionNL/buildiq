@@ -236,15 +236,8 @@ class WidgetItemProjector implements WidgetItemProjectorInterface {
 			return $this->emptyState(descriptor: $descriptor);
 		}
 
-		return new WidgetItems(
-			items: [
-				new WidgetItem(
-					title: (string)$value,
-					subtitle: $descriptor->title,
-					link: $this->appPageLink(descriptor: $descriptor)
-				),
-			]
-		);
+		$item = new WidgetItem(title: (string)$value, subtitle: $descriptor->title, link: $this->appPageLink(descriptor: $descriptor));
+		return new WidgetItems(items: [$item]);
 	}//end projectAggregate()
 
 	/**

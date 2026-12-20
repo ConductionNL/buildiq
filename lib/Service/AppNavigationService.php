@@ -163,11 +163,7 @@ class AppNavigationService implements AppNavigationServiceInterface {
 			return;
 		}
 
-		$orderBase = $this->appConfig->getValueInt(
-			'buildiq',
-			self::ORDER_BASE_CONFIG_KEY,
-			self::ORDER_BASE_DEFAULT
-		);
+		$orderBase = $this->appConfig->getValueInt('buildiq', self::ORDER_BASE_CONFIG_KEY, self::ORDER_BASE_DEFAULT);
 
 		foreach ($applications as $application) {
 			$this->addNavEntry(nav: $nav, application: $application, orderBase: $orderBase);

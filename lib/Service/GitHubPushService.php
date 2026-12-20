@@ -234,19 +234,7 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 * @spec openspec/changes/archive/2026-06-14-openbuild-exporter/tasks.md#task-6.2
 	 */
 	public function createRepo(PushTarget $target, BrokerAccess $access): array {
-		$created = $this->brokerCall(
-			request: [
-				'method' => 'POST',
-				'path' => '/orgs/' . rawurlencode($target->org) . '/repos',
-				'body' => [
-					'name' => $target->repo,
-					'private' => ($target->visibility === 'private'),
-					'auto_init' => true,
-					'description' => 'Bootstrapped from Buildiq',
-				],
-			],
-			access: $access
-		);
+		$created = $this->brokerCall(request: $this->createRepoRequest(target: $target), access: $access);
 
 		if ($created === null) {
 			throw new RuntimeException('GitHub create-repo failed.' . $this->failureSuffix());
@@ -254,6 +242,26 @@ class GitHubPushService implements GitHubPushServiceInterface {
 
 		return $created;
 	}//end createRepo()
+
+	/**
+	 * The broker request that creates the target repository in its organisation.
+	 *
+	 * @param PushTarget $target The push target.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function createRepoRequest(PushTarget $target): array {
+		return [
+			'method' => 'POST',
+			'path' => '/orgs/' . rawurlencode($target->org) . '/repos',
+			'body' => [
+				'name' => $target->repo,
+				'private' => ($target->visibility === 'private'),
+				'auto_init' => true,
+				'description' => 'Bootstrapped from Buildiq',
+			],
+		];
+	}//end createRepoRequest()
 
 	/**
 	 * Push the generated tree as a single commit on a new branch.
