@@ -351,37 +351,66 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 	 */
 	private function withoutPaths(array $delta, array $paths): array {
 		foreach ($paths as $path) {
-			$parts = explode('.', $path, 2);
-			if (count($parts) !== 2) {
-				continue;
-			}
-
-			[$key, $id] = $parts;
-			if (is_array($delta[$key] ?? null) === false) {
-				continue;
-			}
-
-			unset($delta[$key][$id]);
-
-			// An order that still names a dropped entry is harmless to the
-			// merge, which skips ids it cannot find, but it keeps a name on
-			// screen in the editor that nothing answers to.
-			if (is_array($delta[$key][LayoutDeltaService::ORDER_KEY] ?? null) === true) {
-				$delta[$key][LayoutDeltaService::ORDER_KEY] = array_values(
-					array_filter(
-						$delta[$key][LayoutDeltaService::ORDER_KEY],
-						static fn (mixed $entry): bool => ($entry !== $id)
-					)
-				);
-			}
-
-			if ($delta[$key] === [] || array_keys($delta[$key]) === [LayoutDeltaService::ORDER_KEY]) {
-				unset($delta[$key]);
-			}
+			$delta = $this->withoutPath(delta: $delta, path: $path);
 		}
 
 		return $delta;
 	}//end withoutPaths()
+
+	/**
+	 * Remove one orphaned entry, and its section when nothing else is left in it.
+	 *
+	 * @param array<string, mixed> $delta The patch.
+	 * @param string $path The orphaned path, as `tabs.documenten`.
+	 *
+	 * @return array<string, mixed> The patch without the entry.
+	 */
+	private function withoutPath(array $delta, string $path): array {
+		$parts = explode('.', $path, 2);
+		if (count($parts) !== 2 || is_array($delta[$parts[0]] ?? null) === false) {
+			return $delta;
+		}
+
+		[$key, $id] = $parts;
+		$section = $this->sectionWithout(section: $delta[$key], id: $id);
+		if ($section === null) {
+			unset($delta[$key]);
+			return $delta;
+		}
+
+		$delta[$key] = $section;
+		return $delta;
+	}//end withoutPath()
+
+	/**
+	 * A patch section without one entry; null when nothing but its order is left.
+	 *
+	 * @param array<string, mixed> $section The section of the patch.
+	 * @param string $id The entry to drop.
+	 *
+	 * @return array<string, mixed>|null The section, or null when it is empty.
+	 */
+	private function sectionWithout(array $section, string $id): ?array {
+		unset($section[$id]);
+
+		// An order that still names a dropped entry is harmless to the
+		// merge, which skips ids it cannot find, but it keeps a name on
+		// screen in the editor that nothing answers to.
+		if (is_array($section[LayoutDeltaService::ORDER_KEY] ?? null) === true) {
+			$section[LayoutDeltaService::ORDER_KEY] = array_values(
+				array_filter(
+					$section[LayoutDeltaService::ORDER_KEY],
+					static fn (mixed $entry): bool => ($entry !== $id)
+				)
+			);
+		}
+
+		if ($section === [] || array_keys($section) === [LayoutDeltaService::ORDER_KEY]) {
+			return null;
+		}
+
+		return $section;
+	}//end sectionWithout()
 
 	/**
 	 * The layouts already stored for a register and schema, minus the one being
