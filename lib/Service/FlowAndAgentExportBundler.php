@@ -292,25 +292,42 @@ class FlowAndAgentExportBundler {
 	 * @return array<string, mixed>
 	 */
 	private function flowDefinition(object $flow, string $uuid): array {
+		return array_merge(
+			[
+				// The UUID travels WITH the definition. The importing side
+				// seeds it verbatim: mint a new one and every binding in
+				// the imported application points at nothing, while every
+				// file in the ZIP still looks correct.
+				'uuid' => $uuid,
+				'name' => (string)$flow->getName(),
+				'description' => (string)$flow->getDescription(),
+				'enabled' => (bool)$flow->getEnabled(),
+			],
+			$this->triggerFields(flow: $flow),
+			[
+				'nodes' => (array)$flow->getNodes(),
+				'edges' => (array)$flow->getEdges(),
+				'limits' => $flow->getLimits(),
+			]
+		);
+	}//end flowDefinition()
+
+	/**
+	 * How a flow starts and runs: its trigger, schedule and execution mode.
+	 *
+	 * @param object $flow The flow entity.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function triggerFields(object $flow): array {
 		return [
-			// The UUID travels WITH the definition. The importing side
-			// seeds it verbatim: mint a new one and every binding in
-			// the imported application points at nothing, while every
-			// file in the ZIP still looks correct.
-			'uuid' => $uuid,
-			'name' => (string)$flow->getName(),
-			'description' => (string)$flow->getDescription(),
-			'enabled' => (bool)$flow->getEnabled(),
 			'trigger' => $flow->getTrigger(),
 			'triggerRegister' => $flow->getTriggerRegister(),
 			'triggerSchema' => $flow->getTriggerSchema(),
 			'cron' => $flow->getCron(),
 			'executionMode' => $flow->getExecutionMode(),
-			'nodes' => (array)$flow->getNodes(),
-			'edges' => (array)$flow->getEdges(),
-			'limits' => $flow->getLimits(),
 		];
-	}//end flowDefinition()
+	}//end triggerFields()
 
 	/**
 	 * Write the agents that point at this application.
