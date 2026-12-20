@@ -530,6 +530,50 @@ describe('SchemaDesigner', () => {
 		)
 	})
 
+	it('REQ-OBSD-003: moving body above title is saved as x-property-order and renders that way on reload', async () => {
+		const twoFields = {
+			...persistedSchema,
+			properties: { title: { type: 'string' }, body: { type: 'string' } },
+			'x-property-order': ['title', 'body'],
+		}
+		storeMocks.fetchCollection.mockResolvedValue([twoFields])
+		storeMocks.fetchObject.mockResolvedValue(twoFields)
+		storeMocks.saveObject.mockImplementation(async (_type, body) => body)
+		const mountDetail = async () => {
+			const wrapper = mount(SchemaDesigner, {
+				stubs: editorStubs,
+				mocks: {
+					$route: makeRouter({ schemaId: 'hello' }),
+					$router: { push: vi.fn().mockResolvedValue() },
+				},
+			})
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			await wrapper.vm.$nextTick()
+			return wrapper
+		}
+		const wrapper = await mountDetail()
+		expect(wrapper.vm.staged.fields.map((f) => f.name)).toEqual([
+			'title',
+			'body',
+		])
+
+		const [title, body] = wrapper.vm.staged.fields
+		wrapper.vm.onFieldsChange([body, title])
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.save()
+
+		const [, saved] = storeMocks.saveObject.mock.calls[0]
+		expect(saved['x-property-order']).toEqual(['body', 'title'])
+
+		// Reload: the detail view reads the saved schema back.
+		storeMocks.fetchObject.mockResolvedValue({ ...saved, id: 'hello' })
+		const reloaded = await mountDetail()
+		expect(reloaded.vm.staged.fields.map((f) => f.name)).toEqual([
+			'body',
+			'title',
+		])
+	})
+
 	it('REQ-OBSD-008: delete flows via store.deleteObject + refreshes the list', async () => {
 		storeMocks.fetchCollection.mockResolvedValue([persistedSchema])
 		storeMocks.deleteObject.mockResolvedValue(true)
