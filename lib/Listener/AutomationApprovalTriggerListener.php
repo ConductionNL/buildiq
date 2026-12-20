@@ -275,43 +275,21 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
 	private function initializeFor(array $automation, string $objectUuid): bool {
-		$provenance = $automation['provenance'] ?? [];
-		if (is_array($provenance) === false) {
-			$provenance = [];
-		}
-
-		$chainName = (string)($provenance['approvalChainName'] ?? '');
+		$chainName = $this->chainNameOf(automation: $automation);
 		if ($chainName === '') {
 			return false;
 		}
 
-		$template = $this->resolveTemplate(
-			schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
-			chainName: $chainName
-		);
+		$template = $this->usableTemplate(automation: $automation, chainName: $chainName);
 		if ($template === null) {
 			return false;
 		}
 
-		$templateId = (string)($template['templateId'] ?? '');
-		if ($templateId === '') {
-			$this->logger->warning(
-				'Buildiq: AutomationApprovalTriggerListener compiled a template with no id for chain "' . $chainName . '".'
-			);
-			return false;
-		}
-
-		try {
-			$existing = $this->sequenceMapper()->findForAnchor($objectUuid, $templateId);
-		} catch (Throwable $e) {
-			$existing = [];
-		}
-
-		if ($existing !== []) {
-			// Already initialised for this object — do not open a second
-			// sequence (v1 has no resubmission-cycle handling; that is the
-			// gate-listener's job for the BLOCKING approval-chains flow,
-			// out of this change's scope).
+		// Already initialised for this object — do not open a second
+		// sequence (v1 has no resubmission-cycle handling; that is the
+		// gate-listener's job for the BLOCKING approval-chains flow,
+		// out of this change's scope).
+		if ($this->alreadyInitialised(objectUuid: $objectUuid, templateId: (string)$template['templateId']) === true) {
 			return false;
 		}
 
@@ -331,6 +309,65 @@ class AutomationApprovalTriggerListener implements IEventListener {
 
 		return false;
 	}//end initializeFor()
+
+	/**
+	 * The approval chain name an automation was compiled from, empty when none.
+	 *
+	 * @param array<string,mixed> $automation The automation object.
+	 *
+	 * @return string The chain name.
+	 */
+	private function chainNameOf(array $automation): string {
+		$provenance = $automation['provenance'] ?? [];
+		if (is_array($provenance) === false) {
+			return '';
+		}
+
+		return (string)($provenance['approvalChainName'] ?? '');
+	}//end chainNameOf()
+
+	/**
+	 * The compiled template of the chain, only when it carries an id.
+	 *
+	 * @param array<string,mixed> $automation The automation object.
+	 * @param string              $chainName  The approval chain name.
+	 *
+	 * @return array<string,mixed>|null The template, or null (logged when it has no id).
+	 */
+	private function usableTemplate(array $automation, string $chainName): ?array {
+		$template = $this->resolveTemplate(
+			schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
+			chainName: $chainName
+		);
+		if ($template === null) {
+			return null;
+		}
+
+		if ((string)($template['templateId'] ?? '') === '') {
+			$this->logger->warning(
+				'Buildiq: AutomationApprovalTriggerListener compiled a template with no id for chain "' . $chainName . '".'
+			);
+			return null;
+		}
+
+		return $template;
+	}//end usableTemplate()
+
+	/**
+	 * Whether a task sequence already exists for the object and template.
+	 *
+	 * @param string $objectUuid The anchoring object uuid.
+	 * @param string $templateId The template id.
+	 *
+	 * @return bool True when one exists; a failed lookup counts as none.
+	 */
+	private function alreadyInitialised(string $objectUuid, string $templateId): bool {
+		try {
+			return $this->sequenceMapper()->findForAnchor($objectUuid, $templateId) !== [];
+		} catch (Throwable) {
+			return false;
+		}
+	}//end alreadyInitialised()
 
 	/**
 	 * Compile the approval template for {@see initializeFor()}, logging (but
