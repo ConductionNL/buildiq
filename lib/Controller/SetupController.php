@@ -165,13 +165,6 @@ class SetupController extends Controller {
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 */
 	public function report(): array {
-		$seedDone = $this->setup->seedService->countSeeded() > 0;
-		$storeDone = $this->appConfig->getValueString(AppIdentity::APP_ID, 'registry_url', '') !== '';
-		// DEALT WITH, not "demo objects exist". An operator who declines demo
-		// data has finished the step; re-offering it every visit would make
-		// "no thanks" impossible to express.
-		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, '') !== '';
-		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
 		// No step is required, so setup is complete by definition. A missing
 		// OpenRegister is the manifest's dependency gate, not a wizard step.
 		$this->stampCompletion();
@@ -179,23 +172,39 @@ class SetupController extends Controller {
 		return [
 			'version' => self::SETUP_VERSION,
 			'completed' => true,
-			'templatesSeeded' => $seedDone,
+			'templatesSeeded' => $this->setup->seedService->countSeeded() > 0,
 			// The choice step reads its options from here: it declares
 			// `optionsSource: datasets` and no options of its own, so a
 			// dataset missing from this list is a dataset nobody can pick.
 			'datasets' => $this->setup->demoDataService->listChoices(),
 			// Exactly the ids of `manifest.setup.steps`: a step the server
 			// never reports stays open and reopens the wizard.
-			'steps' => [
-				'welcome' => ['done' => true],
-				// A pick without a load still counts: a wizard that
-				// predates `loadAction` can only record the pick.
-				'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
-				'store' => ['done' => $storeDone],
-				'done' => ['done' => true],
-			],
+			'steps' => $this->stepReport(),
 		];
 	}//end report()
+
+	/**
+	 * The done flag of every wizard step.
+	 *
+	 * @return array<string,array{done:bool}>
+	 */
+	private function stepReport(): array {
+		$storeDone = $this->appConfig->getValueString(AppIdentity::APP_ID, 'registry_url', '') !== '';
+		// DEALT WITH, not "demo objects exist". An operator who declines demo
+		// data has finished the step; re-offering it every visit would make
+		// "no thanks" impossible to express.
+		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, '') !== '';
+		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
+
+		return [
+			'welcome' => ['done' => true],
+			// A pick without a load still counts: a wizard that
+			// predates `loadAction` can only record the pick.
+			'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
+			'store' => ['done' => $storeDone],
+			'done' => ['done' => true],
+		];
+	}//end stepReport()
 
 	/**
 	 * Stamp the completion key with the current setup version, unless it
