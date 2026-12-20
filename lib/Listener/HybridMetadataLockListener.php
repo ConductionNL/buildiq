@@ -161,17 +161,30 @@ class HybridMetadataLockListener implements IEventListener {
 			return ['field' => 'appType', 'message' => 'An app\'s type is immutable once created.'];
 		}
 
+		return $this->hybridLockViolation(old: $old, new: $new);
+	}//end violation()
+
+	/**
+	 * The identity / structural field a hybrid app's update changes, with its
+	 * refusal message; null for a virtual app or an update that keeps them.
+	 *
+	 * @param array<string, mixed> $old The stored Application.
+	 * @param array<string, mixed> $new The Application as it would be saved.
+	 *
+	 * @return array{field: string, message: string}|null
+	 */
+	private function hybridLockViolation(array $old, array $new): ?array {
 		// Identity / structural lock — HYBRID apps only, via the `appType`
 		// discriminator (the only schema in the fleet that carries it; matching
 		// on the schema slug is unreliable because OR exposes the schema as a
 		// numeric id in @self.schema). Keyed on the STORED appType, so a virtual
 		// app keeps full edit of slug/name; an absent appType reads as virtual
 		// (legacy default).
-		$changed = null;
-		if (($old['appType'] ?? 'virtual') === 'hybrid') {
-			$changed = $this->lockedFieldChanged(old: $old, new: $new);
+		if (($old['appType'] ?? 'virtual') !== 'hybrid') {
+			return null;
 		}
 
+		$changed = $this->lockedFieldChanged(old: $old, new: $new);
 		if ($changed === null) {
 			return null;
 		}
@@ -180,7 +193,7 @@ class HybridMetadataLockListener implements IEventListener {
 			'field' => $changed,
 			'message' => sprintf('A hybrid app\'s %s is read-only — it mirrors the installed Nextcloud app it customizes.', $changed),
 		];
-	}//end handle()
+	}//end hybridLockViolation()
 
 	/**
 	 * Stop the save and attach a 422 error describing the locked field.

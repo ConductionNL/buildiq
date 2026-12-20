@@ -149,11 +149,7 @@ class RuleEvaluationListener implements IEventListener {
 			return;
 		}
 
-		$command->answer(
-			result: $outcome['result'],
-			triggeredRules: array_map('strval', $outcome['triggeredRules']),
-			version: $outcome['version']
-		);
+		$command->answer(result: $outcome['result'], triggeredRules: array_map('strval', $outcome['triggeredRules']), version: $outcome['version']);
 	}//end answerOrRefuse()
 
 	/**
