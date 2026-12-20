@@ -914,19 +914,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			return null;
 		}
 
-		foreach ($results as $result) {
-			$normalised = ObjectRecord::toArray(object: $result);
-			// Owner-scope re-check (defence in depth) + match the parent app.
-			if ((string)($normalised['owner'] ?? '') !== $uid) {
-				continue;
-			}
-
-			if ((string)($normalised['application'] ?? '') === $appUuid) {
-				return $normalised;
-			}
-		}
-
-		return null;
+		return self::deltaOwnedFor(results: $results, uid: $uid, appUuid: $appUuid);
 	}//end findUserDeltaForApp()
 
 	/**
@@ -1013,4 +1001,31 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 		return '';
 	}//end extractUuid()
+
+	/**
+	 * The user-scope delta among search results that this user owns for this app.
+	 *
+	 * The owner is re-checked here as defence in depth.
+	 *
+	 * @param array<mixed> $results The user-scope search results.
+	 * @param string $uid The owning user.
+	 * @param string $appUuid The parent application UUID.
+	 *
+	 * @return array<string,mixed>|null The delta, or null when none matches.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private static function deltaOwnedFor(array $results, string $uid, string $appUuid): ?array {
+		foreach ($results as $result) {
+			$normalised = ObjectRecord::toArray(object: $result);
+			if ((string)($normalised['owner'] ?? '') !== $uid) {
+				continue;
+			}
+
+			if ((string)($normalised['application'] ?? '') === $appUuid) {
+				return $normalised;
+			}
+		}
+
+		return null;
+	}//end deltaOwnedFor()
 }//end class
