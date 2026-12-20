@@ -467,6 +467,69 @@ describe('SchemaDesigner', () => {
 		expect(dialogMocks.showSuccess).toHaveBeenCalled()
 	})
 
+	it('REQ-OBSD-004: a draft -> published -> archived lifecycle saves as one declarative x-openregister-lifecycle block', async () => {
+		storeMocks.fetchCollection.mockResolvedValue([persistedSchema])
+		storeMocks.fetchObject.mockResolvedValue(persistedSchema)
+		storeMocks.saveObject.mockImplementation(async (_type, body) => body)
+		const wrapper = mount(SchemaDesigner, {
+			stubs: editorStubs,
+			mocks: {
+				$route: makeRouter({ schemaId: 'hello' }),
+				$router: { push: vi.fn().mockResolvedValue() },
+			},
+		})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		await wrapper.vm.$nextTick()
+
+		wrapper.vm.onStatesChange([
+			{ _key: 's1', name: 'draft', label: 'Draft', initial: true },
+			{ _key: 's2', name: 'published', label: 'Published', initial: false },
+			{ _key: 's3', name: 'archived', label: 'Archived', initial: false },
+		])
+		wrapper.vm.onTransitionsChange([
+			{
+				_key: 't1',
+				from: 'draft',
+				to: 'published',
+				label: '',
+				actions: [{ _key: 'a1', type: 'audit-event-emit', payload: '' }],
+			},
+			{
+				_key: 't2',
+				from: 'published',
+				to: 'archived',
+				label: '',
+				actions: [],
+			},
+			{ _key: 't3', from: 'archived', to: 'draft', label: '', actions: [] },
+		])
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.save()
+
+		const [, body] = storeMocks.saveObject.mock.calls[0]
+		expect(body['x-openregister-lifecycle']).toEqual({
+			initial: 'draft',
+			states: [
+				{ name: 'draft', label: 'Draft' },
+				{ name: 'published', label: 'Published' },
+				{ name: 'archived', label: 'Archived' },
+			],
+			transitions: [
+				{
+					from: 'draft',
+					to: 'published',
+					on_transition: { actions: [{ type: 'audit-event-emit' }] },
+				},
+				{ from: 'published', to: 'archived' },
+				{ from: 'archived', to: 'draft' },
+			],
+		})
+		// Declarative only: no service class or callable anywhere in the body.
+		expect(JSON.stringify(body)).not.toMatch(
+			/OCA\\|\\Service\\|::|handler|class"/i,
+		)
+	})
+
 	it('REQ-OBSD-008: delete flows via store.deleteObject + refreshes the list', async () => {
 		storeMocks.fetchCollection.mockResolvedValue([persistedSchema])
 		storeMocks.deleteObject.mockResolvedValue(true)

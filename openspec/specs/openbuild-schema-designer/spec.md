@@ -181,6 +181,8 @@ declarative engine on schema reload (chain spec
 
 #### Scenario: Author a draft → published → archived lifecycle
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-004: a draft -> published -> archived lifecycle saves as one declarative x-openregister-lifecycle block' (vitest)
+
 - **WHEN** the user adds three states (`draft`, `published`,
   `archived`) and three transitions (`draft → published`,
   `published → archived`, `archived → draft`)
