@@ -162,12 +162,8 @@ class GetAppManifestHandler extends AbstractToolHandler {
 	 * @return string|array{error: string, message: string}
 	 */
 	private function routedApplicationUuid(object $objectService, string $slug): string|array {
-		$routeResults = (new SlugSearch(register: self::REGISTER_SLUG, schema: 'built-app-route'))->run(
-			objectService: $objectService,
-			filters: ['slug' => $slug],
-			rbac: true,
-			multitenancy: false
-		);
+		$search = new SlugSearch(register: self::REGISTER_SLUG, schema: 'built-app-route');
+		$routeResults = $search->run(objectService: $objectService, filters: ['slug' => $slug], rbac: true, multitenancy: false);
 		if (is_array($routeResults) === false || $routeResults === []) {
 			return ['error' => 'not_found', 'message' => "No published virtual app found for slug '{$slug}'."];
 		}
