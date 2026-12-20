@@ -242,12 +242,23 @@ class CopilotDocumentReader {
 			return null;
 		}
 
-		if (is_object($reader) === false || method_exists($reader, 'readFileText') === false) {
+		if (self::readsFileText(reader: $reader) === false) {
 			return null;
 		}
 
 		return $reader;
 	}//end fileTextReader()
+
+	/**
+	 * Whether the service found is an object with readFileText().
+	 *
+	 * @param mixed $reader The service the container returned.
+	 *
+	 * @return bool
+	 */
+	private static function readsFileText(mixed $reader): bool {
+		return is_object($reader) === true && method_exists($reader, 'readFileText') === true;
+	}//end readsFileText()
 
 	/**
 	 * Text that the plan prompt can take: UTF-8, within the character cap, not empty.

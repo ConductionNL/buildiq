@@ -229,11 +229,7 @@ class AgentKnowledgeReader {
 
 		$names = [];
 		foreach ($knowledge as $entry) {
-			$name = '';
-			if (is_array($entry) === true && is_string($entry['fileName'] ?? null) === true) {
-				$name = trim($entry['fileName']);
-			}
-
+			$name = self::fileNameOf(entry: $entry);
 			if ($name !== '' && in_array($name, $names, true) === false) {
 				$names[] = $name;
 			}
@@ -241,6 +237,21 @@ class AgentKnowledgeReader {
 
 		return $names;
 	}//end fileNames()
+
+	/**
+	 * The trimmed file name of one knowledge entry, or '' when it names none.
+	 *
+	 * @param mixed $entry One knowledge entry.
+	 *
+	 * @return string
+	 */
+	private static function fileNameOf(mixed $entry): string {
+		if (is_array($entry) === true && is_string($entry['fileName'] ?? null) === true) {
+			return trim($entry['fileName']);
+		}
+
+		return '';
+	}//end fileNameOf()
 
 	/**
 	 * The id of the agent object its files hang on.

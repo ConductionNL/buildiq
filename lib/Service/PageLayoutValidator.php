@@ -281,16 +281,33 @@ final class PageLayoutValidator {
 
 		$warnings = [];
 		foreach (($layout['tabs'] ?? []) as $tab) {
-			if (is_array($tab) === false || (string)($tab['kind'] ?? '') !== 'leaf') {
-				continue;
-			}
-
-			$ref = (string)($tab['ref'] ?? '');
-			if ($ref !== '' && in_array($ref, $knownLeafIds, true) === false) {
+			$ref = self::unknownLeafRef(tab: $tab, knownLeafIds: $knownLeafIds);
+			if ($ref !== '') {
 				$warnings[] = sprintf('No installed app offers the leaf "%s"; that tab will render empty until one does.', $ref);
 			}
 		}
 
 		return $warnings;
 	}//end unknownLeafWarnings()
+
+	/**
+	 * The leaf a leaf tab refers to when no installed app offers it; else ''.
+	 *
+	 * @param mixed             $tab          One tab of the layout.
+	 * @param array<int,string> $knownLeafIds The leaf ids the installed apps offer.
+	 *
+	 * @return string
+	 */
+	private static function unknownLeafRef(mixed $tab, array $knownLeafIds): string {
+		if (is_array($tab) === false || (string)($tab['kind'] ?? '') !== 'leaf') {
+			return '';
+		}
+
+		$ref = (string)($tab['ref'] ?? '');
+		if (in_array($ref, $knownLeafIds, true) === true) {
+			return '';
+		}
+
+		return $ref;
+	}//end unknownLeafRef()
 }//end class

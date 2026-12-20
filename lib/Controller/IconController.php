@@ -219,12 +219,8 @@ class IconController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T02
 	 */
 	private function pngOf(mixed $stream, string $mimeType): ?string {
-		if (is_resource($stream) === false) {
-			return null;
-		}
-
-		$bytes = stream_get_contents($stream);
-		if (is_string($bytes) === false || $bytes === '') {
+		$bytes = self::streamBytes(stream: $stream);
+		if ($bytes === '') {
 			return null;
 		}
 
@@ -238,6 +234,26 @@ class IconController extends Controller {
 
 		return $this->rasteriser->toPng(svg: $bytes);
 	}//end pngOf()
+
+	/**
+	 * The bytes of an uploaded stream, or '' when it is no stream or cannot be read.
+	 *
+	 * @param mixed $stream The uploaded stream.
+	 *
+	 * @return string
+	 */
+	private static function streamBytes(mixed $stream): string {
+		if (is_resource($stream) === false) {
+			return '';
+		}
+
+		$bytes = stream_get_contents($stream);
+		if (is_string($bytes) === false) {
+			return '';
+		}
+
+		return $bytes;
+	}//end streamBytes()
 
 	/**
 	 * Shared icon-response builder.
