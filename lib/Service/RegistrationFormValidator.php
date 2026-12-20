@@ -232,7 +232,7 @@ final class RegistrationFormValidator {
 	 */
 	private function assertChannel(array $form, ?array $targetChannels): void {
 		$channel = (string)($form['channel'] ?? '');
-		if ($channel === '' || $this->declaresNoChannels(targetChannels: $targetChannels) === true) {
+		if ($channel === '' || $targetChannels === null || $targetChannels === []) {
 			// No channel, or a consumer that declares none: a form without a
 			// channel serves every channel, which is the documented fallback.
 			return;
@@ -248,17 +248,6 @@ final class RegistrationFormValidator {
 			);
 		}
 	}//end assertChannel()
-
-	/**
-	 * Whether the consumer declares no accepted channels.
-	 *
-	 * @param array<int, string>|null $targetChannels The accepted channels, or null.
-	 *
-	 * @return bool
-	 */
-	private function declaresNoChannels(?array $targetChannels): bool {
-		return $targetChannels === null || $targetChannels === [];
-	}//end declaresNoChannels()
 
 	/**
 	 * Refuse a second form with the same name on the same type (REQ-OBRF-004).

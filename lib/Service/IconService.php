@@ -181,18 +181,6 @@ class IconService implements IconServiceInterface {
 	}//end getIconStream()
 
 	/**
-	 * Whether the caller may not see the app: a check exists and it refuses.
-	 *
-	 * @param array<string, mixed>|null $application The Application, or null when unknown.
-	 * @param \Closure|null             $mayServe    The visibility check, or null.
-	 *
-	 * @return bool
-	 */
-	private function isHidden(?array $application, ?\Closure $mayServe): bool {
-		return $application !== null && $mayServe !== null && $mayServe($application) !== true;
-	}//end isHidden()
-
-	/**
 	 * Fetch the Application entity by slug, as OpenRegister returned it.
 	 *
 	 * Returns the entity itself (an ObjectEntity in practice) rather than a decoded
@@ -431,4 +419,16 @@ class IconService implements IconServiceInterface {
 
 		return ['stream' => $stream, 'mimeType' => 'image/svg+xml'];
 	}//end fallbackStream()
+
+	/**
+	 * Whether the caller may not see the app: a check exists and it refuses.
+	 *
+	 * @param array<string, mixed>|null $application The Application, or null when unknown.
+	 * @param \Closure|null             $mayServe    The visibility check, or null.
+	 *
+	 * @return bool
+	 */
+	private function isHidden(?array $application, ?\Closure $mayServe): bool {
+		return $application !== null && $mayServe !== null && $mayServe($application) !== true;
+	}//end isHidden()
 }//end class
