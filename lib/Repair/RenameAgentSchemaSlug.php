@@ -140,7 +140,7 @@ class RenameAgentSchemaSlug implements IRepairStep {
 	 * single old schema can be renamed.
 	 *
 	 * @param array{old: array<int, mixed>|null, new: array<int, mixed>|null} $ids Ids of the schemas with the old and
-	 *                                                                              the new slug, null when unreadable.
+	 *                                                                             the new slug, null when unreadable.
 	 *
 	 * @return array{0: 'info'|'warning', 1: string}|array{}
 	 */
