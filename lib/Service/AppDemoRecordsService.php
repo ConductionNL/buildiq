@@ -117,14 +117,13 @@ class AppDemoRecordsService {
 	private function fillRegister(string $register): array {
 		$result = ['created' => 0, 'skipped' => [], 'failed' => 0, 'listed' => []];
 		foreach ($this->schemas(register: $register) as $schema) {
-			$slug = (string)$schema->getSlug();
 			$records = $this->recordsFor(schema: $schema);
 			if ($records === []) {
-				$result['skipped'][] = $slug;
+				$result['skipped'][] = (string)$schema->getSlug();
 				continue;
 			}
 
-			$made = $this->createAll(where: ['register' => $register, 'schema' => $slug], records: $records);
+			$made = $this->createAll(where: ['register' => $register, 'schema' => (string)$schema->getSlug()], records: $records);
 			array_push($result['listed'], ...$made['listed']);
 			$result['created'] += count($made['listed']);
 			$result['failed']  += $made['failed'];
