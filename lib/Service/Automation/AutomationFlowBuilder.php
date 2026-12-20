@@ -307,7 +307,7 @@ final class AutomationFlowBuilder {
 		}
 
 		if ($type === 'manual') {
-			return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
+			return self::manualTriggerNode();
 		}
 
 		// Logic-email-and-webhook-triggers D1: integriq starts the run, with the
@@ -315,9 +315,32 @@ final class AutomationFlowBuilder {
 		// The manual trigger reads no config of its own; OpenRegister refuses keys it never reads.
 		if (in_array($type, InboundTriggerDeclarations::TRIGGERS, true) === true) {
 			InboundTriggerDeclarations::check(trigger: $input->trigger);
-			return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
+			return self::manualTriggerNode();
 		}
 
+		return $this->scheduleOrRefusedTriggerNode(input: $input);
+	}//end triggerNode()
+
+	/**
+	 * The manual trigger node.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function manualTriggerNode(): array {
+		return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
+	}//end manualTriggerNode()
+
+	/**
+	 * The schedule trigger node; a lifecycle transition or any other trigger type is refused.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws UnsupportedAutomationCombinationException For a lifecycle transition or an unknown trigger.
+	 */
+	private function scheduleOrRefusedTriggerNode(CompileInput $input): array {
+		$type = $input->triggerType;
 		if ($type === 'schedule') {
 			return ['id' => 'trigger', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => (string)($input->trigger['cron'] ?? '')]];
 		}
@@ -327,7 +350,7 @@ final class AutomationFlowBuilder {
 		}
 
 		throw new UnsupportedAutomationCombinationException(message: 'Unknown or unsupported trigger type "' . $type . '".');
-	}//end triggerNode()
+	}//end scheduleOrRefusedTriggerNode()
 
 	/**
 	 * The nodes that gate the actions, none without a condition (D6).

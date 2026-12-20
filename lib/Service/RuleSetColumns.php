@@ -126,28 +126,51 @@ final class RuleSetColumns {
 			return $inputs;
 		}
 
+		return self::checkColumns(columns: $columns, inputs: $inputs);
+	}//end checkInputs()
+
+	/**
+	 * The inputs keyed by each column's root segment, or null when one has the wrong type.
+	 *
+	 * @param list<array{name:string,path:string,type:string}> $columns The declared input columns.
+	 * @param array<string,mixed>                              $inputs  What the caller sent.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private static function checkColumns(array $columns, array $inputs): ?array {
 		$checked = [];
 		foreach ($columns as $column) {
-			$segments = self::segments(path: $column['path']);
-			$root = $segments[0];
+			$root = self::segments(path: $column['path'])[0];
 			if ($root === '') {
 				continue;
 			}
 
-			if (array_key_exists($root, $inputs) === false) {
-				$checked[$root] = ($checked[$root] ?? null);
-				continue;
-			}
-
-			$checked[$root] = $inputs[$root];
-			if (self::fits(value: self::valueAt(inputs: $inputs, segments: $segments), type: $column['type']) === false) {
+			if (self::misfits(column: $column, inputs: $inputs) === true) {
 				return null;
 			}
+
+			$checked[$root] = array_key_exists($root, $inputs) ? $inputs[$root] : ($checked[$root] ?? null);
 		}
 
 		return $checked;
+	}//end checkColumns()
 
-	}//end checkInputs()
+	/**
+	 * Whether the caller sent the column's root input with a value of the wrong type.
+	 *
+	 * @param array{name:string,path:string,type:string} $column The declared input column.
+	 * @param array<string,mixed>                        $inputs What the caller sent.
+	 *
+	 * @return bool
+	 */
+	private static function misfits(array $column, array $inputs): bool {
+		$segments = self::segments(path: $column['path']);
+		if (array_key_exists($segments[0], $inputs) === false) {
+			return false;
+		}
+
+		return self::fits(value: self::valueAt(inputs: $inputs, segments: $segments), type: $column['type']) === false;
+	}//end misfits()
 
 	/**
 	 * The dot-separated segments of a column path.

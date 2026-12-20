@@ -90,19 +90,30 @@ final class FiredAutomationTrigger {
 			return self::forEntity(type: 'object-deleted', entity: $event->getObject());
 		}
 
-		if ($event instanceof ObjectTransitionedEvent) {
-			return new self(
-				fired: [
-					'lifecycle-transition',
-					$event->getSchema(),
-					self::stringOf(entity: $event->getObject(), getter: 'getUuid'),
-					$event->getAction(),
-				]
-			);
+		return self::fromTransition(event: $event);
+	}//end fromEvent()
+
+	/**
+	 * The lifecycle-transition trigger of a transitioned event, or null for any other event.
+	 *
+	 * @param Event $event Dispatched event.
+	 *
+	 * @return self|null
+	 */
+	private static function fromTransition(Event $event): ?self {
+		if (($event instanceof ObjectTransitionedEvent) === false) {
+			return null;
 		}
 
-		return null;
-	}//end fromEvent()
+		return new self(
+			fired: [
+				'lifecycle-transition',
+				$event->getSchema(),
+				self::stringOf(entity: $event->getObject(), getter: 'getUuid'),
+				$event->getAction(),
+			]
+		);
+	}//end fromTransition()
 
 	/**
 	 * The trigger of a create, update or delete event on the entity.
