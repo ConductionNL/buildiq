@@ -177,14 +177,24 @@ final class OpenRegisterAutoloader {
 			return;
 		}
 
-		self::$loader = static function (string $class) use ($path): void {
-			$file = self::classFile(appPath: $path, class: $class);
-			if ($file !== null && is_file($file) === true) {
-				require_once $file;
-			}
-		};
+		self::$loader = static fn (string $class) => self::load(appPath: $path, class: $class);
 		spl_autoload_register(self::$loader);
 	}//end install()
+
+	/**
+	 * Require the file of an OpenRegister class when it exists.
+	 *
+	 * @param string $appPath Absolute path to the openregister app, no trailing slash.
+	 * @param string $class   The fully qualified class name being resolved.
+	 *
+	 * @return void
+	 */
+	private static function load(string $appPath, string $class): void {
+		$file = self::classFile(appPath: $appPath, class: $class);
+		if ($file !== null && is_file($file) === true) {
+			require_once $file;
+		}
+	}//end load()
 
 	/**
 	 * Take the loader off the SPL chain (tests, and OpenRegister disabled).

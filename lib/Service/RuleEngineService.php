@@ -637,16 +637,29 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
 			'triggerContext' => 'api',
 			'inputPayload' => $this->loggedInput(run: $run),
-			'outputResult' => $outcome['result'],
-			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
-			'executionDurationMs' => $outcome['executionTime'],
-			'errors' => $outcome['errors'],
+			...self::outcomeFields(outcome: $outcome),
 			'userId' => ($this->userSession->getUser()?->getUID() ?? ''),
 			'archived' => false,
 		];
 
 		return $this->withCallerApp(log: $log, callerApp: $run['callerApp']);
 	}//end logRecord()
+
+	/**
+	 * The log fields that come from the evaluation outcome.
+	 *
+	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function outcomeFields(array $outcome): array {
+		return [
+			'outputResult' => $outcome['result'],
+			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
+			'executionDurationMs' => $outcome['executionTime'],
+			'errors' => $outcome['errors'],
+		];
+	}//end outcomeFields()
 
 	/**
 	 * The input payload as logged: masked when the run asks for it.

@@ -598,18 +598,29 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return null;
 		}
 
-		$schemaIds = [];
-		foreach ((array)$register->getSchemas() as $schemaId) {
-			if (is_numeric($schemaId) === true) {
-				$schemaIds[] = (int)$schemaId;
+		return [
+			'registerId' => (int)$register->getId(),
+			'schemaIds' => self::numericIds(values: (array)$register->getSchemas()),
+		];
+	}//end installedRegisterEntry()
+
+	/**
+	 * The distinct numeric values as ints, in first-seen order.
+	 *
+	 * @param array<int|string, mixed> $values The raw schema ids.
+	 *
+	 * @return array<int, int>
+	 */
+	private static function numericIds(array $values): array {
+		$ids = [];
+		foreach ($values as $value) {
+			if (is_numeric($value) === true) {
+				$ids[] = (int)$value;
 			}
 		}
 
-		return [
-			'registerId' => (int)$register->getId(),
-			'schemaIds' => array_values(array_unique($schemaIds)),
-		];
-	}//end installedRegisterEntry()
+		return array_values(array_unique($ids));
+	}//end numericIds()
 
 	/**
 	 * Derive the schema-set for the version per REQ-OBAI-003.
