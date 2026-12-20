@@ -117,7 +117,31 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			return;
 		}
 
-		$rows = $this->enumerateLegacyOverrides(schemaId: $schemaId);
+		$failed = $this->migrateRows(rows: $this->enumerateLegacyOverrides(schemaId: $schemaId), output: $output);
+
+		// Clean break: drop the legacy schema so the unified model is the single
+		// source of truth (D-RETIRE) — but ONLY when EVERY row migrated. Dropping
+		// the schema cascade-deletes any rows still under it, so a partial failure
+		// must retain the schema (and its un-migrated rows) for the next run to
+		// retry; otherwise un-migrated overrides would be silently destroyed.
+		if ($failed === 0) {
+			$this->dropLegacySchema(schemaId: $schemaId, output: $output);
+			return;
+		}
+
+		$this->reportRetainedSchema(failed: $failed, output: $output);
+
+	}//end run()
+
+	/**
+	 * Migrate every legacy row and report how many moved.
+	 *
+	 * @param iterable<array<string,mixed>> $rows The legacy AppOverride rows.
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return int The number of rows that failed to migrate.
+	 */
+	private function migrateRows(iterable $rows, IOutput $output): int {
 		$migrated = 0;
 		$failed = 0;
 		foreach ($rows as $row) {
@@ -131,16 +155,18 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 
 		$output->info('Migrate-app-overrides-to-hybrid: migrated ' . $migrated . ' override(s) to hybrid apps.');
 
-		// Clean break: drop the legacy schema so the unified model is the single
-		// source of truth (D-RETIRE) — but ONLY when EVERY row migrated. Dropping
-		// the schema cascade-deletes any rows still under it, so a partial failure
-		// must retain the schema (and its un-migrated rows) for the next run to
-		// retry; otherwise un-migrated overrides would be silently destroyed.
-		if ($failed === 0) {
-			$this->dropLegacySchema(schemaId: $schemaId, output: $output);
-			return;
-		}
+		return $failed;
+	}//end migrateRows()
 
+	/**
+	 * Report that the legacy schema was kept because some rows did not migrate.
+	 *
+	 * @param int $failed The number of rows that failed to migrate.
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return void
+	 */
+	private function reportRetainedSchema(int $failed, IOutput $output): void {
 		$output->warning(
 			'Migrate-app-overrides-to-hybrid: ' . $failed . ' override(s) failed to migrate; '
 			. 'retaining the app-override schema and its rows for retry (schema NOT dropped).'
@@ -148,8 +174,7 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 		$this->logger->warning(
 			'Buildiq: MigrateAppOverridesToHybrid: schema retained — ' . $failed . ' override(s) un-migrated'
 		);
-
-	}//end run()
+	}//end reportRetainedSchema()
 
 	/**
 	 * Resolve the numeric id of the legacy `app-override` schema, if present.
