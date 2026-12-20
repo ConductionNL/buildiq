@@ -454,7 +454,8 @@ class GitHubSyncControllerTest extends TestCase {
 	public function testPullWithoutASessionUserActsAsNobody(): void {
 		$user = $this->createMock(originalClassName: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->userSession->method('getUser')->willReturnOnConsecutiveCalls($user, null);
+		// The role check reads the session user a second time, so the session ends on the third read.
+		$this->userSession->method('getUser')->willReturnOnConsecutiveCalls($user, $user, null);
 		$this->syncService->method('loadApplicationBySlug')->willReturn(
 			['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice']]]
 		);
