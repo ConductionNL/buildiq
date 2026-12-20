@@ -1867,27 +1867,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			priorScheduleIds: $priorScheduleIds
 		);
 
-		if ($schedules === []) {
-			unset($manifest['schedules']);
-		} else {
-			$manifest['schedules'] = array_values($schedules);
-		}
-
-		$version['manifest'] = $manifest;
-
-		try {
-			$this->objectService->saveObject(
-				object: $version,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'applicationVersion'),
-					uuid: $versionUuid
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: AutomationCompilerService failed to save schedules onto ApplicationVersion "' . $versionUuid . '": ' . $e->getMessage()
-			);
-		}
+		$version['manifest'] = self::withSchedules(manifest: $manifest, schedules: $schedules);
+		$this->saveScheduledVersion(version: $version, versionUuid: $versionUuid);
 
 		return $plannedIds;
 	}//end applySchedules()
@@ -2889,4 +2870,45 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $chain;
 	}//end declaredChain()
+
+	/**
+	 * A manifest carrying these schedules; an empty list drops the key.
+	 *
+	 * @param array<string,mixed> $manifest The version manifest.
+	 * @param array<mixed> $schedules The merged schedule entries.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function withSchedules(array $manifest, array $schedules): array {
+		unset($manifest['schedules']);
+		if ($schedules !== []) {
+			$manifest['schedules'] = array_values($schedules);
+		}
+
+		return $manifest;
+	}//end withSchedules()
+
+	/**
+	 * Save an ApplicationVersion whose schedules changed; a failure is logged.
+	 *
+	 * @param array<string,mixed> $version The version data.
+	 * @param string $versionUuid The version UUID.
+	 *
+	 * @return void
+	 */
+	private function saveScheduledVersion(array $version, string $versionUuid): void {
+		try {
+			$this->objectService->saveObject(
+				object: $version,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'applicationVersion'),
+					uuid: $versionUuid
+				)
+			);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: AutomationCompilerService failed to save schedules onto ApplicationVersion "' . $versionUuid . '": ' . $e->getMessage()
+			);
+		}
+	}//end saveScheduledVersion()
 }//end class
