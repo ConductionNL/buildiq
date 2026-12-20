@@ -381,12 +381,8 @@ class AgentPlanService {
 	 */
 	private function appsBySlug(string $appSlug): ?array {
 		try {
-			$apps = (new SlugSearch(register: self::REGISTER_SLUG, schema: self::APP_SCHEMA))->run(
-				objectService: $this->objectService,
-				filters: ['slug' => $appSlug],
-				rbac: true,
-				multitenancy: false
-			);
+			$search = new SlugSearch(register: self::REGISTER_SLUG, schema: self::APP_SCHEMA);
+			$apps = $search->run(objectService: $this->objectService, filters: ['slug' => $appSlug], rbac: true, multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq: resolving the app of an agent plan failed: ' . $e->getMessage());
 			return null;
