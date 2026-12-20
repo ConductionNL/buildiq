@@ -336,28 +336,19 @@ class StoreController extends Controller {
 	public function publish(): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				data: ['outcome' => 'unauthenticated', 'slug' => ''],
-				statusCode: Http::STATUS_UNAUTHORIZED
-			);
+			return $this->publishRefusal(outcome: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
 		$descriptor = $this->descriptor();
 		if ($this->store->actionAuthorizer === null
 			|| $this->store->actionAuthorizer->canPublish(descriptor: $descriptor, user: $user) === false
 		) {
-			return new JSONResponse(
-				data: ['outcome' => 'forbidden', 'slug' => ''],
-				statusCode: Http::STATUS_FORBIDDEN
-			);
+			return $this->publishRefusal(outcome: 'forbidden', status: Http::STATUS_FORBIDDEN);
 		}
 
 		$item = $this->request->getParam('item');
 		if (is_array($item) === false) {
-			return new JSONResponse(
-				data: ['outcome' => GenericStoreService::OUTCOME_NOT_PUBLISHABLE, 'slug' => ''],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->publishRefusal(outcome: GenericStoreService::OUTCOME_NOT_PUBLISHABLE, status: Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse(
@@ -365,6 +356,18 @@ class StoreController extends Controller {
 			statusCode: Http::STATUS_OK
 		);
 	}//end publish()
+
+	/**
+	 * A refused publish: the outcome, no slug, and the status that says why.
+	 *
+	 * @param string $outcome The refusal outcome.
+	 * @param int $status The HTTP status.
+	 *
+	 * @return JSONResponse
+	 */
+	private function publishRefusal(string $outcome, int $status): JSONResponse {
+		return new JSONResponse(data: ['outcome' => $outcome, 'slug' => ''], statusCode: $status);
+	}//end publishRefusal()
 
 	/**
 	 * Resolve a remote template by slug and install it locally (clone).
