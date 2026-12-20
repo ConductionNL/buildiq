@@ -146,21 +146,15 @@ class RuleImpactAnalysisService {
 	 * @return iterable<mixed>
 	 */
 	private function logRows(string $ruleSetId): iterable {
+		$filters = [
+			'register' => RuleEngineService::REGISTER_SLUG,
+			'schema' => RuleEngineService::EXECUTION_LOG_SCHEMA,
+			'ruleSetId' => $ruleSetId,
+		];
 		try {
-			return $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => RuleEngineService::REGISTER_SLUG,
-						'schema' => RuleEngineService::EXECUTION_LOG_SCHEMA,
-						'ruleSetId' => $ruleSetId,
-					],
-				]
-			);
+			return $this->objectService->findAll(config: ['filters' => $filters]);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: RuleImpactAnalysisService cannot fetch logs',
-				['ruleSetId' => $ruleSetId, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('Buildiq: RuleImpactAnalysisService cannot fetch logs', ['ruleSetId' => $ruleSetId, 'exception' => $e->getMessage()]);
 			return [];
 		}
 	}//end logRows()
