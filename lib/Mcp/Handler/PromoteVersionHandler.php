@@ -131,11 +131,11 @@ class PromoteVersionHandler extends AbstractToolHandler {
 		$sourceVersionSlug = (string)($args['sourceVersionSlug'] ?? '');
 		$strategy = (string)($args['strategy'] ?? 'empty-start');
 
-		if ($appSlug === '' || $this->isValidSlug(candidate: $appSlug) === false) {
+		if ($this->isGivenSlug(slug: $appSlug) === false) {
 			return ['error' => "Invalid appSlug '{$appSlug}'."];
 		}
 
-		if ($sourceVersionSlug === '' || $this->isValidSlug(candidate: $sourceVersionSlug) === false) {
+		if ($this->isGivenSlug(slug: $sourceVersionSlug) === false) {
 			return ['error' => "Invalid sourceVersionSlug '{$sourceVersionSlug}'."];
 		}
 
@@ -143,11 +143,18 @@ class PromoteVersionHandler extends AbstractToolHandler {
 			return ['error' => "Invalid strategy '{$strategy}'."];
 		}
 
-		return [
-			'appSlug' => $appSlug,
-			'sourceVersionSlug' => $sourceVersionSlug,
-			'strategy' => $strategy,
-		];
+		return ['appSlug' => $appSlug, 'sourceVersionSlug' => $sourceVersionSlug, 'strategy' => $strategy];
 
 	}//end validateArgs()
+
+	/**
+	 * Whether a slug argument is given and well-formed.
+	 *
+	 * @param string $slug The slug.
+	 *
+	 * @return bool
+	 */
+	private function isGivenSlug(string $slug): bool {
+		return $slug !== '' && $this->isValidSlug(candidate: $slug) === true;
+	}//end isGivenSlug()
 }//end class

@@ -230,13 +230,25 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 		}
 
 		$decoded = json_decode($contents, true);
-		if (is_array($decoded) === true
-			&& ($decoded['kind'] ?? null) === self::FORM_EXPORT_KIND
-			&& is_array($decoded['form'] ?? null) === true
-		) {
+		if (self::isFormExport(decoded: $decoded) === true) {
 			return $decoded;
 		}
 
 		return null;
 	}//end formExport()
+
+	/**
+	 * Whether decoded JSON is a form export: the export kind with a form object.
+	 *
+	 * @param mixed $decoded The decoded JSON.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $decoded
+	 */
+	private static function isFormExport(mixed $decoded): bool {
+		return is_array($decoded) === true
+			&& ($decoded['kind'] ?? null) === self::FORM_EXPORT_KIND
+			&& is_array($decoded['form'] ?? null) === true;
+	}//end isFormExport()
 }//end class
