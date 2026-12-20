@@ -130,14 +130,8 @@ class RuleExecutionLogCleanup extends TimedJob {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function purgeIfExpired(mixed $row, string $cutoff): int {
-		$data = ObjectRecord::serialised(object: $row);
-		$timestamp = (string)($data['timestamp'] ?? '');
-		if ($timestamp === '' || $timestamp >= $cutoff) {
-			return 0;
-		}
-
-		$uuid = (string)($data['id'] ?? ($data['uuid'] ?? ''));
-		if ($uuid === '') {
+		$uuid = $this->expiredUuid(row: $row, cutoff: $cutoff);
+		if ($uuid === null) {
 			return 0;
 		}
 
@@ -153,4 +147,28 @@ class RuleExecutionLogCleanup extends TimedJob {
 
 		return 0;
 	}//end purgeIfExpired()
+
+	/**
+	 * The uuid of a log row older than the cutoff, or null when it is current or has no uuid.
+	 *
+	 * @param mixed $row The log row as the object service returns it.
+	 * @param string $cutoff The ISO timestamp before which rows expire.
+	 *
+	 * @return string|null
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function expiredUuid(mixed $row, string $cutoff): ?string {
+		$data = ObjectRecord::serialised(object: $row);
+		$timestamp = (string)($data['timestamp'] ?? '');
+		if ($timestamp === '' || $timestamp >= $cutoff) {
+			return null;
+		}
+
+		$uuid = (string)($data['id'] ?? ($data['uuid'] ?? ''));
+		if ($uuid === '') {
+			return null;
+		}
+
+		return $uuid;
+	}//end expiredUuid()
 }//end class
