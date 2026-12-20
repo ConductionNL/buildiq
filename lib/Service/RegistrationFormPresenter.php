@@ -69,16 +69,26 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 
 		$sections = $this->orderedSections(form: $form);
 
-		$steps = [];
-		if (is_array($form['steps'] ?? null) === true) {
-			$steps = $form['steps'];
-		}
+		return [
+			...$this->settingsOf(form: $form),
+			'sections' => $sections,
+			'fields' => $this->orderFields(fields: $fields, sections: $sections),
+			'steps' => $this->listOf(form: $form, key: 'steps'),
+			'formLogic' => $this->listOf(form: $form, key: 'formLogic'),
+			'presets' => $presets['served'],
+		];
+	}//end serve()
 
-		$formLogic = [];
-		if (is_array($form['formLogic'] ?? null) === true) {
-			$formLogic = $form['formLogic'];
-		}
-
+	/**
+	 * The form's own settings as served: identity, audience, sign-in, fee and texts.
+	 *
+	 * @param array<string, mixed> $form The stored form.
+	 *
+	 * @return array<string, mixed> The served settings.
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-005, REQ-OBRF-008)
+	 */
+	private function settingsOf(array $form): array {
 		return [
 			'id' => (string)($form['id'] ?? ''),
 			'name' => (string)($form['name'] ?? ''),
@@ -90,13 +100,26 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 			'fee' => (new RegistrationFormFee())->served(form: $form),
 			'confirmationText' => (string)($form['confirmationText'] ?? ''),
 			'allowSaveForLater' => (($form['allowSaveForLater'] ?? false) === true),
-			'sections' => $sections,
-			'fields' => $this->orderFields(fields: $fields, sections: $sections),
-			'steps' => $steps,
-			'formLogic' => $formLogic,
-			'presets' => $presets['served'],
 		];
-	}//end serve()
+	}//end settingsOf()
+
+	/**
+	 * A list the form carries under the key, or an empty list when it carries none.
+	 *
+	 * @param array<string, mixed> $form The stored form.
+	 * @param string               $key  The key.
+	 *
+	 * @return array<mixed> The list.
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-010)
+	 */
+	private function listOf(array $form, string $key): array {
+		if (is_array($form[$key] ?? null) === true) {
+			return $form[$key];
+		}
+
+		return [];
+	}//end listOf()
 
 	/**
 	 * The sign-in level the form asks for, or null for an anonymous form.
@@ -128,29 +151,47 @@ final class RegistrationFormPresenter implements RegistrationFormPresenterInterf
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-005)
 	 */
 	private function presetsOf(array $form): array {
-		$served = [];
+		$served = $this->servedPresets(form: $form);
 		$hidden = [];
 		$visible = [];
 
+		foreach ($served as $preset) {
+			if ($preset['hidden'] === true) {
+				$hidden[] = $preset['field'];
+				continue;
+			}
+
+			$visible[$preset['field']] = $preset['value'];
+		}
+
+		return ['served' => $served, 'hidden' => $hidden, 'visible' => $visible];
+	}//end presetsOf()
+
+	/**
+	 * The form's presets as they travel beside it; a preset without a field is dropped.
+	 *
+	 * @param array<string, mixed> $form The stored form.
+	 *
+	 * @return array<int, array{field: string, value: mixed, hidden: bool}> The presets.
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-005)
+	 */
+	private function servedPresets(array $form): array {
+		$served = [];
 		foreach (($form['presets'] ?? []) as $preset) {
 			if (is_array($preset) === false || (string)($preset['field'] ?? '') === '') {
 				continue;
 			}
 
-			$field = (string)$preset['field'];
-			$isHidden = (($preset['hidden'] ?? false) === true);
-			$served[] = ['field' => $field, 'value' => ($preset['value'] ?? null), 'hidden' => $isHidden];
-
-			if ($isHidden === true) {
-				$hidden[] = $field;
-				continue;
-			}
-
-			$visible[$field] = ($preset['value'] ?? null);
+			$served[] = [
+				'field' => (string)$preset['field'],
+				'value' => ($preset['value'] ?? null),
+				'hidden' => (($preset['hidden'] ?? false) === true),
+			];
 		}
 
-		return ['served' => $served, 'hidden' => $hidden, 'visible' => $visible];
-	}//end presetsOf()
+		return $served;
+	}//end servedPresets()
 
 	/**
 	 * The fields a consumer may see, with the visible presets filled in.
