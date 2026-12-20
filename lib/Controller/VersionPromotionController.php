@@ -121,8 +121,6 @@ class VersionPromotionController extends Controller {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-59
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-65
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() and ProductionVersion::isProduction() are pure.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 5, period: 60)]
@@ -133,59 +131,92 @@ class VersionPromotionController extends Controller {
 		}
 
 		try {
-			$application = $this->loadApplication(uuid: $appUuid);
-			if ($application === null) {
-				return $this->errorResponse(
-					code: 'not_found',
-					detail: 'Application ' . $appUuid . ' not found',
-					status: Http::STATUS_NOT_FOUND
-				);
+			$pair = $this->loadPair(appUuid: $appUuid, versionUuid: $versionUuid);
+			if ($pair instanceof JSONResponse) {
+				return $pair;
 			}
 
-			$source = $this->loadVersion(uuid: $versionUuid);
-			if ($source === null) {
-				return $this->errorResponse(
-					code: 'not_found',
-					detail: 'ApplicationVersion ' . $versionUuid . ' not found',
-					status: Http::STATUS_NOT_FOUND
-				);
-			}
-
-			// IDOR-safe — verify the source's parent matches the URL appUuid.
-			if ((string)($source['application'] ?? '') !== $appUuid) {
-				return $this->errorResponse(
-					code: 'not_found',
-					detail: 'ApplicationVersion ' . $versionUuid . ' does not belong to Application ' . $appUuid,
-					status: Http::STATUS_NOT_FOUND
-				);
-			}
-
-			// RBAC check (spec REQ-OBVP-007) — owners + editors only;
-			// NC admins NOT auto-granted.
-			$this->assertEditorOrOwner(application: $application, user: $user);
-			// Only an owner changes what is live: promoting onto production is a release (REQ-BQCV-027).
-			$byOwner = $this->isOwner(application: $application, user: $user);
-			if ($byOwner === false && ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null)) === true) {
-				return $this->errorResponse(
-					code: 'buildiq.rbac.owner_required',
-					detail: 'Only an owner of the app releases a version to production.',
-					status: Http::STATUS_FORBIDDEN
-				);
-			}
-
-			$strategy = (string)$this->request->getParam('strategy', '');
-			$override = ReleaseOverride::fromRequest(
-				param: $this->request->getParam('override'),
-				userId: $user->getUID(),
-				byOwner: $byOwner
-			);
-
-			$updated = $this->promotionService->promote(source: $source, strategy: $strategy, override: $override);
-			return new JSONResponse(data: $updated, statusCode: Http::STATUS_OK);
+			return $this->release(pair: $pair, user: $user);
 		} catch (Throwable $e) {
 			return $this->mapExceptionToResponse(error: $e);
 		}//end try
 	}//end promote()
+
+	/**
+	 * Load the app and the version to promote, or answer why not.
+	 *
+	 * @param string $appUuid     The Application uuid from the URL.
+	 * @param string $versionUuid The ApplicationVersion uuid from the URL.
+	 *
+	 * @return array{application: array<string,mixed>, source: array<string,mixed>}|JSONResponse The pair, or a 404.
+	 */
+	private function loadPair(string $appUuid, string $versionUuid): array|JSONResponse {
+		$application = $this->loadApplication(uuid: $appUuid);
+		if ($application === null) {
+			return $this->errorResponse(
+				code: 'not_found',
+				detail: 'Application ' . $appUuid . ' not found',
+				status: Http::STATUS_NOT_FOUND
+			);
+		}
+
+		$source = $this->loadVersion(uuid: $versionUuid);
+		if ($source === null) {
+			return $this->errorResponse(
+				code: 'not_found',
+				detail: 'ApplicationVersion ' . $versionUuid . ' not found',
+				status: Http::STATUS_NOT_FOUND
+			);
+		}
+
+		// IDOR-safe — verify the source's parent matches the URL appUuid.
+		if ((string)($source['application'] ?? '') !== $appUuid) {
+			return $this->errorResponse(
+				code: 'not_found',
+				detail: 'ApplicationVersion ' . $versionUuid . ' does not belong to Application ' . $appUuid,
+				status: Http::STATUS_NOT_FOUND
+			);
+		}
+
+		return ['application' => $application, 'source' => $source];
+	}//end loadPair()
+
+	/**
+	 * Promote the source version once the caller's role allows it.
+	 *
+	 * @param array{application: array<string,mixed>, source: array<string,mixed>} $pair The app and version.
+	 * @param IUser                                                               $user The signed-in user.
+	 *
+	 * @return JSONResponse The promoted version, or the owner-required refusal.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() and ProductionVersion::isProduction() are pure.
+	 */
+	private function release(array $pair, IUser $user): JSONResponse {
+		$application = $pair['application'];
+		$source = $pair['source'];
+
+		// RBAC check (spec REQ-OBVP-007) — owners + editors only;
+		// NC admins NOT auto-granted.
+		$this->assertEditorOrOwner(application: $application, user: $user);
+		// Only an owner changes what is live: promoting onto production is a release (REQ-BQCV-027).
+		$byOwner = $this->isOwner(application: $application, user: $user);
+		if ($byOwner === false && ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null)) === true) {
+			return $this->errorResponse(
+				code: 'buildiq.rbac.owner_required',
+				detail: 'Only an owner of the app releases a version to production.',
+				status: Http::STATUS_FORBIDDEN
+			);
+		}
+
+		$override = ReleaseOverride::fromRequest(
+			param: $this->request->getParam('override'),
+			userId: $user->getUID(),
+			byOwner: $byOwner
+		);
+
+		$updated = $this->promotionService->promote(source: $source, strategy: (string)$this->request->getParam('strategy', ''), override: $override);
+		return new JSONResponse(data: $updated, statusCode: Http::STATUS_OK);
+	}//end release()
 
 	/**
 	 * Map a thrown exception to its HTTP response.
