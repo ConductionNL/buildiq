@@ -489,7 +489,19 @@ class RulesController extends Controller {
 			return $this->error(code: 'test_run_failed', detail: 'Test run failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
-		$total = count($testCases);
+		return $this->testSummary(total: count($testCases), details: $details);
+
+	}//end testAll()
+
+	/**
+	 * The pass/fail summary of a finished test run.
+	 *
+	 * @param int $total The number of test cases run.
+	 * @param array<int,array<string,mixed>> $details One entry per failing test case.
+	 *
+	 * @return JSONResponse
+	 */
+	private function testSummary(int $total, array $details): JSONResponse {
 		$failed = count($details);
 
 		return new JSONResponse(
@@ -502,8 +514,7 @@ class RulesController extends Controller {
 			],
 			statusCode: Http::STATUS_OK
 		);
-
-	}//end testAll()
+	}//end testSummary()
 
 	/**
 	 * Resolve a RuleSet by slug under the caller's tenant scope.
