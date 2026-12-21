@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Kernel\Contracts;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use RuntimeException;
 
 /**
@@ -61,12 +62,10 @@ interface RuleEngineServiceInterface {
 	 *
 	 * @param string $ruleSetSlug The RuleSet slug.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param string|null $version Optional pinned version (default: active).
-	 * @param bool $dryRun When true, side-effecting actions are suppressed.
-	 * @param bool $maskPii When true, mask PII fields in the audit log.
-	 * @param bool $preview When true, a live preview for a form being filled
-	 *                      in: no execution log entry is written and no side-effecting action runs
-	 *                      (REQ-BQLV-004). A preview answer is never trusted for a save.
+	 * @param RuleEvaluationOptions|null $options Optional pinned `version` (default: active), `dryRun` (side-effecting
+	 *                      actions are suppressed), `maskPii` (mask PII fields in the audit log) and `preview` (a live
+	 *                      preview for a form being filled in: no execution log entry is written and no side-effecting
+	 *                      action runs, REQ-BQLV-004; a preview answer is never trusted for a save).
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 *
@@ -77,10 +76,7 @@ interface RuleEngineServiceInterface {
 	public function evaluate(
 		string $ruleSetSlug,
 		array $payload,
-		?string $version = null,
-		bool $dryRun = false,
-		bool $maskPii = true,
-		bool $preview = false,
+		?RuleEvaluationOptions $options = null,
 	): array;
 
 	/**

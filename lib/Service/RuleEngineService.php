@@ -38,6 +38,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -156,12 +157,10 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 *
 	 * @param string $ruleSetSlug The RuleSet slug.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param string|null $version Optional pinned version (default: active).
-	 * @param bool $dryRun When true, side-effecting actions are suppressed.
-	 * @param bool $maskPii When true, mask PII fields in the audit log.
-	 * @param bool $preview When true, a live preview for a form being filled
-	 *                      in: no execution log entry is written and no side-effecting action runs
-	 *                      (REQ-BQLV-004). A preview answer is never trusted for a save.
+	 * @param RuleEvaluationOptions|null $options Optional pinned `version` (default: active), `dryRun` (side-effecting
+	 *                      actions are suppressed), `maskPii` (mask PII fields in the audit log) and `preview` (a live
+	 *                      preview for a form being filled in: no execution log entry is written and no side-effecting
+	 *                      action runs, REQ-BQLV-004; a preview answer is never trusted for a save).
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 *
@@ -173,12 +172,15 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	public function evaluate(
 		string $ruleSetSlug,
 		array $payload,
-		?string $version = null,
-		bool $dryRun = false,
-		bool $maskPii = true,
-		bool $preview = false,
+		?RuleEvaluationOptions $options = null,
 	): array {
-		$options = new RuleEvaluationOptions(version: $version, dryRun: ($dryRun === true || $preview === true), maskPii: $maskPii, preview: $preview);
+		$given = ($options ?? new RuleEvaluationOptions());
+		$options = new RuleEvaluationOptions(
+			version: $given->version,
+			dryRun: ($given->dryRun === true || $given->preview === true),
+			maskPii: $given->maskPii,
+			preview: $given->preview
+		);
 		return $this->evaluateGuarded(evaluation: new RuleSetEvaluation(ruleSetSlug: $ruleSetSlug, payload: $payload, options: $options));
 
 	}//end evaluate()

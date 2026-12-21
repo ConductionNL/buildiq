@@ -48,6 +48,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleStorage;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -184,10 +185,7 @@ class RulesController extends Controller {
 		return $this->ruleEngine->evaluate(
 			ruleSetSlug: $ruleSetSlug,
 			payload: (array)($params['payload'] ?? []),
-			version: $version,
-			dryRun: $dryRun,
-			maskPii: true,
-			preview: (($params['mode'] ?? null) === 'preview')
+			options: new RuleEvaluationOptions(version: $version, dryRun: $dryRun, preview: (($params['mode'] ?? null) === 'preview'))
 		);
 	}//end engineOutcome()
 

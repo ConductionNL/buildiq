@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
+
 /**
  * A rule set evaluated against one payload.
  *

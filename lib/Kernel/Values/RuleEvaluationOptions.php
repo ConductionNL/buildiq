@@ -25,7 +25,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Buildiq\Service;
+namespace OCA\Buildiq\Kernel\Values;
 
 /**
  * The optional settings of one rule-set evaluation.

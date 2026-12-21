@@ -188,11 +188,7 @@ class FormLiveValuesRecomputer implements FormLiveValuesRecomputerInterface {
 		try {
 			$outcome = $this->engine->evaluate(
 				ruleSetSlug: $ruleSet,
-				payload: $payload,
-				version: null,
-				dryRun: false,
-				maskPii: true,
-				preview: false
+				payload: $payload
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
