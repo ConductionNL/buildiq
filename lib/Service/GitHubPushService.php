@@ -290,33 +290,21 @@ class GitHubPushService implements GitHubPushServiceInterface {
 				'path' => $relativePath,
 				'mode' => '100644',
 				'type' => 'blob',
-				'sha' => $this->createBlob(base: $base, contents: $contents, access: $access),
+				'sha' => $this->createBlob(file: ['base' => $base, 'contents' => $contents], access: $access),
 			];
 		}
 
-		$tree = $this->postJson(
-			path: $base . '/git/trees',
-			body: ['tree' => $entries],
-			access: $access
-		);
+		$tree = $this->postJson(post: ['path' => $base . '/git/trees', 'body' => ['tree' => $entries]], access: $access);
 		$treeSha = (string)($tree['sha'] ?? '');
 
 		$commit = $this->postJson(
-			path: $base . '/git/commits',
-			body: [
-				'message' => 'chore: bootstrap from Buildiq',
-				'tree' => $treeSha,
-			],
+			post: ['path' => $base . '/git/commits', 'body' => ['message' => 'chore: bootstrap from Buildiq', 'tree' => $treeSha]],
 			access: $access
 		);
 		$commitSha = (string)($commit['sha'] ?? '');
 
 		$this->postJson(
-			path: $base . '/git/refs',
-			body: [
-				'ref' => 'refs/heads/' . $branch,
-				'sha' => $commitSha,
-			],
+			post: ['path' => $base . '/git/refs', 'body' => ['ref' => 'refs/heads/' . $branch, 'sha' => $commitSha]],
 			access: $access
 		);
 
@@ -338,13 +326,15 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 */
 	public function openPullRequest(PushTarget $target, string $toBranch, BrokerAccess $access): string {
 		$pullRequest = $this->postJson(
-			path: $target->repoPath() . '/pulls',
-			body: [
-				'title' => 'chore: bootstrap from Buildiq',
-				'head' => self::BOOTSTRAP_BRANCH,
-				'base' => $toBranch,
-				'body' => 'This repository was bootstrapped from an Buildiq application export. '
-					. 'Review the tree, then run `composer install` and `npm install` locally before merging.',
+			post: [
+				'path' => $target->repoPath() . '/pulls',
+				'body' => [
+					'title' => 'chore: bootstrap from Buildiq',
+					'head' => self::BOOTSTRAP_BRANCH,
+					'base' => $toBranch,
+					'body' => 'This repository was bootstrapped from an Buildiq application export. '
+						. 'Review the tree, then run `composer install` and `npm install` locally before merging.',
+				],
 			],
 			access: $access
 		);
@@ -355,19 +345,14 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	/**
 	 * Create a base64 blob and return its SHA.
 	 *
-	 * @param string $base Repo-relative API path prefix.
-	 * @param string $contents Raw file contents.
+	 * @param array{base: string, contents: string} $file Repo-relative API path prefix and raw file contents.
 	 * @param BrokerAccess $access The broker credential and its owner (background context).
 	 *
 	 * @return string Blob SHA.
 	 */
-	private function createBlob(string $base, string $contents, BrokerAccess $access): string {
+	private function createBlob(array $file, BrokerAccess $access): string {
 		$blob = $this->postJson(
-			path: $base . '/git/blobs',
-			body: [
-				'content' => base64_encode($contents),
-				'encoding' => 'base64',
-			],
+			post: ['path' => $file['base'] . '/git/blobs', 'body' => ['content' => base64_encode($file['contents']), 'encoding' => 'base64']],
 			access: $access
 		);
 
@@ -377,24 +362,20 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	/**
 	 * POST a JSON body through the broker and decode the response.
 	 *
-	 * @param string $path GitHub-relative path (host comes from the
-	 *                     broker's host-lock, not from us).
-	 * @param array<string,mixed> $body Request body.
+	 * @param array{path: string, body: array<string,mixed>} $post The GitHub-relative path (host comes from the
+	 *        broker's host-lock, not from us) and the request body.
 	 * @param BrokerAccess $access The broker credential and its owner (background context).
 	 *
 	 * @return array<string,mixed> Decoded response payload.
 	 *
 	 * @throws RuntimeException On API failure.
 	 */
-	private function postJson(string $path, array $body, BrokerAccess $access): array {
-		$decoded = $this->brokerCall(
-			request: ['method' => 'POST', 'path' => $path, 'body' => $body],
-			access: $access
-		);
+	private function postJson(array $post, BrokerAccess $access): array {
+		$decoded = $this->brokerCall(request: ['method' => 'POST'] + $post, access: $access);
 
 		if ($decoded === null) {
 			throw new RuntimeException(
-				'GitHub API call failed: POST ' . $path . $this->failureSuffix()
+				'GitHub API call failed: POST ' . $post['path'] . $this->failureSuffix()
 			);
 		}
 
