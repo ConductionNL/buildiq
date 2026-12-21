@@ -161,8 +161,7 @@ class ManualRunReconciler {
 			status: $status,
 			error: $flowRun->getError(),
 			log: (array)($flowRun->getLog() ?? []),
-			actions: $plan['actions'],
-			condition: $plan['condition']
+			plan: $plan
 		);
 	}//end resultOf()
 

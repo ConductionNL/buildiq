@@ -356,11 +356,7 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger->log(
 			agent: $agent,
 			userId: $rejected['userId'],
-			prompt: $rejected['brief'],
-			plan: [],
-			toolCalls: [],
-			outcome: 'plan-rejected',
-			trace: $this->currentTrace()
+			run: ['prompt' => $rejected['brief'], 'plan' => [], 'toolCalls' => [], 'outcome' => 'plan-rejected', 'trace' => $this->currentTrace()]
 		);
 	}//end logRejectedPlan()
 
@@ -612,11 +608,7 @@ class CopilotService implements CopilotServiceInterface {
 		return $this->agentRunLogger->log(
 			agent: $agent,
 			userId: $userId,
-			prompt: $prompt,
-			plan: $plan,
-			toolCalls: [],
-			outcome: 'discarded',
-			traceId: $traceId
+			run: ['prompt' => $prompt, 'plan' => $plan, 'toolCalls' => [], 'outcome' => 'discarded', 'traceId' => $traceId]
 		);
 	}//end discard()
 
@@ -1263,11 +1255,7 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger->log(
 			agent: $turn['agent'],
 			userId: $turn['userId'],
-			prompt: $turn['prompt'],
-			plan: $turn['plan'],
-			toolCalls: $turn['toolCalls'],
-			outcome: $outcome,
-			traceId: $this->traceId
+			run: ['prompt' => $turn['prompt'], 'plan' => $turn['plan'], 'toolCalls' => $turn['toolCalls'], 'outcome' => $outcome, 'traceId' => $this->traceId]
 		);
 	}//end logAgentRun()
 
@@ -1698,11 +1686,8 @@ class CopilotService implements CopilotServiceInterface {
 		// Exactly one repair round-trip (spec REQ-OBAIC-002) — never a third LLM call.
 		$repairPrompt = $builder->buildRepairPrompt(
 			brief: $brief,
-			previousOutput: $raw,
-			parseError: $parseError,
-			targetContext: $targetContext,
-			toolDescriptors: $toolDescriptors,
-			instructionsPrefix: $instructionsPrefix
+			previous: ['output' => $raw, 'error' => $parseError],
+			context: ['targetContext' => $targetContext, 'toolDescriptors' => $toolDescriptors, 'instructionsPrefix' => $instructionsPrefix]
 		);
 		[$plan, , $parseError] = $this->recordedPlanAttempt(
 			step: new ModelStep(attempt: 2, prompt: $repairPrompt),
@@ -2368,11 +2353,13 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger->log(
 			agent: $agent,
 			userId: (string)$turn['userId'],
-			prompt: (string)$turn['prompt'],
-			plan: (array)$turn['plan'],
-			toolCalls: [],
-			outcome: 'plan-rejected',
-			traceId: $this->traceId
+			run: [
+				'prompt' => (string)$turn['prompt'],
+				'plan' => (array)$turn['plan'],
+				'toolCalls' => [],
+				'outcome' => 'plan-rejected',
+				'traceId' => $this->traceId,
+			]
 		);
 	}//end logRejectedExecutePlan()
 

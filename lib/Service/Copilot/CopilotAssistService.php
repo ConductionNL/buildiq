@@ -131,10 +131,9 @@ class CopilotAssistService {
 	/**
 	 * Propose a checked value, or explain the current one.
 	 *
-	 * @param string               $target  One of {@see self::TARGETS}.
-	 * @param string               $mode    One of {@see self::MODES}.
-	 * @param string               $request The maker's plain request (write mode).
-	 * @param string               $current The editor's current value (explain mode; context in write mode).
+	 * @param array<string, string> $ask     The ask: `target` (one of {@see self::TARGETS}), `mode` (one of {@see self::MODES}),
+	 *                                       `request` (the maker's plain request, write mode) and `current` (the editor's
+	 *                                       current value: explain mode, context in write mode).
 	 * @param string               $appSlug The app being edited.
 	 * @param array<string, mixed> $context Names only: `columns`, `paths`, `register`, `targetSchema`, `triggerSchema`.
 	 * @param string               $userId  Acting user's UID.
@@ -147,8 +146,15 @@ class CopilotAssistService {
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-explains-the-current-value-req-bqch-003
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-writes-nothing-and-respects-app-access-req-bqch-004
 	 */
-	public function assist(string $target, string $mode, string $request, string $current, string $appSlug, array $context, string $userId): array {
-		$ask = ['target' => $target, 'mode' => $mode, 'request' => $request, 'current' => $current];
+	public function assist(array $ask, string $appSlug, array $context, string $userId): array {
+		$target = (string)($ask['target'] ?? '');
+		$mode = (string)($ask['mode'] ?? '');
+		$ask = [
+			'target' => $target,
+			'mode' => $mode,
+			'request' => (string)($ask['request'] ?? ''),
+			'current' => (string)($ask['current'] ?? ''),
+		];
 		$this->assertArguments(ask: $ask, appSlug: $appSlug);
 
 		$app = $this->copilotService->requireWritableApp(appSlug: $appSlug, userId: $userId);

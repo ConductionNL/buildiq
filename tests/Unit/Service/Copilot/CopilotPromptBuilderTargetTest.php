@@ -146,7 +146,7 @@ class CopilotPromptBuilderTargetTest extends TestCase {
 		$target = ['appSlug' => 'crm', 'manifestSummary' => ['title' => "bad \xB1 bytes"]];
 
 		$prompt = $this->builder()->build(brief: 'b', targetContext: $target, toolDescriptors: []);
-		$repair = $this->builder()->buildRepairPrompt(brief: 'b', previousOutput: 'x', parseError: 'y', targetContext: $target, toolDescriptors: []);
+		$repair = $this->builder()->buildRepairPrompt(brief: 'b', previous: ['output' => 'x', 'error' => 'y'], context: ['targetContext' => $target, 'toolDescriptors' => []]);
 
 		$this->assertStringContainsString("Current manifest summary:\n{}\n", $prompt);
 		$this->assertStringContainsString("Current manifest summary:\n{}\n", $repair);

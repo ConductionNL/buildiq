@@ -151,12 +151,11 @@ class AgentRunLogger {
 	 *
 	 * @param array<string, mixed> $agent The resolved `Agent` record (must carry `id`/`uuid` and `applicationSlug`).
 	 * @param string $userId Acting user's UID (recorded via `ObjectService::saveObject()`'s owner-stamping).
-	 * @param string $prompt The user's natural-language brief for this turn.
-	 * @param array<string, mixed> $plan The plan `{summary, steps[]}`, echoed verbatim (may be empty when unparsable).
-	 * @param array<int, mixed> $toolCalls Ordered `{tool, arguments, result}` tool calls this turn (empty for discarded/plan-rejected).
-	 * @param string $outcome One of `applied`|`rolled-back`|`discarded`|`plan-rejected` — the final outcome of this turn.
-	 * @param string|null $traceId The trace id the plan returned, to attach its cached model steps.
-	 * @param array<string, mixed>|null $trace The model steps in hand (a plan rejected in the same request); wins over `$traceId`.
+	 * @param array<string, mixed> $run The turn: `prompt` (string, the user's brief), `plan` (array, the plan `{summary, steps[]}` echoed verbatim),
+	 *                                  `toolCalls` (array, ordered `{tool, arguments, result}` calls, empty for discarded/plan-rejected),
+	 *                                  `outcome` (string, one of `applied`|`rolled-back`|`discarded`|`plan-rejected`),
+	 *                                  `traceId` (string|null, the trace id the plan returned) and `trace` (array|null, the model
+	 *                                  steps in hand for a plan rejected in the same request; wins over `traceId`).
 	 *
 	 * @return array<string, mixed> The persisted `AgentRun` record (normalised), or an empty array on a swallowed failure.
 	 *
@@ -166,13 +165,14 @@ class AgentRunLogger {
 	public function log(
 		array $agent,
 		string $userId,
-		string $prompt,
-		array $plan,
-		array $toolCalls,
-		string $outcome,
-		?string $traceId = null,
-		?array $trace = null,
+		array $run,
 	): array {
+		$prompt = (string)($run['prompt'] ?? '');
+		$plan = (array)($run['plan'] ?? []);
+		$toolCalls = (array)($run['toolCalls'] ?? []);
+		$outcome = (string)($run['outcome'] ?? '');
+		$traceId = $run['traceId'] ?? null;
+		$trace = $run['trace'] ?? null;
 		$agentId = self::agentIdOf(agent: $agent);
 		$trace ??= $this->takeTrace(owner: self::traceOwner(agentId: $agentId, userId: $userId), traceId: (string)$traceId);
 
