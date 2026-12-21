@@ -327,7 +327,7 @@ class CopilotService implements CopilotServiceInterface {
 			);
 			$result = $this->withDocument(result: $result, document: $document);
 		} catch (CopilotException $e) {
-			$this->logRejectedPlan(agent: $agent, userId: $userId, brief: $brief);
+			$this->logRejectedPlan(agent: $agent, rejected: ['userId' => $userId, 'brief' => $brief]);
 			throw $e;
 		}//end try
 
@@ -343,21 +343,20 @@ class CopilotService implements CopilotServiceInterface {
 	 * Write the one `AgentRun` audit record of an agent-scoped plan that was
 	 * rejected; the bare copilot path logs nothing.
 	 *
-	 * @param array<string, mixed>|null $agent  The resolved `Agent` record, or null.
-	 * @param string                    $userId Acting user's UID.
-	 * @param string                    $brief  The user's brief.
+	 * @param array<string, mixed>|null           $agent    The resolved `Agent` record, or null.
+	 * @param array{userId: string, brief: string} $rejected Acting user's UID and the user's brief.
 	 *
 	 * @return void
 	 */
-	private function logRejectedPlan(?array $agent, string $userId, string $brief): void {
+	private function logRejectedPlan(?array $agent, array $rejected): void {
 		if ($agent === null) {
 			return;
 		}
 
 		$this->agentRunLogger->log(
 			agent: $agent,
-			userId: $userId,
-			prompt: $brief,
+			userId: $rejected['userId'],
+			prompt: $rejected['brief'],
 			plan: [],
 			toolCalls: [],
 			outcome: 'plan-rejected',
@@ -1696,7 +1695,7 @@ class CopilotService implements CopilotServiceInterface {
 		);
 		[$plan, $raw, $parseError] = $this->recordedPlanAttempt(
 			step: new ModelStep(attempt: 1, prompt: $prompt),
-			run: fn (): array => $this->runPlanAttempt(manager: $manager, prompt: $prompt, userId: $userId, appSlug: $appSlug)
+			run: fn (): array => $this->runPlanAttempt(manager: $manager, request: ['prompt' => $prompt, 'userId' => $userId, 'appSlug' => $appSlug])
 		);
 		if ($plan !== null) {
 			return $plan;
@@ -1713,7 +1712,7 @@ class CopilotService implements CopilotServiceInterface {
 		);
 		[$plan, , $parseError] = $this->recordedPlanAttempt(
 			step: new ModelStep(attempt: 2, prompt: $repairPrompt),
-			run: fn (): array => $this->runPlanAttempt(manager: $manager, prompt: $repairPrompt, userId: $userId, appSlug: $appSlug)
+			run: fn (): array => $this->runPlanAttempt(manager: $manager, request: ['prompt' => $repairPrompt, 'userId' => $userId, 'appSlug' => $appSlug])
 		);
 		if ($plan !== null) {
 			return $plan;
@@ -1758,16 +1757,14 @@ class CopilotService implements CopilotServiceInterface {
 	/**
 	 * Run a single LLM call attempt and try to decode the result as a plan object.
 	 *
-	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
-	 * @param string $prompt Fully-built system prompt.
-	 * @param string $userId Acting user's UID.
-	 * @param string|null $appSlug Optional target app slug, carried as the task's customId for observability.
+	 * @param object                                                        $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{prompt: string, userId: string, appSlug?: string|null} $request Prompt, acting user, optional app slug (the task customId).
 	 *
 	 * @return array{0: array<string, mixed>|null, 1: string, 2: string} `[plan|null, rawOutput, parseError]`.
 	 */
-	private function runPlanAttempt(object $manager, string $prompt, string $userId, ?string $appSlug = null): array {
+	private function runPlanAttempt(object $manager, array $request): array {
 		try {
-			$raw = $this->runTextToTextTask(manager: $manager, prompt: $prompt, userId: $userId, appSlug: $appSlug);
+			$raw = $this->runTextToTextTask(manager: $manager, prompt: $request['prompt'], userId: $request['userId'], appSlug: ($request['appSlug'] ?? null));
 		} catch (CopilotException $e) {
 			// A provider/transport failure is NOT a parse failure: the model was
 			// never reached, so a repair round-trip would only wait a second time
