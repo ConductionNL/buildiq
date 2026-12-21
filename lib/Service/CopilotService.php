@@ -1069,7 +1069,7 @@ class CopilotService implements CopilotServiceInterface {
 				$manifests[$key] = ['current' => $baseline, 'predicted' => $baseline];
 			}
 
-			$predicted = $this->applyStepToManifest(tool: $tool, args: $args, manifest: $manifests[$key]['predicted']);
+			$predicted = $this->applyStepToManifest(step: $step, manifest: $manifests[$key]['predicted']);
 
 			$this->assertWithinManifestCaps(manifest: $predicted, pageId: (string)($args['pageId'] ?? ''));
 			$manifests[$key]['predicted'] = $predicted;
@@ -1209,11 +1209,7 @@ class CopilotService implements CopilotServiceInterface {
 
 			return ['results' => $dispatch['results']];
 		} catch (Throwable $e) {
-			$rollback = $this->rollback(
-				snapshots: $turn['snapshots'],
-				createdAppUuid: $dispatch['createdAppUuid'],
-				createdAppSlug: $dispatch['createdAppSlug']
-			);
+			$rollback = $this->rollback(snapshots: $turn['snapshots'], dispatch: $dispatch);
 
 			$this->logAgentRun(turn: $turn + ['toolCalls' => $dispatch['toolCalls']], outcome: 'rolled-back');
 
@@ -1943,14 +1939,15 @@ class CopilotService implements CopilotServiceInterface {
 	/**
 	 * Apply one manifest-mutating tool step to an in-memory manifest copy.
 	 *
-	 * @param string $tool Tool id.
-	 * @param array<string, mixed> $args Step arguments.
+	 * @param array<string, mixed> $step Plan step: `tool` id and its `arguments`.
 	 * @param array<string, mixed> $manifest Manifest to mutate (copy).
 	 *
 	 * @return array<string, mixed> The mutated manifest.
 	 */
-	private function applyStepToManifest(string $tool, array $args, array $manifest): array {
-		return match ($tool) {
+	private function applyStepToManifest(array $step, array $manifest): array {
+		$args = (array)($step['arguments'] ?? []);
+
+		return match ((string)($step['tool'] ?? '')) {
 			'buildiq.upsertPage' => $this->applyUpsertPage(args: $args, manifest: $manifest),
 			'buildiq.addWidget' => $this->applyAddWidget(args: $args, manifest: $manifest),
 			'buildiq.upsertMenuItem' => $this->applyUpsertMenuItem(args: $args, manifest: $manifest),
@@ -2202,20 +2199,21 @@ class CopilotService implements CopilotServiceInterface {
 	 * @param array<int, array<string, mixed>> $snapshots Manifest snapshots, each
 	 *                                                    `{appSlug, versionSlug, version, manifest}`
 	 *                                                    (see {@see snapshotTouchedVersions()}).
-	 * @param string|null $createdAppUuid Uuid of an app created by this plan, if any.
-	 * @param string|null $createdAppSlug Slug of an app created by this plan, if any.
+	 * @param array<string, mixed> $dispatch The dispatch state: `createdAppUuid` and `createdAppSlug` name an
+	 *                                       app created by this plan, if any.
 	 *
 	 * @return array{deletedApp: string, restoreFailures: array<int, string>, orphaned: array<int, string>}
 	 *         What the rollback removed, and what it could not.
 	 */
-	private function rollback(array $snapshots, ?string $createdAppUuid, ?string $createdAppSlug): array {
+	private function rollback(array $snapshots, array $dispatch): array {
+		$createdAppUuid = $dispatch['createdAppUuid'] ?? null;
 		$report = ['deletedApp' => '', 'restoreFailures' => $this->restoreSnapshots(snapshots: $snapshots), 'orphaned' => []];
 
 		if ($createdAppUuid === null || $createdAppUuid === '') {
 			return $report;
 		}
 
-		return $this->deleteCreatedApp(report: $report, created: ['uuid' => $createdAppUuid, 'slug' => $createdAppSlug]);
+		return $this->deleteCreatedApp(report: $report, created: ['uuid' => $createdAppUuid, 'slug' => $dispatch['createdAppSlug'] ?? null]);
 	}//end rollback()
 
 	/**

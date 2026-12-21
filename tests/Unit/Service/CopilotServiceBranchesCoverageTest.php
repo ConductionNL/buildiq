@@ -420,8 +420,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 				['appSlug' => 'a', 'versionSlug' => 'production', 'version' => null, 'manifest' => null],
 				['appSlug' => 'a', 'versionSlug' => 'development', 'version' => ['uuid' => 'v-1', 'id' => 'v-1', 'slug' => 'development'], 'manifest' => ['pages' => []]],
 			],
-			createdAppUuid: 'app-9',
-			createdAppSlug: 'new-app'
+			dispatch: ['createdAppUuid' => 'app-9', 'createdAppSlug' => 'new-app']
 		);
 
 		self::assertSame(['deletedApp' => '', 'restoreFailures' => ['a@development'], 'orphaned' => ['application new-app']], $report);
