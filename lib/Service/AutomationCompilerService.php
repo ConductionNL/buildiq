@@ -377,7 +377,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return $this->compileFlowBackend(input: $input);
 		}
 
-		$this->assertMatrix(triggerType: $input->triggerType, condition: $input->condition, actions: $input->actions);
+		$this->assertMatrix(input: $input);
 		$this->assertGenerateDocumentActions(actions: $input->actions);
 		// Logic-approval-task-form D2/D3: the fields an approver fills in are
 		// checked against the trigger schema, and refused when the installed
@@ -563,30 +563,22 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		$lifecycleActions = $this->applyLifecycleActions(
 			slug: $slug,
-			rows: new PlannedWithPrior(
-				planned: $plan['lifecycleActions'],
-				prior: $this->orArray(value: $priorProvenance['lifecycleActions'] ?? null)
-			)
+			rows: new PlannedWithPrior(planned: $plan['lifecycleActions'], prior: $this->orArray(value: $priorProvenance['lifecycleActions'] ?? null))
 		);
 
 		$scheduleIds = $this->applySchedules(
 			versionUuid: $versionUuid,
-			rows: new PlannedWithPrior(
-				planned: $plan['schedules'],
-				prior: $this->orArray(value: $priorProvenance['scheduleIds'] ?? null)
-			)
+			rows: new PlannedWithPrior(planned: $plan['schedules'], prior: $this->orArray(value: $priorProvenance['scheduleIds'] ?? null))
 		);
 
 		$ruleSetSlug = $this->applyRuleSet(
-			ruleSet: $plan['ruleSet'],
-			conditionActionRule: $plan['conditionActionRule'],
+			plan: $plan,
 			priorRuleSetSlug: $this->orNullString(value: $priorProvenance['ruleSetSlug'] ?? null)
 		);
 
 		$approvalChainName = $this->applyApprovalChain(
 			planned: $plan['approvalChain'],
-			priorName: $this->orNullString(value: $priorProvenance['approvalChainName'] ?? null),
-			fallbackSchemaSlug: (string)($automation['trigger']['schema'] ?? '')
+			prior: $this->priorApproval(automation: $automation, priorProvenance: $priorProvenance)
 		);
 
 		$provenance = [
@@ -654,6 +646,21 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			throw new UnsupportedAutomationCombinationException(message: ScriptStepNodes::MISSING_NODE_REFUSAL);
 		}
 	}//end assertFlowNodesPresent()
+
+	/**
+	 * The prior approval chain name and the schema slug the automation's trigger is scoped to now.
+	 *
+	 * @param array<string,mixed> $automation      The Automation object.
+	 * @param array<string,mixed> $priorProvenance The prior provenance block.
+	 *
+	 * @return array{name: string|null, schemaSlug: string}
+	 */
+	private function priorApproval(array $automation, array $priorProvenance): array {
+		return [
+			'name' => $this->orNullString(value: $priorProvenance['approvalChainName'] ?? null),
+			'schemaSlug' => (string)($automation['trigger']['schema'] ?? ''),
+		];
+	}//end priorApproval()
 
 	/**
 	 * The provenance with the rule set and approval chain names, each only when it is set.
@@ -946,21 +953,19 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	/**
 	 * Enforce the v1 matrix fail-closed.
 	 *
-	 * @param string $triggerType The trigger type.
-	 * @param mixed $condition The condition block (or null).
-	 * @param array<int,mixed> $actions The action records.
+	 * @param CompileInput $input The compile input: trigger type, condition block and action records.
 	 *
 	 * @return void
 	 *
 	 * @throws UnsupportedAutomationCombinationException
 	 */
-	private function assertMatrix(string $triggerType, mixed $condition, array $actions): void {
-		$allowedActions = (self::MATRIX[$triggerType] ?? null);
+	private function assertMatrix(CompileInput $input): void {
+		$allowedActions = (self::MATRIX[$input->triggerType] ?? null);
 		if ($allowedActions === null) {
-			throw new UnsupportedAutomationCombinationException(message: 'Unknown or unsupported trigger type "' . $triggerType . '".');
+			throw new UnsupportedAutomationCombinationException(message: 'Unknown or unsupported trigger type "' . $input->triggerType . '".');
 		}
 
-		foreach ($actions as $action) {
+		foreach ($input->actions as $action) {
 			$type = '';
 			if (is_array($action) === true) {
 				$type = (string)($action['type'] ?? '');
@@ -968,14 +973,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 			if (in_array($type, $allowedActions, true) === false) {
 				throw new UnsupportedAutomationCombinationException(
-					message: 'Trigger "' . $triggerType . '" + action "' . $type . '" is not yet expressible declaratively.'
+					message: 'Trigger "' . $input->triggerType . '" + action "' . $type . '" is not yet expressible declaratively.'
 				);
 			}
 		}
 
-		if (is_array($condition) === true && in_array($triggerType, self::CONDITION_ALLOWED_TRIGGERS, true) === false) {
+		if (is_array($input->condition) === true && in_array($input->triggerType, self::CONDITION_ALLOWED_TRIGGERS, true) === false) {
 			throw new UnsupportedAutomationCombinationException(
-				message: 'A condition is only supported on the "manual" trigger in v1 (trigger "' . $triggerType . '" given).'
+				message: 'A condition is only supported on the "manual" trigger in v1 (trigger "' . $input->triggerType . '" given).'
 			);
 		}
 
@@ -1871,25 +1876,23 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @return array<int,mixed> The merged rows.
 	 */
 	private function mergeScheduleEntries(array $schedules, PlannedWithPrior $rows): array {
-		$priorScheduleIds = $rows->prior;
-		$plannedEntries = $rows->planned;
-		$plannedIds = array_map(static fn (array $e): string => (string)$e['id'], $plannedEntries);
+		$plannedIds = array_map(static fn (array $e): string => (string)$e['id'], $rows->planned);
 
 		$schedules = array_values(
 			array_filter(
 				$schedules,
-				static function ($scheduleRow) use ($priorScheduleIds, $plannedIds): bool {
+				static function ($scheduleRow) use ($rows, $plannedIds): bool {
 					$id = '';
 					if (is_array($scheduleRow) === true) {
 						$id = (string)($scheduleRow['id'] ?? '');
 					}
 
-					return in_array($id, $priorScheduleIds, true) === false || in_array($id, $plannedIds, true) === true;
+					return in_array($id, $rows->prior, true) === false || in_array($id, $plannedIds, true) === true;
 				}
 			)
 		);
 
-		foreach ($plannedEntries as $entry) {
+		foreach ($rows->planned as $entry) {
 			$idx = $this->scheduleRowIndex(schedules: $schedules, id: $entry['id']);
 			if ($idx !== null) {
 				$schedules[$idx] = $entry;
@@ -1929,14 +1932,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * remove a prior one when the automation no longer compiles to the rules
 	 * backend.
 	 *
-	 * @param array<string,mixed>|null $ruleSet Planned RuleSet fields, or null.
-	 * @param array<string,mixed>|null $conditionActionRule Planned ConditionActionRule fields, or null.
+	 * @param array<string,mixed> $plan The CompiledPlan: `ruleSet` and `conditionActionRule` are the planned
+	 *                                  fields, each null when the automation compiles to no rules.
 	 * @param string|null $priorRuleSetSlug Prior-provenance RuleSet slug, if any.
 	 *
 	 * @return string|null The applied RuleSet slug, or null.
 	 */
-	private function applyRuleSet(?array $ruleSet, ?array $conditionActionRule, ?string $priorRuleSetSlug): ?string {
-		if ($ruleSet === null || $conditionActionRule === null) {
+	private function applyRuleSet(array $plan, ?string $priorRuleSetSlug): ?string {
+		if ($plan['ruleSet'] === null || $plan['conditionActionRule'] === null) {
 			if ($priorRuleSetSlug !== null && $priorRuleSetSlug !== '') {
 				$this->removeRuleSet(ruleSetSlug: $priorRuleSetSlug);
 			}
@@ -1944,10 +1947,10 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			return null;
 		}
 
-		$this->saveRuleSet(ruleSet: $ruleSet);
-		$this->saveConditionActionRule(conditionActionRule: $conditionActionRule, ruleSetSlug: (string)$ruleSet['slug']);
+		$this->saveRuleSet(ruleSet: $plan['ruleSet']);
+		$this->saveConditionActionRule(conditionActionRule: $plan['conditionActionRule'], ruleSetSlug: (string)$plan['ruleSet']['slug']);
 
-		return (string)$ruleSet['slug'];
+		return (string)$plan['ruleSet']['slug'];
 	}//end applyRuleSet()
 
 	/**
@@ -2067,21 +2070,19 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * declares, it does not run an approval engine).
 	 *
 	 * @param array<string,mixed>|null $planned Planned `{name,schema,assigneeGroup,enabled}`, or null.
-	 * @param string|null $priorName Prior-provenance `ApprovalChain` name, if any.
-	 * @param string $fallbackSchemaSlug The automation's CURRENT `trigger.schema` — used to
-	 *                                   resolve `$priorName`'s schema when `$planned` is null
-	 *                                   (automation edited to drop the approval action) or when
-	 *                                   the name itself changed (slug rename).
+	 * @param array{name: string|null, schemaSlug: string} $prior The prior-provenance `ApprovalChain` name, if any, and
+	 *        the automation's CURRENT `trigger.schema`, used to resolve that name's schema when `$planned` is null
+	 *        (automation edited to drop the approval action) or when the name itself changed (slug rename).
 	 *
 	 * @return string|null The applied `ApprovalChain` name, or null.
 	 *
 	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#1.2
 	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#1.4
 	 */
-	private function applyApprovalChain(?array $planned, ?string $priorName, string $fallbackSchemaSlug): ?string {
+	private function applyApprovalChain(?array $planned, array $prior): ?string {
 		if ($planned === null) {
-			if ($priorName !== null && $priorName !== '') {
-				$this->removeApprovalChain(name: $priorName, schemaSlug: $fallbackSchemaSlug);
+			if ($prior['name'] !== null && $prior['name'] !== '') {
+				$this->removeApprovalChain(name: $prior['name'], schemaSlug: $prior['schemaSlug']);
 			}
 
 			return null;
@@ -2112,7 +2113,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}
 
 		$this->upsertApprovalChain(payload: $payload, schemaId: (int)$schemaId);
-		$this->cleanupStaleApprovalChain(priorName: $priorName, currentName: $payload['name'], schemaSlug: $schemaSlug);
+		$this->cleanupStaleApprovalChain(priorName: $prior['name'], current: ['name' => $payload['name'], 'schemaSlug' => $schemaSlug]);
 
 		return $payload['name'];
 	}//end applyApprovalChain()
@@ -2206,8 +2207,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		$this->saveSchemaConfiguration(
 			schema: $schema,
-			config: $config,
-			what: 'approval chain "' . $payload['name'] . '"'
+			write: ['config' => $config, 'what' => 'approval chain "' . $payload['name'] . '"']
 		);
 
 	}//end upsertApprovalChain()
@@ -2218,17 +2218,17 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * never leaves an orphan (design.md Decision 4 "managed as one unit").
 	 *
 	 * @param string|null $priorName Prior-provenance `ApprovalChain` name, if any.
-	 * @param string $currentName The just-applied chain name.
-	 * @param string $schemaSlug The schema slug the chain is scoped to.
+	 * @param array{name: string, schemaSlug: string} $current The just-applied chain name and the schema slug
+	 *                                                         the chain is scoped to.
 	 *
 	 * @return void
 	 */
-	private function cleanupStaleApprovalChain(?string $priorName, string $currentName, string $schemaSlug): void {
-		if ($priorName === null || $priorName === '' || $priorName === $currentName) {
+	private function cleanupStaleApprovalChain(?string $priorName, array $current): void {
+		if ($priorName === null || $priorName === '' || $priorName === $current['name']) {
 			return;
 		}
 
-		$this->removeApprovalChain(name: $priorName, schemaSlug: $schemaSlug);
+		$this->removeApprovalChain(name: $priorName, schemaSlug: $current['schemaSlug']);
 
 	}//end cleanupStaleApprovalChain()
 
@@ -2267,8 +2267,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		$this->saveSchemaConfiguration(
 			schema: $schema,
-			config: $config,
-			what: 'the removal of approval chain "' . $name . '"'
+			write: ['config' => $config, 'what' => 'the removal of approval chain "' . $name . '"']
 		);
 
 	}//end removeApprovalChain()
@@ -2627,19 +2626,19 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * A compile runs inside a write, so a failure here must not propagate: the
 	 * automation is then simply not armed, instead of the user's save failing.
 	 *
-	 * @param Schema               $schema The schema to save.
-	 * @param array<string, mixed> $config The configuration to write.
-	 * @param string               $what   What is being written, for the log line.
+	 * @param Schema $schema The schema to save.
+	 * @param array{config: array<string, mixed>, what: string} $write The configuration to write, and what is
+	 *        being written, for the log line.
 	 *
 	 * @return void
 	 */
-	private function saveSchemaConfiguration(Schema $schema, array $config, string $what): void {
+	private function saveSchemaConfiguration(Schema $schema, array $write): void {
 		try {
-			$schema->setConfiguration($config);
+			$schema->setConfiguration($write['config']);
 			$this->schemaMapper->update($schema);
 		} catch (Throwable $e) {
 			$this->logger->error(
-				'Buildiq: AutomationCompilerService failed to write ' . $what . ': ' . $e->getMessage()
+				'Buildiq: AutomationCompilerService failed to write ' . $write['what'] . ': ' . $e->getMessage()
 			);
 		}
 
