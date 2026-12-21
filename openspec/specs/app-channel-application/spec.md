@@ -113,6 +113,8 @@ applier SHALL delegate to hermiq exactly as it would without this check — an i
 lookup SHALL NOT be treated as a scope gap.
 
 #### Scenario: The skills channel is delegated, not reimplemented
+
+@e2e exclude covered by tests/Unit/Service/AppChannelApplierTest.php::testSkillsAreDelegatedToHermiqWithTheRepositoryCoordinates (phpunit)
 - **WHEN** a template declares 94 skills and hermiq is installed and enabled
 - **THEN** the applier invokes hermiq bundle install with the repo owner, name and ref
 - **AND** the report carries the installed and skipped counts hermiq returned
