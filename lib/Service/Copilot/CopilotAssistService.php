@@ -148,7 +148,8 @@ class CopilotAssistService {
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-writes-nothing-and-respects-app-access-req-bqch-004
 	 */
 	public function assist(string $target, string $mode, string $request, string $current, string $appSlug, array $context, string $userId): array {
-		$this->assertArguments(target: $target, mode: $mode, request: $request, current: $current, appSlug: $appSlug);
+		$ask = ['target' => $target, 'mode' => $mode, 'request' => $request, 'current' => $current];
+		$this->assertArguments(ask: $ask, appSlug: $appSlug);
 
 		$app = $this->copilotService->requireWritableApp(appSlug: $appSlug, userId: $userId);
 
@@ -159,7 +160,7 @@ class CopilotAssistService {
 
 		$manager = $this->requireManager();
 
-		$prompt = $this->buildPrompt(target: $target, mode: $mode, request: $request, current: $current, names: $names);
+		$prompt = $this->buildPrompt(ask: $ask, names: $names);
 		$raw = $this->textTask->run(manager: $manager, prompt: $prompt, userId: $userId, appSlug: $appSlug);
 		[$answer, $error] = $this->checkAnswer(target: $target, mode: $mode, raw: $raw, names: $names);
 		if ($answer !== null) {
@@ -270,20 +271,17 @@ class CopilotAssistService {
 	/**
 	 * Refuse a target, mode, request or app slug the assist cannot take.
 	 *
-	 * @param string $target  The editor field.
-	 * @param string $mode    `write` or `explain`.
-	 * @param string $request The maker's request.
-	 * @param string $current The current value.
-	 * @param string $appSlug The app slug.
+	 * @param array{target: string, mode: string, request: string, current: string} $ask The target, mode, request and current value.
+	 * @param string                                                                 $appSlug The app slug.
 	 *
 	 * @return void
 	 *
 	 * @throws CopilotException (422 invalid_arguments).
 	 */
-	private function assertArguments(string $target, string $mode, string $request, string $current, string $appSlug): void {
-		$problem = $this->shapeProblem(target: $target, mode: $mode, appSlug: $appSlug);
+	private function assertArguments(array $ask, string $appSlug): void {
+		$problem = $this->shapeProblem(target: $ask['target'], mode: $ask['mode'], appSlug: $appSlug);
 		if ($problem === null) {
-			$problem = $this->textProblem(mode: $mode, request: $request, current: $current);
+			$problem = $this->textProblem(mode: $ask['mode'], request: $ask['request'], current: $ask['current']);
 		}
 
 		if ($problem !== null) {
@@ -529,15 +527,13 @@ class CopilotAssistService {
 	/**
 	 * Build the prompt for one target and mode.
 	 *
-	 * @param string                  $target  The editor field.
-	 * @param string                  $mode    `write` or `explain`.
-	 * @param string                  $request The maker's request.
-	 * @param string                  $current The current value.
-	 * @param array<string, string[]> $names   The names the prompt may carry.
+	 * @param array{target: string, mode: string, request: string, current: string} $ask   The target, mode, request and current value.
+	 * @param array<string, string[]>                                                $names The names the prompt may carry.
 	 *
 	 * @return string
 	 */
-	private function buildPrompt(string $target, string $mode, string $request, string $current, array $names): string {
+	private function buildPrompt(array $ask, array $names): string {
+		['target' => $target, 'mode' => $mode, 'request' => $request, 'current' => $current] = $ask;
 		$lines = [
 			'You help a maker in a no-code app builder fill in one field.',
 			$this->targetGrammar(target: $target),
