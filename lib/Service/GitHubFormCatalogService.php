@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubFormCatalogServiceInterface;
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\ICacheFactory;
@@ -135,10 +136,8 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 		}
 
 		$page = $this->catalog->fetchTopic(
-			topic: self::FORM_TOPIC,
-			term: $term,
-			actingUserId: $actingUserId,
-			credentialId: $credentialId
+			query: trim(self::FORM_TOPIC . ' ' . $term),
+			caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId)
 		);
 		if ($page['ok'] === false) {
 			return $this->failedSearch(page: $page);
