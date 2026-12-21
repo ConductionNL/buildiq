@@ -248,11 +248,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 
 		// Step 3 — RBAC gate for non-production access (delegates to checkNonProductionAccess).
 		$denied = $this->checkNonProductionAccess(
-			application: $application,
-			version: $version,
-			caller: $caller,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug
+			found: compact('application', 'version', 'appSlug', 'versionSlug'),
+			caller: $caller
 		);
 		if ($denied === true) {
 			return null;
@@ -324,23 +321,15 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 * NOTE: Nextcloud admins are NOT auto-granted — this is intentional.
 	 * See design.md Decision 7 / REQ-OBVR-003.
 	 *
-	 * @param array<string, mixed> $application The normalised Application data.
-	 * @param array<string, mixed> $version The normalised ApplicationVersion data.
+	 * @param array<string, mixed> $found `application` and `version` (normalised data), `appSlug` and `versionSlug` (for logging).
 	 * @param IUser|null $caller The authenticated user.
-	 * @param string $appSlug The app slug (for logging).
-	 * @param string $versionSlug The version slug (for logging).
 	 *
 	 * @return bool True when access is denied; false when access is allowed.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-71
 	 */
-	private function checkNonProductionAccess(
-		array $application,
-		array $version,
-		?IUser $caller,
-		string $appSlug,
-		string $versionSlug,
-	): bool {
+	private function checkNonProductionAccess(array $found, ?IUser $caller): bool {
+		['application' => $application, 'version' => $version, 'appSlug' => $appSlug, 'versionSlug' => $versionSlug] = $found;
 		$prodUuid = $this->extractProductionVersionUuid(application: $application);
 		$resolvedUuid = (string)($version['uuid'] ?? $version['id'] ?? '');
 		$isProdVersion = $prodUuid !== '' && $resolvedUuid === $prodUuid;
@@ -429,11 +418,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		}
 
 		$denied = $this->checkNonProductionAccess(
-			application: $application,
-			version: $version,
-			caller: $caller,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug
+			found: compact('application', 'version', 'appSlug', 'versionSlug'),
+			caller: $caller
 		);
 		if ($denied === true) {
 			return null;
