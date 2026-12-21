@@ -99,18 +99,19 @@ class ReleaseTestGate {
 		$report = $this->suite->run(application: $application, version: $version);
 
 		if ($report['failed'] === 0) {
-			return $this->record(application: $application, version: $version, trigger: $trigger, report: $report, override: null);
+			return $this->record(subject: self::subjectOf(application: $application, version: $version, trigger: $trigger), report: $report, override: null);
 		}
 
 		if ($override === null) {
 			throw new ReleaseTestsFailedException(
-				run: $this->record(application: $application, version: $version, trigger: $trigger, report: $report, override: null)
+				run: $this->record(subject: self::subjectOf(application: $application, version: $version, trigger: $trigger), report: $report, override: null)
 			);
 		}
 
 		$override->assertMayRelease();
 
-		$run = $this->record(application: $application, version: $version, trigger: $trigger, report: $report, override: $override);
+		$subject = self::subjectOf(application: $application, version: $version, trigger: $trigger);
+		$run = $this->record(subject: $subject, report: $report, override: $override);
 		if (($run['id'] ?? '') === '') {
 			throw new RuntimeException(message: 'The override could not be recorded, so the version was not released.');
 		}
@@ -141,27 +142,27 @@ class ReleaseTestGate {
 	public function runManually(array $application, array $version): array {
 		$report = $this->suite->run(application: $application, version: $version);
 
-		return $this->record(application: $application, version: $version, trigger: self::TRIGGER_MANUAL, report: $report, override: null);
+		$subject = self::subjectOf(application: $application, version: $version, trigger: self::TRIGGER_MANUAL);
+
+		return $this->record(subject: $subject, report: $report, override: null);
 	}//end runManually()
 
 
 	/**
 	 * Store one run. A store failure is logged and answers the run without an id.
 	 *
-	 * @param array<string, mixed>                                                  $application The built app.
-	 * @param array<string, mixed>                                                  $version     The version.
-	 * @param string                                                                $trigger     What started the run.
+	 * @param array{application: string, version: string, trigger: string}          $subject     Which app, version and trigger the run belongs to.
 	 * @param array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>} $report The suite's report.
 	 * @param ReleaseOverride|null                                                  $override    The accepted override.
 	 *
 	 * @return array<string, mixed> The run; `id` set when stored.
 	 */
-	private function record(array $application, array $version, string $trigger, array $report, ?ReleaseOverride $override): array {
+	private function record(array $subject, array $report, ?ReleaseOverride $override): array {
 		$run = [
-			'application' => self::idOf(object: $application),
-			'version' => self::idOf(object: $version),
+			'application' => $subject['application'],
+			'version' => $subject['version'],
 			'ranAt' => $this->time->getDateTime()->format(DATE_ATOM),
-			'trigger' => $trigger,
+			'trigger' => $subject['trigger'],
 			'passed' => $report['passed'],
 			'failed' => $report['failed'],
 			'skipped' => $report['skipped'],
@@ -192,6 +193,23 @@ class ReleaseTestGate {
 
 		return $run;
 	}//end record()
+
+	/**
+	 * The ids a run is recorded against.
+	 *
+	 * @param array<string, mixed> $application The built app.
+	 * @param array<string, mixed> $version     The version.
+	 * @param string               $trigger     What started the run.
+	 *
+	 * @return array{application: string, version: string, trigger: string}
+	 */
+	private static function subjectOf(array $application, array $version, string $trigger): array {
+		return [
+			'application' => self::idOf(object: $application),
+			'version' => self::idOf(object: $version),
+			'trigger' => $trigger,
+		];
+	}//end subjectOf()
 
 	/**
 	 * The uuid of a stored object.
