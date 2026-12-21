@@ -204,8 +204,9 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 			return false;
 		}
 
+		$request = self::slugLockRequest(lockKey: $lockKey, advisorySupported: property_exists(LockRequest::class, 'advisory'));
 		try {
-			$this->store->objectService->lockObject(self::slugLockRequest(lockKey: $lockKey));
+			$this->store->objectService->lockObject($request);
 		} catch (Throwable $lockError) {
 			throw new WizardCreationException(
 				errorCode: 'app_slug_conflict',
@@ -228,12 +229,13 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 * An OpenRegister whose LockRequest has no advisory field still takes the advisory
 	 * lock, after finding no stored object under the key.
 	 *
-	 * @param string $lockKey The lock identifier
+	 * @param string $lockKey           The lock identifier
+	 * @param bool   $advisorySupported Whether OpenRegister's LockRequest carries `advisory`
 	 *
 	 * @return LockRequest The request, advisory where OpenRegister supports it
 	 */
-	private static function slugLockRequest(string $lockKey): LockRequest {
-		if (property_exists(LockRequest::class, 'advisory') === true) {
+	private static function slugLockRequest(string $lockKey, bool $advisorySupported): LockRequest {
+		if ($advisorySupported === true) {
 			return new LockRequest(identifier: $lockKey, process: 'buildiq.createApplication', duration: 10, advisory: true);
 		}
 
