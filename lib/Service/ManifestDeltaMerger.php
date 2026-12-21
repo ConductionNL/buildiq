@@ -124,8 +124,7 @@ class ManifestDeltaMerger {
 
 			$out[$key] = $this->mergeChild(
 				key: (string)$key,
-				base: ($base[$key] ?? null),
-				delta: $deltaChild,
+				sides: ['base' => ($base[$key] ?? null), 'delta' => $deltaChild],
 				path: $this->shape->childPath(path: $path, key: (string)$key),
 				orphans: $orphans
 			);
@@ -142,8 +141,7 @@ class ManifestDeltaMerger {
 	 * a key-less object) is replaced as a whole, as the JS util does.
 	 *
 	 * @param string       $key     The key.
-	 * @param mixed        $base    The base's value under it.
-	 * @param mixed        $delta   The delta's value under it.
+	 * @param array{base: mixed, delta: mixed} $sides The base's and the delta's value under it.
 	 * @param string       $path    Where this is, for orphan reporting.
 	 * @param list<string> $orphans The orphan paths found so far.
 	 *
@@ -151,10 +149,12 @@ class ManifestDeltaMerger {
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-2.1
 	 */
-	private function mergeChild(string $key, mixed $base, mixed $delta, string $path, array &$orphans): mixed {
+	private function mergeChild(string $key, array $sides, string $path, array &$orphans): mixed {
+		$base = $sides['base'];
+		$delta = $sides['delta'];
 		$keyField = (self::KEYED_ARRAYS[$key] ?? null);
 		if ($keyField !== null && $this->bothLists(base: $base, delta: $delta) === true && $this->allKeyed(entries: $delta, keyField: $keyField) === true) {
-			return $this->mergeKeyedArray(base: $base, delta: $delta, keyField: $keyField, path: $path, orphans: $orphans);
+			return $this->mergeKeyedArray(lists: ['base' => $base, 'delta' => $delta], keyField: $keyField, path: $path, orphans: $orphans);
 		}
 
 		if ($this->bothObjects(base: $base, delta: $delta) === true) {
@@ -234,16 +234,16 @@ class ManifestDeltaMerger {
 	/**
 	 * Merge two lists of keyed entries: patch a match, append a new key, remove on the marker.
 	 *
-	 * @param list<mixed>  $base     The base entries.
-	 * @param list<mixed>  $delta    The delta entries.
+	 * @param array{base: list<mixed>, delta: list<mixed>} $lists The base entries and the delta entries.
 	 * @param string       $keyField The field that identifies an entry.
 	 * @param string       $path     Where this list is, for orphan reporting.
 	 * @param list<string> $orphans  The orphan paths found so far.
 	 *
 	 * @return list<mixed> The merged entries.
 	 */
-	private function mergeKeyedArray(array $base, array $delta, string $keyField, string $path, array &$orphans): array {
-		$merged = $base;
+	private function mergeKeyedArray(array $lists, string $keyField, string $path, array &$orphans): array {
+		$merged = $lists['base'];
+		$delta = $lists['delta'];
 		$indexByKey = $this->indexByKey(entries: $merged, keyField: $keyField);
 		$removed = [];
 		foreach ($delta as $deltaEntry) {

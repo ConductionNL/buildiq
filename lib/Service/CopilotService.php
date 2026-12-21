@@ -1114,7 +1114,7 @@ class CopilotService implements CopilotServiceInterface {
 		$this->predictManifests(plan: $plan, appSlug: null);
 
 		$createdAppSlugs = $this->collectCreatedAppSlugs(steps: $steps);
-		$this->assertExecuteRbac(steps: $steps, createdAppSlugs: $createdAppSlugs, userId: $userId);
+		$this->assertExecuteRbac(steps: $steps, userId: $userId);
 
 		$snapshots = $this->snapshotTouchedVersions(steps: $steps, createdAppSlugs: $createdAppSlugs);
 		$ordered = $this->orderSteps(steps: $steps);
@@ -2101,14 +2101,14 @@ class CopilotService implements CopilotServiceInterface {
 	 * Assert RBAC for every existing-app-targeting step in the plan (design.md Decision 6).
 	 *
 	 * @param array<int, array<string, mixed>> $steps Plan steps.
-	 * @param array<string, bool> $createdAppSlugs Slugs created earlier in this same plan.
 	 * @param string $userId Acting user's UID.
 	 *
 	 * @return void
 	 *
 	 * @throws CopilotException (404/422/403).
 	 */
-	private function assertExecuteRbac(array $steps, array $createdAppSlugs, string $userId): void {
+	private function assertExecuteRbac(array $steps, string $userId): void {
+		$createdAppSlugs = $this->collectCreatedAppSlugs(steps: $steps);
 		$checked = [];
 		foreach ($steps as $step) {
 			$tool = (string)($step['tool'] ?? '');
