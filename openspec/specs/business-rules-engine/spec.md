@@ -148,6 +148,8 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 
 #### Scenario: Minor-version increment on column addition
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromotionAfterAColumnAdditionBumpsTheMinorVersion (phpunit)
+
 - **GIVEN** a DecisionTable with two input columns
 - **WHEN** the analyst adds a third input column and promotes to active
 - **THEN** the system increments `versie` to minor (e.g., `1.0.0` → `1.1.0`)

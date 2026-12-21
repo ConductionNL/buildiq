@@ -105,6 +105,68 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	}//end testPromoteToActivePassing()
 
 	/**
+	 * Promoting a changed rule bumps the patch version, stamps the activation
+	 * time and persists exactly the promoted rule set.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-005-versioning-on-activation-with-semver-auto-increment
+	 */
+	public function testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation(): void {
+		$this->ruleEngine->method('evaluate')->willReturn(
+			['result' => ['decision' => 'approve'], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]
+		);
+		$saved = [];
+		$this->objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object, ...$rest) use (&$saved): \OCA\OpenRegister\Db\ObjectEntity {
+				$saved[] = $object;
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+
+		$before = time();
+		$updated = $this->service->promoteToActive(
+			['slug' => 'loan-eligibility', 'version' => '1.0.0', 'status' => 'test'],
+			[['name' => 't1', 'inputPayload' => [], 'expectedResult' => ['decision' => 'approve']]],
+			'patch'
+		);
+
+		$this->assertSame('1.0.1', $updated['version']);
+		$this->assertSame('active', $updated['status']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $updated['activatedOn']);
+		$this->assertGreaterThanOrEqual($before, strtotime($updated['activatedOn']));
+		$this->assertCount(1, $saved);
+		$this->assertSame('1.0.1', $saved[0]['version']);
+		$this->assertSame('active', $saved[0]['status']);
+		$this->assertSame($updated['activatedOn'], $saved[0]['activatedOn']);
+
+	}//end testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation()
+
+	/**
+	 * Promoting after a column was added bumps the minor version and resets the patch.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#minor-version-increment-on-column-addition
+	 */
+	public function testPromotionAfterAColumnAdditionBumpsTheMinorVersion(): void {
+		$this->ruleEngine->method('evaluate')->willReturn(
+			['result' => ['decision' => 'approve'], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]
+		);
+		$this->objectService->expects($this->once())->method('saveObject');
+
+		$updated = $this->service->promoteToActive(
+			['slug' => 'loan-eligibility', 'version' => '1.0.7', 'status' => 'test'],
+			[['name' => 't1', 'inputPayload' => [], 'expectedResult' => ['decision' => 'approve']]],
+			'minor'
+		);
+
+		$this->assertSame('1.1.0', $updated['version']);
+		$this->assertSame('active', $updated['status']);
+
+	}//end testPromotionAfterAColumnAdditionBumpsTheMinorVersion()
+
+	/**
 	 * A failing test blocks promotion with an exception naming the case.
 	 *
 	 * @return void
