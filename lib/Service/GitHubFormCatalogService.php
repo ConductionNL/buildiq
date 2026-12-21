@@ -33,6 +33,7 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubFormCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Values\GitHubCaller;
+use OCA\Buildiq\Kernel\Values\RepoFile;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\ICacheFactory;
@@ -198,8 +199,10 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		$ref = (string)($item['default_branch'] ?? '');
 		$contents = $this->catalog->fetchFileContents(
-			source: new RepoSource(owner: $owner, repo: $repo, ref: $ref, credentialId: $credentialId),
-			path: self::FORM_FILE,
+			file: new RepoFile(
+				source: new RepoSource(owner: $owner, repo: $repo, ref: $ref, credentialId: $credentialId),
+				path: self::FORM_FILE
+			),
 			actingUserId: $actingUserId
 		);
 
