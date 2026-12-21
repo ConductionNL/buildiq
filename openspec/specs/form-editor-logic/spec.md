@@ -271,6 +271,8 @@ manifest key unchanged.
 
 #### Scenario: Raw-JSON-authored logic survives unrelated editor edits
 
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.steps.spec.js > 'editing the submit label leaves raw-JSON-authored steps, advanced visibleWhen, validation and unknown keys byte-for-byte identical' (vitest)
+
 - **WHEN** `steps[]`, an advanced `visibleWhen`, a `validation` object,
   and an unknown custom key were authored via the Raw JSON tab and the
   developer then edits the page's submit label in the Design tab
