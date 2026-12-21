@@ -308,7 +308,7 @@ class ApplicationCreationRollbackCoverageTest extends TestCase {
 	 */
 	public function testSuccessfulCreationWiresChainAndReleasesLock(): void {
 		$this->objectService->expects(self::once())->method('lockObject')
-			->with(self::callback(static fn (LockRequest $r): bool => $r->identifier === 'createApp:my-app'), true)
+			->with(self::callback(static fn (LockRequest $r): bool => $r->identifier === 'createApp:my-app' && $r->advisory === true))
 			->willReturn([]);
 		$this->objectService->expects(self::once())->method('unlockObject')
 			->with(self::callback(static fn (UnlockRequest $r): bool => $r->identifier === 'createApp:my-app' && $r->advisory === true));
