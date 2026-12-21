@@ -206,8 +206,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 
 		try {
 			$this->store->objectService->lockObject(
-				new LockRequest(identifier: $lockKey, process: 'buildiq.createApplication', duration: 10),
-				advisory: true
+				new LockRequest(identifier: $lockKey, process: 'buildiq.createApplication', duration: 10, advisory: true)
 			);
 		} catch (Throwable $lockError) {
 			throw new WizardCreationException(
