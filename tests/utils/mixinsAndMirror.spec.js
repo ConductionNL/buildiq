@@ -192,17 +192,15 @@ describe('schemaListCacheMixin', () => {
 
 	it('lists the property names of a schema found by slug or id, in declaration order', async () => {
 		const vm = builder({
-			fetchSchemas: vi
-				.fn()
-				.mockResolvedValue([
-					null,
-					{
-						slug: 'permit',
-						id: 12,
-						properties: { title: {}, status: {}, owner: {} },
-					},
-					{ slug: 'empty', id: 13 },
-				]),
+			fetchSchemas: vi.fn().mockResolvedValue([
+				null,
+				{
+					slug: 'permit',
+					id: 12,
+					properties: { title: {}, status: {}, owner: {} },
+				},
+				{ slug: 'empty', id: 13 },
+			]),
 		})
 		await vm.loadSchemas('reg')
 		expect(vm.fieldsOf('reg', 'permit')).toEqual(['title', 'status', 'owner'])
