@@ -703,10 +703,8 @@ class CopilotService implements CopilotServiceInterface {
 			}
 
 			$steps[$index]['arguments'] = $this->normaliseStepArguments(
-				tool: (string)($step['tool'] ?? ''),
-				args: $args,
-				authoredSchemas: $authoredSchemas,
-				dataRegisters: $dataRegisters
+				step: ['tool' => (string)($step['tool'] ?? ''), 'args' => $args],
+				plan: ['authoredSchemas' => $authoredSchemas, 'dataRegisters' => $dataRegisters]
 			);
 		}
 
@@ -958,20 +956,19 @@ class CopilotService implements CopilotServiceInterface {
 	 * Normalise one step's arguments. Split out of {@see normalisePlan()} to
 	 * keep both within the project's PHPMD complexity thresholds.
 	 *
-	 * @param string $tool The step's tool id.
-	 * @param array<string, mixed> $args The step's arguments.
-	 * @param array<string, array<string, array{required: array<int, string>}>> $authoredSchemas Short schema
-	 *                                                            slugs this plan authors, keyed by
-	 *                                                            `appSlug@versionSlug`.
-	 * @param array<string, array<int, string>> $dataRegisters Register slugs each target app binds in
-	 *                                                         `dataRegisters`, keyed by app slug.
+	 * @param array{tool: string, args: array<string, mixed>} $step The step's tool id and arguments.
+	 * @param array<string, array<string, mixed>> $plan `authoredSchemas`: short schema slugs this plan authors, keyed
+	 *                                                  `appSlug@versionSlug`; `dataRegisters`: register slugs each
+	 *                                                  target app binds, keyed by app slug.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ManifestRoute and
 	 * ManifestDataBinding are pure rules with no collaborators and no state.
 	 */
-	private function normaliseStepArguments(string $tool, array $args, array $authoredSchemas = [], array $dataRegisters = []): array {
+	private function normaliseStepArguments(array $step, array $plan): array {
+		['tool' => $tool, 'args' => $args] = $step;
+		['authoredSchemas' => $authoredSchemas, 'dataRegisters' => $dataRegisters] = $plan;
 		$args = self::withRootedPageRoute(tool: $tool, args: $args);
 
 		$bindKey = match ($tool) {
