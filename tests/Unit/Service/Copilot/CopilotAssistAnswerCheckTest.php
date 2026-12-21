@@ -238,10 +238,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $copilot)->assist(
-				target: 'feel-condition',
-				mode: 'explain',
-				request: '',
-				current: str_repeat('a', 2001),
+				ask: ['target' => 'feel-condition', 'mode' => 'explain', 'request' => '', 'current' => str_repeat('a', 2001)],
 				appSlug: 'permits',
 				context: [],
 				userId: 'alice'
@@ -263,10 +260,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
-				target: 'field-mapping',
-				mode: 'write',
-				request: 'Map the applicant',
-				current: '',
+				ask: ['target' => 'field-mapping', 'mode' => 'write', 'request' => 'Map the applicant', 'current' => ''],
 				appSlug: 'permits',
 				context: ['targetSchema' => '  '],
 				userId: 'alice'
@@ -288,10 +282,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 	public function testColumnsThatAreNotAListCountAsNone(): void {
 		try {
 			$this->service(copilot: $this->writableCopilot())->assist(
-				target: 'decision-rule',
-				mode: 'write',
-				request: 'Adults get yes',
-				current: '',
+				ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Adults get yes', 'current' => ''],
 				appSlug: 'permits',
 				context: ['columns' => 'age'],
 				userId: 'alice'
@@ -321,10 +312,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
-				target: 'decision-rule',
-				mode: 'write',
-				request: 'Use the last column',
-				current: '',
+				ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Use the last column', 'current' => ''],
 				appSlug: 'permits',
 				context: ['columns' => $columns],
 				userId: 'alice'
@@ -355,10 +343,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 			->willReturn('{"value": {"conditions": {"c198": "> 1"}, "decision": "yes"}, "explanation": "x"}');
 
 		$result = $this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
-			target: 'decision-rule',
-			mode: 'write',
-			request: 'Use the last column',
-			current: '',
+			ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Use the last column', 'current' => ''],
 			appSlug: 'permits',
 			context: ['columns' => $columns],
 			userId: 'alice'
@@ -381,10 +366,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
-				target: 'decision-rule',
-				mode: 'write',
-				request: 'Use the long column',
-				current: '',
+				ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Use the long column', 'current' => ''],
 				appSlug: 'permits',
 				context: ['columns' => ['age', $long]],
 				userId: 'alice'

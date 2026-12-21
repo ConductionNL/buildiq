@@ -321,10 +321,12 @@ class CopilotController extends Controller {
 		}
 
 		return $this->assistService->assist(
-			target: $this->stringParam(name: 'target'),
-			mode: $this->stringParam(name: 'mode'),
-			request: $this->stringParam(name: 'request'),
-			current: $this->stringParam(name: 'current'),
+			ask: [
+				'target' => $this->stringParam(name: 'target'),
+				'mode' => $this->stringParam(name: 'mode'),
+				'request' => $this->stringParam(name: 'request'),
+				'current' => $this->stringParam(name: 'current'),
+			],
 			appSlug: $this->stringParam(name: 'appSlug'),
 			context: $context,
 			userId: $userId

@@ -586,7 +586,7 @@ class CopilotControllerTest extends TestCase {
 		$this->wireUser(uid: 'alice');
 		$this->wireAssistBody(context: ['targetSchema' => 'permit']);
 		$this->assistService->expects($this->once())->method('assist')
-			->with('field-mapping', 'write', 'copy the title', '', 'permits', ['targetSchema' => 'permit'], 'alice')
+			->with(['target' => 'field-mapping', 'mode' => 'write', 'request' => 'copy the title', 'current' => ''], 'permits', ['targetSchema' => 'permit'], 'alice')
 			->willReturn(['mode' => 'write', 'value' => '{}', 'explanation' => 'Copies the title.']);
 		$this->copilotService->expects($this->never())->method('execute');
 		$this->copilotService->expects($this->never())->method('plan');
@@ -616,7 +616,7 @@ class CopilotControllerTest extends TestCase {
 			assistService: $this->assistService,
 		);
 		$this->assistService->expects($this->once())->method('assist')
-			->with('', '', '', '', '', [], 'alice')
+			->with(['target' => '', 'mode' => '', 'request' => '', 'current' => ''], '', [], 'alice')
 			->willThrowException(new CopilotException(errorCode: 'invalid_arguments', message: 'target must be one of', httpStatus: 422));
 
 		self::assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $controller->assist()->getStatus());
@@ -711,7 +711,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->assistService->expects($this->once())->method('assist')
-			->with('', 'write', 'copy the title', '7', 'permits', [], 'alice')
+			->with(['target' => '', 'mode' => 'write', 'request' => 'copy the title', 'current' => '7'], 'permits', [], 'alice')
 			->willReturn(['mode' => 'explain', 'explanation' => 'ok']);
 
 		self::assertSame(Http::STATUS_OK, $this->controller->assist()->getStatus());
