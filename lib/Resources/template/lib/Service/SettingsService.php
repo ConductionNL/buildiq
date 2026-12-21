@@ -169,12 +169,7 @@ class SettingsService {
 			$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
 			$result = (new OpenRegisterAppImport())->run(
 				importer: $configurationService,
-				import: [
-					'appId'   => Application::APP_ID,
-					'data'    => $configData,
-					'version' => $configVersion,
-					'force'   => $force,
-				]
+				import: ['appId' => Application::APP_ID, 'data' => $configData, 'version' => $configVersion, 'force' => $force]
 			);
 
 			if (empty($result) === false) {
