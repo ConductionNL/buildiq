@@ -20,12 +20,16 @@ The system SHALL declare a `RuleSet` schema in `lib/Settings/buildiq-rules_regis
 
 #### Scenario: Disallowed lifecycle transition rejected
 
+@e2e exclude covered by tests/Unit/Settings/RuleSetLifecycleDeclarationTest.php::testAnActiveRuleSetCannotReturnToDraft (phpunit; the lifecycle is declared on the schema and OpenRegister's engine enforces it, so the declaration is what is asserted)
+
 - **GIVEN** a RuleSet with `status: "active"`
 - **WHEN** the system attempts to transition the RuleSet to `draft` (backward transition)
 - **THEN** OR returns a 4xx error indicating the transition is not allowed
 - **AND** no state change occurs
 
 #### Scenario: Test state transition allowed
+
+@e2e exclude covered by tests/Unit/Settings/RuleSetLifecycleDeclarationTest.php::testADraftRuleSetMayMoveToTest (phpunit; declaration asserted, OpenRegister's engine applies it)
 
 - **GIVEN** a RuleSet with `status: "draft"` and at least one TestCase passes
 - **WHEN** the analyst transitions the RuleSet to `test`
@@ -196,6 +200,8 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's multitenancy layer. A RuleSet created by TenantA is not visible to TenantB, and cross-tenant rule-evaluation API calls are forbidden (return 403). If a rule is marked `isGlobal: true`, it is read-only for all tenants; tenants may create an `OverrideRule` that modifies the outcome.
 
 #### Scenario: Tenant isolation
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testRuleSetHeldByAnotherOrganisationResolvesNotFound, tests/Unit/Controller/RulesControllerTest.php::testEvaluateNotFound and ::testSchemaOfAnotherOrganisationsRuleSetIsNotFound (phpunit; the 404 for another organisation's rule set is asserted, the RuleSet list scoping is OpenRegister's multitenancy layer)
 
 - **GIVEN** TenantA creates a RuleSet `proprietary-pricing`
 - **WHEN** TenantB queries `/api/rules/proprietary-pricing/evaluate` (or tries to read the RuleSet)
