@@ -326,21 +326,29 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 */
 	public function openPullRequest(PushTarget $target, string $toBranch, BrokerAccess $access): string {
 		$pullRequest = $this->postJson(
-			post: [
-				'path' => $target->repoPath() . '/pulls',
-				'body' => [
-					'title' => 'chore: bootstrap from Buildiq',
-					'head' => self::BOOTSTRAP_BRANCH,
-					'base' => $toBranch,
-					'body' => 'This repository was bootstrapped from an Buildiq application export. '
-						. 'Review the tree, then run `composer install` and `npm install` locally before merging.',
-				],
-			],
+			post: ['path' => $target->repoPath() . '/pulls', 'body' => $this->bootstrapPullRequestBody(toBranch: $toBranch)],
 			access: $access
 		);
 
 		return (string)($pullRequest['html_url'] ?? '');
 	}//end openPullRequest()
+
+	/**
+	 * The body of the bootstrap pull request.
+	 *
+	 * @param string $toBranch Target branch.
+	 *
+	 * @return array<string,string>
+	 */
+	private function bootstrapPullRequestBody(string $toBranch): array {
+		return [
+			'title' => 'chore: bootstrap from Buildiq',
+			'head' => self::BOOTSTRAP_BRANCH,
+			'base' => $toBranch,
+			'body' => 'This repository was bootstrapped from an Buildiq application export. '
+				. 'Review the tree, then run `composer install` and `npm install` locally before merging.',
+		];
+	}//end bootstrapPullRequestBody()
 
 	/**
 	 * Create a base64 blob and return its SHA.

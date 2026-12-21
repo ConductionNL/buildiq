@@ -418,7 +418,7 @@ final class VersionPromotionServiceGapsCoverageTest extends TestCase {
 
 		$run = new \ReflectionMethod(VersionPromotionService::class, 'runStrategy');
 		try {
-			$run->invoke($this->service(), 'bogus', self::source(), ['id' => 'v-tgt']);
+			$run->invoke($this->service(), 'bogus', ['source' => self::source(), 'target' => ['id' => 'v-tgt']]);
 			self::fail('No PromotionFailedException');
 		} catch (PromotionFailedException $e) {
 			self::assertInstanceOf(\OCA\Buildiq\Exception\InvalidStrategyException::class, $e->getPrevious());

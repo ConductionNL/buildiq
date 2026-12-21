@@ -205,7 +205,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		$this->acquireLock(targetUuid: $targetUuid);
 
 		try {
-			$updated = $this->runStrategy(strategy: $strategy, source: $source, target: $target);
+			$updated = $this->runStrategy(strategy: $strategy, pair: ['source' => $source, 'target' => $target]);
 			return $updated;
 		} catch (PromotionFailedException $e) {
 			// Already handled — re-throw after lock release.
@@ -225,8 +225,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * unit-testable.
 	 *
 	 * @param string $strategy Validated strategy string
-	 * @param array<string,mixed> $source Source ApplicationVersion
-	 * @param array<string,mixed> $target Target ApplicationVersion
+	 * @param array{source: array<string,mixed>, target: array<string,mixed>} $pair Source and target ApplicationVersion
 	 *
 	 * @return array<string,mixed> The updated target row
 	 *
@@ -236,15 +235,15 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-61
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-62
 	 */
-	private function runStrategy(string $strategy, array $source, array $target): array {
+	private function runStrategy(string $strategy, array $pair): array {
 		try {
 			switch ($strategy) {
 				case self::STRATEGY_START_WITH_SOURCE_DATA:
-					return $this->runStartWithSourceData(source: $source, target: $target);
+					return $this->runStartWithSourceData(source: $pair['source'], target: $pair['target']);
 				case self::STRATEGY_MIGRATE_EXISTING_DATA:
-					return $this->runMigrateExistingData(source: $source, target: $target);
+					return $this->runMigrateExistingData(source: $pair['source'], target: $pair['target']);
 				case self::STRATEGY_EMPTY_START:
-					return $this->runEmptyStart(source: $source, target: $target);
+					return $this->runEmptyStart(source: $pair['source'], target: $pair['target']);
 				default:
 					// Defensive — assertValidStrategy() already rejected this.
 					throw new InvalidStrategyException(
@@ -252,7 +251,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 					);
 			}//end switch
 		} catch (Throwable $e) {
-			$targetUuid = (string)($target['id'] ?? ($target['uuid'] ?? ''));
+			$targetUuid = (string)($pair['target']['id'] ?? ($pair['target']['uuid'] ?? ''));
 			$this->handlePromotionFailure(targetUuid: $targetUuid, strategy: $strategy, error: $e);
 		}//end try
 	}//end runStrategy()
@@ -273,8 +272,8 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	private function runStartWithSourceData(array $source, array $target): array {
 		$maps = $this->schemaCarrier->carrySchemas(source: $source, target: $target);
 		$this->wipeTargetRegister(target: $target);
-		$this->copyRowsFromSource(source: $source, target: $target, schemaIds: $maps['schemaIds']);
-		return $this->applyManifestAndSemver(source: $source, target: $target, maps: $maps);
+		$this->copyRowsFromSource(pair: compact('source', 'target'), schemaIds: $maps['schemaIds']);
+		return $this->applyManifestAndSemver(pair: compact('source', 'target'), maps: $maps);
 	}//end runStartWithSourceData()
 
 	/**
@@ -292,7 +291,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 */
 	private function runMigrateExistingData(array $source, array $target): array {
 		$maps = $this->schemaCarrier->carrySchemas(source: $source, target: $target);
-		return $this->applyManifestAndSemver(source: $source, target: $target, maps: $maps);
+		return $this->applyManifestAndSemver(pair: compact('source', 'target'), maps: $maps);
 	}//end runMigrateExistingData()
 
 	/**
@@ -310,7 +309,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	private function runEmptyStart(array $source, array $target): array {
 		$this->wipeTargetRegister(target: $target);
 		$maps = $this->schemaCarrier->carrySchemas(source: $source, target: $target);
-		return $this->applyManifestAndSemver(source: $source, target: $target, maps: $maps);
+		return $this->applyManifestAndSemver(pair: compact('source', 'target'), maps: $maps);
 	}//end runEmptyStart()
 
 	/**
@@ -364,17 +363,16 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * register's slug; OR assigns fresh UUIDs (we explicitly strip any
 	 * source-side identifiers before save).
 	 *
-	 * @param array<string,mixed> $source Source ApplicationVersion
-	 * @param array<string,mixed> $target Target ApplicationVersion
+	 * @param array{source: array<string,mixed>, target: array<string,mixed>} $pair Source and target ApplicationVersion
 	 * @param array<string,string> $schemaIds Source schema id to target schema id
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-60
 	 */
-	private function copyRowsFromSource(array $source, array $target, array $schemaIds = []): void {
-		$sourceRegisterSlug = (string)($source['register'] ?? '');
-		$targetRegisterSlug = (string)($target['register'] ?? '');
+	private function copyRowsFromSource(array $pair, array $schemaIds = []): void {
+		$sourceRegisterSlug = (string)($pair['source']['register'] ?? '');
+		$targetRegisterSlug = (string)($pair['target']['register'] ?? '');
 
 		if ($sourceRegisterSlug === '' || $targetRegisterSlug === '') {
 			return;
@@ -423,32 +421,31 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * The manifest is rewired to the target's own register and schemas on the
 	 * way over, see {@see VersionSchemaCarrier::rewriteManifestWiring()}.
 	 *
-	 * @param array<string,mixed> $source Source ApplicationVersion
-	 * @param array<string,mixed> $target Target ApplicationVersion
+	 * @param array{source: array<string,mixed>, target: array<string,mixed>} $pair Source and target ApplicationVersion
 	 * @param array{schemaSlugs: array<string,string>, schemaIds: array<string,string>} $maps Source to target schema maps
 	 *
 	 * @return array<string,mixed> The persisted target row
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-66
 	 */
-	private function applyManifestAndSemver(array $source, array $target, array $maps): array {
-		$targetUuid = (string)($target['id'] ?? ($target['uuid'] ?? ''));
-		$manifest = $source['manifest'] ?? ($target['manifest'] ?? []);
-		if (isset($source['manifest']) === true) {
+	private function applyManifestAndSemver(array $pair, array $maps): array {
+		$targetUuid = (string)($pair['target']['id'] ?? ($pair['target']['uuid'] ?? ''));
+		$manifest = $pair['source']['manifest'] ?? ($pair['target']['manifest'] ?? []);
+		if (isset($pair['source']['manifest']) === true) {
 			$manifest = $this->schemaCarrier->rewriteManifestWiring(
 				node: $manifest,
-				sourceRegister: (string)($source['register'] ?? ''),
-				targetRegister: (string)($target['register'] ?? ''),
+				sourceRegister: (string)($pair['source']['register'] ?? ''),
+				targetRegister: (string)($pair['target']['register'] ?? ''),
 				maps: $maps
 			);
 		}
 
-		$target['manifest'] = $manifest;
-		$target['semver'] = (string)($source['semver'] ?? ($target['semver'] ?? '0.1.0'));
-		$target['status'] = 'published';
+		$pair['target']['manifest'] = $manifest;
+		$pair['target']['semver'] = (string)($pair['source']['semver'] ?? ($pair['target']['semver'] ?? '0.1.0'));
+		$pair['target']['status'] = 'published';
 
 		$saved = $this->objectService->saveObject(
-			object: $target,
+			object: $pair['target'],
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
 				uuid: $targetUuid
