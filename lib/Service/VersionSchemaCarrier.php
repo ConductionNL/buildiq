@@ -296,8 +296,7 @@ class VersionSchemaCarrier {
 				$node[$key] = $this->rewireValue(
 					key: (string)$key,
 					value: $value,
-					sourceRegister: $sourceRegister,
-					targetRegister: $targetRegister,
+					registers: ['source' => $sourceRegister, 'target' => $targetRegister],
 					maps: $maps
 				);
 				continue;
@@ -319,13 +318,14 @@ class VersionSchemaCarrier {
 	 *
 	 * @param string $key Either `register` or `schema`
 	 * @param mixed $value The value in the source manifest
-	 * @param string $sourceRegister Source register slug
-	 * @param string $targetRegister Target register slug
+	 * @param array{source: string, target: string} $registers Source and target register slugs
 	 * @param array{schemaSlugs: array<string,string>, schemaIds: array<string,string>} $maps Source to target schema maps
 	 *
 	 * @return mixed The value to write
 	 */
-	private function rewireValue(mixed $key, mixed $value, string $sourceRegister, string $targetRegister, array $maps): mixed {
+	private function rewireValue(mixed $key, mixed $value, array $registers, array $maps): mixed {
+		$sourceRegister = $registers['source'];
+		$targetRegister = $registers['target'];
 		$text = $this->scalarText(value: $value);
 		if ($text === null) {
 			return $value;
