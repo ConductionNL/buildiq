@@ -80,5 +80,15 @@ namespace OCA\AppTemplate\Tests\Unit\Service {
 			$this->assertSame(['schemas' => [1, 2]], $result);
 			$this->assertSame(['appId' => 'app-template', 'version' => '1.2.3', 'force' => false], $importer->seen);
 		}
+
+		public function testANonArrayAnswerBecomesAnEmptyArray(): void {
+			$importer = new class {
+				public function importFromApp(string $appId, array $data, string $version, bool $force = false): ?array {
+					return null;
+				}
+			};
+
+			$this->assertSame([], (new OpenRegisterAppImport())->run(importer: $importer, import: self::IMPORT));
+		}
 	}
 }
