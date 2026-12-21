@@ -711,6 +711,63 @@ class AppChannelApplierTest extends TestCase {
 	}//end testSkillsAreDelegatedWhenTheCredentialDoesCarryHermiqScope()
 
 	/**
+	 * The skills channel is handed to hermiq with the repository's owner, name and
+	 * ref, and the report carries the counts hermiq answered with.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#the-skills-channel-is-delegated-not-reimplemented
+	 */
+	public function testSkillsAreDelegatedToHermiqWithTheRepositoryCoordinates(): void {
+		$this->appManager->method('isEnabledForUser')->willReturn(true);
+
+		$installer = new class {
+			/** @var array<int,array<string,mixed>> */
+			public array $calls = [];
+
+			public function installFromRepo(
+				string $owner,
+				string $repo,
+				?string $ref = null,
+				?string $actingUserId = null,
+				?string $credentialId = null,
+			): array {
+				$this->calls[] = ['owner' => $owner, 'repo' => $repo, 'ref' => $ref];
+				return [
+					'installed' => 2,
+					'updated' => 0,
+					'unchanged' => 0,
+					'skipped' => 1,
+					'failed' => 0,
+					'truncated' => false,
+				];
+			}
+		};
+		$this->locator->method('get')->willReturn($installer);
+
+		$report = $this->applier()->apply(
+			template: [
+				'templateOrigin' => ['repo' => 'ConductionNL/example-app'],
+				'channels' => [
+					'skills' => [
+						'alpha' => ['SKILL.md' => '# alpha'],
+						'beta' => ['SKILL.md' => '# beta'],
+						'gamma' => ['SKILL.md' => '# gamma'],
+					],
+				],
+			],
+			source: new RepoSource(owner: 'ConductionNL', repo: 'example-app', ref: 'v1.2.0', credentialId: null)
+		);
+
+		self::assertSame([['owner' => 'ConductionNL', 'repo' => 'example-app', 'ref' => 'v1.2.0']], $installer->calls);
+		$skills = $report['channels']['skills'];
+		self::assertSame(3, $skills['declared']);
+		self::assertSame(2, $skills['created']);
+		self::assertSame(1, $skills['skipped']);
+
+	}//end testSkillsAreDelegatedToHermiqWithTheRepositoryCoordinates()
+
+	/**
 	 * An inconclusive credential-scope lookup (credential not found, or the
 	 * lookup itself throws) must NOT be treated as a scope gap — same
 	 * "absence claim manufactured by a failing lookup is worse than no

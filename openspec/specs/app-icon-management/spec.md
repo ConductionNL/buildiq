@@ -260,6 +260,8 @@ per-app viewer check is added, or the rationale is corrected to state session-on
 enforcement.
 
 #### Scenario: The documented rationale is accurate
+
+@e2e exclude covered by tests/Unit/Controller/IconControllerDocumentationTest.php::testTheNoteStatesSessionOnlyEnforcement and ::testTheNoteDescribesTheHeaderTheCodeSends (phpunit; the session-only enforcement itself is asserted by IconControllerTest and IconControllerRefusalsCoverageTest)
 - **WHEN** a developer reads the `IconController` docblock / `Cache-Control` note
 - **THEN** it states the actual enforcement (session-only) and does not assert an
   access-scoped personalisation the code does not perform
