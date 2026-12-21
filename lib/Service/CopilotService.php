@@ -1113,7 +1113,10 @@ class CopilotService implements CopilotServiceInterface {
 		$plan = $this->normalisePlan(plan: $plan);
 		$this->traceId = $traceId;
 
-		$agent = $this->resolveAgentForExecute(plan: $plan, userId: $userId, prompt: $prompt, agentId: $agentId);
+		$agent = $this->resolveAgentForExecute(
+			turn: ['plan' => $plan, 'userId' => $userId, 'prompt' => $prompt],
+			agentId: $agentId
+		);
 
 		$steps = (array)($plan['steps'] ?? []);
 
@@ -1140,25 +1143,24 @@ class CopilotService implements CopilotServiceInterface {
 	 * of {@see execute()} to keep its own complexity within the project's
 	 * PHPMD thresholds.
 	 *
-	 * @param array<string, mixed> $plan The reviewed plan `{summary, steps[]}`.
-	 * @param string $userId Acting user's UID.
-	 * @param string $prompt The original user brief for this turn (for the AgentRun log).
+	 * @param array<string, mixed> $turn The turn: the reviewed `plan` `{summary, steps[]}`, the acting `userId`
+	 *                                  and the original user `prompt` (for the AgentRun log).
 	 * @param string|null $agentId Optional `Agent` id this plan was planned with.
 	 *
 	 * @return array<string, mixed>|null The resolved `Agent` record, or null for the bare copilot path.
 	 *
 	 * @throws CopilotException On an unknown agent or a revalidation failure.
 	 */
-	private function resolveAgentForExecute(array $plan, string $userId, string $prompt, ?string $agentId): ?array {
+	private function resolveAgentForExecute(array $turn, ?string $agentId): ?array {
 		$agent = null;
 		if ($agentId !== null && $agentId !== '') {
 			$agent = $this->requireAgent(agentId: $agentId);
 		}
 
 		try {
-			$this->assertPlanValidFor(plan: $plan, agent: $agent);
+			$this->assertPlanValidFor(plan: $turn['plan'], agent: $agent);
 		} catch (CopilotException $e) {
-			$this->logRejectedExecutePlan(plan: $plan, agent: $agent, userId: $userId, prompt: $prompt);
+			$this->logRejectedExecutePlan(turn: $turn, agent: $agent);
 			throw $e;
 		}
 
@@ -2345,23 +2347,21 @@ class CopilotService implements CopilotServiceInterface {
 	/**
 	 * Log a rejected plan on the agent's run history; the bare copilot keeps none.
 	 *
-	 * @param array<string, mixed> $plan The rejected plan.
+	 * @param array<string, mixed> $turn The turn: the rejected `plan`, the acting `userId` and the `prompt`.
 	 * @param array<string, mixed>|null $agent The resolved agent, or null.
-	 * @param string $userId Acting user's UID.
-	 * @param string $prompt The user brief for this turn.
 	 *
 	 * @return void
 	 */
-	private function logRejectedExecutePlan(array $plan, ?array $agent, string $userId, string $prompt): void {
+	private function logRejectedExecutePlan(array $turn, ?array $agent): void {
 		if ($agent === null) {
 			return;
 		}
 
 		$this->agentRunLogger->log(
 			agent: $agent,
-			userId: $userId,
-			prompt: $prompt,
-			plan: $plan,
+			userId: (string)$turn['userId'],
+			prompt: (string)$turn['prompt'],
+			plan: (array)$turn['plan'],
 			toolCalls: [],
 			outcome: 'plan-rejected',
 			traceId: $this->traceId
