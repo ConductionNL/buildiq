@@ -321,6 +321,7 @@ final class LegacyObjectArgs {
 				'duration' => [$value->duration, null],
 				'runUuid' => [$value->runUuid, null],
 				'nodeId' => [$value->nodeId, null],
+				'advisory' => [$value->advisory, false],
 			]);
 		}
 

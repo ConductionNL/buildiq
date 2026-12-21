@@ -45,6 +45,7 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
  * @covers \OCA\Buildiq\Service\SettingsService
  * @uses \OCA\Buildiq\Service\CallerContext
  * @uses \OCA\Buildiq\Service\RegisterConfigImport
+ * @uses \OCA\Buildiq\Service\OpenRegisterAppImport
  */
 final class SettingsServiceConfigurationImportTest extends TestCase {
 
