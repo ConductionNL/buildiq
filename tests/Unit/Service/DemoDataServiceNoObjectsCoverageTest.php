@@ -12,6 +12,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\DemoDataService;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -20,6 +21,7 @@ use Psr\Log\LoggerInterface;
  * DemoDataService::install with a dataset that declares no objects.
  */
 #[CoversClass(DemoDataService::class)]
+#[UsesClass(\OCA\Buildiq\Service\OpenRegisterAppImport::class)]
 final class DemoDataServiceNoObjectsCoverageTest extends TestCase {
 
 	/**
