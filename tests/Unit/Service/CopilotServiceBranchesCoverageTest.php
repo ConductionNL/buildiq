@@ -214,7 +214,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	public function testRunPlanAttemptProviderFailure(): void {
 		$this->textTask->method('run')->willThrowException(new RuntimeException('connection refused'));
 
-		$e = self::refusal($this->service(), 'runPlanAttempt', manager: new \stdClass(), prompt: 'p', userId: 'u');
+		$e = self::refusal($this->service(), 'runPlanAttempt', manager: new \stdClass(), request: ['prompt' => 'p', 'userId' => 'u']);
 
 		self::assertSame('provider_error', $e->getErrorCode());
 		self::assertSame(502, $e->getHttpStatus());
@@ -233,12 +233,26 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		);
 		$service = $this->service();
 
-		self::assertSame([['steps' => []], "```json\n{\"steps\": []}\n```", ''], self::call($service, 'runPlanAttempt', manager: new \stdClass(), prompt: 'p', userId: 'u'));
+		self::assertSame([['steps' => []], "```json\n{\"steps\": []}\n```", ''], self::call($service, 'runPlanAttempt', manager: new \stdClass(), request: ['prompt' => 'p', 'userId' => 'u']));
 		self::assertSame(
 			[null, '{"summary": "x"}', 'Decoded JSON is not a plan object with a "steps" array.'],
-			self::call($service, 'runPlanAttempt', manager: new \stdClass(), prompt: 'p', userId: 'u')
+			self::call($service, 'runPlanAttempt', manager: new \stdClass(), request: ['prompt' => 'p', 'userId' => 'u'])
 		);
 	}//end testRunPlanAttemptParsesFencedJsonAndRefusesAStepless()
+
+	/**
+	 * The prompt, user and app slug of the request reach the text task unchanged.
+	 *
+	 * @return void
+	 */
+	public function testRunPlanAttemptForwardsTheRequestToTheTextTask(): void {
+		$manager = new \stdClass();
+		$this->textTask->expects(self::once())->method('run')
+			->with($manager, 'the prompt', 'alice', 'my-app')
+			->willReturn('{"steps": []}');
+
+		self::call($this->service(), 'runPlanAttempt', manager: $manager, request: ['prompt' => 'the prompt', 'userId' => 'alice', 'appSlug' => 'my-app']);
+	}//end testRunPlanAttemptForwardsTheRequestToTheTextTask()
 
 	/**
 	 * A non-Copilot failure becomes a logged 422 execution_failed with the rollback report.
