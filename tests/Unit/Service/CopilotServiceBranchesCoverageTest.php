@@ -358,9 +358,10 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		);
 		$service = $this->service();
 
-		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
-		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
-		self::assertSame(['pages' => [['id' => 'p']]], self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: null, versionSlug: 'development'));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
+		self::assertSame(['pages' => [['id' => 'p']]], self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
 	}//end testBaselineManifestLookups()
 
 	/**
@@ -419,8 +420,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 				['appSlug' => 'a', 'versionSlug' => 'production', 'version' => null, 'manifest' => null],
 				['appSlug' => 'a', 'versionSlug' => 'development', 'version' => ['uuid' => 'v-1', 'id' => 'v-1', 'slug' => 'development'], 'manifest' => ['pages' => []]],
 			],
-			createdAppUuid: 'app-9',
-			createdAppSlug: 'new-app'
+			dispatch: ['createdAppUuid' => 'app-9', 'createdAppSlug' => 'new-app']
 		);
 
 		self::assertSame(['deletedApp' => '', 'restoreFailures' => ['a@development'], 'orphaned' => ['application new-app']], $report);

@@ -310,7 +310,7 @@ class CopilotService implements CopilotServiceInterface {
 		?int $documentFileId = null,
 	): array {
 		$this->assertAvailable();
-		[$document, $promptBrief] = $this->prepareBrief(brief: $brief, documentFileId: $documentFileId, userId: $userId);
+		[$document, $promptBrief] = $this->prepareBrief(request: compact('brief', 'documentFileId', 'userId'));
 
 		$agent = null;
 		if ($agentId !== null && $agentId !== '') {
@@ -368,9 +368,7 @@ class CopilotService implements CopilotServiceInterface {
 	 * Read the picked requirements document as the user (when one is given),
 	 * check the brief against it and build the brief the prompt carries.
 	 *
-	 * @param string   $brief          The user's brief.
-	 * @param int|null $documentFileId Optional Files id of a requirements document.
-	 * @param string   $userId         Acting user's UID.
+	 * @param array{brief: string, documentFileId: int|null, userId: string} $request Brief, optional Files id, acting UID.
 	 *
 	 * @return array{0: array<string, mixed>|null, 1: string} The document (or null) and the prompt brief.
 	 *
@@ -378,10 +376,11 @@ class CopilotService implements CopilotServiceInterface {
 	 *
 	 * @spec openspec/specs/ai-copilot/spec.md#requirement-the-wizard-reads-a-document-from-files-req-bqch-005
 	 */
-	private function prepareBrief(string $brief, ?int $documentFileId, string $userId): array {
+	private function prepareBrief(array $request): array {
+		$brief = (string)$request['brief'];
 		$document = null;
-		if ($documentFileId !== null) {
-			$document = $this->readDocument(fileId: $documentFileId, userId: $userId);
+		if ($request['documentFileId'] !== null) {
+			$document = $this->readDocument(fileId: (int)$request['documentFileId'], userId: (string)$request['userId']);
 		}
 
 		$this->assertValidBrief(brief: $brief, allowEmpty: $document !== null);
@@ -1060,14 +1059,13 @@ class CopilotService implements CopilotServiceInterface {
 
 			if (isset($manifests[$key]) === false) {
 				$baseline = $this->loadBaselineManifest(
-					appSlug: $targetSlug,
-					versionSlug: $versionSlug,
-					isPlanCreated: isset($createdAppSlugs[$targetSlug]) === true
+					appSlug: self::slugUnlessCreated(slug: $targetSlug, createdAppSlugs: $createdAppSlugs),
+					versionSlug: $versionSlug
 				);
 				$manifests[$key] = ['current' => $baseline, 'predicted' => $baseline];
 			}
 
-			$predicted = $this->applyStepToManifest(tool: $tool, args: $args, manifest: $manifests[$key]['predicted']);
+			$predicted = $this->applyStepToManifest(step: $step, manifest: $manifests[$key]['predicted']);
 
 			$this->assertWithinManifestCaps(manifest: $predicted, pageId: (string)($args['pageId'] ?? ''));
 			$manifests[$key]['predicted'] = $predicted;
@@ -1207,11 +1205,7 @@ class CopilotService implements CopilotServiceInterface {
 
 			return ['results' => $dispatch['results']];
 		} catch (Throwable $e) {
-			$rollback = $this->rollback(
-				snapshots: $turn['snapshots'],
-				createdAppUuid: $dispatch['createdAppUuid'],
-				createdAppSlug: $dispatch['createdAppSlug']
-			);
+			$rollback = $this->rollback(snapshots: $turn['snapshots'], dispatch: $dispatch);
 
 			$this->logAgentRun(turn: $turn + ['toolCalls' => $dispatch['toolCalls']], outcome: 'rolled-back');
 
@@ -1887,17 +1881,32 @@ class CopilotService implements CopilotServiceInterface {
 	}//end collectCreatedAppSlugs()
 
 	/**
+	 * The slug, or null when the plan creates that app itself (there is no stored manifest to load).
+	 *
+	 * @param string $slug Target app slug.
+	 * @param array<string, bool> $createdAppSlugs Slugs created earlier in this same plan.
+	 *
+	 * @return string|null
+	 */
+	private static function slugUnlessCreated(string $slug, array $createdAppSlugs): ?string {
+		if (isset($createdAppSlugs[$slug]) === true) {
+			return null;
+		}
+
+		return $slug;
+	}//end slugUnlessCreated()
+
+	/**
 	 * Load the baseline manifest for a (appSlug, versionSlug) pair — an empty
 	 * scaffold for a plan-created app, or the persisted current manifest otherwise.
 	 *
-	 * @param string $appSlug Target app slug.
+	 * @param string|null $appSlug Target app slug, or null when the app is created earlier in the same plan.
 	 * @param string $versionSlug Target version slug.
-	 * @param bool $isPlanCreated Whether this app is created earlier in the same plan.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function loadBaselineManifest(string $appSlug, string $versionSlug, bool $isPlanCreated): array {
-		if ($isPlanCreated === true) {
+	private function loadBaselineManifest(?string $appSlug, string $versionSlug): array {
+		if ($appSlug === null) {
 			return ['version' => '1.0.0', 'menu' => [], 'pages' => []];
 		}
 
@@ -1942,14 +1951,15 @@ class CopilotService implements CopilotServiceInterface {
 	/**
 	 * Apply one manifest-mutating tool step to an in-memory manifest copy.
 	 *
-	 * @param string $tool Tool id.
-	 * @param array<string, mixed> $args Step arguments.
+	 * @param array<string, mixed> $step Plan step: `tool` id and its `arguments`.
 	 * @param array<string, mixed> $manifest Manifest to mutate (copy).
 	 *
 	 * @return array<string, mixed> The mutated manifest.
 	 */
-	private function applyStepToManifest(string $tool, array $args, array $manifest): array {
-		return match ($tool) {
+	private function applyStepToManifest(array $step, array $manifest): array {
+		$args = (array)($step['arguments'] ?? []);
+
+		return match ((string)($step['tool'] ?? '')) {
 			'buildiq.upsertPage' => $this->applyUpsertPage(args: $args, manifest: $manifest),
 			'buildiq.addWidget' => $this->applyAddWidget(args: $args, manifest: $manifest),
 			'buildiq.upsertMenuItem' => $this->applyUpsertMenuItem(args: $args, manifest: $manifest),
@@ -2201,20 +2211,21 @@ class CopilotService implements CopilotServiceInterface {
 	 * @param array<int, array<string, mixed>> $snapshots Manifest snapshots, each
 	 *                                                    `{appSlug, versionSlug, version, manifest}`
 	 *                                                    (see {@see snapshotTouchedVersions()}).
-	 * @param string|null $createdAppUuid Uuid of an app created by this plan, if any.
-	 * @param string|null $createdAppSlug Slug of an app created by this plan, if any.
+	 * @param array<string, mixed> $dispatch The dispatch state: `createdAppUuid` and `createdAppSlug` name an
+	 *                                       app created by this plan, if any.
 	 *
 	 * @return array{deletedApp: string, restoreFailures: array<int, string>, orphaned: array<int, string>}
 	 *         What the rollback removed, and what it could not.
 	 */
-	private function rollback(array $snapshots, ?string $createdAppUuid, ?string $createdAppSlug): array {
+	private function rollback(array $snapshots, array $dispatch): array {
+		$createdAppUuid = $dispatch['createdAppUuid'] ?? null;
 		$report = ['deletedApp' => '', 'restoreFailures' => $this->restoreSnapshots(snapshots: $snapshots), 'orphaned' => []];
 
 		if ($createdAppUuid === null || $createdAppUuid === '') {
 			return $report;
 		}
 
-		return $this->deleteCreatedApp(report: $report, created: ['uuid' => $createdAppUuid, 'slug' => $createdAppSlug]);
+		return $this->deleteCreatedApp(report: $report, created: ['uuid' => $createdAppUuid, 'slug' => $dispatch['createdAppSlug'] ?? null]);
 	}//end rollback()
 
 	/**
