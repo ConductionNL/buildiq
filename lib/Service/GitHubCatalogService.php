@@ -43,6 +43,7 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Values\GitHubCaller;
+use OCA\Buildiq\Kernel\Values\RepoFile;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\Http\Client\IClientService;
@@ -467,7 +468,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$contents = $this->fetchFileContents(source: $source, path: AppRepoParser::DESCRIPTOR_FILE, actingUserId: $actingUserId);
+		$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE), actingUserId: $actingUserId);
 		if ($contents === null) {
 			return null;
 		}
@@ -531,14 +532,14 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		$files = [];
 		foreach ([AppRepoParser::DESCRIPTOR_FILE, AppRepoParser::MANIFEST_FILE] as $rootFile) {
-			$contents = $this->fetchFileContents(source: $source, path: $rootFile, actingUserId: $actingUserId);
+			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $rootFile), actingUserId: $actingUserId);
 			if ($contents !== null) {
 				$files[$rootFile] = $contents;
 			}
 		}
 
 		foreach ($this->listSchemaFiles(source: $source, actingUserId: $actingUserId) as $schemaPath) {
-			$contents = $this->fetchFileContents(source: $source, path: $schemaPath, actingUserId: $actingUserId);
+			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $schemaPath), actingUserId: $actingUserId);
 			if ($contents !== null) {
 				$files[$schemaPath] = $contents;
 			}
@@ -586,7 +587,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			}
 
 			$path = (string)$entry['path'];
-			$contents = $this->fetchFileContents(source: $source, path: $path, actingUserId: $actingUserId);
+			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $path), actingUserId: $actingUserId);
 			if ($contents !== null) {
 				$files[$path] = $contents;
 			}
@@ -819,15 +820,16 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	/**
 	 * Fetch a single file's decoded contents via the GitHub contents API.
 	 *
-	 * @param RepoSource $source Owner, repo, ref and credential.
-	 * @param string $path Repo-relative file path.
+	 * @param RepoFile    $file         The repository (owner, repo, ref, credential) and the repo-relative path.
 	 * @param string|null $actingUserId The session UID (broker identity), or null.
 	 *
 	 * @return string|null The decoded file contents, or null when absent/unreadable.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public function fetchFileContents(RepoSource $source, string $path, ?string $actingUserId): ?string {
+	public function fetchFileContents(RepoFile $file, ?string $actingUserId): ?string {
+		$source  = $file->source;
+		$path    = $file->path;
 		$apiPath = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/'
 			. implode('/', array_map('rawurlencode', explode('/', $path)));
 		if ($source->ref !== null && $source->ref !== '') {
