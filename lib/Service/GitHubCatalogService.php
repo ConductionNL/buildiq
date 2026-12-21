@@ -309,12 +309,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		$rateLimited = false;
 
 		foreach (self::DISCOVERY_TOPICS as $topic) {
-			$page = $this->fetchTopic(
-				topic: $topic,
-				term: $term,
-				actingUserId: $caller->actingUserId,
-				credentialId: $caller->credentialId
-			);
+			$page = $this->fetchTopic(query: trim($topic . ' ' . $term), caller: $caller);
 
 			$brokerUsed = ($brokerUsed || $page['brokerUsed']);
 			if ($page['rateLimited'] === true) {
@@ -363,29 +358,17 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	/**
 	 * Run one topic's repository search and return its usable items.
 	 *
-	 * @param string      $topic        The discovery topic to query.
-	 * @param string      $term         The user's search text, already trimmed.
-	 * @param string|null $actingUserId Who is asking.
-	 * @param string|null $credentialId The advisory github credential, if any.
+	 * @param string       $query  The GitHub search text: the discovery topic, then the user's trimmed search text.
+	 * @param GitHubCaller $caller Who is asking, and the advisory github credential, if any.
 	 *
 	 * @return array{ok: bool, items: array<int, array>, brokerUsed: bool, rateLimited: bool}
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public function fetchTopic(
-		string $topic,
-		string $term,
-		?string $actingUserId,
-		?string $credentialId
-	): array {
-		$queryString = $topic;
-		if ($term !== '') {
-			$queryString .= ' ' . $term;
-		}
+	public function fetchTopic(string $query, GitHubCaller $caller): array {
+		$path = '/search/repositories?q=' . rawurlencode($query) . '&per_page=' . self::MAX_HITS;
 
-		$path = '/search/repositories?q=' . rawurlencode($queryString) . '&per_page=' . self::MAX_HITS;
-
-		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId));
+		$result = $this->get(path: $path, caller: $caller);
 		$failed = [
 			'ok' => false,
 			'items' => [],
