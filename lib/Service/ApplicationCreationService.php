@@ -204,10 +204,15 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 			return false;
 		}
 
+		// An OpenRegister whose LockRequest has no advisory field still takes the advisory
+		// lock, after finding no stored object under the key.
+		$request = new LockRequest(identifier: $lockKey, process: 'buildiq.createApplication', duration: 10);
+		if (property_exists(LockRequest::class, 'advisory') === true) {
+			$request = new LockRequest(identifier: $lockKey, process: 'buildiq.createApplication', duration: 10, advisory: true);
+		}
+
 		try {
-			$this->store->objectService->lockObject(
-				new LockRequest(identifier: $lockKey, process: 'buildiq.createApplication', duration: 10, advisory: true)
-			);
+			$this->store->objectService->lockObject($request);
 		} catch (Throwable $lockError) {
 			throw new WizardCreationException(
 				errorCode: 'app_slug_conflict',
