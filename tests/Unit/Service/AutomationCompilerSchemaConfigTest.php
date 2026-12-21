@@ -26,6 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\PlannedWithPrior;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Schema;
@@ -192,7 +193,7 @@ class AutomationCompilerSchemaConfigTest extends TestCase {
 		$planned = [['schema' => 'permit', 'transition' => 'approve', 'marker' => 'aut-a', 'action' => ['marker' => 'aut-a', 'type' => 'webhook']]];
 		$prior = [['schema' => 'gone', 'transition' => 'approve'], ['schema' => '', 'transition' => 'x']];
 
-		$result = $this->call(method: 'applyLifecycleActions', args: ['slug' => 'a', 'planned' => $planned, 'priorActions' => $prior]);
+		$result = $this->call(method: 'applyLifecycleActions', args: ['slug' => 'a', 'rows' => new PlannedWithPrior(planned: $planned, prior: $prior)]);
 
 		self::assertSame([['schema' => 'permit', 'transition' => 'approve', 'marker' => 'aut-a']], $result);
 		self::assertSame(['permit', 'gone'], $this->asked);

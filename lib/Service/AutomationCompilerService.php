@@ -116,6 +116,7 @@ use OCA\Buildiq\Service\Automation\AiStepNodes;
 use OCA\Buildiq\Service\Automation\ApprovalFormDeclaration;
 use OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
+use OCA\Buildiq\Kernel\Values\PlannedWithPrior;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\AutomationRuleSets;
@@ -562,14 +563,18 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		$lifecycleActions = $this->applyLifecycleActions(
 			slug: $slug,
-			planned: $plan['lifecycleActions'],
-			priorActions: $this->orArray(value: $priorProvenance['lifecycleActions'] ?? null)
+			rows: new PlannedWithPrior(
+				planned: $plan['lifecycleActions'],
+				prior: $this->orArray(value: $priorProvenance['lifecycleActions'] ?? null)
+			)
 		);
 
 		$scheduleIds = $this->applySchedules(
 			versionUuid: $versionUuid,
-			plannedEntries: $plan['schedules'],
-			priorScheduleIds: $this->orArray(value: $priorProvenance['scheduleIds'] ?? null)
+			rows: new PlannedWithPrior(
+				planned: $plan['schedules'],
+				prior: $this->orArray(value: $priorProvenance['scheduleIds'] ?? null)
+			)
 		);
 
 		$ruleSetSlug = $this->applyRuleSet(
@@ -609,7 +614,10 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$provenance['ruleSetVersions'] = $plan['ruleSetVersions'];
 		}
 
-		return self::withNames(provenance: $provenance, ruleSetSlug: $ruleSetSlug, approvalChainName: $approvalChainName);
+		return self::withNames(
+			provenance: $provenance,
+			names: ['ruleSetSlug' => $ruleSetSlug, 'approvalChainName' => $approvalChainName]
+		);
 	}//end apply()
 
 	/**
@@ -651,14 +659,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * The provenance with the rule set and approval chain names, each only when it is set.
 	 *
 	 * @param array<string,mixed> $provenance        The provenance so far.
-	 * @param string|null         $ruleSetSlug       The applied rule set, or null.
-	 * @param string|null         $approvalChainName The applied approval chain, or null.
+	 * @param array<string,string|null> $names `ruleSetSlug` and `approvalChainName`: the applied rule set and
+	 *                                         approval chain, each null when there is none.
 	 *
 	 * @return array<string,mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
 	 */
-	private static function withNames(array $provenance, ?string $ruleSetSlug, ?string $approvalChainName): array {
+	private static function withNames(array $provenance, array $names): array {
 		// `ruleSetSlug` and `approvalChainName` are declared `"type": "string"`
 		// in 40-automations.json even though both descriptions say "or null",
 		// and both applyX() helpers legitimately return null — approvalChainName
@@ -680,12 +688,10 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		// `null` AND `{}` for a nested typed property. Omitting the key is the
 		// only accepted shape. Every reader of these two fields already goes
 		// through `?? null` / `?? ''`, so an absent key is what they all expect.
-		if ($ruleSetSlug !== null) {
-			$provenance['ruleSetSlug'] = $ruleSetSlug;
-		}
-
-		if ($approvalChainName !== null) {
-			$provenance['approvalChainName'] = $approvalChainName;
+		foreach ($names as $key => $name) {
+			if ($name !== null) {
+				$provenance[$key] = $name;
+			}
 		}
 
 		return $provenance;
@@ -736,13 +742,11 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$this->applyNotifications(planned: [], priorKeys: $this->orArray(value: $provenance['notificationKeys'] ?? null));
 		$this->applyLifecycleActions(
 			slug: (string)($automation['slug'] ?? ''),
-			planned: [],
-			priorActions: $this->orArray(value: $provenance['lifecycleActions'] ?? null)
+			rows: new PlannedWithPrior(planned: [], prior: $this->orArray(value: $provenance['lifecycleActions'] ?? null))
 		);
 		$this->applySchedules(
 			versionUuid: (string)($automation['versionUuid'] ?? ''),
-			plannedEntries: [],
-			priorScheduleIds: $this->orArray(value: $provenance['scheduleIds'] ?? null)
+			rows: new PlannedWithPrior(planned: [], prior: $this->orArray(value: $provenance['scheduleIds'] ?? null))
 		);
 
 		$ruleSetSlug = ($provenance['ruleSetSlug'] ?? null);
@@ -1686,23 +1690,23 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * between compiles) then re-adding the planned ones.
 	 *
 	 * @param string $slug Automation slug (derives the `aut-<slug>` marker).
-	 * @param array<int,array<string,mixed>> $planned Planned `{schema,transition,marker,action}` records.
-	 * @param array<int,array<string,mixed>> $priorActions Prior-provenance `{schema,transition,marker}` records.
+	 * @param PlannedWithPrior $rows Planned `{schema,transition,marker,action}` records and the
+	 *                               prior-provenance `{schema,transition,marker}` records.
 	 *
 	 * @return array<int,array<string,mixed>> The new provenance `lifecycleActions` list.
 	 */
-	private function applyLifecycleActions(string $slug, array $planned, array $priorActions): array {
+	private function applyLifecycleActions(string $slug, PlannedWithPrior $rows): array {
 		$marker = 'aut-' . $slug;
 
 		$plannedBySchema = [];
-		foreach ($planned as $entry) {
+		foreach ($rows->planned as $entry) {
 			$plannedBySchema[(string)$entry['schema']][] = $entry;
 		}
 
 		$schemas = array_unique(
 			array_merge(
 				array_keys($plannedBySchema),
-				array_map(static fn (array $entry): string => (string)($entry['schema'] ?? ''), $priorActions)
+				array_map(static fn (array $entry): string => (string)($entry['schema'] ?? ''), $rows->prior)
 			)
 		);
 
@@ -1809,13 +1813,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * manifest, removing any prior-provenance id no longer planned.
 	 *
 	 * @param string $versionUuid Target ApplicationVersion uuid.
-	 * @param array<int,array<string,mixed>> $plannedEntries Planned schedules entries.
-	 * @param array<int,string> $priorScheduleIds Prior-provenance schedule ids.
+	 * @param PlannedWithPrior $rows Planned schedules entries and the prior-provenance schedule ids.
 	 *
 	 * @return array<int,string> The new provenance `scheduleIds` list.
 	 */
-	private function applySchedules(string $versionUuid, array $plannedEntries, array $priorScheduleIds): array {
-		if ($plannedEntries === [] && $priorScheduleIds === []) {
+	private function applySchedules(string $versionUuid, PlannedWithPrior $rows): array {
+		if ($rows->planned === [] && $rows->prior === []) {
 			return [];
 		}
 
@@ -1828,12 +1831,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$manifest = $this->orArray(value: $version['manifest'] ?? null);
 		$schedules = $this->orArray(value: $manifest['schedules'] ?? null);
 
-		$plannedIds = array_map(static fn (array $e): string => (string)$e['id'], $plannedEntries);
-		$schedules = $this->mergeScheduleEntries(
-			schedules: $schedules,
-			plannedEntries: $plannedEntries,
-			priorScheduleIds: $priorScheduleIds
-		);
+		$plannedIds = array_map(static fn (array $e): string => (string)$e['id'], $rows->planned);
+		$schedules = $this->mergeScheduleEntries(schedules: $schedules, rows: $rows);
 
 		if ($schedules === []) {
 			unset($manifest['schedules']);
@@ -1867,12 +1866,13 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * not this automation's are kept as they are, in their order.
 	 *
 	 * @param array<int|string,mixed>          $schedules        The manifest's current schedules rows.
-	 * @param array<int,array<string,mixed>>   $plannedEntries   Planned schedules entries.
-	 * @param array<int,string>                $priorScheduleIds Prior-provenance schedule ids.
+	 * @param PlannedWithPrior                 $rows             Planned schedules entries and the prior-provenance ids.
 	 *
 	 * @return array<int,mixed> The merged rows.
 	 */
-	private function mergeScheduleEntries(array $schedules, array $plannedEntries, array $priorScheduleIds): array {
+	private function mergeScheduleEntries(array $schedules, PlannedWithPrior $rows): array {
+		$priorScheduleIds = $rows->prior;
+		$plannedEntries = $rows->planned;
 		$plannedIds = array_map(static fn (array $e): string => (string)$e['id'], $plannedEntries);
 
 		$schedules = array_values(
