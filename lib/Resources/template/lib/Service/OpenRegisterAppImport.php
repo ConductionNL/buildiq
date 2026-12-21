@@ -46,17 +46,25 @@ final class OpenRegisterAppImport {
 	 * @spec exclude Scaffold copy for generated apps; each generated app owns its specs.
 	 */
 	public function run(object $importer, array $import): array {
-		$hasValueObject = class_exists(AppImport::class) === true && method_exists($importer, 'importApp') === true;
-		$result         = match ($hasValueObject) {
-			true => $importer->importApp(import: new AppImport(...$import)),
-			false => $importer->importFromApp(...$import),
-		};
-
-		// A test double or an older importer may answer nothing; callers read an array.
-		if (is_array($result) === false) {
-			return [];
+		if (class_exists(AppImport::class) === false || method_exists($importer, 'importApp') === false) {
+			return self::asArray(result: $importer->importFromApp(...$import));
 		}
 
-		return $result;
+		return self::asArray(result: $importer->importApp(import: new AppImport(...$import)));
 	}//end run()
+
+	/**
+	 * The importer's answer as an array; a test double or an older importer may answer nothing.
+	 *
+	 * @param mixed $result What the importer answered.
+	 *
+	 * @return array The answer, or an empty array.
+	 */
+	private static function asArray(mixed $result): array {
+		if (is_array($result) === true) {
+			return $result;
+		}
+
+		return [];
+	}//end asArray()
 }//end class

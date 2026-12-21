@@ -1,6 +1,17 @@
 <?php
 
 /**
+ * Unit tests for the scaffold's OpenRegisterAppImport.
+ *
+ * @category Tests
+ * @package  OCA\AppTemplate\Tests\Unit\Service
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://conduction.nl
+ *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
