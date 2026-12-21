@@ -52,6 +52,28 @@ final class AutomationFlowBuilder {
 	public const RECORD_ID = '{{id}}';
 
 	/**
+	 * The node that updates the triggering record with the given fields.
+	 *
+	 * @param string               $id     The node id.
+	 * @param array<string, mixed> $target The register, schema and fields to write.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function recordWriteNode(string $id, array $target): array {
+		return [
+			'id' => $id,
+			'type' => 'openregister.object-write',
+			'config' => [
+				'register' => $target['register'],
+				'schema' => $target['schema'],
+				'operation' => 'update',
+				'match' => ['uuid' => self::RECORD_ID],
+				'fields' => $target['fields'],
+			],
+		];
+	}//end recordWriteNode()
+
+	/**
 	 * Action kinds that only a flow runs (D1).
 	 *
 	 * @var array<int, string>
