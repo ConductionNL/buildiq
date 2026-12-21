@@ -310,9 +310,7 @@ class CopilotService implements CopilotServiceInterface {
 		?int $documentFileId = null,
 	): array {
 		$this->assertAvailable();
-		[$document, $promptBrief] = $this->prepareBrief(
-			request: ['brief' => $brief, 'documentFileId' => $documentFileId, 'userId' => $userId]
-		);
+		[$document, $promptBrief] = $this->prepareBrief(request: compact('brief', 'documentFileId', 'userId'));
 
 		$agent = null;
 		if ($agentId !== null && $agentId !== '') {
@@ -1060,12 +1058,10 @@ class CopilotService implements CopilotServiceInterface {
 			$key = $targetSlug . '@' . $versionSlug;
 
 			if (isset($manifests[$key]) === false) {
-				$baselineSlug = $targetSlug;
-				if (isset($createdAppSlugs[$targetSlug]) === true) {
-					$baselineSlug = null;
-				}
-
-				$baseline = $this->loadBaselineManifest(appSlug: $baselineSlug, versionSlug: $versionSlug);
+				$baseline = $this->loadBaselineManifest(
+					appSlug: self::slugUnlessCreated(slug: $targetSlug, createdAppSlugs: $createdAppSlugs),
+					versionSlug: $versionSlug
+				);
 				$manifests[$key] = ['current' => $baseline, 'predicted' => $baseline];
 			}
 
@@ -1883,6 +1879,22 @@ class CopilotService implements CopilotServiceInterface {
 
 		return $slugs;
 	}//end collectCreatedAppSlugs()
+
+	/**
+	 * The slug, or null when the plan creates that app itself (there is no stored manifest to load).
+	 *
+	 * @param string $slug Target app slug.
+	 * @param array<string, bool> $createdAppSlugs Slugs created earlier in this same plan.
+	 *
+	 * @return string|null
+	 */
+	private static function slugUnlessCreated(string $slug, array $createdAppSlugs): ?string {
+		if (isset($createdAppSlugs[$slug]) === true) {
+			return null;
+		}
+
+		return $slug;
+	}//end slugUnlessCreated()
 
 	/**
 	 * Load the baseline manifest for a (appSlug, versionSlug) pair — an empty
