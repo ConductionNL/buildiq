@@ -230,6 +230,8 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Log creation on evaluation
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; the log is written to OpenRegister, its REST read is OpenRegister's)
+
 - **GIVEN** an evaluation of `/api/rules/loan-eligibility/evaluate`
 - **WHEN** the RuleEngineService completes the evaluation
 - **THEN** a RuleExecutionLog is persisted with all required fields
