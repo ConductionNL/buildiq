@@ -358,9 +358,10 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		);
 		$service = $this->service();
 
-		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
-		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
-		self::assertSame(['pages' => [['id' => 'p']]], self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: null, versionSlug: 'development'));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
+		self::assertSame(['pages' => [['id' => 'p']]], self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
 	}//end testBaselineManifestLookups()
 
 	/**

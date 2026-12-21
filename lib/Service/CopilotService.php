@@ -310,7 +310,9 @@ class CopilotService implements CopilotServiceInterface {
 		?int $documentFileId = null,
 	): array {
 		$this->assertAvailable();
-		[$document, $promptBrief] = $this->prepareBrief(brief: $brief, documentFileId: $documentFileId, userId: $userId);
+		[$document, $promptBrief] = $this->prepareBrief(
+			request: ['brief' => $brief, 'documentFileId' => $documentFileId, 'userId' => $userId]
+		);
 
 		$agent = null;
 		if ($agentId !== null && $agentId !== '') {
@@ -368,9 +370,7 @@ class CopilotService implements CopilotServiceInterface {
 	 * Read the picked requirements document as the user (when one is given),
 	 * check the brief against it and build the brief the prompt carries.
 	 *
-	 * @param string   $brief          The user's brief.
-	 * @param int|null $documentFileId Optional Files id of a requirements document.
-	 * @param string   $userId         Acting user's UID.
+	 * @param array{brief: string, documentFileId: int|null, userId: string} $request Brief, optional Files id, acting UID.
 	 *
 	 * @return array{0: array<string, mixed>|null, 1: string} The document (or null) and the prompt brief.
 	 *
@@ -378,10 +378,11 @@ class CopilotService implements CopilotServiceInterface {
 	 *
 	 * @spec openspec/specs/ai-copilot/spec.md#requirement-the-wizard-reads-a-document-from-files-req-bqch-005
 	 */
-	private function prepareBrief(string $brief, ?int $documentFileId, string $userId): array {
+	private function prepareBrief(array $request): array {
+		$brief = (string)$request['brief'];
 		$document = null;
-		if ($documentFileId !== null) {
-			$document = $this->readDocument(fileId: $documentFileId, userId: $userId);
+		if ($request['documentFileId'] !== null) {
+			$document = $this->readDocument(fileId: (int)$request['documentFileId'], userId: (string)$request['userId']);
 		}
 
 		$this->assertValidBrief(brief: $brief, allowEmpty: $document !== null);
@@ -1059,11 +1060,12 @@ class CopilotService implements CopilotServiceInterface {
 			$key = $targetSlug . '@' . $versionSlug;
 
 			if (isset($manifests[$key]) === false) {
-				$baseline = $this->loadBaselineManifest(
-					appSlug: $targetSlug,
-					versionSlug: $versionSlug,
-					isPlanCreated: isset($createdAppSlugs[$targetSlug]) === true
-				);
+				$baselineSlug = $targetSlug;
+				if (isset($createdAppSlugs[$targetSlug]) === true) {
+					$baselineSlug = null;
+				}
+
+				$baseline = $this->loadBaselineManifest(appSlug: $baselineSlug, versionSlug: $versionSlug);
 				$manifests[$key] = ['current' => $baseline, 'predicted' => $baseline];
 			}
 
@@ -1890,14 +1892,13 @@ class CopilotService implements CopilotServiceInterface {
 	 * Load the baseline manifest for a (appSlug, versionSlug) pair — an empty
 	 * scaffold for a plan-created app, or the persisted current manifest otherwise.
 	 *
-	 * @param string $appSlug Target app slug.
+	 * @param string|null $appSlug Target app slug, or null when the app is created earlier in the same plan.
 	 * @param string $versionSlug Target version slug.
-	 * @param bool $isPlanCreated Whether this app is created earlier in the same plan.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function loadBaselineManifest(string $appSlug, string $versionSlug, bool $isPlanCreated): array {
-		if ($isPlanCreated === true) {
+	private function loadBaselineManifest(?string $appSlug, string $versionSlug): array {
+		if ($appSlug === null) {
 			return ['version' => '1.0.0', 'menu' => [], 'pages' => []];
 		}
 
