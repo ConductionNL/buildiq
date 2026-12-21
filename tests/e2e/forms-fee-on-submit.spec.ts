@@ -46,7 +46,7 @@
  * and the instance's TLS certificate trusted by Nextcloud itself.
  *
  * @spec openspec/specs/registration-form-builder/spec.md
- * @e2e registration-form-builder/requirement-a-registration-form-can-carry-a-fee-to-pay-on-submit-req-obrf-010/a-permit-with-a-fee
+ * @e2e registration-form-builder::a-permit-with-a-fee
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 

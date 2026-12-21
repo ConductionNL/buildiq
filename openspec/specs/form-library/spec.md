@@ -30,6 +30,8 @@ GitHub under the topic `buildiq-form`.
 
 #### Scenario: A maker finds a form by name
 
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'finds a form by name' (vitest)
+
 - **GIVEN** three library forms, one named `Aanvraag energiesubsidie`
 - **WHEN** a maker opens "Forms" and searches "subsidie"
 - **THEN** only that form shows, with its category and publisher

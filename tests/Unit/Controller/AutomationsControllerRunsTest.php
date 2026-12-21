@@ -224,6 +224,8 @@ final class AutomationsControllerRunsTest extends TestCase {
 	 * A user without a role on the application gets the refusal status() gives, and no run is read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-user-who-may-not-edit-the-application-reads-nothing
 	 */
 	public function testAUserWithoutARoleReadsNothing(): void {
 		$this->signIn(uid: 'eve');

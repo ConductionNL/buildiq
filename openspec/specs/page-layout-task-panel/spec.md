@@ -20,6 +20,8 @@ layout's own tabs.
 
 #### Scenario: An administrator puts the task panel beside two tabs
 
+@e2e exclude covered by tests/components/PageLayoutBodyEditor.taskPanel.spec.js > 'ticking two tabs stores their ids in the layout order, not the click order' (vitest)
+
 - **GIVEN** an administrator editing the `bouwvergunning` case layout in the detail-page editor, with tabs `overzicht`, `documenten` and `besluiten`
 - **WHEN** they pick "Beside the tabs" and tick `overzicht` and `documenten`, then save
 - **THEN** the saved layout carries `taskList.panel` with `placement` `side` and `tabs` `overzicht` and `documenten`
@@ -31,6 +33,8 @@ layout does not declare, and the error SHALL name that id. The check SHALL run
 on every save path, not only in the editor.
 
 #### Scenario: A removed tab is caught on save
+
+@e2e exclude covered by tests/Unit/Service/PageLayoutTaskPanelTest.php::testTheSavePathRefusesARemovedTab (phpunit)
 
 - **GIVEN** a layout whose task panel shows on tab `besluiten`
 - **WHEN** an administrator removes the `besluiten` tab and saves
@@ -50,6 +54,8 @@ and SHALL NOT fall through.
 - **THEN** the response carries `taskList.panel.placement` `side` and `taskList.panel.tabs` `overzicht`
 
 #### Scenario: A case type hides the task list
+
+@e2e exclude covered by tests/Unit/Service/PageLayoutTaskPanelTest.php::testThePanelIsServedAsDeclared (phpunit)
 
 - **GIVEN** a schema-wide layout with a side panel, and a type layout for `melding` whose panel placement is `none`
 - **WHEN** dossiq asks the leaf for a `melding` case

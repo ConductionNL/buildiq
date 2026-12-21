@@ -35,11 +35,15 @@ the raw GitHub response body to the caller.
 - **THEN** the outbound request is to `api.github.com` and its query includes
   `topic:buildiq-app`
 
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceSearchCoverageTest.php::testCardsAreBuiltAndCached (phpunit)
+
 #### Scenario: A user term is appended to the topic query
 
 - **WHEN** the search runs with the term `permit`
 - **THEN** the outbound query carries both `topic:buildiq-app` and the
   URL-encoded `permit` term
+
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceSearchCoverageTest.php::testCardsAreBuiltAndCached (phpunit)
 
 ### Requirement: Per-hit descriptor fetch builds installable cards
 
@@ -55,11 +59,15 @@ the results.
 
 #### Scenario: A conforming repo yields an installable card
 
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testAConformingRepoYieldsAnInstallableCard (phpunit)
+
 - **WHEN** a search hit's repo has a parseable root `openbuild-app.json`
 - **THEN** the card carries the descriptor's `slug`, `name`, `description`,
   `category`, `appType`, and `version`
 
 #### Scenario: A repo without a parseable descriptor is surfaced, not dropped
+
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testARepoWithoutADescriptorIsSurfacedNotDropped (phpunit)
 
 - **WHEN** a search hit's repo has no parseable `openbuild-app.json`
 - **THEN** the card is surfaced as a non-installable / unparseable candidate
@@ -84,11 +92,15 @@ cached result exists, the service SHALL serve the cached result with a
 - **THEN** the cached result is returned
 - **AND** no outbound GitHub request is made
 
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceSearchCoverageTest.php::testCardsAreBuiltAndCached (phpunit)
+
 #### Scenario: Rate limiting yields a generic outcome, not the raw body
 
 - **WHEN** GitHub returns a rate-limit response and no cached result exists
 - **THEN** the service surfaces a generic `github_rate_limited` outcome
 - **AND** the raw GitHub response body is not returned to the caller
+
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceSearchCoverageTest.php::testARateLimitedRoundIsReportedAndNotCached (phpunit)
 
 #### Scenario: A malformed 200 is a lookup failure, not an empty result set
 
@@ -120,6 +132,8 @@ default so the shop is usable with no credential configured.
 
 #### Scenario: An allowed github credential upgrades the request
 
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testAnAllowedCredentialRoutesThroughTheBroker (phpunit)
+
 - **GIVEN** the acting user has an allowed broker `github` credential and the
   widened allowRules are present
 - **WHEN** the GitHub shop search runs
@@ -127,6 +141,8 @@ default so the shop is usable with no credential configured.
 - **AND** no GitHub token is present in Buildiq's process or response
 
 #### Scenario: Missing broker or rules falls back to anonymous
+
+@e2e exclude covered by tests/Unit/Service/GitHubCatalogServiceCardsTest.php::testADenyingBrokerFallsBackToAnonymous (phpunit)
 
 - **WHEN** the broker class is absent, the widened rules are missing, or the
   broker denies the call
@@ -152,11 +168,15 @@ request.
 - **THEN** the response is 401
 - **AND** no outbound GitHub request is made
 
+@e2e exclude covered by tests/Unit/Controller/ShopControllerTest.php::testGithubSearchRejectsAnonymous (phpunit)
+
 #### Scenario: Authenticated search returns normalised cards
 
 - **WHEN** an authenticated user calls `GET /api/shop/github/search?q=permit`
 - **THEN** the response is 200 with the normalised GitHub cards
 - **AND** the response carries a broker-availability / rate-limit hint
+
+@e2e exclude covered by tests/Unit/Controller/ShopControllerTest.php::testGithubSearchReturnsCards (phpunit)
 
 ### Requirement: GitHub install parses the repo and reuses the clone seam
 
@@ -178,6 +198,8 @@ path, and SHALL create nothing locally.
 
 #### Scenario: Installing a conforming GitHub app creates a local Application
 
+@e2e exclude covered by the install chain (phpunit): tests/Unit/Controller/ShopInstallSeamTest.php::testGithubInstallHandsTheSeamTheTemplateOwnerAndSource (owner from the session, repo source handed on), tests/Unit/Controller/CreateFromTemplateTest.php::testTheStoredApplicationRecordsNameOwnerAndOrigin (status draft, owner), tests/Unit/Controller/CreateFromTemplateTest.php::testManifestSchemaRefsRewrittenWithNewSlugPrefix (schemas namespaced under the new slug), tests/Unit/Service/AppRepoFormatContractTest.php::testTemplateOriginRecordsTheGitHubSource (templateOrigin source github)
+
 - **WHEN** an authenticated user installs a resolvable conforming
   `topic:buildiq-app` repo with a valid new `name` + `slug`
 - **THEN** a new local `Application` exists with `status: draft`, owned by the
@@ -194,8 +216,12 @@ path, and SHALL create nothing locally.
   code and offending file path
 - **AND** no `Application` or schema is created locally
 
+@e2e exclude covered by tests/Unit/Controller/ShopControllerTest.php::testGithubInstallParseFailureIsUnprocessable (phpunit)
+
 #### Scenario: Unauthenticated install is rejected
 
 - **WHEN** an unauthenticated request hits `POST /api/shop/github/install`
 - **THEN** the response is 401
 - **AND** nothing is created locally
+
+@e2e exclude covered by tests/Unit/Controller/ShopControllerTest.php::testGithubInstallRejectsAnonymous (phpunit)

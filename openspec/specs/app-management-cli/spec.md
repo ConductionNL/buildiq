@@ -20,6 +20,8 @@ with their status, and SHALL offer JSON output for scripts.
 - **WHEN** an administrator runs `occ buildiq:app:list`
 - **THEN** the output has a row for each app with its versions and their status, and the command exits with 0
 
+@e2e exclude covered by tests/Unit/Command/AppCommandsTest.php::testTheListShowsEveryAppWithItsVersions (phpunit)
+
 ### Requirement: Export an app to a file (REQ-BQIC-005)
 
 `occ buildiq:app:export <slug>` SHALL write the same archive the export dialog
@@ -32,6 +34,8 @@ unwritable path SHALL exit non-zero with a message and write nothing.
 - **GIVEN** the app `vergunningen` with a published production version
 - **WHEN** an administrator runs the export command for `vergunningen` with the output path `/srv/backup/vergunningen.zip`
 - **THEN** that file exists, holds `openbuild-app.json` with slug `vergunningen`, and the command exits with 0
+
+@e2e exclude covered by tests/Unit/Command/AppCommandsTest.php::testTheExportedFileHoldsTheManifestWithTheSlug (phpunit)
 
 ### Requirement: Import an app from a file (REQ-BQIC-006)
 
@@ -46,11 +50,15 @@ non-zero and print the parser's code and the file at fault.
 - **WHEN** an administrator runs the import command for that file with owner `sanne`
 - **THEN** the app `vergunningen` is created with `sanne` as its owner and the command exits with 0
 
+@e2e exclude covered by tests/Unit/Command/AppCommandsTest.php::testTheImportRunsAsAnExistingOwner (phpunit)
+
 #### Scenario: An unknown owner is refused
 
 - **GIVEN** the same archive
 - **WHEN** an administrator runs the import command with owner `nobody-here`
 - **THEN** the command exits non-zero, says the user does not exist, and creates nothing
+
+@e2e exclude covered by tests/Unit/Command/AppCommandsTest.php::testAnUnknownOwnerCreatesNothing (phpunit)
 
 ### Requirement: Delete an app from the command line (REQ-BQIC-007)
 
@@ -64,6 +72,8 @@ anything it tried and failed to remove.
 - **WHEN** an administrator runs the delete command for `meldingen` and confirms
 - **THEN** the app and its versions are gone, its registers and records remain, and the command exits with 0
 
+@e2e exclude covered by tests/Unit/Command/AppCommandsTest.php::testDeleteAsksAndKeepsTheDataByDefault (phpunit)
+
 ### Requirement: Publish templates from the command line (REQ-BQIC-008)
 
 The system SHALL offer an occ command that publishes the instance's seeded application templates as template repositories on GitHub, reporting per template whether it was published, updated or skipped. Together with the app commands (REQ-BQIC-004 to REQ-BQIC-007) an administrator SHALL be able to manage apps and templates without opening the builder.
@@ -75,8 +85,12 @@ The system SHALL offer an occ command that publishes the instance's seeded appli
 - **THEN** each seeded template is published as a template repository
 - **AND** the command prints one line per template with its outcome
 
+@e2e exclude covered by tests/Unit/Command/PublishTemplatesTest.php::testEverySeededTemplateIsPublishedWithOneLineEach (phpunit)
+
 #### Scenario: No credential
 
 - **GIVEN** no GitHub credential is configured
 - **WHEN** an administrator runs the template publish command
 - **THEN** the command exits with an error that names the missing credential and publishes nothing
+
+@e2e exclude covered by tests/Unit/Command/PublishTemplatesTest.php::testWithoutACredentialNothingIsPublished (phpunit)

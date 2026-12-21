@@ -52,30 +52,6 @@ final class AutomationFlowBuilder {
 	public const RECORD_ID = '{{id}}';
 
 	/**
-	 * The node that updates the triggering record with the given fields.
-	 *
-	 * @param string               $id     The node id.
-	 * @param array<string, mixed> $target The register, schema and fields to write.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
-	 */
-	public static function recordWriteNode(string $id, array $target): array {
-		return [
-			'id' => $id,
-			'type' => 'openregister.object-write',
-			'config' => [
-				'register' => $target['register'],
-				'schema' => $target['schema'],
-				'operation' => 'update',
-				'match' => ['uuid' => self::RECORD_ID],
-				'fields' => $target['fields'],
-			],
-		];
-	}//end recordWriteNode()
-
-	/**
 	 * Action kinds that only a flow runs (D1).
 	 *
 	 * @var array<int, string>
@@ -307,7 +283,7 @@ final class AutomationFlowBuilder {
 		}
 
 		if ($type === 'manual') {
-			return self::manualTriggerNode();
+			return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
 		}
 
 		// Logic-email-and-webhook-triggers D1: integriq starts the run, with the
@@ -315,32 +291,9 @@ final class AutomationFlowBuilder {
 		// The manual trigger reads no config of its own; OpenRegister refuses keys it never reads.
 		if (in_array($type, InboundTriggerDeclarations::TRIGGERS, true) === true) {
 			InboundTriggerDeclarations::check(trigger: $input->trigger);
-			return self::manualTriggerNode();
+			return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
 		}
 
-		return $this->scheduleOrRefusedTriggerNode(input: $input);
-	}//end triggerNode()
-
-	/**
-	 * The manual trigger node.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function manualTriggerNode(): array {
-		return ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
-	}//end manualTriggerNode()
-
-	/**
-	 * The schedule trigger node; a lifecycle transition or any other trigger type is refused.
-	 *
-	 * @param CompileInput $input The automation.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a lifecycle transition or an unknown trigger.
-	 */
-	private function scheduleOrRefusedTriggerNode(CompileInput $input): array {
-		$type = $input->triggerType;
 		if ($type === 'schedule') {
 			return ['id' => 'trigger', 'type' => 'openregister.trigger-schedule', 'config' => ['cron' => (string)($input->trigger['cron'] ?? '')]];
 		}
@@ -350,7 +303,7 @@ final class AutomationFlowBuilder {
 		}
 
 		throw new UnsupportedAutomationCombinationException(message: 'Unknown or unsupported trigger type "' . $type . '".');
-	}//end scheduleOrRefusedTriggerNode()
+	}//end triggerNode()
 
 	/**
 	 * The nodes that gate the actions, none without a condition (D6).
@@ -381,19 +334,7 @@ final class AutomationFlowBuilder {
 			throw new UnsupportedAutomationCombinationException(message: 'Unknown condition type "' . $kind . '".');
 		}
 
-		return $this->feelNodes(expression: trim((string)($condition['expression'] ?? '')));
-	}//end conditionNodes()
-
-	/**
-	 * The filter node of a FEEL condition; none for an empty expression.
-	 *
-	 * @param string $expression The trimmed FEEL expression.
-	 *
-	 * @return list<array<string, mixed>>
-	 *
-	 * @throws UnsupportedAutomationCombinationException When the expression cannot be translated.
-	 */
-	private function feelNodes(string $expression): array {
+		$expression = trim((string)($condition['expression'] ?? ''));
 		if ($expression === '') {
 			return [];
 		}
@@ -405,7 +346,7 @@ final class AutomationFlowBuilder {
 		}
 
 		return [['id' => 'condition', 'type' => 'openregister.filter', 'config' => ['condition' => $logic]]];
-	}//end feelNodes()
+	}//end conditionNodes()
 
 	/**
 	 * The node of one action (D4, D5, D1 for notifications).
@@ -451,30 +392,26 @@ final class AutomationFlowBuilder {
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-step-decides-with-a-rule-set-req-bqar-005
 	 */
 	public function ruleSetSlugs(CompileInput $input): array {
-		$slugs = [self::slugOf(step: $input->condition, type: 'rule-set')];
-		foreach ($input->actions as $action) {
-			$slugs[] = self::slugOf(step: $action, type: 'rule-decision');
+		$slugs     = [];
+		$condition = $input->condition;
+		if (is_array($condition) === true && ($condition['type'] ?? '') === 'rule-set') {
+			$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
+			if ($slug !== '') {
+				$slugs[] = $slug;
+			}
 		}
 
-		$slugs = array_values(array_unique(array_filter($slugs, static fn (string $slug): bool => $slug !== '')));
+		foreach ($input->actions as $action) {
+			if (is_array($action) === true && ($action['type'] ?? '') === 'rule-decision') {
+				$slug = trim((string)($action['ruleSetSlug'] ?? ''));
+				if ($slug !== '' && in_array($slug, $slugs, true) === false) {
+					$slugs[] = $slug;
+				}
+			}
+		}
+
 		sort($slugs);
 
 		return $slugs;
 	}//end ruleSetSlugs()
-
-	/**
-	 * The rule-set slug a step of the given type names, or an empty string.
-	 *
-	 * @param mixed  $step The condition or action.
-	 * @param string $type The step type that carries a rule-set slug.
-	 *
-	 * @return string
-	 */
-	private static function slugOf(mixed $step, string $type): string {
-		if (is_array($step) === true && ($step['type'] ?? '') === $type) {
-			return trim((string)($step['ruleSetSlug'] ?? ''));
-		}
-
-		return '';
-	}//end slugOf()
 }//end class

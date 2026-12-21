@@ -80,6 +80,8 @@ by the builder.
 
 #### Scenario: Authoring a condition with the field, op and value pickers
 
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'writing a condition through VisibleWhenBuilder updates the field and preserves unknown sibling keys' (vitest)
+
 - **WHEN** the developer opens the Conditions section on the `email`
   field, picks the sibling field `wantsContact`, keeps op `eq`, and
   enters the value `true`
@@ -95,6 +97,8 @@ by the builder.
   numeric `3`, not the string `"3"`
 
 #### Scenario: Clearing the condition removes the key
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'emitting null from VisibleWhenBuilder deletes the visibleWhen key' (vitest)
 
 - **WHEN** the developer clears an existing condition on a field
 - **THEN** the field object no longer carries a `visibleWhen` key
@@ -138,6 +142,8 @@ SHALL be marked invalid inline and not written.
 
 #### Scenario: Legacy flat keys prefill and normalise on first edit
 
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'writing validation migrates only the edited field's legacy flat keys' (vitest)
+
 - **WHEN** the developer opens the Validation section on a field that
   carries the legacy flat `required: true` and `pattern: "^\\d+$"` and
   saves any validation edit
@@ -169,6 +175,8 @@ resolves it.
 **ID:** REQ-OBFEL-004
 
 #### Scenario: Deleting a field warns on the condition that references it
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'shows a live dangling-condition warning when the referenced field is removed, without deleting the stale visibleWhen' (vitest)
 
 - **WHEN** the `email` field's condition references `wantsContact` and
   the developer removes the `wantsContact` field
@@ -210,6 +218,8 @@ field carrying both a `validation` object and legacy flat
 
 #### Scenario: Dangling and duplicate step references are errors
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'reports a dangling step field reference and a duplicate assignment as two errors' (vitest)
+
 - **WHEN** `validateFormLogic` runs on a form page whose step lists a
   key absent from `config.fields[].key` and whose two steps both list
   the same key
@@ -219,6 +229,8 @@ field carrying both a `validation` object and legacy flat
 
 #### Scenario: Disallowed op and dangling condition field are errors
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'reports an unknown condition field and an off-allow-list op as two errors' (vitest)
+
 - **WHEN** a field's `visibleWhen` is `{ "field": "ghost", "op":
   "contains", "value": "x" }` and no field is keyed `ghost`
 - **THEN** validation reports the unknown field reference and the
@@ -226,12 +238,16 @@ field carrying both a `validation` object and legacy flat
 
 #### Scenario: Incoherent validation objects are errors
 
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'reports min-greater-than-max and a non-compiling pattern as separate errors' (vitest)
+
 - **WHEN** a field's `validation` has `min: 10, max: 3` and another
   field's `validation.pattern` is `[a-`
 - **THEN** validation reports the min-greater-than-max error and the
   non-compiling pattern error
 
 #### Scenario: A clean manifest passes
+
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'passes a clean manifest with well-formed steps, conditions and validation' (vitest)
 
 - **WHEN** `validateFormLogic` runs on a form page with well-formed
   steps, conditions and validation objects (and on a manifest with no

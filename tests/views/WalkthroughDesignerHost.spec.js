@@ -14,6 +14,8 @@ import { mount } from '@vue/test-utils'
  *  - save(): version path (buildiq versions PUT), app fallback path
  *    (openregister objects PUT), the "no app to save to" guard, the
  *    re-entrancy guard, and the failure path.
+ *
+ * @spec openspec/specs/openbuild-walkthrough-editor/spec.md#editing-a-setup-choice-step
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'

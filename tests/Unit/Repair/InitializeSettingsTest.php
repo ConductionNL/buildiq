@@ -96,6 +96,8 @@ final class InitializeSettingsTest extends TestCase {
 	 * REQ-OBS-004 — run() calls reloadConfiguration() and emits info on success.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#install-triggers-import
 	 */
 	public function testRunCallsReloadConfigurationOnSuccess(): void {
 		$this->settingsService->method('isOpenRegisterAvailable')->willReturn(true);

@@ -81,11 +81,11 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
+use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\Automation\ScriptSteps;
 use OCA\Buildiq\Service\CallerContext;
-use OCA\Buildiq\Service\RoleNeed;
 use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -145,11 +145,11 @@ class AutomationsController extends Controller {
 	private readonly IUserSession $userSession;
 
 	/**
-	 * The caller's session, group memberships and the shared permission matcher.
+	 * Shared permission-grammar resolver.
 	 *
-	 * @var CallerContext
+	 * @var PermissionResolverInterface
 	 */
-	private readonly CallerContext $callerContext;
+	private readonly PermissionResolverInterface $permissionResolver;
 
 	/**
 	 * Constructor.
@@ -178,7 +178,7 @@ class AutomationsController extends Controller {
 		private readonly ?ManualAutomationRun $manualRuns = null,
 	) {
 		$this->userSession = $caller->userSession;
-		$this->callerContext = $caller;
+		$this->permissionResolver = $caller->permissionResolver;
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
 	}//end __construct()
@@ -564,7 +564,13 @@ class AutomationsController extends Controller {
 			return $this->error(code: 'not_found', detail: 'Application ' . $slug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		$allowed = $this->callerContext->holds(application: $application, need: new RoleNeed(user: $user, roles: self::USE_ROLES));
+		$allowed = $this->permissionResolver->matchesCaller(
+			permissions: $this->orArray(value: $application['permissions'] ?? null),
+			caller: $user,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $user),
+			allowAdminBypass: false,
+			roles: self::USE_ROLES
+		);
 		if ($allowed === false) {
 			return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
 		}
@@ -664,13 +670,24 @@ class AutomationsController extends Controller {
 				return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
 
-			$need = new RoleNeed(
-				user: $user,
-				roles: $roles,
-				productionRoles: $productionRoles,
+			$effectiveRoles = $roles;
+			$onProductionVersion = $this->isProductionVersion(
+				application: $application,
 				versionUuid: (string)($automation['versionUuid'] ?? '')
 			);
-			$allowed = $this->callerContext->holds(application: $application, need: $need);
+			if ($productionRoles !== null && $onProductionVersion === true) {
+				$effectiveRoles = $productionRoles;
+			}
+
+			$permissions = $this->orArray(value: $application['permissions'] ?? null);
+			$userGroups = $this->permissionResolver->resolveUserGroups(user: $user);
+			$allowed = $this->permissionResolver->matchesCaller(
+				permissions: $permissions,
+				caller: $user,
+				userGroups: $userGroups,
+				allowAdminBypass: false,
+				roles: $effectiveRoles
+			);
 
 			if ($allowed === false) {
 				return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
@@ -727,6 +744,31 @@ class AutomationsController extends Controller {
 
 		return new JSONResponse(data: $saved, statusCode: Http::STATUS_OK);
 	}//end recompileAndRespond()
+
+	/**
+	 * Whether an ApplicationVersion uuid is the Application's current
+	 * production version.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param string $versionUuid The ApplicationVersion uuid to test.
+	 *
+	 * @return bool
+	 */
+	private function isProductionVersion(array $application, string $versionUuid): bool {
+		if ($versionUuid === '') {
+			return false;
+		}
+
+		$productionVersion = ($application['productionVersion'] ?? null);
+		if (is_array($productionVersion) === true) {
+			$productionUuid = (string)($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
+		} else {
+			$productionUuid = (string)($productionVersion ?? '');
+		}
+
+		// $versionUuid is non-empty here, so an equal $productionUuid is too.
+		return $productionUuid === $versionUuid;
+	}//end isProductionVersion()
 
 	/**
 	 * Return `$value` when it is an array, otherwise an empty array.

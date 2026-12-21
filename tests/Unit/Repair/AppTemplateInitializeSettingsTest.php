@@ -264,4 +264,25 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 		$this->assertCount(1, $this->warnings);
 		$this->assertStringStartsWith('Could not seed shipped flows: ', $this->warnings[0]);
 	}//end testSeedingFailureIsLoggedAndImportStillRuns()
+
+	/**
+	 * The step that seeds the shipped flows is registered for upgrades as well as for the first install.
+	 *
+	 * An app is installed once and updated many times, so a seeder reached only on install would never deliver a changed flow.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-happens-on-update-not-only-on-first-install
+	 */
+	public function testTheSeedingStepRunsOnUpgradeAsWellAsInstall(): void {
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../lib/Resources/template/appinfo/info.xml'));
+		$this->assertNotFalse($info);
+		$step = 'OCA\\AppTemplate\\Repair\\InitializeSettings';
+		$install = array_map('trim', array_map('strval', $info->xpath('/info/repair-steps/install/step')));
+		$upgrade = array_map('trim', array_map('strval', $info->xpath('/info/repair-steps/post-migration/step')));
+		$this->assertContains($step, $install);
+		$this->assertContains($step, $upgrade, 'an install-only hook never seeds the changed flow of an update');
+		$source = (string)file_get_contents(__DIR__ . '/../../../lib/Resources/template/lib/Repair/InitializeSettings.php');
+		$this->assertStringContainsString('$this->flowSeedService->seed(', $source);
+	}//end testTheSeedingStepRunsOnUpgradeAsWellAsInstall()
 }//end class

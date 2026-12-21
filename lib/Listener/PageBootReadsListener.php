@@ -5,10 +5,11 @@
  *
  * While buildiq's own page (the `index` template) renders for a signed-in
  * user, carries the shell's boot reads as initial state: the setup status
- * (`setup_status`) and the walkthrough preferences (`walkthrough_preferences`).
- * nextcloud-vue reads both before it would ask `GET /api/setup/status` and
- * `GET /api/preferences/{key}`, so those requests leave the page's first
- * burst. Anything that cannot be read now is left out and the browser asks
+ * (`setup_status`), the walkthrough preferences (`walkthrough_preferences`)
+ * and every stored preference (`user_preferences`, the saved-view menu and
+ * list columns among them). nextcloud-vue reads them before it would ask
+ * `GET /api/setup/status` and `GET /api/preferences/{key}`, so those requests
+ * leave the page's first burst. Anything that cannot be read now is left out and the browser asks
  * as before.
  *
  * SPDX-License-Identifier: EUPL-1.2
@@ -82,10 +83,16 @@ class PageBootReadsListener implements IEventListener {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 * @spec openspec/specs/openbuild-walkthrough-editor/spec.md
+	 * @spec openspec/specs/frontend-foundation/spec.md
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if ($this->isSignedInAppPage(event: $event) === false) {
+		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
+			return;
+		}
+
+		$response = $event->getResponse();
+		if ($response->getApp() !== AppIdentity::APP_ID || $response->getTemplateName() !== self::PAGE_TEMPLATE) {
 			return;
 		}
 
@@ -94,40 +101,31 @@ class PageBootReadsListener implements IEventListener {
 			return;
 		}
 
-		$this->provideBootState(user: $user);
+		$this->provideBootReads(user: $user);
 	}//end handle()
 
 	/**
-	 * Hand the page the walkthrough preferences and, when there is one, the setup status.
+	 * Provide the boot reads of this user as initial state.
 	 *
 	 * @param IUser $user The signed-in user.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 * @spec openspec/specs/frontend-foundation/spec.md
 	 */
-	private function provideBootState(IUser $user): void {
+	private function provideBootReads(IUser $user): void {
 		$this->initialState->provideInitialState(
 			key: 'walkthrough_preferences',
 			data: $this->bootReads->walkthroughPreferences(user: $user)
+		);
+		$this->initialState->provideInitialState(
+			key: 'user_preferences',
+			data: $this->bootReads->userPreferences(user: $user)
 		);
 		$status = $this->bootReads->setupStatus(user: $user);
 		if ($status !== null) {
 			$this->initialState->provideInitialState(key: 'setup_status', data: $status);
 		}
-	}//end provideBootState()
-
-	/**
-	 * Whether the event renders buildiq's own page for a signed-in user.
-	 *
-	 * @param Event $event Dispatched event.
-	 *
-	 * @return bool
-	 */
-	private function isSignedInAppPage(Event $event): bool {
-		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
-			return false;
-		}
-
-		$response = $event->getResponse();
-		return $response->getApp() === AppIdentity::APP_ID && $response->getTemplateName() === self::PAGE_TEMPLATE;
-	}//end isSignedInAppPage()
+	}//end provideBootReads()
 }//end class

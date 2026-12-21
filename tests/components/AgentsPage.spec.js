@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for AgentsPage.vue.
  *
  * Spec: agent-workspace ("Agents page provides CRUD and a per-agent chat panel").
+ *
+ * @spec openspec/specs/agent-workspace/spec.md#a-maker-opens-the-agents-of-an-app
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

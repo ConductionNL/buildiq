@@ -19,11 +19,15 @@ entries and leave out the designer's own requests to buildiq's API.
 
 #### Scenario: A maker sees a failed list request
 
+@e2e exclude covered by tests/composables/useDebugLog.spec.js > 'logs a failed request and a binding problem, not a successful request' (vitest)
+
 - **GIVEN** a maker in the page designer of `vergunningen`, previewing the index page `permits`
 - **WHEN** the preview's list request for `permits` answers 403
 - **THEN** the Debug panel shows an entry for page `permits` with the request method and path, status 403 and its duration, and the "Errors" filter keeps it
 
 #### Scenario: The log can be filtered, reloaded and cleared
+
+@e2e exclude covered by tests/components/page-editor/DebugLogPanel.spec.js > 'filters each kind to its own entries, and offers reload and clear' (vitest)
 
 - **GIVEN** a maker in the page designer whose Error log holds a failed request, a broken binding and a render error
 - **WHEN** they open the log's filter
@@ -32,11 +36,15 @@ entries and leave out the designer's own requests to buildiq's API.
 
 #### Scenario: A repeated problem is one entry
 
+@e2e exclude covered by tests/composables/useDebugLog.spec.js > 'counts the same problem once, with how often and when last' (vitest)
+
 - **GIVEN** a preview whose list request for `permits` fails three times
 - **WHEN** the maker opens the Error log
 - **THEN** it shows one entry for that request with a count of 3 and the time of the last failure
 
 #### Scenario: The designer's own requests are left out
+
+@e2e exclude covered by tests/composables/useDebugLog.spec.js > 'leaves out the designer's own requests' (vitest)
 
 - **GIVEN** a maker in the page designer whose save to buildiq's own API fails
 - **WHEN** they open the Error log

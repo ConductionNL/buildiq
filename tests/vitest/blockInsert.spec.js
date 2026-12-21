@@ -11,6 +11,12 @@
  *   - Unresolved dependencies mark a visible placeholder, never a silent drop.
  *   - Editing the source block after insert never affects an inserted copy
  *     (insert reads the fragment once; deep-clone breaks any live link).
+ *
+ * @spec openspec/specs/component-blocks/spec.md#inserting-the-same-block-twice-does-not-collide
+ * @spec openspec/specs/component-blocks/spec.md#editing-the-source-block-does-not-affect-an-inserted-copy
+ * @spec openspec/specs/component-blocks/spec.md#cross-app-insert-with-matching-schema-name-needs-no-prompt
+ * @spec openspec/specs/component-blocks/spec.md#cross-app-insert-with-no-matching-schema-requires-remap
+ * @spec openspec/specs/component-blocks/spec.md#unresolved-remap-inserts-a-visible-placeholder-not-a-silent-drop
  */
 
 import { describe, expect, it } from 'vitest'

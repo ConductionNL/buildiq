@@ -105,9 +105,11 @@ class SchemaReferenceResolver {
 	 * @spec openspec/specs/application-detail-ui/spec.md
 	 */
 	public function heldByOtherRegisters(): array {
+		$registers = $this->registerMapper->findAll(filters: [], _multitenancy: false);
+
 		$ids = [];
 		$slugs = [];
-		foreach ($this->registerMapper->findAll(filters: [], _multitenancy: false) as $register) {
+		foreach ($registers as $register) {
 			foreach (($register->getSchemas() ?? []) as $schemaId) {
 				if (is_numeric($schemaId) === true) {
 					$ids[] = (string)$schemaId;
@@ -118,28 +120,14 @@ class SchemaReferenceResolver {
 			}
 		}
 
-		return array_values(array_unique(array_merge($ids, $this->idsOfSlugs(slugs: $slugs))));
-	}//end heldByOtherRegisters()
-
-	/**
-	 * The schema ids carrying any of the slugs.
-	 *
-	 * @param array<int, string> $slugs The schema slugs.
-	 *
-	 * @return array<int, mixed>
-	 */
-	private function idsOfSlugs(array $slugs): array {
-		$ids = [];
-		if ($slugs === []) {
-			return $ids;
-		}
-
-		foreach ($this->schemaMapper->findIdsBySlugs($slugs) as $matchingIds) {
-			foreach ($matchingIds as $id) {
-				$ids[] = $id;
+		if ($slugs !== []) {
+			foreach ($this->schemaMapper->findIdsBySlugs($slugs) as $matchingIds) {
+				foreach ($matchingIds as $id) {
+					$ids[] = $id;
+				}
 			}
 		}
 
-		return $ids;
-	}//end idsOfSlugs()
+		return array_values(array_unique($ids));
+	}//end heldByOtherRegisters()
 }//end class

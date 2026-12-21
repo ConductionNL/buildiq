@@ -303,6 +303,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * An unknown application answers 404 before any role check.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#cross-app-slug-returns-no-versions
 	 */
 	public function testAnUnknownApplicationIs404(): void {
 		$this->signIn(uid: 'olga');
@@ -573,6 +575,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * register, guards the promotion target and answers 201.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#create-returns-201-with-auto-defaulted-semver
+	 * @spec openspec/specs/application-versions/spec.md#create-with-an-explicit-register-honours-the-supplied-value
 	 */
 	public function testCreateBindsTheApplicationAndAnswers201(): void {
 		$this->signIn(uid: 'ed');
@@ -641,6 +646,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Without a register, create inherits the production version's register (inline row).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#create-without-a-register-inherits-the-production-register
 	 */
 	public function testCreateInheritsTheInlineProductionRegister(): void {
 		$this->signIn(uid: 'ed');
@@ -945,6 +952,37 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testAFailedSaveReleasesTheLockAndIs422()
 
 	/**
+	 * A promotesTo that closes a cycle (to itself, or back through the chain)
+	 * is refused with 422 citing the guard's reason, before any lock or save,
+	 * so no row is updated.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#self-loop-is-rejected
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#indirect-cycle-is-rejected
+	 */
+	public function testACyclicPromotesToIsRefusedBeforeAnySave(): void {
+		$this->signIn(uid: 'ed');
+		$this->versions = [['id' => 'v-c', 'slug' => 'vc', 'application' => 'app-uuid', 'status' => 'draft']];
+		$this->body(params: ['promotesTo' => 'v-a']);
+
+		$reason = 'promotesTo cycle: setting promotesTo on v-c would loop back through v-a.';
+		$this->versionService->expects($this->once())->method('guardNoCycle')
+			->with('v-c', 'v-a')
+			->willThrowException(new RuntimeException($reason));
+		$this->versionService->expects($this->never())->method('onSave');
+		$this->objectService->expects($this->never())->method('lockObject');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$response = $this->controller()->update('shop', 'vc');
+
+		$this->assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $response->getStatus());
+		$this->assertSame(['error' => 'update_failed', 'detail' => $reason], $response->getData());
+
+	}//end testACyclicPromotesToIsRefusedBeforeAnySave()
+
+	/**
 	 * A version without an id is saved without locking.
 	 *
 	 * @return void
@@ -966,6 +1004,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Destroy demands a strategy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#missing-or-unknown-strategy-is-rejected
 	 */
 	public function testDestroyWithoutAStrategyIs400(): void {
 		$this->signIn(uid: 'ed');
@@ -983,6 +1023,10 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Destroy hands the version uuid and strategy to the service and answers 204.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#orphan-grace-flags-the-register-and-drops-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#keep-register-drops-only-the-version-row
 	 */
 	public function testDestroyDeletesWithTheStrategy(): void {
 		$this->signIn(uid: 'olga');
@@ -1015,6 +1059,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * An unknown strategy is a 400 invalid_strategy; any other refusal is 422.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#deleting-the-production-version-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#missing-or-unknown-strategy-is-rejected
 	 */
 	public function testDestroyRefusalsMapToTheirCodes(): void {
 		$this->signIn(uid: 'olga');
@@ -1039,6 +1086,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 * Release is for owners only: an editor is refused, an owner group passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#non-owner-is-rejected
 	 */
 	public function testReleaseIsOwnerOnly(): void {
 		$this->signIn(uid: 'ed');
@@ -1050,9 +1099,30 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	}//end testReleaseIsOwnerOnly()
 
 	/**
+	 * A Nextcloud admin who is not an owner of the app is refused: admin power
+	 * does not grant release.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#nextcloud-admin-without-owner-role-is-rejected
+	 */
+	public function testANextcloudAdminWhoIsNoOwnerCannotRelease(): void {
+		$this->signIn(uid: 'root', groups: ['admin']);
+		$this->versionService->expects($this->never())->method('releaseVersion');
+
+		$response = $this->controller()->release('shop', 'v1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'buildiq.rbac.not_owner'], $response->getData());
+
+	}//end testANextcloudAdminWhoIsNoOwnerCannotRelease()
+
+	/**
 	 * An owner by group releases; an unknown version is 404; a refusal is 422.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#release-of-a-foreign-version-is-rejected
 	 */
 	public function testReleaseOutcomesForAnOwnerGroup(): void {
 		$this->signIn(uid: 'someone', groups: ['owners-grp']);

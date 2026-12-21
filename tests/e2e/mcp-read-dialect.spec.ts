@@ -13,7 +13,7 @@
  * two (`Application`, `exportJob`) that register.d overlays re-declare.
  *
  * @spec openspec/changes/archive/2026-11-24-openbuild-mcp-adoption/specs/openbuild-mcp-surface/spec.md#requirement-a-curated-read-only-dialect-on-five-schemas
- * @e2e openbuild-mcp-surface/requirement-a-curated-read-only-dialect-on-five-schemas/declared-filters-survive-the-register-d-union-merge
+ * @e2e openbuild-mcp-surface::declared-filters-survive-the-registerd-union-merge
  */
 
 import { expect, test } from '@playwright/test'
@@ -32,7 +32,7 @@ const DIALECT: Record<string, string[]> = {
 
 test.describe('the read-only MCP dialect on the imported register', () => {
 	for (const [slug, filters] of Object.entries(DIALECT)) {
-		// @e2e openbuild-mcp-surface/requirement-a-curated-read-only-dialect-on-five-schemas/declared-filters-survive-the-register-d-union-merge
+		// @e2e openbuild-mcp-surface::declared-filters-survive-the-registerd-union-merge
 		test(`${slug} keeps a search and get dialect with its filters`, async ({
 			request,
 		}) => {

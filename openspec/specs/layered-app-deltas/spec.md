@@ -30,6 +30,8 @@ the existing `ApplicationVersion` row (Schema.org analogue: `SoftwareApplication
 - **THEN** the persisted row reads as `scope: admin`
 - **AND** no `owner` is required
 
+@e2e exclude covered by tests/Unit/Settings/LayeredAppDeltaSchemaTest.php::testAVersionWithoutScopeReadsAsAdminAndNeedsNoOwner (phpunit)
+
 #### Scenario: User-scoped version without owner is rejected
 
 - **WHEN** a client creates an `ApplicationVersion` with `scope: user` and no
@@ -37,11 +39,15 @@ the existing `ApplicationVersion` row (Schema.org analogue: `SoftwareApplication
 - **THEN** the save fails validation citing `user-scope-requires-owner`
 - **AND** no row is persisted
 
+@e2e exclude covered by tests/Unit/Settings/RegisterValidationsTest.php::testConditionsNameTheViolation (data sets 'user scope without owner', 'user scope with empty owner') (phpunit)
+
 #### Scenario: User-scoped version with owner persists
 
 - **WHEN** a client creates an `ApplicationVersion` with `scope: user` and
   `owner: <uid>`
 - **THEN** the row persists carrying `scope: user` and the supplied `owner`
+
+@e2e exclude covered by tests/Unit/Settings/RegisterValidationsTest.php::testConditionsNameTheViolation (data set 'user scope with owner') (phpunit)
 
 ### Requirement: Application carries an allowUserOverrides flag
 
@@ -58,10 +64,14 @@ the dashboard "create override" affordance. An `Application` with no
 - **WHEN** an `Application` is created without `allowUserOverrides`
 - **THEN** the persisted row reads as `allowUserOverrides: false`
 
+@e2e exclude covered by tests/Unit/Settings/LayeredAppDeltaSchemaTest.php::testAllowUserOverridesDefaultsToFalse (phpunit)
+
 #### Scenario: Flag can be enabled by an admin
 
 - **WHEN** an owner of the Application sets `allowUserOverrides: true`
 - **THEN** the persisted row reads as `allowUserOverrides: true`
+
+@e2e exclude covered by tests/Unit/Settings/LayeredAppDeltaSchemaTest.php::testAnAdminCanEnableTheFlag (phpunit)
 
 ### Requirement: Manifest resolves as base, then admin delta, then caller's user delta
 
@@ -128,6 +138,8 @@ foreign owner, or missing flag denies) and SHALL extend the existing
 - **WHEN** user A edits or rolls back that delta
 - **THEN** the operation succeeds
 
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testOwnerAllowedWhenFlagOn and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testUpsertUserDeltaUpdatesTheExistingRow (phpunit)
+
 #### Scenario: Foreign user cannot access another user's delta
 
 - **WHEN** user B attempts to read, edit, or roll back a `scope: user` delta
@@ -135,12 +147,16 @@ foreign owner, or missing flag denies) and SHALL extend the existing
 - **THEN** the request is denied (403 or filtered to empty)
 - **AND** no part of user A's delta appears in the response
 
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testForeignUserDenied and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testGetUserDeltaReturnsOnlyTheCallersRow (phpunit)
+
 #### Scenario: User delta write rejected when flag disabled
 
 - **GIVEN** an Application with `allowUserOverrides: false`
 - **WHEN** any user attempts to create or edit a `scope: user` delta for it
 - **THEN** the request is denied
 - **AND** no `scope: user` row is persisted
+
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testOwnerDeniedWhenFlagOff and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testUpsertUserDeltaRefusesWhenTheAppDisallowsIt (phpunit)
 
 ### Requirement: Per-layer version history reuses OpenRegister versioning
 

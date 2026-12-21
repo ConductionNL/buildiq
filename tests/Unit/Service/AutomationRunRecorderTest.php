@@ -179,6 +179,8 @@ final class AutomationRunRecorderTest extends TestCase {
 	/**
 	 * A failing write is logged at error, names the automation, and is not thrown.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-recorder-failure-does-not-stop-the-automation
+	 *
 	 * @return void
 	 */
 	public function testAFailingWriteDoesNotThrow(): void {
@@ -193,6 +195,8 @@ final class AutomationRunRecorderTest extends TestCase {
 	 * A waiting run is completed: its steps are added, its outcome set, the same record replaced.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#an-approval-run-waits-and-is-completed-by-the-decision
 	 */
 	public function testAWaitingRunIsCompletedByTheDecision(): void {
 		$found = [];

@@ -5,6 +5,9 @@
  * Vitest coverage of `ProcestCaseStatusPanel`'s render states (loading,
  * no access, error with retry, unlinked with start, linked case), its
  * mount-time detail load, the status-history labels and the deep link.
+ *
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#status-panel-renders-a-linked-case
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#403-renders-a-no-access-state-not-an-error
  */
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

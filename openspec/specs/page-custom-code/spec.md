@@ -73,11 +73,15 @@ SHALL NOT run.
 
 #### Scenario: An editor cannot add code
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerSaveManifestCodeTest.php::testAnEditorCannotAddCode (phpunit)
+
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they save a page with a new code component
 - **THEN** the save is refused with "Only app owners can add code to a page." and the stored manifest is unchanged
 
 #### Scenario: The copilot does not write code
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testCodeIsLeftOutOfACopilotPage (phpunit)
 
 - **GIVEN** a maker asking the copilot for "a custom chart in JavaScript"
 - **WHEN** the plan is validated

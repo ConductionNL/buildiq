@@ -108,6 +108,8 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 * A failing test blocks promotion with an exception naming the case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#promotion-to-active-blocked-if-tests-fail
 	 */
 	public function testPromoteBlockedByFailingTest(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(
@@ -119,7 +121,7 @@ final class RuleSetVersioningServiceTest extends TestCase {
 		$tests = [['name' => 'should-approve', 'inputPayload' => [], 'expectedResult' => ['decision' => 'approve']]];
 
 		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('should-approve');
+		$this->expectExceptionMessage('Cannot activate RuleSet — failing test cases: should-approve');
 		$this->service->promoteToActive($ruleSet, $tests, 'patch');
 
 	}//end testPromoteBlockedByFailingTest()
@@ -161,6 +163,8 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 * with the version just activated (logic-automation-actions-that-run REQ-BQAR-005).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-new-rule-version-reaches-the-flow
 	 */
 	public function testPromotionRecompilesTheAutomationsThatUseTheRuleSet(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(

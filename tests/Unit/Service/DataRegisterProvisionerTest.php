@@ -117,6 +117,8 @@ class DataRegisterProvisionerTest extends TestCase {
 	/**
 	 * An existing register is skipped and nothing is created.
 	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#an-existing-register-is-not-reshaped
+	 *
 	 * @return void
 	 */
 	public function testSkipsAnExistingRegister(): void {

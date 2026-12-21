@@ -121,6 +121,10 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 * With the flag on and a user delta present, admin ⊕ user is deep-merged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#callers-user-delta-is-layered-when-overrides-are-enabled
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#another-users-delta-is-never-returned
 	 */
 	public function testMergesAdminAndUserWhenAllowed(): void {
 		$this->arrange(
@@ -147,6 +151,8 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 * With the flag off the user delta is ignored — admin delta only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#existing-override-returns-the-stored-delta-from-the-hybrid-application
 	 */
 	public function testAdminOnlyWhenFlagOff(): void {
 		$this->arrange(

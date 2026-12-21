@@ -1603,7 +1603,27 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		if (empty($routeResults) === false) {
 			// FindAll renders entities; result entries may be ObjectEntity or arrays.
 			$routes = array_map(static fn (mixed $route): array => ObjectRecord::toArray(object: $route), array_values($routeResults));
-			return $this->routeAmong(routes: $routes, slug: $slug, registerId: $registerId);
+			if (count($routes) === 1) {
+				return $routes[0];
+			}
+
+			// More than one route for the slug: an app with this slug was removed
+			// without its route (its Application deleted in OpenRegister directly)
+			// and a new one took the slug. The Application that carries the slug
+			// now decides; the first route alone pointed at the removed app and
+			// every manifest read answered 500.
+			$liveUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);
+			foreach ($routes as $route) {
+				if ($liveUuid !== null && ($route['applicationUuid'] ?? null) === $liveUuid) {
+					return $route;
+				}
+			}
+
+			if ($liveUuid !== null) {
+				return ['applicationUuid' => $liveUuid];
+			}
+
+			return $routes[0];
 		}
 
 		$applicationUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);
@@ -1630,8 +1650,9 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function findApplicationUuidBySlug(string $slug, mixed $registerId): ?string {
-		$appSchema = $this->applicationSchemaId();
-		if ($appSchema === null) {
+		try {
+			$appSchema = $this->schemaMapper->find(ApplicationVersionServiceInterface::APPLICATION_SCHEMA, _multitenancy: false)->getId();
+		} catch (Throwable $e) {
 			return null;
 		}
 
@@ -1646,8 +1667,13 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		);
 
 		foreach ((array)$results as $result) {
-			$uuid = self::uuidIfSlug(application: ObjectRecord::toArray(object: $result), slug: $slug);
-			if ($uuid !== null) {
+			$application = ObjectRecord::toArray(object: $result);
+			if (($application['slug'] ?? null) !== $slug) {
+				continue;
+			}
+
+			$uuid = ($application['id'] ?? $application['uuid'] ?? $application['@self']['id'] ?? null);
+			if (is_string($uuid) === true && $uuid !== '') {
 				return $uuid;
 			}
 		}
@@ -1685,128 +1711,67 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		try {
 			$user = $this->userSession->getUser();
 			if ($user === null) {
-				return $this->noRoleResponse();
+				return new JSONResponse(
+					data: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'],
+					statusCode: Http::STATUS_FORBIDDEN
+				);
 			}
 
-			return new JSONResponse(
-				data: $this->visibleApplicationsFor(user: $user),
-				statusCode: Http::STATUS_OK
+			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
+			$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
+
+			// Fetch all Applications scoped to the buildiq register +
+			// application schema. OR's multitenancy + RBAC still applies;
+			// the per-Application filter below is the load-bearing
+			// authorization boundary.
+			$results = $this->objectService->searchObjects(
+				query: [
+					'@self' => [
+						'register' => $registerId,
+						'schema' => $appSchema,
+					],
+				]
 			);
+
+			if (is_array($results) === false) {
+				$results = [];
+			}
+
+			$userGroups = $this->permissionResolver->resolveUserGroups($user);
+			$isAdmin = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
+
+			[$filtered, $adminBypassUsed] = $this->filterApplicationsByRole(
+				results: $results,
+				userGroups: $userGroups,
+				isAdmin: $isAdmin
+			);
+
+			if ($adminBypassUsed === true) {
+				$this->logger->info(
+					'Buildiq: rbac.admin_bypass exercised on Application list',
+					[
+						'actor' => $user->getUID(),
+						'event' => self::EVENT_ADMIN_BYPASS . '.list',
+						'count' => count($filtered),
+						'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+					]
+				);
+			}
+
+			$filtered = $this->attachProductionVersionDetail(applications: $filtered);
+
+			return new JSONResponse(data: $filtered, statusCode: Http::STATUS_OK);
 		} catch (Throwable $e) {
-			return $this->listFailedResponse(error: $e);
-		}
+			$this->logger->error(
+				'Buildiq: listMine failed: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return new JSONResponse(
+				data: ['error' => 'internal_error', 'message' => 'Failed to load applications'],
+				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+			);
+		}//end try
 	}//end listMine()
-
-	/**
-	 * The 403 answered when there is no signed-in caller.
-	 *
-	 * @return JSONResponse The forbidden response.
-	 */
-	private function noRoleResponse(): JSONResponse {
-		return new JSONResponse(
-			data: ['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'],
-			statusCode: Http::STATUS_FORBIDDEN
-		);
-	}//end noRoleResponse()
-
-	/**
-	 * Log a failed Application list and answer the generic 500.
-	 *
-	 * @param Throwable $error What went wrong.
-	 *
-	 * @return JSONResponse The 500 response.
-	 */
-	private function listFailedResponse(Throwable $error): JSONResponse {
-		$this->logger->error(
-			'Buildiq: listMine failed: ' . $error->getMessage(),
-			['exception' => $error]
-		);
-		return new JSONResponse(
-			data: ['error' => 'internal_error', 'message' => 'Failed to load applications'],
-			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-		);
-	}//end listFailedResponse()
-
-	/**
-	 * Applications the user may see, with the production-version detail attached.
-	 *
-	 * @param IUser $user The signed-in caller.
-	 *
-	 * @return array<int, mixed> The visible applications.
-	 */
-	private function visibleApplicationsFor(IUser $user): array {
-		$results = $this->allApplications();
-
-		$userGroups = $this->permissionResolver->resolveUserGroups($user);
-		$isAdmin    = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
-
-		[$filtered, $adminBypassUsed] = $this->filterApplicationsByRole(
-			results: $results,
-			userGroups: $userGroups,
-			isAdmin: $isAdmin
-		);
-
-		if ($adminBypassUsed === true) {
-			$this->logListBypass(user: $user, count: count($filtered));
-		}
-
-		return $this->attachProductionVersionDetail(applications: $filtered);
-	}//end visibleApplicationsFor()
-
-	/**
-	 * Log that an admin saw the Application list through the bypass.
-	 *
-	 * @param IUser $user  The admin caller.
-	 * @param int   $count How many applications were returned.
-	 *
-	 * @return void
-	 */
-	private function logListBypass(IUser $user, int $count): void {
-		$this->logger->info(
-			'Buildiq: rbac.admin_bypass exercised on Application list',
-			[
-				'actor'     => $user->getUID(),
-				'event'     => self::EVENT_ADMIN_BYPASS . '.list',
-				'count'     => $count,
-				'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-			]
-		);
-	}//end logListBypass()
-
-	/**
-	 * Every Application in the buildiq register, before the per-caller filter.
-	 *
-	 * OR's multitenancy and RBAC still apply; the per-Application filter in
-	 * filterApplicationsByRole() is the load-bearing authorization boundary.
-	 *
-	 * @return array<int, mixed> The raw search results.
-	 */
-	private function allApplications(): array {
-		$results = $this->objectService->searchObjects(query: $this->applicationQuery());
-
-		if (is_array($results) === false) {
-			return [];
-		}
-
-		return $results;
-	}//end allApplications()
-
-	/**
-	 * The search query scoped to the buildiq register and the built-app schema.
-	 *
-	 * @return array<string, mixed> The query.
-	 */
-	private function applicationQuery(): array {
-		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-		$appSchema  = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
-
-		return [
-			'@self' => [
-				'register' => $registerId,
-				'schema'   => $appSchema,
-			],
-		];
-	}//end applicationQuery()
 
 	/**
 	 * Filter a raw OR result set to Applications the caller is authorised to see.
@@ -2027,12 +1992,22 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		$byUuid = [];
 		foreach ($rows as $row) {
 			$version = ObjectRecord::toArray(object: $row);
+			if ($version === []) {
+				continue;
+			}
+
 			$uuid = (string)($version['id'] ?? $version['uuid'] ?? '');
 			if ($uuid === '' || isset($wanted[$uuid]) === false) {
 				continue;
 			}
 
-			$byUuid[$uuid] = self::versionCard(version: $version, uuid: $uuid);
+			$byUuid[$uuid] = [
+				'uuid' => $uuid,
+				'slug' => ($version['slug'] ?? null),
+				'name' => ($version['name'] ?? null),
+				'semver' => ($version['semver'] ?? null),
+				'status' => ($version['status'] ?? null),
+			];
 		}
 
 		return $byUuid;
@@ -3139,20 +3114,24 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @return string The owner UID, or empty string when not determinable.
 	 */
 	private function extractRegisterOwner(mixed $register): string {
-		if (is_object($register) === false) {
-			return '';
-		}
-
-		$owner = null;
-		if (method_exists($register, 'getOwner') === true) {
+		if (is_object($register) === true && method_exists($register, 'getOwner') === true) {
 			$owner = $register->getOwner();
+			if (is_string($owner) === true) {
+				return $owner;
+			}
 		}
 
-		if (is_string($owner) === true) {
-			return $owner;
+		if (is_object($register) === true && method_exists($register, 'jsonSerialize') === true) {
+			$data = $register->jsonSerialize();
+			if (is_array($data) === true) {
+				$owner = ($data['owner'] ?? ($data['@self']['owner'] ?? null));
+				if (is_string($owner) === true) {
+					return $owner;
+				}
+			}
 		}
 
-		return self::serialisedOwner(register: $register);
+		return '';
 	}//end extractRegisterOwner()
 
 	/**
@@ -3286,115 +3265,4 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			return null;
 		}//end try
 	}//end lookupOne()
-
-	/**
-	 * The route of a slug among the routes found for it.
-	 *
-	 * More than one route for the slug: an app with this slug was removed
-	 * without its route (its Application deleted in OpenRegister directly)
-	 * and a new one took the slug. The Application that carries the slug
-	 * now decides; the first route alone pointed at the removed app and
-	 * every manifest read answered 500.
-	 *
-	 * @param array<int,array<string,mixed>> $routes The routes found, at least one.
-	 * @param string $slug The app slug.
-	 * @param mixed $registerId The register id.
-	 *
-	 * @return array<string,mixed> The route, or the live application's UUID.
-	 */
-	private function routeAmong(array $routes, string $slug, mixed $registerId): array {
-		if (count($routes) === 1) {
-			return $routes[0];
-		}
-
-		$liveUuid = $this->findApplicationUuidBySlug(slug: $slug, registerId: $registerId);
-		if ($liveUuid === null) {
-			return $routes[0];
-		}
-
-		foreach ($routes as $route) {
-			if (($route['applicationUuid'] ?? null) === $liveUuid) {
-				return $route;
-			}
-		}
-
-		return ['applicationUuid' => $liveUuid];
-	}//end routeAmong()
-
-	/**
-	 * The id of the Application schema, or null when it cannot be found.
-	 *
-	 * @return mixed
-	 */
-	private function applicationSchemaId(): mixed {
-		try {
-			return $this->schemaMapper->find(ApplicationVersionServiceInterface::APPLICATION_SCHEMA, _multitenancy: false)->getId();
-		} catch (Throwable $e) {
-			return null;
-		}
-	}//end applicationSchemaId()
-
-	/**
-	 * An application's uuid when its slug is exactly the one asked for, else null.
-	 *
-	 * @param array<string,mixed> $application The application record.
-	 * @param string $slug The slug asked for.
-	 *
-	 * @return string|null
-	 */
-	private static function uuidIfSlug(array $application, string $slug): ?string {
-		if (($application['slug'] ?? null) !== $slug) {
-			return null;
-		}
-
-		$uuid = ($application['id'] ?? $application['uuid'] ?? $application['@self']['id'] ?? null);
-		if (is_string($uuid) === true && $uuid !== '') {
-			return $uuid;
-		}
-
-		return null;
-	}//end uuidIfSlug()
-
-	/**
-	 * The card fields of one version for the applications index.
-	 *
-	 * @param array<string,mixed> $version The version record.
-	 * @param string $uuid The version's uuid.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private static function versionCard(array $version, string $uuid): array {
-		return [
-			'uuid' => $uuid,
-			'slug' => ($version['slug'] ?? null),
-			'name' => ($version['name'] ?? null),
-			'semver' => ($version['semver'] ?? null),
-			'status' => ($version['status'] ?? null),
-		];
-	}//end versionCard()
-
-	/**
-	 * A register's owner from its serialised form, or the empty string without one.
-	 *
-	 * @param object $register The register.
-	 *
-	 * @return string
-	 */
-	private static function serialisedOwner(object $register): string {
-		$data = null;
-		if (method_exists($register, 'jsonSerialize') === true) {
-			$data = $register->jsonSerialize();
-		}
-
-		$owner = null;
-		if (is_array($data) === true) {
-			$owner = ($data['owner'] ?? ($data['@self']['owner'] ?? null));
-		}
-
-		if (is_string($owner) === true) {
-			return $owner;
-		}
-
-		return '';
-	}//end serialisedOwner()
 }//end class
