@@ -487,11 +487,10 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 				$applied++;
 				$this->applyOneConnector(
-					kind: $kind,
+					target: new ObjectFindTarget(register: $registerSlug, schema: $kind),
 					item: $item,
 					blob: (array)$blob,
-					report: $report,
-					registerSlug: $registerSlug
+					report: $report
 				);
 			}
 		}//end foreach
@@ -501,24 +500,22 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	/**
 	 * Apply a single connector at its published uuid.
 	 *
-	 * @param string $kind The connector kind (schema).
+	 * @param ObjectFindTarget $target The connector kind (schema) in the register slug
+	 *                                 this instance answers to, already resolved by the
+	 *                                 calling channel. Passed in rather than resolved
+	 *                                 here so one absent register skips a channel once
+	 *                                 instead of failing every item in it separately.
 	 * @param string $item The report item identity.
 	 * @param array<string,mixed> $blob The published connector body.
 	 * @param ChannelApplyReport $report The report to write into.
-	 * @param string $registerSlug The slug the connector register answers to on this
-	 *                             instance, already resolved by the calling channel.
-	 *                             Passed in rather than resolved here so one absent
-	 *                             register skips a channel once instead of failing
-	 *                             every item in it separately.
 	 *
 	 * @return void
 	 */
 	private function applyOneConnector(
-		string $kind,
+		ObjectFindTarget $target,
 		string $item,
 		array $blob,
 		ChannelApplyReport $report,
-		string $registerSlug,
 	): void {
 		// The published body carries its identity in `id` — verified across all 42
 		// connectors of a real published artefact. `uuid` is present but null,
@@ -535,7 +532,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			$this->objectService->saveObject(
 				object: $blob,
 				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $registerSlug, schema: $kind),
+					target: $target,
 					uuid: $uuid,
 					policy: new SavePolicy(failIfExists: true)
 				),
@@ -712,11 +709,10 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 			$applied++;
 			$this->applyOneConnector(
-				kind: 'job',
+				target: new ObjectFindTarget(register: $registerSlug, schema: 'job'),
 				item: 'automations/' . $slug,
 				blob: (array)$blob,
-				report: $report,
-				registerSlug: $registerSlug
+				report: $report
 			);
 		}
 
