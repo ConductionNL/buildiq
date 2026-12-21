@@ -356,11 +356,7 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger->log(
 			agent: $agent,
 			userId: $rejected['userId'],
-			prompt: $rejected['brief'],
-			plan: [],
-			toolCalls: [],
-			outcome: 'plan-rejected',
-			trace: $this->currentTrace()
+			run: ['prompt' => $rejected['brief'], 'plan' => [], 'toolCalls' => [], 'outcome' => 'plan-rejected', 'trace' => $this->currentTrace()]
 		);
 	}//end logRejectedPlan()
 
@@ -612,11 +608,7 @@ class CopilotService implements CopilotServiceInterface {
 		return $this->agentRunLogger->log(
 			agent: $agent,
 			userId: $userId,
-			prompt: $prompt,
-			plan: $plan,
-			toolCalls: [],
-			outcome: 'discarded',
-			traceId: $traceId
+			run: ['prompt' => $prompt, 'plan' => $plan, 'toolCalls' => [], 'outcome' => 'discarded', 'traceId' => $traceId]
 		);
 	}//end discard()
 
@@ -1263,11 +1255,7 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger->log(
 			agent: $turn['agent'],
 			userId: $turn['userId'],
-			prompt: $turn['prompt'],
-			plan: $turn['plan'],
-			toolCalls: $turn['toolCalls'],
-			outcome: $outcome,
-			traceId: $this->traceId
+			run: ['prompt' => $turn['prompt'], 'plan' => $turn['plan'], 'toolCalls' => $turn['toolCalls'], 'outcome' => $outcome, 'traceId' => $this->traceId]
 		);
 	}//end logAgentRun()
 
@@ -2368,11 +2356,13 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger->log(
 			agent: $agent,
 			userId: (string)$turn['userId'],
-			prompt: (string)$turn['prompt'],
-			plan: (array)$turn['plan'],
-			toolCalls: [],
-			outcome: 'plan-rejected',
-			traceId: $this->traceId
+			run: [
+				'prompt' => (string)$turn['prompt'],
+				'plan' => (array)$turn['plan'],
+				'toolCalls' => [],
+				'outcome' => 'plan-rejected',
+				'traceId' => $this->traceId,
+			]
 		);
 	}//end logRejectedExecutePlan()
 
