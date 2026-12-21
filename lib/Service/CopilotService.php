@@ -1686,11 +1686,8 @@ class CopilotService implements CopilotServiceInterface {
 		// Exactly one repair round-trip (spec REQ-OBAIC-002) — never a third LLM call.
 		$repairPrompt = $builder->buildRepairPrompt(
 			brief: $brief,
-			previousOutput: $raw,
-			parseError: $parseError,
-			targetContext: $targetContext,
-			toolDescriptors: $toolDescriptors,
-			instructionsPrefix: $instructionsPrefix
+			previous: ['output' => $raw, 'error' => $parseError],
+			context: ['targetContext' => $targetContext, 'toolDescriptors' => $toolDescriptors, 'instructionsPrefix' => $instructionsPrefix]
 		);
 		[$plan, , $parseError] = $this->recordedPlanAttempt(
 			step: new ModelStep(attempt: 2, prompt: $repairPrompt),
