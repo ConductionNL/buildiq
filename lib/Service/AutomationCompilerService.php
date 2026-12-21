@@ -613,7 +613,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		// Logic-email-and-webhook-triggers D2/D3: the integriq objects that start
 		// the flow from a mailbox or a webhook call, and removal of the prior ones.
-		$provenance = $this->withInbound(provenance: $provenance, automation: $automation, flowUuid: $flowUuid, priorProvenance: $priorProvenance);
+		$priorInbound = $this->orArray(value: $priorProvenance['inbound'] ?? null);
+		$provenance = $this->withInbound(provenance: $provenance, automation: $automation, prior: $priorInbound);
 
 		if (($plan['ruleSetVersions'] ?? []) !== []) {
 			$provenance['ruleSetVersions'] = $plan['ruleSetVersions'];
@@ -696,23 +697,21 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * The provenance with the integriq declarations of an inbound automation,
 	 * written or replaced; the prior ones are removed when it is no longer inbound.
 	 *
-	 * @param array<string,mixed> $provenance      The provenance so far.
-	 * @param array<string,mixed> $automation      The Automation object.
-	 * @param string|null         $flowUuid        The compiled flow, or null without one.
-	 * @param array<string,mixed> $priorProvenance The provenance of the last apply, whose `inbound` entry is replaced.
+	 * @param array<string,mixed> $provenance The provenance so far, whose `flowUuid` is the compiled flow.
+	 * @param array<string,mixed> $automation The Automation object.
+	 * @param array<string,mixed> $prior      The `inbound` entry of the last apply, which is replaced.
 	 *
 	 * @return array<string,mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-a-webhook-starts-the-automations-flow-req-bqtr-003
 	 */
-	private function withInbound(array $provenance, array $automation, ?string $flowUuid, array $priorProvenance): array {
-		$prior = $this->orArray(value: $priorProvenance['inbound'] ?? null);
+	private function withInbound(array $provenance, array $automation, array $prior): array {
 		$isInbound = in_array((string)($automation['trigger']['type'] ?? ''), InboundTriggerDeclarations::TRIGGERS, true);
 		if ($prior === [] && $isInbound === false) {
 			return $provenance;
 		}
 
-		$inbound = $this->inbound()->apply(automation: $automation, flowUuid: $flowUuid, prior: $prior);
+		$inbound = $this->inbound()->apply(automation: $automation, flowUuid: $this->orNullString(value: $provenance['flowUuid'] ?? null), prior: $prior);
 		if ($inbound !== []) {
 			$provenance['inbound'] = $inbound;
 		}
