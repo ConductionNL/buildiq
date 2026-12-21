@@ -321,7 +321,10 @@ class CopilotService implements CopilotServiceInterface {
 		$this->modelSteps = [];
 		$this->knowledge = [];
 		try {
-			$result = $this->planWithinContext(brief: $promptBrief, appSlug: $appSlug, userId: $userId, agent: $agent, versionSlug: $versionSlug);
+			$result = $this->planWithinContext(
+				request: ['brief' => $promptBrief, 'appSlug' => $appSlug, 'userId' => $userId, 'versionSlug' => $versionSlug],
+				agent: $agent
+			);
 			$result = $this->withDocument(result: $result, document: $document);
 		} catch (CopilotException $e) {
 			$this->logRejectedPlan(agent: $agent, userId: $userId, brief: $brief);
@@ -445,19 +448,18 @@ class CopilotService implements CopilotServiceInterface {
 	 * Core plan logic, wrapped by {@see plan()} so an agent-scoped failure
 	 * can be logged exactly once regardless of which validation layer rejects it.
 	 *
-	 * @param string $brief User's natural-language brief.
-	 * @param string|null $appSlug Resolved target app slug (already overridden from the
-	 *                             agent when `$agent` is non-null).
-	 * @param string $userId Acting user's UID.
+	 * @param array{brief: string, appSlug: string|null, userId: string, versionSlug: string|null} $request The brief, the resolved
+	 *                             target app slug (already
+	 *                             overridden from the agent when `$agent` is non-null), the acting user's UID and the version being edited.
 	 * @param array<string, mixed>|null $agent The resolved `Agent` record, or null for the bare copilot path.
-	 * @param string|null $versionSlug The version the caller is editing, or null.
 	 *
 	 * @return array{summary: string, stories: array<int, array<string, mixed>>, steps: array<int, array<string, mixed>>,
 	 *               manifests: array<string, array{current: array, predicted: array}>}
 	 *
 	 * @throws CopilotException On RBAC denial or an unparsable/invalid/over-cap plan.
 	 */
-	private function planWithinContext(string $brief, ?string $appSlug, string $userId, ?array $agent, ?string $versionSlug = null): array {
+	private function planWithinContext(array $request, ?array $agent): array {
+		['brief' => $brief, 'appSlug' => $appSlug, 'userId' => $userId, 'versionSlug' => $versionSlug] = $request;
 		$targetContext = null;
 		if ($appSlug !== null && $appSlug !== '') {
 			$app = $this->requireExistingVirtualApp(appSlug: $appSlug);
