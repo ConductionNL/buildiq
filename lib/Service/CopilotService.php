@@ -327,7 +327,7 @@ class CopilotService implements CopilotServiceInterface {
 			);
 			$result = $this->withDocument(result: $result, document: $document);
 		} catch (CopilotException $e) {
-			$this->logRejectedPlan(agent: $agent, userId: $userId, brief: $brief);
+			$this->logRejectedPlan(agent: $agent, rejected: ['userId' => $userId, 'brief' => $brief]);
 			throw $e;
 		}//end try
 
@@ -343,21 +343,20 @@ class CopilotService implements CopilotServiceInterface {
 	 * Write the one `AgentRun` audit record of an agent-scoped plan that was
 	 * rejected; the bare copilot path logs nothing.
 	 *
-	 * @param array<string, mixed>|null $agent  The resolved `Agent` record, or null.
-	 * @param string                    $userId Acting user's UID.
-	 * @param string                    $brief  The user's brief.
+	 * @param array<string, mixed>|null           $agent    The resolved `Agent` record, or null.
+	 * @param array{userId: string, brief: string} $rejected Acting user's UID and the user's brief.
 	 *
 	 * @return void
 	 */
-	private function logRejectedPlan(?array $agent, string $userId, string $brief): void {
+	private function logRejectedPlan(?array $agent, array $rejected): void {
 		if ($agent === null) {
 			return;
 		}
 
 		$this->agentRunLogger->log(
 			agent: $agent,
-			userId: $userId,
-			prompt: $brief,
+			userId: $rejected['userId'],
+			prompt: $rejected['brief'],
 			plan: [],
 			toolCalls: [],
 			outcome: 'plan-rejected',
