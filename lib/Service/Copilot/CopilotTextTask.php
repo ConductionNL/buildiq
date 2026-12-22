@@ -107,11 +107,12 @@ class CopilotTextTask {
 	 * schedules the task and polls it until it finishes or the wait runs out,
 	 * in which case the task is cancelled.
 	 *
-	 * @param object      $manager        `OCP\TaskProcessing\IManager` instance.
-	 * @param string      $prompt         The prompt to send as task input.
-	 * @param string      $userId         Acting user's UID.
-	 * @param string|null $appSlug        Optional target app slug, carried as the task's customId.
-	 * @param float|null  $timeoutSeconds How long to wait for a worker, defaulting to {@see self::TIMEOUT_SECONDS}.
+	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param string $prompt  The prompt to send as task input.
+	 * @param string $userId  Acting user's UID.
+	 * @param array  $options Optional `appSlug` (string|null, carried as the task's customId) and
+	 *                        `timeoutSeconds` (float|null, how long to wait for a worker, defaulting
+	 *                        to {@see self::TIMEOUT_SECONDS}).
 	 *
 	 * @return string The task's `output` text.
 	 *
@@ -119,7 +120,9 @@ class CopilotTextTask {
 	 *
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-proposes-a-checked-value-req-bqch-002
 	 */
-	public function run(object $manager, string $prompt, string $userId, ?string $appSlug=null, ?float $timeoutSeconds=null): string {
+	public function run(object $manager, string $prompt, string $userId, array $options=[]): string {
+		$appSlug = ($options['appSlug'] ?? null);
+		$timeoutSeconds = ($options['timeoutSeconds'] ?? null);
 		$task = new Task(
 			TextToText::ID,
 			['input' => $prompt],

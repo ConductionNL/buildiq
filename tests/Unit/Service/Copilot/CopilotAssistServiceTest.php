@@ -192,7 +192,7 @@ final class CopilotAssistServiceTest extends TestCase {
 						&& str_contains($prompt, 'No function calls') === true
 				),
 				'alice',
-				'permits'
+				['appSlug' => 'permits']
 			)
 			->willReturn('{"value": "applicant.age < 18", "explanation": "Under 18."}');
 

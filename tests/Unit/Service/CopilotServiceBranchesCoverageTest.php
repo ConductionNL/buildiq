@@ -248,7 +248,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	public function testRunPlanAttemptForwardsTheRequestToTheTextTask(): void {
 		$manager = new \stdClass();
 		$this->textTask->expects(self::once())->method('run')
-			->with($manager, 'the prompt', 'alice', 'my-app')
+			->with($manager, 'the prompt', 'alice', ['appSlug' => 'my-app'])
 			->willReturn('{"steps": []}');
 
 		self::call($this->service(), 'runPlanAttempt', manager: $manager, request: ['prompt' => 'the prompt', 'userId' => 'alice', 'appSlug' => 'my-app']);

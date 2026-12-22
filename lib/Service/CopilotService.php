@@ -1743,7 +1743,12 @@ class CopilotService implements CopilotServiceInterface {
 	 */
 	private function runPlanAttempt(object $manager, array $request): array {
 		try {
-			$raw = $this->runTextToTextTask(manager: $manager, prompt: $request['prompt'], userId: $request['userId'], appSlug: ($request['appSlug'] ?? null));
+			$raw = $this->runTextToTextTask(
+				manager: $manager,
+				prompt: $request['prompt'],
+				userId: $request['userId'],
+				options: ['appSlug' => ($request['appSlug'] ?? null)]
+			);
 		} catch (CopilotException $e) {
 			// A provider/transport failure is NOT a parse failure: the model was
 			// never reached, so a repair round-trip would only wait a second time
@@ -1794,18 +1799,16 @@ class CopilotService implements CopilotServiceInterface {
 	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
 	 * @param string $prompt The prompt to send as task input.
 	 * @param string $userId Acting user's UID.
-	 * @param string|null $appSlug Optional target app slug, carried as the task's customId.
-	 * @param float|null $timeoutSeconds How long to wait for a worker, defaulting to
-	 *                                   {@see CopilotTextTask::TIMEOUT_SECONDS}. Only a test passes
-	 *                                   this, so the give-up path can be exercised
-	 *                                   without waiting two minutes for it.
+	 * @param array $options Optional `appSlug` (carried as the task's customId) and `timeoutSeconds`
+	 *                       (defaults to {@see CopilotTextTask::TIMEOUT_SECONDS}). Only a test passes
+	 *                       the timeout, so the give-up path can be exercised without waiting.
 	 *
 	 * @return string The task's `output` text.
 	 *
 	 * @throws CopilotException (502) On provider failure, cancellation, or timeout.
 	 */
-	private function runTextToTextTask(object $manager, string $prompt, string $userId, ?string $appSlug = null, ?float $timeoutSeconds = null): string {
-		return $this->textTask->run(manager: $manager, prompt: $prompt, userId: $userId, appSlug: $appSlug, timeoutSeconds: $timeoutSeconds);
+	private function runTextToTextTask(object $manager, string $prompt, string $userId, array $options = []): string {
+		return $this->textTask->run(manager: $manager, prompt: $prompt, userId: $userId, options: $options);
 	}//end runTextToTextTask()
 
 	/**

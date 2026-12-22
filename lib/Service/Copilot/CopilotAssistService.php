@@ -167,7 +167,7 @@ class CopilotAssistService {
 		$manager = $this->requireManager();
 
 		$prompt = $this->buildPrompt(ask: $ask, names: $names);
-		$raw = $this->textTask->run(manager: $manager, prompt: $prompt, userId: $userId, appSlug: $appSlug);
+		$raw = $this->textTask->run(manager: $manager, prompt: $prompt, userId: $userId, options: ['appSlug' => $appSlug]);
 		[$answer, $error] = $this->checkAnswer(target: $target, mode: $mode, raw: $raw, names: $names);
 		if ($answer !== null) {
 			return $answer;
@@ -175,7 +175,7 @@ class CopilotAssistService {
 
 		// Exactly one repair round-trip, as the plan has (REQ-OBAIC-002).
 		$repair = $this->buildRepairPrompt(prompt: $prompt, previous: $raw, error: $error);
-		$raw = $this->textTask->run(manager: $manager, prompt: $repair, userId: $userId, appSlug: $appSlug);
+		$raw = $this->textTask->run(manager: $manager, prompt: $repair, userId: $userId, options: ['appSlug' => $appSlug]);
 		[$answer, $error] = $this->checkAnswer(target: $target, mode: $mode, raw: $raw, names: $names);
 		if ($answer !== null) {
 			return $answer;

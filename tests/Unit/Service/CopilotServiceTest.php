@@ -584,7 +584,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', null, 0.05);
+			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', ['timeoutSeconds' => 0.05]);
 		} catch (CopilotException $e) {
 			self::assertSame('provider_error', $e->getErrorCode());
 			self::assertStringContainsString('still waiting', (string)($e->getContext()['providerMessage'] ?? ''));
@@ -605,7 +605,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', null, 0.05);
+			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', ['timeoutSeconds' => 0.05]);
 		} catch (CopilotException $e) {
 			self::assertSame('provider_error', $e->getErrorCode());
 			throw $e;
