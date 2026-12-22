@@ -853,6 +853,29 @@ class CopilotServiceTest extends TestCase {
 		}
 	}//end testPlanThrows503WhenUnavailable()
 
+	/**
+	 * Without a TextToText provider plan() refuses with the machine-readable `no_provider` 503 and never hands
+	 * a task to Task Processing, so no request leaves the server.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#no-provider-is-installed
+	 */
+	public function testPlanWithoutAProviderRefusesAndSchedulesNothing(): void {
+		$this->wireTaskProcessingManager();
+		$this->taskManager->method('getAvailableTaskTypes')->willReturn(['some:other-type' => []]);
+		$this->taskManager->expects(self::never())->method('scheduleTask');
+		$this->taskManager->expects(self::never())->method('runTask');
+
+		try {
+			$this->makeService()->plan(brief: 'A tool library', appSlug: null, userId: 'alice');
+			self::fail('plan() must refuse when no TextToText provider is registered.');
+		} catch (CopilotException $e) {
+			self::assertSame(503, $e->getHttpStatus());
+			self::assertSame('no_provider', $e->getErrorCode());
+		}
+	}//end testPlanWithoutAProviderRefusesAndSchedulesNothing()
+
 	// -------------------------------------------------------------------
 	// plan() — agent scoping (agent-workspace)
 	// -------------------------------------------------------------------

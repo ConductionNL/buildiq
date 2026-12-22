@@ -389,6 +389,49 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testPiiMasking()
 
 	/**
+	 * An evaluation persists one execution log carrying every audited field.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-009-audit-trail-for-every-rule-execution
+	 */
+	public function testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField(): void {
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []): array {
+				return $this->loanFindAllResults($schema);
+			}
+		);
+
+		$logs = [];
+		$this->objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$logs): \OCA\OpenRegister\Db\ObjectEntity {
+				$logs[] = $object;
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+
+		$payload = ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]];
+		$outcome = $this->service->evaluate('loan-eligibility', $payload);
+
+		$this->assertCount(1, $logs);
+		$log = $logs[0];
+		foreach (['ruleSetId', 'ruleSetVersion', 'timestamp', 'triggerContext', 'inputPayload', 'outputResult', 'triggeredRules', 'executionDurationMs', 'errors', 'userId'] as $field) {
+			$this->assertArrayHasKey($field, $log, 'the log carries ' . $field);
+		}
+
+		$this->assertSame('loan-eligibility', $log['ruleSetId']);
+		$this->assertSame($payload, $log['inputPayload']);
+		$this->assertSame($outcome['result'], $log['outputResult']);
+		$this->assertSame(array_map('strval', $outcome['triggeredRules']), $log['triggeredRules']);
+		$this->assertSame($outcome['executionTime'], $log['executionDurationMs']);
+		$this->assertSame([], $log['errors']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $log['timestamp']);
+		$this->assertSame('alice', $log['userId']);
+		$this->assertFalse($log['archived']);
+
+	}//end testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField()
+
+	/**
 	 * Golden: the execution log written for every pairing of payload, PII
 	 * masking, rule type and save outcome, signed in and signed out.
 	 *
