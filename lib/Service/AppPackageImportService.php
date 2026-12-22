@@ -166,9 +166,11 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 		}
 
 		$result = $this->install->installFromTemplateArray(
-			template: $template,
-			name: self::orDefault(value: (string)($target['name'] ?? ''), default: (string)($template['title'] ?? $slug)),
-			newSlug: $slug,
+			install: new TemplateInstall(
+				template: $template,
+				name: self::orDefault(value: (string)($target['name'] ?? ''), default: (string)($template['title'] ?? $slug)),
+				newSlug: $slug
+			),
 			ownerUid: $ownerUid
 		);
 
