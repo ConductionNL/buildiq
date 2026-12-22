@@ -456,9 +456,7 @@ class AppOverrideController extends Controller {
 
 		try {
 			$saved = $this->appOverrideService->upsert(
-				appId: $appId,
-				delta: $delta,
-				baseRef: $this->readBaseRef(),
+				override: ['appId' => $appId, 'delta' => $delta, 'baseRef' => $this->readBaseRef()],
 				updatedBy: $uid
 			);
 		} catch (NotAuthorizedException $e) {

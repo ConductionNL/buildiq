@@ -261,9 +261,11 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			// satisfy the Application schema's create:[admin] guard — write in
 			// system context so OR RBAC + multitenancy are bypassed.
 			$this->appOverrideService->upsert(
-				appId: (string)($row['appId'] ?? ''),
-				delta: $this->deltaOf(row: $row),
-				baseRef: $this->encodedBaseRef(row: $row),
+				override: [
+					'appId' => (string)($row['appId'] ?? ''),
+					'delta' => $this->deltaOf(row: $row),
+					'baseRef' => $this->encodedBaseRef(row: $row),
+				],
 				updatedBy: (string)($row['updatedBy'] ?? ''),
 				systemContext: true
 			);
