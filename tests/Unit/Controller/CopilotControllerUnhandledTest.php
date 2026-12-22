@@ -205,8 +205,7 @@ class CopilotControllerUnhandledTest extends TestCase {
 			->with(
 				agentId: 'agent-1',
 				userId: 'alice',
-				prompt: 'p',
-				plan: ['summary' => 'Did a thing', 'steps' => []]
+				turn: ['prompt' => 'p', 'plan' => ['summary' => 'Did a thing', 'steps' => []], 'traceId' => null]
 			);
 
 		$response = $this->controller->discard();

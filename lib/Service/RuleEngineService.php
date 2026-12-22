@@ -429,8 +429,10 @@ class RuleEngineService implements RuleEngineServiceInterface {
 				ruleSetSlug: $evaluation->ruleSetSlug,
 				payload: $evaluation->payload,
 				outcome: $outcome,
-				rules: $bundle['conditionRules'],
-				actor: (string)($this->userSession->getUser()?->getUID() ?? '')
+				context: [
+					'rules' => $bundle['conditionRules'],
+					'actor' => (string)($this->userSession->getUser()?->getUID() ?? ''),
+				]
 			);
 		}
 

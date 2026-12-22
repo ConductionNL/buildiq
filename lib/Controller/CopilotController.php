@@ -211,9 +211,11 @@ class CopilotController extends Controller {
 		return $this->copilotService->execute(
 			plan: $this->collectPlanPayload(),
 			userId: $userId,
-			agentId: $this->resolveOptionalString(raw: $this->request->getParam('agentId', null)),
-			prompt: (string)$this->request->getParam('prompt', ''),
-			traceId: $this->resolveOptionalString(raw: $this->request->getParam('traceId', null))
+			options: [
+				'agentId' => $this->resolveOptionalString(raw: $this->request->getParam('agentId', null)),
+				'prompt'  => (string)$this->request->getParam('prompt', ''),
+				'traceId' => $this->resolveOptionalString(raw: $this->request->getParam('traceId', null)),
+			]
 		);
 	}//end executeFor()
 
@@ -262,9 +264,11 @@ class CopilotController extends Controller {
 		$this->copilotService->discard(
 			agentId: $agentId,
 			userId: $userId,
-			prompt: (string)$this->request->getParam('prompt', ''),
-			plan: $this->collectPlanPayload(),
-			traceId: $this->resolveOptionalString(raw: $this->request->getParam('traceId', null))
+			turn: [
+				'prompt'  => (string)$this->request->getParam('prompt', ''),
+				'plan'    => $this->collectPlanPayload(),
+				'traceId' => $this->resolveOptionalString(raw: $this->request->getParam('traceId', null)),
+			]
 		);
 		return new JSONResponse(data: ['status' => 'logged'], statusCode: Http::STATUS_OK);
 	}//end discardFor()

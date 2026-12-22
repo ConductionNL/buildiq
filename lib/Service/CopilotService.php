@@ -587,9 +587,9 @@ class CopilotService implements CopilotServiceInterface {
 	 *
 	 * @param string $agentId The `Agent` id this turn belongs to.
 	 * @param string $userId Acting user's UID.
-	 * @param string $prompt The user's natural-language brief for this turn.
-	 * @param array<string, mixed> $plan The plan `{summary, steps[]}` that was reviewed and discarded.
-	 * @param string|null $traceId The trace id the plan returned, so the run keeps its model steps (REQ-BQAG-004).
+	 * @param array{prompt?: string, plan?: array<string, mixed>, traceId?: string|null} $turn The turn: the user's
+	 *        natural-language `prompt`, the reviewed-and-discarded `plan` `{summary, steps[]}`, and the `traceId`
+	 *        the plan returned, so the run keeps its model steps (REQ-BQAG-004).
 	 *
 	 * @return array<string, mixed> The persisted `AgentRun` record.
 	 *
@@ -598,7 +598,7 @@ class CopilotService implements CopilotServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 */
 	#[\Override]
-	public function discard(string $agentId, string $userId, string $prompt, array $plan, ?string $traceId = null): array {
+	public function discard(string $agentId, string $userId, array $turn): array {
 		$agent = $this->requireAgent(agentId: $agentId);
 		$appSlug = (string)($agent['applicationSlug'] ?? '');
 		if ($appSlug !== '') {
@@ -609,7 +609,13 @@ class CopilotService implements CopilotServiceInterface {
 		return $this->agentRunLogger->log(
 			agent: $agent,
 			userId: $userId,
-			run: ['prompt' => $prompt, 'plan' => $plan, 'toolCalls' => [], 'outcome' => 'discarded', 'traceId' => $traceId]
+			run: [
+				'prompt' => (string)($turn['prompt'] ?? ''),
+				'plan' => (array)($turn['plan'] ?? []),
+				'toolCalls' => [],
+				'outcome' => 'discarded',
+				'traceId' => $turn['traceId'] ?? null,
+			]
 		);
 	}//end discard()
 
@@ -1081,12 +1087,10 @@ class CopilotService implements CopilotServiceInterface {
 	 *
 	 * @param array<string, mixed> $plan The reviewed plan `{summary, steps[]}`, echoed back verbatim.
 	 * @param string $userId Acting user's UID.
-	 * @param string|null $agentId Optional `Agent` id this plan was planned with — re-resolved
-	 *                             server-side, never trusted from the client beyond the id.
-	 * @param string $prompt The original user brief for this turn, echoed back so the
-	 *                       resulting `AgentRun` record carries it. Ignored when
-	 *                       `$agentId` is null.
-	 * @param string|null $traceId The trace id the plan returned, so the run keeps its model steps (REQ-BQAG-004).
+	 * @param array{agentId?: string|null, prompt?: string, traceId?: string|null} $options Optional: the `Agent` id
+	 *        this plan was planned with (re-resolved server-side, never trusted beyond the id), the original user
+	 *        `prompt` echoed into the `AgentRun` record (ignored without an agent), and the `traceId` the plan
+	 *        returned, so the run keeps its model steps (REQ-BQAG-004).
 	 *
 	 * @return array{results: array<int, array<string, mixed>>}
 	 *
@@ -1096,12 +1100,14 @@ class CopilotService implements CopilotServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/ai-copilot/spec.md
 	 */
 	#[\Override]
-	public function execute(array $plan, string $userId, ?string $agentId = null, string $prompt = '', ?string $traceId = null): array {
+	public function execute(array $plan, string $userId, array $options = []): array {
 		// The server never trusts the client's review, so it re-normalises for
 		// the same reason it re-validates: a plan posted straight at this
 		// endpoint gets the routes and data bindings the review screen showed.
 		$plan = $this->normalisePlan(plan: $plan);
-		$this->traceId = $traceId;
+		$agentId = $options['agentId'] ?? null;
+		$prompt = (string)($options['prompt'] ?? '');
+		$this->traceId = $options['traceId'] ?? null;
 
 		$agent = $this->resolveAgentForExecute(
 			turn: ['plan' => $plan, 'userId' => $userId, 'prompt' => $prompt],
