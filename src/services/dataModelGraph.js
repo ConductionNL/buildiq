@@ -147,34 +147,85 @@ export function toDiagram(model, options = {}) {
 	const foldAbove = options.foldAbove ?? FOLD_THRESHOLD
 	const untitled = options.untitled ?? ''
 	const { nodes: rawNodes, edges: rawEdges } = cleanModel(model)
-
 	const internalCount = rawNodes.filter((node) => node.external !== true).length
 	const folded = internalCount > foldAbove
 
 	const byId = new Map()
 	for (const node of rawNodes) {
-		const id = String(node.id)
-		const readable = node.readable !== false
-		const properties =
-			readable && Array.isArray(node.properties) ? node.properties : []
-		const fields = properties
-			.filter((p) => p && text(p.name) !== null)
-			.map((p) => ({ name: p.name, type: text(p.type) || '' }))
-		const title = readable ? text(node.title) || text(node.slug) || id : null
-		byId.set(id, {
-			id,
-			slug: readable ? text(node.slug) || id : null,
-			title,
-			label: title === null ? untitled : title,
-			external: node.external === true,
-			readable,
-			dangling: false,
-			fields: folded ? [] : fields.slice(0, FIELD_LIMIT),
-			more: folded ? 0 : Math.max(0, fields.length - FIELD_LIMIT),
-			folded,
-		})
+		byId.set(String(node.id), schemaBox(node, { folded, untitled }))
 	}
+	const { edges, relations, linked } = diagramEdges(rawEdges, byId, {
+		folded,
+		untitled,
+	})
+	const { nodes, internal } = layOut(byId, edges)
+	const unlinked = internal.filter((n) => !linked.has(n.id))
+	return { nodes, edges, relations, unlinked, folded }
+}
 
+/**
+ * One schema box of the model.
+ *
+ * @param {object} node A node of the model.
+ * @param {{folded: boolean, untitled: string}} view Whether boxes are folded and the label of an unreadable one.
+ * @return {object} The box.
+ */
+function schemaBox(node, view) {
+	const id = String(node.id)
+	const readable = node.readable !== false
+	const properties =
+		readable && Array.isArray(node.properties) ? node.properties : []
+	const fields = properties
+		.filter((p) => p && text(p.name) !== null)
+		.map((p) => ({ name: p.name, type: text(p.type) || '' }))
+	const title = readable ? text(node.title) || text(node.slug) || id : null
+	return {
+		id,
+		slug: readable ? text(node.slug) || id : null,
+		title,
+		label: title === null ? view.untitled : title,
+		external: node.external === true,
+		readable,
+		dangling: false,
+		fields: view.folded ? [] : fields.slice(0, FIELD_LIMIT),
+		more: view.folded ? 0 : Math.max(0, fields.length - FIELD_LIMIT),
+		folded: view.folded,
+	}
+}
+
+/**
+ * A box outside the model: an untitled edge box, or one named after a broken reference.
+ *
+ * @param {string} id The box id.
+ * @param {string|null} reference The reference as written, null for an untitled box.
+ * @param {{folded: boolean, untitled: string}} view Whether boxes are folded and the label of an unreadable one.
+ * @return {object} The box.
+ */
+function outsideBox(id, reference, view) {
+	const dangling = reference !== null
+	return {
+		id,
+		slug: null,
+		title: reference,
+		label: dangling ? reference : view.untitled,
+		external: true,
+		readable: false,
+		dangling,
+		fields: [],
+		more: 0,
+		folded: view.folded,
+	}
+}
+
+/**
+ * The edges and relation rows of the model; adds the boxes an edge needs to `byId`.
+ *
+ * @param {Array<object>} rawEdges The edges of the model.
+ * @param {Map<string, object>} byId The boxes by id.
+ * @param {{folded: boolean, untitled: string}} view Whether boxes are folded and the label of an unreadable one.
+ * @return {{edges: Array<object>, relations: Array<object>, linked: Set<string>}} The edges, relation rows and linked ids.
+ */
+function diagramEdges(rawEdges, byId, view) {
 	const edges = []
 	const relations = []
 	const linked = new Set()
@@ -185,40 +236,7 @@ export function toDiagram(model, options = {}) {
 		}
 		const dangling =
 			edge.dangling === true || edge.to === null || edge.to === undefined
-		let to = dangling ? null : String(edge.to)
-		if (to !== null && !byId.has(to)) {
-			// A target the model did not list: draw it as an untitled edge box.
-			byId.set(to, {
-				id: to,
-				slug: null,
-				title: null,
-				label: untitled,
-				external: true,
-				readable: false,
-				dangling: false,
-				fields: [],
-				more: 0,
-				folded,
-			})
-		}
-		if (to === null) {
-			// A reference that resolves to nothing: a box named after the
-			// reference as written, so the broken link shows.
-			to = `dangling:${from}:${edge.property}`
-			const reference = text(edge.target) || edge.property
-			byId.set(to, {
-				id: to,
-				slug: null,
-				title: reference,
-				label: reference,
-				external: true,
-				readable: false,
-				dangling: true,
-				fields: [],
-				more: 0,
-				folded,
-			})
-		}
+		const to = edgeTarget(edge, dangling, byId, view)
 		linked.add(from)
 		linked.add(to)
 		const cardinality = edge.cardinality === 'many' ? 'many' : 'one'
@@ -227,8 +245,9 @@ export function toDiagram(model, options = {}) {
 		const label = inverse
 			? `${edge.property} / ${inverse} (${marker})`
 			: `${edge.property} (${marker})`
+		const id = `e${index}:${from}:${edge.property}`
 		edges.push({
-			id: `e${index}:${from}:${edge.property}`,
+			id,
 			source: from,
 			target: to,
 			label,
@@ -243,7 +262,7 @@ export function toDiagram(model, options = {}) {
 			},
 		})
 		relations.push({
-			id: `e${index}:${from}:${edge.property}`,
+			id,
 			from: byId.get(from),
 			property: edge.property,
 			inverse,
@@ -251,8 +270,40 @@ export function toDiagram(model, options = {}) {
 			cardinality,
 		})
 	})
+	return { edges, relations, linked }
+}
 
-	// Layout: internal schemas by column, external and dangling boxes at the edge.
+/**
+ * The id an edge points at; a target the model did not list, or a broken reference, gets a box.
+ *
+ * @param {object} edge The edge of the model.
+ * @param {boolean} dangling Whether the reference resolves to nothing.
+ * @param {Map<string, object>} byId The boxes by id.
+ * @param {{folded: boolean, untitled: string}} view Whether boxes are folded and the label of an unreadable one.
+ * @return {string} The target id.
+ */
+function edgeTarget(edge, dangling, byId, view) {
+	const from = String(edge.from)
+	if (dangling) {
+		const id = `dangling:${from}:${edge.property}`
+		byId.set(id, outsideBox(id, text(edge.target) || edge.property, view))
+		return id
+	}
+	const to = String(edge.to)
+	if (!byId.has(to)) {
+		byId.set(to, outsideBox(to, null, view))
+	}
+	return to
+}
+
+/**
+ * Place the boxes: internal schemas by column, external and dangling boxes at the edge.
+ *
+ * @param {Map<string, object>} byId The boxes by id.
+ * @param {Array<object>} edges The diagram edges.
+ * @return {{nodes: Array<object>, internal: Array<object>}} The canvas nodes and the internal boxes.
+ */
+function layOut(byId, edges) {
 	const internal = [...byId.values()].filter((n) => !n.external)
 	const outside = [...byId.values()].filter((n) => n.external)
 	const internalIds = new Set(internal.map((n) => n.id))
@@ -272,17 +323,11 @@ export function toDiagram(model, options = {}) {
 		heights.set(column, y + boxHeight(node) + ROW_GAP)
 		return { x: column * COLUMN_WIDTH, y }
 	}
-
-	const nodes = []
-	for (const node of internal) {
-		nodes.push(canvasNode(node, place(node, columns.get(node.id))))
-	}
-	for (const node of outside) {
-		nodes.push(canvasNode(node, place(node, lastColumn + 1)))
-	}
-
-	const unlinked = internal.filter((n) => !linked.has(n.id))
-	return { nodes, edges, relations, unlinked, folded }
+	const nodes = [
+		...internal.map((n) => canvasNode(n, place(n, columns.get(n.id)))),
+		...outside.map((n) => canvasNode(n, place(n, lastColumn + 1))),
+	]
+	return { nodes, internal }
 }
 
 /**
