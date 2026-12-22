@@ -258,7 +258,7 @@ class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 			]
 		);
 		$this->appOverrideService->expects($this->once())->method('upsert')
-			->with('docudesk', [], null, '', true)
+			->with(['appId' => 'docudesk', 'delta' => [], 'baseRef' => null], '', true)
 			->willReturn([]);
 		$this->objectService->expects($this->once())->method('deleteObject')
 			->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [

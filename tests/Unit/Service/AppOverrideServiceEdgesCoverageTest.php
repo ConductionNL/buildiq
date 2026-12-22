@@ -210,7 +210,7 @@ final class AppOverrideServiceEdgesCoverageTest extends TestCase {
 			}
 		);
 
-		$result = $this->service->upsert(appId: 'my-fleet-app', delta: ['pages' => []], baseRef: null, updatedBy: 'admin');
+		$result = $this->service->upsert(override: ['appId' => 'my-fleet-app', 'delta' => ['pages' => []], 'baseRef' => null], updatedBy: 'admin');
 
 		$this->assertSame('new-1', $result['applicationUuid']);
 		$this->assertSame('My fleet app', $saved[0]['name']);
@@ -235,7 +235,7 @@ final class AppOverrideServiceEdgesCoverageTest extends TestCase {
 			}
 		);
 
-		$this->service->upsert(appId: 'open-catalogi', delta: [], baseRef: null, updatedBy: 'admin');
+		$this->service->upsert(override: ['appId' => 'open-catalogi', 'delta' => [], 'baseRef' => null], updatedBy: 'admin');
 
 		$this->assertSame('Open catalogi', $names[0]);
 	}//end testAppInfoWithoutNameFallsBack()
