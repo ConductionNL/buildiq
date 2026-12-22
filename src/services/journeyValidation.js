@@ -432,6 +432,27 @@ function itemValuesOf(field, itemField) {
  */
 export function repeatFindings(journey, forms) {
 	const steps = journeySteps(journey)
+	const askedAt = firstAskedAt(steps, forms)
+	const findings = []
+	steps.forEach((step, index) => {
+		const id = String(step.id || '')
+		for (const write of Array.isArray(step.writes) ? step.writes : []) {
+			if (write && typeof write === 'object') {
+				findings.push(...writeRepeatFindings(write, { id, index, askedAt }))
+			}
+		}
+	})
+	return findings
+}
+
+/**
+ * The first step that asks each answer key, with the field that asks it.
+ *
+ * @param {Array<object>} steps - the journey steps.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {Map<string, {index: number, field: object}>} The asking step per answer key.
+ */
+function firstAskedAt(steps, forms) {
 	const askedAt = new Map()
 	steps.forEach((step, index) => {
 		const form =
@@ -443,90 +464,64 @@ export function repeatFindings(journey, forms) {
 			}
 		}
 	})
+	return askedAt
+}
 
-	const findings = []
-	steps.forEach((step, index) => {
-		const id = String(step.id || '')
-		for (const write of Array.isArray(step.writes) ? step.writes : []) {
-			if (!write || typeof write !== 'object') {
-				continue
-			}
-			const as = String(write.as || '')
-			const forEach =
-				typeof write.forEach === 'string' ? write.forEach.trim() : ''
-			const hasTargets =
-				write.targets !== undefined || write.targetBy !== undefined
-			if (forEach === '') {
-				if (hasTargets) {
-					findings.push({
-						step: id,
-						write: as,
-						code: 'write-targets-without-foreach',
-					})
-				}
-				continue
-			}
-			if (write.bundle === true) {
-				findings.push({ step: id, write: as, code: 'write-bundle-repeats' })
-			}
-			const asked = askedAt.get(forEach)
-			if (!asked) {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-foreach-unknown',
-					answer: forEach,
-				})
-				continue
-			}
-			if (asked.index > index) {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-foreach-later',
-					answer: forEach,
-				})
-			}
-			if (!isListField(asked.field)) {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-foreach-not-list',
-					answer: forEach,
-				})
-				continue
-			}
-			if (write.targets === undefined) {
-				continue
-			}
-			const targetBy = String(write.targetBy || '')
-			if (targetBy === '') {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-target-by-missing',
-				})
-				continue
-			}
-			const targets =
-				write.targets
-				&& typeof write.targets === 'object'
-				&& !Array.isArray(write.targets)
-					? write.targets
-					: {}
-			for (const value of itemValuesOf(asked.field, targetBy) || []) {
-				if (!targets[value]) {
-					findings.push({
-						step: id,
-						write: as,
-						code: 'write-target-missing',
-						product: value,
-					})
-				}
-			}
-		}
-	})
-	return findings
+/**
+ * The repeat findings of one write.
+ *
+ * @param {object} write - the write of a step.
+ * @param {{id: string, index: number, askedAt: Map<string, object>}} ctx - the step and the asking steps.
+ * @return {Array<object>} The findings of the write.
+ */
+function writeRepeatFindings(write, ctx) {
+	const as = String(write.as || '')
+	const found = (code, extra) => ({ step: ctx.id, write: as, code, ...extra })
+	const forEach = typeof write.forEach === 'string' ? write.forEach.trim() : ''
+	if (forEach === '') {
+		const hasTargets =
+			write.targets !== undefined || write.targetBy !== undefined
+		return hasTargets ? [found('write-targets-without-foreach')] : []
+	}
+	const findings = write.bundle === true ? [found('write-bundle-repeats')] : []
+	const asked = ctx.askedAt.get(forEach)
+	if (!asked) {
+		return [...findings, found('write-foreach-unknown', { answer: forEach })]
+	}
+	if (asked.index > ctx.index) {
+		findings.push(found('write-foreach-later', { answer: forEach }))
+	}
+	if (!isListField(asked.field)) {
+		return [...findings, found('write-foreach-not-list', { answer: forEach })]
+	}
+	return [...findings, ...targetFindings(write, asked.field, found)]
+}
+
+/**
+ * The findings on how a repeated write picks its target.
+ *
+ * @param {object} write - the write of a step.
+ * @param {object} field - the list field the write repeats over.
+ * @param {(code: string, extra?: object) => object} found - builds a finding of the write from a code and extras.
+ * @return {Array<object>} The findings.
+ */
+function targetFindings(write, field, found) {
+	if (write.targets === undefined) {
+		return []
+	}
+	const targetBy = String(write.targetBy || '')
+	if (targetBy === '') {
+		return [found('write-target-by-missing')]
+	}
+	const targets =
+		write.targets
+		&& typeof write.targets === 'object'
+		&& !Array.isArray(write.targets)
+			? write.targets
+			: {}
+	return (itemValuesOf(field, targetBy) || [])
+		.filter((value) => !targets[value])
+		.map((value) => found('write-target-missing', { product: value }))
 }
 
 /**
