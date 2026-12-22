@@ -472,9 +472,11 @@ class CopilotService implements CopilotServiceInterface {
 			brief: $brief,
 			appSlug: $appSlug,
 			userId: $userId,
-			targetContext: $targetContext,
-			toolDescriptors: $effectiveDescriptors,
-			instructionsPrefix: $instructionsPrefix
+			promptContext: [
+				'targetContext' => $targetContext,
+				'toolDescriptors' => $effectiveDescriptors,
+				'instructionsPrefix' => $instructionsPrefix,
+			]
 		);
 
 		$plan = $this->applyTargetVersion(plan: $plan, versionSlug: $versionSlug);
@@ -1644,13 +1646,12 @@ class CopilotService implements CopilotServiceInterface {
 	 * @param string $brief User's brief.
 	 * @param string|null $appSlug Optional target app slug (for the task's customId).
 	 * @param string $userId Acting user's UID.
-	 * @param array<string, mixed>|null $targetContext Optional target-app context for the prompt.
-	 * @param array<int, array<string, mixed>>|null $toolDescriptors Optional narrowed tool catalogue (agent-workspace
-	 *                                                               design.md Decision 1) — defaults to the full
-	 *                                                               catalogue when null.
-	 * @param string|null $instructionsPrefix Optional agent instructions prefixed onto the prompt.
+	 * @param array<string, mixed> $promptContext Optional prompt inputs: `targetContext` (target-app context),
+	 *                                         `toolDescriptors` (narrowed tool catalogue, agent-workspace
+	 *                                         design.md Decision 1; full catalogue when null) and
+	 *                                         `instructionsPrefix` (agent instructions put before the prompt).
 	 *
-	 * @return array<string, mixed> Decoded plan.
+	 @return array<string, mixed> Decoded plan.
 	 *
 	 * @throws CopilotException (422 plan_invalid) When both attempts fail to parse.
 	 */
@@ -1658,10 +1659,11 @@ class CopilotService implements CopilotServiceInterface {
 		string $brief,
 		?string $appSlug,
 		string $userId,
-		?array $targetContext,
-		?array $toolDescriptors = null,
-		?string $instructionsPrefix = null,
+		array $promptContext = [],
 	): array {
+		$targetContext = $promptContext['targetContext'] ?? null;
+		$toolDescriptors = $promptContext['toolDescriptors'] ?? null;
+		$instructionsPrefix = $promptContext['instructionsPrefix'] ?? null;
 		$manager = $this->resolveTaskProcessingManager();
 		if ($manager === null) {
 			throw new CopilotException(errorCode: 'unsupported_server', message: 'The AI copilot is not available.', httpStatus: 503);
