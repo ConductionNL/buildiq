@@ -441,7 +441,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->copilotService->expects(self::once())->method('execute')
-			->with(plan: self::anything(), userId: 'alice', agentId: 'agent-uuid-1', prompt: 'Add a page')
+			->with(plan: self::anything(), userId: 'alice', options: self::callback(static fn (array $o): bool => $o['agentId'] === 'agent-uuid-1' && $o['prompt'] === 'Add a page'))
 			->willReturn(['results' => []]);
 
 		$response = $this->controller->execute();
@@ -497,7 +497,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->copilotService->expects(self::once())->method('discard')
-			->with(agentId: 'agent-uuid-1', userId: 'alice', prompt: 'Add a page', plan: ['summary' => 'x', 'steps' => []])
+			->with(agentId: 'agent-uuid-1', userId: 'alice', turn: self::callback(static fn (array $t): bool => $t['prompt'] === 'Add a page' && $t['plan'] === ['summary' => 'x', 'steps' => []]))
 			->willReturn([]);
 
 		$response = $this->controller->discard();

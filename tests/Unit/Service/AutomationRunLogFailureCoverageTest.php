@@ -135,7 +135,7 @@ final class AutomationRunLogFailureCoverageTest extends TestCase {
 		$recorder->expects($this->once())->method('finish')->with(['id' => 'run-2'], 'skipped', $this->anything());
 
 		$log = new AutomationRunLog($recorder, $objects, $this->createMock(LoggerInterface::class));
-		$log->ruleSetRan('aut-x', ['@self' => 'not-an-array', 'uuid' => 'obj-7'], ['triggeredRules' => [], 'errors' => []], [], 'bob');
+		$log->ruleSetRan('aut-x', ['@self' => 'not-an-array', 'uuid' => 'obj-7'], ['triggeredRules' => [], 'errors' => []], ['rules' => [], 'actor' => 'bob']);
 	}
 
 	/**

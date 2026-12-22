@@ -86,15 +86,17 @@ final class AutomationRunLog {
 	 * @param string                    $ruleSetSlug The rule set that ran.
 	 * @param array<string, mixed>      $payload     The input; only the subject's uuid is read from it.
 	 * @param array<string, mixed>      $outcome     The engine's answer: triggeredRules and errors.
-	 * @param array<int, mixed>         $rules       The rule set's condition-action rules.
-	 * @param string                    $actor       The uid that ran it, or ''.
+	 * @param array{rules?: array<int, mixed>, actor?: string} $context The rule set's condition-action `rules`
+	 *        and the `actor` uid that ran it, or ''.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-manual-run-with-a-failing-action-is-recorded-with-the-failure
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-false-condition-is-a-skipped-run-with-its-reason
 	 */
-	public function ruleSetRan(string $ruleSetSlug, array $payload, array $outcome, array $rules, string $actor): void {
+	public function ruleSetRan(string $ruleSetSlug, array $payload, array $outcome, array $context): void {
+		$rules = (array)($context['rules'] ?? []);
+		$actor = (string)($context['actor'] ?? '');
 		if (str_starts_with($ruleSetSlug, self::RULE_SET_PREFIX) === false) {
 			return;
 		}

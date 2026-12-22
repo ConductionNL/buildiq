@@ -965,7 +965,7 @@ class CopilotServiceTest extends TestCase {
 			->with(self::anything(), 'alice', self::runLike(['prompt' => 'the brief', 'plan' => 'is_array', 'toolCalls' => [], 'outcome' => 'plan-rejected']));
 
 		try {
-			$this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'the brief');
+			$this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'the brief']);
 			self::fail('A plan over the cap must be refused.');
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
@@ -1061,7 +1061,7 @@ class CopilotServiceTest extends TestCase {
 				)
 			);
 
-		$result = $this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'Add a home page');
+		$result = $this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'Add a home page']);
 		self::assertCount(1, $result['results']);
 	}//end testExecuteLogsAppliedOutcomeForAgentScopedRun()
 
@@ -1095,7 +1095,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'x');
+			$this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'x']);
 		} catch (CopilotException $e) {
 			self::assertSame('execution_failed', $e->getErrorCode());
 			throw $e;
@@ -1123,7 +1123,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'x');
+			$this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'x']);
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
 			throw $e;
@@ -1184,7 +1184,7 @@ class CopilotServiceTest extends TestCase {
 			)
 			->willReturn(['id' => 'run-1', 'outcome' => 'discarded']);
 
-		$result = $this->makeService()->discard(agentId: 'agent-1', userId: 'alice', prompt: 'Add a page', plan: $plan);
+		$result = $this->makeService()->discard(agentId: 'agent-1', userId: 'alice', turn: ['prompt' => 'Add a page', 'plan' => $plan]);
 		self::assertSame('discarded', $result['outcome']);
 	}//end testDiscardLogsDiscardedOutcome()
 
@@ -1208,7 +1208,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->discard(agentId: 'agent-1', userId: 'bob', prompt: 'x', plan: []);
+			$this->makeService()->discard(agentId: 'agent-1', userId: 'bob', turn: ['prompt' => 'x', 'plan' => []]);
 		} catch (CopilotException $e) {
 			self::assertSame('forbidden', $e->getErrorCode());
 			throw $e;
