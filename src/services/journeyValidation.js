@@ -332,30 +332,46 @@ export function writeOrderFindings(journey) {
 	for (const step of journeySteps(journey)) {
 		const id = String(step.id || '')
 		for (const write of Array.isArray(step.writes) ? step.writes : []) {
-			const fixed = (write && write.mapping && write.mapping.fixed) || {}
-			for (const [property, value] of Object.entries(fixed)) {
-				if (
-					value
-					&& typeof value === 'object'
-					&& typeof value.$write === 'string'
-					&& !made.has(value.$write)
-				) {
-					findings.push({
-						step: id,
-						code: 'write-unknown',
-						write: value.$write,
-						property,
-					})
-				}
-			}
+			findings.push(...writeFindings(id, write, made))
 			const as = String((write && write.as) || '')
-			if (as !== '' && made.has(as)) {
-				findings.push({ step: id, code: 'write-as-duplicate', write: as })
-			}
 			if (as !== '') {
 				made.add(as)
 			}
 		}
+	}
+	return findings
+}
+
+/**
+ * The findings on one write: a `$write` value naming a write not made yet, and
+ * an `as` already taken.
+ *
+ * @param {string} stepId - the step the write sits in.
+ * @param {object} write - the write.
+ * @param {Set<string>} made - the `as` names of the writes made before it.
+ * @return {Array<object>} The findings.
+ */
+function writeFindings(stepId, write, made) {
+	const findings = []
+	const fixed = (write && write.mapping && write.mapping.fixed) || {}
+	for (const [property, value] of Object.entries(fixed)) {
+		if (
+			value
+			&& typeof value === 'object'
+			&& typeof value.$write === 'string'
+			&& !made.has(value.$write)
+		) {
+			findings.push({
+				step: stepId,
+				code: 'write-unknown',
+				write: value.$write,
+				property,
+			})
+		}
+	}
+	const as = String((write && write.as) || '')
+	if (as !== '' && made.has(as)) {
+		findings.push({ step: stepId, code: 'write-as-duplicate', write: as })
 	}
 	return findings
 }
