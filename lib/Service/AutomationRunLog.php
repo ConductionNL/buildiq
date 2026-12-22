@@ -139,20 +139,19 @@ final class AutomationRunLog {
 	 *
 	 * @param array<string, mixed> $automation The automation.
 	 * @param string               $trigger    The trigger that fired it.
-	 * @param string               $schemaSlug The object's schema.
-	 * @param string               $objectUuid The object.
+	 * @param array{schema: string, uuid: string} $subject The object and its schema.
 	 * @param string               $actor      The uid that caused the trigger, or ''.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-an-approval-run-waits-and-is-completed-by-the-decision
 	 */
-	public function approvalRequested(array $automation, string $trigger, string $schemaSlug, string $objectUuid, string $actor): void {
+	public function approvalRequested(array $automation, string $trigger, array $subject, string $actor): void {
 		try {
 			$run = $this->recorder->start(
 				automation: $automation,
 				trigger: $trigger,
-				subject: ['schema' => $schemaSlug, 'uuid' => $objectUuid],
+				subject: ['schema' => $subject['schema'], 'uuid' => $subject['uuid']],
 				actor: $actor
 			);
 			$run = $this->recorder->step(run: $run, action: self::APPROVAL_STEP, outcome: 'waiting');
@@ -211,20 +210,19 @@ final class AutomationRunLog {
 	 *
 	 * @param array<string, mixed> $automation The automation.
 	 * @param string               $trigger    The trigger that fired it.
-	 * @param string               $schemaSlug The object's schema.
-	 * @param string               $objectUuid The object.
+	 * @param array{schema: string, uuid: string} $subject The object and its schema.
 	 * @param string|null          $error      Why generation failed, or null when it succeeded.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
-	public function documentGenerated(array $automation, string $trigger, string $schemaSlug, string $objectUuid, ?string $error): void {
+	public function documentGenerated(array $automation, string $trigger, array $subject, ?string $error): void {
 		try {
 			$run = $this->recorder->start(
 				automation: $automation,
 				trigger: $trigger,
-				subject: ['schema' => $schemaSlug, 'uuid' => $objectUuid],
+				subject: ['schema' => $subject['schema'], 'uuid' => $subject['uuid']],
 				actor: ''
 			);
 			if ($error === null) {

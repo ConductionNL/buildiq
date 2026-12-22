@@ -335,8 +335,7 @@ final class AutomationRunLogTest extends TestCase {
 		$this->log->approvalRequested(
 			automation: self::AUTOMATION,
 			trigger: 'lifecycle-transition',
-			schemaSlug: 'klacht',
-			objectUuid: 'C-2026-0412',
+			subject: ['schema' => 'klacht', 'uuid' => 'C-2026-0412'],
 			actor: 'indiener'
 		);
 
@@ -412,12 +411,11 @@ final class AutomationRunLogTest extends TestCase {
 	 * @return void
 	 */
 	public function testAGeneratedDocumentIsOneRun(): void {
-		$this->log->documentGenerated(automation: self::AUTOMATION, trigger: 'object-created', schemaSlug: 'permit', objectUuid: 'p-1', error: null);
+		$this->log->documentGenerated(automation: self::AUTOMATION, trigger: 'object-created', subject: ['schema' => 'permit', 'uuid' => 'p-1'], error: null);
 		$this->log->documentGenerated(
 			automation: self::AUTOMATION,
 			trigger: 'object-created',
-			schemaSlug: 'permit',
-			objectUuid: 'p-1',
+			subject: ['schema' => 'permit', 'uuid' => 'p-1'],
 			error: 'Docudesk answered 500'
 		);
 
