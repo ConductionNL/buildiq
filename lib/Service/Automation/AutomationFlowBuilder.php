@@ -133,6 +133,13 @@ final class AutomationFlowBuilder {
 	private ?array $codeNodeEntry = null;
 
 	/**
+	 * The trigger schema's properties, which an AI classify step checks its labels against.
+	 *
+	 * @var array<string, mixed>|null
+	 */
+	private ?array $schemaProperties = null;
+
+	/**
 	 * @param FeelToJsonLogic $feel Translates a FEEL condition for the filter node.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-condition-gates-the-actions-req-bqar-004
@@ -148,16 +155,19 @@ final class AutomationFlowBuilder {
 	 *
 	 * @param array<string, array<string, mixed>> $subFlowTargets The named automations, by uuid.
 	 * @param array<string, mixed>|null           $codeNodeEntry  The catalogue's entry for the code step, or null when it has none.
+	 * @param array<string, mixed>|null           $schemaProperties The trigger schema's properties, which an AI
+	 *                                                              classify step checks its labels against.
 	 *
 	 * @return self A copy; this builder is unchanged.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
-	public function withLookups(array $subFlowTargets, ?array $codeNodeEntry = null): self {
+	public function withLookups(array $subFlowTargets, ?array $codeNodeEntry = null, ?array $schemaProperties = null): self {
 		$copy = clone $this;
 		$copy->subFlowTargets = $subFlowTargets;
 		$copy->codeNodeEntry = $codeNodeEntry;
+		$copy->schemaProperties = $schemaProperties;
 
 		return $copy;
 	}//end withLookups()
@@ -191,8 +201,6 @@ final class AutomationFlowBuilder {
 	 * @param array<int, string>                  $schemas  The app version's schema slugs.
 	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name, by slug:
 	 *                                                      `ruleType`, `tableRef`, `outputs` (D7).
-	 * @param array<string, mixed>|null           $schemaProperties The trigger schema's properties, which an AI
-	 *                                                              classify step checks its labels against.
 	 *
 	 * @return array{name: string, nodes: list<array<string, mixed>>, edges: list<array<string, mixed>>}
 	 *
@@ -203,10 +211,10 @@ final class AutomationFlowBuilder {
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
-	public function build(CompileInput $input, string $register, array $schemas, array $ruleSets = [], ?array $schemaProperties = null): array {
+	public function build(CompileInput $input, string $register, array $schemas, array $ruleSets = []): array {
 		$this->assertNoOwnBackend(input: $input);
 		$schema = (string)($input->trigger['schema'] ?? '');
-		$aiSteps = new AiStepNodes(register: $register, schema: $schema, properties: $schemaProperties);
+		$aiSteps = new AiStepNodes(register: $register, schema: $schema, properties: $this->schemaProperties);
 		$trigger = $aiSteps->updateTriggerNode(triggerType: $input->triggerType, actions: $input->actions);
 		$nodes = [$trigger ?? $this->triggerNode(input: $input, register: $register)];
 
