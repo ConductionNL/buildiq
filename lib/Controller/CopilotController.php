@@ -164,9 +164,11 @@ class CopilotController extends Controller {
 			brief: (string)$this->request->getParam('brief', ''),
 			appSlug: $this->resolveOptionalString(raw: $this->request->getParam('appSlug', null)),
 			userId: $userId,
-			agentId: $this->resolveOptionalString(raw: $this->request->getParam('agentId', null)),
-			versionSlug: $this->resolveOptionalString(raw: $this->request->getParam('versionSlug', null)),
-			documentFileId: $this->resolveOptionalFileId(raw: $this->request->getParam('documentFileId', null))
+			options: [
+				'agentId'        => $this->resolveOptionalString(raw: $this->request->getParam('agentId', null)),
+				'versionSlug'    => $this->resolveOptionalString(raw: $this->request->getParam('versionSlug', null)),
+				'documentFileId' => $this->resolveOptionalFileId(raw: $this->request->getParam('documentFileId', null)),
+			]
 		);
 	}//end planFor()
 
