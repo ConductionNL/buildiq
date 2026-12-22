@@ -156,25 +156,35 @@ export function listFieldsAskedBy(journey, forms, index) {
 			for (const field of fieldsOf(
 				forms && forms[String(step.formId || '')],
 			)) {
-				const key = String(field.key || field.name || '')
+				const entry = listEntry(field)
 				if (
-					key === ''
-					|| !isListField(field)
-					|| lists.some((list) => list.key === key)
+					entry !== null
+					&& !lists.some((list) => list.key === entry.key)
 				) {
-					continue
+					lists.push(entry)
 				}
-				const columns = Array.isArray(field.columns)
-					? field.columns
-							.map((col) =>
-								String((col && (col.key || col.name)) || ''),
-							)
-							.filter((col) => col !== '')
-					: Object.keys((field.items && field.items.properties) || {})
-				lists.push({ key, columns })
 			}
 		})
 	return lists
+}
+
+/**
+ * The list answer a field defines, with the keys of its item fields.
+ *
+ * @param {object} field - the form field.
+ * @return {{key: string, columns: Array<string>}|null} The entry, or null when the field is no list.
+ */
+function listEntry(field) {
+	const key = String(field.key || field.name || '')
+	if (key === '' || !isListField(field)) {
+		return null
+	}
+	const columns = Array.isArray(field.columns)
+		? field.columns
+				.map((col) => String((col && (col.key || col.name)) || ''))
+				.filter((col) => col !== '')
+		: Object.keys((field.items && field.items.properties) || {})
+	return { key, columns }
 }
 
 /**
@@ -205,20 +215,31 @@ export function stepFindings(journey, forms) {
 				code: 'step-type-unknown',
 				type: String(step.type),
 			})
-			continue
+		} else if (step.type === 'form') {
+			findings.push(...formStepFindings(step, id, forms))
 		}
-		if (step.type !== 'form') {
-			continue
-		}
-		if (step.form || step.fields) {
-			findings.push({ step: id, code: 'step-copies-fields' })
-		}
-		const formId = String(step.formId || '')
-		if (formId === '') {
-			findings.push({ step: id, code: 'step-form-missing' })
-		} else if (!forms || !forms[formId]) {
-			findings.push({ step: id, code: 'step-form-gone', form: formId })
-		}
+	}
+	return findings
+}
+
+/**
+ * Findings on one form step: copied fields, a missing form, a form that is gone.
+ *
+ * @param {object} step - the form step.
+ * @param {string} id - the step id.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {Array<object>} The findings.
+ */
+function formStepFindings(step, id, forms) {
+	const findings = []
+	if (step.form || step.fields) {
+		findings.push({ step: id, code: 'step-copies-fields' })
+	}
+	const formId = String(step.formId || '')
+	if (formId === '') {
+		findings.push({ step: id, code: 'step-form-missing' })
+	} else if (!forms || !forms[formId]) {
+		findings.push({ step: id, code: 'step-form-gone', form: formId })
 	}
 	return findings
 }
