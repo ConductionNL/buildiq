@@ -638,11 +638,9 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function callImportFromApp(RegisterConfigImport $import, bool $force): mixed {
 		$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
-		return $configurationService->importFromApp(
-			appId: AppIdentity::APP_ID,
-			data: $import->data,
-			version: $import->version,
-			force: $force
+		return (new OpenRegisterAppImport())->run(
+			importer: $configurationService,
+			import: ['appId' => AppIdentity::APP_ID, 'data' => $import->data, 'version' => $import->version, 'force' => $force]
 		);
 	}//end callImportFromApp()
 

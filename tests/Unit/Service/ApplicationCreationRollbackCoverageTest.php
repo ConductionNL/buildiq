@@ -308,7 +308,7 @@ class ApplicationCreationRollbackCoverageTest extends TestCase {
 	 */
 	public function testSuccessfulCreationWiresChainAndReleasesLock(): void {
 		$this->objectService->expects(self::once())->method('lockObject')
-			->with(self::callback(static fn (LockRequest $r): bool => $r->identifier === 'createApp:my-app'), true)
+			->with(self::callback(static fn (LockRequest $r): bool => $r->identifier === 'createApp:my-app' && $r->advisory === true))
 			->willReturn([]);
 		$this->objectService->expects(self::once())->method('unlockObject')
 			->with(self::callback(static fn (UnlockRequest $r): bool => $r->identifier === 'createApp:my-app' && $r->advisory === true));
@@ -855,4 +855,24 @@ class ApplicationCreationRollbackCoverageTest extends TestCase {
 
 		self::assertSame(['user:unknown'], $this->saves[0][2]['permissions']['owners']);
 	}//end testNoSessionUserOwnsAsUnknown()
+
+	/**
+	 * On an OpenRegister whose LockRequest has no advisory field the slug lock asks
+	 * for a plain lock, which OpenRegister turns into an advisory one when no object
+	 * matches the key; with the field it asks for the advisory lock directly.
+	 *
+	 * @return void
+	 */
+	public function testTheSlugLockAsksForAdvisoryOnlyWhereOpenRegisterSupportsIt(): void {
+		$build = new \ReflectionMethod(ApplicationCreationService::class, 'slugLockRequest');
+
+		$legacy = $build->invoke(null, 'createApp:my-app', false);
+		self::assertSame('createApp:my-app', $legacy->identifier);
+		self::assertSame('buildiq.createApplication', $legacy->process);
+		self::assertSame(10, $legacy->duration);
+		self::assertFalse($legacy->advisory);
+
+		$current = $build->invoke(null, 'createApp:my-app', true);
+		self::assertTrue($current->advisory);
+	}//end testTheSlugLockAsksForAdvisoryOnlyWhereOpenRegisterSupportsIt()
 }//end class
