@@ -49,6 +49,8 @@ capability.
 
 #### Scenario: Empty endpoint is no longer hit
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.spec.js > 'loads rows from the slug endpoint only and never filters on applicationUuid' (vitest)
+
 - **WHEN** the version-history view loads
 - **THEN** it does NOT call `/apps/openregister/api/objects/buildiq/application-version`
 - **AND** it does NOT filter rows on `applicationUuid`

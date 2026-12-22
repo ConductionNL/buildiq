@@ -29,6 +29,7 @@ Every page of a built app SHALL render through the shared nextcloud-vue renderer
 Every AI feature in buildiq (copilot, generate with AI, agents) SHALL reach a language model only through Nextcloud Task Processing (`OCP\TaskProcessing\IManager`, task type `TextToText` or a more specific registered type). buildiq SHALL NOT ship a client for a model vendor, and SHALL NOT store a model API key. Whether the model is self-hosted (for example through `llm2` or LocalAI) or a cloud service is the administrator's choice in Nextcloud.
 
 #### Scenario: A self-hosted provider is the only one installed
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRunsASynchronousProviderInline (phpunit)
 - GIVEN a Nextcloud instance with a local Task Processing provider for `TextToText` and no internet access
 - WHEN a maker asks the copilot to add a field to a schema
 - THEN the request runs as a Task Processing task on the local provider and the copilot shows its proposal
