@@ -267,7 +267,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->copilotService->expects(self::once())->method('plan')
-			->with(brief: 'Add a page', appSlug: null, userId: 'alice', agentId: 'agent-uuid-1')
+			->with(brief: 'Add a page', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-uuid-1', 'versionSlug' => null, 'documentFileId' => null])
 			->willReturn(['summary' => 'x', 'steps' => [], 'manifests' => []]);
 
 		$response = $this->controller->plan();
@@ -284,8 +284,8 @@ class CopilotControllerTest extends TestCase {
 		$this->wireUser(uid: 'alice');
 		$calls = [];
 		$this->copilotService->method('plan')->willReturnCallback(
-			static function (string $brief, ?string $appSlug, string $userId, ?string $agentId = null, ?string $versionSlug = null, ?int $documentFileId = null) use (&$calls): array {
-				$calls[] = $documentFileId;
+			static function (string $brief, ?string $appSlug, string $userId, array $options = []) use (&$calls): array {
+				$calls[] = ($options['documentFileId'] ?? null);
 				return ['summary' => 'x', 'steps' => [], 'manifests' => []];
 			}
 		);

@@ -280,15 +280,13 @@ class CopilotService implements CopilotServiceInterface {
 	 *                             app scope is never taken from client input (agent-workspace
 	 *                             design.md "scoped to the Application the agent belongs to").
 	 * @param string $userId Acting user's UID.
-	 * @param string|null $agentId Optional `Agent` id narrowing the effective tool allow-list and
-	 *                             prefixing the agent's instructions onto the system prompt
-	 *                             (agent-workspace design.md Decision 1).
-	 * @param string|null $versionSlug The version the caller is editing. Named in the prompt, and
-	 *                                 filled in on any step that leaves `versionSlug` out, so a
-	 *                                 plan lands on the version the user is looking at rather
-	 *                                 than on the tools' `development` default.
-	 * @param int|null $documentFileId Optional Files id of a requirements document, read as the user;
-	 *                                 with one, the typed brief may be empty.
+	 * @param array{agentId?: string|null, versionSlug?: string|null, documentFileId?: int|null} $options Optional
+	 *        `agentId` (an `Agent` id narrowing the effective tool allow-list and prefixing the agent's
+	 *        instructions onto the system prompt, agent-workspace design.md Decision 1); `versionSlug`
+	 *        (the version the caller is editing, named in the prompt and filled in on any step that
+	 *        leaves `versionSlug` out, so a plan lands on the version the user is looking at rather
+	 *        than on the tools' `development` default); `documentFileId` (a Files id of a requirements
+	 *        document, read as the user; with one the typed brief may be empty).
 	 *
 	 * @return array{summary: string, stories: array<int, array<string, mixed>>, steps: array<int, array<string, mixed>>,
 	 *               manifests: array<string, array{current: array, predicted: array}>,
@@ -305,10 +303,11 @@ class CopilotService implements CopilotServiceInterface {
 		string $brief,
 		?string $appSlug,
 		string $userId,
-		?string $agentId = null,
-		?string $versionSlug = null,
-		?int $documentFileId = null,
+		array $options = [],
 	): array {
+		$agentId        = $options['agentId'] ?? null;
+		$versionSlug    = $options['versionSlug'] ?? null;
+		$documentFileId = $options['documentFileId'] ?? null;
 		$this->assertAvailable();
 		[$document, $promptBrief] = $this->prepareBrief(request: compact('brief', 'documentFileId', 'userId'));
 

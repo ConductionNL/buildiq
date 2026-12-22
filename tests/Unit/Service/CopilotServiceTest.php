@@ -681,8 +681,7 @@ class CopilotServiceTest extends TestCase {
 			brief: 'Add a repairs page',
 			appSlug: 'bike-repairs',
 			userId: 'alice',
-			agentId: null,
-			versionSlug: 'production'
+			options: ['agentId' => null, 'versionSlug' => 'production']
 		);
 
 		self::assertSame('production', $result['steps'][0]['arguments']['versionSlug']);
@@ -729,8 +728,7 @@ class CopilotServiceTest extends TestCase {
 			brief: 'Add a repairs page to development',
 			appSlug: 'bike-repairs',
 			userId: 'alice',
-			agentId: null,
-			versionSlug: 'production'
+			options: ['agentId' => null, 'versionSlug' => 'production']
 		);
 
 		self::assertSame('development', $result['steps'][0]['arguments']['versionSlug']);
@@ -895,7 +893,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
 			throw $e;
@@ -936,7 +934,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
 			self::assertStringContainsString('max_actions_per_run', $e->getMessage());
@@ -988,7 +986,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'does-not-exist');
+			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'does-not-exist']);
 		} catch (CopilotException $e) {
 			self::assertSame('not_found', $e->getErrorCode());
 			self::assertSame(404, $e->getHttpStatus());
@@ -1968,7 +1966,7 @@ class CopilotServiceTest extends TestCase {
 			);
 		$this->agentRunLogger->expects(self::never())->method('log');
 
-		$result = $this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+		$result = $this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 
 		self::assertSame('trace-1', $result['traceId']);
 		self::assertSame(['plan', 'repair'], array_column($kept['modelSteps'], 'kind'));
@@ -2019,7 +2017,7 @@ class CopilotServiceTest extends TestCase {
 			);
 
 		$this->expectException(CopilotException::class);
-		$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+		$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 	}//end testARejectedAgentPlanLogsTheStepsInHand()
 
 	/**
@@ -2120,7 +2118,7 @@ class CopilotServiceTest extends TestCase {
 			}
 		);
 
-		$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'Add a contact form', appSlug: null, userId: 'alice', agentId: 'agent-1');
+		$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'Add a contact form', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 
 		self::assertCount(1, $prompts);
 		$prompt = $prompts[0];
@@ -2156,7 +2154,7 @@ class CopilotServiceTest extends TestCase {
 		$reader->expects(self::never())->method('read');
 
 		try {
-			$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'x', appSlug: null, userId: 'bob', agentId: 'agent-1');
+			$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'x', appSlug: null, userId: 'bob', options: ['agentId' => 'agent-1']);
 			self::fail('A viewer must get no plan.');
 		} catch (CopilotException $e) {
 			self::assertSame('forbidden', $e->getErrorCode());
@@ -2241,7 +2239,7 @@ class CopilotServiceTest extends TestCase {
 		$this->taskManager->method('getTask')->willReturn($done);
 
 		$service = $this->makeServiceWithDocuments([42 => $this->documentFile('Eisen tuinvergunning.md', 'application/octet-stream', "# Eisen\nAanvragers volgen hun aanvraag.")]);
-		$result = $service->plan(brief: '', appSlug: null, userId: 'alice', documentFileId: 42);
+		$result = $service->plan(brief: '', appSlug: null, userId: 'alice', options: ['documentFileId' => 42]);
 
 		self::assertSame(['fileId' => 42, 'name' => 'Eisen tuinvergunning.md'], $result['document']);
 		self::assertCount(1, $prompts);
@@ -2262,7 +2260,7 @@ class CopilotServiceTest extends TestCase {
 		$this->taskManager->expects(self::never())->method('scheduleTask');
 
 		try {
-			$this->makeServiceWithDocuments([])->plan(brief: 'An app', appSlug: null, userId: 'alice', documentFileId: 999);
+			$this->makeServiceWithDocuments([])->plan(brief: 'An app', appSlug: null, userId: 'alice', options: ['documentFileId' => 999]);
 			self::fail('An unreadable document must be refused.');
 		} catch (CopilotException $e) {
 			self::assertSame(404, $e->getHttpStatus());
@@ -2285,7 +2283,7 @@ class CopilotServiceTest extends TestCase {
 
 		try {
 			$this->makeServiceWithDocuments([7 => $this->documentFile('Eisen.pdf', 'application/pdf', '%PDF')])
-				->plan(brief: 'An app', appSlug: null, userId: 'alice', documentFileId: 7);
+				->plan(brief: 'An app', appSlug: null, userId: 'alice', options: ['documentFileId' => 7]);
 			self::fail('A PDF must be refused until OpenRegister serves its text.');
 		} catch (CopilotException $e) {
 			self::assertSame(422, $e->getHttpStatus());
@@ -2308,7 +2306,7 @@ class CopilotServiceTest extends TestCase {
 
 		try {
 			$this->makeServiceWithDocuments([8 => $this->documentFile('Eisen.txt', 'text/plain', str_repeat('é', 60001))])
-				->plan(brief: 'An app', appSlug: null, userId: 'alice', documentFileId: 8);
+				->plan(brief: 'An app', appSlug: null, userId: 'alice', options: ['documentFileId' => 8]);
 			self::fail('An oversized document must be refused.');
 		} catch (CopilotException $e) {
 			self::assertSame(422, $e->getHttpStatus());

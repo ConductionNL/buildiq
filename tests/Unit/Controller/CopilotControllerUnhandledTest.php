@@ -230,8 +230,7 @@ class CopilotControllerUnhandledTest extends TestCase {
 				brief: 'b',
 				appSlug: null,
 				userId: 'alice',
-				agentId: null,
-				versionSlug: 'v1'
+				options: ['agentId' => null, 'versionSlug' => 'v1', 'documentFileId' => null]
 			)
 			->willReturn(['summary' => 's', 'steps' => [], 'manifests' => []]);
 
