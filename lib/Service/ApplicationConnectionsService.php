@@ -172,7 +172,7 @@ class ApplicationConnectionsService {
 	 */
 	private static function bareSources(array $paths): array {
 		return array_map(
-			static fn (string $path): array => self::row(kind: 'source', id: $path, name: $path, health: [], linkId: null),
+			static fn (string $path): array => self::row(kind: 'source', id: $path, name: $path, health: [], linked: false),
 			$paths
 		);
 	}//end bareSources()
@@ -199,10 +199,10 @@ class ApplicationConnectionsService {
 			$source = ($sources[($targets[$path] ?? '')] ?? null);
 			$uuid = self::sourceUuid(source: $source);
 			$key = $path;
-			$linkId = null;
+			$linked = false;
 			if ($source !== null) {
 				$key = $uuid;
-				$linkId = $uuid;
+				$linked = true;
 			}
 
 			$rows[$key] = self::row(
@@ -210,7 +210,7 @@ class ApplicationConnectionsService {
 				id: $key,
 				name: (string)($source['name'] ?? $path),
 				health: self::healthOf(uuid: $uuid, integrations: $integrations),
-				linkId: $linkId
+				linked: $linked
 			);
 		}
 
@@ -310,7 +310,7 @@ class ApplicationConnectionsService {
 	private static function integrationRow(array $row): array {
 		$id = (string)(ObjectRecord::uuid(record: $row) ?? ($row['slug'] ?? ''));
 
-		return self::row(kind: 'integration', id: $id, name: (string)($row['title'] ?? ($row['key'] ?? $id)), health: $row, linkId: $id);
+		return self::row(kind: 'integration', id: $id, name: (string)($row['title'] ?? ($row['key'] ?? $id)), health: $row, linked: true);
 	}//end integrationRow()
 
 	/**
@@ -320,11 +320,11 @@ class ApplicationConnectionsService {
 	 * @param string               $id     The row id.
 	 * @param string               $name   The name shown.
 	 * @param array<string, mixed> $health The connection row carrying status, statusMessage and checkedAt.
-	 * @param string|null          $linkId The integriq object the row links to.
+	 * @param bool                 $linked Whether the row links to the integriq object with the same id.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function row(string $kind, string $id, string $name, array $health, ?string $linkId): array {
+	private static function row(string $kind, string $id, string $name, array $health, bool $linked): array {
 		$status = ($health['status'] ?? null);
 		if (in_array($status, self::STATUSES, true) === false) {
 			$status = null;
@@ -335,6 +335,11 @@ class ApplicationConnectionsService {
 		if ($status !== null) {
 			$message = self::textOrNull(value: ($health['statusMessage'] ?? null));
 			$checkedAt = self::textOrNull(value: ($health['checkedAt'] ?? null));
+		}
+
+		$linkId = null;
+		if ($linked === true) {
+			$linkId = $id;
 		}
 
 		return [
