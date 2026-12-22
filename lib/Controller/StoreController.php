@@ -66,6 +66,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ConnectionReporterInterface;
 use OCA\Buildiq\Service\StoreClient;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
 use OCA\OpenRegister\AppHost\Service\StoreDescriptor;
 use OCA\OpenRegister\AppHost\Service\StoreListing;
@@ -444,9 +445,7 @@ class StoreController extends Controller {
 		}
 
 		$result = $this->appsController->installFromTemplateArray(
-			template: $template,
-			name: $newApp['name'],
-			newSlug: $newApp['slug'],
+			install: new TemplateInstall(template: $template, name: $newApp['name'], newSlug: $newApp['slug']),
 			ownerUid: $newApp['ownerUid']
 		);
 

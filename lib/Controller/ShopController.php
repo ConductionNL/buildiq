@@ -45,6 +45,7 @@ use OCA\Buildiq\Kernel\Contracts\AppRepoParserInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubShopSearchInterface;
 use OCA\Buildiq\Kernel\Values\RepoSource;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -262,9 +263,11 @@ class ShopController extends Controller {
 		}
 
 		$result = $this->appsController->installFromTemplateArray(
-			template: $template,
-			name: (string)($this->request->getParam('name') ?? ''),
-			newSlug: (string)($this->request->getParam('slug') ?? ''),
+			install: new TemplateInstall(
+				template: $template,
+				name: (string)($this->request->getParam('name') ?? ''),
+				newSlug: (string)($this->request->getParam('slug') ?? '')
+			),
 			ownerUid: $user->getUID(),
 			source: new RepoSource(owner: $source->owner, repo: $source->repo, ref: null, credentialId: $source->credentialId)
 		);

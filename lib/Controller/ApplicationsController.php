@@ -2341,9 +2341,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		}
 
 		$result = $this->installFromTemplateArray(
-			template: $template,
-			name: $name,
-			newSlug: $newSlug,
+			install: new TemplateInstall(template: $template, name: $name, newSlug: $newSlug),
 			ownerUid: $ownerUid
 		);
 
@@ -2410,9 +2408,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		}
 
 		$result = $this->installFromTemplateArray(
-			template: $template,
-			name: $name,
-			newSlug: $newSlug,
+			install: new TemplateInstall(template: $template, name: $name, newSlug: $newSlug),
 			ownerUid: $user->getUID()
 		);
 
@@ -2479,9 +2475,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * public controller method without a route is a latent unrouted action; a
 	 * result-computer returning an array is not).
 	 *
-	 * @param array<string,mixed> $template The template record (local or remote payload).
-	 * @param string $name Human-readable name for the new app.
-	 * @param string $newSlug The new (kebab-case, pre-validated) app slug.
+	 * @param TemplateInstall $install The template record (local or remote payload) and the new app's name and slug.
 	 * @param string $ownerUid The owner UID (becomes the app owner).
 	 * @param RepoSource|null $source GitHub repo the template was fetched from and the broker credential
 	 *                                used for that fetch, when applicable: forwarded to the skills channel
@@ -2493,13 +2487,13 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 */
 	#[\Override]
 	public function installFromTemplateArray(
-		array $template,
-		string $name,
-		string $newSlug,
+		TemplateInstall $install,
 		string $ownerUid,
 		?RepoSource $source = null,
 	): array {
-		$ctx = $this->resolveSharedContext();
+		$template = $install->template;
+		$newSlug  = $install->newSlug;
+		$ctx      = $this->resolveSharedContext();
 		if ($ctx === null) {
 			return [
 				'status' => Http::STATUS_SERVICE_UNAVAILABLE,
@@ -2524,7 +2518,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		// companion-schema namespacing, per-app register provisioning, the
 		// owner-tagged Application record, and its production ApplicationVersion.
 		$built = $this->materialiseApplication(
-			install: new TemplateInstall(template: $template, name: $name, newSlug: $newSlug),
+			install: $install,
 			ownerUid: $ownerUid,
 			ctx: $ctx
 		);

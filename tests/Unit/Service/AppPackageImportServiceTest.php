@@ -29,6 +29,7 @@ use OCA\Buildiq\Controller\ApplicationsController;
 use OCA\Buildiq\Service\AppPackageImportService;
 use OCA\Buildiq\Service\AppRecordsImporter;
 use OCA\Buildiq\Service\AppRepoParser;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCP\IAppConfig;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -168,7 +169,10 @@ class AppPackageImportServiceTest extends TestCase {
 		$archive = $this->archive(self::package(['lib/Evil.php' => '<?php exit;', 'appinfo/info.xml' => '<info/>', 'data/permit.jsonl' => "{\"name\":\"a\"}\n", 'README.md' => '# x']));
 		$this->install->expects($this->once())->method('installFromTemplateArray')
 			->willReturnCallback(
-				function (array $template, string $name, string $newSlug, string $ownerUid): array {
+				function (TemplateInstall $install, string $ownerUid): array {
+					$template = $install->template;
+					$name     = $install->name;
+					$newSlug  = $install->newSlug;
 					$this->assertSame('Vergunningen', $name);
 					$this->assertSame('vergunningen', $newSlug);
 					$this->assertSame('sanne', $ownerUid);
@@ -192,7 +196,7 @@ class AppPackageImportServiceTest extends TestCase {
 	public function testAGivenSlugIsUsedAndATakenOneIsPassedOn(): void {
 		$archive = $this->archive(self::package());
 		$this->install->expects($this->once())->method('installFromTemplateArray')
-			->with($this->anything(), 'Vergunningen test', 'vergunningen-test', 'sanne')
+			->with($this->callback(static fn (TemplateInstall $i): bool => $i->name === 'Vergunningen test' && $i->newSlug === 'vergunningen-test'), 'sanne')
 			->willReturn(['status' => 409, 'data' => ['error' => 'slug_collision', 'detail' => 'vergunningen-test']]);
 
 		$result = $this->service()->import($archive, 'Vergunningen test', 'vergunningen-test', 'sanne');
@@ -491,7 +495,10 @@ class AppPackageImportServiceTest extends TestCase {
 		$archive  = $this->archive(self::package(['manifest.json' => (string)json_encode($manifest)]));
 		$this->install->expects($this->once())->method('installFromTemplateArray')
 			->willReturnCallback(
-				function (array $template, string $name, string $newSlug, string $ownerUid): array {
+				function (TemplateInstall $install, string $ownerUid): array {
+					$template = $install->template;
+					$name     = $install->name;
+					$newSlug  = $install->newSlug;
 					$this->assertSame('return 1;', $template['manifest']['pages'][0]['config']['code']);
 					return ['status' => 201, 'data' => ['slug' => $newSlug]];
 				}
