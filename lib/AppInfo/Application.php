@@ -264,28 +264,24 @@ class Application extends App implements IBootstrap {
 	 * register() has completed, so the guard is order-independent there.
 	 *
 	 * @param IEventDispatcher $dispatcher The live event dispatcher.
-	 * @param string $event OpenRegister event class name.
-	 * @param string $listener Listener class name.
-	 * @param array<int,string>|null $registers Register slugs the listener reacts to, or null for all.
-	 * @param array<int,string>|null $schemas Schema slugs the listener reacts to, or null for all.
+	 * @param array<string, mixed> $subscription Event class, listener class, and the register and schema slugs (null for all).
 	 *
 	 * @return void
 	 */
 	private function registerFilteredObjectListener(
 		IEventDispatcher $dispatcher,
-		string $event,
-		string $listener,
-		?array $registers,
-		?array $schemas,
+		array $subscription,
 	): void {
-		$subscription = '\\OCA\\OpenRegister\\Event\\ObjectEventSubscription';
-		if (class_exists($subscription) === true) {
-			$subscription::subscribe(
+		$event = $subscription['event'];
+		$listener = $subscription['listener'];
+		$subscriptionClass = '\\OCA\\OpenRegister\\Event\\ObjectEventSubscription';
+		if (class_exists($subscriptionClass) === true) {
+			$subscriptionClass::subscribe(
 				dispatcher: $dispatcher,
 				event: $event,
 				listener: $listener,
-				registers: $registers,
-				schemas: $schemas
+				registers: $subscription['registers'],
+				schemas: $subscription['schemas']
 			);
 			return;
 		}
@@ -324,13 +320,7 @@ class Application extends App implements IBootstrap {
 		$dispatcher = $context->getServerContainer()->get(IEventDispatcher::class);
 
 		foreach ((new ListenerRegistrar())->filteredObjectListeners() as $subscription) {
-			$this->registerFilteredObjectListener(
-				dispatcher: $dispatcher,
-				event: $subscription['event'],
-				listener: $subscription['listener'],
-				registers: $subscription['registers'],
-				schemas: $subscription['schemas']
-			);
+			$this->registerFilteredObjectListener(dispatcher: $dispatcher, subscription: $subscription);
 		}
 
 		$this->registerNavEntries(context: $context);

@@ -251,8 +251,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			application: $application,
 			version: $version,
 			caller: $caller,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug
+			slugs: ['appSlug' => $appSlug, 'versionSlug' => $versionSlug]
 		);
 		if ($denied === true) {
 			return null;
@@ -327,8 +326,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 * @param array<string, mixed> $application The normalised Application data.
 	 * @param array<string, mixed> $version The normalised ApplicationVersion data.
 	 * @param IUser|null $caller The authenticated user.
-	 * @param string $appSlug The app slug (for logging).
-	 * @param string $versionSlug The version slug (for logging).
+	 * @param array{appSlug: string, versionSlug: string} $slugs The app and version slugs (for logging).
 	 *
 	 * @return bool True when access is denied; false when access is allowed.
 	 *
@@ -338,8 +336,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		array $application,
 		array $version,
 		?IUser $caller,
-		string $appSlug,
-		string $versionSlug,
+		array $slugs,
 	): bool {
 		$prodUuid = $this->extractProductionVersionUuid(application: $application);
 		$resolvedUuid = (string)($version['uuid'] ?? $version['id'] ?? '');
@@ -366,8 +363,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			[
 				'event' => 'version_access_denied',
 				'callerUid' => $callerUid,
-				'appSlug' => $appSlug,
-				'versionSlug' => $versionSlug,
+				'appSlug' => $slugs['appSlug'],
+				'versionSlug' => $slugs['versionSlug'],
 			]
 		);
 		return true;
@@ -432,8 +429,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			application: $application,
 			version: $version,
 			caller: $caller,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug
+			slugs: ['appSlug' => $appSlug, 'versionSlug' => $versionSlug]
 		);
 		if ($denied === true) {
 			return null;

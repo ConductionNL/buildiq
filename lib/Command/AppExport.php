@@ -99,8 +99,10 @@ class AppExport extends Command {
 		return $this->export(
 			slug: $slug,
 			payload: $this->payloadOf(input: $input, resolved: $resolved),
-			requestedBy: self::optionalString(value: $input->getOption('user')),
-			target: trim((string)$input->getOption('output')),
+			run: [
+				'requestedBy' => self::optionalString(value: $input->getOption('user')),
+				'target' => trim((string)$input->getOption('output')),
+			],
 			output: $output
 		);
 	}//end execute()
@@ -188,13 +190,14 @@ class AppExport extends Command {
 	 *
 	 * @param string              $slug        The app slug.
 	 * @param array<string,mixed> $payload     The export payload the dialog would send.
-	 * @param string|null         $requestedBy The UID it runs as.
-	 * @param string              $target      Where to write the archive.
+	 * @param array{requestedBy: string|null, target: string} $run The UID it runs as, and where to write the archive.
 	 * @param OutputInterface     $output      The command output.
 	 *
 	 * @return int The exit code.
 	 */
-	private function export(string $slug, array $payload, ?string $requestedBy, string $target, OutputInterface $output): int {
+	private function export(string $slug, array $payload, array $run, OutputInterface $output): int {
+		$requestedBy = $run['requestedBy'];
+		$target = $run['target'];
 		try {
 			$jobUuid = $this->exports->queue(applicationSlug: $slug, payload: $payload, requestedBy: $requestedBy);
 			$this->exports->runNow(jobUuid: $jobUuid);
