@@ -133,8 +133,7 @@ class DocumentGenerationListener implements IEventListener {
 		$this->runLog()?->documentGenerated(
 			automation: $job['automation'],
 			trigger: $fired->triggerType(),
-			schemaSlug: $fired->schemaSlug(),
-			objectUuid: $fired->objectUuid(),
+			subject: ['schema' => $fired->schemaSlug(), 'uuid' => $fired->objectUuid()],
 			error: $error
 		);
 	}//end generateAndRecord()

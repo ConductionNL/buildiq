@@ -226,8 +226,7 @@ class AutomationApprovalTriggerListener implements IEventListener {
 				$this->runLog()?->approvalRequested(
 					automation: $automation,
 					trigger: $fired->triggerType(),
-					schemaSlug: $fired->schemaSlug(),
-					objectUuid: $objectUuid,
+					subject: ['schema' => $fired->schemaSlug(), 'uuid' => $objectUuid],
 					actor: (string)($this->userSession->getUser()?->getUID() ?? '')
 				);
 			}

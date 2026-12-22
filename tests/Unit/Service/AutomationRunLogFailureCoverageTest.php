@@ -40,7 +40,7 @@ final class AutomationRunLogFailureCoverageTest extends TestCase {
 		$recorder->expects($this->never())->method('finish');
 
 		$this->log($recorder, $this->expectLoggedError('aut-one', 'db gone'))
-			->approvalRequested(['slug' => 'aut-one'], 'lifecycle-transition', 'case', 'obj-1', 'alice');
+			->approvalRequested(['slug' => 'aut-one'], 'lifecycle-transition', ['schema' => 'case', 'uuid' => 'obj-1'], 'alice');
 	}
 
 	/**
@@ -112,7 +112,7 @@ final class AutomationRunLogFailureCoverageTest extends TestCase {
 		$recorder->method('start')->willThrowException(new RuntimeException('no space'));
 
 		$this->log($recorder, $this->expectLoggedError('aut-doc', 'no space'))
-			->documentGenerated(['slug' => 'aut-doc'], 'manual', 'case', 'obj-9', null);
+			->documentGenerated(['slug' => 'aut-doc'], 'manual', ['schema' => 'case', 'uuid' => 'obj-9'], null);
 	}
 
 	/**
