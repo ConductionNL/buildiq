@@ -23,9 +23,11 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DemoDataService;
+use OCA\Buildiq\Service\OpenRegisterAppImport;
 use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -35,6 +37,7 @@ use RuntimeException;
  * A descriptor that exists but cannot be read, and a settings folder glob() cannot list.
  */
 #[CoversClass(DemoDataService::class)]
+#[UsesClass(OpenRegisterAppImport::class)]
 final class DemoDataServiceUnreadableFilesTest extends TestCase {
 
 	/**

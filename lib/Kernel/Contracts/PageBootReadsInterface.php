@@ -72,4 +72,18 @@ interface PageBootReadsInterface {
 	 * @spec openspec/specs/openbuild-walkthrough-editor/spec.md
 	 */
 	public function walkthroughPreferences(IUser $user): array;
+
+	/**
+	 * Every preference the user stored for buildiq, in the shape nextcloud-vue
+	 * reads from the page: `{values: {<stored key>: <value>}}`, each key as
+	 * `GET /api/preferences/{key}` stores it (`pref_` stripped). A key never
+	 * set is absent; `values` is always a JSON object, an empty one too.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return array{values: object}
+	 *
+	 * @spec openspec/specs/frontend-foundation/spec.md
+	 */
+	public function userPreferences(IUser $user): array;
 }//end interface

@@ -115,6 +115,13 @@ empty string is written. Both endpoints SHALL return `{value: string|null}`.
 - **WHEN** `setPreference` is called with an empty value
 - **THEN** the controller deletes the stored user value and returns `{value: null}`
 
+#### Scenario: The page carries the stored preferences
+
+- **GIVEN** a signed-in user with stored preferences (the saved-view menu, a list's columns)
+- **WHEN** buildiq's own page (`index` template) renders
+- **THEN** the initial state `user_preferences` holds `{values: {<stored key>: <value>}}`, each key as the endpoint stores it without `pref_`, with `values` always a JSON object
+- **AND** nextcloud-vue answers those reads from it, so the page's first request wave has no `GET /api/preferences/{key}`
+
 ### Requirement: Shell manifest build uses the shared buildManifest pipeline
 
 Buildiq's own app-shell bootstrap (`src/main.js`) SHALL build its
