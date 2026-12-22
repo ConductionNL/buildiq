@@ -145,7 +145,7 @@ class AgentChannelProvisioner {
 			}
 
 			$applied++;
-			$this->applyOne(uuid: $uuid, item: $item, blob: (array)$blob, applicationSlug: $applicationSlug, report: $report);
+			$this->applyOne(uuid: $uuid, blob: (array)$blob, applicationSlug: $applicationSlug, report: $report);
 		}
 	}//end apply()
 
@@ -154,14 +154,14 @@ class AgentChannelProvisioner {
 	 * application's slug.
 	 *
 	 * @param string $uuid The published agent uuid.
-	 * @param string $item The report item identity.
 	 * @param array<string,mixed> $blob The published agent body.
 	 * @param string $applicationSlug The LOCAL application's own slug.
 	 * @param ChannelApplyReport $report The report to write into.
 	 *
 	 * @return void
 	 */
-	private function applyOne(string $uuid, string $item, array $blob, string $applicationSlug, ChannelApplyReport $report): void {
+	private function applyOne(string $uuid, array $blob, string $applicationSlug, ChannelApplyReport $report): void {
+		$item = self::CHANNEL . '/' . $uuid;
 		$blob['applicationSlug'] = $applicationSlug;
 
 		try {
