@@ -483,12 +483,15 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$codeNodeEntry = (new FlowNodeAvailability(container: $this->container))->catalogueEntry(type: ScriptStepNodes::CODE_NODE);
 		}
 
-		$plan['flow'] = $this->flowBuilder()->withLookups(subFlowTargets: $subFlowTargets, codeNodeEntry: $codeNodeEntry)->build(
+		$plan['flow'] = $this->flowBuilder()->withLookups(
+			subFlowTargets: $subFlowTargets,
+			codeNodeEntry: $codeNodeEntry,
+			schemaProperties: $properties
+		)->build(
 			input: $input,
 			register: $scope['register'],
 			schemas: $scope['schemas'],
-			ruleSets: $ruleSets,
-			schemaProperties: $properties
+			ruleSets: $ruleSets
 		);
 		$plan['hash'] = $this->hashPlan(plan: $plan);
 
