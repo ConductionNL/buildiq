@@ -145,7 +145,7 @@ final class CopilotTextTaskTest extends TestCase {
 		);
 		$this->manager->expects($this->never())->method('scheduleTask');
 
-		$this->assertSame('answer', $this->textTask->run(manager: $this->manager, prompt: 'a prompt', userId: 'alice', appSlug: 'permits'));
+		$this->assertSame('answer', $this->textTask->run(manager: $this->manager, prompt: 'a prompt', userId: 'alice', options: ['appSlug' => 'permits']));
 	}//end testASynchronousProviderRunsInline()
 
 	/**
@@ -190,7 +190,7 @@ final class CopilotTextTaskTest extends TestCase {
 		$this->manager->method('getTask')->willReturn(self::task(status: Task::STATUS_CANCELLED, error: 'Cancelled by the user'));
 		$this->manager->expects($this->never())->method('cancelTask');
 
-		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'Cancelled by the user');
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 0.05]), 'Cancelled by the user');
 	}//end testACancelledTaskIsReportedAtOnce()
 
 	/**
@@ -205,7 +205,7 @@ final class CopilotTextTaskTest extends TestCase {
 		$this->manager->method('getTask')->willReturn(self::task(status: Task::STATUS_SCHEDULED));
 		$this->manager->expects($this->once())->method('cancelTask')->with(42)->willThrowException(new RuntimeException('cannot cancel'));
 
-		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'still waiting');
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 0.05]), 'still waiting');
 	}//end testAnUnpickedTaskIsCancelled()
 
 	/**
@@ -217,7 +217,7 @@ final class CopilotTextTaskTest extends TestCase {
 		$this->manager->method('scheduleTask');
 		$this->manager->expects($this->never())->method('getTask');
 
-		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'did not assign a task id');
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 0.05]), 'did not assign a task id');
 	}//end testATaskWithoutAnIdIsAProviderError()
 
 	protected function tearDown(): void {
