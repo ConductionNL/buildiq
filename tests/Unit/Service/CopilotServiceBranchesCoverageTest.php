@@ -200,7 +200,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	public function testRequestPlanWithoutManagerIsUnsupported(): void {
 		$this->textTask->method('manager')->willReturn(null);
 
-		$e = self::refusal($this->service(), 'requestPlanFromLlm', brief: 'x', appSlug: null, userId: 'u', targetContext: null);
+		$e = self::refusal($this->service(), 'requestPlanFromLlm', brief: 'x', appSlug: null, userId: 'u', promptContext: ['targetContext' => null]);
 
 		self::assertSame('unsupported_server', $e->getErrorCode());
 		self::assertSame(503, $e->getHttpStatus());
