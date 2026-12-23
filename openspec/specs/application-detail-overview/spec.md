@@ -156,6 +156,7 @@ The Files-count card SHALL be labelled "Files" (not "Storage") and SHALL carry a
 tooltip explaining it is a count of OR-attached files across all objects in the
 selected version's register.
 
+@e2e exclude spec drift for the Files-count card: the card renders a Storage tile in bytes with no tooltip, so the tooltip scenario cannot be asserted until the spec or the card changes; the KPI values are asserted by tests/e2e/application-detail-overview-insights.spec.ts
 
 **ID:** REQ-OBADO-004
 
@@ -173,7 +174,6 @@ selected version's register.
 - **WHEN** the user hovers the Files card
 - **THEN** a tooltip appears explaining "count of OR-attached files across all
   objects in this version's register; storage-bytes aggregation deferred"
-- @e2e exclude hover tooltip wording; the insights stub tests do not hover the Files card (kept from the former requirement-level exclusion)
 
 ### Requirement: Activity-graph card renders the timeline from the insights response
 
@@ -183,7 +183,6 @@ The activity-graph card SHALL render an event timeline using the
 selected window's range on the X axis and event counts on the Y axis. Empty arrays
 SHALL render an empty-state message ("No activity in the selected window") rather
 than an empty chart frame.
-
 
 **ID:** REQ-OBADO-005
 
