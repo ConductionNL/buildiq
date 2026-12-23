@@ -797,8 +797,6 @@ in integriq.
 
 #### Scenario: A notification's runs come from OpenRegister's record
 
-@e2e exclude covered by tests/modals/AutomationRunsModal.spec.js > 'shows what OpenRegister sent for a notification-only automation, with no invented duration or label' (vitest)
-
 - **GIVEN** an automation on object creation whose only action is "Send notification"
 - **AND** OpenRegister recorded that notification as sent to 2 people for object `T-7`
 - **WHEN** a maker opens its runs dialog
