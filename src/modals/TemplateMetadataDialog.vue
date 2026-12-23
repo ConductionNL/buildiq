@@ -150,6 +150,13 @@ export default {
 		 */
 		open: {
 			immediate: true,
+			/**
+			 * Fill the form from the template when the dialog opens.
+			 *
+			 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
+			 * @param {boolean} value Open state.
+			 * @return {void}
+			 */
 			handler(value) {
 				if (value) {
 					this.form = templateMetadata(this.template)
