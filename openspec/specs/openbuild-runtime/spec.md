@@ -541,7 +541,6 @@ leak any Application metadata (no name, no description, no manifest
 fragment). Implementation is a single in-controller check — no new
 service class — per ADR-022 §Exceptions(1).
 
-@e2e exclude backend manifest-403 endpoint — already covered by rbac-403.spec.ts (the canonical Playwright test for this gate)
 
 **ID:** REQ-OBR-006c
 
@@ -560,6 +559,7 @@ disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 - **AND** the response body contains only the error envelope above
 - **AND** the response body does NOT contain the Application's
   manifest, name, or description
+- @e2e exclude backend manifest-403 endpoint; rbac-403.spec.ts covers the UI no-access screens (kept from the former requirement-level exclusion)
 
 #### Scenario: Caller in any role gets 200
 

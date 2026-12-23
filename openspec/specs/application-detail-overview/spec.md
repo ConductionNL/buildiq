@@ -156,7 +156,6 @@ The Files-count card SHALL be labelled "Files" (not "Storage") and SHALL carry a
 tooltip explaining it is a count of OR-attached files across all objects in the
 selected version's register.
 
-@e2e exclude data-dependent spec — asserting exact KPI values (`activeUsers: 12`, `objectCount: 487`) requires a controlled insights endpoint stub; no Playwright-testable UI surface for specific KPI values without network mocking; structural rendering is covered by the application-detail-ui Playwright tests
 
 **ID:** REQ-OBADO-004
 
@@ -174,6 +173,7 @@ selected version's register.
 - **WHEN** the user hovers the Files card
 - **THEN** a tooltip appears explaining "count of OR-attached files across all
   objects in this version's register; storage-bytes aggregation deferred"
+- @e2e exclude hover tooltip wording; the insights stub tests do not hover the Files card (kept from the former requirement-level exclusion)
 
 ### Requirement: Activity-graph card renders the timeline from the insights response
 
@@ -184,7 +184,6 @@ selected window's range on the X axis and event counts on the Y axis. Empty arra
 SHALL render an empty-state message ("No activity in the selected window") rather
 than an empty chart frame.
 
-@e2e exclude data-dependent spec — asserting chart data points from `activity[]` and empty-state text requires a controlled insights endpoint stub; no Playwright-testable UI surface for specific activity values without network mocking; structural rendering covered by the buildiq-runtime Playwright tests
 
 **ID:** REQ-OBADO-005
 
