@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * RegistrationFormEditor.vue: the applies-to panel, steps with a phase label,
  * save for later and a visibleWhen rule per question (REQ-OBRF-002).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import RegistrationFormEditor from '../../src/components/page-editor/fields/RegistrationFormEditor.vue'

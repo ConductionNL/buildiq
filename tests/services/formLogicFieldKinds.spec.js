@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * rules (forms-designer-file-camera-children-and-assign T05, REQ-BQFK-003,
  * REQ-BQFK-004).
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateFormLogic } from '../../src/services/manifestValidation/formLogic.js'
 

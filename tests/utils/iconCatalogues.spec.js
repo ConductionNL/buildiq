@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * it is previewed or persisted, so an embedded <script> / event handler cannot
  * execute.
  */
+
 import { describe, expect, it } from 'vitest'
 import { resolveAppIcon } from '../../src/utils/iconCatalogues.js'
 

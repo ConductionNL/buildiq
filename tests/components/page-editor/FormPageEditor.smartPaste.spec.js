@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for FormPageEditor's "Fill from pasted text" fieldset
  * (REQ-BQSP-001, REQ-BQSP-002, change ai-smart-paste-into-forms).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 

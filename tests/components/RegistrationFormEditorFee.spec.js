@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * (forms-fee-on-submit, REQ-OBRF-010): a maker sets an amount, a currency and
  * the line the filer sees, and is told when the sign-in level is too low for it.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import RegistrationFormEditor from '../../src/components/page-editor/fields/RegistrationFormEditor.vue'

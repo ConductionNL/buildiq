@@ -1,9 +1,10 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for the index page view-mode findings (REQ-PEC-008, REQ-PEC-010).
  */
+
 import { describe, expect, it } from 'vitest'
 import { resolveValidationMessage } from '../../src/services/manifestValidation/connectorErrorMessages.js'
 import {

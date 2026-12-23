@@ -1,9 +1,10 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for IndexViewModesBuilder (REQ-PEC-008, REQ-PEC-010).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import IndexViewModesBuilder from '../../../src/components/page-editor/fields/IndexViewModesBuilder.vue'

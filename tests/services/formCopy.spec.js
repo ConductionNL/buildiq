@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * server saves it under, so a key the schema does not declare or a value of
  * the wrong type fails here rather than on a live save.
  */
+
 import { mount } from '@vue/test-utils'
 import Ajv from 'ajv'
 import { readFileSync } from 'node:fs'

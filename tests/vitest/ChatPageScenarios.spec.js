@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  * BuildiqChatPage shows and posts the messages
  * (tests/components/runtime/BuildiqChatPage.spec.js).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ChatPageEditor from '../../src/components/page-editor/ChatPageEditor.vue'

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-branch-rules-must-be-authored-only-from-the-shared-operator-set
  */
+
 import manifestSchema from '@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

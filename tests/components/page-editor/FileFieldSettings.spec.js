@@ -1,9 +1,10 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for FileFieldSettings.vue (REQ-BQFK-001, REQ-BQFK-002).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FileFieldSettings from '../../../src/components/page-editor/fields/FileFieldSettings.vue'

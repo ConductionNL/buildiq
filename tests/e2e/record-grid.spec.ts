@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: a "Grid" page that edits records in place (change
  * data-index-grid-and-saved-views, task T04, REQ-BQIX-001 and REQ-BQIX-002).

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * the clicked entry, Detach confirms before it writes, and the dialogs'
  * v-model and save/confirm events reach the section.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import DocumentAttachmentsSection from '../../src/components/DocumentAttachmentsSection.vue'

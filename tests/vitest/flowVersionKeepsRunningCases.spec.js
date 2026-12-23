@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -22,6 +22,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/automation-designer/spec.md#requirement-changing-a-published-flow-leaves-running-flows-on-their-version-req-bqcv-018
  */
+
 import * as fs from 'fs'
 import * as path from 'path'
 import { createPinia, setActivePinia } from 'pinia'

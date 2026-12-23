@@ -1,4 +1,4 @@
-/**
+/*!
  * Default-strategy rule for the PromoteVersionDialog (spec REQ-OBVP-011).
  *
  * Pure function mirroring the PHP
@@ -13,6 +13,12 @@
  * @param {object} application Application object — must expose `productionVersion`
  * @param {object} target      Target ApplicationVersion — must expose `id` or `uuid`
  * @return {string}
+ */
+
+/**
+ *
+ * @param application
+ * @param target
  */
 export function defaultStrategyFor(application, target) {
 	const productionUuid = (application && application.productionVersion) || ''

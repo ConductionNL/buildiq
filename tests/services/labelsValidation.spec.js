@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/platform-properties/spec.md#REQ-PLAT-005
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateLabels } from '../../src/services/manifestValidation/labels.js'
 

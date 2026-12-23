@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -29,6 +29,7 @@
  * @e2e support-note/requirement-a-virtual-app-shows-the-note-only-when-it-is-switched-on-req-bqsn-003/switched-on-the-note-shows-on-first-open
  * @e2e support-note/requirement-a-virtual-app-shows-the-note-only-when-it-is-switched-on-req-bqsn-003/no-support-block-no-note
  */
+
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'

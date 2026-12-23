@@ -1,4 +1,4 @@
-/**
+/*!
  * A kebab-case slug of a human label: lower-cased, trimmed, every run of
  * other characters collapsed to one hyphen, and no hyphen at either end.
  *

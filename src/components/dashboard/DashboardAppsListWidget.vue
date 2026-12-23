@@ -217,6 +217,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} app The application object.
 		 * @spec openspec/specs/application-insights/spec.md
 		 */
 		appStatusLabel(app) {
@@ -247,6 +248,7 @@ export default {
 		},
 
 		/**
+		 * @param {Event} e The image error event.
 		 * @spec openspec/specs/application-insights/spec.md
 		 */
 		onIconError(e) {

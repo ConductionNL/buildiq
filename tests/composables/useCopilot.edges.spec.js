@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * ai-copilot): plan responses without predicted manifests, a manifest
  * validator that throws, and a failed execute request.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const axiosGet = vi.fn()

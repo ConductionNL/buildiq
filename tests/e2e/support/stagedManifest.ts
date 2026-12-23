@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Read the Page Designer's LIVE (staged) manifest out of a running page.
  *
  * WHY THIS EXISTS — read before changing the traversal below.

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  * settings page, which keeps the values through buildiq's page-settings
  * endpoint: see tests/components/runtime/BuildiqSettingsPage.spec.js.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import PageListEditor from '../../src/components/page-editor/PageListEditor.vue'

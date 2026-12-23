@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  *
  * Spec: docudesk-document-templates (REQ-DDT-003).
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import {
 	renderFilename,
