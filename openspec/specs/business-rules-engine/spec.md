@@ -20,12 +20,16 @@ The system SHALL declare a `RuleSet` schema in `lib/Settings/buildiq-rules_regis
 
 #### Scenario: Disallowed lifecycle transition rejected
 
+@e2e exclude covered by tests/Unit/Settings/RuleSetLifecycleDeclarationTest.php::testAnActiveRuleSetCannotReturnToDraft (phpunit; the lifecycle is declared on the schema and OpenRegister's engine enforces it, so the declaration is what is asserted)
+
 - **GIVEN** a RuleSet with `status: "active"`
 - **WHEN** the system attempts to transition the RuleSet to `draft` (backward transition)
 - **THEN** OR returns a 4xx error indicating the transition is not allowed
 - **AND** no state change occurs
 
 #### Scenario: Test state transition allowed
+
+@e2e exclude covered by tests/Unit/Settings/RuleSetLifecycleDeclarationTest.php::testADraftRuleSetMayMoveToTest (phpunit; declaration asserted, OpenRegister's engine applies it)
 
 - **GIVEN** a RuleSet with `status: "draft"` and at least one TestCase passes
 - **WHEN** the analyst transitions the RuleSet to `test`
@@ -148,6 +152,8 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 
 #### Scenario: Minor-version increment on column addition
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromotionAfterAColumnAdditionBumpsTheMinorVersion (phpunit)
+
 - **GIVEN** a DecisionTable with two input columns
 - **WHEN** the analyst adds a third input column and promotes to active
 - **THEN** the system increments `versie` to minor (e.g., `1.0.0` → `1.1.0`)
@@ -195,6 +201,8 @@ RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's m
 
 #### Scenario: Tenant isolation
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testRuleSetHeldByAnotherOrganisationResolvesNotFound, tests/Unit/Controller/RulesControllerTest.php::testEvaluateNotFound and ::testSchemaOfAnotherOrganisationsRuleSetIsNotFound (phpunit; the 404 for another organisation's rule set is asserted, the RuleSet list scoping is OpenRegister's multitenancy layer)
+
 - **GIVEN** TenantA creates a RuleSet `proprietary-pricing`
 - **WHEN** TenantB queries `/api/rules/proprietary-pricing/evaluate` (or tries to read the RuleSet)
 - **THEN** the API returns 404 (not found) — not 403 (forbidden) to avoid information leakage
@@ -227,6 +235,8 @@ When a RuleSet version transitions to `active`, the runtime SHALL evict its cach
 Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` record carrying: `ruleSetId`, `ruleSetVersie`, `tijdstip`, `triggerContext` (e.g., "form-submit:loan-application"), `inputPayload` (with optional PII masking), `outputResultaat`, `geraaktRegels` (array of rule IDs that matched), `executieDuurMs`, `fouten` (error messages if any), `userId` (authenticated user who triggered the evaluation, if applicable).
 
 #### Scenario: Log creation on evaluation
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; the log is written to OpenRegister, its REST read is OpenRegister's)
 
 - **GIVEN** an evaluation of `/api/rules/loan-eligibility/evaluate`
 - **WHEN** the RuleEngineService completes the evaluation
