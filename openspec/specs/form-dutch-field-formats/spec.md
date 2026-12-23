@@ -37,7 +37,6 @@ A form published as a buildiq app page SHALL check a field with a Dutch format o
 
 #### Scenario: a wrong IBAN is refused
 
-@e2e exclude covered by tests/Unit/Listener/FormDutchFormatsOnSaveTest.php::testAWrongIbanIsRefusedWithItsMessage (phpunit)
 
 - **WHEN** a colleague saves the form with IBAN NL91ABNA0417164301
 - **THEN** the save is refused with "Dit IBAN klopt niet. Controleer de cijfers."

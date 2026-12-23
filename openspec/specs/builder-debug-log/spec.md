@@ -19,7 +19,6 @@ entries and leave out the designer's own requests to buildiq's API.
 
 #### Scenario: A maker sees a failed list request
 
-@e2e exclude covered by tests/composables/useDebugLog.spec.js > 'logs a failed request and a binding problem, not a successful request' (vitest)
 
 - **GIVEN** a maker in the page designer of `vergunningen`, previewing the index page `permits`
 - **WHEN** the preview's list request for `permits` answers 403

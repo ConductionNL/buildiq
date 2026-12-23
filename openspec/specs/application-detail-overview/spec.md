@@ -86,7 +86,6 @@ newly-selected version on the same render cycle.
 
 #### Scenario: Pill strip renders chain order
 
-@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'renders pill tabs for each version in chain order, with production starred' (vitest)
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersion records whose
   `promotesTo` chain is `development → staging → production`
@@ -97,7 +96,6 @@ newly-selected version on the same render cycle.
 
 #### Scenario: Non-authorised version is hidden from the strip
 
-@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'hides non-production pills from a viewer (REQ-OBADO-002 hidden)' (vitest)
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersions:
   `development`, `staging`, `production`
@@ -164,7 +162,6 @@ selected version's register.
 
 #### Scenario: KPI grid renders four cards with values from the insights response
 
-@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.spec.js > 'renders the four KPI widgets' (vitest)
 
 - **GIVEN** the insights endpoint returns
   `{"kpis":{"activeUsers":12,"objectCount":487,"filesCount":89,"auditEventCount":1043}}`
@@ -193,7 +190,6 @@ than an empty chart frame.
 
 #### Scenario: Activity graph renders the timeline
 
-@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.methods.spec.js > 'totals the activity and draws the sparkline' (vitest)
 
 - **GIVEN** the insights endpoint returns
   `"activity":[{"timestamp":"2026-05-08T00:00:00Z","eventCount":142},
@@ -203,7 +199,6 @@ than an empty chart frame.
 
 #### Scenario: Empty activity renders an empty-state message
 
-@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.spec.js > 'shows the empty-state activity message when activity is empty (REQ-OBADO-005)' (vitest)
 
 - **GIVEN** the insights endpoint returns `"activity":[]`
 - **WHEN** the page renders
@@ -306,7 +301,6 @@ type, and title. Row click SHALL navigate to
 
 #### Scenario: Row click deep-links to the page designer focused on the page
 
-@e2e exclude covered by tests/components/applicationDetail/FlowsPagesWidgets.spec.js > 'opens a page in the designer of the version' (vitest)
 
 - **GIVEN** the user is viewing `hello-world` with `?_version=development`
 - **AND** the Pages card lists a page with `id: "customers-list"` and
@@ -386,7 +380,6 @@ applied), the button SHALL render but click SHALL log a deferred notice and no-o
 
 #### Scenario: Promote click invokes the registered dialog
 
-@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.promote.spec.js > 'opens the promotion dialog from the pill, aimed at the next version' (vitest)
 
 - **GIVEN** the promotion dialog from `buildiq-version-promotion` is registered
 - **WHEN** the user clicks Promote on the `staging` pill
