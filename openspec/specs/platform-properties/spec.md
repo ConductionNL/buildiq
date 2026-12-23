@@ -35,9 +35,12 @@ Every AI feature in buildiq (copilot, generate with AI, agents) SHALL reach a la
 - THEN the request runs as a Task Processing task on the local provider and the copilot shows its proposal
 
 #### Scenario: No provider is installed
+
+@e2e exclude covered by tests/views/settings/SettingsViews.spec.js > 'the Language model card says what the Task Processing probe found' (vitest), tests/components/CopilotAssistButton.spec.js > 'renders nothing when the copilot is unavailable' (vitest) and tests/Unit/Service/CopilotServiceTest.php::testPlanWithoutAProviderRefusesAndSchedulesNothing (phpunit)
+
 - GIVEN no Task Processing provider for `TextToText` is registered
-- WHEN a maker opens the copilot
-- THEN the copilot says that no language model is set up in Nextcloud, and no request leaves the server
+- WHEN a maker opens the builder
+- THEN the Ask AI controls do not render, the Language model card in settings says that no text model is set up in Nextcloud, and no request leaves the server
 
 ### Requirement: Built apps sit behind the Nextcloud login (REQ-PLAT-003)
 
