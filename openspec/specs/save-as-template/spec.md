@@ -120,6 +120,8 @@ The template gallery SHALL render `isSeeded: false` templates with an "Organisat
 
 #### Scenario: Org-local template appears with badge and clones normally
 
+@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'badges organisation templates, and only those' and 'Use this template opens the dialog in local mode for that template' (vitest; the gallery card badge and the local-mode clone dialog are component behaviour over the register records)
+
 - **GIVEN** a published org-local template `permit-pack`
 - **WHEN** a colleague in the same organisation opens the gallery
 - **THEN** `permit-pack` renders with the organisation badge alongside the four seeded templates
