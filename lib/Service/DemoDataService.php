@@ -230,11 +230,10 @@ class DemoDataService implements DemoDataServiceInterface {
 			);
 		}
 
-		$result = $this->configurationService()->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $data,
-			version: $this->appManager->getAppVersion(AppIdentity::APP_ID),
-			force: true
+		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+		$result = (new OpenRegisterAppImport())->run(
+			importer: $this->configurationService(),
+			import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => true]
 		);
 
 		// `objects` lists what the importer wrote; newer OpenRegister versions

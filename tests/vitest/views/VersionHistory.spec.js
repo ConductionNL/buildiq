@@ -30,7 +30,8 @@ vi.mock('@nextcloud/axios', () => ({
 }))
 
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path) => path,
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (match, key) => params[key] ?? match),
 }))
 
 // RollbackConfirmModal — replace with a transparent stub so we can read
@@ -277,5 +278,43 @@ describe('VersionHistory — REQ-OBR-008 / REQ-OBR-009', () => {
 		expect(
 			wrapper.find('.rollback-confirm-modal-stub').attributes('data-open'),
 		).toBe('false')
+	})
+
+	it('loads rows from the slug endpoint only and never filters on applicationUuid', async () => {
+		// Rows carry no `applicationUuid`; filtering on it would hide all of them.
+		axiosGetMock.mockResolvedValueOnce({
+			data: [
+				{
+					uuid: 'v-1',
+					name: 'Alpha',
+					slug: 'alpha',
+					semver: '1.0.0',
+					status: 'draft',
+				},
+				{
+					uuid: 'v-2',
+					name: 'Beta',
+					slug: 'beta',
+					semver: '1.1.0',
+					status: 'production',
+				},
+			],
+		})
+
+		const wrapper = mount(VersionHistory, {
+			propsData: {
+				appSlug: 'hello-world',
+				applicationUuid: 'some-other-uuid',
+			},
+		})
+		await flushFetch(wrapper)
+
+		expect(axiosGetMock).toHaveBeenCalledTimes(1)
+		const urls = axiosGetMock.mock.calls.map((call) => String(call[0]))
+		expect(urls).toEqual(['/apps/buildiq/api/applications/hello-world/versions'])
+		expect(urls.join(' ')).not.toContain(
+			'/apps/openregister/api/objects/buildiq/application-version',
+		)
+		expect(wrapper.findAll('.version-history__row').length).toBe(2)
 	})
 })

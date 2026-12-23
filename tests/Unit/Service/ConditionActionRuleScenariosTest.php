@@ -27,7 +27,10 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\ExpressionEvaluator;
+use OCA\Buildiq\Service\FeelLexer;
+use OCA\Buildiq\Service\FeelParser;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -38,6 +41,9 @@ use RuntimeException;
  * @spec openspec/specs/business-rules-engine/spec.md#scenario-action-chain-with-notification-workflow
  */
 #[CoversClass(ConditionActionExecutor::class)]
+#[UsesClass(ExpressionEvaluator::class)]
+#[UsesClass(FeelLexer::class)]
+#[UsesClass(FeelParser::class)]
 final class ConditionActionRuleScenariosTest extends TestCase {
 
 	/**
