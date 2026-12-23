@@ -66,6 +66,20 @@ function freeDefId(base, used) {
 }
 
 /**
+ * @param {object} widget - a canvas widget.
+ * @return {object} Only the geometry keys the widget defines.
+ */
+function geometryOf(widget) {
+	const geometry = {}
+	for (const key of GEOMETRY) {
+		if (widget[key] !== undefined) {
+			geometry[key] = widget[key]
+		}
+	}
+	return geometry
+}
+
+/**
  * Fold a canvas page back into the dashboard config.
  *
  * - a layout item still on the canvas keeps every key, with the canvas's grid numbers;
@@ -95,13 +109,8 @@ export function fromDashboardCanvas(canvas, config) {
 	for (const widget of canvas && Array.isArray(canvas.widgets)
 		? canvas.widgets
 		: []) {
+		const geometry = geometryOf(widget)
 		const original = byCanvasId.get(String(widget.id))
-		const geometry = {}
-		for (const key of GEOMETRY) {
-			if (widget[key] !== undefined) {
-				geometry[key] = widget[key]
-			}
-		}
 		if (original) {
 			nextLayout.push({ ...original, ...geometry })
 			continue
