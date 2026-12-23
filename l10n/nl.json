@@ -3678,7 +3678,8 @@
         "UUID of the object the run acted on.": "UUID van het object waarop de uitvoering werkte.",
         "The automation action this step ran.": "De automatiseringsactie die deze stap uitvoerde.",
         "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.": "Hoe de stap eindigde: geslaagd, mislukt, overgeslagen, wachtend of overgedragen aan OpenRegister.",
-        "What the step reported, shown in the run history.": "Wat de stap meldde, getoond in de uitvoeringsgeschiedenis."
+        "What the step reported, shown in the run history.": "Wat de stap meldde, getoond in de uitvoeringsgeschiedenis.",
+        "No apps you can open yet. Create one, or ask an app owner to give you access.": "Er zijn nog geen apps die je kunt openen. Maak er een, of vraag een app-eigenaar om je toegang te geven."
     },
     "plurals": null,
     "pluralForm": "nplurals=2; plural=(n != 1);"

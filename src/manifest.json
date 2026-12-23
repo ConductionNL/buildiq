@@ -399,6 +399,7 @@
 				"schema": "built-app",
 				"viewMode": "cards",
 				"cardComponent": "ApplicationCard",
+				"emptyText": "No apps you can open yet. Create one, or ask an app owner to give you access.",
 				"columns": [
 					"name",
 					"status",

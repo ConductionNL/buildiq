@@ -3566,7 +3566,8 @@
         "UUID of the object the run acted on.": "UUID of the object the run acted on.",
         "The automation action this step ran.": "The automation action this step ran.",
         "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.": "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.",
-        "What the step reported, shown in the run history.": "What the step reported, shown in the run history."
+        "What the step reported, shown in the run history.": "What the step reported, shown in the run history.",
+        "No apps you can open yet. Create one, or ask an app owner to give you access.": "No apps you can open yet. Create one, or ask an app owner to give you access."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
