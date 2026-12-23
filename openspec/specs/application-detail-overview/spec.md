@@ -156,8 +156,6 @@ The Files-count card SHALL be labelled "Files" (not "Storage") and SHALL carry a
 tooltip explaining it is a count of OR-attached files across all objects in the
 selected version's register.
 
-@e2e exclude spec drift for the Files-count card: the card renders a Storage tile in bytes with no tooltip, so the tooltip scenario cannot be asserted until the spec or the card changes; the KPI values are asserted by tests/e2e/application-detail-overview-insights.spec.ts
-
 **ID:** REQ-OBADO-004
 
 #### Scenario: KPI grid renders four cards with values from the insights response
@@ -170,6 +168,8 @@ selected version's register.
   (487), "Files" (89), and "Audit events" (1043)
 
 #### Scenario: Files card carries the "not storage" tooltip
+
+@e2e exclude spec drift: the card renders a Storage tile in bytes with no tooltip, so this cannot be asserted until the spec or the card changes
 
 - **WHEN** the user hovers the Files card
 - **THEN** a tooltip appears explaining "count of OR-attached files across all
