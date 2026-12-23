@@ -779,6 +779,33 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	}//end descriptorFields()
 
 	/**
+	 * GET a contents-API path on the source's ref and decode the JSON body.
+	 *
+	 * @param RepoSource  $source       Owner, repo, ref and credential.
+	 * @param string      $path         The API path without the ref query.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 *
+	 * @return array<mixed>|null The decoded body, or null when the call failed or the body is not JSON.
+	 */
+	private function getDecoded(RepoSource $source, string $path, ?string $actingUserId): ?array {
+		if ($source->ref !== null && $source->ref !== '') {
+			$path .= '?ref=' . rawurlencode($source->ref);
+		}
+
+		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
+		if ($result['ok'] === false) {
+			return null;
+		}
+
+		$decoded = json_decode($result['body'], true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return $decoded;
+	}//end getDecoded()
+
+	/**
 	 * List `schemas/*.json` paths via the contents API directory listing.
 	 *
 	 * @param RepoSource $source Owner, repo, ref and credential.
@@ -787,18 +814,12 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * @return array<int,string> Repo-relative `schemas/<slug>.json` paths.
 	 */
 	private function listSchemaFiles(RepoSource $source, ?string $actingUserId): array {
-		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/schemas';
-		if ($source->ref !== null && $source->ref !== '') {
-			$path .= '?ref=' . rawurlencode($source->ref);
-		}
-
-		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
-		if ($result['ok'] === false) {
-			return [];
-		}
-
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
+		$decoded = $this->getDecoded(
+			source: $source,
+			path: '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/schemas',
+			actingUserId: $actingUserId
+		);
+		if ($decoded === null) {
 			return [];
 		}
 
@@ -830,19 +851,13 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	public function fetchFileContents(RepoFile $file, ?string $actingUserId): ?string {
 		$source  = $file->source;
 		$path    = $file->path;
-		$apiPath = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/'
-			. implode('/', array_map('rawurlencode', explode('/', $path)));
-		if ($source->ref !== null && $source->ref !== '') {
-			$apiPath .= '?ref=' . rawurlencode($source->ref);
-		}
-
-		$result = $this->get(path: $apiPath, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
-		if ($result['ok'] === false) {
-			return null;
-		}
-
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
+		$decoded = $this->getDecoded(
+			source: $source,
+			path: '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/'
+				. implode('/', array_map('rawurlencode', explode('/', $path))),
+			actingUserId: $actingUserId
+		);
+		if ($decoded === null) {
 			return null;
 		}
 
