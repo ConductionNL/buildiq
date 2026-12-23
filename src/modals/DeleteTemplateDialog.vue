@@ -71,6 +71,7 @@ export default {
 		/**
 		 * The template's name for the question.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @return {string}
 		 */
 		templateTitle() {
@@ -82,6 +83,7 @@ export default {
 		/**
 		 * Reset the error each time the dialog opens.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */
@@ -112,6 +114,7 @@ export default {
 		/**
 		 * Show a failed delete in the dialog.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @param {string} message What went wrong.
 		 * @return {void}
 		 */
@@ -123,6 +126,7 @@ export default {
 		/**
 		 * Sync the open state with the parent.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */

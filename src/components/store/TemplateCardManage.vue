@@ -55,6 +55,7 @@ const OR_TEMPLATE =
  * A sentence for a failed write: OpenRegister's own message when it sent
  * one, else a generic line.
  *
+ * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
  * @param {Error} e The request error.
  * @param {string} fallback The generic line.
  * @return {string}
@@ -110,6 +111,7 @@ export default {
 		/**
 		 * The record URL of the template.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @return {string}
 		 */
 		recordUrl() {

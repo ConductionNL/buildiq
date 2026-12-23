@@ -118,6 +118,7 @@ export default {
 		/**
 		 * Whether every required field is filled in.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @return {boolean}
 		 */
 		savable() {
@@ -127,6 +128,7 @@ export default {
 		/**
 		 * The category option matching the form value.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @return {object|null}
 		 */
 		selectedCategory() {
@@ -142,6 +144,7 @@ export default {
 		/**
 		 * Load the template's values each time the dialog opens.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */
@@ -180,6 +183,7 @@ export default {
 		/**
 		 * Show a failed save in the dialog.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @param {string} message What went wrong.
 		 * @return {void}
 		 */
@@ -191,6 +195,7 @@ export default {
 		/**
 		 * Sync the open state with the parent.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
 		 * @param {boolean} value Open state.
 		 * @return {void}
 		 */

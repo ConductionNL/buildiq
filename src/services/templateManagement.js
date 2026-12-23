@@ -36,6 +36,7 @@ export function templateRecordId(template) {
 /**
  * The owner of a template record.
  *
+ * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
  * @param {object} template The application-template record.
  * @return {string} The owner's user id, or ''.
  */
@@ -70,6 +71,7 @@ export function canManageTemplate(template, uid, isAdmin) {
 /**
  * The editable metadata of a template, as form values.
  *
+ * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
  * @param {object} template The application-template record.
  * @return {Record<string, string>}
  */
@@ -115,6 +117,7 @@ export const REQUIRED_TEMPLATE_FIELDS = Object.freeze([
 /**
  * Whether an edit can be saved: every required field filled in.
  *
+ * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
  * @param {Record<string, unknown>} form The dialog's values.
  * @return {boolean}
  */
