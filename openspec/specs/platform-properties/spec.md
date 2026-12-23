@@ -142,6 +142,9 @@ buildiq SHALL be licensed under the EUPL-1.2, declared in `LICENSE` and in `appi
 buildiq SHALL keep no state on a single web server that another request needs: app definitions and records live in OpenRegister, files in Nextcloud storage or `IAppData`, caches in the Nextcloud distributed cache, and long work in Nextcloud background jobs. Running Nextcloud behind a load balancer with several web servers and cron workers SHALL work without buildiq-specific configuration.
 
 #### Scenario: An export downloaded through another web server
+
+@e2e exclude covered by tests/Unit/Controller/ExportsControllerTest.php::testDownloadReadsFromAppDataWhenTheLocalStagingIsGone (phpunit)
+
 - GIVEN Nextcloud runs on two web servers behind a load balancer
 - WHEN a maker starts an export that a background job builds on server A, and downloads it through server B
 - THEN the download serves the finished ZIP
