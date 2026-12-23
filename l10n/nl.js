@@ -3607,7 +3607,16 @@ OC.L10N.register(
         "UUID of the object the run acted on.": "UUID van het object waarop de uitvoering werkte.",
         "The automation action this step ran.": "De automatiseringsactie die deze stap uitvoerde.",
         "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.": "Hoe de stap eindigde: geslaagd, mislukt, overgeslagen, wachtend of overgedragen aan OpenRegister.",
-        "What the step reported, shown in the run history.": "Wat de stap meldde, getoond in de uitvoeringsgeschiedenis."
+        "What the step reported, shown in the run history.": "Wat de stap meldde, getoond in de uitvoeringsgeschiedenis.",
+        "Apps you already made from this template are not affected, and neither is the app it was saved from.": "Apps die je al met dit sjabloon hebt gemaakt veranderen niet, en de app waaruit het is opgeslagen ook niet.",
+        "Delete the template {title}?": "Het sjabloon {title} verwijderen?",
+        "Edit details": "Gegevens bewerken",
+        "Source link (optional)": "Bronlink (optioneel)",
+        "The pages and data of the template stay as they are. Save the app as a template again to change them.": "De pagina's en gegevens van het sjabloon blijven zoals ze zijn. Sla de app opnieuw op als sjabloon om ze te wijzigen.",
+        "The template could not be deleted. Try again.": "Het sjabloon kon niet worden verwijderd. Probeer het opnieuw.",
+        "The template could not be saved. Try again.": "Het sjabloon kon niet worden opgeslagen. Probeer het opnieuw.",
+        "Use case": "Toepassing",
+        "You may not change this template.": "Je mag dit sjabloon niet wijzigen."
     },
     "nplurals=2; plural=(n != 1);"
 )
