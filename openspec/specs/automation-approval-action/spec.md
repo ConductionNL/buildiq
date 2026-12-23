@@ -80,7 +80,6 @@ leave the approval exactly as it is without a form.
 
 #### Scenario: A maker asks the approver for two fields
 
-@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testTheChainFormKeepsTheDeclaredOrder (phpunit)
 
 - **GIVEN** an automation "Klacht ter goedkeuring" on schema `klacht` with a "Require approval" action
 - **WHEN** the maker adds `bedrag` (required) and `motivering` (not required) to "Fields the approver fills in" and saves

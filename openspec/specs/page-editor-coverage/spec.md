@@ -64,7 +64,6 @@ SHALL apply to the new types unchanged.
 
 #### Scenario: Add page lists the four new types
 
-@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'exports the canonical PAGE_TYPES enum (13 entries, incl. REQ-PEC-002 additions)' (vitest)
 
 - **WHEN** the user clicks "Add page" in the Page Designer's page list
 - **THEN** the page-type select offers `map`, `roadmap`, `search` and
@@ -72,7 +71,6 @@ SHALL apply to the new types unchanged.
 
 #### Scenario: Adding a map page seeds the map-shaped default config
 
-@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd for map-type seeds the pinned map-shaped default config (REQ-PEC-002)' (vitest)
 
 - **WHEN** the user adds a page and picks type `map`
 - **THEN** the new page's `config` equals
@@ -283,7 +281,6 @@ The index page editor SHALL let the maker choose the view modes the page offers 
 
 #### Scenario: Calendar without a date field
 
-@e2e exclude covered by tests/components/page-editor/IndexViewModesBuilder.spec.js > 'a calendar without a date field shows the finding' (vitest) and tests/services/indexViewsValidation.spec.js > 'finds a calendar without a date field' (vitest)
 - **WHEN** the maker ticks Calendar and picks no date field
 - **THEN** the designer lists a finding that the calendar needs a date field
 

@@ -38,7 +38,6 @@ callers with HTTP 401.
 
 #### Scenario: Authenticated read
 
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexReturnsTheSettingsToASignedInUser and tests/Unit/Service/SettingsServiceTest.php::testGetSettingsReturnsConfigKeysAndMetadata (phpunit)
 
 - **WHEN** a signed-in user calls the settings index endpoint
 - **THEN** the response contains the `register` config value plus
@@ -47,7 +46,6 @@ callers with HTTP 401.
 
 #### Scenario: Unauthenticated read
 
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexRefusesAnUnauthenticatedCaller (phpunit)
 
 - **WHEN** an unauthenticated request hits the settings index endpoint
 - **THEN** the response is `{"error":"Unauthenticated."}` with HTTP 401
@@ -64,7 +62,6 @@ rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Persist a known key
 
-@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testUpdateSettingsPersistsOnlyWhitelistedKeys and tests/Unit/Controller/SettingsControllerWriteTest.php::testCreateDelegatesToUpdateAndStillWrites (phpunit)
 
 - **WHEN** an authenticated caller POSTs `{"register":"buildiq"}`
 - **THEN** the `register` app-config value is set to `buildiq`
@@ -72,7 +69,6 @@ rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Unknown key ignored
 
-@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testUpdateSettingsIgnoresUnknownKeys (phpunit)
 
 - **WHEN** the payload contains a key not in `CONFIG_KEYS`
 - **THEN** that key is not written to app config
@@ -96,7 +92,6 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: First import succeeds
 
-@e2e exclude covered by tests/Unit/Service/SettingsServiceConfigurationImportTest.php::testSuccessfulImportPassesMergedRegisterAndSignedVersion (phpunit)
 
 - **WHEN** `loadConfiguration()` runs with OpenRegister installed and a
   valid config file
@@ -105,7 +100,6 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: OpenRegister absent
 
-@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testLoadConfigurationFailsWhenOpenRegisterAbsent (phpunit)
 
 - **WHEN** the import runs and OpenRegister is not installed
 - **THEN** the result is `{success:false}` with an explanatory message
@@ -113,7 +107,6 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Forced reload
 
-@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testReloadConfigurationCallsImportWithForceTrue (phpunit)
 
 - **WHEN** an admin triggers the reload endpoint
 - **THEN** `importFromApp` is called with `force:true`

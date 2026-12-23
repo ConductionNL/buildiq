@@ -9,7 +9,6 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Saving captures the app as an org-local template
 
-@e2e exclude covered by tests/vitest/SaveAsTemplateDialog.spec.js > 'prefills metadata from the app and allows a valid create save' (vitest)
 
 - **GIVEN** a virtual app "My permits" (slug `my-permits`) with two schemas and a valid manifest
 - **WHEN** the owner opens "Save as template", accepts the suggested metadata, picks category `government-services`, and saves
@@ -27,7 +26,6 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Viewer cannot save a template
 
-@e2e exclude covered by tests/vitest/SaveAsTemplateAction.spec.js > 'hides the action from viewers' (vitest)
 
 - **GIVEN** a user with only viewer rights on the Application
 - **WHEN** they open the application-detail surface

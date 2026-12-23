@@ -582,7 +582,6 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 
 #### Scenario: A maker exports a rule set
 
-@e2e exclude covered by tests/views/RuleSetsPageExport.spec.js > 'A maker exports a rule set: the browser downloads one JSON file named after the slug with the table and both test cases' (vitest)
 
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set
