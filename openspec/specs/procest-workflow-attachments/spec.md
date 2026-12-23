@@ -134,6 +134,7 @@ The system SHALL provide `ProcestCaseStatusPanel.vue`, registered as `procest-ca
 - **AND** no error is thrown to the console
 
 #### Scenario: Tasks block hidden while the Procest tasks API is absent
+@e2e exclude covered by tests/components/runtime/ProcestCaseStatusPanel.states.spec.js > 'renders no tasks block or placeholder, and never requests tasks, for a linked case' (vitest)
 
 - **GIVEN** the deployed Procest exposes no per-case task-list endpoint
 - **WHEN** the panel renders a linked case
