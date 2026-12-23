@@ -308,6 +308,9 @@ The index page editor SHALL offer `board` and `dateAxis` next to the other view 
 - **AND** in the built app a user switches the list to Board, sees one column per state and moves a case by dragging its card
 
 #### Scenario: Hearings on a date axis
+
+@e2e exclude covered by tests/components/page-editor/IndexViewModesBuilder.dateAxis.spec.js (vitest; the page config the maker produces is asserted, the bars in the built app are drawn by the nextcloud-vue date-axis view)
+
 - **GIVEN** an index page on schema Zitting with the date fields `begin` and `einde` and a user field `behandelaar`
 - **WHEN** the maker ticks Date axis, picks `begin` and `einde` and picks `behandelaar` as the lane
 - **THEN** the page carries `dateAxis` with `startField: "begin"`, `endField: "einde"` and `laneField: "behandelaar"`
