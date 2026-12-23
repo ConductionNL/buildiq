@@ -109,6 +109,16 @@ class SetupController extends Controller {
 	private const COMPLETION_KEY = 'setup_completed_version';
 
 	/**
+	 * App-config key holding the setup version at which an admin closed or
+	 * finished the wizard (`manifest.setup.dismissAction`). Reported back as
+	 * `dismissed`, so the wizard stays closed in every browser until the
+	 * setup version is bumped.
+	 *
+	 * @var string
+	 */
+	private const DISMISSED_KEY = 'setup_dismissed_version';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request
@@ -172,6 +182,7 @@ class SetupController extends Controller {
 		// "no thanks" impossible to express.
 		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, '') !== '';
 		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
+		$dismissedAt = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
 		// No step is required, so setup is complete by definition. A missing
 		// OpenRegister is the manifest's dependency gate, not a wizard step.
 		$this->stampCompletion();
@@ -179,6 +190,9 @@ class SetupController extends Controller {
 		return [
 			'version' => self::SETUP_VERSION,
 			'completed' => true,
+			// The version the wizard was closed at, or false. An optional step
+			// left open would otherwise reopen the wizard in every new browser.
+			'dismissed' => $this->dismissedVersion(stored: $dismissedAt),
 			'templatesSeeded' => $seedDone,
 			// The choice step reads its options from here: it declares
 			// `optionsSource: datasets` and no options of its own, so a
@@ -196,6 +210,23 @@ class SetupController extends Controller {
 			],
 		];
 	}//end report()
+
+	/**
+	 * The setup version the wizard was closed at, or false when it never was.
+	 *
+	 * @param string $stored The stored `setup_dismissed_version` value.
+	 *
+	 * @return int|false
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function dismissedVersion(string $stored): int|false {
+		if (ctype_digit($stored) === false) {
+			return false;
+		}
+
+		return (int)$stored;
+	}//end dismissedVersion()
 
 	/**
 	 * Stamp the completion key with the current setup version, unless it
@@ -265,7 +296,7 @@ class SetupController extends Controller {
 	/**
 	 * Run a privileged server-side setup action.
 	 *
-	 * @param string $actionId The action id; `seed-templates` is the only one.
+	 * @param string $actionId The action id: `seed-templates`, a dataset load, `skip-demo-data` or `dismiss-setup`.
 	 *
 	 * @return JSONResponse `{ success, message, detail }`.
 	 *
@@ -287,6 +318,10 @@ class SetupController extends Controller {
 
 		if ($actionId === 'skip-demo-data') {
 			return $this->skipDemoData();
+		}
+
+		if ($actionId === 'dismiss-setup') {
+			return $this->dismissSetup();
 		}
 
 		if ($actionId !== 'seed-templates') {
@@ -539,6 +574,21 @@ class SetupController extends Controller {
 
 		return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
 	}//end skipDemoData()
+
+	/**
+	 * Record that an admin closed or finished the wizard at the current setup
+	 * version (`manifest.setup.dismissAction`), so it does not reopen in
+	 * another browser.
+	 *
+	 * @return JSONResponse `{ success, message }`.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function dismissSetup(): JSONResponse {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, (string)self::SETUP_VERSION);
+
+		return new JSONResponse(['success' => true, 'message' => 'Setup closed.']);
+	}//end dismissSetup()
 
 	/**
 	 * Enforce the explicit admin gate (ADR-005): setup actions provision
