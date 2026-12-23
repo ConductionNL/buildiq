@@ -3616,7 +3616,8 @@ OC.L10N.register(
         "The template could not be deleted. Try again.": "Het sjabloon kon niet worden verwijderd. Probeer het opnieuw.",
         "The template could not be saved. Try again.": "Het sjabloon kon niet worden opgeslagen. Probeer het opnieuw.",
         "Use case": "Toepassing",
-        "You may not change this template.": "Je mag dit sjabloon niet wijzigen."
+        "You may not change this template.": "Je mag dit sjabloon niet wijzigen.",
+        "No apps you can open yet. Create one, or ask an app owner to give you access.": "Er zijn nog geen apps die je kunt openen. Maak er een, of vraag een app-eigenaar om je toegang te geven."
     },
     "nplurals=2; plural=(n != 1);"
 )

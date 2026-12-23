@@ -3575,7 +3575,8 @@
         "The template could not be deleted. Try again.": "The template could not be deleted. Try again.",
         "The template could not be saved. Try again.": "The template could not be saved. Try again.",
         "Use case": "Use case",
-        "You may not change this template.": "You may not change this template."
+        "You may not change this template.": "You may not change this template.",
+        "No apps you can open yet. Create one, or ask an app owner to give you access.": "No apps you can open yet. Create one, or ask an app owner to give you access."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
