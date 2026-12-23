@@ -410,16 +410,41 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}
 
-		$applicationUuid = (string)($application['uuid'] ?? $application['id'] ?? '');
 		if ($versionSlug === null || $versionSlug === '') {
-			$versionUuid = $this->extractProductionVersionUuid(application: $application);
-			if ($applicationUuid === '' || $versionUuid === '') {
-				return null;
-			}
-
-			return ['applicationUuid' => $applicationUuid, 'versionUuid' => $versionUuid];
+			return $this->productionVersionRef(application: $application);
 		}
 
+		return $this->namedVersionRef(application: $application, appSlug: $appSlug, versionSlug: $versionSlug, caller: $caller);
+	}//end resolveVersionForCaller()
+
+	/**
+	 * Reference the production version of an application.
+	 *
+	 * @param array<string,mixed> $application The visible application.
+	 *
+	 * @return array{applicationUuid: string, versionUuid: string}|null Null when either uuid is missing.
+	 */
+	private function productionVersionRef(array $application): ?array {
+		$applicationUuid = (string)($application['uuid'] ?? $application['id'] ?? '');
+		$versionUuid     = $this->extractProductionVersionUuid(application: $application);
+		if ($applicationUuid === '' || $versionUuid === '') {
+			return null;
+		}
+
+		return ['applicationUuid' => $applicationUuid, 'versionUuid' => $versionUuid];
+	}//end productionVersionRef()
+
+	/**
+	 * Reference a named version of an application when the caller may open it.
+	 *
+	 * @param array<string,mixed> $application The visible application.
+	 * @param string              $appSlug     The application slug.
+	 * @param string              $versionSlug The version slug.
+	 * @param IUser               $caller      The caller.
+	 *
+	 * @return array{applicationUuid: string, versionUuid: string}|null Null for an unknown version or a refused caller.
+	 */
+	private function namedVersionRef(array $application, string $appSlug, string $versionSlug, IUser $caller): ?array {
 		$version = $this->findVersionBySlug(application: $application, versionSlug: $versionSlug);
 		if ($version === null) {
 			return null;
@@ -435,8 +460,11 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}
 
-		return ['applicationUuid' => $applicationUuid, 'versionUuid' => (string)($version['uuid'] ?? $version['id'] ?? '')];
-	}//end resolveVersionForCaller()
+		return [
+			'applicationUuid' => (string)($application['uuid'] ?? $application['id'] ?? ''),
+			'versionUuid'     => (string)($version['uuid'] ?? $version['id'] ?? ''),
+		];
+	}//end namedVersionRef()
 
 	/**
 	 * Look up the Application object by slug via OR's ObjectService.
