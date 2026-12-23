@@ -285,6 +285,28 @@ function conditionParts(cond, out = []) {
  */
 export function branchFindings(journey, forms) {
 	const steps = journeySteps(journey)
+	const firstAsked = firstAskedIndexes(steps, forms)
+	const ids = new Set(steps.map((step) => String(step.id || '')))
+	const findings = []
+	steps.forEach((step, index) => {
+		const id = String(step.id || '')
+		for (const rule of Array.isArray(step.branch) ? step.branch : []) {
+			findings.push(
+				...ruleFindings(id, rule, { steps, index, firstAsked, ids }),
+			)
+		}
+	})
+	return findings
+}
+
+/**
+ * The index of the first form step asking each field key.
+ *
+ * @param {Array<object>} steps - the journey steps.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {{[key: string]: number}} The first step index per field key.
+ */
+function firstAskedIndexes(steps, forms) {
 	const firstAsked = {}
 	steps.forEach((step, index) => {
 		if (step.type !== 'form') {
@@ -296,44 +318,51 @@ export function branchFindings(journey, forms) {
 			}
 		}
 	})
-	const ids = new Set(steps.map((step) => String(step.id || '')))
+	return firstAsked
+}
+
+/**
+ * The findings on one branch rule: an unknown target, and the operator and
+ * field of every condition part.
+ *
+ * @param {string} id - the step the rule sits in.
+ * @param {object} rule - the branch rule.
+ * @param {{steps: Array<object>, index: number, firstAsked: object, ids: Set<string>}} ctx - the journey context.
+ * @return {Array<object>} The findings.
+ */
+function ruleFindings(id, rule, ctx) {
 	const findings = []
-	steps.forEach((step, index) => {
-		const id = String(step.id || '')
-		for (const rule of Array.isArray(step.branch) ? step.branch : []) {
-			const goto = String((rule && rule.goto) || '')
-			if (!ids.has(goto)) {
-				findings.push({ step: id, code: 'branch-target-unknown', goto })
-			}
-			for (const part of conditionParts(rule && rule.when)) {
-				if (!BRANCH_OPERATORS.includes(part.op)) {
-					findings.push({
-						step: id,
-						code: 'branch-operator-unknown',
-						operator: part.op,
-					})
-				}
-				if (part.field === null) {
-					continue
-				}
-				const asked = firstAsked[part.field]
-				if (asked === undefined) {
-					findings.push({
-						step: id,
-						code: 'branch-field-unknown',
-						field: part.field,
-					})
-				} else if (asked > index) {
-					findings.push({
-						step: id,
-						code: 'branch-field-later',
-						field: part.field,
-						askedAt: String(steps[asked].id),
-					})
-				}
-			}
+	const goto = String((rule && rule.goto) || '')
+	if (!ctx.ids.has(goto)) {
+		findings.push({ step: id, code: 'branch-target-unknown', goto })
+	}
+	for (const part of conditionParts(rule && rule.when)) {
+		if (!BRANCH_OPERATORS.includes(part.op)) {
+			findings.push({
+				step: id,
+				code: 'branch-operator-unknown',
+				operator: part.op,
+			})
 		}
-	})
+		if (part.field === null) {
+			continue
+		}
+		const asked = ctx.firstAsked[part.field]
+		if (asked === undefined) {
+			findings.push({
+				step: id,
+				code: 'branch-field-unknown',
+				field: part.field,
+			})
+		} else if (asked > ctx.index) {
+			findings.push({
+				step: id,
+				code: 'branch-field-later',
+				field: part.field,
+				askedAt: String(ctx.steps[asked].id),
+			})
+		}
+	}
 	return findings
 }
 
@@ -373,6 +402,23 @@ export function writeOrderFindings(journey) {
  * @return {Array<object>} The findings.
  */
 function writeFindings(stepId, write, made) {
+	const findings = unknownWriteFindings(stepId, write, made)
+	const as = String((write && write.as) || '')
+	if (as !== '' && made.has(as)) {
+		findings.push({ step: stepId, code: 'write-as-duplicate', write: as })
+	}
+	return findings
+}
+
+/**
+ * The `$write` values of one write that name a write not made yet.
+ *
+ * @param {string} stepId - the step the write sits in.
+ * @param {object} write - the write.
+ * @param {Set<string>} made - the `as` names of the writes made before it.
+ * @return {Array<object>} The findings.
+ */
+function unknownWriteFindings(stepId, write, made) {
 	const findings = []
 	const fixed = (write && write.mapping && write.mapping.fixed) || {}
 	for (const [property, value] of Object.entries(fixed)) {
@@ -389,10 +435,6 @@ function writeFindings(stepId, write, made) {
 				property,
 			})
 		}
-	}
-	const as = String((write && write.as) || '')
-	if (as !== '' && made.has(as)) {
-		findings.push({ step: stepId, code: 'write-as-duplicate', write: as })
 	}
 	return findings
 }
