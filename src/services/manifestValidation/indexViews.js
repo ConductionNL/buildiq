@@ -61,38 +61,60 @@ export function viewModesOf(config) {
  * @spec openspec/changes/archive/2026-11-24-pages-index-calendar-and-manual-order/specs/page-editor-coverage/spec.md#requirement-an-index-page-can-offer-a-board-or-a-date-axis-view-req-pec-010
  */
 export function validateIndexViewConfig(config, pointer, properties = null) {
-	const errors = []
 	const modes = viewModesOf(config)
-	for (const [mode, fields] of Object.entries(VIEW_FIELDS)) {
-		if (!modes.includes(mode)) {
-			continue
-		}
-		const block =
-			(config && typeof config[mode] === 'object' && config[mode]) || {}
-		for (const field of fields.required) {
-			if (typeof block[field] !== 'string' || block[field].trim() === '') {
-				errors.push(
-					`${pointer}/${mode}/${field}: buildiq.indexViews.error.${mode}-${field}-required`,
-				)
-			}
-		}
-		if (properties === null || typeof properties !== 'object') {
-			continue
-		}
-		for (const field of fields.required.concat(fields.optional)) {
+	return Object.entries(VIEW_FIELDS)
+		.filter(([mode]) => modes.includes(mode))
+		.flatMap(([mode, fields]) => {
+			const block =
+				(config && typeof config[mode] === 'object' && config[mode]) || {}
+			return [
+				...missingFields(block, fields, `${pointer}/${mode}`, mode),
+				...unknownFields(block, fields, `${pointer}/${mode}`, properties),
+			]
+		})
+}
+
+/**
+ * @param {object} block - the mode's config block.
+ * @param {object} fields - the mode's required and optional field names.
+ * @param {string} base - pointer of the block.
+ * @param {string} mode - the view mode.
+ * @return {string[]} Findings for required fields that are empty.
+ */
+function missingFields(block, fields, base, mode) {
+	return fields.required
+		.filter(
+			(field) =>
+				typeof block[field] !== 'string' || block[field].trim() === '',
+		)
+		.map(
+			(field) =>
+				`${base}/${field}: buildiq.indexViews.error.${mode}-${field}-required`,
+		)
+}
+
+/**
+ * @param {object} block - the mode's config block.
+ * @param {object} fields - the mode's required and optional field names.
+ * @param {string} base - pointer of the block.
+ * @param {?object} properties - the schema's properties, or null to skip.
+ * @return {string[]} Findings for fields the schema does not have.
+ */
+function unknownFields(block, fields, base, properties) {
+	if (properties === null || typeof properties !== 'object') {
+		return []
+	}
+	return fields.required
+		.concat(fields.optional)
+		.filter((field) => {
 			const name = block[field]
-			if (
+			return (
 				typeof name === 'string'
 				&& name.trim() !== ''
 				&& !Object.hasOwn(properties, name)
-			) {
-				errors.push(
-					`${pointer}/${mode}/${field}: buildiq.indexViews.error.field-unknown`,
-				)
-			}
-		}
-	}
-	return errors
+			)
+		})
+		.map((field) => `${base}/${field}: buildiq.indexViews.error.field-unknown`)
 }
 
 /**
