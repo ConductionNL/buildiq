@@ -79,33 +79,15 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 	 */
 	#[\Override]
 	public function value(string $register, string $schema, array $requestParams): int|float|null {
-		$runnerClass = self::RUNNER_CLASS;
-		$queryClass = self::QUERY_CLASS;
-
-		if (class_exists($runnerClass) === false || class_exists($queryClass) === false) {
+		if (self::runtimeAvailable() === false) {
 			$this->logger->debug(
 				'Buildiq: OpenRegister aggregation runner unavailable; widget renders an empty state.'
 			);
 			return null;
 		}
 
-		$filter = ($requestParams['filter'] ?? []);
-		if (is_array($filter) === false) {
-			$filter = [];
-		}
-
 		try {
-			$runner = $this->container->get($runnerClass);
-			$query = $queryClass::create(
-				metric: (string)($requestParams['metric'] ?? 'count'),
-				field: ($requestParams['field'] ?? null),
-				filter: $filter
-			);
-			$envelope = $runner->runAdhocByRef(
-				registerRef: $register,
-				schemaRef: $schema,
-				query: $query
-			);
+			$envelope = $this->runAggregation(register: $register, schema: $schema, requestParams: $requestParams);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: aggregation for a promoted dashboard widget failed: ' . $e->getMessage(),
@@ -116,6 +98,46 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 
 		return self::scalarOf(envelope: $envelope);
 	}//end value()
+
+	/**
+	 * Whether OpenRegister's aggregation runner and query classes are installed.
+	 *
+	 * @return bool
+	 */
+	private static function runtimeAvailable(): bool {
+		return class_exists(self::RUNNER_CLASS) === true && class_exists(self::QUERY_CLASS) === true;
+	}//end runtimeAvailable()
+
+	/**
+	 * Build the query from the request params and run it through OpenRegister's runner.
+	 *
+	 * @param string $register Register slug.
+	 * @param string $schema Schema slug.
+	 * @param array<string,mixed> $requestParams Aggregations request params.
+	 *
+	 * @return mixed The runner's envelope.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess)
+	 */
+	private function runAggregation(string $register, string $schema, array $requestParams): mixed {
+		$queryClass = self::QUERY_CLASS;
+		$filter     = ($requestParams['filter'] ?? []);
+		if (is_array($filter) === false) {
+			$filter = [];
+		}
+
+		$query = $queryClass::create(
+			metric: (string)($requestParams['metric'] ?? 'count'),
+			field: ($requestParams['field'] ?? null),
+			filter: $filter
+		);
+
+		return $this->container->get(self::RUNNER_CLASS)->runAdhocByRef(
+			registerRef: $register,
+			schemaRef: $schema,
+			query: $query
+		);
+	}//end runAggregation()
 
 	/**
 	 * The aggregated number in a runner's envelope, or null when it holds none.
