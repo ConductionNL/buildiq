@@ -88,14 +88,14 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 *
 	 * @var string
 	 */
-	private const CREDENTIAL_REGISTER = 'credential-broker';
+	public const CREDENTIAL_REGISTER = 'credential-broker';
 
 	/**
 	 * The schema holding broker credentials.
 	 *
 	 * @var string
 	 */
-	private const CREDENTIAL_SCHEMA = 'brokeredcredential';
+	public const CREDENTIAL_SCHEMA = 'brokeredcredential';
 
 	/**
 	 * Maximum connectors applied per kind.
@@ -158,6 +158,13 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	private readonly AgentChannelProvisioner $agentProvisioner;
 
 	/**
+	 * Finds the credential references of an applied connector that do not resolve here.
+	 *
+	 * @var ConnectorCredentialRefs
+	 */
+	private readonly ConnectorCredentialRefs $credentialRefs;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object read/write.
@@ -180,6 +187,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 		$this->skillDelegate = $provisioners->skillDelegate;
 		$this->flowProvisioner = $provisioners->flowProvisioner;
 		$this->agentProvisioner = $provisioners->agentProvisioner;
+		$this->credentialRefs = new ConnectorCredentialRefs(objectService: $objectService, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -264,8 +272,8 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 * A credential that works for every other channel here (buildiq's own
 	 * search/fetch, all scoped as "buildiq") can still be denied by the
 	 * broker for this one delegated call. Checking the credential's own
-	 * `allowedApps` here — the SAME register/schema `credentialExists()`
-	 * reads — catches that BEFORE attempting (and failing) the call, rather
+	 * `allowedApps` here — the SAME register/schema `ConnectorCredentialRefs::credentialExists()`
+	 * reads in `ConnectorCredentialRefs` — catches that BEFORE attempting (and failing) the call, rather
 	 * than after, so the report carries a specific, actionable reason instead
 	 * of the generic `hermiq-install-failed` a caught Throwable produces.
 	 *
@@ -326,7 +334,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 * downstream call with it).
 	 *
 	 * A lookup failure MUST NOT be reported as a confident "does not allow" —
-	 * same reasoning as {@see credentialExists()}: an inconclusive answer here
+	 * same reasoning as {@see ConnectorCredentialRefs::credentialExists()}: an inconclusive answer here
 	 * can only ever suppress the generic post-hoc failure this method exists
 	 * to avoid, never introduce a NEW block that did not exist before it.
 	 *
@@ -541,7 +549,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			);
 
 			$report->recordCreated(channel: 'connectors', item: $item);
-			$this->collectCredentialRefs(blob: $blob, connector: $item, report: $report);
+			$this->credentialRefs->collect(blob: $blob, connector: $item, report: $report);
 		} catch (ObjectExistsException) {
 			// Collision detected BY TYPE, never by message text. An earlier draft
 			// matched on strings, which meant a plain PHP "Unknown named parameter
@@ -558,115 +566,6 @@ class AppChannelApplier implements AppChannelApplierInterface {
 		}//end try
 
 	}//end applyOneConnector()
-
-	/**
-	 * Collect credential references that do not resolve on this instance.
-	 *
-	 * Publishing blanks secrets but keeps `credentialRef`, so an applied connector
-	 * can be perfectly installed and still unable to run.
-	 *
-	 * @param array<string,mixed> $blob The connector body.
-	 * @param string $connector The connector identity.
-	 * @param ChannelApplyReport $report The report to write into.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#requirement-unresolvable-credential-references-are-reported
-	 */
-	private function collectCredentialRefs(array $blob, string $connector, ChannelApplyReport $report): void {
-		foreach ($this->credentialNames(node: $blob) as $name) {
-			if ($this->credentialExists(name: $name) === false) {
-				$report->needsCredential(credential: $name, connector: $connector);
-			}
-		}
-
-	}//end collectCredentialRefs()
-
-	/**
-	 * Walk a connector body collecting `credentialRef` names.
-	 *
-	 * @param mixed $node The node to walk.
-	 *
-	 * @return array<int,string> The referenced credential names.
-	 */
-	private function credentialNames(mixed $node): array {
-		if (is_array($node) === false) {
-			return [];
-		}
-
-		$names = [];
-		foreach ($node as $key => $value) {
-			if ($key === 'credentialRef' && is_array($value) === true) {
-				$names = array_merge($names, $this->credentialNameOf(ref: $value));
-				continue;
-			}
-
-			$names = array_merge($names, $this->credentialNames(node: $value));
-		}
-
-		return array_values(array_unique($names));
-	}//end credentialNames()
-
-	/**
-	 * The credential name one `credentialRef` carries, as a list of zero or one.
-	 *
-	 * @param array<mixed> $ref The `credentialRef` node.
-	 *
-	 * @return array<int,string> The name, or an empty list when it is blank.
-	 */
-	private function credentialNameOf(array $ref): array {
-		$name = (string)($ref['credentialName'] ?? '');
-		if ($name === '') {
-			return [];
-		}
-
-		return [$name];
-	}//end credentialNameOf()
-
-	/**
-	 * Whether a credential of this name resolves on the instance.
-	 *
-	 * Absence is the answer we act on, so a lookup FAILURE must not be reported as
-	 * a confident "does not exist" — an unavailable broker would otherwise
-	 * manufacture a list of missing credentials that are in fact present.
-	 *
-	 * @param string $name The credential name.
-	 *
-	 * @return bool True when it resolves, or when the lookup was inconclusive.
-	 */
-	private function credentialExists(string $name): bool {
-		try {
-			// Broker credentials live in register `credential-broker`, schema
-			// `brokeredcredential` — verified against the live instance rather
-			// than assumed, because a lookup pointed at the wrong table returns
-			// "nothing matched", which is indistinguishable from a true absence
-			// and would manufacture a list of missing credentials that are in
-			// fact present. register/schema are FILTER keys on findAll(), not
-			// parameters of their own.
-			$found = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::CREDENTIAL_REGISTER,
-						'schema' => self::CREDENTIAL_SCHEMA,
-						'name' => $name,
-					],
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			// `findAll()` returns an array, so the `is_array()` conjunct this
-			// replaces could never be false.
-			return ($found !== []);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq channel apply: credential lookup for "' . $name . '" was inconclusive: ' . $e->getMessage()
-			);
-
-			return true;
-		}//end try
-
-	}//end credentialExists()
 
 	/**
 	 * Apply the automations channel with the same create-or-skip rules.
