@@ -394,6 +394,32 @@ OC.L10N.register(
 }
 `;
 
+exports[`l10n build and check scripts > l10n-js: the library's strings ride along and the app wins on a shared key 1`] = `
+{
+  "files": {
+    "appinfo/info.xml": "<info><id>buildiq</id></info>",
+    "l10n/xx.js": "/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+OC.L10N.register(
+    "buildiq",
+    {
+        "Cancel": "Library cancel",
+        "Hello": "App hello"
+    },
+    "nplurals=2; plural=(n != 1);"
+)
+",
+    "l10n/xx.json": "{"translations":{"Hello":"App hello"}}",
+  },
+  "status": 0,
+  "stderr": "",
+  "stdout": "  ✎ l10n/xx.js written (1 keys)
+",
+}
+`;
+
 exports[`l10n build and check scripts > l10n-js: writes every catalogue 1`] = `
 {
   "files": {
