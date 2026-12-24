@@ -1457,51 +1457,22 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function resolveApplicationBySlug(string $slug): JSONResponse|array {
-		// Resolve register + schema slugs to numeric IDs. OR's searchObjects
-		// expects numeric IDs in @self; the slug-resolution shortcut isn't
-		// applied at this layer (verified during smoke-test 2026-05-11).
-		// _multitenancy=false bypasses the org filter on the LOOKUP only —
-		// object-level multitenancy is still enforced via searchObjects below.
-		//
-		// Both find() calls THROW DoesNotExistException when the register or
-		// schema is absent — they do not return null. This method's whole
-		// contract is "a JSONResponse on failure or a tuple on success", and
-		// an uncaught throw here broke it: `getManifest` is #[NoAdminRequired],
-		// so an unprovisioned OpenRegister answered an unauthenticated-ish
-		// caller with a framework 500 and a stack trace rather than a
-		// translated error. Translated below, cause logged.
-		try {
-			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-			$routeSchema = $this->schemaMapper->find('built-app-route', _multitenancy: false)->getId();
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: could not resolve the buildiq register / built-app-route schema: {message}',
-				['message' => $e->getMessage(), 'exception' => $e]
-			);
-			return new JSONResponse(
-				data: [
-					'error' => 'internal_error',
-					'message' => 'The Buildiq register is not available.',
-				],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
+		$ids = $this->routeLookupIds();
+		if ($ids instanceof JSONResponse) {
+			return $ids;
+		}
 
 		// Step 1 — resolve slug → applicationUuid via the BuiltAppRoute index,
 		// or the Application itself when the app has no index entry.
-		$route = $this->findRouteForSlug(slug: $slug, registerId: $registerId, routeSchema: $routeSchema);
+		$route = $this->findRouteForSlug(slug: $slug, registerId: $ids['registerId'], routeSchema: $ids['routeSchema']);
 		if ($route instanceof JSONResponse) {
 			return $route;
 		}
 
 		$applicationUuid = ($route['applicationUuid'] ?? null);
-
 		if ($applicationUuid === null) {
 			$this->logger->warning('Buildiq: BuiltAppRoute for slug ' . $slug . ' is missing applicationUuid');
-			return new JSONResponse(
-				data: ['error' => 'inconsistent_state', 'message' => 'Route exists but has no applicationUuid'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->inconsistentState(message: 'Route exists but has no applicationUuid');
 		}
 
 		// Step 2 — load the Application object.
@@ -1509,13 +1480,9 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			id: $applicationUuid,
 			options: new ObjectFindOptions(register: 'buildiq', schema: 'built-app')
 		);
-
 		if ($application === null) {
 			$this->logger->warning('Buildiq: Application ' . $applicationUuid . ' (for slug ' . $slug . ') not found');
-			return new JSONResponse(
-				data: ['error' => 'inconsistent_state', 'message' => 'Route points to an Application that does not exist'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->inconsistentState(message: 'Route points to an Application that does not exist');
 		}
 
 		$applicationArray = ObjectRecord::toArray(object: $application);
@@ -1531,6 +1498,51 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		return [$application, $applicationArray, (string)$applicationUuid];
 	}//end resolveApplicationBySlug()
+
+	/**
+	 * The numeric register and route-schema ids a BuiltAppRoute lookup needs.
+	 *
+	 * OR's searchObjects expects numeric IDs in @self; the slug-resolution shortcut isn't
+	 * applied at this layer. _multitenancy=false bypasses the org filter on the LOOKUP
+	 * only; object-level multitenancy is still enforced via searchObjects.
+	 *
+	 * Both find() calls THROW DoesNotExistException when the register or schema is
+	 * absent. getManifest is #[NoAdminRequired], so an unprovisioned OpenRegister would
+	 * otherwise answer with a framework 500 and a stack trace; translated here, cause logged.
+	 *
+	 * @return array{registerId: int, routeSchema: int}|JSONResponse The ids, or the 500
+	 */
+	private function routeLookupIds(): array|JSONResponse {
+		try {
+			return [
+				'registerId' => $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId(),
+				'routeSchema' => $this->schemaMapper->find('built-app-route', _multitenancy: false)->getId(),
+			];
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: could not resolve the buildiq register / built-app-route schema: {message}',
+				['message' => $e->getMessage(), 'exception' => $e]
+			);
+			return new JSONResponse(
+				data: ['error' => 'internal_error', 'message' => 'The Buildiq register is not available.'],
+				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+			);
+		}
+	}//end routeLookupIds()
+
+	/**
+	 * The 500 answer for a route index that disagrees with the Applications.
+	 *
+	 * @param string $message What is inconsistent.
+	 *
+	 * @return JSONResponse
+	 */
+	private function inconsistentState(string $message): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'inconsistent_state', 'message' => $message],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end inconsistentState()
 
 	/**
 	 * The organisation scope an installed app starts with, as a payload fragment.
