@@ -1857,19 +1857,35 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @return string|null `write`, `read`, or null when no role matches
 	 */
 	private function listAccess(array $app, array $caller): ?string {
-		$match = fn (array $roles): bool => $this->permissionResolver->matchesCaller(
+		if ($this->holdsRole(app: $app, caller: $caller, roles: ['owners', 'editors']) === true) {
+			return 'write';
+		}
+
+		if ($this->holdsRole(app: $app, caller: $caller, roles: ['viewers']) === true) {
+			return 'read';
+		}
+
+		return null;
+	}//end listAccess()
+
+	/**
+	 * Whether the caller holds any of the roles on the Application, without the admin bypass.
+	 *
+	 * @param array<string,mixed> $app    The Application object.
+	 * @param array<string,mixed> $caller `user` (the session user) and `groups` (their group ids).
+	 * @param array<string>       $roles  Permission buckets to match, such as owners.
+	 *
+	 * @return bool
+	 */
+	private function holdsRole(array $app, array $caller, array $roles): bool {
+		return $this->permissionResolver->matchesCaller(
 			permissions: ($app['permissions'] ?? []),
 			caller: $caller['user'],
 			userGroups: $caller['groups'],
 			allowAdminBypass: false,
 			roles: $roles
 		);
-		if ($match(['owners', 'editors']) === true) {
-			return 'write';
-		}
-
-		return ($match(['viewers']) === true) ? 'read' : null;
-	}//end listAccess()
+	}//end holdsRole()
 
 	/**
 	 * Attach the resolved production ApplicationVersion to each listed Application.
