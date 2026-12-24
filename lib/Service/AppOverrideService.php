@@ -53,6 +53,7 @@ use RuntimeException;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
 use Throwable;
 use OCA\Buildiq\Support\SlugSearch;
+use OCA\Buildiq\Support\UserDeltaRecord;
 
 /**
  * OR-backed store for fleet-app manifest overrides, on the unified app model.
@@ -297,58 +298,32 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 		$userBaseRef = ['kind' => 'application-version', 'id' => $adminUuid];
 
-		// NOT converted to a guard/extraction: AppOverrideService already sits
-		// at its ExcessiveClassLength and TooManyMethods thresholds, and both
-		// arms write, so neither an initialise-then-override nor a helper is
-		// available without tipping those rules. Clearing this else needs the
-		// class split into a collaborator — a separate change
-		// (ConductionNL/.github#155).
+		$versionUuid = null;
+		$payload = UserDeltaRecord::forCreate(
+			appId: $appId,
+			appUuid: $appUuid,
+			uid: $uid,
+			delta: $delta,
+			baseRef: $userBaseRef,
+			versionRegister: ApplicationVersionService::VERSION_REGISTER_PREFIX . $appId
+		);
 		if ($existing !== null) {
 			$versionUuid = $this->extractUuid(object: $existing);
-			$existing['manifestDelta'] = $delta;
-			$existing['manifest'] = (object)($existing['manifest'] ?? []);
-			$existing['scope'] = 'user';
-			$existing['owner'] = $uid;
-			$existing['baseRef'] = $userBaseRef;
-			unset($existing['@self']);
+			$payload = UserDeltaRecord::forUpdate(existing: $existing, uid: $uid, delta: $delta, baseRef: $userBaseRef);
+		}
 
-			$saved = $this->objectService->saveObject(
-				object: $existing,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: self::REGISTER_SLUG,
-							schema: self::APPLICATION_VERSION_SCHEMA
-						),
-					uuid: $versionUuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} else {
-			$saved = $this->objectService->saveObject(
-				object: [
-					'name' => 'Mijn weergave',
-					'slug' => $this->userVersionSlug(uid: $uid),
-					'scope' => 'user',
-					'owner' => $uid,
-					'manifest' => (object)[],
-					'manifestDelta' => $delta,
-					'baseRef' => $userBaseRef,
-					// Per-version register — NOT this app's register slug. See
-					// ApplicationVersionService::VERSION_REGISTER_PREFIX.
-					'register' => ApplicationVersionService::VERSION_REGISTER_PREFIX . $appId,
-					'semver' => '0.1.0',
-					'status' => 'draft',
-					'application' => $appUuid,
-				],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
+		$saved = $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
 						register: self::REGISTER_SLUG,
 						schema: self::APPLICATION_VERSION_SCHEMA
-					)),
-				_rbac: false,
-				_multitenancy: false
-			);
-		}//end if
+					),
+				uuid: $versionUuid
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
 
 		$savedData = ObjectRecord::toArray(object: $saved);
 
@@ -971,23 +946,6 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 		return $result;
 	}//end deepMergeDelta()
-
-	/**
-	 * Build a URL-safe per-user version slug (`user-<sanitised-uid>`).
-	 *
-	 * @param string $uid The owning user UID.
-	 *
-	 * @return string The kebab-case slug.
-	 */
-	private function userVersionSlug(string $uid): string {
-		$safe = strtolower((string)preg_replace('/[^a-z0-9]+/i', '-', $uid));
-		$safe = trim($safe, '-');
-		if ($safe === '') {
-			$safe = 'me';
-		}
-
-		return 'user-' . $safe;
-	}//end userVersionSlug()
 
 	/**
 	 * Read the canonical uuid from a normalised object payload.
