@@ -498,26 +498,22 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The draft facts: appUuid, appSlug, versionUuid, versionSlug, commitSha, ref, register.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function persistDraft(array $template, array $pulled): array
 	{
 		$application = $pulled['application'];
-		$source = $pulled['source'];
 		$appSlug = (string)($application['slug'] ?? '');
 		$versionSlug = $this->draftVersionSlug();
 		// Per-version register — NOT this app's register slug. See
 		// ApplicationVersionService::VERSION_REGISTER_PREFIX.
 		$registerSlug = ApplicationVersionService::VERSION_REGISTER_PREFIX . $appSlug . '-' . $versionSlug;
-
 		$rewriteMap = $this->reconcileCompanionSchemas(
 			template: $template,
 			appSlug: $appSlug,
 			versionSlug: $versionSlug,
 			registerSlug: $registerSlug
 		);
-		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $pulled['actingUserId']);
-
+		$commitSha = $this->catalogService->resolveCommitSha(source: $pulled['source'], actingUserId: $pulled['actingUserId']);
 		$payload = [
 			'name' => 'Pulled ' . $versionSlug,
 			'slug' => $versionSlug,
@@ -526,8 +522,32 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			'semver' => self::semverOf(template: $template),
 			'status' => 'draft',
 			'application' => $this->uuidOf(object: $application),
-			'sourceRef' => $source->ref,
+			'sourceRef' => $pulled['source']->ref,
 		];
+
+		return [
+			'appUuid' => $payload['application'],
+			'appSlug' => $appSlug,
+			'versionUuid' => $this->saveDraftVersion(payload: $payload, commitSha: $commitSha),
+			'versionSlug' => $versionSlug,
+			'commitSha' => $commitSha,
+			'ref' => $payload['sourceRef'],
+			'register' => $registerSlug,
+		];
+	}//end persistDraft()
+
+	/**
+	 * Save the draft version object and return its uuid.
+	 *
+	 * @param array<string,mixed> $payload   The version object.
+	 * @param string|null         $commitSha The resolved commit, kept off the object when unknown.
+	 *
+	 * @return string The saved version's uuid.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveDraftVersion(array $payload, ?string $commitSha): string
+	{
 		if ($commitSha !== null) {
 			$payload['commitSha'] = $commitSha;
 		}
@@ -537,16 +557,8 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
 		);
 
-		return [
-			'appUuid' => $payload['application'],
-			'appSlug' => $appSlug,
-			'versionUuid' => $this->uuidOf(object: ObjectRecord::serialised(object: $created)),
-			'versionSlug' => $versionSlug,
-			'commitSha' => $commitSha,
-			'ref' => $source->ref,
-			'register' => $registerSlug,
-		];
-	}//end persistDraft()
+		return $this->uuidOf(object: ObjectRecord::serialised(object: $created));
+	}//end saveDraftVersion()
 
 	/**
 	 * The pull() success payload.
