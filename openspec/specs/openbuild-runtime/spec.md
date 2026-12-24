@@ -451,6 +451,8 @@ actions per role, from `buildiq-rbac`) per ADR-037._
 - **THEN** the version-history panel renders an empty state
 - **AND** no console error is emitted from the empty-list fetch
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.empty.spec.js > 'shows the empty state for a draft app with no versions and logs no error' (vitest)
+
 ### Requirement: Rollback action restores a chosen snapshot
 
 Each row in the `VersionHistory.vue` panel SHALL carry a "Roll back
