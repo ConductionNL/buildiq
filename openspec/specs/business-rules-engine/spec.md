@@ -162,7 +162,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 
 ### Requirement: REQ-BRE-006 Runtime evaluation API with synchronous execution
 
-The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `geraaktRegels` (array of triggered rule IDs), `executieDuur` (milliseconds), and `fouten` (if any).
+The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `triggeredRules` (array of triggered rule IDs), `executionTime` (milliseconds), and `errors` (empty when there are none).
 
 #### Scenario: Synchronous evaluation with output
 
@@ -172,12 +172,14 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
   ```json
   {
     "result": { "decision": "approve", "reason": "All criteria met" },
-    "geraaktRegels": ["rule-1"],
-    "executieDuur": 12,
-    "fouten": []
+    "triggeredRules": ["rule-1"],
+    "executionTime": 12,
+    "errors": []
   }
   ```
 - **AND** a RuleExecutionLog record is created with input, output, rule IDs, and duration
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit), tests/Unit/Controller/RulesControllerTest.php::testEvaluateOk (phpunit)
 
 #### Scenario: Dry-run mode suppresses actions
 
@@ -193,7 +195,7 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 - **WHEN** the evaluation exceeds 500ms
 - **THEN** the service returns HTTP 408 (Request Timeout) with an error starting "Rule evaluation timed out"
 - **AND** no side-effecting action is dispatched once the budget is spent; each one it skips is
-  reported as "Rule evaluation timed out: the <type> action was not run."
+  reported as `Rule evaluation timed out: the <type> action was not run.`
 
 @e2e exclude covered by tests/Unit/Service/RuleEngineServiceBundleCoverageTest.php::testActionPastTheTimeBudgetIsNotDispatched (phpunit), tests/Unit/Controller/RulesControllerTest.php::testEvaluateTimeout (phpunit)
 
