@@ -94,39 +94,24 @@ final class RegistrationFormTargetSchemaReader {
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-005, REQ-OBRF-007)
 	 */
 	public function read(string $registerSlug, string $schemaSlug, string $channelProperty = ''): array {
-		$unread = ['properties' => null, 'channels' => null, 'note' => null];
-
 		if ($registerSlug === '' || $schemaSlug === '') {
-			return $unread;
+			return ['properties' => null, 'channels' => null, 'note' => null];
 		}
 
 		try {
 			$properties = $this->propertiesOf(registerSlug: $registerSlug, schemaSlug: $schemaSlug);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: could not read target schema "' . $schemaSlug . '" in register "'
-				. $registerSlug . '": ' . $e->getMessage(),
-				['exception' => $e]
-			);
-
-			$unread['note'] = sprintf(
-				'The schema "%s" could not be read, so the field and channel checks did not run on this save.',
-				$schemaSlug
-			);
-
-			return $unread;
+			return $this->unreadBecause(error: $e, registerSlug: $registerSlug, schemaSlug: $schemaSlug);
 		}
 
 		if ($properties === null) {
-			return [
-				'properties' => null,
-				'channels' => null,
-				'note' => sprintf(
+			return $this->unreadWithNote(
+				note: sprintf(
 					'The register "%s" holds no schema called "%s", so the field and channel checks did not run on this save.',
 					$registerSlug,
 					$schemaSlug
-				),
-			];
+				)
+			);
 		}
 
 		return [
@@ -135,6 +120,41 @@ final class RegistrationFormTargetSchemaReader {
 			'note' => null,
 		];
 	}//end read()
+
+	/**
+	 * The unread answer for a schema that threw while it was read, with the note shown to the author.
+	 *
+	 * @param Throwable $error        What went wrong.
+	 * @param string    $registerSlug The register.
+	 * @param string    $schemaSlug   The schema.
+	 *
+	 * @return array{properties: null, channels: null, note: string}
+	 */
+	private function unreadBecause(Throwable $error, string $registerSlug, string $schemaSlug): array {
+		$this->logger->warning(
+			'Buildiq: could not read target schema "' . $schemaSlug . '" in register "'
+			. $registerSlug . '": ' . $error->getMessage(),
+			['exception' => $error]
+		);
+
+		return $this->unreadWithNote(
+			note: sprintf(
+				'The schema "%s" could not be read, so the field and channel checks did not run on this save.',
+				$schemaSlug
+			)
+		);
+	}//end unreadBecause()
+
+	/**
+	 * The unread answer: no properties, no channels, a note for the author.
+	 *
+	 * @param string $note The sentence to show.
+	 *
+	 * @return array{properties: null, channels: null, note: string}
+	 */
+	private function unreadWithNote(string $note): array {
+		return ['properties' => null, 'channels' => null, 'note' => $note];
+	}//end unreadWithNote()
 
 	/**
 	 * The property map of one schema in one register, matched by slug.
