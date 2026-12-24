@@ -262,6 +262,19 @@ function singleRuleSentence(rule, hitPolicy) {
 }
 
 /**
+ * The sentence for a preview no rule matched: the defaults decide.
+ *
+ * @param {string} output The joined default output values.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function noMatchSentence(output) {
+	return t('buildiq', 'No rule matches. Output: {output}', {
+		output: output || t('buildiq', 'none'),
+	})
+}
+
+/**
  * One preview answer in words (REQ-BRE-012, 'Hit-policy preview shows overlaps').
  *
  * @param {{matches?: Array<number>, outputColumns?: object}} outcome The server's outcome.
@@ -273,9 +286,7 @@ function previewSentence(outcome, hitPolicy) {
 	const numbers = matchedRuleNumbers(outcome)
 	const output = outputText(outcome.outputColumns || {})
 	if (numbers.length === 0) {
-		return t('buildiq', 'No rule matches. Output: {output}', {
-			output: output || t('buildiq', 'none'),
-		})
+		return noMatchSentence(output)
 	}
 	if (numbers.length > 1) {
 		return t('buildiq', 'Rules {rules} match. Output: {output}', {
