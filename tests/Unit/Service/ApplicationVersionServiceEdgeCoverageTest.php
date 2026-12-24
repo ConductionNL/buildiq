@@ -26,6 +26,7 @@ use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\Buildiq\Support\ObjectRecord;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -43,6 +44,7 @@ use RuntimeException;
  */
 #[CoversClass(ApplicationVersionService::class)]
 #[UsesClass(ObjectRecord::class)]
+#[UsesClass(ReleaseRequest::class)]
 class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 
 	/**

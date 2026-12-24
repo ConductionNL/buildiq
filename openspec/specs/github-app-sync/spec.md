@@ -138,7 +138,7 @@ parser code + offending file path and SHALL create nothing.
 - **AND** `Application.productionVersion` is unchanged
 - **AND** no published version is modified
 
-@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testPullCreatesOneDraftVersionAndLeavesTheApplicationAlone (phpunit)
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testPullCreatesOneDraftVersionAndKeepsTheProductionVersion (phpunit)
 
 #### Scenario: Pull of a malformed repo creates nothing
 
@@ -174,6 +174,8 @@ remain owner-only.
 - **WHEN** a caller with access GETs the status of a linked Application
 - **THEN** the response carries `githubRepo`, `githubDefaultBranch`, the last
   pushed sha, and the last pulled sha
+
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerStatusTest.php::testStatusIsReadableByAViewerAndReportsTheLinkage (phpunit; the shas are stamped in tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testPullCreatesOneDraftVersionAndKeepsTheProductionVersion and the push cases of tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php)
 
 #### Scenario: Status reports publish unavailable when the broker rules are missing
 
