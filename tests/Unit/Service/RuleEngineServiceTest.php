@@ -1267,6 +1267,57 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testCachedBundleOfAnotherOrganisationIsNotServed()
 
 	/**
+	 * Activating a new version is served on the next request: the cached
+	 * bundle of the old version is keyed by that version, so it is not reused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-new-version-active-after-cache-refresh
+	 */
+	public function testANewlyActivatedVersionIsServedDespiteTheCachedOldOne(): void {
+		$store = [];
+		$sets = [];
+		$cache = $this->createMock(RuleSetCacheManager::class);
+		$cache->method('get')->willReturnCallback(
+			static function (string $key) use (&$store): ?array {
+				return ($store[$key] ?? null);
+			}
+		);
+		$cache->method('set')->willReturnCallback(
+			static function (string $key, array $bundle) use (&$store, &$sets): void {
+				$store[$key] = $bundle;
+				$sets[] = (string)$bundle['ruleSet']['version'];
+			}
+		);
+
+		$active = '1.0.0';
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []) use (&$active): array {
+				$rows = $this->loanFindAllResults($schema);
+				if ($schema === 'rule-set') {
+					$rows[0]['version'] = $active;
+				}
+				return $rows;
+			}
+		);
+		$service = $this->serviceWith(cacheManager: $cache);
+		$payload = ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]];
+
+		$service->evaluate('loan-eligibility', $payload);
+		$service->evaluate('loan-eligibility', $payload);
+		$active = '1.0.1';
+		$service->evaluate('loan-eligibility', $payload);
+		$answer = $service->evaluate('loan-eligibility', $payload);
+
+		// The old version's bundle is cached once and reused; the new version
+		// is loaded on its first request instead of being served the old bundle.
+		$this->assertSame(['1.0.0', '1.0.1'], $sets);
+		$this->assertCount(2, $store, 'one cached bundle per version');
+		$this->assertSame('approve', $answer['result']['decision']);
+
+	}//end testANewlyActivatedVersionIsServedDespiteTheCachedOldOne()
+
+	/**
 	 * OpenRegister's register lookup: the `buildiq` register is held by one
 	 * organisation, so only the unfiltered lookup finds it for every caller.
 	 *

@@ -234,6 +234,8 @@ When a RuleSet version transitions to `active`, the runtime SHALL evict its cach
 - **AND** a subsequent request for `/api/rules/{slug}/evaluate` uses v1.0.1
 - **AND** no application restart or downtime occurs
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testANewlyActivatedVersionIsServedDespiteTheCachedOldOne (phpunit; the cache key carries the rule set's version, so the next request loads the new one, and RuleSetCacheManager's TTL is 30 s)
+
 ---
 
 ### Requirement: REQ-BRE-009 Audit trail for every rule execution
