@@ -260,6 +260,24 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	}//end evaluateForApp()
 
 	/**
+	 * Evaluate a decision table that is not saved yet against a sample payload.
+	 *
+	 * @param array<string,mixed> $table   The DecisionTable data as the editor holds it.
+	 * @param array<string,mixed> $payload The sample inputs.
+	 *
+	 * @return array{outcome:array<string,mixed>,issues:array{overlaps:array<int,string>,unreachable:array<int,string>}}
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	#[\Override]
+	public function previewTable(array $table, array $payload): array {
+		return [
+			'outcome' => $this->decisionEvaluator->evaluate(table: $table, payload: $payload),
+			'issues' => $this->decisionEvaluator->detectIssues(table: $table),
+		];
+	}//end previewTable()
+
+	/**
 	 * The bundle of a rule set resolved for a calling app, read without a person's scope.
 	 *
 	 * Condition-action rules are kept only when they belong to the rule set's

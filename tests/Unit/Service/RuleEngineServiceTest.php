@@ -292,6 +292,40 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testEvaluateLoanApprove()
 
 	/**
+	 * REQ-BRE-012 'Hit-policy preview shows overlaps': an unsaved three-rule
+	 * table previewed under hit policy first answers rule 1's output and names
+	 * the overlap of rules 1 and 2, without reading or logging anything.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	public function testPreviewTableAnswersTheFirstRuleAndItsOverlaps(): void {
+		$this->objectService->expects($this->never())->method('saveObject');
+		$table = [
+			'hitPolicy' => 'first',
+			'inputColumns' => [
+				['name' => 'age', 'expressionPath' => 'age'],
+				['name' => 'income', 'expressionPath' => 'income'],
+			],
+			'outputColumns' => [['name' => 'decision', 'defaultValue' => 'review']],
+			'rules' => [
+				['conditions' => ['age' => '>=18', 'income' => '>=2000'], 'values' => ['decision' => 'approve'], 'label' => 'Rule 1'],
+				['conditions' => ['age' => '>=21', 'income' => '>=1500'], 'values' => ['decision' => 'fast-track'], 'label' => 'Rule 2'],
+				['conditions' => [], 'values' => ['decision' => 'review'], 'label' => 'Rule 3'],
+			],
+		];
+
+		$preview = $this->service->previewTable(table: $table, payload: ['age' => 25, 'income' => 3000]);
+
+		$this->assertSame('approve', $preview['outcome']['outputColumns']['decision']);
+		$this->assertSame('Rule 1', $preview['outcome']['triggeredRuleId']);
+		$this->assertContains('Rules 0 and 1 overlap.', $preview['issues']['overlaps']);
+		$this->assertSame([], $preview['issues']['unreachable']);
+
+	}//end testPreviewTableAnswersTheFirstRuleAndItsOverlaps()
+
+	/**
 	 * REQ-BQLV-004: a preview evaluation answers the same result and writes no
 	 * rule execution log entry.
 	 *
