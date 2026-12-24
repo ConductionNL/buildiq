@@ -1,5 +1,7 @@
 {
     "translations": {
+        "Dossiq is not installed or enabled on this instance.": "Dossiq is not installed or enabled on this instance.",
+        "Dossiq is not available. Existing attachments stay viewable and removable, but you cannot add new ones.": "Dossiq is not available. Existing attachments stay viewable and removable, but you cannot add new ones.",
         "Published At": "Published At",
         "When this version was released to production (UTC). Empty for a version that was never released.": "When this version was released to production (UTC). Empty for a version that was never released.",
         "Published By": "Published By",
