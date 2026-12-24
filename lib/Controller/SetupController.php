@@ -338,10 +338,7 @@ class SetupController extends Controller {
 		}
 
 		if ($actionId !== 'seed-templates') {
-			return new JSONResponse(
-				['success' => false, 'message' => 'Unknown setup action: ' . $actionId],
-				Http::STATUS_NOT_FOUND
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Unknown setup action: ' . $actionId], Http::STATUS_NOT_FOUND);
 		}
 
 		return $this->seedTemplates();
