@@ -484,7 +484,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			template: $template,
 			source: $source,
 			actingUserId: $actingUserId,
-			local: new LocalApplicationRef(uuid: $draft['appUuid'], slug: $draft['appSlug'])
+			local: new LocalApplicationRef(uuid: $draft['payload']['application'], slug: $draft['appSlug'])
 		);
 
 		return $this->pullResult(draft: $draft, channels: $channels);
@@ -496,26 +496,21 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	 * @param array<string,mixed> $template The parsed clone-seam array.
 	 * @param array<string,mixed> $pulled   `application`, `source` (RepoSource) and `actingUserId`.
 	 *
-	 * @return array<string,mixed> The draft facts: names, appUuid, versionUuid, commitSha, ref, register.
+	 * @return array<string,mixed> The draftNames() slugs plus payload, versionUuid and commitSha.
 	 *
 	 */
 	private function persistDraft(array $template, array $pulled): array
 	{
 		$names = $this->draftNames(application: $pulled['application']);
 		$rewriteMap = $this->reconcileDraftSchemas(template: $template, names: $names);
-		$payload = $this->draftPayload(
-			template: $template,
-			facts: $names + ['rewriteMap' => $rewriteMap, 'application' => $pulled['application'], 'ref' => $pulled['source']->ref]
-		);
-		$source = $pulled['source'];
-		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $pulled['actingUserId']);
+		$facts = $names + ['rewriteMap' => $rewriteMap, 'application' => $pulled['application'], 'ref' => $pulled['source']->ref];
+		$payload = $this->draftPayload(template: $template, facts: $facts);
+		$commitSha = $this->catalogService->resolveCommitSha(source: $pulled['source'], actingUserId: $pulled['actingUserId']);
 
 		return $names + [
-			'appUuid' => $payload['application'],
+			'payload' => $payload,
 			'versionUuid' => $this->saveDraftVersion(payload: $payload, commitSha: $commitSha),
 			'commitSha' => $commitSha,
-			'ref' => $source->ref,
-			'register' => $names['registerSlug'],
 		];
 	}//end persistDraft()
 
@@ -619,9 +614,9 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			'versionUuid' => $draft['versionUuid'],
 			'versionSlug' => $draft['versionSlug'],
 			'commitSha' => $draft['commitSha'],
-			'sourceRef' => $draft['ref'],
+			'sourceRef' => $draft['payload']['sourceRef'],
 			'status' => 'draft',
-			'register' => $draft['register'],
+			'register' => $draft['registerSlug'],
 			'channels' => $channels,
 			// Copied onto the top level — same reasoning as
 			// ApplicationsController::installFromTemplateArray(): a caller
