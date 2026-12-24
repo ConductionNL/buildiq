@@ -599,6 +599,8 @@ OC.L10N.register(
         "No aggregations declared on this schema.": "Geen aggregaties gedefinieerd op dit schema.",
         "No application selected.": "Geen applicatie geselecteerd.",
         "No applications available. Ask an owner to grant you access.": "Geen applicaties beschikbaar: vraag een eigenaar om toegang.",
+        "Or start your own app from a template.": "Of begin je eigen app vanuit een sjabloon.",
+        "Create from template": "Maken vanuit sjabloon",
         "No calculations declared on this schema.": "Geen berekeningen gedefinieerd op dit schema.",
         "No exports yet.": "Nog geen exports.",
         "No fields yet. Add the first property to your schema.": "Nog geen velden. Voeg de eerste eigenschap toe aan je schema.",

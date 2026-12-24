@@ -611,8 +611,10 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 - **WHEN** an authenticated user with no role on any Application in
   their organisation opens the Buildiq shell
 - **THEN** the Application list is empty
-- **AND** the empty-state UI explains "No applications available —
-  ask an owner to grant you access"
+- **AND** the empty-state UI explains "No applications available. Ask an
+  owner to grant you access."
+
+@e2e exclude covered by tests/components/AppsEmptyState.spec.js > 'explains that an owner has to grant access' (vitest; the list itself is filtered server-side by ApplicationsController::listMine)
 
 ### Requirement: Editor UIs gate destructive actions per role
 

@@ -753,6 +753,8 @@
         "No app to save to.": "No app to save to.",
         "No application selected.": "No application selected.",
         "No applications available. Ask an owner to grant you access.": "No applications available. Ask an owner to grant you access.",
+        "Or start your own app from a template.": "Or start your own app from a template.",
+        "Create from template": "Create from template",
         "No apps yet": "No apps yet",
         "No cadence": "No cadence",
         "No calculations declared on this schema.": "No calculations declared on this schema.",

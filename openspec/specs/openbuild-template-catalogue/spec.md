@@ -203,6 +203,8 @@ CSS variables only (per ADR-010 — no hardcoded colours).
   from template" CTA
 - **AND** clicking the CTA navigates to `/templates`
 
+@e2e exclude covered by tests/components/AppsEmptyState.spec.js > 'shows a Create from template action that opens the template gallery' (vitest)
+
 #### Scenario: Blocks filter shows blocks without the clone action
 
 - **WHEN** a user opens `/templates` and switches to the "Blocks" tab
