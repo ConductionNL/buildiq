@@ -19,9 +19,18 @@ export function sampleValue(raw) {
 		return undefined
 	}
 	const text = String(raw).trim()
-	if (text === '') {
-		return undefined
-	}
+	return text === '' ? undefined : typedText(text)
+}
+
+/**
+ * Non-empty text as a boolean for true/false, a number when it is one,
+ * otherwise the text itself.
+ *
+ * @param {string} text The trimmed, non-empty text.
+ * @return {string|number|boolean}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function typedText(text) {
 	if (text === 'true' || text === 'false') {
 		return text === 'true'
 	}
@@ -42,22 +51,49 @@ export function sampleValue(raw) {
 export function samplePayload(columns, samples) {
 	const payload = {}
 	for (const col of columns) {
-		const name = (col.name || '').trim()
-		const value = sampleValue((samples || {})[name])
-		if (name === '' || value === undefined) {
-			continue
+		const entry = columnSample(col, samples || {})
+		if (entry !== null) {
+			placeAt(payload, entry)
 		}
-		const path = ((col.expressionPath || '').trim() || name).split('.')
-		let node = payload
-		for (const key of path.slice(0, -1)) {
-			if (typeof node[key] !== 'object' || node[key] === null) {
-				node[key] = {}
-			}
-			node = node[key]
-		}
-		node[path[path.length - 1]] = value
 	}
 	return payload
+}
+
+/**
+ * One column's sample as a path and a typed value, or null when the column
+ * has no name or no value was typed.
+ *
+ * @param {{name: string, expressionPath: string}} col The input column.
+ * @param {Object<string, string>} samples What the analyst typed, by column name.
+ * @return {{path: Array<string>, value: string|number|boolean}|null}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function columnSample(col, samples) {
+	const name = (col.name || '').trim()
+	const value = name === '' ? undefined : sampleValue(samples[name])
+	if (value === undefined) {
+		return null
+	}
+	return { path: ((col.expressionPath || '').trim() || name).split('.'), value }
+}
+
+/**
+ * Set a value at a path in an object, creating the objects on the way.
+ *
+ * @param {object} payload The object to write into.
+ * @param {{path: Array<string>, value: *}} entry Where and what.
+ * @return {void}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function placeAt(payload, entry) {
+	let node = payload
+	for (const key of entry.path.slice(0, -1)) {
+		if (typeof node[key] !== 'object' || node[key] === null) {
+			node[key] = {}
+		}
+		node = node[key]
+	}
+	node[entry.path[entry.path.length - 1]] = entry.value
 }
 
 /**

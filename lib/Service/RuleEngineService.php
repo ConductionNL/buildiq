@@ -623,11 +623,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return void
 	 */
 	private function persistLog(array $run, array $outcome): void {
-		$user = $this->userSession->getUser();
-		$userId = '';
-		if ($user !== null) {
-			$userId = $user->getUID();
-		}
+		$userId = ($this->userSession->getUser()?->getUID() ?? '');
 
 		$loggedInput = $run['payload'];
 		if ($run['maskPii'] === true) {

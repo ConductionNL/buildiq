@@ -263,8 +263,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			return $result;
 		}
 
-		$this->stampVersionProvenance(version: $version, commitSha: (string)$result['commitSha'], sourceRef: null);
-		$this->stampSyncSha(application: $application, repo: $repo, field: 'lastPushedSha', sha: (string)$result['commitSha']);
+		$this->stampPushed(application: $application, pushed: ['version' => $version, 'repo' => $repo, 'sha' => (string)$result['commitSha']]);
 
 		return $result;
 	}//end push()
@@ -508,9 +507,8 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			object: $payload,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
 		);
-		$versionData = ObjectRecord::serialised(object: $created);
-		$versionUuid = $this->uuidOf(object: $versionData);
-		$this->stampSyncSha(application: $application, repo: $linked, field: 'lastPulledSha', sha: $commitSha);
+		$versionUuid = $this->uuidOf(object: ObjectRecord::serialised(object: $created));
+		$this->stampSyncSha(application: $application, stamp: ['repo' => $linked, 'field' => 'lastPulledSha', 'sha' => $commitSha]);
 
 		// Apply the app-repo-format-v2 channels through the SAME applier the shop
 		// install path uses. Before this call, pull() persisted the manifest and
@@ -1252,26 +1250,46 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	}//end stampVersionProvenance()
 
 	/**
-	 * Record on the Application the sha a push or pull left it at, with the
-	 * linkage that sha belongs to (a push to a new repo has just changed it).
+	 * Stamp a finished push: the commit on the version, and the sha with its
+	 * linkage on the Application.
 	 *
-	 * @param array<string,mixed>                       $application The Application object.
-	 * @param array{owner:string,name:string,branch:string} $repo        The repo the sha is in.
-	 * @param string                                    $field       `lastPushedSha` or `lastPulledSha`.
-	 * @param string|null                               $sha         The commit sha; nothing is stored without one.
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array{version:array<string,mixed>,repo:array{owner:string,name:string,branch:string},sha:string} $pushed The version, its
+	 *        repo and the commit sha.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/github-app-sync/spec.md#scenario-status-reports-the-linked-repo-and-provenance
 	 */
-	private function stampSyncSha(array $application, array $repo, string $field, ?string $sha): void {
-		if ($sha === null || $sha === '') {
+	private function stampPushed(array $application, array $pushed): void {
+		$this->stampVersionProvenance(version: $pushed['version'], commitSha: $pushed['sha'], sourceRef: null);
+		$this->stampSyncSha(
+			application: $application,
+			stamp: ['repo' => $pushed['repo'], 'field' => 'lastPushedSha', 'sha' => $pushed['sha']]
+		);
+	}//end stampPushed()
+
+	/**
+	 * Record on the Application the sha a push or pull left it at, with the
+	 * linkage that sha belongs to (a push to a new repo has just changed it).
+	 * Nothing is stored without a sha.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array{repo:array{owner:string,name:string,branch:string},field:string,sha:string|null} $stamp The repo,
+	 *        `lastPushedSha` or `lastPulledSha`, and the commit sha.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-status-reports-the-linked-repo-and-provenance
+	 */
+	private function stampSyncSha(array $application, array $stamp): void {
+		if ($stamp['sha'] === null || $stamp['sha'] === '') {
 			return;
 		}
 
-		$application['githubRepo'] = ['owner' => $repo['owner'], 'name' => $repo['name']];
-		$application['githubDefaultBranch'] = $repo['branch'];
-		$application[$field] = $sha;
+		$application['githubRepo'] = ['owner' => $stamp['repo']['owner'], 'name' => $stamp['repo']['name']];
+		$application['githubDefaultBranch'] = $stamp['repo']['branch'];
+		$application[$stamp['field']] = $stamp['sha'];
 		$this->saveApplication(application: $application);
 	}//end stampSyncSha()
 

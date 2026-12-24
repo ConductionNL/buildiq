@@ -229,18 +229,49 @@ function overlapWarning({ a, b, ranges }) {
 }
 
 /**
- * One preview answer in words (REQ-BRE-012, 'Hit-policy preview shows overlaps').
+ * The hit policies the editor offers.
+ */
+const HIT_POLICIES = ['unique', 'first', 'priority', 'any', 'collect', 'rule-order']
+
+/**
+ * The non-empty output values of a preview, joined.
  *
- * @param {Array<number>} numbers The 1-based numbers of the matched rules.
  * @param {object} outputs The winning output values.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function outputText(outputs) {
+	return Object.values(outputs)
+		.filter((value) => value !== null && value !== undefined && value !== '')
+		.join(', ')
+}
+
+/**
+ * The sentence for exactly one matched rule; under first and priority it is
+ * the rule that won.
+ *
+ * @param {number} rule The 1-based rule number.
  * @param {string} hitPolicy The table's hit policy.
  * @return {string}
  * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
  */
-function previewSentence(numbers, outputs, hitPolicy) {
-	const output = Object.values(outputs)
-		.filter((value) => value !== null && value !== undefined && value !== '')
-		.join(', ')
+function singleRuleSentence(rule, hitPolicy) {
+	return ['first', 'priority'].includes(hitPolicy)
+		? t('buildiq', 'Rule {rule} matches (highest priority)', { rule })
+		: t('buildiq', 'Rule {rule} matches', { rule })
+}
+
+/**
+ * One preview answer in words (REQ-BRE-012, 'Hit-policy preview shows overlaps').
+ *
+ * @param {{matches?: Array<number>, outputColumns?: object}} outcome The server's outcome.
+ * @param {string} hitPolicy The table's hit policy.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function previewSentence(outcome, hitPolicy) {
+	const numbers = matchedRuleNumbers(outcome)
+	const output = outputText(outcome.outputColumns || {})
 	if (numbers.length === 0) {
 		return t('buildiq', 'No rule matches. Output: {output}', {
 			output: output || t('buildiq', 'none'),
@@ -252,11 +283,7 @@ function previewSentence(numbers, outputs, hitPolicy) {
 			output,
 		})
 	}
-	const sentence = ['first', 'priority'].includes(hitPolicy)
-		? t('buildiq', 'Rule {rule} matches (highest priority)', {
-				rule: numbers[0],
-			})
-		: t('buildiq', 'Rule {rule} matches', { rule: numbers[0] })
+	const sentence = singleRuleSentence(numbers[0], hitPolicy)
 	return t('buildiq', '{sentence}. Output: {output}', { sentence, output })
 }
 
@@ -296,14 +323,7 @@ export default {
 					: [],
 			},
 
-			hitPolicies: [
-				'unique',
-				'first',
-				'priority',
-				'any',
-				'collect',
-				'rule-order',
-			],
+			hitPolicies: HIT_POLICIES,
 
 			saving: false,
 			errorMessage: '',
@@ -338,11 +358,7 @@ export default {
 			if (this.previewOutcome === null) {
 				return ''
 			}
-			return previewSentence(
-				matchedRuleNumbers(this.previewOutcome),
-				this.previewOutcome.outputColumns || {},
-				this.staged.hitPolicy,
-			)
+			return previewSentence(this.previewOutcome, this.staged.hitPolicy)
 		},
 
 		/**
@@ -452,29 +468,45 @@ export default {
 			this.previewing = true
 			this.previewFailed = false
 			try {
-				const { data } = await axios.post(
-					generateUrl('/apps/buildiq/api/rules/preview'),
-					{
-						table: {
-							hitPolicy: this.staged.hitPolicy,
-							inputColumns: this.staged.inputColumns,
-							outputColumns: [{ name: 'decision', type: 'string' }],
-							rules: this.staged.rules,
-						},
-						payload: samplePayload(
-							this.staged.inputColumns,
-							this.samples,
-						),
-					},
-				)
-				this.previewOutcome = (data && data.outcome) || null
-				this.previewFailed = this.previewOutcome === null
+				const url = generateUrl('/apps/buildiq/api/rules/preview')
+				const { data } = await axios.post(url, this.previewRequest())
+				this.showPreview((data && data.outcome) || null)
 			} catch {
-				this.previewOutcome = null
-				this.previewFailed = true
+				this.showPreview(null)
 			} finally {
 				this.previewing = false
 			}
+		},
+
+		/**
+		 * The preview request: the table as it stands and the sample payload.
+		 *
+		 * @return {{table: object, payload: object}}
+		 * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+		 */
+		previewRequest() {
+			return {
+				table: {
+					hitPolicy: this.staged.hitPolicy,
+					inputColumns: this.staged.inputColumns,
+					outputColumns: [{ name: 'decision', type: 'string' }],
+					rules: this.staged.rules,
+				},
+
+				payload: samplePayload(this.staged.inputColumns, this.samples),
+			}
+		},
+
+		/**
+		 * Show a preview outcome; no outcome is a failed preview.
+		 *
+		 * @param {object|null} outcome The server's outcome, or null.
+		 * @return {void}
+		 * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+		 */
+		showPreview(outcome) {
+			this.previewOutcome = outcome
+			this.previewFailed = outcome === null
 		},
 
 		/**
