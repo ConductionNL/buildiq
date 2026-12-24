@@ -144,13 +144,7 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 			return $this->failedSearch(page: $page);
 		}
 
-		$cards = [];
-		foreach ($page['items'] as $item) {
-			$card = $this->buildFormCard(item: $item, actingUserId: $actingUserId, credentialId: $credentialId);
-			if ($card !== null) {
-				$cards[] = $card;
-			}
-		}
+		$cards = $this->cardsFrom(items: $page['items'], actingUserId: $actingUserId, credentialId: $credentialId);
 
 		$payload = [
 			'outcome' => GitHubCatalogService::OUTCOME_OK,
@@ -208,6 +202,42 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		$export = $this->formExport(contents: $contents);
 
+		return $this->cardOf(item: $item, export: $export, ref: $ref);
+	}//end buildFormCard()
+
+	/**
+	 * The cards for a page of repository items; items that are no valid repository are left out.
+	 *
+	 * @param array<int, array<string, mixed>> $items        The search API repository items.
+	 * @param string|null                      $actingUserId The signed-in user.
+	 * @param string|null                      $credentialId An OpenRegister broker credential, if any.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function cardsFrom(array $items, ?string $actingUserId, ?string $credentialId): array {
+		$cards = [];
+		foreach ($items as $item) {
+			$card = $this->buildFormCard(item: $item, actingUserId: $actingUserId, credentialId: $credentialId);
+			if ($card !== null) {
+				$cards[] = $card;
+			}
+		}
+
+		return $cards;
+	}//end cardsFrom()
+
+	/**
+	 * Shape one card from the repository item and the form export its form.json held.
+	 *
+	 * @param array<string, mixed>      $item   A search API repository item.
+	 * @param array<string, mixed>|null $export The decoded form export, or null when there was none.
+	 * @param string                    $ref    The ref the file was read at.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cardOf(array $item, ?array $export, string $ref): array {
+		$owner = (string)($item['owner']['login'] ?? '');
+		$repo = (string)($item['name'] ?? '');
 		$form = [];
 		if ($export !== null) {
 			$form = $export['form'];
@@ -226,7 +256,7 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 			'installable' => $export !== null,
 			'export' => $export,
 		];
-	}//end buildFormCard()
+	}//end cardOf()
 
 	/**
 	 * The form export a repository's form.json holds, when it is one.

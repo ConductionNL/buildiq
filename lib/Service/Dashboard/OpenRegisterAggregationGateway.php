@@ -89,23 +89,8 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 			return null;
 		}
 
-		$filter = ($requestParams['filter'] ?? []);
-		if (is_array($filter) === false) {
-			$filter = [];
-		}
-
 		try {
-			$runner = $this->container->get($runnerClass);
-			$query = $queryClass::create(
-				metric: (string)($requestParams['metric'] ?? 'count'),
-				field: ($requestParams['field'] ?? null),
-				filter: $filter
-			);
-			$envelope = $runner->runAdhocByRef(
-				registerRef: $register,
-				schemaRef: $schema,
-				query: $query
-			);
+			$envelope = $this->runQuery(register: $register, schema: $schema, requestParams: $requestParams);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: aggregation for a promoted dashboard widget failed: ' . $e->getMessage(),
@@ -116,6 +101,37 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 
 		return self::scalarOf(envelope: $envelope);
 	}//end value()
+
+	/**
+	 * Build the aggregation query from the request params and run it ad hoc.
+	 *
+	 * @param string               $register      Register reference.
+	 * @param string               $schema        Schema reference.
+	 * @param array<string, mixed> $requestParams `{metric?, field?, filter?}` from the widget.
+	 *
+	 * @return mixed The runner's envelope.
+	 *
+	 * @throws \Throwable When the container, the query or the runner fails.
+	 */
+	private function runQuery(string $register, string $schema, array $requestParams): mixed {
+		$queryClass = self::QUERY_CLASS;
+		$filter = ($requestParams['filter'] ?? []);
+		if (is_array($filter) === false) {
+			$filter = [];
+		}
+
+		$query = $queryClass::create(
+			metric: (string)($requestParams['metric'] ?? 'count'),
+			field: ($requestParams['field'] ?? null),
+			filter: $filter
+		);
+
+		return $this->container->get(self::RUNNER_CLASS)->runAdhocByRef(
+			registerRef: $register,
+			schemaRef: $schema,
+			query: $query
+		);
+	}//end runQuery()
 
 	/**
 	 * The aggregated number in a runner's envelope, or null when it holds none.

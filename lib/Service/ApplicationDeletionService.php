@@ -518,22 +518,8 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 */
 	private function purgeRegisterSchema(string $registerSlug, mixed $schemaId, array &$orphaned): void {
 		for ($round = 0; $round < self::MAX_PURGE_ROUNDS; $round++) {
-			try {
-				$objects = $this->objectService->findAll(
-					config: [
-						'filters' => [
-							'register' => $registerSlug,
-							'schema' => $schemaId,
-						],
-						'limit' => self::PURGE_BATCH_LIMIT,
-					]
-				);
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'Buildiq: deleteApplication failed to list objects in register {slug} schema {schema}: {message}',
-					['slug' => $registerSlug, 'schema' => (string)$schemaId, 'message' => $e->getMessage()]
-				);
-				$orphaned[] = 'register-objects:' . $registerSlug;
+			$objects = $this->listPurgeBatch(registerSlug: $registerSlug, schemaId: $schemaId, orphaned: $orphaned);
+			if ($objects === null) {
 				return;
 			}
 
@@ -548,6 +534,48 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 			}
 		}//end for
 
+		$this->warnPurgeCapReached(registerSlug: $registerSlug, schemaId: $schemaId);
+	}//end purgeRegisterSchema()
+
+	/**
+	 * List one batch of objects for a register+schema pair.
+	 *
+	 * @param string            $registerSlug The register slug.
+	 * @param mixed             $schemaId     The schema identifier (id or slug).
+	 * @param array<int,string> $orphaned     Collector for failures.
+	 *
+	 * @return array<int, mixed>|null The batch, or null when listing failed (recorded in $orphaned).
+	 */
+	private function listPurgeBatch(string $registerSlug, mixed $schemaId, array &$orphaned): ?array {
+		try {
+			return $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => $registerSlug,
+						'schema' => $schemaId,
+					],
+					'limit' => self::PURGE_BATCH_LIMIT,
+				]
+			);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: deleteApplication failed to list objects in register {slug} schema {schema}: {message}',
+				['slug' => $registerSlug, 'schema' => (string)$schemaId, 'message' => $e->getMessage()]
+			);
+			$orphaned[] = 'register-objects:' . $registerSlug;
+			return null;
+		}
+	}//end listPurgeBatch()
+
+	/**
+	 * Log that a purge ran the full round cap and may have left objects behind.
+	 *
+	 * @param string $registerSlug The register slug.
+	 * @param mixed  $schemaId     The schema identifier (id or slug).
+	 *
+	 * @return void
+	 */
+	private function warnPurgeCapReached(string $registerSlug, mixed $schemaId): void {
 		// Every other exit above returns early; reaching here means the loop ran
 		// the full MAX_PURGE_ROUNDS and still drained a complete batch each round,
 		// so the register was NOT emptied. deleteRegister() will now fail the
@@ -561,7 +589,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 			. 'register-delete will orphan',
 			['slug' => $registerSlug, 'schema' => (string)$schemaId, 'batch' => self::PURGE_BATCH_LIMIT, 'rounds' => self::MAX_PURGE_ROUNDS]
 		);
-	}//end purgeRegisterSchema()
+	}//end warnPurgeCapReached()
 
 	/**
 	 * Delete one listed batch of objects, recording each one that would not go.
