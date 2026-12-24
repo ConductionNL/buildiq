@@ -166,11 +166,31 @@ import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
 import { cellConditionError, isCellConditionValid } from '../utils/feelCell.js'
+import { describeOverlap, overlappingRules } from '../utils/ruleOverlap.js'
 import {
 	ruleSetRecordUrl,
 	saveRuleSetRecord,
 	slugFromName,
 } from './ruleSetRecords.js'
+
+/**
+ * The warning for one overlapping pair of rules (REQ-BRE-012).
+ *
+ * @param {{a: number, b: number, ranges: Array<{column: string, range: string}>}} overlap The pair.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+ */
+function overlapWarning({ a, b, ranges }) {
+	if (ranges.length === 0) {
+		return t('buildiq', 'Rules {a} and {b} overlap for every input', { a, b })
+	}
+	const where = describeOverlap(ranges, t('buildiq', 'with'))
+	return t('buildiq', 'Rules {a} and {b} overlap for {ranges}', {
+		a,
+		b,
+		ranges: where,
+	})
+}
 
 export default {
 	name: 'DecisionTableEditor',
@@ -271,7 +291,9 @@ export default {
 		},
 
 		/**
-		 * Editor feedback: flag a catch-all rule that makes later rules unreachable.
+		 * Editor feedback: flag a catch-all rule that makes later rules
+		 * unreachable and, under the unique hit policy, every pair of rules
+		 * that can match the same input.
 		 *
 		 * @return {Array<string>}
 		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
@@ -292,7 +314,23 @@ export default {
 					),
 				)
 			}
-			return issues
+			return issues.concat(this.overlapWarnings)
+		},
+
+		/**
+		 * Under `unique` no two rules may match one input: name each pair that can.
+		 *
+		 * @return {Array<string>}
+		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+		 */
+		overlapWarnings() {
+			if (this.staged.hitPolicy !== 'unique') {
+				return []
+			}
+			const columns = this.staged.inputColumns
+				.map((col) => (col.name || '').trim())
+				.filter(Boolean)
+			return overlappingRules(this.staged.rules, columns).map(overlapWarning)
 		},
 	},
 

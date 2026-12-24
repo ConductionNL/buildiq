@@ -1,5 +1,18 @@
 {
     "translations": {
+        "Rules {a} and {b} overlap for {ranges}": "Rules {a} and {b} overlap for {ranges}",
+        "Rules {a} and {b} overlap for every input": "Rules {a} and {b} overlap for every input",
+        "with": "with",
+        "Dossiq is not installed or enabled on this instance.": "Dossiq is not installed or enabled on this instance.",
+        "Dossiq is not available. Existing attachments stay viewable and removable, but you cannot add new ones.": "Dossiq is not available. Existing attachments stay viewable and removable, but you cannot add new ones.",
+        "Published At": "Published At",
+        "When this version was released to production (UTC). Empty for a version that was never released.": "When this version was released to production (UTC). Empty for a version that was never released.",
+        "Published By": "Published By",
+        "User id of the owner who released this version.": "User id of the owner who released this version.",
+        "Release Notes": "Release Notes",
+        "Notes the owner gave when releasing this version, shown in the version history.": "Notes the owner gave when releasing this version, shown in the version history.",
+        "Published {date} by {user}": "Published {date} by {user}",
+        "Published {date}": "Published {date}",
         "Flow ID": "Flow ID",
         "Held fields": "Held fields",
         "Hold the change": "Hold the change",

@@ -31,6 +31,7 @@ use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -600,6 +601,92 @@ class ApplicationVersionServiceTest extends TestCase {
 	}//end testReleaseVersionPublishesPointsAndArchivesPrevious()
 
 	/**
+	 * release() stamps publishedAt, publishedBy and trimmed notes on the version
+	 * it publishes, so the version-history panel can show them (REQ-OBR-008a).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 */
+	public function testReleaseVersionStampsThePublication(): void {
+		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
+		$application = $this->mockApplication(productionVersion: '');
+		$this->objectService->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): ?ObjectEntity => match ($id) {
+					'uuid-new' => $newVersion,
+					'uuid-app' => $application,
+					default => null,
+				}
+			);
+
+		$saved = [];
+		$this->objectService->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use (&$saved): ObjectEntity {
+					$saved[] = $object;
+					return $this->createMock(ObjectEntity::class);
+				}
+			);
+
+		$this->service->releaseVersion(
+			applicationUuid: 'uuid-app',
+			versionUuid: 'uuid-new',
+			request: new ReleaseRequest(publishedBy: 'alice', notes: "  First release\n")
+		);
+
+		$published = $saved[0];
+		self::assertSame('published', $published['status']);
+		self::assertSame('alice', $published['publishedBy']);
+		self::assertSame('First release', $published['notes']);
+		self::assertMatchesRegularExpression(pattern: '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', string: (string)$published['publishedAt']);
+		self::assertArrayNotHasKey('publishedAt', $saved[1]);
+	}//end testReleaseVersionStampsThePublication()
+
+	/**
+	 * A release without a user or notes stamps only publishedAt, and over-long
+	 * notes are cut to the schema's maxLength (REQ-OBR-008a).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 */
+	public function testReleaseVersionLeavesEmptyStampFieldsOutAndCapsNotes(): void {
+		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
+		$application = $this->mockApplication(productionVersion: '');
+		$this->objectService->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): ?ObjectEntity => match ($id) {
+					'uuid-new' => $newVersion,
+					'uuid-app' => $application,
+					default => null,
+				}
+			);
+
+		$saved = [];
+		$this->objectService->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use (&$saved): ObjectEntity {
+					$saved[] = $object;
+					return $this->createMock(ObjectEntity::class);
+				}
+			);
+
+		$this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', request: new ReleaseRequest(publishedBy: '  '));
+		self::assertArrayHasKey('publishedAt', $saved[0]);
+		self::assertArrayNotHasKey('publishedBy', $saved[0]);
+		self::assertArrayNotHasKey('notes', $saved[0]);
+
+		$saved = [];
+		$this->service->releaseVersion(
+			applicationUuid: 'uuid-app',
+			versionUuid: 'uuid-new',
+			request: new ReleaseRequest(notes: str_repeat(string: 'é', times: ReleaseRequest::NOTES_MAX_LENGTH + 5))
+		);
+		self::assertSame(ReleaseRequest::NOTES_MAX_LENGTH, mb_strlen(string: $saved[0]['notes']));
+	}//end testReleaseVersionLeavesEmptyStampFieldsOutAndCapsNotes()
+
+	/**
 	 * release() of a version that back-references a different Application is
 	 * rejected by the productionVersion guard (REQ-OBV-110 — 422 at the caller).
 	 *
@@ -660,7 +747,7 @@ class ApplicationVersionServiceTest extends TestCase {
 				}
 			);
 
-		$result = $this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', override: $override);
+		$result = $this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', request: new ReleaseRequest(override: $override));
 
 		self::assertSame(['gate', 'save', 'save'], $order);
 		self::assertSame('uuid-new', $result['productionVersion']);
