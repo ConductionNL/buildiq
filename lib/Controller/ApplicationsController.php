@@ -1826,29 +1826,12 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				continue;
 			}
 
-			$permissions = ($app['permissions'] ?? []);
-
-			// Check all three roles (owners + editors + viewers) for list visibility.
-			$hasRole = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $caller,
-				userGroups: $userGroups,
-				allowAdminBypass: false,
-				roles: ['owners', 'editors', 'viewers']
-			);
-
-			if ($hasRole === true) {
+			$access = $this->listAccess(app: $app, caller: ['user' => $caller, 'groups' => $userGroups]);
+			if ($access !== null) {
 				// L1: strip the internal permissions roster for callers who are
 				// viewers-only (not owner/editor). Owners and editors need the
 				// permissions block to manage the app; viewers do not.
-				$hasWriteRole = $this->permissionResolver->matchesCaller(
-					permissions: $permissions,
-					caller: $caller,
-					userGroups: $userGroups,
-					allowAdminBypass: false,
-					roles: ['owners', 'editors']
-				);
-				if ($hasWriteRole === false) {
+				if ($access === 'read') {
 					unset($app['permissions']);
 				}
 
@@ -1864,6 +1847,29 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		return [$filtered, $adminBypassUsed];
 	}//end filterApplicationsByRole()
+
+	/**
+	 * How the caller may see an Application in the list: `write` (owner or editor), `read` (viewer) or null.
+	 *
+	 * @param array<string,mixed> $app    The Application object.
+	 * @param array<string,mixed> $caller `user` (the session user) and `groups` (their group ids).
+	 *
+	 * @return string|null `write`, `read`, or null when no role matches
+	 */
+	private function listAccess(array $app, array $caller): ?string {
+		$match = fn (array $roles): bool => $this->permissionResolver->matchesCaller(
+			permissions: ($app['permissions'] ?? []),
+			caller: $caller['user'],
+			userGroups: $caller['groups'],
+			allowAdminBypass: false,
+			roles: $roles
+		);
+		if ($match(['owners', 'editors']) === true) {
+			return 'write';
+		}
+
+		return ($match(['viewers']) === true) ? 'read' : null;
+	}//end listAccess()
 
 	/**
 	 * Attach the resolved production ApplicationVersion to each listed Application.
