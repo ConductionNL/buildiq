@@ -513,17 +513,17 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			versionSlug: $versionSlug,
 			registerSlug: $registerSlug
 		);
+		$payload = $this->draftPayload(
+			template: $template,
+			facts: [
+				'versionSlug' => $versionSlug,
+				'registerSlug' => $registerSlug,
+				'rewriteMap' => $rewriteMap,
+				'application' => $this->uuidOf(object: $application),
+				'ref' => $pulled['source']->ref,
+			]
+		);
 		$commitSha = $this->catalogService->resolveCommitSha(source: $pulled['source'], actingUserId: $pulled['actingUserId']);
-		$payload = [
-			'name' => 'Pulled ' . $versionSlug,
-			'slug' => $versionSlug,
-			'manifest' => $this->draftManifest(template: $template, rewriteMap: $rewriteMap),
-			'register' => $registerSlug,
-			'semver' => self::semverOf(template: $template),
-			'status' => 'draft',
-			'application' => $this->uuidOf(object: $application),
-			'sourceRef' => $pulled['source']->ref,
-		];
 
 		return [
 			'appUuid' => $payload['application'],
@@ -535,6 +535,28 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			'register' => $registerSlug,
 		];
 	}//end persistDraft()
+
+	/**
+	 * The draft version object for a pulled repo.
+	 *
+	 * @param array<string,mixed> $template The parsed clone-seam array.
+	 * @param array<string,mixed> $facts    versionSlug, registerSlug, rewriteMap, application (uuid) and ref.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function draftPayload(array $template, array $facts): array
+	{
+		return [
+			'name' => 'Pulled ' . $facts['versionSlug'],
+			'slug' => $facts['versionSlug'],
+			'manifest' => $this->draftManifest(template: $template, rewriteMap: $facts['rewriteMap']),
+			'register' => $facts['registerSlug'],
+			'semver' => self::semverOf(template: $template),
+			'status' => 'draft',
+			'application' => $facts['application'],
+			'sourceRef' => $facts['ref'],
+		];
+	}//end draftPayload()
 
 	/**
 	 * Save the draft version object and return its uuid.
