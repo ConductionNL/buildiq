@@ -166,12 +166,31 @@ import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
 import { cellConditionError, isCellConditionValid } from '../utils/feelCell.js'
-import { overlappingRules } from '../utils/ruleOverlap.js'
+import { describeOverlap, overlappingRules } from '../utils/ruleOverlap.js'
 import {
 	ruleSetRecordUrl,
 	saveRuleSetRecord,
 	slugFromName,
 } from './ruleSetRecords.js'
+
+/**
+ * The warning for one overlapping pair of rules (REQ-BRE-012).
+ *
+ * @param {{a: number, b: number, ranges: Array<{column: string, range: string}>}} overlap The pair.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+ */
+function overlapWarning({ a, b, ranges }) {
+	if (ranges.length === 0) {
+		return t('buildiq', 'Rules {a} and {b} overlap for every input', { a, b })
+	}
+	const where = describeOverlap(ranges, t('buildiq', 'with'))
+	return t('buildiq', 'Rules {a} and {b} overlap for {ranges}', {
+		a,
+		b,
+		ranges: where,
+	})
+}
 
 export default {
 	name: 'DecisionTableEditor',
@@ -311,21 +330,7 @@ export default {
 			const columns = this.staged.inputColumns
 				.map((col) => (col.name || '').trim())
 				.filter(Boolean)
-			return overlappingRules(this.staged.rules, columns).map(
-				({ a, b, ranges }) =>
-					ranges.length === 0
-						? t('buildiq', 'Rules {a} and {b} overlap for every input', {
-								a,
-								b,
-							})
-						: t('buildiq', 'Rules {a} and {b} overlap for {ranges}', {
-								a,
-								b,
-								ranges: ranges
-									.map(({ column, range }) => column + ' ' + range)
-									.join(' ' + t('buildiq', 'with') + ' '),
-							}),
-			)
+			return overlappingRules(this.staged.rules, columns).map(overlapWarning)
 		},
 	},
 

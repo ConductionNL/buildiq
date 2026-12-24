@@ -56,7 +56,7 @@ use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\ProductionVersion;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
-use OCA\Buildiq\Support\ReleaseStamp;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -916,16 +916,10 @@ class ApplicationVersionsController extends Controller {
 			$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
 			$versionUuid = (string)($version['id'] ?? $version['uuid'] ?? '');
 
-			// The caller is an owner (checked above), so an override is theirs to give.
 			$result = $this->versionService->releaseVersion(
 				applicationUuid: $applicationUuid,
 				versionUuid: $versionUuid,
-				override: ReleaseOverride::fromRequest(
-					param: $this->request->getParam('override'),
-					userId: $user->getUID(),
-					byOwner: true
-				),
-				stamp: new ReleaseStamp(publishedBy: $user->getUID(), notes: $this->releaseNotes())
+				request: $this->releaseRequest(user: $user)
 			);
 
 			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
@@ -951,6 +945,26 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end release()
+
+	/**
+	 * The release as the caller asked for it: who, their notes and their override.
+	 *
+	 * The caller is an owner (release() checks it first), so an override is theirs to give.
+	 *
+	 * @param IUser $user The releasing owner.
+	 *
+	 * @return ReleaseRequest
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
+	 */
+	private function releaseRequest(IUser $user): ReleaseRequest {
+		return new ReleaseRequest(
+			publishedBy: $user->getUID(),
+			notes: $this->releaseNotes(),
+			override: ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $user->getUID(), byOwner: true)
+		);
+	}//end releaseRequest()
 
 	/**
 	 * The release notes the caller sent with a release, or null.

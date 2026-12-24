@@ -47,8 +47,7 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
-use OCA\Buildiq\Support\ReleaseOverride;
-use OCA\Buildiq\Support\ReleaseStamp;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -414,13 +413,12 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 *
 	 * Before step 2 the app's test suite runs (lifecycle-release-test-gate D2):
 	 * a failing suite throws {@see \OCA\Buildiq\Exception\ReleaseTestsFailedException}
-	 * with the stored run and nothing is written, unless `$override` is an
+	 * with the stored run and nothing is written, unless `$request->override` is an
 	 * owner's "release anyway" with a reason.
 	 *
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
-	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
-	 * @param ReleaseStamp|null $stamp Who released it and their notes, stamped on the version
+	 * @param ReleaseRequest|null $request Who releases it, their notes and an owner's "release anyway"
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -434,7 +432,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
-	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null, ?ReleaseStamp $stamp = null): array {
+	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseRequest $request = null): array {
 		// 1. Back-reference integrity (REQ-OBV-105) — surfaced as 422 by the caller.
 		$this->guardProductionVersionOwnership(
 			applicationUuid: $applicationUuid,
@@ -470,10 +468,17 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			application: $applicationData + ['id' => $applicationUuid],
 			version: $versionData + ['id' => $versionUuid],
 			trigger: ReleaseTestGate::TRIGGER_RELEASE,
-			override: $override
+			override: $request?->override
 		);
 
-		$this->publishVersion(versionData: $versionData, versionUuid: $versionUuid, stamp: $stamp ?? new ReleaseStamp());
+		$versionData['status'] = 'published';
+		$this->objectService->saveObject(
+			object: ($request ?? new ReleaseRequest())->applyTo(versionData: $versionData),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
+				uuid: $versionUuid
+			)
+		);
 
 		// 3. Move the single production pointer (single-production invariant).
 		unset($applicationData['@self']);
@@ -512,30 +517,6 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			'testRun' => $testRun,
 		];
 	}//end releaseVersion()
-
-	/**
-	 * Save a version as published, with its publication stamp (REQ-OBR-008a).
-	 *
-	 * Saving `status` drives the x-openregister-lifecycle transition.
-	 *
-	 * @param array<string, mixed> $versionData The version's data, without `@self`.
-	 * @param string               $versionUuid The version's uuid.
-	 * @param ReleaseStamp         $stamp       Who released it and their notes.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
-	 */
-	private function publishVersion(array $versionData, string $versionUuid, ReleaseStamp $stamp): void {
-		$versionData['status'] = 'published';
-		$this->objectService->saveObject(
-			object: $stamp->applyTo(versionData: $versionData),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $versionUuid
-			)
-		);
-	}//end publishVersion()
 
 	/**
 	 * Archive the previous production version when it is published and not the released one.

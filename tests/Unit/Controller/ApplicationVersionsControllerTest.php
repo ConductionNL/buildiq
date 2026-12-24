@@ -33,6 +33,7 @@ use OCA\Buildiq\Exception\ReleaseOverrideRefusedException;
 use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -248,9 +249,9 @@ class ApplicationVersionsControllerTest extends TestCase {
 		$notes = ['not', 'a', 'string'];
 		$this->controller->release('test23', 'draft-1');
 
-		self::assertSame('admin', $calls[0][3]->publishedBy);
-		self::assertSame('Adds the intake form', $calls[0][3]->notes);
-		self::assertNull($calls[1][3]->notes);
+		self::assertSame('admin', $calls[0][2]->publishedBy);
+		self::assertSame('Adds the intake form', $calls[0][2]->notes);
+		self::assertNull($calls[1][2]->notes);
 	}//end testReleaseStampsTheCallerAndTheNotes()
 
 	/**
@@ -289,10 +290,10 @@ class ApplicationVersionsControllerTest extends TestCase {
 				'app-uuid',
 				'v-uuid',
 				self::callback(
-					static fn (?ReleaseOverride $override): bool => $override !== null
-						&& $override->reason === 'Column removed on purpose'
-						&& $override->userId === 'admin'
-						&& $override->byOwner === true
+					static fn (?ReleaseRequest $request): bool => $request?->override !== null
+						&& $request->override->reason === 'Column removed on purpose'
+						&& $request->override->userId === 'admin'
+						&& $request->override->byOwner === true
 				)
 			)
 			->willReturn(['productionVersion' => 'v-uuid', 'published' => 'v-uuid', 'archived' => null]);
