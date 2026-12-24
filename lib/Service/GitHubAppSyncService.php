@@ -502,7 +502,11 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	private function persistDraft(array $template, array $pulled): array
 	{
 		$names = $this->draftNames(application: $pulled['application']);
-		$payload = $this->draftPayload(template: $template, names: $names, pulled: $pulled);
+		$rewriteMap = $this->reconcileDraftSchemas(template: $template, names: $names);
+		$payload = $this->draftPayload(
+			template: $template,
+			facts: $names + ['rewriteMap' => $rewriteMap, 'application' => $pulled['application'], 'ref' => $pulled['source']->ref]
+		);
 		$source = $pulled['source'];
 		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $pulled['actingUserId']);
 
@@ -537,32 +541,42 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	}//end draftNames()
 
 	/**
-	 * The draft version object for a pulled repo, after its companion schemas are reconciled.
+	 * Reconcile the pulled repo's companion schemas under the draft's namespaced slugs.
 	 *
-	 * @param array<string,mixed> $template The parsed clone-seam array.
-	 * @param array<string,string> $names   The draftNames() slugs.
-	 * @param array<string,mixed> $pulled   `application` and `source` of the pull.
+	 * @param array<string,mixed>  $template The parsed clone-seam array.
+	 * @param array<string,string> $names    The draftNames() slugs.
 	 *
-	 * @return array<string,mixed>
+	 * @return array<string,string> Source-slug to namespaced-slug rewrite map.
 	 */
-	private function draftPayload(array $template, array $names, array $pulled): array
+	private function reconcileDraftSchemas(array $template, array $names): array
 	{
-		$rewriteMap = $this->reconcileCompanionSchemas(
+		return $this->reconcileCompanionSchemas(
 			template: $template,
 			appSlug: $names['appSlug'],
 			versionSlug: $names['versionSlug'],
 			registerSlug: $names['registerSlug']
 		);
+	}//end reconcileDraftSchemas()
 
+	/**
+	 * The draft version object for a pulled repo.
+	 *
+	 * @param array<string,mixed> $template The parsed clone-seam array.
+	 * @param array<string,mixed> $facts    The draftNames() slugs plus rewriteMap, application and ref.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function draftPayload(array $template, array $facts): array
+	{
 		return [
-			'name' => 'Pulled ' . $names['versionSlug'],
-			'slug' => $names['versionSlug'],
-			'manifest' => $this->draftManifest(template: $template, rewriteMap: $rewriteMap),
-			'register' => $names['registerSlug'],
+			'name' => 'Pulled ' . $facts['versionSlug'],
+			'slug' => $facts['versionSlug'],
+			'manifest' => $this->draftManifest(template: $template, rewriteMap: $facts['rewriteMap']),
+			'register' => $facts['registerSlug'],
 			'semver' => self::semverOf(template: $template),
 			'status' => 'draft',
-			'application' => $this->uuidOf(object: $pulled['application']),
-			'sourceRef' => $pulled['source']->ref,
+			'application' => $this->uuidOf(object: $facts['application']),
+			'sourceRef' => $facts['ref'],
 		];
 	}//end draftPayload()
 
