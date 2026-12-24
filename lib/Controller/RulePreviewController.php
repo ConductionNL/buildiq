@@ -102,16 +102,7 @@ class RulePreviewController extends Controller {
 			return $refusal;
 		}
 
-		$table = (array)$params['table'];
-		$payload = (array)($params['payload'] ?? []);
-		try {
-			$preview = $this->ruleEngine->previewTable(table: $table, payload: $payload);
-		} catch (Throwable $e) {
-			$this->logger->warning('[RulePreviewController] Preview of an unsaved decision table failed: '.$e->getMessage());
-			return $this->error(code: 'evaluation_failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
-		}
-
-		return new JSONResponse(data: $preview);
+		return $this->evaluated(table: (array)$params['table'], payload: (array)($params['payload'] ?? []));
 
 	}//end preview()
 
@@ -125,7 +116,7 @@ class RulePreviewController extends Controller {
 	 * @return JSONResponse|null The 422/413 refusal, or null when the input is acceptable.
 	 */
 	private function inputRefusal(mixed $table, mixed $payload): ?JSONResponse {
-		if (is_array($table) === false || is_array(($table['rules'] ?? null)) === false || is_array($payload) === false) {
+		if (self::wellFormed(table: $table, payload: $payload) === false) {
 			return $this->error(code: 'invalid_input', status: Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
@@ -137,6 +128,37 @@ class RulePreviewController extends Controller {
 		return null;
 
 	}//end inputRefusal()
+
+	/**
+	 * Whether the table carries a rules list and the payload is an object.
+	 *
+	 * @param mixed $table   The request's `table` parameter.
+	 * @param mixed $payload The request's `payload` parameter.
+	 *
+	 * @return bool
+	 */
+	private static function wellFormed(mixed $table, mixed $payload): bool {
+		return is_array($table) === true && is_array(($table['rules'] ?? null)) === true && is_array($payload) === true;
+
+	}//end wellFormed()
+
+	/**
+	 * Run the engine's preview; a failure answers a bare 422.
+	 *
+	 * @param array<string,mixed> $table   The unsaved decision table.
+	 * @param array<string,mixed> $payload The sample inputs.
+	 *
+	 * @return JSONResponse
+	 */
+	private function evaluated(array $table, array $payload): JSONResponse {
+		try {
+			return new JSONResponse(data: $this->ruleEngine->previewTable(table: $table, payload: $payload));
+		} catch (Throwable $e) {
+			$this->logger->warning('[RulePreviewController] Preview of an unsaved decision table failed: '.$e->getMessage());
+			return $this->error(code: 'evaluation_failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+	}//end evaluated()
 
 	/**
 	 * A uniform error envelope, with no detail that could leak internals.
