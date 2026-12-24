@@ -315,11 +315,22 @@ class ApplicationVersionsController extends Controller {
 			return $payload;
 		}
 
+		return $this->finalizedCreatePayload(payload: $payload);
+	}//end preparedCreatePayload()
+
+	/**
+	 * Run the save hook over a new version and refuse a promotion the caller may not make.
+	 *
+	 * @param array<string,mixed> $payload The new version payload.
+	 *
+	 * @return array<string,mixed> The payload after the save hook
+	 */
+	private function finalizedCreatePayload(array $payload): array {
 		$payload = $this->versionService->onSave(current: null, next: $payload);
 		$this->guardCreatePromotesTo(payload: $payload);
 
 		return $payload;
-	}//end preparedCreatePayload()
+	}//end finalizedCreatePayload()
 
 	/**
 	 * The 409 answer when the app already has a version with this slug, else null.
