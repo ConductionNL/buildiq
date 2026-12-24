@@ -521,7 +521,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @param RuleSetEvaluation   $evaluation The rule set, payload and options.
 	 * @param array<string,mixed> $bundle     The RuleSet bundle.
 	 *
-	 * @return array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string}
+	 * @return array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool}
 	 */
 	private function runRecord(RuleSetEvaluation $evaluation, array $bundle): array {
 		return [
@@ -530,6 +530,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'payload' => $evaluation->payload,
 			'maskPii' => $evaluation->options->maskPii,
 			'callerApp' => $evaluation->options->callerApp,
+			'dryRun' => $evaluation->options->dryRun,
 		];
 	}//end runRecord()
 
@@ -614,9 +615,9 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	/**
 	 * Persist a RuleExecutionLog audit record.
 	 *
-	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string} $run The run:
+	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool} $run The run:
 	 *        the RuleSet slug and version, the raw input payload, whether to mask PII in the log,
-	 *        and the app that asked (empty for the API).
+	 *        the app that asked (empty for the API), and whether it was a dry run.
 	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
 	 *
 	 * @return void
@@ -644,6 +645,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'executionDurationMs' => $outcome['executionTime'],
 			'errors' => $outcome['errors'],
 			'userId' => $userId,
+			'dryRun' => $run['dryRun'],
 			'archived' => false,
 		];
 		if ($run['callerApp'] !== '') {

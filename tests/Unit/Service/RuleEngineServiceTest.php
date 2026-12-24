@@ -688,6 +688,41 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testDryRunDoesNotInvokeDispatcher()
 
 	/**
+	 * A dry run computes the outcome, sends nothing, and its log entry says dryRun: true;
+	 * a wet run's log entry says false.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-dry-run-mode-suppresses-actions
+	 */
+	public function testADryRunIsLoggedAsADryRunAndSendsNothing(): void {
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []): array {
+				return $this->conditionActionFindAllResults($schema);
+			}
+		);
+
+		$logs = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$logs): \OCA\OpenRegister\Db\ObjectEntity {
+				$logs[] = $object;
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+		$this->actionDispatcher->expects($this->once())->method('__invoke');
+
+		$dry = $this->service->evaluate('escalate', [], null, true);
+		$this->service->evaluate('escalate', [], null, false);
+
+		$this->assertSame([], $dry['errors']);
+		$this->assertNotSame([], $dry['triggeredRules'], 'the dry run still evaluates the rule');
+		$this->assertCount(2, $logs);
+		$this->assertTrue($logs[0]['dryRun']);
+		$this->assertFalse($logs[1]['dryRun']);
+
+	}//end testADryRunIsLoggedAsADryRunAndSendsNothing()
+
+	/**
 	 * DoS guard: a rule set whose evaluation re-enters itself (a self-referential
 	 * call-rule-set) is refused as a cycle rather than recursing forever.
 	 *

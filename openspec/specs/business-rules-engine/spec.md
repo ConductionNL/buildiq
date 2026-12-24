@@ -188,6 +188,8 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 - **THEN** the service evaluates the rule and returns the outcome, but does NOT send the notification
 - **AND** the log entry includes `dryRun: true`
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testADryRunIsLoggedAsADryRunAndSendsNothing (phpunit; the API forwards dryRun in tests/Unit/Controller/RulesControllerTest.php::testEvaluateForwardsDryRunAndVersion)
+
 #### Scenario: Evaluation timeout error
 
 - **GIVEN** a malformed expression that causes infinite recursion in the evaluator
