@@ -264,6 +264,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		}
 
 		$this->stampVersionProvenance(version: $version, commitSha: (string)$result['commitSha'], sourceRef: null);
+		$this->stampSyncSha(application: $application, repo: $repo, field: 'lastPushedSha', sha: (string)$result['commitSha']);
 
 		return $result;
 	}//end push()
@@ -509,6 +510,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		);
 		$versionData = ObjectRecord::serialised(object: $created);
 		$versionUuid = $this->uuidOf(object: $versionData);
+		$this->stampSyncSha(application: $application, repo: $linked, field: 'lastPulledSha', sha: $commitSha);
 
 		// Apply the app-repo-format-v2 channels through the SAME applier the shop
 		// install path uses. Before this call, pull() persisted the manifest and
@@ -1248,6 +1250,30 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			$this->logger->warning('Buildiq GitHub sync: could not stamp commitSha: ' . $e->getMessage());
 		}
 	}//end stampVersionProvenance()
+
+	/**
+	 * Record on the Application the sha a push or pull left it at, with the
+	 * linkage that sha belongs to (a push to a new repo has just changed it).
+	 *
+	 * @param array<string,mixed>                       $application The Application object.
+	 * @param array{owner:string,name:string,branch:string} $repo        The repo the sha is in.
+	 * @param string                                    $field       `lastPushedSha` or `lastPulledSha`.
+	 * @param string|null                               $sha         The commit sha; nothing is stored without one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-status-reports-the-linked-repo-and-provenance
+	 */
+	private function stampSyncSha(array $application, array $repo, string $field, ?string $sha): void {
+		if ($sha === null || $sha === '') {
+			return;
+		}
+
+		$application['githubRepo'] = ['owner' => $repo['owner'], 'name' => $repo['name']];
+		$application['githubDefaultBranch'] = $repo['branch'];
+		$application[$field] = $sha;
+		$this->saveApplication(application: $application);
+	}//end stampSyncSha()
 
 	/**
 	 * Persist the Application object (linkage write).
