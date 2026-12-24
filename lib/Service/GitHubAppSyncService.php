@@ -471,34 +471,9 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		// Strict, all-or-nothing (throws AppRepoParseException, surfaced by the controller).
 		$template = $this->parser->parse(files: $files, repo: ['owner' => $owner, 'name' => $name]);
 
-		$appUuid = $this->uuidOf(object: $application);
-		$appSlug = (string)($application['slug'] ?? '');
-		$versionSlug = $this->draftVersionSlug();
-		// Per-version register — NOT this app's register slug. See
-		// ApplicationVersionService::VERSION_REGISTER_PREFIX.
-		$registerSlug = ApplicationVersionService::VERSION_REGISTER_PREFIX . $appSlug . '-' . $versionSlug;
-
-		$rewriteMap = $this->reconcileCompanionSchemas(
+		$draft = $this->persistDraft(
 			template: $template,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug,
-			registerSlug: $registerSlug
-		);
-
-		$manifest = $this->draftManifest(template: $template, rewriteMap: $rewriteMap);
-
-		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $actingUserId);
-
-		$versionUuid = $this->saveDraftVersion(
-			fields: [
-				'versionSlug' => $versionSlug,
-				'manifest' => $manifest,
-				'register' => $registerSlug,
-				'semver' => self::semverOf(template: $template),
-				'application' => $appUuid,
-				'sourceRef' => $ref,
-				'commitSha' => $commitSha,
-			]
+			pulled: ['application' => $application, 'source' => $source, 'actingUserId' => $actingUserId]
 		);
 
 		// Apply the app-repo-format-v2 channels through the SAME applier the shop
@@ -509,49 +484,111 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			template: $template,
 			source: $source,
 			actingUserId: $actingUserId,
-			local: new LocalApplicationRef(uuid: $appUuid, slug: $appSlug)
+			local: new LocalApplicationRef(uuid: $draft['payload']['application'], slug: $draft['appSlug'])
 		);
 
-		return [
-			'outcome' => self::OUTCOME_OK,
-			'versionUuid' => $versionUuid,
-			'versionSlug' => $versionSlug,
-			'commitSha' => $commitSha,
-			'sourceRef' => $ref,
-			'status' => 'draft',
-			'register' => $registerSlug,
-			'channels' => $channels,
-			// Copied onto the top level — same reasoning as
-			// ApplicationsController::installFromTemplateArray(): a caller
-			// should not have to know to look inside `channels.<name>.reason`
-			// to find an actionable degradation.
-			'warnings' => ($channels['warnings'] ?? []),
-		];
+		return $this->pullResult(draft: $draft, channels: $channels);
 	}//end pull()
 
 	/**
-	 * Persist the pulled draft version object and return its uuid.
+	 * Reconcile the companion schemas and save the new draft version of a pulled repo.
 	 *
-	 * @param array<string, mixed> $fields versionSlug, manifest, register, semver, application, sourceRef, commitSha
+	 * @param array<string,mixed> $template The parsed clone-seam array.
+	 * @param array<string,mixed> $pulled   `application`, `source` (RepoSource) and `actingUserId`.
 	 *
-	 * @return string The saved version's uuid
+	 * @return array<string,mixed> The draftNames() slugs plus payload, versionUuid and commitSha.
+	 *
+	 */
+	private function persistDraft(array $template, array $pulled): array
+	{
+		$names = $this->draftNames(application: $pulled['application']);
+		$rewriteMap = $this->reconcileDraftSchemas(template: $template, names: $names);
+		$facts = $names + ['rewriteMap' => $rewriteMap, 'application' => $pulled['application'], 'ref' => $pulled['source']->ref];
+		$payload = $this->draftPayload(template: $template, facts: $facts);
+		$commitSha = $this->catalogService->resolveCommitSha(source: $pulled['source'], actingUserId: $pulled['actingUserId']);
+
+		return $names + [
+			'payload' => $payload,
+			'versionUuid' => $this->saveDraftVersion(payload: $payload, commitSha: $commitSha),
+			'commitSha' => $commitSha,
+		];
+	}//end persistDraft()
+
+	/**
+	 * The slugs a pulled draft is created under.
+	 *
+	 * @param array<string,mixed> $application The owner-gated Application object.
+	 *
+	 * @return array{appSlug: string, versionSlug: string, registerSlug: string}
+	 */
+	private function draftNames(array $application): array
+	{
+		$appSlug = (string)($application['slug'] ?? '');
+		$versionSlug = $this->draftVersionSlug();
+
+		return [
+			'appSlug' => $appSlug,
+			'versionSlug' => $versionSlug,
+			// Per-version register — NOT this app's register slug. See
+			// ApplicationVersionService::VERSION_REGISTER_PREFIX.
+			'registerSlug' => ApplicationVersionService::VERSION_REGISTER_PREFIX . $appSlug . '-' . $versionSlug,
+		];
+	}//end draftNames()
+
+	/**
+	 * Reconcile the pulled repo's companion schemas under the draft's namespaced slugs.
+	 *
+	 * @param array<string,mixed>  $template The parsed clone-seam array.
+	 * @param array<string,string> $names    The draftNames() slugs.
+	 *
+	 * @return array<string,string> Source-slug to namespaced-slug rewrite map.
+	 */
+	private function reconcileDraftSchemas(array $template, array $names): array
+	{
+		return $this->reconcileCompanionSchemas(
+			template: $template,
+			appSlug: $names['appSlug'],
+			versionSlug: $names['versionSlug'],
+			registerSlug: $names['registerSlug']
+		);
+	}//end reconcileDraftSchemas()
+
+	/**
+	 * The draft version object for a pulled repo.
+	 *
+	 * @param array<string,mixed> $template The parsed clone-seam array.
+	 * @param array<string,mixed> $facts    The draftNames() slugs plus rewriteMap, application and ref.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function draftPayload(array $template, array $facts): array
+	{
+		return [
+			'name' => 'Pulled ' . $facts['versionSlug'],
+			'slug' => $facts['versionSlug'],
+			'manifest' => $this->draftManifest(template: $template, rewriteMap: $facts['rewriteMap']),
+			'register' => $facts['registerSlug'],
+			'semver' => self::semverOf(template: $template),
+			'status' => 'draft',
+			'application' => $this->uuidOf(object: $facts['application']),
+			'sourceRef' => $facts['ref'],
+		];
+	}//end draftPayload()
+
+	/**
+	 * Save the draft version object and return its uuid.
+	 *
+	 * @param array<string,mixed> $payload   The version object.
+	 * @param string|null         $commitSha The resolved commit, kept off the object when unknown.
+	 *
+	 * @return string The saved version's uuid.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	private function saveDraftVersion(array $fields): string
+	private function saveDraftVersion(array $payload, ?string $commitSha): string
 	{
-		$payload = [
-			'name' => 'Pulled ' . $fields['versionSlug'],
-			'slug' => $fields['versionSlug'],
-			'manifest' => $fields['manifest'],
-			'register' => $fields['register'],
-			'semver' => $fields['semver'],
-			'status' => 'draft',
-			'application' => $fields['application'],
-			'sourceRef' => $fields['sourceRef'],
-		];
-		if ($fields['commitSha'] !== null) {
-			$payload['commitSha'] = $fields['commitSha'];
+		if ($commitSha !== null) {
+			$payload['commitSha'] = $commitSha;
 		}
 
 		$created = $this->objectService->saveObject(
@@ -561,6 +598,33 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 
 		return $this->uuidOf(object: ObjectRecord::serialised(object: $created));
 	}//end saveDraftVersion()
+
+	/**
+	 * The pull() success payload.
+	 *
+	 * @param array<string,mixed> $draft    The persistDraft() facts.
+	 * @param array<string,mixed> $channels The channel applier result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function pullResult(array $draft, array $channels): array
+	{
+		return [
+			'outcome' => self::OUTCOME_OK,
+			'versionUuid' => $draft['versionUuid'],
+			'versionSlug' => $draft['versionSlug'],
+			'commitSha' => $draft['commitSha'],
+			'sourceRef' => $draft['payload']['sourceRef'],
+			'status' => 'draft',
+			'register' => $draft['registerSlug'],
+			'channels' => $channels,
+			// Copied onto the top level — same reasoning as
+			// ApplicationsController::installFromTemplateArray(): a caller
+			// should not have to know to look inside `channels.<name>.reason`
+			// to find an actionable degradation.
+			'warnings' => ($channels['warnings'] ?? []),
+		];
+	}//end pullResult()
 
 	/**
 	 * The pulled manifest with its schema references rewritten to the draft's namespaced slugs.

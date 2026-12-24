@@ -252,36 +252,18 @@ class ApplicationVersionsController extends Controller {
 				return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
 
-			$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-			$payload = $this->collectPayload();
-
-			// A version slug addresses one version of the app (branch, diff, merge, delete):
-			// a second version under a slug the app already has would make those ambiguous.
-			$taken = $this->slugTaken(application: $application, slug: (string)($payload['slug'] ?? ''));
-			if ($taken !== null) {
-				return $taken;
-			}
-
-			// Strip any client-supplied UUID — OR mints its own on create.
-			unset($payload['id'], $payload['uuid'], $payload['@self']);
-			// Honour the back-reference even if the client forgot to send it.
-			$payload['application'] = $applicationUuid;
-
-			// Manifest-only versioning (REQ-OBV-107, design Decision 2): when no
-			// `register` is supplied, inherit the current production version's
-			// register so the new version SHARES production's data — no
-			// per-version register is minted. An explicitly-supplied register is
-			// honoured unchanged (the wizard / promotion paths keep that option).
-			$payload = $this->withInheritedRegister(payload: $payload, application: $application, appSlug: $appSlug);
+			$payload = $this->preparedCreatePayload(application: $application, appSlug: $appSlug);
 			if ($payload instanceof JSONResponse) {
 				return $payload;
 			}
 
-			$payload = $this->versionService->onSave(current: null, next: $payload);
-
-			$this->guardCreatePromotesTo(payload: $payload);
-
-			$created = $this->saveVersionRow(payload: $payload, uuid: null);
+			$created = $this->objectService->saveObject(
+				object: $payload,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(
+						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+					))
+			);
 
 			return new JSONResponse(
 				data: ObjectRecord::toArray(object: $created),
@@ -299,6 +281,56 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end create()
+
+	/**
+	 * The version payload a create saves, or the refusal that stops it.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param string              $appSlug     Parent Application slug.
+	 *
+	 * @return array<string,mixed>|JSONResponse The payload, or a 409 / 422 refusal
+	 */
+	private function preparedCreatePayload(array $application, string $appSlug): array|JSONResponse {
+		$payload = $this->collectPayload();
+
+		// A version slug addresses one version of the app (branch, diff, merge, delete):
+		// a second version under a slug the app already has would make those ambiguous.
+		$taken = $this->slugTaken(application: $application, slug: (string)($payload['slug'] ?? ''));
+		if ($taken !== null) {
+			return $taken;
+		}
+
+		// Strip any client-supplied UUID — OR mints its own on create.
+		unset($payload['id'], $payload['uuid'], $payload['@self']);
+		// Honour the back-reference even if the client forgot to send it.
+		$payload['application'] = (string)($application['id'] ?? $application['uuid'] ?? '');
+
+		// Manifest-only versioning (REQ-OBV-107, design Decision 2): when no
+		// `register` is supplied, inherit the current production version's
+		// register so the new version SHARES production's data — no
+		// per-version register is minted. An explicitly-supplied register is
+		// honoured unchanged (the wizard / promotion paths keep that option).
+		$payload = $this->withInheritedRegister(payload: $payload, application: $application, appSlug: $appSlug);
+		if ($payload instanceof JSONResponse) {
+			return $payload;
+		}
+
+		return $this->finalizedCreatePayload(payload: $payload);
+	}//end preparedCreatePayload()
+
+	/**
+	 * Run the save hook over a new version and refuse a promotion the caller may not make.
+	 *
+	 * @param array<string,mixed> $payload The new version payload.
+	 *
+	 * @return array<string,mixed> The payload after the save hook
+	 */
+	private function finalizedCreatePayload(array $payload): array {
+		$payload = $this->versionService->onSave(current: null, next: $payload);
+		$this->guardCreatePromotesTo(payload: $payload);
+
+		return $payload;
+	}//end finalizedCreatePayload()
 
 	/**
 	 * The 409 answer when the app already has a version with this slug, else null.
@@ -534,24 +566,20 @@ class ApplicationVersionsController extends Controller {
 
 			$application = (array)$this->loadApplication(slug: $appSlug);
 
-			// Only an owner changes what is live (REQ-BQCV-027): an editor saves onto a draft.
-			$liveRefusal = $this->refuseLiveChange(application: $application, current: $current, payload: $payload);
-			if ($liveRefusal !== null) {
-				return $liveRefusal;
+			// Acquire an optimistic lock before the read-modify-write to prevent
+			// concurrent UI / MCP writes silently losing each other's changes (issue #159).
+			// A refused live or code change returns before any lock is taken.
+			$locked = ($this->refuseUpdate(application: $application, versions: ['current' => $current, 'payload' => $payload])
+				?? $this->lockForUpdate(currentUuid: $currentUuid, versionSlug: $versionSlug));
+			if ($locked instanceof JSONResponse) {
+				return $locked;
 			}
 
-			// An editor may save a version, but not add, change or remove its code (REQ-BQCC-005).
-			$codeRefusal = $this->refuseCodeChange(
-				application: $application,
-				before: $this->manifestOf(version: $current),
-				after: ($this->manifestOf(version: $payload) ?? [])
-			);
+			$updated = $this->saveReleasingLock(payload: $payload, held: ['uuid' => $currentUuid, 'locked' => $locked]);
 
-			return $this->saveUnderLock(
-				payload: $payload,
-				currentUuid: $currentUuid,
-				versionSlug: $versionSlug,
-				codeRefusal: $codeRefusal
+			return new JSONResponse(
+				data: ObjectRecord::toArray(object: $updated),
+				statusCode: Http::STATUS_OK
 			);
 		} catch (Throwable $e) {
 			$this->logger->error(
@@ -565,6 +593,57 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end update()
+
+	/**
+	 * The refusal for an update that may not proceed, or null when it may.
+	 *
+	 * Only an owner changes what is live (REQ-BQCV-027): an editor saves onto a draft.
+	 * An editor may save a version, but not add, change or remove its code (REQ-BQCC-005).
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array<string,mixed> $versions    `current` (stored version) and `payload` (the update).
+	 *
+	 * @return JSONResponse|null The refusal, or null
+	 */
+	private function refuseUpdate(array $application, array $versions): ?JSONResponse {
+		$current = $versions['current'];
+		$payload = $versions['payload'];
+		$liveRefusal = $this->refuseLiveChange(application: $application, current: $current, payload: $payload);
+		if ($liveRefusal !== null) {
+			return $liveRefusal;
+		}
+
+		return $this->refuseCodeChange(
+			application: $application,
+			before: $this->manifestOf(version: $current),
+			after: ($this->manifestOf(version: $payload) ?? [])
+		);
+	}//end refuseUpdate()
+
+	/**
+	 * Save the update payload and release the lock whether or not the save succeeds.
+	 *
+	 * @param array<string,mixed> $payload The version payload.
+	 * @param array<string,mixed> $held    `uuid` (the version) and `locked` (the lock lockForUpdate returned).
+	 *
+	 * @return mixed The saved object
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveReleasingLock(array $payload, array $held): mixed {
+		try {
+			return $this->objectService->saveObject(
+				object: $payload,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA),
+					uuid: $held['uuid']
+				)
+			);
+		} finally {
+			$this->releaseUpdateLock(currentUuid: $held['uuid'], locked: $held['locked']);
+		}
+	}//end saveReleasingLock()
 
 	/**
 	 * The version payload of an update: the caller's mutable fields merged onto
@@ -861,6 +940,26 @@ class ApplicationVersionsController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 10, period: 60)]
 	public function release(string $appSlug, string $versionSlug): JSONResponse {
+		$auth = $this->authorizeRelease(appSlug: $appSlug);
+		if ($auth instanceof JSONResponse) {
+			return $auth;
+		}
+
+		try {
+			return $this->releaseVersionOf(auth: $auth, versionSlug: $versionSlug);
+		} catch (Throwable $e) {
+			return $this->releaseFailure(error: $e, slug: $appSlug . '/' . $versionSlug);
+		}
+	}//end release()
+
+	/**
+	 * Resolve the signed-in owner and the Application a release is for.
+	 *
+	 * @param string $appSlug Parent Application slug
+	 *
+	 * @return array{user: IUser, application: array<string,mixed>}|JSONResponse The caller and Application, or the refusal
+	 */
+	private function authorizeRelease(string $appSlug): array|JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return $this->errorResponse(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
@@ -868,106 +967,63 @@ class ApplicationVersionsController extends Controller {
 
 		$application = $this->loadApplication(slug: $appSlug);
 		if ($application === null) {
-			return $this->errorResponse(
-				code: 'not_found',
-				detail: 'Application ' . $appSlug . ' not found',
-				status: Http::STATUS_NOT_FOUND
-			);
+			return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
 		if ($this->isOwnerStrict(application: $application, user: $user) === false) {
 			return $this->errorResponse(code: 'buildiq.rbac.not_owner', status: Http::STATUS_FORBIDDEN);
 		}
 
-		try {
-			$version = $this->findVersionRowBySlug(application: $application, versionSlug: $versionSlug);
-			if ($version === null) {
-				return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
-			}
-
-			$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-			$versionUuid = (string)($version['id'] ?? $version['uuid'] ?? '');
-
-			// The caller is an owner (checked above), so an override is theirs to give.
-			$result = $this->versionService->releaseVersion(
-				applicationUuid: $applicationUuid,
-				versionUuid: $versionUuid,
-				override: ReleaseOverride::fromRequest(
-					param: $this->request->getParam('override'),
-					userId: $user->getUID(),
-					byOwner: true
-				)
-			);
-
-			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
-		} catch (Throwable $e) {
-			return $this->releaseFailureResponse(error: $e, appSlug: $appSlug, versionSlug: $versionSlug);
-		}//end try
-	}//end release()
+		return ['user' => $user, 'application' => $application];
+	}//end authorizeRelease()
 
 	/**
-	 * Save an edited version under the optimistic lock, or answer with the refusal that stops it.
+	 * Release one version of the authorised Application.
 	 *
-	 * Takes the lock before the read-modify-write so concurrent UI / MCP writes cannot silently
-	 * lose each other's changes (issue #159). A refused code change returns before any lock is taken.
+	 * @param array{user: IUser, application: array<string,mixed>} $auth The authorizeRelease() result.
+	 * @param string $versionSlug ApplicationVersion slug to release
 	 *
-	 * @param array<string,mixed> $payload     The version data to save.
-	 * @param string              $currentUuid The version being updated.
-	 * @param string              $versionSlug The version slug, for the lock refusal.
-	 * @param JSONResponse|null   $codeRefusal The code-change refusal, when there is one.
-	 *
-	 * @return JSONResponse
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 * @return JSONResponse 200 with the release result, or 404 for an unknown version
 	 */
-	private function saveUnderLock(array $payload, string $currentUuid, string $versionSlug, ?JSONResponse $codeRefusal): JSONResponse {
-		$locked = ($codeRefusal ?? $this->lockForUpdate(currentUuid: $currentUuid, versionSlug: $versionSlug));
-		if ($locked instanceof JSONResponse) {
-			return $locked;
+	private function releaseVersionOf(array $auth, string $versionSlug): JSONResponse {
+		$application = $auth['application'];
+		$version = $this->findVersionRowBySlug(application: $application, versionSlug: $versionSlug);
+		if ($version === null) {
+			return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 		}
 
-		try {
-			$updated = $this->saveVersionRow(payload: $payload, uuid: $currentUuid);
-		} finally {
-			$this->releaseUpdateLock(currentUuid: $currentUuid, locked: $locked);
-		}
-
-		return new JSONResponse(
-			data: ObjectRecord::toArray(object: $updated),
-			statusCode: Http::STATUS_OK
+		// The caller is an owner (checked in authorizeRelease), so an override is theirs to give.
+		$result = $this->versionService->releaseVersion(
+			applicationUuid: (string)($application['id'] ?? $application['uuid'] ?? ''),
+			versionUuid: (string)($version['id'] ?? $version['uuid'] ?? ''),
+			override: $this->ownerOverride(userId: $auth['user']->getUID())
 		);
-	}//end saveUnderLock()
+
+		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
+	}//end releaseVersionOf()
 
 	/**
-	 * Persist one ApplicationVersion row: a create when `uuid` is null, else an update of that row.
+	 * The release override the request asks for, given by an owner.
 	 *
-	 * @param array<string,mixed> $payload The version data to save.
-	 * @param string|null         $uuid    The existing version UUID, or null to create.
+	 * @param string $userId The owner's user id.
 	 *
-	 * @return mixed The saved object as OpenRegister returns it.
+	 * @return ReleaseOverride|null Null when the request carries no override
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
 	 */
-	private function saveVersionRow(array $payload, ?string $uuid): mixed {
-		return $this->objectService->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					),
-				uuid: $uuid
-			)
-		);
-	}//end saveVersionRow()
+	private function ownerOverride(string $userId): ?ReleaseOverride {
+		return ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $userId, byOwner: true);
+	}//end ownerOverride()
 
 	/**
-	 * The answer for a release that did not complete: failed tests, a refused override, or any other refusal.
+	 * The error response for a refused or failed release.
 	 *
-	 * @param Throwable $error       What stopped the release.
-	 * @param string    $appSlug     The application slug.
-	 * @param string    $versionSlug The version slug.
+	 * @param Throwable $error The thrown refusal.
+	 * @param string    $slug  `<application>/<version>` for the log line.
 	 *
 	 * @return JSONResponse
 	 */
-	private function releaseFailureResponse(Throwable $error, string $appSlug, string $versionSlug): JSONResponse {
+	private function releaseFailure(Throwable $error, string $slug): JSONResponse {
 		if ($error instanceof ReleaseTestsFailedException) {
 			return new JSONResponse(
 				data: ['error' => $error->getErrorCode(), 'detail' => $error->getMessage(), 'testRun' => $error->getRun()],
@@ -976,22 +1032,13 @@ class ApplicationVersionsController extends Controller {
 		}
 
 		if ($error instanceof ReleaseOverrideRefusedException) {
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: $error->getStatus()
-			);
+			return $this->errorResponse(code: $error->getErrorCode(), detail: $error->getMessage(), status: $error->getStatus());
 		}
 
-		$this->logger->info(
-			'Buildiq: ApplicationVersionsController::release refused for slug ' . $appSlug . '/' . $versionSlug . ': ' . $error->getMessage()
-		);
-		return $this->errorResponse(
-			code: 'release_failed',
-			detail: $error->getMessage(),
-			status: Http::STATUS_UNPROCESSABLE_ENTITY
-		);
-	}//end releaseFailureResponse()
+		$this->logger->info('Buildiq: ApplicationVersionsController::release refused for slug ' . $slug . ': ' . $error->getMessage());
+
+		return $this->errorResponse(code: 'release_failed', detail: $error->getMessage(), status: Http::STATUS_UNPROCESSABLE_ENTITY);
+	}//end releaseFailure()
 
 	/**
 	 * Resolve the register of the Application's current production version.
