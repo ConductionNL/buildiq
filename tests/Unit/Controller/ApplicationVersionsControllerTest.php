@@ -208,6 +208,52 @@ class ApplicationVersionsControllerTest extends TestCase {
 	}//end testReleaseOwnerReturns200()
 
 	/**
+	 * The release passes the caller as publishedBy and the request's notes on,
+	 * and ignores notes that are not a string (REQ-OBR-008a).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 */
+	public function testReleaseStampsTheCallerAndTheNotes(): void {
+		$this->userSession->method('getUser')->willReturn($this->mockUser('admin'));
+		$this->groupManager->method('getUserGroups')->willReturn([]);
+
+		$app = ['id' => 'app-uuid', 'slug' => 'test23', 'permissions' => ['owners' => ['user:admin']]];
+		$version = ['id' => 'v-uuid', 'slug' => 'draft-1', 'application' => 'app-uuid', 'status' => 'draft'];
+		$this->objectService->method('searchObjects')->willReturnCallback(
+			static function (array $query) use ($app, $version): array {
+				return isset($query['slug']) ? [$app] : [$version];
+			}
+		);
+
+		$notes = 'Adds the intake form';
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key) use (&$notes) {
+				return $key === 'notes' ? $notes : null;
+			}
+		);
+
+		$calls = [];
+		$this->versionService->expects(self::exactly(2))
+			->method('releaseVersion')
+			->willReturnCallback(
+				static function (...$args) use (&$calls): array {
+					$calls[] = $args;
+					return ['productionVersion' => 'v-uuid', 'published' => 'v-uuid', 'archived' => null];
+				}
+			);
+
+		self::assertSame(Http::STATUS_OK, $this->controller->release('test23', 'draft-1')->getStatus());
+		$notes = ['not', 'a', 'string'];
+		$this->controller->release('test23', 'draft-1');
+
+		self::assertSame('admin', $calls[0][3]);
+		self::assertSame('Adds the intake form', $calls[0][4]);
+		self::assertNull($calls[1][4]);
+	}//end testReleaseStampsTheCallerAndTheNotes()
+
+	/**
 	 * A failing test suite answers 422 with the stored run, so the release
 	 * dialog can list the failed checks (lifecycle-release-test-gate REQ-BQRT-004).
 	 *

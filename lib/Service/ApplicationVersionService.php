@@ -45,6 +45,8 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
@@ -110,6 +112,11 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * Strategy: leave the register intact; drop only the row.
 	 */
 	public const STRATEGY_KEEP_REGISTER = 'keep-register';
+
+	/**
+	 * Longest release notes stored on a version; matches the schema's maxLength.
+	 */
+	public const RELEASE_NOTES_MAX_LENGTH = 2000;
 
 	/**
 	 * Constructor.
@@ -419,6 +426,8 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
 	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
+	 * @param string|null $publishedBy The user id of whoever released it, stamped on the version
+	 * @param string|null $notes Release notes stamped on the version, when given
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -427,11 +436,18 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @throws \OCA\Buildiq\Exception\ReleaseOverrideRefusedException When the override is not an owner's or has no reason
 	 *
 	 * @spec openspec/specs/application-versions/spec.md
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
-	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null): array {
+	public function releaseVersion(
+		string $applicationUuid,
+		string $versionUuid,
+		?ReleaseOverride $override = null,
+		?string $publishedBy = null,
+		?string $notes = null
+	): array {
 		// 1. Back-reference integrity (REQ-OBV-105) — surfaced as 422 by the caller.
 		$this->guardProductionVersionOwnership(
 			applicationUuid: $applicationUuid,
@@ -471,6 +487,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 		);
 
 		$versionData['status'] = 'published';
+		$versionData = $this->stampPublication(versionData: $versionData, publishedBy: $publishedBy, notes: $notes);
 		$this->objectService->saveObject(
 			object: $versionData,
 			options: new ObjectSaveOptions(
@@ -516,6 +533,36 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			'testRun' => $testRun,
 		];
 	}//end releaseVersion()
+
+	/**
+	 * Stamp when, by whom and with which notes a version was published.
+	 *
+	 * The version-history panel shows these per row (REQ-OBR-008a). Empty
+	 * values are left out, so a release without notes stores no notes.
+	 *
+	 * @param array<string, mixed> $versionData The version being published.
+	 * @param string|null          $publishedBy The releasing user's id.
+	 * @param string|null          $notes       Release notes.
+	 *
+	 * @return array<string, mixed> The version with its publication stamp.
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+	 */
+	private function stampPublication(array $versionData, ?string $publishedBy, ?string $notes): array {
+		$versionData['publishedAt'] = (new DateTimeImmutable(timezone: new DateTimeZone(timezone: 'UTC')))->format(format: 'Y-m-d\TH:i:s\Z');
+
+		$publishedBy = trim(string: (string)$publishedBy);
+		if ($publishedBy !== '') {
+			$versionData['publishedBy'] = $publishedBy;
+		}
+
+		$notes = trim(string: (string)$notes);
+		if ($notes !== '') {
+			$versionData['notes'] = mb_substr(string: $notes, start: 0, length: self::RELEASE_NOTES_MAX_LENGTH);
+		}
+
+		return $versionData;
+	}//end stampPublication()
 
 	/**
 	 * Archive the previous production version when it is published and not the released one.

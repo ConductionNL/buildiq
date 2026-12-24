@@ -923,7 +923,9 @@ class ApplicationVersionsController extends Controller {
 					param: $this->request->getParam('override'),
 					userId: $user->getUID(),
 					byOwner: true
-				)
+				),
+				publishedBy: $user->getUID(),
+				notes: $this->releaseNotes()
 			);
 
 			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
@@ -949,6 +951,22 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end release()
+
+	/**
+	 * The release notes the caller sent with a release, or null.
+	 *
+	 * @return string|null The notes as a string, or null when none (or not a string) were sent
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+	 */
+	private function releaseNotes(): ?string {
+		$notes = $this->request->getParam('notes');
+		if (is_string($notes) === false) {
+			return null;
+		}
+
+		return $notes;
+	}//end releaseNotes()
 
 	/**
 	 * Resolve the register of the Application's current production version.

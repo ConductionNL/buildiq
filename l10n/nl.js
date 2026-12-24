@@ -5,6 +5,14 @@
 OC.L10N.register(
     "buildiq",
     {
+        "Published At": "Gepubliceerd op",
+        "When this version was released to production (UTC). Empty for a version that was never released.": "Wanneer deze versie naar productie is uitgebracht (UTC). Leeg voor een versie die nooit is uitgebracht.",
+        "Published By": "Gepubliceerd door",
+        "User id of the owner who released this version.": "Gebruikers-ID van de eigenaar die deze versie heeft uitgebracht.",
+        "Release Notes": "Release-opmerkingen",
+        "Notes the owner gave when releasing this version, shown in the version history.": "Opmerkingen die de eigenaar bij het uitbrengen van deze versie gaf, getoond in de versiegeschiedenis.",
+        "Published {date} by {user}": "Gepubliceerd op {date} door {user}",
+        "Published {date}": "Gepubliceerd op {date}",
         "Flow ID": "Flow-ID",
         "Held fields": "Vastgehouden velden",
         "Hold the change": "Wijziging vasthouden",

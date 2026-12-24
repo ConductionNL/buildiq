@@ -49,6 +49,18 @@
 							{{ t('buildiq', 'Production') }}
 						</span>
 					</div>
+					<small
+						v-if="rowPublishedLine(row)"
+						class="version-history__published"
+						data-test="version-published">
+						{{ rowPublishedLine(row) }}
+					</small>
+					<p
+						v-if="rowNotes(row)"
+						class="version-history__notes"
+						data-test="version-notes">
+						{{ rowNotes(row) }}
+					</p>
 				</a>
 				<div class="version-history__actions">
 					<!-- Open leaves the SPA for the live shell, so it is an href;
@@ -485,6 +497,42 @@ export default {
 		},
 
 		/**
+		 * When and by whom the row was released, localised; '' when it never was.
+		 *
+		 * @param {object} row The version row.
+		 * @return {string}
+		 *
+		 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+		 */
+		rowPublishedLine(row) {
+			const iso = publishedAtOf(row)
+			if (!iso) {
+				return ''
+			}
+			const date = new Date(iso)
+			const when = Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
+			if (row.publishedBy) {
+				return t('buildiq', 'Published {date} by {user}', {
+					date: when,
+					user: row.publishedBy,
+				})
+			}
+			return t('buildiq', 'Published {date}', { date: when })
+		},
+
+		/**
+		 * The row's release notes, '' when it has none.
+		 *
+		 * @param {object} row The version row.
+		 * @return {string}
+		 *
+		 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+		 */
+		rowNotes(row) {
+			return (row && typeof row.notes === 'string' && row.notes.trim()) || ''
+		},
+
+		/**
 		 * The version row's lifecycle status.
 		 *
 		 * @param {object} row The version row.
@@ -854,6 +902,18 @@ export default {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.version-history__published {
+	display: block;
+	margin-top: 4px;
+	color: var(--color-text-maxcontrast);
+}
+
+.version-history__notes {
+	margin: 4px 0 0;
+	white-space: pre-line;
+	color: var(--color-main-text);
 }
 
 .version-history__semver {

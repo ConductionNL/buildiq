@@ -214,6 +214,8 @@ interface ApplicationVersionServiceInterface {
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
 	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
+	 * @param string|null $publishedBy The user id of whoever released it, stamped on the version
+	 * @param string|null $notes Release notes stamped on the version, when given
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -224,5 +226,11 @@ interface ApplicationVersionServiceInterface {
 	 * @spec openspec/specs/application-versions/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null): array;
+	public function releaseVersion(
+		string $applicationUuid,
+		string $versionUuid,
+		?ReleaseOverride $override = null,
+		?string $publishedBy = null,
+		?string $notes = null
+	): array;
 }//end interface
