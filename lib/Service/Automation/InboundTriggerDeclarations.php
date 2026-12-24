@@ -225,29 +225,36 @@ class InboundTriggerDeclarations {
 			return ['event_subscription' => $uuid];
 		}
 
+		return $this->applyWebhook(automation: $automation, flowUuid: $flowUuid, prior: $prior);
+	}//end apply()
+
+	/**
+	 * Write the consumer, rule and endpoint of a webhook-triggered automation.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param string               $flowUuid   The compiled flow.
+	 * @param array<string, mixed> $prior      The `inbound` provenance of the last apply.
+	 *
+	 * @return array<string, string> Schema slug => uuid.
+	 *
+	 * @throws UnsupportedAutomationCombinationException When integriq refuses a write (fail closed).
+	 */
+	private function applyWebhook(array $automation, string $flowUuid, array $prior): array {
 		$this->removeExcept(prior: $prior, keep: ['endpoint', 'rule', 'consumer']);
 		$reference = 'aut-' . (string)($automation['slug'] ?? '');
 		$path = self::endpointPath(appSlug: (string)($automation['applicationSlug'] ?? ''), automationSlug: (string)($automation['slug'] ?? ''));
-
+		$objects = [
+			'consumer' => $this->consumer(automation: $automation, reference: $reference),
+			'rule' => self::rule(reference: $reference, flowUuid: $flowUuid),
+			'endpoint' => self::endpoint(automation: $automation, reference: $reference, path: $path),
+		];
 		$written = [];
-		$written['consumer'] = $this->store->save(
-			schema: 'consumer',
-			object: $this->consumer(automation: $automation, reference: $reference),
-			uuid: self::priorUuid(prior: $prior, schema: 'consumer')
-		);
-		$written['rule'] = $this->store->save(
-			schema: 'rule',
-			object: self::rule(reference: $reference, flowUuid: $flowUuid),
-			uuid: self::priorUuid(prior: $prior, schema: 'rule')
-		);
-		$written['endpoint'] = $this->store->save(
-			schema: 'endpoint',
-			object: self::endpoint(automation: $automation, reference: $reference, path: $path),
-			uuid: self::priorUuid(prior: $prior, schema: 'endpoint')
-		);
+		foreach ($objects as $schema => $object) {
+			$written[$schema] = $this->store->save(schema: $schema, object: $object, uuid: self::priorUuid(prior: $prior, schema: $schema));
+		}
 
 		return $written;
-	}//end apply()
+	}//end applyWebhook()
 
 	/**
 	 * Remove the declarations an earlier apply wrote.
