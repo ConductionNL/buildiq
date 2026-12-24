@@ -489,26 +489,17 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 
 		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $actingUserId);
 
-		$payload = [
-			'name' => 'Pulled ' . $versionSlug,
-			'slug' => $versionSlug,
-			'manifest' => $manifest,
-			'register' => $registerSlug,
-			'semver' => self::semverOf(template: $template),
-			'status' => 'draft',
-			'application' => $appUuid,
-			'sourceRef' => $ref,
-		];
-		if ($commitSha !== null) {
-			$payload['commitSha'] = $commitSha;
-		}
-
-		$created = $this->objectService->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
+		$versionUuid = $this->saveDraftVersion(
+			fields: [
+				'versionSlug' => $versionSlug,
+				'manifest' => $manifest,
+				'register' => $registerSlug,
+				'semver' => self::semverOf(template: $template),
+				'application' => $appUuid,
+				'sourceRef' => $ref,
+				'commitSha' => $commitSha,
+			]
 		);
-		$versionData = ObjectRecord::serialised(object: $created);
-		$versionUuid = $this->uuidOf(object: $versionData);
 
 		// Apply the app-repo-format-v2 channels through the SAME applier the shop
 		// install path uses. Before this call, pull() persisted the manifest and
@@ -537,6 +528,39 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			'warnings' => ($channels['warnings'] ?? []),
 		];
 	}//end pull()
+
+	/**
+	 * Persist the pulled draft version object and return its uuid.
+	 *
+	 * @param array<string, mixed> $fields versionSlug, manifest, register, semver, application, sourceRef, commitSha
+	 *
+	 * @return string The saved version's uuid
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveDraftVersion(array $fields): string
+	{
+		$payload = [
+			'name' => 'Pulled ' . $fields['versionSlug'],
+			'slug' => $fields['versionSlug'],
+			'manifest' => $fields['manifest'],
+			'register' => $fields['register'],
+			'semver' => $fields['semver'],
+			'status' => 'draft',
+			'application' => $fields['application'],
+			'sourceRef' => $fields['sourceRef'],
+		];
+		if ($fields['commitSha'] !== null) {
+			$payload['commitSha'] = $fields['commitSha'];
+		}
+
+		$created = $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
+		);
+
+		return $this->uuidOf(object: ObjectRecord::serialised(object: $created));
+	}//end saveDraftVersion()
 
 	/**
 	 * The pulled manifest with its schema references rewritten to the draft's namespaced slugs.
