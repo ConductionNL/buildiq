@@ -1,5 +1,11 @@
 {
     "translations": {
+        "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).": "Waar als de evaluatie met dryRun liep: de uitkomst is berekend, maar er is geen actie met bijwerkingen uitgevoerd (REQ-BRE-006).",
+        "Dry run": "Proefrun",
+        "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.": "Commit-sha waaruit de laatste geslaagde pull uit de gekoppelde GitHub-repo is gehaald. Leeg tot de eerste pull, of als de sha niet kon worden bepaald.",
+        "Last Pulled Commit": "Laatst opgehaalde commit",
+        "Commit sha of the last successful push of this app to its linked GitHub repo. Empty until the first push.": "Commit-sha van de laatste geslaagde push van deze app naar de gekoppelde GitHub-repo. Leeg tot de eerste push.",
+        "Last Pushed Commit": "Laatst gepushte commit",
         "Enter sample values to see which rule would match. Nothing is saved.": "Vul voorbeeldwaarden in om te zien welke regel zou passen. Er wordt niets opgeslagen.",
         "Could not preview the decision table.": "Kan geen voorbeeld van de beslistabel tonen.",
         "No rule matches. Output: {output}": "Geen enkele regel past. Uitkomst: {output}",

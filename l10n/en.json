@@ -1,5 +1,11 @@
 {
     "translations": {
+        "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).": "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).",
+        "Dry run": "Dry run",
+        "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.": "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.",
+        "Last Pulled Commit": "Last Pulled Commit",
+        "Commit sha of the last successful push of this app to its linked GitHub repo. Empty until the first push.": "Commit sha of the last successful push of this app to its linked GitHub repo. Empty until the first push.",
+        "Last Pushed Commit": "Last Pushed Commit",
         "Enter sample values to see which rule would match. Nothing is saved.": "Enter sample values to see which rule would match. Nothing is saved.",
         "Could not preview the decision table.": "Could not preview the decision table.",
         "No rule matches. Output: {output}": "No rule matches. Output: {output}",
