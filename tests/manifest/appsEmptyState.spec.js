@@ -12,8 +12,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-function read (file) {
-  return JSON.parse(readFileSync(resolve(__dirname, '../..', file), 'utf8'))
+function read(file) {
+	return JSON.parse(readFileSync(resolve(__dirname, '../..', file), 'utf8'))
 }
 const COPY =
 	'No apps you can open yet. Create one, or ask an app owner to give you access.'
