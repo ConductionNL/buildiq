@@ -609,10 +609,7 @@ class ApplicationVersionsController extends Controller {
 			return $this->objectService->saveObject(
 				object: $payload,
 				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					),
+					target: new ObjectFindTarget(register: ApplicationVersionServiceInterface::REGISTER_SLUG, schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA),
 					uuid: $held['uuid']
 				)
 			);
