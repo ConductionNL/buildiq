@@ -5,6 +5,9 @@
 OC.L10N.register(
     "buildiq",
     {
+        "Rules {a} and {b} overlap for {ranges}": "Regels {a} en {b} overlappen voor {ranges}",
+        "Rules {a} and {b} overlap for every input": "Regels {a} en {b} overlappen voor elke invoer",
+        "with": "met",
         "Dossiq is not installed or enabled on this instance.": "Dossiq is niet geïnstalleerd of niet ingeschakeld op deze instantie.",
         "Dossiq is not available. Existing attachments stay viewable and removable, but you cannot add new ones.": "Dossiq is niet beschikbaar. Bestaande koppelingen blijven zichtbaar en verwijderbaar, maar je kunt geen nieuwe toevoegen.",
         "Published At": "Gepubliceerd op",
