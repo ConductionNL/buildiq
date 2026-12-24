@@ -119,6 +119,13 @@ class SetupController extends Controller {
 	private const DISMISSED_KEY = 'setup_dismissed_version';
 
 	/**
+	 * Action ids that load a dataset (`install-demo-data` is the older one).
+	 *
+	 * @var list<string>
+	 */
+	private const LOAD_ACTIONS = ['load-demo-data', 'install-demo-data'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request
@@ -234,11 +241,7 @@ class SetupController extends Controller {
 	 */
 	private function dismissedVersion(): int|false {
 		$stored = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
-		if (ctype_digit($stored) === false) {
-			return false;
-		}
-
-		return (int)$stored;
+		return filter_var($stored, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
 	}//end dismissedVersion()
 
 	/**
@@ -325,7 +328,7 @@ class SetupController extends Controller {
 		// `install-demo-data` is the id the step used before it asked WHICH
 		// dataset, and it still means "import the one this app ships". Kept so
 		// an older manifest, a runbook or a script that posts it keeps working.
-		if ($this->isLoadAction(actionId: $actionId) === true) {
+		if (in_array($actionId, self::LOAD_ACTIONS, true) === true) {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
@@ -343,17 +346,6 @@ class SetupController extends Controller {
 
 		return $this->seedTemplates();
 	}//end runAction()
-
-	/**
-	 * Whether the action loads a dataset (`install-demo-data` is its older id).
-	 *
-	 * @param string $actionId The setup action id.
-	 *
-	 * @return bool
-	 */
-	private function isLoadAction(string $actionId): bool {
-		return $actionId === 'load-demo-data' || $actionId === 'install-demo-data';
-	}//end isLoadAction()
 
 	/**
 	 * Run the seed-templates action and report what was seeded.
@@ -566,26 +558,6 @@ class SetupController extends Controller {
 	}//end refuseDataset()
 
 	/**
-	 * Record that the operator declined the demo dataset.
-	 *
-	 * Its own action so "no thanks" is a decision the wizard can record. Without
-	 * it the only way past the step would be to install demo data, which is
-	 * wrong on a production instance.
-	 *
-	 * @return JSONResponse The outcome.
-	 *
-	 * @spec exclude Demo-data skip action (ADR-111 rule 4); no per-app openspec change yet.
-	 */
-	private function skipDemoData(): JSONResponse {
-		// Skipping IS choosing "None", so both keys are written: an older
-		// runbook may read either one.
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
-
-		return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
-	}//end skipDemoData()
-
-	/**
 	 * Run an action that only records an admin's decision: skipping the
 	 * demo data, or closing the wizard.
 	 *
@@ -597,30 +569,24 @@ class SetupController extends Controller {
 	 */
 	private function recordDecision(string $actionId): ?JSONResponse {
 		if ($actionId === 'skip-demo-data') {
-			return $this->skipDemoData();
+			// Skipping IS choosing "None", so both keys are written: an older
+			// runbook may read either one.
+			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
+			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
+
+			return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
 		}
 
 		if ($actionId === 'dismiss-setup') {
-			return $this->dismissSetup();
+			// The close is stored per setup version, so a version bump offers
+			// the wizard again.
+			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, (string)self::SETUP_VERSION);
+
+			return new JSONResponse(['success' => true, 'message' => 'Setup closed.']);
 		}
 
 		return null;
 	}//end recordDecision()
-
-	/**
-	 * Record that an admin closed or finished the wizard at the current setup
-	 * version (`manifest.setup.dismissAction`), so it does not reopen in
-	 * another browser.
-	 *
-	 * @return JSONResponse `{ success, message }`.
-	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
-	 */
-	private function dismissSetup(): JSONResponse {
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, (string)self::SETUP_VERSION);
-
-		return new JSONResponse(['success' => true, 'message' => 'Setup closed.']);
-	}//end dismissSetup()
 
 	/**
 	 * Enforce the explicit admin gate (ADR-005): setup actions provision
