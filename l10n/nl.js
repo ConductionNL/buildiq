@@ -5,6 +5,14 @@
 OC.L10N.register(
     "buildiq",
     {
+        "Enter sample values to see which rule would match. Nothing is saved.": "Vul voorbeeldwaarden in om te zien welke regel zou passen. Er wordt niets opgeslagen.",
+        "Could not preview the decision table.": "Kan geen voorbeeld van de beslistabel tonen.",
+        "No rule matches. Output: {output}": "Geen enkele regel past. Uitkomst: {output}",
+        "none": "geen",
+        "Rules {rules} match. Output: {output}": "Regels {rules} passen. Uitkomst: {output}",
+        "Rule {rule} matches (highest priority)": "Regel {rule} past (hoogste prioriteit)",
+        "Rule {rule} matches": "Regel {rule} past",
+        "{sentence}. Output: {output}": "{sentence}. Uitkomst: {output}",
         "Rules {a} and {b} overlap for {ranges}": "Regels {a} en {b} overlappen voor {ranges}",
         "Rules {a} and {b} overlap for every input": "Regels {a} en {b} overlappen voor elke invoer",
         "with": "met",

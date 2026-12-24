@@ -65,7 +65,9 @@ The system SHALL declare a `DecisionTable` schema in the same register carrying 
   - Rule 3: default → `decision: review`
 - **WHEN** the editor is set to `hitPolicy: "first"` and the analyst enters an applicant aged 25 with income 3000
 - **THEN** the preview shows "Rule 1 matches (highest priority)" with output `approve`
-- **AND** the editor warns: "Rules 1 and 2 overlap for applicant age 21–80 with income 1500–2000"
+- **AND** when the analyst switches to `hitPolicy: "unique"`, the editor warns: "Rules 1 and 2 overlap for age ≥ 21 with income ≥ 2000" (the intersection of both rules' conditions; under `first` an overlap is allowed and the editor stays quiet)
+
+@e2e exclude covered by tests/dialogs/DecisionTableEditor.preview.spec.js > 'posts the unsaved table with the sample payload and names the winning rule' (vitest; the server side in tests/Unit/Controller/RulePreviewControllerTest.php (phpunit); the warning in tests/dialogs/DecisionTableEditor.overlap.spec.js)
 
 ---
 

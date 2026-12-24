@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Enter sample values to see which rule would match. Nothing is saved.": "Enter sample values to see which rule would match. Nothing is saved.",
+        "Could not preview the decision table.": "Could not preview the decision table.",
+        "No rule matches. Output: {output}": "No rule matches. Output: {output}",
+        "none": "none",
+        "Rules {rules} match. Output: {output}": "Rules {rules} match. Output: {output}",
+        "Rule {rule} matches (highest priority)": "Rule {rule} matches (highest priority)",
+        "Rule {rule} matches": "Rule {rule} matches",
+        "{sentence}. Output: {output}": "{sentence}. Output: {output}",
         "Rules {a} and {b} overlap for {ranges}": "Rules {a} and {b} overlap for {ranges}",
         "Rules {a} and {b} overlap for every input": "Rules {a} and {b} overlap for every input",
         "with": "with",

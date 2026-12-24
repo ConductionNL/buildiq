@@ -137,6 +137,41 @@
 				</NcNoteCard>
 			</div>
 
+			<section
+				class="decision-table-editor__preview"
+				data-testid="decision-table-preview">
+				<h4>{{ t('buildiq', 'Preview') }}</h4>
+				<p class="decision-table-editor__hint">
+					{{
+						t(
+							'buildiq',
+							'Enter sample values to see which rule would match. Nothing is saved.',
+						)
+					}}
+				</p>
+				<div class="decision-table-editor__col">
+					<NcTextField
+						v-for="col in namedInputColumns"
+						:key="'s-' + col.name"
+						v-model="samples[col.name]"
+						:label="col.name"
+						data-testid="decision-table-preview-input" />
+					<NcButton
+						variant="secondary"
+						:disabled="previewing || namedInputColumns.length === 0"
+						data-testid="decision-table-preview-run"
+						@click="runPreview">
+						{{ t('buildiq', 'Preview') }}
+					</NcButton>
+				</div>
+				<NcNoteCard
+					v-if="previewText"
+					:type="previewFailed ? 'error' : 'info'"
+					data-testid="decision-table-preview-result">
+					{{ previewText }}
+				</NcNoteCard>
+			</section>
+
 			<NcNoteCard
 				v-if="cellError"
 				type="error"
@@ -167,6 +202,7 @@ import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
 import { cellConditionError, isCellConditionValid } from '../utils/feelCell.js'
 import { describeOverlap, overlappingRules } from '../utils/ruleOverlap.js'
+import { matchedRuleNumbers, samplePayload } from '../utils/samplePayload.js'
 import {
 	ruleSetRecordUrl,
 	saveRuleSetRecord,
@@ -190,6 +226,38 @@ function overlapWarning({ a, b, ranges }) {
 		b,
 		ranges: where,
 	})
+}
+
+/**
+ * One preview answer in words (REQ-BRE-012, 'Hit-policy preview shows overlaps').
+ *
+ * @param {Array<number>} numbers The 1-based numbers of the matched rules.
+ * @param {object} outputs The winning output values.
+ * @param {string} hitPolicy The table's hit policy.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+ */
+function previewSentence(numbers, outputs, hitPolicy) {
+	const output = Object.values(outputs)
+		.filter((value) => value !== null && value !== undefined && value !== '')
+		.join(', ')
+	if (numbers.length === 0) {
+		return t('buildiq', 'No rule matches. Output: {output}', {
+			output: output || t('buildiq', 'none'),
+		})
+	}
+	if (numbers.length > 1) {
+		return t('buildiq', 'Rules {rules} match. Output: {output}', {
+			rules: numbers.join(', '),
+			output,
+		})
+	}
+	const sentence = ['first', 'priority'].includes(hitPolicy)
+		? t('buildiq', 'Rule {rule} matches (highest priority)', {
+				rule: numbers[0],
+			})
+		: t('buildiq', 'Rule {rule} matches', { rule: numbers[0] })
+	return t('buildiq', '{sentence}. Output: {output}', { sentence, output })
 }
 
 export default {
@@ -239,10 +307,44 @@ export default {
 
 			saving: false,
 			errorMessage: '',
+			samples: {},
+			previewing: false,
+			previewOutcome: null,
+			previewFailed: false,
 		}
 	},
 
 	computed: {
+		/**
+		 * The input columns that have a name: the ones a sample value can fill.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+		 */
+		namedInputColumns() {
+			return this.staged.inputColumns.filter((col) => (col.name || '').trim())
+		},
+
+		/**
+		 * The preview's answer in words: which rule matched and what it decides.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+		 */
+		previewText() {
+			if (this.previewFailed) {
+				return t('buildiq', 'Could not preview the decision table.')
+			}
+			if (this.previewOutcome === null) {
+				return ''
+			}
+			return previewSentence(
+				matchedRuleNumbers(this.previewOutcome),
+				this.previewOutcome.outputColumns || {},
+				this.staged.hitPolicy,
+			)
+		},
+
 		/**
 		 * The syntax error to show while a cell condition cannot be read, or ''.
 		 * Save stays refused until it is gone (REQ-BRE-002).
@@ -339,6 +441,42 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Evaluate the table as it stands, unsaved, against the sample values
+		 * (POST /api/rules/preview; nothing is stored).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/business-rules-engine/spec.md#scenario-hit-policy-preview-shows-overlaps
+		 */
+		async runPreview() {
+			this.previewing = true
+			this.previewFailed = false
+			try {
+				const { data } = await axios.post(
+					generateUrl('/apps/buildiq/api/rules/preview'),
+					{
+						table: {
+							hitPolicy: this.staged.hitPolicy,
+							inputColumns: this.staged.inputColumns,
+							outputColumns: [{ name: 'decision', type: 'string' }],
+							rules: this.staged.rules,
+						},
+						payload: samplePayload(
+							this.staged.inputColumns,
+							this.samples,
+						),
+					},
+				)
+				this.previewOutcome = (data && data.outcome) || null
+				this.previewFailed = this.previewOutcome === null
+			} catch {
+				this.previewOutcome = null
+				this.previewFailed = true
+			} finally {
+				this.previewing = false
+			}
+		},
+
 		/**
 		 * Stage the table a stored rule set already has.
 		 *
@@ -611,6 +749,14 @@ export default {
 
 .decision-table-editor__unreachable {
 	font-size: 0.85em;
+}
+
+.decision-table-editor__preview {
+	margin-top: calc(var(--default-grid-baseline) * 4);
+}
+
+.decision-table-editor__hint {
+	color: var(--color-text-maxcontrast);
 }
 
 .decision-table-editor__add-rule {
