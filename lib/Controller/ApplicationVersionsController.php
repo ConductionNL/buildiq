@@ -914,6 +914,26 @@ class ApplicationVersionsController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 10, period: 60)]
 	public function release(string $appSlug, string $versionSlug): JSONResponse {
+		$auth = $this->authorizeRelease(appSlug: $appSlug);
+		if ($auth instanceof JSONResponse) {
+			return $auth;
+		}
+
+		try {
+			return $this->releaseVersionOf(auth: $auth, versionSlug: $versionSlug);
+		} catch (Throwable $e) {
+			return $this->releaseFailure(error: $e, slug: $appSlug . '/' . $versionSlug);
+		}
+	}//end release()
+
+	/**
+	 * Resolve the signed-in owner and the Application a release is for.
+	 *
+	 * @param string $appSlug Parent Application slug
+	 *
+	 * @return array{user: IUser, application: array<string,mixed>}|JSONResponse The caller and Application, or the refusal
+	 */
+	private function authorizeRelease(string $appSlug): array|JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return $this->errorResponse(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
@@ -921,60 +941,78 @@ class ApplicationVersionsController extends Controller {
 
 		$application = $this->loadApplication(slug: $appSlug);
 		if ($application === null) {
-			return $this->errorResponse(
-				code: 'not_found',
-				detail: 'Application ' . $appSlug . ' not found',
-				status: Http::STATUS_NOT_FOUND
-			);
+			return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
 		if ($this->isOwnerStrict(application: $application, user: $user) === false) {
 			return $this->errorResponse(code: 'buildiq.rbac.not_owner', status: Http::STATUS_FORBIDDEN);
 		}
 
-		try {
-			$version = $this->findVersionRowBySlug(application: $application, versionSlug: $versionSlug);
-			if ($version === null) {
-				return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
-			}
+		return ['user' => $user, 'application' => $application];
+	}//end authorizeRelease()
 
-			$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-			$versionUuid = (string)($version['id'] ?? $version['uuid'] ?? '');
+	/**
+	 * Release one version of the authorised Application.
+	 *
+	 * @param array{user: IUser, application: array<string,mixed>} $auth The authorizeRelease() result.
+	 * @param string $versionSlug ApplicationVersion slug to release
+	 *
+	 * @return JSONResponse 200 with the release result, or 404 for an unknown version
+	 */
+	private function releaseVersionOf(array $auth, string $versionSlug): JSONResponse {
+		$application = $auth['application'];
+		$version = $this->findVersionRowBySlug(application: $application, versionSlug: $versionSlug);
+		if ($version === null) {
+			return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
+		}
 
-			// The caller is an owner (checked above), so an override is theirs to give.
-			$result = $this->versionService->releaseVersion(
-				applicationUuid: $applicationUuid,
-				versionUuid: $versionUuid,
-				override: ReleaseOverride::fromRequest(
-					param: $this->request->getParam('override'),
-					userId: $user->getUID(),
-					byOwner: true
-				)
-			);
+		// The caller is an owner (checked in authorizeRelease), so an override is theirs to give.
+		$result = $this->versionService->releaseVersion(
+			applicationUuid: (string)($application['id'] ?? $application['uuid'] ?? ''),
+			versionUuid: (string)($version['id'] ?? $version['uuid'] ?? ''),
+			override: $this->ownerOverride(userId: $auth['user']->getUID())
+		);
 
-			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
-		} catch (ReleaseTestsFailedException $e) {
+		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
+	}//end releaseVersionOf()
+
+	/**
+	 * The release override the request asks for, given by an owner.
+	 *
+	 * @param string $userId The owner's user id.
+	 *
+	 * @return ReleaseOverride
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
+	 */
+	private function ownerOverride(string $userId): ReleaseOverride {
+		return ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $userId, byOwner: true);
+	}//end ownerOverride()
+
+	/**
+	 * The error response for a refused or failed release.
+	 *
+	 * @param Throwable $error The thrown refusal.
+	 * @param string    $slug  `<application>/<version>` for the log line.
+	 *
+	 * @return JSONResponse
+	 */
+	private function releaseFailure(Throwable $error, string $slug): JSONResponse {
+		if ($error instanceof ReleaseTestsFailedException) {
 			return new JSONResponse(
-				data: ['error' => $e->getErrorCode(), 'detail' => $e->getMessage(), 'testRun' => $e->getRun()],
+				data: ['error' => $error->getErrorCode(), 'detail' => $error->getMessage(), 'testRun' => $error->getRun()],
 				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
 			);
-		} catch (ReleaseOverrideRefusedException $e) {
-			return $this->errorResponse(
-				code: $e->getErrorCode(),
-				detail: $e->getMessage(),
-				status: $e->getStatus()
-			);
-		} catch (Throwable $e) {
-			$this->logger->info(
-				'Buildiq: ApplicationVersionsController::release refused for slug ' . $appSlug . '/' . $versionSlug . ': ' . $e->getMessage()
-			);
-			return $this->errorResponse(
-				code: 'release_failed',
-				detail: $e->getMessage(),
-				status: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}//end try
-	}//end release()
+		}
+
+		if ($error instanceof ReleaseOverrideRefusedException) {
+			return $this->errorResponse(code: $error->getErrorCode(), detail: $error->getMessage(), status: $error->getStatus());
+		}
+
+		$this->logger->info('Buildiq: ApplicationVersionsController::release refused for slug ' . $slug . ': ' . $error->getMessage());
+
+		return $this->errorResponse(code: 'release_failed', detail: $error->getMessage(), status: Http::STATUS_UNPROCESSABLE_ENTITY);
+	}//end releaseFailure()
 
 	/**
 	 * Resolve the register of the Application's current production version.
