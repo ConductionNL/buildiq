@@ -1706,6 +1706,53 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	}//end findApplicationUuidBySlug()
 
 	/**
+	 * Every built-app Application in the buildiq register; the per-Application role filter is the authorization boundary.
+	 *
+	 * OR's multitenancy + RBAC still applies to the search itself.
+	 *
+	 * @return array<int|string,mixed> The raw search results, empty when the search returns no list.
+	 */
+	private function searchAllApplications(): array {
+		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
+		$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
+
+		$results = $this->objectService->searchObjects(
+			query: [
+				'@self' => [
+					'register' => $registerId,
+					'schema' => $appSchema,
+				],
+			]
+		);
+
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		return $results;
+	}//end searchAllApplications()
+
+	/**
+	 * Record that the admin bypass shaped an Application list.
+	 *
+	 * @param string $actor The admin's UID.
+	 * @param int    $count How many Applications the list returned.
+	 *
+	 * @return void
+	 */
+	private function logAdminBypassOnList(string $actor, int $count): void {
+		$this->logger->info(
+			'Buildiq: rbac.admin_bypass exercised on Application list',
+			[
+				'actor' => $actor,
+				'event' => self::EVENT_ADMIN_BYPASS . '.list',
+				'count' => $count,
+				'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+			]
+		);
+	}//end logAdminBypassOnList()
+
+	/**
 	 * Return the list of Applications the caller has any role on.
 	 *
 	 * Closes the list-endpoint IDOR (REQ-OBRBAC-002 / REQ-OBR-007). OR's
@@ -1741,7 +1788,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				);
 			}
 
-			$results = $this->searchBuiltApps();
+			$results = $this->searchAllApplications();
+
 			$userGroups = $this->permissionResolver->resolveUserGroups($user);
 			$isAdmin = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
 
@@ -1752,7 +1800,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 
 			if ($adminBypassUsed === true) {
-				$this->logListAdminBypass(actor: $user->getUID(), count: count($filtered));
+				$this->logAdminBypassOnList(actor: $user->getUID(), count: count($filtered));
 			}
 
 			$filtered = $this->attachProductionVersionDetail(applications: $filtered);
@@ -1769,48 +1817,6 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 		}//end try
 	}//end listMine()
-
-	/**
-	 * Every Application object in the buildiq register, before the per-Application role filter.
-	 *
-	 * @return array<mixed> Raw OR search result entries.
-	 */
-	private function searchBuiltApps(): array {
-		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-		$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
-
-		// OR's multitenancy + RBAC still applies; the per-Application filter
-		// in filterApplicationsByRole() is the load-bearing authorization boundary.
-		$results = $this->objectService->searchObjects(
-			query: ['@self' => ['register' => $registerId, 'schema' => $appSchema]]
-		);
-
-		if (is_array($results) === false) {
-			return [];
-		}
-
-		return $results;
-	}//end searchBuiltApps()
-
-	/**
-	 * Audit-log that the admin bypass served an Application list.
-	 *
-	 * @param string $actor The acting user id.
-	 * @param int    $count How many Applications the list held.
-	 *
-	 * @return void
-	 */
-	private function logListAdminBypass(string $actor, int $count): void {
-		$this->logger->info(
-			'Buildiq: rbac.admin_bypass exercised on Application list',
-			[
-				'actor' => $actor,
-				'event' => self::EVENT_ADMIN_BYPASS . '.list',
-				'count' => $count,
-				'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-			]
-		);
-	}//end logListAdminBypass()
 
 	/**
 	 * Filter a raw OR result set to Applications the caller is authorised to see.

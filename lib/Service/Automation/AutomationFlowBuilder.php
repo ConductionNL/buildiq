@@ -220,36 +220,10 @@ final class AutomationFlowBuilder {
 
 		array_push($nodes, ...$this->conditionNodes(condition: $input->condition, ruleSets: $ruleSets));
 
-		$decisions = new RuleDecisionNodes(register: $register, schema: $schema, ruleSets: $ruleSets);
-		$subFlows = new RunAutomationNodes(automation: $input->automation, targets: $this->subFlowTargets);
-		$scripts = new ScriptStepNodes(catalogueEntry: $this->codeNodeEntry);
-		// The steps that build more than one node, or need more than the action, by kind.
-		$stepBuilders = [
-			'rule-decision' => static fn (array $action, int $index): array => $decisions->build(action: $action, index: $index),
-			AiStepNodes::ACTION => static fn (array $action, int $index): array => $aiSteps->stepNodes(
-				action: $action,
-				index: $index,
-				triggerType: $input->triggerType
-			),
-			RunAutomationNodes::ACTION => static fn (array $action, int $index): array => [$subFlows->build(action: $action, index: $index)],
-			ScriptStepNodes::ACTION => static fn (array $action, int $index): array => [$scripts->build(action: $action, index: $index)],
-		];
-		foreach ($input->actions as $index => $action) {
-			$action = (array)$action;
-			$stepBuilder = ($stepBuilders[(string)($action['type'] ?? '')] ?? null);
-			if ($stepBuilder !== null) {
-				array_push($nodes, ...$stepBuilder($action, (int)$index));
-				continue;
-			}
+		array_push($nodes, ...$this->actionNodes(input: $input, register: $register, schemas: $schemas, ruleSets: $ruleSets, aiSteps: $aiSteps));
 
-			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $register, schemas: $schemas);
-		}
-
-		$edges = [];
 		$count = count($nodes);
-		for ($i = 1; $i < $count; $i++) {
-			$edges[] = ['id' => 'e' . $i, 'from' => [$nodes[($i - 1)]['id']], 'to' => [$nodes[$i]['id']]];
-		}
+		$edges = $this->chainEdges(nodes: $nodes);
 
 		// The last node ends the automation on purpose. OpenRegister refuses to
 		// publish a node with no outgoing edge that is not a terminal step type
@@ -265,13 +239,104 @@ final class AutomationFlowBuilder {
 			actions: $input->actions,
 			nodeCount: $count
 		);
-		if ($editTrigger !== null) {
-			$nodes[] = $editTrigger;
-			$edges[] = ['id' => 'e-edit', 'from' => ['trigger-edit'], 'to' => [$nodes[1]['id']]];
-		}
+		[$nodes, $edges] = $this->withEditTrigger(nodes: $nodes, edges: $edges, editTrigger: $editTrigger);
 
 		return ['name' => 'aut-' . $input->slug, 'nodes' => $nodes, 'edges' => $edges];
 	}//end build()
+
+	/**
+	 * The nodes of the automation's action steps, in order.
+	 *
+	 * @param CompileInput                        $input    The automation.
+	 * @param string                              $register The app version's register slug.
+	 * @param array<int, string>                  $schemas  The app version's schema slugs.
+	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name.
+	 * @param AiStepNodes                         $aiSteps  The AI step node builder.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @throws UnsupportedAutomationCombinationException When an action cannot run in a flow.
+	 */
+	private function actionNodes(CompileInput $input, string $register, array $schemas, array $ruleSets, AiStepNodes $aiSteps): array {
+		$stepBuilders = $this->stepBuilders(input: $input, register: $register, ruleSets: $ruleSets, aiSteps: $aiSteps);
+		$nodes = [];
+		foreach ($input->actions as $index => $action) {
+			$action = (array)$action;
+			$stepBuilder = ($stepBuilders[(string)($action['type'] ?? '')] ?? null);
+			if ($stepBuilder !== null) {
+				array_push($nodes, ...$stepBuilder($action, (int)$index));
+				continue;
+			}
+
+			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $register, schemas: $schemas);
+		}
+
+		return $nodes;
+	}//end actionNodes()
+
+	/**
+	 * The builders of the steps that make more than one node, or need more than the action, by kind.
+	 *
+	 * @param CompileInput                        $input    The automation.
+	 * @param string                              $register The app version's register slug.
+	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name.
+	 * @param AiStepNodes                         $aiSteps  The AI step node builder.
+	 *
+	 * @return array<string, callable(array<string, mixed>, int): list<array<string, mixed>>>
+	 */
+	private function stepBuilders(CompileInput $input, string $register, array $ruleSets, AiStepNodes $aiSteps): array {
+		$schema = (string)($input->trigger['schema'] ?? '');
+		$decisions = new RuleDecisionNodes(register: $register, schema: $schema, ruleSets: $ruleSets);
+		$subFlows = new RunAutomationNodes(automation: $input->automation, targets: $this->subFlowTargets);
+		$scripts = new ScriptStepNodes(catalogueEntry: $this->codeNodeEntry);
+		return [
+			'rule-decision' => static fn (array $action, int $index): array => $decisions->build(action: $action, index: $index),
+			AiStepNodes::ACTION => static fn (array $action, int $index): array => $aiSteps->stepNodes(
+				action: $action,
+				index: $index,
+				triggerType: $input->triggerType
+			),
+			RunAutomationNodes::ACTION => static fn (array $action, int $index): array => [$subFlows->build(action: $action, index: $index)],
+			ScriptStepNodes::ACTION => static fn (array $action, int $index): array => [$scripts->build(action: $action, index: $index)],
+		];
+	}//end stepBuilders()
+
+	/**
+	 * Add the edit trigger, when there is one, feeding the first step after the trigger.
+	 *
+	 * @param list<array<string, mixed>> $nodes       The flow's nodes.
+	 * @param list<array<string, mixed>> $edges       The flow's edges.
+	 * @param array<string, mixed>|null  $editTrigger The edit trigger node, or null.
+	 *
+	 * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} The nodes and edges.
+	 */
+	private function withEditTrigger(array $nodes, array $edges, ?array $editTrigger): array {
+		if ($editTrigger === null) {
+			return [$nodes, $edges];
+		}
+
+		$nodes[] = $editTrigger;
+		$edges[] = ['id' => 'e-edit', 'from' => ['trigger-edit'], 'to' => [$nodes[1]['id']]];
+
+		return [$nodes, $edges];
+	}//end withEditTrigger()
+
+	/**
+	 * Join the nodes into one chain: each node leads to the next.
+	 *
+	 * @param list<array<string, mixed>> $nodes The flow's nodes, in order.
+	 *
+	 * @return list<array<string, mixed>> One edge per consecutive pair.
+	 */
+	private function chainEdges(array $nodes): array {
+		$edges = [];
+		$count = count($nodes);
+		for ($i = 1; $i < $count; $i++) {
+			$edges[] = ['id' => 'e' . $i, 'from' => [$nodes[($i - 1)]['id']], 'to' => [$nodes[$i]['id']]];
+		}
+
+		return $edges;
+	}//end chainEdges()
 
 	/**
 	 * Refuse an approval or document action beside a flow (D1).
