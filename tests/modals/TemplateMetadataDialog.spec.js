@@ -41,7 +41,7 @@ describe('TemplateMetadataDialog', () => {
 			category: 'field-work',
 			sourceUrl: '',
 		})
-		expect(wrapper.vm.saving).toBe(true)
+		expect(wrapper.vm.busy).toBe(true)
 	})
 
 	it('does not save while a required field is blank', () => {
@@ -63,7 +63,7 @@ describe('TemplateMetadataDialog', () => {
 		wrapper.vm.setError('Nope')
 
 		expect(wrapper.vm.error).toBe('Nope')
-		expect(wrapper.vm.saving).toBe(false)
+		expect(wrapper.vm.busy).toBe(false)
 	})
 })
 
@@ -77,8 +77,8 @@ describe('DeleteTemplateDialog', () => {
 		wrapper.vm.onConfirm()
 
 		expect(wrapper.emitted('confirm')).toHaveLength(1)
-		expect(wrapper.vm.deleting).toBe(true)
+		expect(wrapper.vm.busy).toBe(true)
 		wrapper.vm.setError('Nope')
-		expect(wrapper.vm.deleting).toBe(false)
+		expect(wrapper.vm.busy).toBe(false)
 	})
 })

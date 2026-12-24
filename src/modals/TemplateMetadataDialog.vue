@@ -57,10 +57,10 @@
 			</NcButton>
 			<NcButton
 				variant="primary"
-				:disabled="!savable || saving"
+				:disabled="!savable || busy"
 				data-testid="template-metadata-save"
 				@click="onSave">
-				{{ t('buildiq', 'Save') }}
+				{{ t('buildiq', 'Save changes') }}
 			</NcButton>
 		</template>
 	</CnDialog>
@@ -75,6 +75,7 @@ import {
 	NcTextArea,
 	NcTextField,
 } from '@nextcloud/vue'
+import dialogWriteState from '../mixins/dialogWriteState.js'
 import {
 	isSavableMetadata,
 	templateMetadata,
@@ -92,6 +93,8 @@ export default {
 		NcTextField,
 	},
 
+	mixins: [dialogWriteState],
+
 	props: {
 		/** Whether the dialog is shown. */
 		open: { type: Boolean, default: false },
@@ -105,12 +108,10 @@ export default {
 		categoryOptions: { type: Array, default: () => [] },
 	},
 
-	emits: ['submit', 'update:open'],
+	emits: ['submit'],
 	data() {
 		return {
 			form: templateMetadata(null),
-			error: '',
-			saving: false,
 		}
 	},
 
@@ -161,7 +162,7 @@ export default {
 				if (value) {
 					this.form = templateMetadata(this.template)
 					this.error = ''
-					this.saving = false
+					this.busy = false
 				}
 			},
 		},
@@ -178,36 +179,13 @@ export default {
 			if (!this.savable) {
 				return
 			}
-			this.saving = true
+			this.busy = true
 			this.error = ''
 			/**
 			 * @event submit The edited metadata, editable fields only.
 			 * @type {Record<string, string>}
 			 */
 			this.$emit('submit', templateMetadataPatch(this.form))
-		},
-
-		/**
-		 * Show a failed save in the dialog.
-		 *
-		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
-		 * @param {string} message What went wrong.
-		 * @return {void}
-		 */
-		setError(message) {
-			this.error = message
-			this.saving = false
-		},
-
-		/**
-		 * Sync the open state with the parent.
-		 *
-		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
-		 * @param {boolean} value Open state.
-		 * @return {void}
-		 */
-		onOpenUpdate(value) {
-			this.$emit('update:open', value)
 		},
 	},
 }

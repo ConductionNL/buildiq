@@ -182,7 +182,6 @@ class SetupController extends Controller {
 		// "no thanks" impossible to express.
 		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, '') !== '';
 		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
-		$dismissedAt = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
 		// No step is required, so setup is complete by definition. A missing
 		// OpenRegister is the manifest's dependency gate, not a wizard step.
 		$this->stampCompletion();
@@ -192,7 +191,7 @@ class SetupController extends Controller {
 			'completed' => true,
 			// The version the wizard was closed at, or false. An optional step
 			// left open would otherwise reopen the wizard in every new browser.
-			'dismissed' => $this->dismissedVersion(stored: $dismissedAt),
+			'dismissed' => $this->dismissedVersion(),
 			'templatesSeeded' => $seedDone,
 			// The choice step reads its options from here: it declares
 			// `optionsSource: datasets` and no options of its own, so a
@@ -200,27 +199,41 @@ class SetupController extends Controller {
 			'datasets' => $this->setup->demoDataService->listChoices(),
 			// Exactly the ids of `manifest.setup.steps`: a step the server
 			// never reports stays open and reopens the wizard.
-			'steps' => [
-				'welcome' => ['done' => true],
-				// A pick without a load still counts: a wizard that
-				// predates `loadAction` can only record the pick.
-				'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
-				'store' => ['done' => $storeDone],
-				'done' => ['done' => true],
-			],
+			'steps' => $this->stepStatus(demoDone: ($demoDecided === true || $pickedDataset !== ''), storeDone: $storeDone),
 		];
 	}//end report()
 
 	/**
-	 * The setup version the wizard was closed at, or false when it never was.
+	 * Per-step `done` flags for the status report.
 	 *
-	 * @param string $stored The stored `setup_dismissed_version` value.
+	 * A pick without a load still counts as a decided demo-data step: a
+	 * wizard that predates `loadAction` can only record the pick.
+	 *
+	 * @param bool $demoDone  Whether the demo-data step was decided.
+	 * @param bool $storeDone Whether a remote template store is configured.
+	 *
+	 * @return array<string,array{done:bool}>
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function stepStatus(bool $demoDone, bool $storeDone): array {
+		return [
+			'welcome' => ['done' => true],
+			'demo-data' => ['done' => $demoDone],
+			'store' => ['done' => $storeDone],
+			'done' => ['done' => true],
+		];
+	}//end stepStatus()
+
+	/**
+	 * The setup version the wizard was closed at, or false when it never was.
 	 *
 	 * @return int|false
 	 *
 	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
 	 */
-	private function dismissedVersion(string $stored): int|false {
+	private function dismissedVersion(): int|false {
+		$stored = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
 		if (ctype_digit($stored) === false) {
 			return false;
 		}
@@ -316,12 +329,9 @@ class SetupController extends Controller {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
-		if ($actionId === 'skip-demo-data') {
-			return $this->skipDemoData();
-		}
-
-		if ($actionId === 'dismiss-setup') {
-			return $this->dismissSetup();
+		$recorded = $this->recordDecision(actionId: $actionId);
+		if ($recorded !== null) {
+			return $recorded;
 		}
 
 		if ($actionId !== 'seed-templates') {
@@ -574,6 +584,28 @@ class SetupController extends Controller {
 
 		return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
 	}//end skipDemoData()
+
+	/**
+	 * Run an action that only records an admin's decision: skipping the
+	 * demo data, or closing the wizard.
+	 *
+	 * @param string $actionId The setup action id.
+	 *
+	 * @return JSONResponse|null The outcome, or null when the action is not one of these.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function recordDecision(string $actionId): ?JSONResponse {
+		if ($actionId === 'skip-demo-data') {
+			return $this->skipDemoData();
+		}
+
+		if ($actionId === 'dismiss-setup') {
+			return $this->dismissSetup();
+		}
+
+		return null;
+	}//end recordDecision()
 
 	/**
 	 * Record that an admin closed or finished the wizard at the current setup

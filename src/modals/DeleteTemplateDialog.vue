@@ -36,7 +36,7 @@
 			</NcButton>
 			<NcButton
 				variant="error"
-				:disabled="deleting"
+				:disabled="busy"
 				data-testid="template-delete-confirm"
 				@click="onConfirm">
 				{{ t('buildiq', 'Delete template') }}
@@ -48,10 +48,13 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { NcButton, NcNoteCard } from '@nextcloud/vue'
+import dialogWriteState from '../mixins/dialogWriteState.js'
 
 export default {
 	name: 'DeleteTemplateDialog',
 	components: { CnDialog, NcButton, NcNoteCard },
+
+	mixins: [dialogWriteState],
 	props: {
 		/** Whether the dialog is shown. */
 		open: { type: Boolean, default: false },
@@ -59,13 +62,7 @@ export default {
 		template: { type: Object, default: null },
 	},
 
-	emits: ['confirm', 'update:open'],
-	data() {
-		return {
-			error: '',
-			deleting: false,
-		}
-	},
+	emits: ['confirm'],
 
 	computed: {
 		/**
@@ -90,7 +87,7 @@ export default {
 		open(value) {
 			if (value) {
 				this.error = ''
-				this.deleting = false
+				this.busy = false
 			}
 		},
 	},
@@ -103,35 +100,12 @@ export default {
 		 * @return {void}
 		 */
 		onConfirm() {
-			this.deleting = true
+			this.busy = true
 			this.error = ''
 			/**
 			 * @event confirm The user confirmed deleting the template.
 			 */
 			this.$emit('confirm')
-		},
-
-		/**
-		 * Show a failed delete in the dialog.
-		 *
-		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
-		 * @param {string} message What went wrong.
-		 * @return {void}
-		 */
-		setError(message) {
-			this.error = message
-			this.deleting = false
-		},
-
-		/**
-		 * Sync the open state with the parent.
-		 *
-		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
-		 * @param {boolean} value Open state.
-		 * @return {void}
-		 */
-		onOpenUpdate(value) {
-			this.$emit('update:open', value)
 		},
 	},
 }

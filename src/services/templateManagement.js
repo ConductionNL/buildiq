@@ -51,21 +51,20 @@ function ownerOf(template) {
  * Nextcloud admin. OpenRegister still decides on the write itself.
  *
  * @param {object} template The application-template record.
- * @param {string} uid The current user's id.
- * @param {boolean} isAdmin Whether the current user is a Nextcloud admin.
+ * @param {{uid: string, isAdmin: boolean}} caller The current user.
  * @return {boolean}
  * @spec openspec/specs/save-as-template/spec.md#management-actions-are-rights-gated
  * @spec openspec/specs/save-as-template/spec.md#seeded-cards-remain-read-only
  */
-export function canManageTemplate(template, uid, isAdmin) {
+export function canManageTemplate(template, caller) {
 	if (!template || template.isSeeded !== false) {
 		return false
 	}
-	if (isAdmin === true) {
+	if (caller?.isAdmin === true) {
 		return true
 	}
 	const owner = ownerOf(template)
-	return owner !== '' && owner === uid
+	return owner !== '' && owner === caller?.uid
 }
 
 /**

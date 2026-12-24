@@ -26,34 +26,50 @@ const orgTemplate = {
 
 describe('canManageTemplate', () => {
 	it('gives the owner of an organisation template Edit and Delete', () => {
-		expect(canManageTemplate(orgTemplate, 'anna', false)).toBe(true)
+		expect(canManageTemplate(orgTemplate, { uid: 'anna', isAdmin: false })).toBe(
+			true,
+		)
 	})
 
 	it('gives another user without admin rights nothing', () => {
-		expect(canManageTemplate(orgTemplate, 'bert', false)).toBe(false)
-	})
-
-	it('gives an admin the actions on any organisation template', () => {
-		expect(canManageTemplate(orgTemplate, 'bert', true)).toBe(true)
-	})
-
-	it('keeps a seeded template read-only, also for its owner and an admin', () => {
-		const seeded = { ...orgTemplate, isSeeded: true }
-		expect(canManageTemplate(seeded, 'anna', false)).toBe(false)
-		expect(canManageTemplate(seeded, 'anna', true)).toBe(false)
-	})
-
-	it('treats a record without isSeeded as seeded', () => {
-		expect(canManageTemplate({ '@self': { owner: 'anna' } }, 'anna', true)).toBe(
+		expect(canManageTemplate(orgTemplate, { uid: 'bert', isAdmin: false })).toBe(
 			false,
 		)
 	})
 
+	it('gives an admin the actions on any organisation template', () => {
+		expect(canManageTemplate(orgTemplate, { uid: 'bert', isAdmin: true })).toBe(
+			true,
+		)
+	})
+
+	it('keeps a seeded template read-only, also for its owner and an admin', () => {
+		const seeded = { ...orgTemplate, isSeeded: true }
+		expect(canManageTemplate(seeded, { uid: 'anna', isAdmin: false })).toBe(
+			false,
+		)
+		expect(canManageTemplate(seeded, { uid: 'anna', isAdmin: true })).toBe(false)
+	})
+
+	it('treats a record without isSeeded as seeded', () => {
+		expect(
+			canManageTemplate(
+				{ '@self': { owner: 'anna' } },
+				{ uid: 'anna', isAdmin: true },
+			),
+		).toBe(false)
+	})
+
 	it('reads a top-level owner and never matches an empty one', () => {
 		expect(
-			canManageTemplate({ isSeeded: false, owner: 'anna' }, 'anna', false),
+			canManageTemplate(
+				{ isSeeded: false, owner: 'anna' },
+				{ uid: 'anna', isAdmin: false },
+			),
 		).toBe(true)
-		expect(canManageTemplate({ isSeeded: false }, '', false)).toBe(false)
+		expect(
+			canManageTemplate({ isSeeded: false }, { uid: '', isAdmin: false }),
+		).toBe(false)
 	})
 })
 

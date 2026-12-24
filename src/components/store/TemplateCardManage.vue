@@ -48,6 +48,11 @@ import {
 	templateRecordId,
 } from '../../services/templateManagement.js'
 
+const WRITE_FAILED = {
+	edit: () => t('buildiq', 'The template could not be saved. Try again.'),
+	delete: () => t('buildiq', 'The template could not be deleted. Try again.'),
+}
+
 const OR_TEMPLATE =
 	'/apps/openregister/api/objects/buildiq/application-template/{id}'
 
@@ -101,11 +106,10 @@ export default {
 			const isAdmin =
 				typeof window.OC?.isUserAdmin === 'function'
 				&& window.OC.isUserAdmin() === true
-			return canManageTemplate(
-				this.template,
-				getCurrentUser()?.uid || '',
+			return canManageTemplate(this.template, {
+				uid: getCurrentUser()?.uid || '',
 				isAdmin,
-			)
+			})
 		},
 
 		/**
@@ -128,9 +132,10 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async onEditSubmit(patch) {
-			try {
-				const { data } = await axios.patch(this.recordUrl, patch)
-				this.editOpen = false
+			const data = await this.write('edit', () =>
+				axios.patch(this.recordUrl, patch),
+			)
+			if (data !== undefined) {
 				/**
 				 * @event updated The template record after the edit.
 				 * @type {object}
@@ -138,15 +143,8 @@ export default {
 				this.$emit('updated', {
 					...this.template,
 					...patch,
-					...(data && typeof data === 'object' ? data : {}),
+					...(data || {}),
 				})
-			} catch (e) {
-				this.$refs.editDialog?.setError(
-					writeErrorMessage(
-						e,
-						t('buildiq', 'The template could not be saved. Try again.'),
-					),
-				)
 			}
 		},
 
@@ -157,24 +155,37 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async onDeleteConfirm() {
-			try {
-				await axios.delete(this.recordUrl)
-				this.deleteOpen = false
+			const data = await this.write('delete', () =>
+				axios.delete(this.recordUrl),
+			)
+			if (data !== undefined) {
 				/**
 				 * @event deleted The id of the deleted template record.
 				 * @type {string}
 				 */
 				this.$emit('deleted', templateRecordId(this.template))
+			}
+		},
+
+		/**
+		 * Run a write for a dialog: close it on success, show the error in it
+		 * on failure.
+		 *
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
+		 * @param {'edit'|'delete'} kind Which dialog asked.
+		 * @param {function(): Promise<{data: unknown}>} request The request to run.
+		 * @return {Promise<object|null|undefined>} The response body (null when empty), or undefined on failure.
+		 */
+		async write(kind, request) {
+			try {
+				const { data } = await request()
+				this[kind + 'Open'] = false
+				return data && typeof data === 'object' ? data : null
 			} catch (e) {
-				this.$refs.deleteDialog?.setError(
-					writeErrorMessage(
-						e,
-						t(
-							'buildiq',
-							'The template could not be deleted. Try again.',
-						),
-					),
+				this.$refs[kind + 'Dialog']?.setError(
+					writeErrorMessage(e, WRITE_FAILED[kind]()),
 				)
+				return undefined
 			}
 		},
 	},
