@@ -119,6 +119,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 - **WHEN** the analyst runs the tests
 - **THEN** `laatsteTestResultaat: "geslaagd"` and `laatsteTestOutput: { decision: "approve" }` are recorded on the TestCase
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testATestRunRecordsEachCasesLastResult (phpunit; the schema stores them as lastTestResult passed|failed and lastTestOutput since the column rename)
+
 #### Scenario: TestCase fails and diff is shown
 
 - **GIVEN** the same TestCase but the DecisionTable was modified such that output is now `{ decision: "review" }`

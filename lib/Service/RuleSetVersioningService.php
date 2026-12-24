@@ -55,6 +55,11 @@ class RuleSetVersioningService {
 	public const BUMP_MAJOR = 'major';
 
 	/**
+	 * The TestCase schema slug in the buildiq register.
+	 */
+	private const TEST_CASE_SCHEMA = 'rule-test-case';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object service.
@@ -197,7 +202,9 @@ class RuleSetVersioningService {
 				dryRun: true
 			);
 
-			if ($this->matchesExpected(expected: $expected, actual: $outcome['result']) === false) {
+			$passed = $this->matchesExpected(expected: $expected, actual: $outcome['result']);
+			$this->recordTestResult(testCase: $testCase, passed: $passed, output: $outcome['result']);
+			if ($passed === false) {
 				$failures[] = [
 					'name'     => (string)($testCase['name'] ?? 'unnamed'),
 					'expected' => $expected,
@@ -208,6 +215,48 @@ class RuleSetVersioningService {
 
 		return $failures;
 	}//end runTestCases()
+
+	/**
+	 * Record a run's verdict and output on the stored TestCase it came from.
+	 *
+	 * A case that was never stored (no id) is only evaluated. A failed write
+	 * is logged, never thrown: the run's answer does not depend on it.
+	 *
+	 * @param array<string,mixed> $testCase The TestCase as read.
+	 * @param bool                $passed   Whether the output matched the expectation.
+	 * @param array<string,mixed> $output   The actual output.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-test-run-records-each-cases-last-result
+	 */
+	private function recordTestResult(array $testCase, bool $passed, array $output): void {
+		if ((string)($testCase['id'] ?? ($testCase['uuid'] ?? '')) === '') {
+			return;
+		}
+
+		$testCase['lastTestResult'] = 'failed';
+		if ($passed === true) {
+			$testCase['lastTestResult'] = 'passed';
+		}
+
+		$testCase['lastTestOutput'] = $output;
+
+		try {
+			$this->objectService->saveObject(
+				object: $testCase,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(
+						register: RuleEngineService::REGISTER_SLUG,
+						schema: self::TEST_CASE_SCHEMA
+					))
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: could not record a test result',
+				['testCase' => ($testCase['name'] ?? ''), 'exception' => $e->getMessage()]
+			);
+		}
+	}//end recordTestResult()
 
 	/**
 	 * Whether the actual output contains every expected key/value.
