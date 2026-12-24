@@ -84,6 +84,10 @@ class RulePreviewController extends Controller {
 	 * @return JSONResponse 200 with {outcome, issues}, 401 when signed out, 413 when too large, 422 on bad input.
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 *
+	 * @no-admin-idor-exempt No stored object is read or written: the table and the
+	 *   payload both come from the request body, and the answer is computed from
+	 *   them alone, so there is no other user's or organisation's object to reach.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 60, period: 60)]
