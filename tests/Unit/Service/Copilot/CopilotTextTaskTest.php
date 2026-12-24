@@ -178,7 +178,7 @@ final class CopilotTextTaskTest extends TestCase {
 		);
 		$this->manager->expects($this->never())->method('cancelTask');
 
-		$this->assertSame('late answer', $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 5]));
+		$this->assertSame(expected: 'late answer', actual: $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 5]));
 	}//end testAQueuedTaskIsPolledUntilItFinishes()
 
 	/**
