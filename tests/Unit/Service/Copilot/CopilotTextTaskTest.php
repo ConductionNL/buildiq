@@ -164,6 +164,24 @@ final class CopilotTextTaskTest extends TestCase {
 	}//end testAScheduledTaskIsWaitedFor()
 
 	/**
+	 * A task still queued on the first poll is polled again and read once it finishes.
+	 *
+	 * @return void
+	 */
+	public function testAQueuedTaskIsPolledUntilItFinishes(): void {
+		$this->manager->method('scheduleTask')->willReturnCallback(static function (Task $task): void {
+			$task->setId(42);
+		});
+		$this->manager->method('getTask')->with(42)->willReturnOnConsecutiveCalls(
+			self::task(status: Task::STATUS_SCHEDULED),
+			self::task(status: Task::STATUS_SUCCESSFUL, output: 'late answer')
+		);
+		$this->manager->expects($this->never())->method('cancelTask');
+
+		$this->assertSame('late answer', $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 5]));
+	}//end testAQueuedTaskIsPolledUntilItFinishes()
+
+	/**
 	 * A failed task carries the provider's own message.
 	 *
 	 * @return void
