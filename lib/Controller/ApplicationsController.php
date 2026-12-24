@@ -1857,11 +1857,11 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @return string|null `write`, `read`, or null when no role matches
 	 */
 	private function listAccess(array $app, array $caller): ?string {
-		if ($this->holdsRole(app: $app, caller: $caller, roles: ['owners', 'editors']) === true) {
+		if ($this->holdsRole(app: $app, caller: $caller + ['roles' => ['owners', 'editors']]) === true) {
 			return 'write';
 		}
 
-		if ($this->holdsRole(app: $app, caller: $caller, roles: ['viewers']) === true) {
+		if ($this->holdsRole(app: $app, caller: $caller + ['roles' => ['viewers']]) === true) {
 			return 'read';
 		}
 
@@ -1872,18 +1872,17 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * Whether the caller holds any of the roles on the Application, without the admin bypass.
 	 *
 	 * @param array<string,mixed> $app    The Application object.
-	 * @param array<string,mixed> $caller `user` (the session user) and `groups` (their group ids).
-	 * @param array<string>       $roles  Permission buckets to match, such as owners.
+	 * @param array<string,mixed> $caller `user` (the session user), `groups` (their group ids) and `roles` (buckets to match, such as owners).
 	 *
 	 * @return bool
 	 */
-	private function holdsRole(array $app, array $caller, array $roles): bool {
+	private function holdsRole(array $app, array $caller): bool {
 		return $this->permissionResolver->matchesCaller(
 			permissions: ($app['permissions'] ?? []),
 			caller: $caller['user'],
 			userGroups: $caller['groups'],
 			allowAdminBypass: false,
-			roles: $roles
+			roles: $caller['roles']
 		);
 	}//end holdsRole()
 
