@@ -27,6 +27,7 @@ const UNBOUNDED = Object.freeze({
  *
  * @param {*} raw The cell.
  * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 function source(raw) {
 	return raw === undefined || raw === null ? '' : String(raw).trim()
@@ -38,6 +39,7 @@ function source(raw) {
  * @param {string} op The operator.
  * @param {number} n The operand.
  * @return {{lo: number, loInc: boolean, hi: number, hiInc: boolean}}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 function comparisonInterval(op, n) {
 	switch (op) {
@@ -59,6 +61,7 @@ function comparisonInterval(op, n) {
  *
  * @param {*} raw The cell condition source.
  * @return {{lo: number, loInc: boolean, hi: number, hiInc: boolean}|null}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 export function cellInterval(raw) {
 	const value = source(raw)
@@ -81,31 +84,65 @@ export function cellInterval(raw) {
 }
 
 /**
+ * The tighter of two bounds: the larger lower bound or the smaller upper
+ * bound. At equal values the bound is closed only when both are.
+ *
+ * @param {{value: number, inc: boolean}} a The first bound.
+ * @param {{value: number, inc: boolean}} b The second bound.
+ * @param {Function} pick Math.max for lower bounds, Math.min for upper ones.
+ * @return {{value: number, inc: boolean}}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+ */
+function tighter(a, b, pick) {
+	const value = pick(a.value, b.value)
+	if (a.value === b.value) {
+		return { value, inc: a.inc && b.inc }
+	}
+	return { value, inc: value === a.value ? a.inc : b.inc }
+}
+
+/**
  * The intersection of two intervals, `null` when it is empty.
  *
  * @param {object} a An interval.
  * @param {object} b Another interval.
  * @return {object|null}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 function intersect(a, b) {
-	const lo = Math.max(a.lo, b.lo)
-	const loInc =
-		lo === a.lo && lo === b.lo
-			? a.loInc && b.loInc
-			: lo === a.lo
-				? a.loInc
-				: b.loInc
-	const hi = Math.min(a.hi, b.hi)
-	const hiInc =
-		hi === a.hi && hi === b.hi
-			? a.hiInc && b.hiInc
-			: hi === a.hi
-				? a.hiInc
-				: b.hiInc
-	if (lo > hi || (lo === hi && !(loInc && hiInc))) {
-		return null
+	const lo = tighter(
+		{ value: a.lo, inc: a.loInc },
+		{ value: b.lo, inc: b.loInc },
+		Math.max,
+	)
+	const hi = tighter(
+		{ value: a.hi, inc: a.hiInc },
+		{ value: b.hi, inc: b.hiInc },
+		Math.min,
+	)
+	const empty =
+		lo.value > hi.value || (lo.value === hi.value && !(lo.inc && hi.inc))
+	return empty
+		? null
+		: { lo: lo.value, loInc: lo.inc, hi: hi.value, hiInc: hi.inc }
+}
+
+/**
+ * How a one- or two-sided interval reads bound by bound: `> 1 and ≤ 5`.
+ *
+ * @param {object} iv The interval.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+ */
+function describeBounds(iv) {
+	const parts = []
+	if (iv.lo !== -Infinity) {
+		parts.push((iv.loInc ? '≥ ' : '> ') + iv.lo)
 	}
-	return { lo, loInc, hi, hiInc }
+	if (iv.hi !== Infinity) {
+		parts.push((iv.hiInc ? '≤ ' : '< ') + iv.hi)
+	}
+	return parts.join(' and ')
 }
 
 /**
@@ -113,24 +150,17 @@ function intersect(a, b) {
  *
  * @param {object} iv The interval.
  * @return {string} '' for an unbounded interval.
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 export function describeInterval(iv) {
-	const hasLo = iv.lo !== -Infinity
-	const hasHi = iv.hi !== Infinity
-	if (hasLo && hasHi && iv.lo === iv.hi) {
+	const closed = iv.lo !== -Infinity && iv.hi !== Infinity && iv.loInc && iv.hiInc
+	if (closed && iv.lo === iv.hi) {
 		return '= ' + iv.lo
 	}
-	if (hasLo && hasHi && iv.loInc && iv.hiInc) {
+	if (closed) {
 		return iv.lo + '–' + iv.hi
 	}
-	const parts = []
-	if (hasLo) {
-		parts.push((iv.loInc ? '≥ ' : '> ') + iv.lo)
-	}
-	if (hasHi) {
-		parts.push((iv.hiInc ? '≤ ' : '< ') + iv.hi)
-	}
-	return parts.join(' and ')
+	return describeBounds(iv)
 }
 
 /**
@@ -140,6 +170,7 @@ export function describeInterval(iv) {
  * @param {object} b Another rule.
  * @param {Array<string>} columns The input column names.
  * @return {Array<{column: string, range: string}>|null}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 export function ruleOverlap(a, b, columns) {
 	const ranges = []
@@ -175,6 +206,7 @@ export function ruleOverlap(a, b, columns) {
  * @param {Array<object>} rules The table's rules.
  * @param {Array<string>} columns The input column names.
  * @return {Array<{a: number, b: number, ranges: Array<{column: string, range: string}>}>}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
  */
 export function overlappingRules(rules, columns) {
 	const found = []

@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Kernel\Contracts;
 
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseStamp;
 use RuntimeException;
 
 /**
@@ -214,8 +215,7 @@ interface ApplicationVersionServiceInterface {
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
 	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
-	 * @param string|null $publishedBy The user id of whoever released it, stamped on the version
-	 * @param string|null $notes Release notes stamped on the version, when given
+	 * @param ReleaseStamp|null $stamp Who released it and their notes, stamped on the version
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -226,11 +226,5 @@ interface ApplicationVersionServiceInterface {
 	 * @spec openspec/specs/application-versions/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	public function releaseVersion(
-		string $applicationUuid,
-		string $versionUuid,
-		?ReleaseOverride $override = null,
-		?string $publishedBy = null,
-		?string $notes = null
-	): array;
+	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null, ?ReleaseStamp $stamp = null): array;
 }//end interface

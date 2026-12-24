@@ -56,6 +56,7 @@ use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\ProductionVersion;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseStamp;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -924,8 +925,7 @@ class ApplicationVersionsController extends Controller {
 					userId: $user->getUID(),
 					byOwner: true
 				),
-				publishedBy: $user->getUID(),
-				notes: $this->releaseNotes()
+				stamp: new ReleaseStamp(publishedBy: $user->getUID(), notes: $this->releaseNotes())
 			);
 
 			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);

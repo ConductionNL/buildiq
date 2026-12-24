@@ -248,9 +248,9 @@ class ApplicationVersionsControllerTest extends TestCase {
 		$notes = ['not', 'a', 'string'];
 		$this->controller->release('test23', 'draft-1');
 
-		self::assertSame('admin', $calls[0][3]);
-		self::assertSame('Adds the intake form', $calls[0][4]);
-		self::assertNull($calls[1][4]);
+		self::assertSame('admin', $calls[0][3]->publishedBy);
+		self::assertSame('Adds the intake form', $calls[0][3]->notes);
+		self::assertNull($calls[1][3]->notes);
 	}//end testReleaseStampsTheCallerAndTheNotes()
 
 	/**

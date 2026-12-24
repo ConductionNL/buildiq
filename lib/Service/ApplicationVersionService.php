@@ -45,11 +45,10 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseStamp;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -112,11 +111,6 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * Strategy: leave the register intact; drop only the row.
 	 */
 	public const STRATEGY_KEEP_REGISTER = 'keep-register';
-
-	/**
-	 * Longest release notes stored on a version; matches the schema's maxLength.
-	 */
-	public const RELEASE_NOTES_MAX_LENGTH = 2000;
 
 	/**
 	 * Constructor.
@@ -426,8 +420,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
 	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
-	 * @param string|null $publishedBy The user id of whoever released it, stamped on the version
-	 * @param string|null $notes Release notes stamped on the version, when given
+	 * @param ReleaseStamp|null $stamp Who released it and their notes, stamped on the version
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -441,13 +434,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
-	public function releaseVersion(
-		string $applicationUuid,
-		string $versionUuid,
-		?ReleaseOverride $override = null,
-		?string $publishedBy = null,
-		?string $notes = null
-	): array {
+	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null, ?ReleaseStamp $stamp = null): array {
 		// 1. Back-reference integrity (REQ-OBV-105) — surfaced as 422 by the caller.
 		$this->guardProductionVersionOwnership(
 			applicationUuid: $applicationUuid,
@@ -486,15 +473,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			override: $override
 		);
 
-		$versionData['status'] = 'published';
-		$versionData = $this->stampPublication(versionData: $versionData, publishedBy: $publishedBy, notes: $notes);
-		$this->objectService->saveObject(
-			object: $versionData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $versionUuid
-			)
-		);
+		$this->publishVersion(versionData: $versionData, versionUuid: $versionUuid, stamp: $stamp ?? new ReleaseStamp());
 
 		// 3. Move the single production pointer (single-production invariant).
 		unset($applicationData['@self']);
@@ -535,34 +514,28 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	}//end releaseVersion()
 
 	/**
-	 * Stamp when, by whom and with which notes a version was published.
+	 * Save a version as published, with its publication stamp (REQ-OBR-008a).
 	 *
-	 * The version-history panel shows these per row (REQ-OBR-008a). Empty
-	 * values are left out, so a release without notes stores no notes.
+	 * Saving `status` drives the x-openregister-lifecycle transition.
 	 *
-	 * @param array<string, mixed> $versionData The version being published.
-	 * @param string|null          $publishedBy The releasing user's id.
-	 * @param string|null          $notes       Release notes.
+	 * @param array<string, mixed> $versionData The version's data, without `@self`.
+	 * @param string               $versionUuid The version's uuid.
+	 * @param ReleaseStamp         $stamp       Who released it and their notes.
 	 *
-	 * @return array<string, mixed> The version with its publication stamp.
+	 * @return void
 	 *
 	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
 	 */
-	private function stampPublication(array $versionData, ?string $publishedBy, ?string $notes): array {
-		$versionData['publishedAt'] = (new DateTimeImmutable(timezone: new DateTimeZone(timezone: 'UTC')))->format(format: 'Y-m-d\TH:i:s\Z');
-
-		$publishedBy = trim(string: (string)$publishedBy);
-		if ($publishedBy !== '') {
-			$versionData['publishedBy'] = $publishedBy;
-		}
-
-		$notes = trim(string: (string)$notes);
-		if ($notes !== '') {
-			$versionData['notes'] = mb_substr(string: $notes, start: 0, length: self::RELEASE_NOTES_MAX_LENGTH);
-		}
-
-		return $versionData;
-	}//end stampPublication()
+	private function publishVersion(array $versionData, string $versionUuid, ReleaseStamp $stamp): void {
+		$versionData['status'] = 'published';
+		$this->objectService->saveObject(
+			object: $stamp->applyTo(versionData: $versionData),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
+				uuid: $versionUuid
+			)
+		);
+	}//end publishVersion()
 
 	/**
 	 * Archive the previous production version when it is published and not the released one.

@@ -31,6 +31,7 @@ use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseStamp;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -631,8 +632,7 @@ class ApplicationVersionServiceTest extends TestCase {
 		$this->service->releaseVersion(
 			applicationUuid: 'uuid-app',
 			versionUuid: 'uuid-new',
-			publishedBy: 'alice',
-			notes: "  First release\n"
+			stamp: new ReleaseStamp(publishedBy: 'alice', notes: "  First release\n")
 		);
 
 		$published = $saved[0];
@@ -672,7 +672,7 @@ class ApplicationVersionServiceTest extends TestCase {
 				}
 			);
 
-		$this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', publishedBy: '  ');
+		$this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', stamp: new ReleaseStamp(publishedBy: '  '));
 		self::assertArrayHasKey('publishedAt', $saved[0]);
 		self::assertArrayNotHasKey('publishedBy', $saved[0]);
 		self::assertArrayNotHasKey('notes', $saved[0]);
@@ -681,9 +681,9 @@ class ApplicationVersionServiceTest extends TestCase {
 		$this->service->releaseVersion(
 			applicationUuid: 'uuid-app',
 			versionUuid: 'uuid-new',
-			notes: str_repeat(string: 'é', times: ApplicationVersionService::RELEASE_NOTES_MAX_LENGTH + 5)
+			stamp: new ReleaseStamp(notes: str_repeat(string: 'é', times: ReleaseStamp::NOTES_MAX_LENGTH + 5))
 		);
-		self::assertSame(ApplicationVersionService::RELEASE_NOTES_MAX_LENGTH, mb_strlen(string: $saved[0]['notes']));
+		self::assertSame(ReleaseStamp::NOTES_MAX_LENGTH, mb_strlen(string: $saved[0]['notes']));
 	}//end testReleaseVersionLeavesEmptyStampFieldsOutAndCapsNotes()
 
 	/**
