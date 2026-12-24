@@ -137,14 +137,27 @@ class CopilotTextTask {
 
 		$taskId = $this->schedule(manager: $manager, task: $task);
 
-		$budget = ($timeoutSeconds ?? self::TIMEOUT_SECONDS);
+		return $this->awaitOutput(manager: $manager, taskId: $taskId, budget: ($timeoutSeconds ?? self::TIMEOUT_SECONDS));
+	}//end run()
+
+	/**
+	 * Poll a scheduled task until it finishes, cancelling it when the wait runs out.
+	 *
+	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param int    $taskId  The scheduled task's id.
+	 * @param float  $budget  Seconds to wait for a worker.
+	 *
+	 * @return string The task's `output` text.
+	 *
+	 * @throws CopilotException (502) On provider failure, cancellation, or timeout.
+	 */
+	private function awaitOutput(object $manager, int $taskId, float $budget): string {
 		$deadline = microtime(as_float: true) + $budget;
 
 		while (true) {
 			$current = $manager->getTask($taskId);
-			$status = $current->getStatus();
 
-			if ($this->isFinished(status: $status) === true) {
+			if ($this->isFinished(status: $current->getStatus()) === true) {
 				return $this->readTaskOutput(task: $current);
 			}
 
@@ -158,7 +171,7 @@ class CopilotTextTask {
 
 			usleep(self::POLL_INTERVAL_MICROSECONDS);
 		}//end while
-	}//end run()
+	}//end awaitOutput()
 
 	/**
 	 * Hand the task to the manager and return the id it assigned.
