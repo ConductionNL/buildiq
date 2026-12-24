@@ -2909,33 +2909,11 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	): void {
 		$appSlug = (string)($application['slug'] ?? '');
 		try {
-			$versionPayload = [
-				'name' => 'Production',
-				'slug' => 'production',
-				'manifest' => $manifest,
-				'register' => $registerSlug,
-				'semver' => '1.0.0',
-				// A draft, like every other new version. Installing a template or
-				// a repository copies someone else's work into your instance for
-				// you to change: nothing has been published yet, and the store
-				// says so in as many words ("an editable draft app"). Arriving as
-				// `published` also skipped the draft → published transition that
-				// VersionPromotionService owns, so the detail page reported a
-				// state no one had reached and the Application record beside it
-				// still read `draft`.
-				'status' => 'draft',
-				'application' => $appUuid,
-			];
-
-			$createdVersion = $this->objectService->saveObject(
-				object: $versionPayload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
+			$versionUuid = $this->saveProductionVersion(
+				payload: $this->productionVersionPayload(
+					install: ['appUuid' => $appUuid, 'manifest' => $manifest, 'registerSlug' => $registerSlug]
+				)
 			);
-			$versionData = ObjectRecord::toArray(object: $createdVersion);
-			$versionUuid = (string)($versionData['uuid'] ?? $versionData['id'] ?? '');
 			if ($versionUuid === '') {
 				return;
 			}
@@ -2953,17 +2931,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			// object, drop the OR-managed envelope, patch the one field.
 			unset($application['@self']);
 			$application['productionVersion'] = $versionUuid;
-
-			$this->objectService->saveObject(
-				object: $application,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-							schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
-						),
-					uuid: $appUuid
-				)
-			);
+			$this->saveApplicationLink(application: $application, appUuid: $appUuid);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: linkProductionVersion failed for ' . $appSlug . ': ' . $e->getMessage(),
@@ -2971,6 +2939,76 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 		}//end try
 	}//end linkProductionVersion()
+
+	/**
+	 * The payload of the single production version a template-installed app starts with.
+	 *
+	 * @param array<string,mixed> $install `appUuid`, `manifest` and `registerSlug` of the install.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function productionVersionPayload(array $install): array {
+		return [
+			'name' => 'Production',
+			'slug' => 'production',
+			'manifest' => $install['manifest'],
+			'register' => $install['registerSlug'],
+			'semver' => '1.0.0',
+			// A draft, like every other new version. Installing a template or
+			// a repository copies someone else's work into your instance for
+			// you to change: nothing has been published yet, and the store
+			// says so in as many words ("an editable draft app"). Arriving as
+			// `published` also skipped the draft → published transition that
+			// VersionPromotionService owns, so the detail page reported a
+			// state no one had reached and the Application record beside it
+			// still read `draft`.
+			'status' => 'draft',
+			'application' => $install['appUuid'],
+		];
+	}//end productionVersionPayload()
+
+	/**
+	 * Save the production version and return its uuid ('' when OR returned none).
+	 *
+	 * @param array<string,mixed> $payload The production version payload.
+	 *
+	 * @return string The saved version's uuid
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveProductionVersion(array $payload): string {
+		$created = $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(
+					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+				))
+		);
+		$versionData = ObjectRecord::toArray(object: $created);
+
+		return (string)($versionData['uuid'] ?? $versionData['id'] ?? '');
+	}//end saveProductionVersion()
+
+	/**
+	 * Save the Application with its productionVersion pointer set.
+	 *
+	 * @param array<string,mixed> $application The whole stored Application, patched.
+	 * @param string              $appUuid     The Application's UUID.
+	 *
+	 * @return void
+	 */
+	private function saveApplicationLink(array $application, string $appUuid): void {
+		$this->objectService->saveObject(
+			object: $application,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+						schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
+					),
+				uuid: $appUuid
+			)
+		);
+	}//end saveApplicationLink()
 
 	/**
 	 * Validate the clone-from-template request body.
