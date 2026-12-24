@@ -97,17 +97,13 @@ class RulePreviewController extends Controller {
 		}
 
 		$params = $this->request->getParams();
-		$table = ($params['table'] ?? null);
-		$payload = ($params['payload'] ?? []);
-		if (is_array($table) === false || is_array(($table['rules'] ?? null)) === false || is_array($payload) === false) {
-			return $this->error(code: 'invalid_input', status: Http::STATUS_UNPROCESSABLE_ENTITY);
+		$refusal = $this->inputRefusal(table: ($params['table'] ?? null), payload: ($params['payload'] ?? []));
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$encoded = json_encode(['table' => $table, 'payload' => $payload]);
-		if ($encoded === false || strlen($encoded) > self::MAX_BODY_BYTES) {
-			return $this->error(code: 'payload_too_large', status: Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
-		}
-
+		$table = (array)$params['table'];
+		$payload = (array)($params['payload'] ?? []);
 		try {
 			$preview = $this->ruleEngine->previewTable(table: $table, payload: $payload);
 		} catch (Throwable $e) {
@@ -118,6 +114,29 @@ class RulePreviewController extends Controller {
 		return new JSONResponse(data: $preview);
 
 	}//end preview()
+
+	/**
+	 * Refuse a table without a rules list, a payload that is not an object, or
+	 * a table plus payload over the size cap.
+	 *
+	 * @param mixed $table   The request's `table` parameter.
+	 * @param mixed $payload The request's `payload` parameter.
+	 *
+	 * @return JSONResponse|null The 422/413 refusal, or null when the input is acceptable.
+	 */
+	private function inputRefusal(mixed $table, mixed $payload): ?JSONResponse {
+		if (is_array($table) === false || is_array(($table['rules'] ?? null)) === false || is_array($payload) === false) {
+			return $this->error(code: 'invalid_input', status: Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+		$encoded = json_encode(['table' => $table, 'payload' => $payload]);
+		if ($encoded === false || strlen($encoded) > self::MAX_BODY_BYTES) {
+			return $this->error(code: 'payload_too_large', status: Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
+		}
+
+		return null;
+
+	}//end inputRefusal()
 
 	/**
 	 * A uniform error envelope, with no detail that could leak internals.
