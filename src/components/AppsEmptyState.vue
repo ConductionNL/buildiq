@@ -44,6 +44,8 @@ export default {
 	methods: {
 		/**
 		 * Open the template gallery.
+		 *
+		 * @spec openspec/specs/openbuild-template-catalogue/spec.md#empty-application-list-surfaces-the-gallery-cta
 		 */
 		openTemplates() {
 			this.$router.push({ name: 'Templates' })

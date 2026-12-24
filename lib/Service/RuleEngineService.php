@@ -373,8 +373,6 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @throws RuntimeException When the RuleSet is not found / not owned, or on timeout.
 	 */
 	private function evaluateChain(RuleSetEvaluation $evaluation, ?array $resolved = null): array {
-		$startedAt = microtime(true);
-
 		if ($resolved !== null) {
 			$bundle = $this->resolvedBundle(ruleSet: $resolved);
 		}
@@ -386,8 +384,8 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			throw new RuntimeException('RuleSet "' . $evaluation->ruleSetSlug . '" not found.', 404);
 		}
 
-		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation, startedAt: $startedAt);
-		$outcome = $this->timedOutcome(answer: $answer, startedAt: $startedAt);
+		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation);
+		$outcome = $this->timedOutcome(answer: $answer, startedAt: $evaluation->startedAt);
 
 		if ($evaluation->options->preview === false) {
 			$this->persistLog(run: $this->runRecord(evaluation: $evaluation, bundle: $bundle), outcome: $outcome);
@@ -410,12 +408,11 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * Evaluate a loaded bundle by its rule type; a throwing evaluator becomes an error.
 	 *
 	 * @param array<string,mixed> $bundle     The RuleSet bundle.
-	 * @param RuleSetEvaluation   $evaluation The rule set, payload and options.
-	 * @param float               $startedAt  When the evaluation started, for the action time budget.
+	 * @param RuleSetEvaluation   $evaluation The rule set, payload, options and start time.
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>}
 	 */
-	private function runBundle(array $bundle, RuleSetEvaluation $evaluation, float $startedAt): array {
+	private function runBundle(array $bundle, RuleSetEvaluation $evaluation): array {
 		try {
 			$ruleType = (string)($bundle['ruleSet']['ruleType'] ?? 'decision-table');
 
@@ -424,7 +421,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			}
 
 			if ($ruleType === 'condition-action') {
-				return $this->runConditionRules(rules: $bundle['conditionRules'], evaluation: $evaluation, startedAt: $startedAt);
+				return $this->runConditionRules(rules: $bundle['conditionRules'], evaluation: $evaluation);
 			}
 		} catch (Throwable $e) {
 			return ['result' => [], 'triggeredRules' => [], 'errors' => [$e->getMessage()]];
@@ -460,17 +457,16 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * real dispatcher through here.
 	 *
 	 * @param array<int,mixed>  $rules      The condition-action rules.
-	 * @param RuleSetEvaluation $evaluation The rule set, payload and options.
-	 * @param float             $startedAt  When the evaluation started.
+	 * @param RuleSetEvaluation $evaluation The rule set, payload, options and start time.
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>}
 	 */
-	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation, float $startedAt): array {
+	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
 		$outcome = $this->conditionExecutor->execute(
 			$rules,
 			$evaluation->payload,
 			$evaluation->options->dryRun,
-			$this->budgetedDispatcher(startedAt: $startedAt)
+			$this->budgetedDispatcher(startedAt: $evaluation->startedAt)
 		);
 
 		return [
