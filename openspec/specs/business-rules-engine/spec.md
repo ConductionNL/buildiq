@@ -297,7 +297,9 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
   - Rule 1: `age >= 18 and income >= 2000`
   - Rule 2: `age >= 21 and income >= 1500`
 - **WHEN** the analyst sets `hitPolicy: "unique"` (which requires no overlaps)
-- **THEN** the editor shows a yellow warning: "Rules 1 and 2 overlap for age 21–150 with income 1500–2000"
+- **THEN** the editor shows a yellow warning: "Rules 1 and 2 overlap for age ≥ 21 with income ≥ 2000" (the intersection of both rules' conditions)
+
+@e2e exclude covered by tests/dialogs/DecisionTableEditor.overlap.spec.js > 'warns under unique which rules overlap and where' (vitest; the range arithmetic in tests/vitest/utils/ruleOverlap.spec.js)
 
 #### Scenario: Unreachable rule detection
 
