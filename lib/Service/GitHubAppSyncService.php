@@ -502,27 +502,15 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	private function persistDraft(array $template, array $pulled): array
 	{
 		$names = $this->draftNames(application: $pulled['application']);
-		$rewriteMap = $this->reconcileCompanionSchemas(
-			template: $template,
-			appSlug: $names['appSlug'],
-			versionSlug: $names['versionSlug'],
-			registerSlug: $names['registerSlug']
-		);
-		$payload = $this->draftPayload(
-			template: $template,
-			facts: $names + [
-				'rewriteMap' => $rewriteMap,
-				'application' => $this->uuidOf(object: $pulled['application']),
-				'ref' => $pulled['source']->ref,
-			]
-		);
-		$commitSha = $this->catalogService->resolveCommitSha(source: $pulled['source'], actingUserId: $pulled['actingUserId']);
+		$payload = $this->draftPayload(template: $template, names: $names, pulled: $pulled);
+		$source = $pulled['source'];
+		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $pulled['actingUserId']);
 
 		return $names + [
 			'appUuid' => $payload['application'],
 			'versionUuid' => $this->saveDraftVersion(payload: $payload, commitSha: $commitSha),
 			'commitSha' => $commitSha,
-			'ref' => $payload['sourceRef'],
+			'ref' => $source->ref,
 			'register' => $names['registerSlug'],
 		];
 	}//end persistDraft()
@@ -549,24 +537,32 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	}//end draftNames()
 
 	/**
-	 * The draft version object for a pulled repo.
+	 * The draft version object for a pulled repo, after its companion schemas are reconciled.
 	 *
 	 * @param array<string,mixed> $template The parsed clone-seam array.
-	 * @param array<string,mixed> $facts    versionSlug, registerSlug, rewriteMap, application (uuid) and ref.
+	 * @param array<string,string> $names   The draftNames() slugs.
+	 * @param array<string,mixed> $pulled   `application` and `source` of the pull.
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function draftPayload(array $template, array $facts): array
+	private function draftPayload(array $template, array $names, array $pulled): array
 	{
+		$rewriteMap = $this->reconcileCompanionSchemas(
+			template: $template,
+			appSlug: $names['appSlug'],
+			versionSlug: $names['versionSlug'],
+			registerSlug: $names['registerSlug']
+		);
+
 		return [
-			'name' => 'Pulled ' . $facts['versionSlug'],
-			'slug' => $facts['versionSlug'],
-			'manifest' => $this->draftManifest(template: $template, rewriteMap: $facts['rewriteMap']),
-			'register' => $facts['registerSlug'],
+			'name' => 'Pulled ' . $names['versionSlug'],
+			'slug' => $names['versionSlug'],
+			'manifest' => $this->draftManifest(template: $template, rewriteMap: $rewriteMap),
+			'register' => $names['registerSlug'],
 			'semver' => self::semverOf(template: $template),
 			'status' => 'draft',
-			'application' => $facts['application'],
-			'sourceRef' => $facts['ref'],
+			'application' => $this->uuidOf(object: $pulled['application']),
+			'sourceRef' => $pulled['source']->ref,
 		];
 	}//end draftPayload()
 
