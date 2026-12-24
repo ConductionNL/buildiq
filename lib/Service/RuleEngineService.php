@@ -8,7 +8,7 @@
  * DecisionTable and/or ConditionActionRules against an input payload, persists
  * a RuleExecutionLog audit record (AVG art. 22), and returns the result.
  *
- * Multi-tenant isolation, PII masking, the 500 ms soft timeout (design.md
+ * Multi-tenant isolation, PII masking, the 500 ms time budget (design.md
  * Decision 10) and dry-run mode all live here. The actual evaluation algorithms
  * are delegated to DecisionTableEvaluator and ConditionActionExecutor — this
  * service is the orchestrator and the OpenRegister boundary (ADR-022: only the
@@ -386,7 +386,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			throw new RuntimeException('RuleSet "' . $evaluation->ruleSetSlug . '" not found.', 404);
 		}
 
-		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation);
+		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation, startedAt: $startedAt);
 		$outcome = $this->timedOutcome(answer: $answer, startedAt: $startedAt);
 
 		if ($evaluation->options->preview === false) {
@@ -411,10 +411,11 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 *
 	 * @param array<string,mixed> $bundle     The RuleSet bundle.
 	 * @param RuleSetEvaluation   $evaluation The rule set, payload and options.
+	 * @param float               $startedAt  When the evaluation started, for the action time budget.
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>}
 	 */
-	private function runBundle(array $bundle, RuleSetEvaluation $evaluation): array {
+	private function runBundle(array $bundle, RuleSetEvaluation $evaluation, float $startedAt): array {
 		try {
 			$ruleType = (string)($bundle['ruleSet']['ruleType'] ?? 'decision-table');
 
@@ -423,7 +424,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			}
 
 			if ($ruleType === 'condition-action') {
-				return $this->runConditionRules(rules: $bundle['conditionRules'], evaluation: $evaluation);
+				return $this->runConditionRules(rules: $bundle['conditionRules'], evaluation: $evaluation, startedAt: $startedAt);
 			}
 		} catch (Throwable $e) {
 			return ['result' => [], 'triggeredRules' => [], 'errors' => [$e->getMessage()]];
@@ -460,11 +461,17 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 *
 	 * @param array<int,mixed>  $rules      The condition-action rules.
 	 * @param RuleSetEvaluation $evaluation The rule set, payload and options.
+	 * @param float             $startedAt  When the evaluation started.
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>}
 	 */
-	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
-		$outcome = $this->conditionExecutor->execute($rules, $evaluation->payload, $evaluation->options->dryRun, $this->actionDispatcher);
+	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation, float $startedAt): array {
+		$outcome = $this->conditionExecutor->execute(
+			$rules,
+			$evaluation->payload,
+			$evaluation->options->dryRun,
+			$this->budgetedDispatcher(startedAt: $startedAt)
+		);
 
 		return [
 			'result' => $outcome['result'],
@@ -474,7 +481,41 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	}//end runConditionRules()
 
 	/**
-	 * The evaluation answer with its duration, flagging a run over the soft timeout.
+	 * The action dispatcher behind the evaluation's time budget.
+	 *
+	 * Once the evaluation has used its budget, no further side-effecting action is
+	 * run: the dispatch throws instead, which the executor records as that action's
+	 * error (spec REQ-BRE-006 'Evaluation timeout error': no action is executed).
+	 *
+	 * @param float $startedAt When the evaluation started.
+	 *
+	 * @return callable(string, array<string,mixed>, array<string,mixed>): mixed
+	 */
+	private function budgetedDispatcher(float $startedAt): callable {
+		$dispatcher = $this->actionDispatcher;
+
+		return static function (string $type, array $params, array $payload) use ($dispatcher, $startedAt): mixed {
+			if (self::elapsedMs(startedAt: $startedAt) > self::TIMEOUT_MS) {
+				throw new RuntimeException(self::TIMED_OUT . ': the ' . $type . ' action was not run.', 408);
+			}
+
+			return $dispatcher($type, $params, $payload);
+		};
+	}//end budgetedDispatcher()
+
+	/**
+	 * Milliseconds since the evaluation started.
+	 *
+	 * @param float $startedAt When the evaluation started.
+	 *
+	 * @return int
+	 */
+	private static function elapsedMs(float $startedAt): int {
+		return (int)round((microtime(true) - $startedAt) * 1000.0);
+	}//end elapsedMs()
+
+	/**
+	 * The evaluation answer with its duration, flagging a run over the time budget.
 	 *
 	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>} $answer    What the evaluators answered.
 	 * @param float                                                                                       $startedAt When the evaluation started.
@@ -482,11 +523,11 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 */
 	private function timedOutcome(array $answer, float $startedAt): array {
-		$durationMs = (int)round((microtime(true) - $startedAt) * 1000.0);
+		$durationMs = self::elapsedMs(startedAt: $startedAt);
 
 		$errors = $answer['errors'];
 		if ($durationMs > self::TIMEOUT_MS) {
-			$errors[] = 'Evaluation exceeded the ' . self::TIMEOUT_MS . 'ms soft timeout (' . $durationMs . 'ms).';
+			$errors[] = self::TIMED_OUT . ' after ' . $durationMs . 'ms (budget ' . self::TIMEOUT_MS . 'ms).';
 		}
 
 		return [

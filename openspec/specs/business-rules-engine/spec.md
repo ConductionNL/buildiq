@@ -188,10 +188,14 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 
 #### Scenario: Evaluation timeout error
 
-- **GIVEN** a malformed expression that causes infinite recursion in the evaluator
-- **WHEN** the evaluation exceeds 500ms (design default)
-- **THEN** the service returns HTTP 408 (Request Timeout) with message "Rule evaluation timed out"
-- **AND** no action is executed
+- **GIVEN** a RuleSet whose evaluation runs longer than its 500ms budget (design default; a
+  runaway FEEL expression is already refused with 422 by the expression bounds below)
+- **WHEN** the evaluation exceeds 500ms
+- **THEN** the service returns HTTP 408 (Request Timeout) with an error starting "Rule evaluation timed out"
+- **AND** no side-effecting action is dispatched once the budget is spent; each one it skips is
+  reported as "Rule evaluation timed out: the <type> action was not run."
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceBundleCoverageTest.php::testActionPastTheTimeBudgetIsNotDispatched (phpunit), tests/Unit/Controller/RulesControllerTest.php::testEvaluateTimeout (phpunit)
 
 ---
 

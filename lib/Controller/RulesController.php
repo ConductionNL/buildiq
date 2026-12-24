@@ -212,7 +212,8 @@ class RulesController extends Controller {
 	}//end evaluationFailure()
 
 	/**
-	 * The HTTP status for an engine outcome: 408 when any error reports a timeout.
+	 * The HTTP status for an engine outcome: 408 when any error reports that the
+	 * evaluation ran out of its time budget.
 	 *
 	 * @param array<string,mixed> $outcome The engine outcome.
 	 *
@@ -220,7 +221,7 @@ class RulesController extends Controller {
 	 */
 	private function outcomeStatus(array $outcome): int {
 		foreach ($outcome['errors'] as $fout) {
-			if (str_contains($fout, 'timeout') === true) {
+			if (str_contains($fout, RuleEngineServiceInterface::TIMED_OUT) === true) {
 				return Http::STATUS_REQUEST_TIMEOUT;
 			}
 		}
