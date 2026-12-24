@@ -1682,6 +1682,53 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	}//end findApplicationUuidBySlug()
 
 	/**
+	 * Every built-app Application in the buildiq register; the per-Application role filter is the authorization boundary.
+	 *
+	 * OR's multitenancy + RBAC still applies to the search itself.
+	 *
+	 * @return array<int|string,mixed> The raw search results, empty when the search returns no list.
+	 */
+	private function searchAllApplications(): array {
+		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
+		$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
+
+		$results = $this->objectService->searchObjects(
+			query: [
+				'@self' => [
+					'register' => $registerId,
+					'schema' => $appSchema,
+				],
+			]
+		);
+
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		return $results;
+	}//end searchAllApplications()
+
+	/**
+	 * Record that the admin bypass shaped an Application list.
+	 *
+	 * @param string $actor The admin's UID.
+	 * @param int    $count How many Applications the list returned.
+	 *
+	 * @return void
+	 */
+	private function logAdminBypassOnList(string $actor, int $count): void {
+		$this->logger->info(
+			'Buildiq: rbac.admin_bypass exercised on Application list',
+			[
+				'actor' => $actor,
+				'event' => self::EVENT_ADMIN_BYPASS . '.list',
+				'count' => $count,
+				'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+			]
+		);
+	}//end logAdminBypassOnList()
+
+	/**
 	 * Return the list of Applications the caller has any role on.
 	 *
 	 * Closes the list-endpoint IDOR (REQ-OBRBAC-002 / REQ-OBR-007). OR's
@@ -1717,25 +1764,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				);
 			}
 
-			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-			$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
-
-			// Fetch all Applications scoped to the buildiq register +
-			// application schema. OR's multitenancy + RBAC still applies;
-			// the per-Application filter below is the load-bearing
-			// authorization boundary.
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $appSchema,
-					],
-				]
-			);
-
-			if (is_array($results) === false) {
-				$results = [];
-			}
+			$results = $this->searchAllApplications();
 
 			$userGroups = $this->permissionResolver->resolveUserGroups($user);
 			$isAdmin = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
@@ -1747,15 +1776,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 
 			if ($adminBypassUsed === true) {
-				$this->logger->info(
-					'Buildiq: rbac.admin_bypass exercised on Application list',
-					[
-						'actor' => $user->getUID(),
-						'event' => self::EVENT_ADMIN_BYPASS . '.list',
-						'count' => count($filtered),
-						'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-					]
-				);
+				$this->logAdminBypassOnList(actor: $user->getUID(), count: count($filtered));
 			}
 
 			$filtered = $this->attachProductionVersionDetail(applications: $filtered);

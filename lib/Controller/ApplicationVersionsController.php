@@ -281,13 +281,7 @@ class ApplicationVersionsController extends Controller {
 
 			$this->guardCreatePromotesTo(payload: $payload);
 
-			$created = $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
-			);
+			$created = $this->saveVersionRow(payload: $payload, uuid: null);
 
 			return new JSONResponse(
 				data: ObjectRecord::toArray(object: $created),
@@ -553,32 +547,11 @@ class ApplicationVersionsController extends Controller {
 				after: ($this->manifestOf(version: $payload) ?? [])
 			);
 
-			// Acquire an optimistic lock before the read-modify-write to prevent
-			// concurrent UI / MCP writes silently losing each other's changes (issue #159).
-			// A refused code change returns before any lock is taken.
-			$locked = ($codeRefusal ?? $this->lockForUpdate(currentUuid: $currentUuid, versionSlug: $versionSlug));
-			if ($locked instanceof JSONResponse) {
-				return $locked;
-			}
-
-			try {
-				$updated = $this->objectService->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-								schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-							),
-						uuid: $currentUuid
-					)
-				);
-			} finally {
-				$this->releaseUpdateLock(currentUuid: $currentUuid, locked: $locked);
-			}
-
-			return new JSONResponse(
-				data: ObjectRecord::toArray(object: $updated),
-				statusCode: Http::STATUS_OK
+			return $this->saveUnderLock(
+				payload: $payload,
+				currentUuid: $currentUuid,
+				versionSlug: $versionSlug,
+				codeRefusal: $codeRefusal
 			);
 		} catch (Throwable $e) {
 			$this->logger->error(
@@ -927,28 +900,98 @@ class ApplicationVersionsController extends Controller {
 			);
 
 			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
-		} catch (ReleaseTestsFailedException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->getErrorCode(), 'detail' => $e->getMessage(), 'testRun' => $e->getRun()],
-				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		} catch (ReleaseOverrideRefusedException $e) {
-			return $this->errorResponse(
-				code: $e->getErrorCode(),
-				detail: $e->getMessage(),
-				status: $e->getStatus()
-			);
 		} catch (Throwable $e) {
-			$this->logger->info(
-				'Buildiq: ApplicationVersionsController::release refused for slug ' . $appSlug . '/' . $versionSlug . ': ' . $e->getMessage()
-			);
-			return $this->errorResponse(
-				code: 'release_failed',
-				detail: $e->getMessage(),
-				status: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
+			return $this->releaseFailureResponse(error: $e, appSlug: $appSlug, versionSlug: $versionSlug);
 		}//end try
 	}//end release()
+
+	/**
+	 * Save an edited version under the optimistic lock, or answer with the refusal that stops it.
+	 *
+	 * Takes the lock before the read-modify-write so concurrent UI / MCP writes cannot silently
+	 * lose each other's changes (issue #159). A refused code change returns before any lock is taken.
+	 *
+	 * @param array<string,mixed> $payload     The version data to save.
+	 * @param string              $currentUuid The version being updated.
+	 * @param string              $versionSlug The version slug, for the lock refusal.
+	 * @param JSONResponse|null   $codeRefusal The code-change refusal, when there is one.
+	 *
+	 * @return JSONResponse
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveUnderLock(array $payload, string $currentUuid, string $versionSlug, ?JSONResponse $codeRefusal): JSONResponse {
+		$locked = ($codeRefusal ?? $this->lockForUpdate(currentUuid: $currentUuid, versionSlug: $versionSlug));
+		if ($locked instanceof JSONResponse) {
+			return $locked;
+		}
+
+		try {
+			$updated = $this->saveVersionRow(payload: $payload, uuid: $currentUuid);
+		} finally {
+			$this->releaseUpdateLock(currentUuid: $currentUuid, locked: $locked);
+		}
+
+		return new JSONResponse(
+			data: ObjectRecord::toArray(object: $updated),
+			statusCode: Http::STATUS_OK
+		);
+	}//end saveUnderLock()
+
+	/**
+	 * Persist one ApplicationVersion row: a create when `uuid` is null, else an update of that row.
+	 *
+	 * @param array<string,mixed> $payload The version data to save.
+	 * @param string|null         $uuid    The existing version UUID, or null to create.
+	 *
+	 * @return mixed The saved object as OpenRegister returns it.
+	 */
+	private function saveVersionRow(array $payload, ?string $uuid): mixed {
+		return $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+					),
+				uuid: $uuid
+			)
+		);
+	}//end saveVersionRow()
+
+	/**
+	 * The answer for a release that did not complete: failed tests, a refused override, or any other refusal.
+	 *
+	 * @param Throwable $error       What stopped the release.
+	 * @param string    $appSlug     The application slug.
+	 * @param string    $versionSlug The version slug.
+	 *
+	 * @return JSONResponse
+	 */
+	private function releaseFailureResponse(Throwable $error, string $appSlug, string $versionSlug): JSONResponse {
+		if ($error instanceof ReleaseTestsFailedException) {
+			return new JSONResponse(
+				data: ['error' => $error->getErrorCode(), 'detail' => $error->getMessage(), 'testRun' => $error->getRun()],
+				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
+			);
+		}
+
+		if ($error instanceof ReleaseOverrideRefusedException) {
+			return $this->errorResponse(
+				code: $error->getErrorCode(),
+				detail: $error->getMessage(),
+				status: $error->getStatus()
+			);
+		}
+
+		$this->logger->info(
+			'Buildiq: ApplicationVersionsController::release refused for slug ' . $appSlug . '/' . $versionSlug . ': ' . $error->getMessage()
+		);
+		return $this->errorResponse(
+			code: 'release_failed',
+			detail: $error->getMessage(),
+			status: Http::STATUS_UNPROCESSABLE_ENTITY
+		);
+	}//end releaseFailureResponse()
 
 	/**
 	 * Resolve the register of the Application's current production version.
