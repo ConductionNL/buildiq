@@ -540,41 +540,16 @@ class ApplicationVersionsController extends Controller {
 
 			$application = (array)$this->loadApplication(slug: $appSlug);
 
-			// Only an owner changes what is live (REQ-BQCV-027): an editor saves onto a draft.
-			$liveRefusal = $this->refuseLiveChange(application: $application, current: $current, payload: $payload);
-			if ($liveRefusal !== null) {
-				return $liveRefusal;
-			}
-
-			// An editor may save a version, but not add, change or remove its code (REQ-BQCC-005).
-			$codeRefusal = $this->refuseCodeChange(
-				application: $application,
-				before: $this->manifestOf(version: $current),
-				after: ($this->manifestOf(version: $payload) ?? [])
-			);
-
 			// Acquire an optimistic lock before the read-modify-write to prevent
 			// concurrent UI / MCP writes silently losing each other's changes (issue #159).
-			// A refused code change returns before any lock is taken.
-			$locked = ($codeRefusal ?? $this->lockForUpdate(currentUuid: $currentUuid, versionSlug: $versionSlug));
+			// A refused live or code change returns before any lock is taken.
+			$locked = ($this->refuseUpdate(application: $application, versions: ['current' => $current, 'payload' => $payload])
+				?? $this->lockForUpdate(currentUuid: $currentUuid, versionSlug: $versionSlug));
 			if ($locked instanceof JSONResponse) {
 				return $locked;
 			}
 
-			try {
-				$updated = $this->objectService->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-								schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-							),
-						uuid: $currentUuid
-					)
-				);
-			} finally {
-				$this->releaseUpdateLock(currentUuid: $currentUuid, locked: $locked);
-			}
+			$updated = $this->saveReleasingLock(payload: $payload, held: ['uuid' => $currentUuid, 'locked' => $locked]);
 
 			return new JSONResponse(
 				data: ObjectRecord::toArray(object: $updated),
@@ -592,6 +567,59 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end update()
+
+	/**
+	 * The refusal for an update that may not proceed, or null when it may.
+	 *
+	 * Only an owner changes what is live (REQ-BQCV-027): an editor saves onto a draft.
+	 * An editor may save a version, but not add, change or remove its code (REQ-BQCC-005).
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array<string,mixed> $versions    `current` (stored version) and `payload` (the update).
+	 *
+	 * @return JSONResponse|null The refusal, or null
+	 */
+	private function refuseUpdate(array $application, array $versions): ?JSONResponse {
+		$current = $versions['current'];
+		$payload = $versions['payload'];
+		$liveRefusal = $this->refuseLiveChange(application: $application, current: $current, payload: $payload);
+		if ($liveRefusal !== null) {
+			return $liveRefusal;
+		}
+
+		return $this->refuseCodeChange(
+			application: $application,
+			before: $this->manifestOf(version: $current),
+			after: ($this->manifestOf(version: $payload) ?? [])
+		);
+	}//end refuseUpdate()
+
+	/**
+	 * Save the update payload and release the lock whether or not the save succeeds.
+	 *
+	 * @param array<string,mixed> $payload The version payload.
+	 * @param array<string,mixed> $held    `uuid` (the version) and `locked` (the lock lockForUpdate returned).
+	 *
+	 * @return mixed The saved object
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveReleasingLock(array $payload, array $held): mixed {
+		try {
+			return $this->objectService->saveObject(
+				object: $payload,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(
+						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+					),
+					uuid: $held['uuid']
+				)
+			);
+		} finally {
+			$this->releaseUpdateLock(currentUuid: $held['uuid'], locked: $held['locked']);
+		}
+	}//end saveReleasingLock()
 
 	/**
 	 * The version payload of an update: the caller's mutable fields merged onto
