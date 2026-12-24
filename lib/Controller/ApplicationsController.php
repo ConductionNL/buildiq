@@ -1519,16 +1519,28 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				'routeSchema' => $this->schemaMapper->find('built-app-route', _multitenancy: false)->getId(),
 			];
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: could not resolve the buildiq register / built-app-route schema: {message}',
-				['message' => $e->getMessage(), 'exception' => $e]
-			);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'message' => 'The Buildiq register is not available.'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->registerUnavailable(error: $e);
 		}
 	}//end routeLookupIds()
+
+	/**
+	 * The 500 answer for a Buildiq register or schema that cannot be resolved; the cause is logged.
+	 *
+	 * @param Throwable $error The lookup failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function registerUnavailable(Throwable $error): JSONResponse {
+		$this->logger->error(
+			'Buildiq: could not resolve the buildiq register / built-app-route schema: {message}',
+			['message' => $error->getMessage(), 'exception' => $error]
+		);
+
+		return new JSONResponse(
+			data: ['error' => 'internal_error', 'message' => 'The Buildiq register is not available.'],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end registerUnavailable()
 
 	/**
 	 * The 500 answer for a route index that disagrees with the Applications.
