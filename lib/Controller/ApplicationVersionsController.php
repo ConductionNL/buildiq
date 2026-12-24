@@ -252,34 +252,10 @@ class ApplicationVersionsController extends Controller {
 				return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
 
-			$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-			$payload = $this->collectPayload();
-
-			// A version slug addresses one version of the app (branch, diff, merge, delete):
-			// a second version under a slug the app already has would make those ambiguous.
-			$taken = $this->slugTaken(application: $application, slug: (string)($payload['slug'] ?? ''));
-			if ($taken !== null) {
-				return $taken;
-			}
-
-			// Strip any client-supplied UUID — OR mints its own on create.
-			unset($payload['id'], $payload['uuid'], $payload['@self']);
-			// Honour the back-reference even if the client forgot to send it.
-			$payload['application'] = $applicationUuid;
-
-			// Manifest-only versioning (REQ-OBV-107, design Decision 2): when no
-			// `register` is supplied, inherit the current production version's
-			// register so the new version SHARES production's data — no
-			// per-version register is minted. An explicitly-supplied register is
-			// honoured unchanged (the wizard / promotion paths keep that option).
-			$payload = $this->withInheritedRegister(payload: $payload, application: $application, appSlug: $appSlug);
+			$payload = $this->preparedCreatePayload(application: $application, appSlug: $appSlug);
 			if ($payload instanceof JSONResponse) {
 				return $payload;
 			}
-
-			$payload = $this->versionService->onSave(current: null, next: $payload);
-
-			$this->guardCreatePromotesTo(payload: $payload);
 
 			$created = $this->objectService->saveObject(
 				object: $payload,
@@ -305,6 +281,45 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end create()
+
+	/**
+	 * The version payload a create saves, or the refusal that stops it.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param string              $appSlug     Parent Application slug.
+	 *
+	 * @return array<string,mixed>|JSONResponse The payload, or a 409 / 422 refusal
+	 */
+	private function preparedCreatePayload(array $application, string $appSlug): array|JSONResponse {
+		$payload = $this->collectPayload();
+
+		// A version slug addresses one version of the app (branch, diff, merge, delete):
+		// a second version under a slug the app already has would make those ambiguous.
+		$taken = $this->slugTaken(application: $application, slug: (string)($payload['slug'] ?? ''));
+		if ($taken !== null) {
+			return $taken;
+		}
+
+		// Strip any client-supplied UUID — OR mints its own on create.
+		unset($payload['id'], $payload['uuid'], $payload['@self']);
+		// Honour the back-reference even if the client forgot to send it.
+		$payload['application'] = (string)($application['id'] ?? $application['uuid'] ?? '');
+
+		// Manifest-only versioning (REQ-OBV-107, design Decision 2): when no
+		// `register` is supplied, inherit the current production version's
+		// register so the new version SHARES production's data — no
+		// per-version register is minted. An explicitly-supplied register is
+		// honoured unchanged (the wizard / promotion paths keep that option).
+		$payload = $this->withInheritedRegister(payload: $payload, application: $application, appSlug: $appSlug);
+		if ($payload instanceof JSONResponse) {
+			return $payload;
+		}
+
+		$payload = $this->versionService->onSave(current: null, next: $payload);
+		$this->guardCreatePromotesTo(payload: $payload);
+
+		return $payload;
+	}//end preparedCreatePayload()
 
 	/**
 	 * The 409 answer when the app already has a version with this slug, else null.
