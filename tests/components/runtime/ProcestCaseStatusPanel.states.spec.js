@@ -186,7 +186,11 @@ describe('ProcestCaseStatusPanel states', () => {
 
 	it('renders no tasks block or placeholder, and never requests tasks, for a linked case', () => {
 		state.current = fakeProcest({
-			caseDetail: { identificatie: 'Z-2026-1', uuid: UUID, statusName: 'Open' },
+			caseDetail: {
+				identificatie: 'Z-2026-1',
+				uuid: UUID,
+				statusName: 'Open',
+			},
 		})
 		const wrapper = mountPanel()
 		expect(wrapper.find('.procest-case-status-panel__title').exists()).toBe(true)
