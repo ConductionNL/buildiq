@@ -411,6 +411,9 @@ final class GitHubCatalogServiceTest extends TestCase {
 		$this->assertSame('citizen-engagement', $card['category']);
 		$this->assertSame('Gemeente Voorbeeld', $card['publisher']);
 		$this->assertSame($envelope, $card['export']);
+		$this->assertSame('main', $card['ref']);
+		$this->assertSame(2, $card['stars']);
+		$this->assertSame('https://github.com/gemeente-voorbeeld/subsidie-formulier', $card['htmlUrl']);
 	}//end testFormSearchAsksForTheFormTopicAndReadsFormJson()
 
 	/**
