@@ -174,6 +174,8 @@ When a manifest contains at least one `workflows[]` attachment, the save flow SH
 
 #### Scenario: Designer degrades when Procest is missing
 
+@e2e exclude covered by tests/components/WorkflowAttachmentsSection.unavailable.spec.js > 'disables Add with the missing-app hint but keeps rows editable and detachable' (vitest)
+
 - **GIVEN** Procest is not installed
 - **WHEN** the builder opens the Workflows section
 - **THEN** the Add action is disabled with the missing-app hint

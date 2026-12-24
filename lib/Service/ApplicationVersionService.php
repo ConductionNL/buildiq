@@ -47,7 +47,7 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
-use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -413,12 +413,12 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 *
 	 * Before step 2 the app's test suite runs (lifecycle-release-test-gate D2):
 	 * a failing suite throws {@see \OCA\Buildiq\Exception\ReleaseTestsFailedException}
-	 * with the stored run and nothing is written, unless `$override` is an
+	 * with the stored run and nothing is written, unless `$request->override` is an
 	 * owner's "release anyway" with a reason.
 	 *
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
-	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
+	 * @param ReleaseRequest|null $request Who releases it, their notes and an owner's "release anyway"
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -427,11 +427,12 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @throws \OCA\Buildiq\Exception\ReleaseOverrideRefusedException When the override is not an owner's or has no reason
 	 *
 	 * @spec openspec/specs/application-versions/spec.md
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
-	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null): array {
+	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseRequest $request = null): array {
 		// 1. Back-reference integrity (REQ-OBV-105) — surfaced as 422 by the caller.
 		$this->guardProductionVersionOwnership(
 			applicationUuid: $applicationUuid,
@@ -467,12 +468,12 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			application: $applicationData + ['id' => $applicationUuid],
 			version: $versionData + ['id' => $versionUuid],
 			trigger: ReleaseTestGate::TRIGGER_RELEASE,
-			override: $override
+			override: $request?->override
 		);
 
 		$versionData['status'] = 'published';
 		$this->objectService->saveObject(
-			object: $versionData,
+			object: ($request ?? new ReleaseRequest())->applyTo(versionData: $versionData),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
 				uuid: $versionUuid
