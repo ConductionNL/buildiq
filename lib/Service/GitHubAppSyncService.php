@@ -496,45 +496,57 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	 * @param array<string,mixed> $template The parsed clone-seam array.
 	 * @param array<string,mixed> $pulled   `application`, `source` (RepoSource) and `actingUserId`.
 	 *
-	 * @return array<string,mixed> The draft facts: appUuid, appSlug, versionUuid, versionSlug, commitSha, ref, register.
+	 * @return array<string,mixed> The draft facts: names, appUuid, versionUuid, commitSha, ref, register.
 	 *
 	 */
 	private function persistDraft(array $template, array $pulled): array
 	{
-		$application = $pulled['application'];
-		$appSlug = (string)($application['slug'] ?? '');
-		$versionSlug = $this->draftVersionSlug();
-		// Per-version register — NOT this app's register slug. See
-		// ApplicationVersionService::VERSION_REGISTER_PREFIX.
-		$registerSlug = ApplicationVersionService::VERSION_REGISTER_PREFIX . $appSlug . '-' . $versionSlug;
+		$names = $this->draftNames(application: $pulled['application']);
 		$rewriteMap = $this->reconcileCompanionSchemas(
 			template: $template,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug,
-			registerSlug: $registerSlug
+			appSlug: $names['appSlug'],
+			versionSlug: $names['versionSlug'],
+			registerSlug: $names['registerSlug']
 		);
 		$payload = $this->draftPayload(
 			template: $template,
-			facts: [
-				'versionSlug' => $versionSlug,
-				'registerSlug' => $registerSlug,
+			facts: $names + [
 				'rewriteMap' => $rewriteMap,
-				'application' => $this->uuidOf(object: $application),
+				'application' => $this->uuidOf(object: $pulled['application']),
 				'ref' => $pulled['source']->ref,
 			]
 		);
 		$commitSha = $this->catalogService->resolveCommitSha(source: $pulled['source'], actingUserId: $pulled['actingUserId']);
 
-		return [
+		return $names + [
 			'appUuid' => $payload['application'],
-			'appSlug' => $appSlug,
 			'versionUuid' => $this->saveDraftVersion(payload: $payload, commitSha: $commitSha),
-			'versionSlug' => $versionSlug,
 			'commitSha' => $commitSha,
 			'ref' => $payload['sourceRef'],
-			'register' => $registerSlug,
+			'register' => $names['registerSlug'],
 		];
 	}//end persistDraft()
+
+	/**
+	 * The slugs a pulled draft is created under.
+	 *
+	 * @param array<string,mixed> $application The owner-gated Application object.
+	 *
+	 * @return array{appSlug: string, versionSlug: string, registerSlug: string}
+	 */
+	private function draftNames(array $application): array
+	{
+		$appSlug = (string)($application['slug'] ?? '');
+		$versionSlug = $this->draftVersionSlug();
+
+		return [
+			'appSlug' => $appSlug,
+			'versionSlug' => $versionSlug,
+			// Per-version register — NOT this app's register slug. See
+			// ApplicationVersionService::VERSION_REGISTER_PREFIX.
+			'registerSlug' => ApplicationVersionService::VERSION_REGISTER_PREFIX . $appSlug . '-' . $versionSlug,
+		];
+	}//end draftNames()
 
 	/**
 	 * The draft version object for a pulled repo.
