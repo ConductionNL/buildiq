@@ -471,7 +471,39 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		// Strict, all-or-nothing (throws AppRepoParseException, surfaced by the controller).
 		$template = $this->parser->parse(files: $files, repo: ['owner' => $owner, 'name' => $name]);
 
-		$appUuid = $this->uuidOf(object: $application);
+		$draft = $this->persistDraft(
+			template: $template,
+			pulled: ['application' => $application, 'source' => $source, 'actingUserId' => $actingUserId]
+		);
+
+		// Apply the app-repo-format-v2 channels through the SAME applier the shop
+		// install path uses. Before this call, pull() persisted the manifest and
+		// discarded the registers, connectors, automations and skills the repo
+		// carried — a complete, silent failure of what the format is for.
+		$channels = $this->channelApplier->apply(
+			template: $template,
+			source: $source,
+			actingUserId: $actingUserId,
+			local: new LocalApplicationRef(uuid: $draft['appUuid'], slug: $draft['appSlug'])
+		);
+
+		return $this->pullResult(draft: $draft, channels: $channels);
+	}//end pull()
+
+	/**
+	 * Reconcile the companion schemas and save the new draft version of a pulled repo.
+	 *
+	 * @param array<string,mixed> $template The parsed clone-seam array.
+	 * @param array<string,mixed> $pulled   `application`, `source` (RepoSource) and `actingUserId`.
+	 *
+	 * @return array<string,mixed> The draft facts: appUuid, appSlug, versionUuid, versionSlug, commitSha, ref, register.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function persistDraft(array $template, array $pulled): array
+	{
+		$application = $pulled['application'];
+		$source = $pulled['source'];
 		$appSlug = (string)($application['slug'] ?? '');
 		$versionSlug = $this->draftVersionSlug();
 		// Per-version register — NOT this app's register slug. See
@@ -484,20 +516,17 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			versionSlug: $versionSlug,
 			registerSlug: $registerSlug
 		);
-
-		$manifest = $this->draftManifest(template: $template, rewriteMap: $rewriteMap);
-
-		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $actingUserId);
+		$commitSha = $this->catalogService->resolveCommitSha(source: $source, actingUserId: $pulled['actingUserId']);
 
 		$payload = [
 			'name' => 'Pulled ' . $versionSlug,
 			'slug' => $versionSlug,
-			'manifest' => $manifest,
+			'manifest' => $this->draftManifest(template: $template, rewriteMap: $rewriteMap),
 			'register' => $registerSlug,
 			'semver' => self::semverOf(template: $template),
 			'status' => 'draft',
-			'application' => $appUuid,
-			'sourceRef' => $ref,
+			'application' => $this->uuidOf(object: $application),
+			'sourceRef' => $source->ref,
 		];
 		if ($commitSha !== null) {
 			$payload['commitSha'] = $commitSha;
@@ -507,28 +536,36 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			object: $payload,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
 		);
-		$versionData = ObjectRecord::serialised(object: $created);
-		$versionUuid = $this->uuidOf(object: $versionData);
-
-		// Apply the app-repo-format-v2 channels through the SAME applier the shop
-		// install path uses. Before this call, pull() persisted the manifest and
-		// discarded the registers, connectors, automations and skills the repo
-		// carried — a complete, silent failure of what the format is for.
-		$channels = $this->channelApplier->apply(
-			template: $template,
-			source: $source,
-			actingUserId: $actingUserId,
-			local: new LocalApplicationRef(uuid: $appUuid, slug: $appSlug)
-		);
 
 		return [
-			'outcome' => self::OUTCOME_OK,
-			'versionUuid' => $versionUuid,
+			'appUuid' => $payload['application'],
+			'appSlug' => $appSlug,
+			'versionUuid' => $this->uuidOf(object: ObjectRecord::serialised(object: $created)),
 			'versionSlug' => $versionSlug,
 			'commitSha' => $commitSha,
-			'sourceRef' => $ref,
-			'status' => 'draft',
+			'ref' => $source->ref,
 			'register' => $registerSlug,
+		];
+	}//end persistDraft()
+
+	/**
+	 * The pull() success payload.
+	 *
+	 * @param array<string,mixed> $draft    The persistDraft() facts.
+	 * @param array<string,mixed> $channels The channel applier result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function pullResult(array $draft, array $channels): array
+	{
+		return [
+			'outcome' => self::OUTCOME_OK,
+			'versionUuid' => $draft['versionUuid'],
+			'versionSlug' => $draft['versionSlug'],
+			'commitSha' => $draft['commitSha'],
+			'sourceRef' => $draft['ref'],
+			'status' => 'draft',
+			'register' => $draft['register'],
 			'channels' => $channels,
 			// Copied onto the top level — same reasoning as
 			// ApplicationsController::installFromTemplateArray(): a caller
@@ -536,7 +573,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			// to find an actionable degradation.
 			'warnings' => ($channels['warnings'] ?? []),
 		];
-	}//end pull()
+	}//end pullResult()
 
 	/**
 	 * The pulled manifest with its schema references rewritten to the draft's namespaced slugs.
