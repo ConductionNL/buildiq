@@ -1761,7 +1761,11 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			query: ['@self' => ['register' => $registerId, 'schema' => $appSchema]]
 		);
 
-		return (is_array($results) === true) ? $results : [];
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		return $results;
 	}//end searchBuiltApps()
 
 	/**
