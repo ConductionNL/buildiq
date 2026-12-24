@@ -981,11 +981,11 @@ class ApplicationVersionsController extends Controller {
 	 *
 	 * @param string $userId The owner's user id.
 	 *
-	 * @return ReleaseOverride
+	 * @return ReleaseOverride|null Null when the request carries no override
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
 	 */
-	private function ownerOverride(string $userId): ReleaseOverride {
+	private function ownerOverride(string $userId): ?ReleaseOverride {
 		return ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $userId, byOwner: true);
 	}//end ownerOverride()
 
