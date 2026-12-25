@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e — scanning and codes on pages (change pages-qr-and-barcodes,
  * task T07, REQ-BQQR-001 and REQ-BQQR-003).

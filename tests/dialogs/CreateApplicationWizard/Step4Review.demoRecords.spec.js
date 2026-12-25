@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  *
  * Spec: capability-requirements-backfill (REQ-BQCV-030).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import Step4Review from '../../../src/dialogs/CreateApplicationWizard/Step4Review.vue'

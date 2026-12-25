@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  *
  * @spec openspec/specs/external-form-provisioning/spec.md#a-form-that-needs-a-substantial-sign-in
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * @spec openspec/specs/openbuild-schedules-authoring/spec.md#missing-synchronization-for-the-sync-action-is-rejected
  * @spec openspec/specs/openbuild-schedules-authoring/spec.md#a-flow-without-its-id-is-rejected
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	isValidCron,

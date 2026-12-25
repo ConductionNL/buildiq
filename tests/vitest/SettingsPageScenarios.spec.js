@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,6 +15,7 @@
  *
  * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-settings-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import PageListEditor from '../../src/components/page-editor/PageListEditor.vue'

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/procest-workflow-attachments/spec.md#second-attachment-on-the-same-schema-is-rejected
  * @spec openspec/specs/procest-workflow-attachments/spec.md#missing-linkproperty-is-rejected
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateWorkflowAttachments } from '../../src/services/manifestValidation/workflowAttachments.js'
 

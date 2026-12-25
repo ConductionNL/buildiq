@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * Spec: openspec/changes/forms-are-valid-against-their-destination/specs/form-destination-authoring/spec.md
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../src/components/page-editor/fields/FormFieldBuilder.vue'

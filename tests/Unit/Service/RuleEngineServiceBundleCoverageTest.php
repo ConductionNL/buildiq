@@ -33,6 +33,7 @@ use OCA\Buildiq\Service\StoredDecisionTables;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IUserSession;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
+use OCA\Buildiq\Service\EvaluationTimeBudget;
 use OCA\Buildiq\Service\RuleSetEvaluation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -48,6 +49,7 @@ use RuntimeException;
 #[UsesClass(RuleEvaluators::class)]
 #[UsesClass(RuleEvaluationOptions::class)]
 #[UsesClass(RuleSetEvaluation::class)]
+#[UsesClass(EvaluationTimeBudget::class)]
 final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 	/** @var ObjectServiceInterface&MockObject */
@@ -65,6 +67,9 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 	/** @var ConditionActionExecutor&MockObject */
 	private ConditionActionExecutor&MockObject $executor;
 
+	/** @var RuleActionDispatcher&MockObject */
+	private RuleActionDispatcher&MockObject $dispatcher;
+
 	private RuleEngineService $service;
 
 	protected function setUp(): void {
@@ -73,6 +78,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->tables        = $this->createMock(StoredDecisionTables::class);
 		$this->cache         = $this->createMock(RuleSetCacheManager::class);
 		$this->executor      = $this->createMock(ConditionActionExecutor::class);
+		$this->dispatcher    = $this->createMock(RuleActionDispatcher::class);
 		$userSession         = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn(null);
 
@@ -81,7 +87,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $this->executor,
-				actionDispatcher: $this->createMock(RuleActionDispatcher::class),
+				actionDispatcher: $this->dispatcher,
 				cacheManager: $this->cache
 			),
 			userSession: $userSession,
@@ -177,9 +183,69 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 		$this->assertCount(2, $outcome['errors']);
 		$this->assertSame('first', $outcome['errors'][0]);
-		$this->assertStringStartsWith('Evaluation exceeded the 500ms soft timeout (', $outcome['errors'][1]);
+		$this->assertStringStartsWith('Rule evaluation timed out after ', $outcome['errors'][1]);
+		$this->assertStringEndsWith('ms (budget 500ms).', $outcome['errors'][1]);
 		$this->assertGreaterThan(500, $outcome['executionTime']);
 	}//end testSlowEvaluationIsFlaggedOverTheSoftTimeout()
+
+	/**
+	 * Evaluation timeout error: once the evaluation has used its 500 ms budget,
+	 * a side-effecting action is not dispatched and the run answers "Rule evaluation timed out".
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-006-runtime-evaluation-api-with-synchronous-execution
+	 */
+	public function testActionPastTheTimeBudgetIsNotDispatched(): void {
+		$this->reader->method('findScoped')->willReturnCallback(
+			static fn (string $schema): array => $schema === 'rule-set' ? [['slug' => 'rs', 'ruleType' => 'condition-action']] : []
+		);
+		$this->tables->method('forRuleSet')->willReturn([]);
+		$this->dispatcher->expects($this->never())->method('__invoke');
+
+		$refusal = null;
+		$this->executor->method('execute')->willReturnCallback(
+			static function (array $rules, array $payload, bool $dryRun, callable $dispatch) use (&$refusal): array {
+				usleep(520000);
+				try {
+					$dispatch('send-notification', ['to' => 'x'], $payload);
+				} catch (\RuntimeException $e) {
+					$refusal = $e;
+				}
+
+				return ['triggeredRules' => [], 'result' => [], 'errors' => []];
+			}
+		);
+
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+
+		$this->assertInstanceOf(\RuntimeException::class, $refusal);
+		$this->assertSame(408, $refusal->getCode());
+		$this->assertSame('Rule evaluation timed out: the send-notification action was not run.', $refusal->getMessage());
+		$this->assertStringStartsWith('Rule evaluation timed out', $outcome['errors'][0]);
+	}//end testActionPastTheTimeBudgetIsNotDispatched()
+
+	public function testActionWithinTheTimeBudgetIsDispatched(): void {
+		$this->reader->method('findScoped')->willReturnCallback(
+			static fn (string $schema): array => $schema === 'rule-set' ? [['slug' => 'rs', 'ruleType' => 'condition-action']] : []
+		);
+		$this->tables->method('forRuleSet')->willReturn([]);
+		$this->dispatcher->expects($this->once())
+			->method('__invoke')
+			->with('send-notification', ['to' => 'x'], ['a' => 1])
+			->willReturn('sent');
+
+		$answer = null;
+		$this->executor->method('execute')->willReturnCallback(
+			static function (array $rules, array $payload, bool $dryRun, callable $dispatch) use (&$answer): array {
+				$answer = $dispatch('send-notification', ['to' => 'x'], $payload);
+				return ['triggeredRules' => [], 'result' => [], 'errors' => []];
+			}
+		);
+
+		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(preview: true));
+
+		$this->assertSame('sent', $answer);
+		$this->assertSame([], $outcome['errors']);
+	}//end testActionWithinTheTimeBudgetIsDispatched()
 
 	public function testDeeplyNestedPayloadIsRedactedWholesaleInTheLog(): void {
 		$this->reader->method('findScoped')->willReturnCallback(

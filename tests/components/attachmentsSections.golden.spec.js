@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * detail-page tab injected once and only on the matching detail page, and a
  * confirm without a pending detach emitting nothing.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import DocumentAttachmentsSection from '../../src/components/DocumentAttachmentsSection.vue'

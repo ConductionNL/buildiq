@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * @spec openspec/specs/journey-designer/spec.md#previewing-writes-nothing
  * @spec openspec/specs/journey-designer/spec.md#the-preview-is-the-renderer-not-an-approximation
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import JourneyPreviewPane from '../../src/components/journey-editor/JourneyPreviewPane.vue'

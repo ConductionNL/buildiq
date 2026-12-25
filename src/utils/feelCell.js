@@ -1,4 +1,4 @@
-/**
+/*!
  * FEEL decision-table cell-condition validation (client mirror).
  *
  * Mirrors the cell-condition grammar that the PHP DecisionTableEvaluator

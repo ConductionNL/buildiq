@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  *
  * @spec openspec/specs/copy-app-page-and-form/spec.md#a-maker-copies-the-default-citizen-form
  */
+
 import { mount } from '@vue/test-utils'
 import Ajv from 'ajv'
 import { readFileSync } from 'node:fs'

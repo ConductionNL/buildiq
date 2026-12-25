@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -12,6 +12,7 @@
  * builder tool appended `{type, config}` for months and the only symptom was a
  * disabled button telling the user to rephrase their brief.
  */
+
 import { validateManifest } from '@conduction/nextcloud-vue'
 import { describe, expect, it } from 'vitest'
 import fixture from '../Fixtures/copilot-widget-shape.json'

@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * Vitest spec for the small controls the page editors are built from:
  * FieldSelect, RegisterSchemaPicker and WriteActionSwitches.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FieldSelect from '../../../src/components/page-editor/fields/FieldSelect.vue'

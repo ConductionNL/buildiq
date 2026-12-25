@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/form-field-kinds/spec.md#a-rule-on-itself
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateFormLogic } from '../../src/services/manifestValidation/formLogic.js'
 
