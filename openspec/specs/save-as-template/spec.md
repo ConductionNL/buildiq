@@ -9,7 +9,6 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Saving captures the app as an org-local template
 
-@e2e exclude covered by tests/vitest/SaveAsTemplateDialog.spec.js > 'prefills metadata from the app and allows a valid create save' (vitest)
 
 - **GIVEN** a virtual app "My permits" (slug `my-permits`) with two schemas and a valid manifest
 - **WHEN** the owner opens "Save as template", accepts the suggested metadata, picks category `government-services`, and saves
@@ -27,7 +26,6 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Viewer cannot save a template
 
-@e2e exclude covered by tests/vitest/SaveAsTemplateAction.spec.js > 'hides the action from viewers' (vitest)
 
 - **GIVEN** a user with only viewer rights on the Application
 - **WHEN** they open the application-detail surface
@@ -121,6 +119,8 @@ When the chosen slug matches an existing `ApplicationTemplate` in the caller's o
 The template gallery SHALL render `isSeeded: false` templates with an "Organisation template" badge and, only when OR reports the caller may write the record, **Edit metadata** (title, description, useCase, category, sourceUrl — never manifest or companions, which change only via REQ-SAT-004 re-capture) and **Delete** (with a confirmation stating that previously cloned Applications are not affected) actions. `isSeeded: true` templates SHALL keep exactly the REQ-OBTC-008 read-only rendering. "Use this template" SHALL behave identically for seeded and org-local templates via the existing unmodified clone endpoint. Deleting a template SHALL remove only the `ApplicationTemplate` record — no cloned Application and no source Application is modified.
 
 #### Scenario: Org-local template appears with badge and clones normally
+
+@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'badges organisation templates, and only those' and 'Use this template opens the dialog in local mode for that template' (vitest; the gallery card badge and the local-mode clone dialog are component behaviour over the register records)
 
 - **GIVEN** a published org-local template `permit-pack`
 - **WHEN** a colleague in the same organisation opens the gallery

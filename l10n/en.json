@@ -1,5 +1,19 @@
 {
     "translations": {
+        "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).": "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).",
+        "Dry run": "Dry run",
+        "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.": "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.",
+        "Last Pulled Commit": "Last Pulled Commit",
+        "Commit sha of the last successful push of this app to its linked GitHub repo. Empty until the first push.": "Commit sha of the last successful push of this app to its linked GitHub repo. Empty until the first push.",
+        "Last Pushed Commit": "Last Pushed Commit",
+        "Enter sample values to see which rule would match. Nothing is saved.": "Enter sample values to see which rule would match. Nothing is saved.",
+        "Could not preview the decision table.": "Could not preview the decision table.",
+        "No rule matches. Output: {output}": "No rule matches. Output: {output}",
+        "none": "none",
+        "Rules {rules} match. Output: {output}": "Rules {rules} match. Output: {output}",
+        "Rule {rule} matches (highest priority)": "Rule {rule} matches (highest priority)",
+        "Rule {rule} matches": "Rule {rule} matches",
+        "{sentence}. Output: {output}": "{sentence}. Output: {output}",
         "Rules {a} and {b} overlap for {ranges}": "Rules {a} and {b} overlap for {ranges}",
         "Rules {a} and {b} overlap for every input": "Rules {a} and {b} overlap for every input",
         "with": "with",
@@ -3581,7 +3595,17 @@
         "UUID of the object the run acted on.": "UUID of the object the run acted on.",
         "The automation action this step ran.": "The automation action this step ran.",
         "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.": "How the step ended: succeeded, failed, skipped, waiting, or handed to OpenRegister.",
-        "What the step reported, shown in the run history.": "What the step reported, shown in the run history."
+        "What the step reported, shown in the run history.": "What the step reported, shown in the run history.",
+        "Apps you already made from this template are not affected, and neither is the app it was saved from.": "Apps you already made from this template are not affected, and neither is the app it was saved from.",
+        "Delete the template {title}?": "Delete the template {title}?",
+        "Edit details": "Edit details",
+        "Source link (optional)": "Source link (optional)",
+        "The pages and data of the template stay as they are. Save the app as a template again to change them.": "The pages and data of the template stay as they are. Save the app as a template again to change them.",
+        "The template could not be deleted. Try again.": "The template could not be deleted. Try again.",
+        "The template could not be saved. Try again.": "The template could not be saved. Try again.",
+        "Use case": "Use case",
+        "You may not change this template.": "You may not change this template.",
+        "No apps you can open yet. Create one, or ask an app owner to give you access.": "No apps you can open yet. Create one, or ask an app owner to give you access."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
