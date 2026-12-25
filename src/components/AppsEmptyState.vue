@@ -16,10 +16,9 @@
 		:name="
 			t(
 				'buildiq',
-				'No applications available. Ask an owner to grant you access.',
+				'No apps you can open yet. Create one, or ask an app owner to give you access.',
 			)
-		"
-		:description="t('buildiq', 'Or start your own app from a template.')">
+		">
 		<template #icon>
 			<ApplicationOutline :size="64" />
 		</template>

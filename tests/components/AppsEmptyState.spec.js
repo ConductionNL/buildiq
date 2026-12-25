@@ -47,7 +47,7 @@ describe('AppsEmptyState', () => {
 		const { wrapper } = mountEmpty()
 
 		expect(wrapper.find('.name').text()).toBe(
-			'No applications available. Ask an owner to grant you access.',
+			'No apps you can open yet. Create one, or ask an app owner to give you access.',
 		)
 	})
 
