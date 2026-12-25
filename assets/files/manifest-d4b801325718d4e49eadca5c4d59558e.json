@@ -20,6 +20,7 @@
 		"enabled": true,
 		"version": 1,
 		"completionConfigKey": "setup_completed_version",
+		"dismissAction": "dismiss-setup",
 		"steps": [
 			{
 				"id": "welcome",
@@ -36,7 +37,7 @@
 				"loadAction": "load-demo-data",
 				"title": "Load example data?",
 				"required": false,
-				"body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install."
+				"body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Tick the sets you want and press Load. The ticked sets load one after the other, each with its progress on its own card. Pick \"None\" on a production install."
 			},
 			{
 				"id": "store",
@@ -392,13 +393,15 @@
 			"title": "Apps",
 			"actionsComponent": "VirtualAppsActions",
 			"slots": {
-				"delete-dialog": "AppDeleteDialogSlot"
+				"delete-dialog": "AppDeleteDialogSlot",
+				"empty": "AppsEmptyState"
 			},
 			"config": {
 				"register": "buildiq",
 				"schema": "built-app",
 				"viewMode": "cards",
 				"cardComponent": "ApplicationCard",
+				"emptyText": "No apps you can open yet. Create one, or ask an app owner to give you access.",
 				"columns": [
 					"name",
 					"status",
