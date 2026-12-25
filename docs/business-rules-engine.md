@@ -91,9 +91,10 @@ mode side-effecting actions are recorded but not dispatched.
 | POST   | `/api/rules/{ruleSetSlug}/test-all`     | Run every TestCase.                  |
 
 `evaluate` accepts `{ payload, dryRun?, version? }` and returns
-`{ result, geraaktRegels, executieDuur, fouten }`. A 404 means the RuleSet is
-not found or not owned by the caller's tenant; a 408 means the 500 ms soft
-timeout was exceeded.
+`{ result, triggeredRules, executionTime, errors }`. A 404 means the RuleSet is
+not found or not owned by the caller's tenant; a 408 means the evaluation used up its
+500 ms budget: from then on no side-effecting action runs, and each skipped one
+is listed in `errors` as `Rule evaluation timed out: the <type> action was not run.`
 
 All endpoints are `#[NoAdminRequired]` (any authenticated user may evaluate),
 never public; multi-tenant isolation is enforced server-side.
@@ -115,7 +116,7 @@ A `manual`-trigger automation composed on the [Automations page](./automation-de
 compiles to exactly this engine: a namespaced RuleSet (`aut-<uuid8>`) plus one
 `condition-action` rule, evaluated and dry-run through the same
 `RuleEngineService` — inheriting the audit trail, PII masking and 500&nbsp;ms
-soft timeout documented above unchanged. The Automations page is the
+time budget documented above unchanged. The Automations page is the
 citizen-developer composer for the common "when X happens, do Y" case; this
 page's DecisionTable / ConditionActionRule editors remain the power-user
 surface for hand-authoring rule sets directly.

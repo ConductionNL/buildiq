@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/builder-debug-log/spec.md#a-repeated-problem-is-one-entry
  * @spec openspec/specs/builder-debug-log/spec.md#the-designers-own-requests-are-left-out
  */
+
 import { describe, expect, it } from 'vitest'
 import { useDebugLog } from '../../src/composables/useDebugLog.js'
 

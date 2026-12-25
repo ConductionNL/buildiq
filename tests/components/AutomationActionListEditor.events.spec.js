@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * operation changes (including a cleared select), the notification and
  * webhook fields, removing a row, and the resync from an external reset.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AutomationActionListEditor from '../../src/components/AutomationActionListEditor.vue'

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -19,6 +19,7 @@
  * @spec openspec/specs/application-versions/spec.md#cancelling-changes-nothing
  * @spec openspec/specs/openbuild-runtime/spec.md#cancelling-the-confirmation-aborts-the-rollback
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 

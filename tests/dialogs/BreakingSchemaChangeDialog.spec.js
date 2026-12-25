@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * BreakingSchemaChangeDialog lists the breaking changes of a schema save and
  * asks for confirmation. While the save runs both buttons are disabled.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import BreakingSchemaChangeDialog from '../../src/dialogs/BreakingSchemaChangeDialog.vue'

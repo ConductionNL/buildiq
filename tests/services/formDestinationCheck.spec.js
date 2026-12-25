@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * the designer's call to buildiq's destination check, and how findings are
  * put on their page and their field.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import {
 	checkFormDestinations,

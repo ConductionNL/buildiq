@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * by automation-approval-steps (REQ-AUTD-003 / design.md Decision 1) and
  * automation-document-action (REQ-AUTD-003 / design.md Decision 2).
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	ACTION_TYPES,

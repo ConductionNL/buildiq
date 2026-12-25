@@ -53,9 +53,15 @@ interface RuleEngineServiceInterface {
 	public const EXECUTION_LOG_SCHEMA = 'rule-execution-log';
 
 	/**
-	 * Soft evaluation timeout in milliseconds (design.md Decision 10).
+	 * Evaluation time budget in milliseconds (design.md Decision 10). Past it no
+	 * side-effecting action runs and the evaluation answers TIMED_OUT.
 	 */
 	public const TIMEOUT_MS = 500;
+
+	/**
+	 * The error an evaluation over the time budget answers (REQ-BRE-006 'Evaluation timeout error').
+	 */
+	public const TIMED_OUT = 'Rule evaluation timed out';
 
 	/**
 	 * Evaluate a RuleSet against a payload.

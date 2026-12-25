@@ -276,7 +276,7 @@ final class RulesControllerTest extends TestCase {
 		$this->authenticate();
 		$this->request->method('getParams')->willReturn(['payload' => []]);
 		$this->ruleEngine->method('evaluate')->willReturn(
-			['result' => [], 'triggeredRules' => [], 'executionTime' => 999, 'errors' => ['Evaluation exceeded the 500ms soft timeout (999ms).']]
+			['result' => [], 'triggeredRules' => [], 'executionTime' => 999, 'errors' => ['Rule evaluation timed out after 999ms (budget 500ms).']]
 		);
 
 		$response = $this->controller()->evaluate('slow');

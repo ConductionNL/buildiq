@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: named field types and choice lists in the schema designer
  * (change data-field-types-and-choice-lists, task T05, REQ-BQFT-001 to

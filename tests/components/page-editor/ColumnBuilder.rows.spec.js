@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * change keeps the row's shape, and add and remove edit the list without
  * mutating the prop.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ColumnBuilder from '../../../src/components/page-editor/fields/ColumnBuilder.vue'

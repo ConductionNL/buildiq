@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * it shows afterwards, the Health and Language model cards, and how AdminRoot waits for the stores and re-creates the
  * settings section after a re-import.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const settingsStore = { settings: null, saveSettings: vi.fn() }

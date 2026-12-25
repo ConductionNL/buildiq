@@ -1,4 +1,4 @@
-/**
+/*!
  * The list out of an OpenRegister or buildiq list response: a bare array as
  * is, the `results` of an envelope, and an empty list for anything else.
  *
