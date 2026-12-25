@@ -56,6 +56,7 @@ use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\ProductionVersion;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -992,28 +993,15 @@ class ApplicationVersionsController extends Controller {
 			return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 		}
 
-		// The caller is an owner (checked in authorizeRelease), so an override is theirs to give.
 		$result = $this->versionService->releaseVersion(
 			applicationUuid: (string)($application['id'] ?? $application['uuid'] ?? ''),
 			versionUuid: (string)($version['id'] ?? $version['uuid'] ?? ''),
-			override: $this->ownerOverride(userId: $auth['user']->getUID())
+			request: $this->releaseRequest(user: $auth['user'])
 		);
 
 		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
 	}//end releaseVersionOf()
 
-	/**
-	 * The release override the request asks for, given by an owner.
-	 *
-	 * @param string $userId The owner's user id.
-	 *
-	 * @return ReleaseOverride|null Null when the request carries no override
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
-	 */
-	private function ownerOverride(string $userId): ?ReleaseOverride {
-		return ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $userId, byOwner: true);
-	}//end ownerOverride()
 
 	/**
 	 * The error response for a refused or failed release.
@@ -1039,6 +1027,42 @@ class ApplicationVersionsController extends Controller {
 
 		return $this->errorResponse(code: 'release_failed', detail: $error->getMessage(), status: Http::STATUS_UNPROCESSABLE_ENTITY);
 	}//end releaseFailure()
+
+	/**
+	 * The release as the caller asked for it: who, their notes and their override.
+	 *
+	 * The caller is an owner (release() checks it first), so an override is theirs to give.
+	 *
+	 * @param IUser $user The releasing owner.
+	 *
+	 * @return ReleaseRequest
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
+	 */
+	private function releaseRequest(IUser $user): ReleaseRequest {
+		return new ReleaseRequest(
+			publishedBy: $user->getUID(),
+			notes: $this->releaseNotes(),
+			override: ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $user->getUID(), byOwner: true)
+		);
+	}//end releaseRequest()
+
+	/**
+	 * The release notes the caller sent with a release, or null.
+	 *
+	 * @return string|null The notes as a string, or null when none (or not a string) were sent
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+	 */
+	private function releaseNotes(): ?string {
+		$notes = $this->request->getParam('notes');
+		if (is_string($notes) === false) {
+			return null;
+		}
+
+		return $notes;
+	}//end releaseNotes()
 
 	/**
 	 * Resolve the register of the Application's current production version.

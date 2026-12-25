@@ -83,5 +83,3 @@ import otherwise. The dialect MUST NOT be declared on `RuleSet`, `DecisionTable`
 - WHEN the register is imported and the overlays are union-merged
 - THEN the `x-openregister-mcp` block MUST still be present on both schemas
 - AND `McpAnnotationValidator` MUST accept every declared filter as a real property
-
-@e2e exclude covered by tests/Unit/Settings/McpReadDialectTest.php::testTheOverlaysKeepTheDialect and ::testFiveSchemasDeclareAReadOnlyDialect (every filter is a declared property after the merge) (phpunit)

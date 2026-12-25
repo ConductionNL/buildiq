@@ -134,6 +134,7 @@ The system SHALL provide `ProcestCaseStatusPanel.vue`, registered as `procest-ca
 - **AND** no error is thrown to the console
 
 #### Scenario: Tasks block hidden while the Procest tasks API is absent
+@e2e exclude covered by tests/components/runtime/ProcestCaseStatusPanel.states.spec.js > 'renders no tasks block or placeholder, and never requests tasks, for a linked case' (vitest)
 
 - **GIVEN** the deployed Procest exposes no per-case task-list endpoint
 - **WHEN** the panel renders a linked case
@@ -173,6 +174,8 @@ When a manifest contains at least one `workflows[]` attachment, the save flow SH
 - **AND** re-saving does not duplicate the entry
 
 #### Scenario: Designer degrades when Procest is missing
+
+@e2e exclude covered by tests/components/WorkflowAttachmentsSection.unavailable.spec.js > 'disables Add with the missing-app hint but keeps rows editable and detachable' (vitest)
 
 - **GIVEN** Procest is not installed
 - **WHEN** the builder opens the Workflows section

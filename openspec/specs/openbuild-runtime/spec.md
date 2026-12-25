@@ -202,7 +202,6 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Re-running the repair step is idempotent
 
-@e2e exclude covered by tests/Unit/Command/SeedHelloWorldFixtureFlowTest.php::testAFullySeededInstanceIsNotWritten (phpunit)
 
 - **WHEN** the repair step runs a second time on an already-seeded
   install
@@ -421,8 +420,10 @@ inside `ApplicationEditor.vue` (collapsible / a sibling tab,
 implementer's choice) listing every `ApplicationVersion` row for
 the current Application in reverse-chronological order (newest
 first). Each row SHALL display `version`, `publishedAt` (localised),
-`publishedBy`, and any `notes`. The list SHALL be read from OR REST
-filtered by `applicationUuid` — no app-local wrapper service.
+`publishedBy`, and any `notes`. Releasing a version stamps
+`publishedAt` (UTC), `publishedBy` (the releasing owner) and the
+`notes` sent with the release on the `ApplicationVersion` row
+(register fragment `26-version-publication.json`).
 
 **ID:** REQ-OBR-008a
 
@@ -440,12 +441,16 @@ actions per role, from `buildiq-rbac`) per ADR-037._
 - **AND** each row shows `version`, `publishedAt`, `publishedBy`,
   and `notes`
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.publication.spec.js > 'shows when, by whom and with which notes each row was published' (vitest; newest-first order in tests/vitest/views/VersionHistory.rows.spec.js; the stamp in tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionStampsThePublication, phpunit)
+
 #### Scenario: History panel is empty for a never-published Application
 
 - **WHEN** an integrator opens a `draft` Application that has no
   `ApplicationVersion` rows yet
 - **THEN** the version-history panel renders an empty state
 - **AND** no console error is emitted from the empty-list fetch
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.empty.spec.js > 'shows the empty state for a draft app with no versions and logs no error' (vitest)
 
 ### Requirement: Rollback action restores a chosen snapshot
 
@@ -542,7 +547,6 @@ leak any Application metadata (no name, no description, no manifest
 fragment). Implementation is a single in-controller check — no new
 service class — per ADR-022 §Exceptions(1).
 
-@e2e exclude backend manifest-403 endpoint — already covered by rbac-403.spec.ts (the canonical Playwright test for this gate)
 
 **ID:** REQ-OBR-006c
 
@@ -561,6 +565,7 @@ disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 - **AND** the response body contains only the error envelope above
 - **AND** the response body does NOT contain the Application's
   manifest, name, or description
+- @e2e exclude backend manifest-403 endpoint; rbac-403.spec.ts covers the UI no-access screens (kept from the former requirement-level exclusion)
 
 #### Scenario: Caller in any role gets 200
 
@@ -607,8 +612,8 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 - **WHEN** an authenticated user with no role on any Application in
   their organisation opens the Buildiq shell
 - **THEN** the Application list is empty
-- **AND** the empty-state UI explains "No applications available —
-  ask an owner to grant you access"
+- **AND** the empty-state UI explains "No apps you can open yet.
+  Create one, or ask an app owner to give you access."
 
 ### Requirement: Editor UIs gate destructive actions per role
 
@@ -1044,7 +1049,6 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: A version preview shows the way back
 
-@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'shows in a version preview' (vitest) and tests/components/runtime/BackToVirtualApps.spec.js > 'links to Buildiq's app list' (vitest)
 
 - **WHEN** a builder opens `/apps/buildiq/builder/{slug}?_version=development`
 - **THEN** the top of the app's navigation shows a "Back to virtual apps" link
@@ -1052,7 +1056,6 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: Other users of a published app see no link
 
-@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'stays hidden for other users of a published app' (vitest)
 
 - **WHEN** a user who does not own the app opens `/apps/buildiq/builder/{slug}` without `?_version=`
 - **THEN** no "Back to virtual apps" link is shown

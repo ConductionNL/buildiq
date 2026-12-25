@@ -109,6 +109,23 @@ class SetupController extends Controller {
 	private const COMPLETION_KEY = 'setup_completed_version';
 
 	/**
+	 * App-config key holding the setup version at which an admin closed or
+	 * finished the wizard (`manifest.setup.dismissAction`). Reported back as
+	 * `dismissed`, so the wizard stays closed in every browser until the
+	 * setup version is bumped.
+	 *
+	 * @var string
+	 */
+	private const DISMISSED_KEY = 'setup_dismissed_version';
+
+	/**
+	 * Action ids that load a dataset (`install-demo-data` is the older one).
+	 *
+	 * @var list<string>
+	 */
+	private const LOAD_ACTIONS = ['load-demo-data', 'install-demo-data'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request
@@ -160,7 +177,7 @@ class SetupController extends Controller {
 	 * The only write is the completion stamp, and only when the stored value
 	 * is not the current setup version yet, so repeated reads write nothing.
 	 *
-	 * @return array<string,mixed> `{ version, completed, templatesSeeded, datasets, steps: { <id>: { done } } }`.
+	 * @return array<string,mixed> `{ version, completed, dismissed, templatesSeeded, datasets, steps: { <id>: { done } } }`.
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 */
@@ -172,6 +189,9 @@ class SetupController extends Controller {
 		return [
 			'version' => self::SETUP_VERSION,
 			'completed' => true,
+			// The version the wizard was closed at, or false. An optional step
+			// left open would otherwise reopen the wizard in every new browser.
+			'dismissed' => $this->dismissedVersion(),
 			'templatesSeeded' => $this->setup->seedService->countSeeded() > 0,
 			// The choice step reads its options from here: it declares
 			// `optionsSource: datasets` and no options of its own, so a
@@ -205,6 +225,18 @@ class SetupController extends Controller {
 			'done' => ['done' => true],
 		];
 	}//end stepReport()
+
+	/**
+	 * The setup version the wizard was closed at, or false when it never was.
+	 *
+	 * @return int|false
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function dismissedVersion(): int|false {
+		$stored = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
+		return filter_var($stored, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+	}//end dismissedVersion()
 
 	/**
 	 * Stamp the completion key with the current setup version, unless it
@@ -286,7 +318,7 @@ class SetupController extends Controller {
 	/**
 	 * Run a privileged server-side setup action.
 	 *
-	 * @param string $actionId The action id; `seed-templates` is the only one.
+	 * @param string $actionId The action id: `seed-templates`, a dataset load, `skip-demo-data` or `dismiss-setup`.
 	 *
 	 * @return JSONResponse `{ success, message, detail }`.
 	 *
@@ -302,27 +334,15 @@ class SetupController extends Controller {
 		// `install-demo-data` is the id the step used before it asked WHICH
 		// dataset, and it still means "import the one this app ships". Kept so
 		// an older manifest, a runbook or a script that posts it keeps working.
-		if ($this->isLoadAction(actionId: $actionId) === true) {
+		if (in_array($actionId, self::LOAD_ACTIONS, true) === true) {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
-		return match ($actionId) {
-			'skip-demo-data' => $this->skipDemoData(),
+		return ($this->recordDecision(actionId: $actionId) ?? match ($actionId) {
 			'seed-templates' => $this->seedTemplates(),
 			default => new JSONResponse(['success' => false, 'message' => 'Unknown setup action: ' . $actionId], Http::STATUS_NOT_FOUND),
-		};
+		});
 	}//end runAction()
-
-	/**
-	 * Whether the action loads a dataset (`install-demo-data` is its older id).
-	 *
-	 * @param string $actionId The setup action id.
-	 *
-	 * @return bool
-	 */
-	private function isLoadAction(string $actionId): bool {
-		return $actionId === 'load-demo-data' || $actionId === 'install-demo-data';
-	}//end isLoadAction()
 
 	/**
 	 * Run the seed-templates action and report what was seeded.
@@ -532,6 +552,32 @@ class SetupController extends Controller {
 			Http::STATUS_BAD_REQUEST
 		);
 	}//end refuseDataset()
+
+	/**
+	 * Run an action that only records an admin's decision: skipping the
+	 * demo data, or closing the wizard.
+	 *
+	 * @param string $actionId The setup action id.
+	 *
+	 * @return JSONResponse|null The outcome, or null when the action is not one of these.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function recordDecision(string $actionId): ?JSONResponse {
+		if ($actionId === 'skip-demo-data') {
+			return $this->skipDemoData();
+		}
+
+		if ($actionId === 'dismiss-setup') {
+			// The close is stored per setup version, so a version bump offers
+			// the wizard again.
+			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, (string)self::SETUP_VERSION);
+
+			return new JSONResponse(['success' => true, 'message' => 'Setup closed.']);
+		}
+
+		return null;
+	}//end recordDecision()
 
 	/**
 	 * Record that the operator declined the demo dataset.
