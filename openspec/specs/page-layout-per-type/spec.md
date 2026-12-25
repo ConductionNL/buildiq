@@ -77,7 +77,6 @@ without touching the schema-wide layout.
 
 #### Scenario: A case type gets its own three tabs
 
-@e2e exclude covered by tests/components/PageLayoutBodyEditor.spec.js > 'REQ-OBPL-004: adding three tabs and moving the leaf tab to the front emits them in that order' (vitest)
 
 - **WHEN** an admin adds a `fieldGroup` tab, a `widgets` tab and a `leaf` tab to the `bouwvergunning` layout and drags the leaf tab to the front
 - **THEN** the published layout lists the three tabs in that order with their kinds, and the schema-wide layout is unchanged
@@ -100,7 +99,6 @@ keep the stored order.
 
 #### Scenario: Two widgets sit side by side and a third fills the row
 
-@e2e exclude covered by tests/components/PageLayoutBodyEditor.spec.js > 'REQ-OBPL-005: two medium widgets share a row and an extra large one fills the next' (vitest)
 
 - **WHEN** an admin sets two widgets to `medium` and one to `extraLarge` and orders them
 - **THEN** the published layout carries the three widths and the order, and the live preview shows two in a row and one below
@@ -130,7 +128,6 @@ and SHALL NOT change which widgets are returned.
 
 #### Scenario: A high-contrast widget reaches the consumer marked
 
-@e2e exclude covered by tests/components/PageLayoutBodyEditor.spec.js > 'REQ-OBPL-005 and 006: sets a widget width, a condition and high contrast' (vitest)
 
 - **WHEN** an admin ticks high contrast on the term widget and the leaf serves the layout
 - **THEN** the served entry carries `highContrast: true` and the consumer renders the marked variant
@@ -147,7 +144,6 @@ header whole, and SHALL NOT merge field by field.
 
 #### Scenario: The building-permit header shows the address and the term
 
-@e2e exclude covered by tests/components/PageLayoutBodyEditor.spec.js > 'REQ-OBPL-007: authors the header fields in order' (vitest)
 
 - **WHEN** an admin puts `location` and `dueDate` in the `bouwvergunning` header and publishes
 - **THEN** the served layout's header carries both fields in that order, and a case of another type still gets the schema-wide header
@@ -171,7 +167,6 @@ object.
 
 #### Scenario: Building permits show the address column on the task list
 
-@e2e exclude covered by tests/components/PageLayoutBodyEditor.spec.js > 'REQ-OBPL-008: adds a task-list column and a search field' (vitest)
 
 - **WHEN** an admin adds `location` as a task-list column on the `bouwvergunning` layout and dossiq's task list asks the leaf for that case type
 - **THEN** the served `taskList.columns[]` carries `location` and dossiq renders it

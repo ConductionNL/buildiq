@@ -43,7 +43,6 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting a canned preset skips the custom step
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'lists basics → preset → review by default (no Custom step)' (vitest)
 
 - **WHEN** the admin selects the `dev-prod` preset in step 2 and clicks Next
 - **THEN** the wizard advances directly to step 4 (Review)
@@ -51,7 +50,6 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting Custom shows the custom-chain composer
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'inserts the Custom step only for the custom preset' (vitest) and tests/dialogs/CreateApplicationWizard/Step2Preset.spec.js > 'clicking custom with empty versions seeds a Production default row' (vitest)
 
 - **WHEN** the admin selects the `custom` preset in step 2 and clicks Next
 - **THEN** the wizard advances to step 3 (Custom chain)
@@ -118,7 +116,6 @@ row.
 
 #### Scenario: Composer cannot have zero rows
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.spec.js > 'clicking Remove on the only row shows minRowError instead of removing' (vitest)
 
 - **WHEN** the admin starts on step 3 with the default `Production` row
 - **AND** clicks `×` on the `Production` row
@@ -148,7 +145,6 @@ above, not a gap in it, and nothing depends on it.
 
 #### Scenario: Slug auto-derives from app name
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step1Basics.spec.js > 'typing a name auto-derives the slug' (vitest)
 
 - **WHEN** the admin types `My Cool App` in step 1's name field
 - **THEN** the slug chip displays `my-cool-app`
@@ -164,7 +160,6 @@ above, not a gap in it, and nothing depends on it.
 
 #### Scenario: Slug with invalid characters is rejected
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.interactions.spec.js > 'shows the pattern error for an invalid manual slug and clears it once fixed' (vitest)
 
 - **WHEN** the admin types `My App!` as a version name and opens the Advanced toggle
 - **AND** types `my app!` (with space and `!`) in the slug input
@@ -184,7 +179,6 @@ rows).
 
 #### Scenario: Client-side duplicate-slug error
 
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.interactions.spec.js > 'shows the duplicate-slug message in preference to the pattern error' (vitest)
 
 - **WHEN** the admin's chain in step 3 contains two rows both named `Staging` (auto-derived
   slug `staging`)

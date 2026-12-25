@@ -159,7 +159,6 @@ application-detail-overview Playwright tests.
 
 #### Scenario: Owner sees the GitHub section with actions
 
-@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'renders the status readout + write controls for an owner' (vitest)
 
 - **WHEN** an owner opens the detail cockpit of an app
 - **THEN** the GitHub section renders the credential picker, a link-repo
@@ -187,7 +186,6 @@ in the UI — the authoritative gate is the server-side broker.
 
 #### Scenario: Publish disabled with a hint when unavailable
 
-@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'disables Publish with a hint when publishAvailable is false' (vitest)
 
 - **WHEN** the status reports `publishAvailable: false`
 - **THEN** the Publish control is disabled
@@ -195,7 +193,6 @@ in the UI — the authoritative gate is the server-side broker.
 
 #### Scenario: Publish enabled when a credential and rules are present
 
-@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'enables Publish once a credential is chosen and publish is available' (vitest)
 
 - **WHEN** the status reports `publishAvailable: true` and
   `brokerCredentialAvailable: true`
@@ -224,7 +221,6 @@ Playwright tests.
 
 #### Scenario: Pull surfaces the new draft version
 
-@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'Pull calls the pull endpoint and surfaces the new draft version' (vitest)
 
 - **WHEN** an owner triggers Pull with a ref and the pull succeeds
 - **THEN** the section surfaces the newly-created draft version
@@ -232,7 +228,6 @@ Playwright tests.
 
 #### Scenario: Pull parse failure is surfaced as an actionable error
 
-@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'surfaces a pull parse failure as an error naming the offending file' (vitest)
 
 - **WHEN** the pull endpoint returns a strict-parse failure
 - **THEN** the section shows an actionable error naming the offending file

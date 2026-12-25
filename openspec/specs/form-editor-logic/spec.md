@@ -80,7 +80,6 @@ by the builder.
 
 #### Scenario: Authoring a condition with the field, op and value pickers
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'writing a condition through VisibleWhenBuilder updates the field and preserves unknown sibling keys' (vitest)
 
 - **WHEN** the developer opens the Conditions section on the `email`
   field, picks the sibling field `wantsContact`, keeps op `eq`, and
@@ -98,7 +97,6 @@ by the builder.
 
 #### Scenario: Clearing the condition removes the key
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'emitting null from VisibleWhenBuilder deletes the visibleWhen key' (vitest)
 
 - **WHEN** the developer clears an existing condition on a field
 - **THEN** the field object no longer carries a `visibleWhen` key
@@ -142,7 +140,6 @@ SHALL be marked invalid inline and not written.
 
 #### Scenario: Legacy flat keys prefill and normalise on first edit
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'writing validation migrates only the edited field's legacy flat keys' (vitest)
 
 - **WHEN** the developer opens the Validation section on a field that
   carries the legacy flat `required: true` and `pattern: "^\\d+$"` and
@@ -176,7 +173,6 @@ resolves it.
 
 #### Scenario: Deleting a field warns on the condition that references it
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'shows a live dangling-condition warning when the referenced field is removed, without deleting the stale visibleWhen' (vitest)
 
 - **WHEN** the `email` field's condition references `wantsContact` and
   the developer removes the `wantsContact` field
