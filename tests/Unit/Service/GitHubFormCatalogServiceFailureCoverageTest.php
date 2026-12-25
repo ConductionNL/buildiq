@@ -9,9 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
+use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\Buildiq\Service\GitHubFormCatalogService;
-use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(GitHubFormCatalogService::class)]
 #[UsesClass(ShortLivedCache::class)]
+#[UsesClass(GitHubCaller::class)]
 final class GitHubFormCatalogServiceFailureCoverageTest extends TestCase {
 
 	/**

@@ -30,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  * Who a notification step tells.
  *
  * @covers \OCA\Buildiq\Service\Automation\ActionStepConfig
+ * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
 class ActionStepConfigRecipientsTest extends TestCase {
 	/**

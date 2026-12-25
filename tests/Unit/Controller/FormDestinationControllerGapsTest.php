@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\FormDestinationController;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\ManifestFormDestinations;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -40,6 +41,7 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(FormDestinationController::class)]
 #[UsesClass(CallerContext::class)]
+#[UsesClass(LiveVersionWriteGuard::class)]
 final class FormDestinationControllerGapsTest extends TestCase {
 
 	/**

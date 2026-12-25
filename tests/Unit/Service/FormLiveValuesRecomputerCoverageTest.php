@@ -26,10 +26,11 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Service\FormLiveValuesRecomputer;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
+use OCA\Buildiq\Service\FormLiveValuesRecomputer;
 use OCA\Buildiq\Service\RuleEngineService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,6 +40,7 @@ use RuntimeException;
  * Covers FormLiveValuesRecomputer::recompute().
  */
 #[CoversClass(FormLiveValuesRecomputer::class)]
+#[UsesClass(RuleEvaluationOptions::class)]
 final class FormLiveValuesRecomputerCoverageTest extends TestCase {
 
 	/**

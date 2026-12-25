@@ -43,6 +43,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Buildiq\Controller\ShopController
  * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
  * @uses \OCA\Buildiq\Controller\GitHubRequestParams
+ * @uses \OCA\Buildiq\Service\TemplateInstall
  */
 class ShopInstallSeamTest extends TestCase {
 

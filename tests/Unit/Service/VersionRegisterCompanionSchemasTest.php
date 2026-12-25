@@ -64,6 +64,7 @@ use RuntimeException;
  * @uses \OCA\Buildiq\Service\RepoDescriptor
  * @uses \OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver
  * @uses \OCA\Buildiq\Service\ConnectorExportRun
+ * @uses \OCA\Buildiq\Support\SchemaBlob
  */
 final class VersionRegisterCompanionSchemasTest extends TestCase {
 
