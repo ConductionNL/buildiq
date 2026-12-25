@@ -708,8 +708,8 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$this->actionDispatcher->expects($this->once())->method('__invoke');
 
-		$dry = $this->service->evaluate('escalate', [], null, true);
-		$this->service->evaluate('escalate', [], null, false);
+		$dry = $this->service->evaluate('escalate', [], new \OCA\Buildiq\Kernel\Values\RuleEvaluationOptions(dryRun: true));
+		$this->service->evaluate('escalate', [], new \OCA\Buildiq\Kernel\Values\RuleEvaluationOptions());
 
 		$this->assertSame([], $dry['errors']);
 		$this->assertNotSame([], $dry['triggeredRules'], 'the dry run still evaluates the rule');

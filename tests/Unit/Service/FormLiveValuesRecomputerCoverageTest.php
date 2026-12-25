@@ -26,6 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\FormLiveValuesRecomputer;
 use OCA\Buildiq\Service\RuleEngineService;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -81,11 +82,13 @@ final class FormLiveValuesRecomputerCoverageTest extends TestCase {
 	 */
 	private function recomputer(array $outcomes): FormLiveValuesRecomputer {
 		$this->engine->method('evaluate')->willReturnCallback(
-			function (string $ruleSetSlug, array $payload, ?string $version, bool $dryRun, bool $maskPii, bool $preview) use ($outcomes): array {
-				$this->assertNull($version);
-				$this->assertFalse($dryRun);
-				$this->assertTrue($maskPii);
-				$this->assertFalse($preview);
+			function (string $ruleSetSlug, array $payload, ?RuleEvaluationOptions $options = null) use ($outcomes): array {
+				// The recomputer asks with the default options: active version, real run, PII masked.
+				$options = ($options ?? new RuleEvaluationOptions());
+				$this->assertNull($options->version);
+				$this->assertFalse($options->dryRun);
+				$this->assertTrue($options->maskPii);
+				$this->assertFalse($options->preview);
 				$this->payloads[$ruleSetSlug] = $payload;
 				$outcome = $outcomes[$ruleSetSlug];
 				if ($outcome instanceof \Throwable) {
