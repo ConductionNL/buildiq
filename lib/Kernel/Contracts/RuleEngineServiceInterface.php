@@ -105,4 +105,20 @@ interface RuleEngineServiceInterface {
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-another-app-evaluates-a-rule-set-through-a-typed-command-req-bqrx-002
 	 */
 	public function evaluateForApp(string $app, array $ruleSet, array $payload): array;
+
+	/**
+	 * Evaluate a decision table that is not saved yet against a sample payload.
+	 *
+	 * The editor's preview: the same evaluator a saved table runs through, plus
+	 * the overlap and unreachable-rule findings, with no execution log entry and
+	 * no action run.
+	 *
+	 * @param array<string,mixed> $table   The DecisionTable data as the editor holds it.
+	 * @param array<string,mixed> $payload The sample inputs.
+	 *
+	 * @return array{outcome:array<string,mixed>,issues:array{overlaps:array<int,string>,unreachable:array<int,string>}}
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	public function previewTable(array $table, array $payload): array;
 }//end interface

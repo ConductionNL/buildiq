@@ -113,14 +113,15 @@ final class ReleaseRecords {
 	 *
 	 * @param array<string,mixed> $versionData The version data from {@see version()}.
 	 * @param string              $versionUuid The version uuid.
+	 * @param ReleaseRequest|null $request     Who releases it and their notes, stamped on the version.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/application-versions/spec.md
 	 */
-	public function publish(array $versionData, string $versionUuid): void {
+	public function publish(array $versionData, string $versionUuid, ?ReleaseRequest $request = null): void {
 		$versionData['status'] = 'published';
-		$this->saveVersion(versionData: $versionData, versionUuid: $versionUuid);
+		$this->saveVersion(versionData: ($request ?? new ReleaseRequest())->applyTo(versionData: $versionData), versionUuid: $versionUuid);
 	}//end publish()
 
 	/**

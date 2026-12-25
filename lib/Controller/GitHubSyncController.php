@@ -311,8 +311,8 @@ class GitHubSyncController extends Controller {
 			'githubDefaultBranch' => ($application['githubDefaultBranch'] ?? null),
 			// Production pushes to the default branch, every other version to its own (lifecycle-git-branches).
 			'productionVersion' => ($application['productionVersion'] ?? null),
-			'lastPushedSha' => $this->lastPushedSha(application: $application),
-			'lastPulledSha' => null,
+			'lastPushedSha' => $this->syncSha(application: $application, field: 'lastPushedSha'),
+			'lastPulledSha' => $this->syncSha(application: $application, field: 'lastPulledSha'),
 			'brokerCredentialAvailable' => $brokerAvailable,
 			'publishAvailable' => $brokerAvailable,
 		];
@@ -437,20 +437,23 @@ class GitHubSyncController extends Controller {
 	}//end uid()
 
 	/**
-	 * Best-effort last-pushed sha from the app's production version provenance.
+	 * The sha the app's last push or pull left it at, as GitHubAppSyncService stamped it.
 	 *
 	 * @param array<string,mixed> $application The Application object.
+	 * @param string              $field       `lastPushedSha` or `lastPulledSha`.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-status-reports-the-linked-repo-and-provenance
 	 */
-	private function lastPushedSha(array $application): ?string {
-		$sha = ($application['lastPushedSha'] ?? null);
-		if (is_string($sha) === false) {
+	private function syncSha(array $application, string $field): ?string {
+		$sha = ($application[$field] ?? null);
+		if (is_string($sha) === false || $sha === '') {
 			return null;
 		}
 
 		return $sha;
-	}//end lastPushedSha()
+	}//end syncSha()
 
 	/**
 	 * Build a uniform error JSONResponse.

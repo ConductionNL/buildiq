@@ -312,4 +312,54 @@ test.describe.serial('first-time setup', () => {
 			page.getByText(String(rows[0].name ?? rows[0].title ?? '')).first(),
 		).toBeVisible({ timeout: 30_000 })
 	})
+
+	// @e2e openbuild-first-time-setup::a-finished-walkthrough-stays-closed
+	test('a finished tour stays closed on the next visit', async ({ page }) => {
+		// Runs after the walk above: setup is recorded complete on the server and
+		// the tour was left mid-way. Finishing the tour stores the manifest
+		// version as the user's walkthrough preference and clears its progress
+		// (CnAppRoot onWalkthroughComplete); write that same state, so the
+		// browser holds no local tour marker and only the server state can keep
+		// the tour closed.
+		//
+		// Not claimed here: "completed setup does not reappear". With
+		// setup_completed_version at 1 the setup wizard still opens on this
+		// visit (measured 23 Dec 2026), because an unmet optional step re-offers
+		// it; the shared storage state's local dismissal is what hides it.
+		test.setTimeout(90_000)
+		expect(
+			await readKey(page.request, 'setup_completed_version'),
+			'setup must be recorded complete, or this test proves nothing',
+		).toBe('1')
+		await writeTourPref(page.request, '2.2.0')
+		await writeTourPref(page.request, '', TOUR_PROGRESS_PREF)
+		expect(await readTourPref(page.request)).toBe('2.2.0')
+
+		await suppressSupportDialog(page)
+		await page.addInitScript(() => {
+			for (const key of Object.keys(window.localStorage)) {
+				if (
+					/^cn-(walkthrough-seen|walkthrough-progress):buildiq/.test(key)
+				) {
+					window.localStorage.removeItem(key)
+				}
+			}
+		})
+		await page.goto(`${BASE_URL}/apps/buildiq/`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(
+			page
+				.locator('.app-navigation')
+				.getByRole('link', { name: /^\s*Apps\s*$/ })
+				.first(),
+			'the shell must have booted before absence means anything',
+		).toBeVisible({ timeout: 30_000 })
+		// The tour opens a beat after boot when it opens at all, so hold the
+		// absence for a while rather than checking one instant.
+		for (let i = 0; i < 6; i++) {
+			await expect(page.getByText('Build the pet store')).toHaveCount(0)
+			await page.waitForTimeout(1_000)
+		}
+	})
 })

@@ -35,9 +35,12 @@ Every AI feature in buildiq (copilot, generate with AI, agents) SHALL reach a la
 - THEN the request runs as a Task Processing task on the local provider and the copilot shows its proposal
 
 #### Scenario: No provider is installed
+
+@e2e exclude covered by tests/views/settings/SettingsViews.spec.js > 'the Language model card says what the Task Processing probe found' (vitest), tests/components/CopilotAssistButton.spec.js > 'renders nothing when the copilot is unavailable' (vitest) and tests/Unit/Service/CopilotServiceTest.php::testPlanWithoutAProviderRefusesAndSchedulesNothing (phpunit)
+
 - GIVEN no Task Processing provider for `TextToText` is registered
-- WHEN a maker opens the copilot
-- THEN the copilot says that no language model is set up in Nextcloud, and no request leaves the server
+- WHEN a maker opens the builder
+- THEN the Ask AI controls do not render, the Language model card in settings says that no text model is set up in Nextcloud, and no request leaves the server
 
 ### Requirement: Built apps sit behind the Nextcloud login (REQ-PLAT-003)
 
@@ -142,6 +145,9 @@ buildiq SHALL be licensed under the EUPL-1.2, declared in `LICENSE` and in `appi
 buildiq SHALL keep no state on a single web server that another request needs: app definitions and records live in OpenRegister, files in Nextcloud storage or `IAppData`, caches in the Nextcloud distributed cache, and long work in Nextcloud background jobs. Running Nextcloud behind a load balancer with several web servers and cron workers SHALL work without buildiq-specific configuration.
 
 #### Scenario: An export downloaded through another web server
+
+@e2e exclude covered by tests/Unit/Controller/ExportsControllerTest.php::testDownloadReadsFromAppDataWhenTheLocalStagingIsGone (phpunit)
+
 - GIVEN Nextcloud runs on two web servers behind a load balancer
 - WHEN a maker starts an export that a background job builds on server A, and downloads it through server B
 - THEN the download serves the finished ZIP

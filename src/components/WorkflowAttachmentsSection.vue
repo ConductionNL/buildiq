@@ -15,10 +15,30 @@
 			<h3 class="ob-workflows-section__title">
 				{{ t('buildiq', 'Workflows') }}
 			</h3>
-			<NcButton variant="secondary" @click="openAdd">
+			<NcButton
+				variant="secondary"
+				:disabled="!procestAvailable"
+				:title="
+					procestAvailable
+						? ''
+						: t(
+								'buildiq',
+								'Dossiq is not installed or enabled on this instance.',
+							)
+				"
+				@click="openAdd">
 				{{ t('buildiq', 'Attach case type') }}
 			</NcButton>
 		</header>
+
+		<p v-if="!procestAvailable" class="ob-workflows-section__hint">
+			{{
+				t(
+					'buildiq',
+					'Dossiq is not available. Existing attachments stay viewable and removable, but you cannot add new ones.',
+				)
+			}}
+		</p>
 
 		<p v-if="attachments.length === 0" class="ob-workflows-section__empty">
 			{{
@@ -145,8 +165,16 @@ export default {
 	},
 
 	methods: {
-		/** @spec openspec/specs/procest-workflow-attachments/spec.md#req-pwa-002 */
+		/**
+		 * Open the dialog for a new attachment; a no-op while Dossiq is absent.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/procest-workflow-attachments/spec.md#req-pwa-002
+		 */
 		openAdd() {
+			if (!this.procestAvailable) {
+				return
+			}
 			this.editingAttachment = null
 			this.dialogOpen = true
 		},
@@ -246,6 +274,11 @@ export default {
 	justify-content: space-between;
 	padding: 8px 0;
 	border-bottom: 1px solid var(--color-border);
+}
+
+.ob-workflows-section__hint {
+	margin: 0 0 8px;
+	color: var(--color-text-maxcontrast);
 }
 
 .ob-workflows-section__item-meta {

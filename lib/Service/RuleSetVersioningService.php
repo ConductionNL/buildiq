@@ -56,6 +56,11 @@ class RuleSetVersioningService {
 	public const BUMP_MAJOR = 'major';
 
 	/**
+	 * The TestCase schema slug in the buildiq register.
+	 */
+	private const TEST_CASE_SCHEMA = 'rule-test-case';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object service.
@@ -197,7 +202,7 @@ class RuleSetVersioningService {
 				options: new RuleEvaluationOptions(dryRun: true)
 			);
 
-			if ($this->matchesExpected(expected: $expected, actual: $outcome['result']) === false) {
+			if ($this->recordedVerdict(testCase: $testCase, run: ['expected' => $expected, 'output' => $outcome['result']]) === false) {
 				$failures[] = [
 					'name'     => (string)($testCase['name'] ?? 'unnamed'),
 					'expected' => $expected,
@@ -208,6 +213,54 @@ class RuleSetVersioningService {
 
 		return $failures;
 	}//end runTestCases()
+
+	/**
+	 * Whether a run's output matched the case's expectation, recorded with the
+	 * output on the stored TestCase it came from.
+	 *
+	 * A case that was never stored (no id) is only evaluated.
+	 *
+	 * @param array<string,mixed> $testCase The TestCase as read.
+	 * @param array{expected:array<string,mixed>,output:array<string,mixed>} $run The expected and the actual output.
+	 *
+	 * @return bool Whether the output matched.
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-test-run-records-each-cases-last-result
+	 */
+	private function recordedVerdict(array $testCase, array $run): bool {
+		$passed = $this->matchesExpected(expected: $run['expected'], actual: $run['output']);
+		if ((string)($testCase['id'] ?? ($testCase['uuid'] ?? '')) !== '') {
+			$testCase['lastTestResult'] = ['failed', 'passed'][(int)$passed];
+			$testCase['lastTestOutput'] = $run['output'];
+			$this->saveTestCase(testCase: $testCase);
+		}
+
+		return $passed;
+	}//end recordedVerdict()
+
+	/**
+	 * Save a TestCase; a failed write is logged, never thrown, because the
+	 * run's answer does not depend on it.
+	 *
+	 * @param array<string,mixed> $testCase The TestCase to save.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-test-run-records-each-cases-last-result
+	 */
+	private function saveTestCase(array $testCase): void {
+		try {
+			$this->objectService->saveObject(
+				object: $testCase,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: RuleEngineService::REGISTER_SLUG, schema: self::TEST_CASE_SCHEMA))
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: could not record a test result',
+				['testCase' => ($testCase['name'] ?? ''), 'exception' => $e->getMessage()]
+			);
+		}
+	}//end saveTestCase()
 
 	/**
 	 * Whether the actual output contains every expected key/value.

@@ -24,6 +24,8 @@ browser with nothing to report SHALL post nothing.
 - **WHEN** the five minutes pass
 - **THEN** one sample is posted for page `permits` with three loads, one 5xx failure and the durations in their buckets, and it carries no user id and no error text
 
+@e2e exclude covered by tests/services/healthReporter.spec.js > 'folds three visits with one failing request into one sample for the page' (vitest)
+
 ### Requirement: The server scopes and bounds samples (REQ-BQDM-005)
 
 The server SHALL accept a sample only from a signed-in user who may open that app

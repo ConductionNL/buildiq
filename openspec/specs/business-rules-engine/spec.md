@@ -65,7 +65,9 @@ The system SHALL declare a `DecisionTable` schema in the same register carrying 
   - Rule 3: default → `decision: review`
 - **WHEN** the editor is set to `hitPolicy: "first"` and the analyst enters an applicant aged 25 with income 3000
 - **THEN** the preview shows "Rule 1 matches (highest priority)" with output `approve`
-- **AND** the editor warns: "Rules 1 and 2 overlap for applicant age 21–80 with income 1500–2000"
+- **AND** when the analyst switches to `hitPolicy: "unique"`, the editor warns: "Rules 1 and 2 overlap for age ≥ 21 with income ≥ 2000" (the intersection of both rules' conditions; under `first` an overlap is allowed and the editor stays quiet)
+
+@e2e exclude covered by tests/dialogs/DecisionTableEditor.preview.spec.js > 'posts the unsaved table with the sample payload and names the winning rule' (vitest; the server side in tests/Unit/Controller/RulePreviewControllerTest.php (phpunit); the warning in tests/dialogs/DecisionTableEditor.overlap.spec.js)
 
 ---
 
@@ -116,6 +118,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 - **GIVEN** the TestCase of the scenario above
 - **WHEN** the analyst runs the tests
 - **THEN** `laatsteTestResultaat: "geslaagd"` and `laatsteTestOutput: { decision: "approve" }` are recorded on the TestCase
+
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testATestRunRecordsEachCasesLastResult (phpunit; the schema stores them as lastTestResult passed|failed and lastTestOutput since the column rename)
 
 #### Scenario: TestCase fails and diff is shown
 
@@ -186,6 +190,8 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 - **THEN** the service evaluates the rule and returns the outcome, but does NOT send the notification
 - **AND** the log entry includes `dryRun: true`
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testADryRunIsLoggedAsADryRunAndSendsNothing (phpunit; the API forwards dryRun in tests/Unit/Controller/RulesControllerTest.php::testEvaluateForwardsDryRunAndVersion)
+
 #### Scenario: Evaluation timeout error
 
 - **GIVEN** a malformed expression that causes infinite recursion in the evaluator
@@ -227,6 +233,8 @@ When a RuleSet version transitions to `active`, the runtime SHALL evict its cach
 - **THEN** within 30 seconds, the runtime cache is invalidated and reloaded
 - **AND** a subsequent request for `/api/rules/{slug}/evaluate` uses v1.0.1
 - **AND** no application restart or downtime occurs
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testANewlyActivatedVersionIsServedDespiteTheCachedOldOne (phpunit; the cache key carries the rule set's version, so the next request loads the new one, and RuleSetCacheManager's TTL is 30 s)
 
 ---
 
@@ -299,7 +307,9 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
   - Rule 1: `age >= 18 and income >= 2000`
   - Rule 2: `age >= 21 and income >= 1500`
 - **WHEN** the analyst sets `hitPolicy: "unique"` (which requires no overlaps)
-- **THEN** the editor shows a yellow warning: "Rules 1 and 2 overlap for age 21–150 with income 1500–2000"
+- **THEN** the editor shows a yellow warning: "Rules 1 and 2 overlap for age ≥ 21 with income ≥ 2000" (the intersection of both rules' conditions)
+
+@e2e exclude covered by tests/dialogs/DecisionTableEditor.overlap.spec.js > 'warns under unique which rules overlap and where' (vitest; the range arithmetic in tests/vitest/utils/ruleOverlap.spec.js)
 
 #### Scenario: Unreachable rule detection
 
@@ -584,7 +594,6 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 
 #### Scenario: A maker exports a rule set
 
-@e2e exclude covered by tests/views/RuleSetsPageExport.spec.js > 'A maker exports a rule set: the browser downloads one JSON file named after the slug with the table and both test cases' (vitest)
 
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set

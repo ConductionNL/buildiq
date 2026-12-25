@@ -291,6 +291,24 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	}//end evaluateForApp()
 
 	/**
+	 * Evaluate a decision table that is not saved yet against a sample payload.
+	 *
+	 * @param array<string,mixed> $table   The DecisionTable data as the editor holds it.
+	 * @param array<string,mixed> $payload The sample inputs.
+	 *
+	 * @return array{outcome:array<string,mixed>,issues:array{overlaps:array<int,string>,unreachable:array<int,string>}}
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	#[\Override]
+	public function previewTable(array $table, array $payload): array {
+		return [
+			'outcome' => $this->decisionEvaluator->evaluate(table: $table, payload: $payload),
+			'issues' => $this->decisionEvaluator->detectIssues(table: $table),
+		];
+	}//end previewTable()
+
+	/**
 	 * The bundle of a rule set resolved for a calling app, read without a person's scope.
 	 *
 	 * Condition-action rules are kept only when they belong to the rule set's
@@ -536,7 +554,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @param RuleSetEvaluation   $evaluation The rule set, payload and options.
 	 * @param array<string,mixed> $bundle     The RuleSet bundle.
 	 *
-	 * @return array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string}
+	 * @return array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool}
 	 */
 	private function runRecord(RuleSetEvaluation $evaluation, array $bundle): array {
 		return [
@@ -545,6 +563,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'payload' => $evaluation->payload,
 			'maskPii' => $evaluation->options->maskPii,
 			'callerApp' => $evaluation->options->callerApp,
+			'dryRun' => $evaluation->options->dryRun,
 		];
 	}//end runRecord()
 
@@ -629,9 +648,9 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	/**
 	 * Persist a RuleExecutionLog audit record.
 	 *
-	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string} $run The run:
+	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool} $run The run:
 	 *        the RuleSet slug and version, the raw input payload, whether to mask PII in the log,
-	 *        and the app that asked (empty for the API).
+	 *        the app that asked (empty for the API), and whether it was a dry run.
 	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
 	 *
 	 * @return void
@@ -658,7 +677,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	/**
 	 * The RuleExecutionLog record of a run.
 	 *
-	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string} $run     The run.
+	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool} $run     The run.
 	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
 	 *
 	 * @return array<string,mixed>
@@ -672,6 +691,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'inputPayload' => $this->loggedInput(run: $run),
 			...self::outcomeFields(outcome: $outcome),
 			'userId' => ($this->userSession->getUser()?->getUID() ?? ''),
+			'dryRun' => $run['dryRun'],
 			'archived' => false,
 		];
 

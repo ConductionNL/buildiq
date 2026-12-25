@@ -281,7 +281,8 @@ final class GitHubAppSyncServiceGapsCoverageTest extends TestCase {
 		$this->mappersFind();
 		$this->versions();
 		$this->branches = [];
-		$this->objects->expects($this->once())->method('saveObject')
+		// Both provenance writes (version commitSha, Application lastPushedSha) fail and only warn.
+		$this->objects->expects($this->exactly(2))->method('saveObject')
 			->willThrowException(new RuntimeException('read-only'));
 		$this->logger->expects($this->atLeastOnce())->method('warning');
 

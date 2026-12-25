@@ -40,7 +40,6 @@ with direct DB reads.
 
 #### Scenario: Designer lists the schemas of the current virtual app
 
-@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-001: list-mount reads the version register schema set' (vitest)
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
@@ -51,7 +50,6 @@ with direct DB reads.
 
 #### Scenario: Schemas from other virtual apps are not listed
 
-@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-001: scopes the list to the resolved version register, not the route' (vitest)
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`

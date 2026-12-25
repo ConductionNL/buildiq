@@ -20,6 +20,7 @@
 		"enabled": true,
 		"version": 1,
 		"completionConfigKey": "setup_completed_version",
+		"dismissAction": "dismiss-setup",
 		"steps": [
 			{
 				"id": "welcome",
@@ -399,6 +400,7 @@
 				"schema": "built-app",
 				"viewMode": "cards",
 				"cardComponent": "ApplicationCard",
+				"emptyText": "No apps you can open yet. Create one, or ask an app owner to give you access.",
 				"columns": [
 					"name",
 					"status",

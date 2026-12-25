@@ -221,6 +221,51 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	}//end testRunTestCasesReportsExpectedAndActualOfEachFailure()
 
 	/**
+	 * A test run records each stored case's verdict and output on the case;
+	 * a case that was never stored is only evaluated, and a failed write
+	 * does not change the run's answer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-test-run-records-each-cases-last-result
+	 */
+	public function testATestRunRecordsEachCasesLastResult(): void {
+		$this->ruleEngine->method('evaluate')->willReturnCallback(
+			static fn (string $ruleSetSlug, array $payload): array => [
+				'result'         => ['decision' => ['deny', 'approve'][(int)(($payload['age'] ?? 0) >= 18)]],
+				'triggeredRules' => [],
+				'executionTime'  => 1,
+				'errors'         => [],
+			]
+		);
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): \OCA\OpenRegister\Db\ObjectEntity {
+				$saved[] = $object;
+				if ($object['name'] === 'broken') {
+					throw new RuntimeException('read-only');
+				}
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+		$tests = [
+			['id' => 'tc-1', 'name' => 'adult', 'inputPayload' => ['age' => 25], 'expectedResult' => ['decision' => 'approve'], 'lastTestResult' => 'not-run'],
+			['id' => 'tc-2', 'name' => 'minor', 'inputPayload' => ['age' => 15], 'expectedResult' => ['decision' => 'approve']],
+			['name' => 'unsaved', 'inputPayload' => ['age' => 30], 'expectedResult' => ['decision' => 'approve']],
+			['uuid' => 'tc-4', 'name' => 'broken', 'inputPayload' => ['age' => 40], 'expectedResult' => ['decision' => 'approve']],
+		];
+
+		$failures = $this->service->runTestCases(slug: 'loan-eligibility', testCases: $tests);
+
+		$this->assertSame(['minor'], array_column($failures, 'name'));
+		$this->assertCount(3, $saved, 'the unsaved case is not written');
+		$this->assertSame(['tc-1', 'passed', ['decision' => 'approve']], [$saved[0]['id'], $saved[0]['lastTestResult'], $saved[0]['lastTestOutput']]);
+		$this->assertSame(['tc-2', 'failed', ['decision' => 'deny']], [$saved[1]['id'], $saved[1]['lastTestResult'], $saved[1]['lastTestOutput']]);
+		$this->assertSame('passed', $saved[2]['lastTestResult']);
+
+	}//end testATestRunRecordsEachCasesLastResult()
+
+	/**
 	 * Activating a version recompiles the automations that copy the rule set,
 	 * with the version just activated (logic-automation-actions-that-run REQ-BQAR-005).
 	 *
