@@ -60,7 +60,6 @@ The system SHALL provide `DocumentTemplateAttachmentDialog.vue` (standalone dial
 
 #### Scenario: Attaching a template writes the manifest entry
 
-@e2e exclude covered by tests/components/DocumentAttachmentsSection.spec.js > 'adding an attachment emits an updated manifest with runtime.documents' (vitest)
 
 - **GIVEN** Docudesk is installed with a template "Bevestigingsbrief"
 - **WHEN** the builder opens the Documents section, clicks Add, picks "Bevestigingsbrief", picks schema `kapaanvraag`, enters label "Generate confirmation letter", and saves
@@ -150,7 +149,6 @@ When a manifest contains at least one `documents[]` attachment, the save flow SH
 
 #### Scenario: Designer degrades when Docudesk is missing
 
-@e2e exclude covered by tests/components/DocumentAttachmentsSection.spec.js > 'disables Add when Docudesk is absent but keeps rows removable' (vitest)
 
 - **GIVEN** Docudesk is not installed
 - **WHEN** the builder opens the Documents section

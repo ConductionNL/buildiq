@@ -12,7 +12,6 @@ The form designer SHALL offer field type `file`. A file field SHALL have setting
 
 #### Scenario: Receipts as PDF or image
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.palette.spec.js > 'shows file settings for a file field and writes them on the field' (vitest)
 - **GIVEN** a maker adds a field "Bonnetjes" of type file
 - **WHEN** she allows PDF and images, sets 10 MB and allows several files
 - **THEN** the field in the manifest carries `type: "file"`, `accept`, `maxSize: 10485760` (bytes) and `multiple: true`
@@ -68,14 +67,12 @@ The form designer SHALL show a palette of the field types it offers (the one `FI
 
 #### Scenario: A date field dropped between two fields
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.palette.spec.js > 'drops a date field between Naam and E-mailadres' (vitest)
 - **GIVEN** a form with the fields "Naam" and "E-mailadres"
 - **WHEN** the maker drags "Datum" from the palette and drops it between them
 - **THEN** the manifest lists "Naam", the new date field and "E-mailadres" in that order
 
 #### Scenario: Adding a field without a mouse
 
-@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.palette.spec.js > 'adds a file field at the end with Enter and focuses it' (vitest)
 - **GIVEN** a maker on the palette with the keyboard
 - **WHEN** she selects "Bestand" and presses Enter
 - **THEN** a file field is added at the end of the form and gets focus

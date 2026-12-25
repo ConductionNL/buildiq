@@ -30,7 +30,6 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: Filter by category
 
-@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'narrows templates and GitHub apps to the picked category and keeps it in ?category=' (vitest)
 
 - **WHEN** the user selects a category
 - **THEN** the gallery narrows the visible templates to that category
@@ -42,7 +41,6 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: The Templates tab lists the built-in templates above the GitHub search
 
-@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'keeps the GitHub cards below the built-in section' (vitest)
 
 - **WHEN** the Templates tab loads on an instance with the four seeded templates
 - **THEN** the Built-in templates section lists Permit Tracker, Stakeholder Consultation, Employee Onboarding and Incident Reporter, each with its category badge and a "Use this template" action
@@ -50,7 +48,6 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: Seeded templates come before organisation templates
 
-@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'lists the seeded templates first within their category, each with its category badge and a Use this template action' (vitest)
 
 - **WHEN** the register holds seeded templates and organisation templates
 - **THEN** every seeded template is listed before every organisation template
@@ -58,14 +55,12 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: No built-in template is seeded
 
-@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'says so when no template is seeded' (vitest)
 
 - **WHEN** the register holds no application template
 - **THEN** the section shows "No built-in templates yet" with a pointer to the Buildiq admin settings instead of an empty grid
 
 #### Scenario: Use this template creates a draft application
 
-@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'creates the app from the template and opens it' (vitest)
 
 - **WHEN** the user clicks "Use this template" on Permit Tracker, enters the name "My permits" and an optional description, and clicks Create
 - **THEN** the gallery posts `{ name: "My permits", slug: "my-permits", description }` to `POST /api/applications/from-template/permit-tracker`
@@ -80,7 +75,6 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: Reject an empty target
 
-@e2e exclude covered by tests/modals/CloneTemplateDialogFlows.spec.js > 'refuses an incomplete form with the validation message' (vitest)
 
 - **WHEN** the clone target is incomplete
 - **THEN** `canSubmit` is false and submission is blocked
@@ -92,7 +86,6 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: The slug follows the name until edited
 
-@e2e exclude covered by tests/modals/CloneTemplateDialogLocal.spec.js > 'keeps a slug the user typed when the name changes again' (vitest)
 
 - **WHEN** the user types "Bouwvergunningen Noord" in the name field
 - **THEN** the slug field reads `bouwvergunningen-noord`
@@ -101,7 +94,6 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: Description is offered for a built-in template only
 
-@e2e exclude covered by tests/modals/CloneTemplateDialogLocal.spec.js > 'offers no description for a GitHub app' (vitest)
 
 - **WHEN** the dialog opens for a built-in template
 - **THEN** it shows an optional Description field
@@ -163,7 +155,6 @@ be kept in the `category` query parameter.
 
 #### Scenario: A shared link opens the same view
 
-@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'opens a shared link on the category it names' (vitest)
 
 - **GIVEN** a colleague who receives a link to the app store ending in `?category=citizen-engagement`
 - **WHEN** they open it
@@ -294,7 +285,6 @@ indistinguishable from "no repositories matched".
 
 #### Scenario: A credential pointer is shown when it would help
 
-@e2e exclude covered by tests/views/TemplateGalleryGithub.spec.js > 'shows a rate-limit hint with a credential pointer when none is present' (vitest)
 
 - **WHEN** the GitHub tab is rate-limited and the user has no allowed github
   credential
@@ -416,7 +406,6 @@ the step `store`. Non-admin users SHALL NOT see the note.
 
 #### Scenario: An admin sees the setup hint
 
-@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'shows an admin the note, and its button opens the setup at the store step' (vitest)
 
 - **GIVEN** no catalogue is configured
 - **WHEN** an admin opens the app store
@@ -425,7 +414,6 @@ the step `store`. Non-admin users SHALL NOT see the note.
 
 #### Scenario: A maker does not see the setup hint
 
-@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'shows a non-admin no note' (vitest)
 
 - **GIVEN** no catalogue is configured
 - **WHEN** a maker who is not an admin opens the app store
