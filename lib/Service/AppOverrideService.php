@@ -401,6 +401,26 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			return [];
 		}
 
+		$deltas = [];
+		foreach ($this->searchUserScopedVersions(appId: $appId) as $result) {
+			$row = ObjectRecord::toArray(object: $result);
+			$summary = UserDeltaRecord::summary(row: $row, appUuid: $appUuid, versionUuid: $this->extractUuid(object: $row));
+			if ($summary !== null) {
+				$deltas[] = $summary;
+			}
+		}
+
+		return $deltas;
+	}//end listUserDeltas()
+
+	/**
+	 * Search every `scope: user` ApplicationVersion; an empty list when the search fails.
+	 *
+	 * @param string $appId The kebab-case Nextcloud app id, for the log line.
+	 *
+	 * @return array<int|string, mixed> The raw search results.
+	 */
+	private function searchUserScopedVersions(string $appId): array {
 		try {
 			$results = (new SlugSearch(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA))->run(
 				objectService: $this->objectService,
@@ -418,35 +438,8 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			return [];
 		}
 
-		$deltas = [];
-		foreach ($results as $result) {
-			$row = ObjectRecord::toArray(object: $result);
-			if ((string)($row['application'] ?? '') !== $appUuid) {
-				continue;
-			}
-
-			$owner = (string)($row['owner'] ?? '');
-			if ($owner === '') {
-				continue;
-			}
-
-			$self = ($row['@self'] ?? []);
-			$updatedAt = null;
-			if (is_array($self) === true) {
-				$updatedAt = ($self['updated'] ?? null);
-			}
-
-			$deltas[] = [
-				'owner' => $owner,
-				'versionUuid' => $this->extractUuid(object: $row),
-				'semver' => ($row['semver'] ?? null),
-				'status' => ($row['status'] ?? null),
-				'updatedAt' => $updatedAt,
-			];
-		}//end foreach
-
-		return $deltas;
-	}//end listUserDeltas()
+		return $results;
+	}//end searchUserScopedVersions()
 
 	/**
 	 * Create or update the hybrid app + delta-only version for a fleet app.
