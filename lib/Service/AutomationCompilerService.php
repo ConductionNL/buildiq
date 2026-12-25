@@ -1475,57 +1475,103 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	public function mapActionToRuleAction(array $action): array {
 		$type = (string)($action['type'] ?? '');
 
-		return match ($type) {
-			'send-notification' => [
-				'type' => 'send-notification',
-				'parameters' => [
-					'subject' => $this->subjectText(action: $action),
-					'recipientUid' => (string)($action['recipientUid'] ?? ''),
-				],
-			],
-			'object-op' => [
-				'type' => 'object-op',
-				'parameters' => [
-					'schema' => (string)($action['schema'] ?? ''),
-					'operation' => (string)($action['operation'] ?? 'create'),
-					'object' => (array)($action['fieldMapping'] ?? []),
-					'register' => self::REGISTER_SLUG,
-				],
-			],
-			'webhook' => [
-				'type' => 'webhook',
-				'parameters' => [
-					'url' => (string)($action['url'] ?? ''),
-					'payload' => (array)($action['payloadTemplate'] ?? []),
-				],
-			],
-			'approval' => [
-				'type' => 'approval',
-				'parameters' => [
-					'assigneeGroup' => (string)($action['assigneeGroup'] ?? ''),
-				],
-			],
-			'generateDocument' => [
-				'type' => 'generateDocument',
-				'parameters' => [
-					'templateId' => (string)($action['templateId'] ?? ''),
-					'output' => $this->normaliseGenerateDocumentOutput(raw: $action['output'] ?? null),
-				],
-			],
-			// Logic-script-step D5: the dry run names where the script runs and
-			// never carries, let alone runs, its code.
-			ScriptSteps::ACTION => [
-				'type' => ScriptSteps::ACTION,
-				'parameters' => [
-					'runsIn' => 'code-runner',
-					'summary' => 'runs in the code runner',
-					'note' => (string)($action['note'] ?? ''),
-				],
-			],
-			default => ['type' => $type, 'parameters' => []],
-		};// End match.
-
+		return ['type' => $type, 'parameters' => $this->ruleActionParameters(type: $type, action: $action)];
 	}//end mapActionToRuleAction()
+
+	/**
+	 * The typed parameters of one action type; none for an unknown type.
+	 *
+	 * @param string              $type   The action type.
+	 * @param array<string,mixed> $action The Automation action record.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#2.1
+	 */
+	private function ruleActionParameters(string $type, array $action): array {
+		return match ($type) {
+			'send-notification' => $this->notificationParameters(action: $action),
+			'object-op' => $this->objectOpParameters(action: $action),
+			'webhook' => [
+				'url' => (string)($action['url'] ?? ''),
+				'payload' => (array)($action['payloadTemplate'] ?? []),
+			],
+			'approval' => ['assigneeGroup' => (string)($action['assigneeGroup'] ?? '')],
+			'generateDocument' => $this->generateDocumentParameters(action: $action),
+			ScriptSteps::ACTION => $this->scriptStepParameters(action: $action),
+			default => [],
+		};// End match.
+	}//end ruleActionParameters()
+
+	/**
+	 * The parameters of a `send-notification` action.
+	 *
+	 * @param array<string,mixed> $action The Automation action record.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#2.1
+	 */
+	private function notificationParameters(array $action): array {
+		return [
+			'subject' => $this->subjectText(action: $action),
+			'recipientUid' => (string)($action['recipientUid'] ?? ''),
+		];
+	}//end notificationParameters()
+
+	/**
+	 * The parameters of an `object-op` action, always on Buildiq's register.
+	 *
+	 * @param array<string,mixed> $action The Automation action record.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#2.1
+	 */
+	private function objectOpParameters(array $action): array {
+		return [
+			'schema' => (string)($action['schema'] ?? ''),
+			'operation' => (string)($action['operation'] ?? 'create'),
+			'object' => (array)($action['fieldMapping'] ?? []),
+			'register' => self::REGISTER_SLUG,
+		];
+	}//end objectOpParameters()
+
+	/**
+	 * The parameters of a `generateDocument` action.
+	 *
+	 * @param array<string,mixed> $action The Automation action record.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#2.1
+	 */
+	private function generateDocumentParameters(array $action): array {
+		return [
+			'templateId' => (string)($action['templateId'] ?? ''),
+			'output' => $this->normaliseGenerateDocumentOutput(raw: $action['output'] ?? null),
+		];
+	}//end generateDocumentParameters()
+
+	/**
+	 * The parameters of a script step.
+	 *
+	 * Logic-script-step D5: the dry run names where the script runs and never
+	 * carries, let alone runs, its code.
+	 *
+	 * @param array<string,mixed> $action The Automation action record.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 */
+	private function scriptStepParameters(array $action): array {
+		return [
+			'runsIn' => 'code-runner',
+			'summary' => 'runs in the code runner',
+			'note' => (string)($action['note'] ?? ''),
+		];
+	}//end scriptStepParameters()
 
 	/**
 	 * Resolve a send-notification action's subject text: the English
