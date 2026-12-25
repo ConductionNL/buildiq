@@ -33,6 +33,7 @@ use OCA\Buildiq\Service\StoredDecisionTables;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IUserSession;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
+use OCA\Buildiq\Service\EvaluationTimeBudget;
 use OCA\Buildiq\Service\RuleSetEvaluation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -48,6 +49,7 @@ use RuntimeException;
 #[UsesClass(RuleEvaluators::class)]
 #[UsesClass(RuleEvaluationOptions::class)]
 #[UsesClass(RuleSetEvaluation::class)]
+#[UsesClass(EvaluationTimeBudget::class)]
 final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 	/** @var ObjectServiceInterface&MockObject */
