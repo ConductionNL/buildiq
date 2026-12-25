@@ -151,7 +151,7 @@ final class RuleDecisionNodes {
 	/**
 	 * Each mapped output field as its own `{{field}}` template, sorted by field.
 	 *
-	 * @param array<int,string> $outputMapping The output field names.
+	 * @param array<string,string> $outputMapping The output column => field map; the fields are the values.
 	 *
 	 * @return array<string,string>
 	 */

@@ -114,8 +114,6 @@ class DecisionTableEvaluator {
 	 * @param array<string,mixed> $payload The input payload.
 	 *
 	 * @return array<string,mixed> The shared evaluator's outcome.
-	 *
-	 * @throws DecisionEvaluationException When the shared evaluator refuses the table.
 	 */
 	private function evaluateShared(array $table, array $payload): array {
 		// Resolve each input column's value from the payload once.

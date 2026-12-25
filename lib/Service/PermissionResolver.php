@@ -282,8 +282,8 @@ class PermissionResolver implements PermissionResolverInterface {
 	 * Modifies $userSet and $groupSet by reference.
 	 *
 	 * @param mixed $principal The raw principal value from a permissions bucket.
-	 * @param array<string, bool> $userSet Accumulator for user UIDs (keyed, deduped).
-	 * @param array<string, bool> $groupSet Accumulator for group GIDs (keyed, deduped).
+	 * @param array<string, true> $userSet Accumulator for user UIDs (keyed, deduped).
+	 * @param array<string, true> $groupSet Accumulator for group GIDs (keyed, deduped).
 	 *
 	 * @return void
 	 */

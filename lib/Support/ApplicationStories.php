@@ -249,7 +249,8 @@ final class ApplicationStories {
 	 *
 	 * @return bool True for a serving-tool reference.
 	 *
-	 * @psalm-assert-if-true array{kind: string} $reference
+	 * @psalm-assert-if-true array<string, mixed> $reference
+	 * @phpstan-assert-if-true array<string, mixed> $reference
 	 */
 	private static function isServingReference(mixed $reference): bool {
 		return is_array($reference) === true && in_array(($reference['kind'] ?? null), self::SERVING_TOOLS, true) === true;

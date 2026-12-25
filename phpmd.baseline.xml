@@ -48,6 +48,7 @@
   <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/AppInfo/Application.php" method="registerAppHostPlumbing"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppDelete.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/SetupController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppExport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Command/AppExport.php" method="export"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppList.php"/>
@@ -191,7 +192,7 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/RuleEngineService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/RuleEvaluationOptions.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Values/RuleEvaluationOptions.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleStorage.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ServiceRegistrar.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/SettingsService.php"/>

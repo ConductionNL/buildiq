@@ -34,7 +34,6 @@ final class UserDeltaRecord {
 	/**
 	 * Payload for a brand-new user-scoped version.
 	 *
-	 * @param string $appId The kebab-case app id.
 	 * @param string $appUuid The hybrid Application uuid.
 	 * @param string $uid The owning user UID.
 	 * @param array<string, mixed> $delta The keyed manifest delta.
@@ -46,7 +45,6 @@ final class UserDeltaRecord {
 	 * @spec openspec/specs/layered-app-deltas/spec.md
 	 */
 	public static function forCreate(
-		string $appId,
 		string $appUuid,
 		string $uid,
 		array $delta,

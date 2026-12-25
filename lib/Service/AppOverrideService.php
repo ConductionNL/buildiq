@@ -300,7 +300,6 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 		$versionUuid = null;
 		$payload = UserDeltaRecord::forCreate(
-			appId: $appId,
 			appUuid: $appUuid,
 			uid: $uid,
 			delta: $delta,
