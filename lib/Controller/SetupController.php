@@ -55,6 +55,7 @@ use OCA\Buildiq\Kernel\Contracts\DemoDataServiceInterface;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\SetupServices;
 use OCA\Buildiq\Settings\AdminSettings;
+use OCA\Buildiq\Support\ImportedMessage;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
@@ -436,7 +437,7 @@ class SetupController extends Controller {
 		// numbers cannot be told apart from an import that wrote nothing — and
 		// neither can a count that merely repeats what was asked for. An
 		// operator who got part of the dataset must see the gap.
-		return new JSONResponse(['success' => true, 'message' => $this->importedMessage(imported: $imported), 'detail' => $imported]);
+		return new JSONResponse(['success' => true, 'message' => ImportedMessage::words(imported: $imported), 'detail' => $imported]);
 	}//end installDataset()
 
 	/**
@@ -485,27 +486,6 @@ class SetupController extends Controller {
 
 		return $picked;
 	}//end pickedDataset()
-
-	/**
-	 * The message of a finished import: landed and declared counts, and the skipped ones.
-	 *
-	 * @param array<string, mixed> $imported The import counts.
-	 *
-	 * @return string
-	 */
-	private function importedMessage(array $imported): string {
-		$declared = (int)($imported['declared'] ?? $imported['objects']);
-		$skipped = (int)($imported['skipped'] ?? 0);
-		$message = sprintf('Imported %d of %d demo object(s).', $imported['objects'], $declared);
-		if ($skipped > 0) {
-			$message .= sprintf(
-				' %d skipped: their schema is not installed on this instance.',
-				$skipped
-			);
-		}
-
-		return $message;
-	}//end importedMessage()
 
 	/**
 	 * Read the dataset id a card's Load button posted.

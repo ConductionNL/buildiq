@@ -139,7 +139,8 @@ class UpsertMenuItemHandler extends AbstractToolHandler {
 	 */
 	private function validateArgs(array $args): array {
 		$item    = self::itemArgs(args: $args);
-		$refusal = $this->firstArgumentRefusal(appSlug: $item['appSlug'], required: ['id' => $item['id'], 'label' => $item['label'], 'route' => $item['route']])
+		$required = ['id' => $item['id'], 'label' => $item['label'], 'route' => $item['route']];
+		$refusal  = $this->firstArgumentRefusal(appSlug: $item['appSlug'], required: $required)
 			?? self::routeRefusal(route: $item['route']);
 		if ($refusal !== null) {
 			return ['error' => $refusal];

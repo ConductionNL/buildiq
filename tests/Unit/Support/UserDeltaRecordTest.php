@@ -37,7 +37,7 @@ class UserDeltaRecordTest extends TestCase {
 	 */
 	public function testCreateBuildsDraftUserVersion(): void {
 		$base = ['kind' => 'application-version', 'id' => 'admin'];
-		$out = UserDeltaRecord::forCreate(appId: 'app', appUuid: 'u1', uid: 'Al.ice', delta: ['a' => 1], baseRef: $base, versionRegister: 'reg-app');
+		$out = UserDeltaRecord::forCreate(appUuid: 'u1', uid: 'Al.ice', delta: ['a' => 1], baseRef: $base, versionRegister: 'reg-app');
 
 		self::assertSame(expected: 'user-al-ice', actual: $out['slug']);
 		self::assertSame(expected: 'user', actual: $out['scope']);
