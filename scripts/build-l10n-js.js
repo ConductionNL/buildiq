@@ -46,6 +46,9 @@
 
 'use strict'
 
+const {
+	libraryEntries,
+} = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
 const fs = require('fs')
 const path = require('path')
 
@@ -111,6 +114,26 @@ function browserEntries(locale, translations) {
 }
 
 /**
+ * The entries one locale's browser file registers: the library's strings for
+ * that locale, then the app's own browser entries over them. The library's
+ * strings ride in the app's catalogue, so Nextcloud serves only the reader's
+ * language and nothing is bundled (nextcloud-vue#3664). The app wins on a
+ * shared key, also where its entry is an identity one that browserEntries
+ * drops: in English the app's key is its own text.
+ *
+ * @param {string} locale - the catalogue's locale
+ * @param {object} translations - key -> translation from the .json
+ * @return {object} the key -> translation pairs to write into the .js
+ */
+function servedEntries(locale, translations) {
+	const library = libraryEntries(locale)
+	for (const key of Object.keys(translations)) {
+		delete library[key]
+	}
+	return { ...library, ...browserEntries(locale, translations) }
+}
+
+/**
  * Render one catalogue as the `OC.L10N.register` call the browser expects.
  *
  * @param {string} id - the app id to register under
@@ -119,7 +142,7 @@ function browserEntries(locale, translations) {
  * @return {string} the .js file body
  */
 function renderJs(id, doc, locale) {
-	const translations = browserEntries(locale, doc.translations)
+	const translations = servedEntries(locale, doc.translations)
 	const body = Object.keys(translations)
 		.map(
 			(key) =>
@@ -251,4 +274,4 @@ if (require.main === module) {
 	main()
 }
 
-module.exports = { browserEntries, renderJs }
+module.exports = { browserEntries, renderJs, servedEntries }
