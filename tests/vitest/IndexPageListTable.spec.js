@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,6 +15,7 @@
  *
  * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-list-of-permits
  */
+
 import { mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import stubDraggable from './stubs/vuedraggable.js'

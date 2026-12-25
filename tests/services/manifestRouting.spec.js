@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *  - an app made from a built-in template (menu entries carrying paths) showed
  *    no navigation at all and logged one router error per entry.
  */
+
 import { describe, expect, it } from 'vitest'
 
 const { normalizeManifestRouting } =

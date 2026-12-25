@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * computed: the uuid of the resolved Application, else of the object context
  * a tab or action component was handed, in the order each source is tried.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/axios', () => ({

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *  - canApprove false on a v2-invalid predicted manifest, true on a valid one
  *  - discard() resets to idle without sending any request
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const axiosGet = vi.fn()

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * to a schema of the target app. A dependency left unmapped must come back as
  * unresolved, never silently dropped.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import BlockRemapDialog from '../../src/dialogs/BlockRemapDialog.vue'

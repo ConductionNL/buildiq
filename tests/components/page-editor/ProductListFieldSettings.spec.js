@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * Vitest spec for ProductListFieldSettings: the products, the detail columns
  * and the row limit of a "Product list" form field.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ProductListFieldSettings from '../../../src/components/page-editor/fields/ProductListFieldSettings.vue'

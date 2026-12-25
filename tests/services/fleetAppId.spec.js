@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * still on the published release. Neither breaks loudly, because every caller
  * in this app reads a 404 as "that app is not installed".
  */
+
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	FLEET_APP_CANDIDATES,

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec openspec/specs/version-routing/spec.md#requirement-browser-reload-preserves-_version-bookmarkability
  */
+
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const world = vi.hoisted(() => ({

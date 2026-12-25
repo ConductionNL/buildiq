@@ -1,4 +1,4 @@
-/**
+/*!
  * Shared state for the version promotion dialog on the app detail page.
  *
  * The dialog is mounted once, by ApplicationDetailHeader. The version pills,

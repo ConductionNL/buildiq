@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/changes/docudesk-document-templates/specs/docudesk-document-templates/spec.md#req-ddt-001
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateDocumentAttachments } from '../../src/services/manifestValidation/documentAttachments.js'
 import { validateWorkflowAttachments } from '../../src/services/manifestValidation/workflowAttachments.js'

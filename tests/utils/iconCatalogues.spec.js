@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/app-icon-management/spec.md#malicious-svg-is-sanitized-before-preview
  * @spec openspec/specs/app-icon-management/spec.md#valid-svg-icon-is-preserved
  */
+
 import { describe, expect, it } from 'vitest'
 import { resolveAppIcon } from '../../src/utils/iconCatalogues.js'
 

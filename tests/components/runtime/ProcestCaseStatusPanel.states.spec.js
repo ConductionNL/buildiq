@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/procest-workflow-attachments/spec.md#tasks-block-hidden-while-the-procest-tasks-api-is-absent
  * @spec openspec/specs/procest-workflow-attachments/spec.md#403-renders-a-no-access-state-not-an-error
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'

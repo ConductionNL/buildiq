@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: restoring a record to an earlier version (change
  * data-restore-record-version, task T04, REQ-BQRR-001 to REQ-BQRR-004).

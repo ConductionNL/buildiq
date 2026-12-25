@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * @spec openspec/specs/openbuild-schedules-authoring/spec.md#edit-updates-the-same-entry-in-place
  * @spec openspec/specs/openbuild-schedules-authoring/spec.md#remove-deletes-the-entry
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SchedulesSection from '../../src/components/SchedulesSection.vue'
