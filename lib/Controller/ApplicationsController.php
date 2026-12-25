@@ -2567,17 +2567,9 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			];
 		}
 
-		// Slug uniqueness org-wide (no owner filter) to prevent squatting.
-		$existing = $this->lookupOne(
-			registerId: $ctx['register'],
-			schemaId: $ctx['applicationSchema'],
-			slug: $newSlug
-		);
-		if ($existing !== null) {
-			return [
-				'status' => Http::STATUS_CONFLICT,
-				'data' => ['error' => 'slug_collision', 'detail' => $newSlug],
-			];
+		$collision = $this->slugCollision(ctx: $ctx, newSlug: $newSlug);
+		if ($collision !== null) {
+			return $collision;
 		}
 
 		// Clone the template into a live, manifest-resolvable Application:
@@ -2610,6 +2602,43 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			local: new LocalApplicationRef(uuid: (string)($built['uuid'] ?? ''), slug: $newSlug)
 		);
 
+		return self::installedResult(built: $built, newSlug: $newSlug, channels: $channels);
+	}//end installFromTemplateArray()
+
+	/**
+	 * The 409 result when the slug is already taken, org-wide (no owner filter, to prevent squatting), or null.
+	 *
+	 * @param array{register:int,templateSchema:int,applicationSchema:int} $ctx     The shared context (register and application schema).
+	 * @param string              $newSlug The slug the new app asks for.
+	 *
+	 * @return array{status:int,data:array<string,mixed>}|null The refusal, or null when the slug is free.
+	 */
+	private function slugCollision(array $ctx, string $newSlug): ?array {
+		$existing = $this->lookupOne(
+			registerId: $ctx['register'],
+			schemaId: $ctx['applicationSchema'],
+			slug: $newSlug
+		);
+		if ($existing === null) {
+			return null;
+		}
+
+		return [
+			'status' => Http::STATUS_CONFLICT,
+			'data' => ['error' => 'slug_collision', 'detail' => $newSlug],
+		];
+	}//end slugCollision()
+
+	/**
+	 * The 201 result of a template install.
+	 *
+	 * @param array<string,mixed> $built    What materialiseApplication() built: uuid, registerSlug, schemaIds.
+	 * @param string              $newSlug  The new app's slug.
+	 * @param array<string,mixed> $channels What the channel applier reported.
+	 *
+	 * @return array{status:int,data:array<string,mixed>}
+	 */
+	private static function installedResult(array $built, string $newSlug, array $channels): array {
 		return [
 			'status' => Http::STATUS_CREATED,
 			'data' => [
@@ -2625,7 +2654,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				'warnings' => ($channels['warnings'] ?? []),
 			],
 		];
-	}//end installFromTemplateArray()
+	}//end installedResult()
 
 	/**
 	 * Clone a template into a persisted, manifest-resolvable Application.
