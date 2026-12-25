@@ -28,11 +28,15 @@ database.
 
 #### Scenario: A maker binds the permit database to an app
 
+@e2e exclude covered by tests/modals/AppSettingsModal.database.spec.js > 'picking a database emits update:data-registers with the new binding appended' (vitest)
+
 - **GIVEN** an administrator connected a PostgreSQL database in OpenRegister and created the register `permits-db` from it
 - **WHEN** a maker opens the settings of the app `vergunningen`, picks "permits-db" under "Connect a database" and saves
 - **THEN** the app's `dataRegisters` holds `{register: "permits-db", label: "permits-db"}` and the page editor's register list shows it second, after the app's own register
 
 #### Scenario: Registers without a database are not offered
+
+@e2e exclude covered by tests/composables/useConnectedDatabases.spec.js > 'leaves out a register on a non-database source and one without a source' and tests/modals/AppSettingsModal.database.spec.js > 'reads the connected databases from OpenRegister when it opens' (vitest)
 
 - **GIVEN** the instance has the registers `permits-db` (database) and `publications` (not a database)
 - **WHEN** a maker opens "Connect a database" in the app settings
@@ -48,17 +52,23 @@ with the note "This database is read only. Ask an administrator to allow writes.
 
 #### Scenario: A read-only database gets no add button
 
+@e2e exclude covered by tests/components/page-editor/PageEditorDatabase.spec.js > 'a read-only database switches add, edit and delete off and locks them with the note' (vitest)
+
 - **GIVEN** the register `permits-db` whose source has writes turned off
 - **WHEN** a maker binds an index page to `permits-db` and the table `permits`
 - **THEN** the page config carries `showAdd: false`, `showEditAction: false` and `showDeleteAction: false`, and the published app user sees the list without an add, edit or delete button
 
 #### Scenario: An administrator turns writes on
 
+@e2e exclude covered by tests/components/page-editor/PageEditorDatabase.spec.js > 'unlocks again once the source takes writes, on the next open' (vitest)
+
 - **GIVEN** an index page bound to `permits-db` saved while writes were off
 - **WHEN** an administrator turns on "Allow writes" for the source and the maker opens the page editor again
 - **THEN** the action controls are unlocked and the note is gone
 
 #### Scenario: The write setting is read each time, never stored
+
+@e2e exclude covered by tests/components/page-editor/PageEditorDatabase.spec.js > 'unlocks again once the source takes writes, on the next open' (vitest)
 
 - **GIVEN** an Application with an index page bound to `permits-db`
 - **WHEN** the maker opens the page editor
@@ -79,11 +89,15 @@ that the caller cannot read, and SHALL create nothing in that case.
 - **WHEN** they choose "Start from a database", pick `permits-db`, tick `permits` and `applicants`, and create the app `vergunningen`
 - **THEN** the app opens with the menu entries "Permits" and "Applicants", each with a list page and a detail page showing that table's rows
 
+@e2e exclude covered by tests/Unit/Service/DatabaseManifestBuilderTest.php::testTwoTablesGiveTwoMenuEntriesWithTheirPages and tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationFromADatabaseBindsItAndMakesItsPages (phpunit)
+
 #### Scenario: A register that is not a database is refused
 
 - **GIVEN** a wizard payload whose `fromDatabase.register` is `publications`, which no database backs
 - **WHEN** the wizard submits it to `POST /api/applications/wizard`
 - **THEN** the response is an error naming `publications`, and no Application, version or register exists afterwards
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationFromAnUnknownRegisterCreatesNothing (phpunit)
 
 ### Requirement: Generated pages keep the database register (REQ-BQDB-004)
 
@@ -98,6 +112,8 @@ for a page or widget written through the copilot plan path.
 - **WHEN** a maker opens the development version's `Permits` page
 - **THEN** its config names register `permits-db` and schema `permits`, not `openbuild-vergunningen-development` or a prefixed schema
 
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationFromADatabaseBindsItAndMakesItsPages (phpunit)
+
 ### Requirement: An administrator saves a SQL query as a table (REQ-BQDB-005)
 
 An administrator SHALL be able to open a query editor from the schema list of an
@@ -108,6 +124,8 @@ buildiq. A saved query table SHALL be read only, and pages SHALL bind to it like
 any other table.
 
 #### Scenario: An administrator previews and saves open permits per district
+
+@e2e exclude covered by tests/dialogs/SqlQueryDialog.spec.js > 'previews the query through OpenRegister on the picked database's source, at most 50 rows' (vitest) and tests/dialogs/SqlQueryDialog.spec.js > 'saves the previewed query as a read-only table of the database register' (vitest)
 
 - **GIVEN** an administrator on the schema list of the app `vergunningen`, with `permits-db` connected
 - **WHEN** they open "Add a query table", write `SELECT district, count(*) AS open FROM permits WHERE status = 'open' GROUP BY district`, click "Run preview", then save it as "Open permits per district"
@@ -123,11 +141,15 @@ details or credentials. "Save as table" SHALL stay off until a preview succeeded
 
 #### Scenario: A write statement is refused
 
+@e2e exclude covered by tests/dialogs/SqlQueryDialog.spec.js > 'shows a refused DELETE as one sentence, without the statement' (vitest)
+
 - **GIVEN** an administrator in the query editor for `permits-db`
 - **WHEN** they write `DELETE FROM permits` and click "Run preview"
 - **THEN** the editor says "Only a single read-only query can run." and no statement reaches the database
 
 #### Scenario: A maker who is not an administrator cannot run a query
+
+@e2e exclude covered by tests/dialogs/SqlQueryDialog.spec.js > 'is offered to an administrator only' (vitest)
 
 - **GIVEN** a maker with the editor role on `vergunningen` who is not a Nextcloud administrator
 - **WHEN** they open the schema list, and separately post a query to the preview route

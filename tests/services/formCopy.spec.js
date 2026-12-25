@@ -9,6 +9,8 @@
  * in lib/Settings/register.d/50-registration-forms.json, the schema the
  * server saves it under, so a key the schema does not declare or a value of
  * the wrong type fails here rather than on a live save.
+ *
+ * @spec openspec/specs/copy-app-page-and-form/spec.md#a-maker-copies-the-default-citizen-form
  */
 import { mount } from '@vue/test-utils'
 import Ajv from 'ajv'

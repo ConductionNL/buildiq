@@ -5,6 +5,12 @@
  * The Store lists Buildiq's built-in templates again
  * (store-shows-built-in-templates). Before, the Templates tab listed only
  * GitHub repositories, and the four seeded templates appeared nowhere.
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-templates-tab-lists-the-built-in-templates-above-the-github-search
+ * @spec openspec/specs/template-catalogue-ui/spec.md#seeded-templates-come-before-organisation-templates
+ * @spec openspec/specs/template-catalogue-ui/spec.md#no-built-in-template-is-seeded
+ * @spec openspec/specs/template-catalogue-ui/spec.md#use-this-template-creates-a-draft-application
+ * @spec openspec/specs/openbuild-template-catalogue/spec.md#gallery-hides-edit-controls-on-a-seeded-template
  */
 
 import { mount } from '@vue/test-utils'
@@ -178,6 +184,26 @@ describe('TemplateGallery built-in templates', () => {
 			'Organisation template',
 		)
 		expect(cards[0].find('.template-card__badge').exists()).toBe(false)
+	})
+
+	it('offers no edit or delete control on a card: the clone or install action is the only one', async () => {
+		const { wrapper } = await mountGallery()
+		const builtin = wrapper.findAll('[data-testid="builtin-template-card"]')
+		const github = wrapper.findAll('[data-testid="github-card"]')
+
+		expect(builtin.length).toBeGreaterThan(0)
+		expect(github.length).toBeGreaterThan(0)
+		for (const card of builtin) {
+			const buttons = card.findAll('button')
+			expect(buttons).toHaveLength(1)
+			expect(buttons[0].text()).toBe('Use this template')
+		}
+		for (const card of github) {
+			const buttons = card.findAll('button')
+			expect(buttons).toHaveLength(1)
+			expect(buttons[0].text()).toBe('Install')
+		}
+		expect(wrapper.text()).not.toMatch(/Edit template|Delete template/)
 	})
 
 	it('keeps the GitHub cards below the built-in section', async () => {

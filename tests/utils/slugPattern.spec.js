@@ -8,6 +8,8 @@
  *   - SLUG_PATTERN is the expected constant string
  *   - toKebabCase handles spaces, uppercase, accents, special chars
  *   - validateSlug: happy path, leading underscore, invalid chars, too short
+ *
+ * @spec openspec/specs/frontend-foundation/spec.md#validate-a-slug
  */
 
 import { describe, expect, it } from 'vitest'

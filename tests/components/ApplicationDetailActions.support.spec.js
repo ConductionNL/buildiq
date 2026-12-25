@@ -14,6 +14,8 @@ import manifestModalDoneMixin from '@conduction/nextcloud-vue/src/mixins/manifes
  * real dialog uses.
  *
  * @spec openspec/changes/archive/2026-11-24-apps-support-note-editor-saves/specs/support-note/spec.md
+ * @spec openspec/specs/support-note/spec.md#closing-without-done-keeps-the-saved-note
+ * @spec openspec/specs/support-note/spec.md#a-viewer-does-not-get-the-action
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

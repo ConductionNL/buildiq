@@ -17,6 +17,8 @@ only the app version's schemas.
 
 #### Scenario: A maker runs a shared archive flow on closed cases
 
+@e2e exclude covered by tests/modals/AppSettingsModal.runOn.spec.js > 'adds "Run on" vergunning on updates and keeps the wrapper in the bindings' (vitest)
+
 - **GIVEN** a maker in the settings of app `permits` with flow `Archiveer dossier` bound
 - **WHEN** they add "Run on" `vergunning` with event updated and save
 - **THEN** the binding carries `runOn` with schema `vergunning` and event `object.updated`
@@ -43,11 +45,15 @@ of the source app. Other apps' flow pickers SHALL list shared automations under
 
 #### Scenario: A second app attaches a shared automation
 
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsBranches.spec.js > 'lists the shared automations of other apps after the flows, under a heading' (vitest)
+
 - **GIVEN** app `permits` with a shared automation "Stuur bevestiging"
 - **WHEN** a maker of app `subsidies` opens the flow picker
 - **THEN** "Stuur bevestiging (permits)" is listed under "Shared automations" and can be bound with a "Run on" entry
 
 #### Scenario: An editor cannot share
+
+@e2e exclude covered by tests/Unit/Service/AutomationWriteServiceTest.php::testAnEditorCannotShareOrUnshare (phpunit)
 
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they try to mark an automation shared
@@ -61,6 +67,8 @@ the result. A direct self reference SHALL be refused at compile.
 
 #### Scenario: A step reuses a shared check
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testARunAutomationStepCompilesToAWaitingSubFlowBeforeTheRecordStep (phpunit)
+
 - **GIVEN** a shared automation "Controleer adres" that sets `adresGeldig`
 - **WHEN** a maker adds "Run another automation" with it before a record step that reads `adresGeldig`
 - **THEN** the compiled flow holds a sub-flow step that waits, followed by the record step
@@ -71,6 +79,8 @@ The flows widget on the app detail page SHALL show, for each bound flow, its
 `runOn` entries and the status and time of its last run.
 
 #### Scenario: A maker sees a failed run
+
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'lists where a bound flow runs, one line per entry, and leaves out what it cannot word' + 'reads the last run of each bound flow and shows its status, or that it has not run' (vitest; the widget words them 'when a vergunning is updated' and 'Last run: failed <time>')
 
 - **GIVEN** a bound flow whose last run failed
 - **WHEN** a maker opens the app detail page

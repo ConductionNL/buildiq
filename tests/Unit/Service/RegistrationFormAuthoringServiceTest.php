@@ -362,6 +362,58 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	}//end testASecondDefaultIsRefused()
 
 	/**
+	 * Three forms on one case type, one per audience, are all published and
+	 * each is the default of its own audience.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#scenario-three-forms-bind-to-one-case-type
+	 */
+	public function testThreeAudiencesEachKeepTheirOwnDefault(): void {
+		$forms = [
+			['id' => 'rf-client', 'name' => 'client-intake', 'audience' => 'client'],
+			['id' => 'rf-desk', 'name' => 'desk-intake', 'audience' => 'internal'],
+			['id' => 'rf-architect', 'name' => 'architect-intake', 'audience' => 'supplier'],
+		];
+		foreach ($forms as $overrides) {
+			$this->service->save($this->form($overrides));
+		}
+
+		$stored = array_map(
+			static fn (array $form): array => [$form['name'], $form['audience'], $form['status'], $form['isDefault']],
+			array_values(array_map(fn (string $id): array => $this->store[$id], ['rf-client', 'rf-desk', 'rf-architect']))
+		);
+		$this->assertSame(
+			[
+				['client-intake', 'client', 'published', true],
+				['desk-intake', 'internal', 'published', true],
+				['architect-intake', 'supplier', 'published', true],
+			],
+			$stored
+		);
+	}//end testThreeAudiencesEachKeepTheirOwnDefault()
+
+	/**
+	 * The portal and the desk each get their own default form for one case type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#scenario-the-portal-and-the-desk-get-different-forms-for-one-case-type
+	 */
+	public function testThePortalAndTheDeskEachKeepTheirOwnDefault(): void {
+		$this->service->save($this->form(['id' => 'rf-portal', 'name' => 'client-intake', 'channelProperty' => 'intakeChannel', 'channel' => 'portal']));
+		$this->service->save($this->form(['id' => 'rf-desk', 'name' => 'desk-intake', 'channelProperty' => 'intakeChannel', 'channel' => 'desk']));
+
+		$this->assertSame(
+			[['portal', 'published', true], ['desk', 'published', true]],
+			[
+				[$this->store['rf-portal']['channel'], $this->store['rf-portal']['status'], $this->store['rf-portal']['isDefault']],
+				[$this->store['rf-desk']['channel'], $this->store['rf-desk']['status'], $this->store['rf-desk']['isDefault']],
+			]
+		);
+	}//end testThePortalAndTheDeskEachKeepTheirOwnDefault()
+
+	/**
 	 * An audience the resolver does not know is refused, because the form would
 	 * be published, correct-looking, and served to nobody.
 	 *

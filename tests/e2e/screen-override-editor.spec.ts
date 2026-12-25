@@ -37,7 +37,7 @@
  * buildiq's register, not the app's) and then the app.
  *
  * @spec openspec/changes/screen-overrides-as-a-patch-with-fall-through/specs/screen-override-layers/spec.md
- * @e2e screen-override-layers/requirement-an-override-is-named-and-bound-to-an-audience-req-obso-004/three-screens-for-one-case-type
+ * @e2e screen-override-layers::three-screens-for-one-case-type
  */
 
 import type { Page } from '@playwright/test'

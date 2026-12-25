@@ -11,6 +11,11 @@
  * show once a user delta exists; and "View versions" emits open-detail.
  *
  * axios + router are mocked so the component never hits the network.
+ *
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#widget-shows-admin-and-user-layers
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#create-override-affordance-when-none-exists
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#user-layer-hidden-when-overrides-disabled
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#create-override-modal-writes-an-empty-user-delta
  */
 
 import { shallowMount } from '@vue/test-utils'

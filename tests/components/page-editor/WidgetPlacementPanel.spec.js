@@ -15,6 +15,9 @@
  * declares the props and emits the real components declare. The widget type
  * catalogue is the REAL shared registry, seeded here with two types, so the
  * surface filtering under test is the library's own and not a fake of it.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-moves-and-widens-a-widget
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-keyboard-user-moves-a-widget
  */
 
 import { registerDashboardWidget } from '@conduction/nextcloud-vue'

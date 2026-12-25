@@ -35,6 +35,7 @@ SHALL NEVER contain object data (record rows) — only structure, matching the
 
 #### Scenario: Saving a widget captures its config, not its data
 
+
 - **GIVEN** a page with a `status-badge` widget bound to a schema holding 200
   records
 - **WHEN** an editor saves that widget as a `ComponentBlock`
@@ -89,12 +90,14 @@ and editing an inserted copy SHALL NOT write back to the source block.
 
 #### Scenario: Inserting the same block twice does not collide
 
+
 - **WHEN** an editor inserts the same `ComponentBlock` into the same page
   twice
 - **THEN** the two inserted copies have distinct `widgetEntry.id` values
 - **AND** both render correctly on the page
 
 #### Scenario: Editing the source block does not affect an inserted copy
+
 
 - **WHEN** an editor edits and re-saves the source `ComponentBlock`
 - **THEN** a copy of that block inserted before the edit remains unchanged
@@ -109,6 +112,8 @@ placeholder rather than being silently dropped.
 
 #### Scenario: Cross-app insert with matching schema name needs no prompt
 
+@e2e exclude covered by tests/vitest/blockInsert.spec.js > 'leaves an already-matching reference untouched when no remap is supplied (no-prompt scenario)' (vitest)
+
 - **GIVEN** a block whose `schemaDependencies` is `["permit-application"]`
 - **WHEN** it is inserted into an app that also has a schema slug
   `permit-application`
@@ -117,6 +122,7 @@ placeholder rather than being silently dropped.
 
 #### Scenario: Cross-app insert with no matching schema requires remap
 
+
 - **GIVEN** a block whose `schemaDependencies` is `["permit-application"]`
 - **WHEN** it is inserted into an app with no schema slug
   `permit-application`
@@ -124,6 +130,7 @@ placeholder rather than being silently dropped.
   target schema before the insert completes
 
 #### Scenario: Unresolved remap inserts a visible placeholder, not a silent drop
+
 
 - **WHEN** a developer dismisses `BlockRemapDialog` without resolving a
   dependency
@@ -140,6 +147,8 @@ schema-dependency remap flow as a normal insert when the importing
 organisation's schemas do not match.
 
 #### Scenario: Exported block imports into a different organisation
+
+@e2e exclude covered by tests/services/blockExport.spec.js > 'round-trips an export' (vitest)
 
 - **WHEN** a block exported from organisation A is imported into
   organisation B whose schemas use different slugs

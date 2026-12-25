@@ -20,6 +20,8 @@
  *    states, transitions, and typed actions exactly.
  *  - `initialCount` reports zero/one/many initial states correctly so
  *    the parent SchemaDesigner's Save gate works.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#define-a-state-machine
  */
 
 import { mount } from '@vue/test-utils'

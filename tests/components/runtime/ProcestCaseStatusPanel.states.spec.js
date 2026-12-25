@@ -5,6 +5,10 @@
  * Vitest coverage of `ProcestCaseStatusPanel`'s render states (loading,
  * no access, error with retry, unlinked with start, linked case), its
  * mount-time detail load, the status-history labels and the deep link.
+ *
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#status-panel-renders-a-linked-case
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#tasks-block-hidden-while-the-procest-tasks-api-is-absent
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#403-renders-a-no-access-state-not-an-error
  */
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -178,6 +182,21 @@ describe('ProcestCaseStatusPanel states', () => {
 		const link = wrapper.find('a.procest-case-status-panel__link')
 		expect(link.attributes('href')).toBe(`/index.php/apps/dossiq/cases/${UUID}`)
 		expect(link.attributes('target')).toBe('_blank')
+	})
+
+	it('renders no tasks block or placeholder, and never requests tasks, for a linked case', () => {
+		state.current = fakeProcest({
+			caseDetail: {
+				identificatie: 'Z-2026-1',
+				uuid: UUID,
+				statusName: 'Open',
+			},
+		})
+		const wrapper = mountPanel()
+		expect(wrapper.find('.procest-case-status-panel__title').exists()).toBe(true)
+		expect(wrapper.html()).not.toMatch(/task/i)
+		expect(Object.keys(state.current)).not.toContain('tasks')
+		expect(Object.keys(state.current)).not.toContain('loadTasks')
 	})
 
 	it('hides the timeline when there is no status history', () => {

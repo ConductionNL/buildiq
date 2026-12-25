@@ -26,7 +26,11 @@ SHALL carry a `deploy/` folder.
 - **THEN** the package is delivered as a ZIP download whose archive holds `deploy/Dockerfile`, `deploy/compose.yaml`, `deploy/.env.example` and `deploy/README.md`, with the app id `vergunningen` filled in
 - **AND** the app's `README.md` points to `deploy/README.md`
 
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn (phpunit)
+
 #### Scenario: The dialog says what the server needs
+
+@e2e exclude covered by tests/dialogs/ExportDialog.spec.js > 'shows what the server needs only for the Own server target, from the server' (vitest) and tests/Unit/Service/ServerBundleWriterTest.php::testRequirementsReadTheTemplateAndTheInstalledOpenRegister (phpunit)
 
 - **GIVEN** a builder instance running OpenRegister 1.14.2 and an app template that needs Nextcloud 32 and PHP 8.3
 - **WHEN** the maker chooses the target "Own server"
@@ -39,7 +43,11 @@ SHALL carry a `deploy/` folder.
 - **WHEN** the export finishes
 - **THEN** the archive has no `deploy/` folder
 
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testExportWithoutTheServerBundleHasNoDeployFolder (phpunit)
+
 #### Scenario: Other exports carry no server bundle either
+
+@e2e exclude covered by tests/dialogs/ExportDialog.spec.js > 'sends the server bundle choice with the Own server target only' (vitest) and tests/Unit/Service/ExportServiceTest.php::testExportWithoutTheServerBundleHasNoDeployFolder (phpunit)
 
 - **GIVEN** a maker exporting with the target "Push to GitHub", or with the target "Own server" and "Docker Compose file" switched off
 - **WHEN** the export finishes
@@ -72,6 +80,8 @@ variable when either is unset. `.env.example` SHALL list them empty. No file in
 - **WHEN** the administrator runs `docker compose up`
 - **THEN** compose stops before any container starts and names `POSTGRES_PASSWORD`
 
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn (phpunit)
+
 ### Requirement: OpenRegister matches the builder's version (REQ-BQSD-004)
 
 The bundle SHALL pin OpenRegister to the version installed on the builder's
@@ -81,6 +91,8 @@ fetched the installer SHALL fail with the version it looked for and SHALL NOT fa
 back to another version.
 
 #### Scenario: The bundle names the OpenRegister version
+
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn (phpunit)
 
 - **GIVEN** a builder instance running OpenRegister 1.14.2
 - **WHEN** a maker exports `vergunningen` with the server bundle

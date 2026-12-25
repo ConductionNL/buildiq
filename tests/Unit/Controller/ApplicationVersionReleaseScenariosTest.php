@@ -67,6 +67,7 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/specs/version-lifecycle-ui/spec.md#a-release-by-someone-else-is-refused
 	 */
 	public function testAReleaseBySomeoneElseIsRefused(): void {
 		$this->versionService->expects(self::never())->method('releaseVersion');

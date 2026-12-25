@@ -138,6 +138,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * Anonymous PUT is rejected with 401 and persists nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#anonymous-write-is-rejected
 	 */
 	public function testAnonymousSaveIsRejected(): void {
 		$this->userSession->method('getUser')->willReturn(null);
@@ -153,6 +155,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * A logged-in user outside Buildiq's group-restriction is forbidden (403).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#logged-in-user-outside-buildiq-scope-is-forbidden
 	 */
 	public function testOutOfScopeSaveIsForbidden(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('carol'));
@@ -169,6 +173,10 @@ class AppOverrideControllerTest extends TestCase {
 	 * An in-scope user saving a valid delta succeeds and records updatedBy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#authenticated-save-creates-or-updates-the-hybrid-application
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#user-with-buildiq-access-may-write
 	 */
 	public function testInScopeSaveIsAllowed(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -225,6 +233,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * A malformed (list-shaped) body is rejected 422 and persists nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#malformed-body-is-rejected-with-422
 	 */
 	public function testMalformedBodyIsUnprocessable(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -244,6 +254,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * An app-blanking delta is rejected 422 and persists nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#app-blanking-delta-is-rejected
 	 */
 	public function testAppBlankingDeltaIsUnprocessable(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -264,6 +276,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * GET with no override returns 200 with an empty object.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#no-override-returns-an-empty-delta
 	 */
 	public function testGetReturnsEmptyObjectWhenNoOverride(): void {
 		$this->service->method('findByAppId')->willReturn(null);
@@ -279,6 +293,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * GET returns the stored manifestDelta unchanged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#existing-override-returns-the-stored-delta-from-the-hybrid-application
 	 */
 	public function testGetReturnsStoredDelta(): void {
 		// The default GET now returns the LAYERED resolution (admin ⊕ the
@@ -314,6 +330,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * In-scope DELETE clears the override and returns 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#delete-clears-the-hybrid-application-override
 	 */
 	public function testInScopeClearSucceeds(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -447,6 +465,8 @@ class AppOverrideControllerTest extends TestCase {
 	 * owner-scoped and must not accept an owner from the request body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#owner-writes-their-own-user-delta-when-enabled
 	 */
 	public function testInScopeSaveUserIsAllowedAndOwnerScoped(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -466,6 +486,51 @@ class AppOverrideControllerTest extends TestCase {
 		self::assertSame('alice', $response->getData()['owner']);
 
 	}//end testInScopeSaveUserIsAllowedAndOwnerScoped()
+
+	/**
+	 * A user-delta write names its owner from the session, never from the
+	 * body: an owner field naming another user does not reach the store.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#cannot-write-a-delta-owned-by-another-user
+	 */
+	public function testSaveUserIgnoresAnOwnerInTheBody(): void {
+		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
+		$this->appManager->method('isEnabledForUser')->willReturn(true);
+		$this->request->method('getParams')->willReturn(['owner' => 'mallory', 'pages' => [['id' => 'home', 'title' => 'X']]]);
+		$this->request->method('getParam')->willReturn(null);
+		$this->service->method('validateDeltaShape')->willReturn([]);
+		$this->service->method('wouldBlankApp')->willReturn(false);
+		$this->service->expects(self::once())
+			->method('upsertUserDelta')
+			->with('pipelinq', self::anything(), 'alice')
+			->willReturn(['owner' => 'alice', 'updatedAt' => null, 'versionUuid' => 'u-1']);
+
+		$response = $this->controller()->saveUser(appId: 'pipelinq');
+
+		self::assertSame(Http::STATUS_OK, $response->getStatus());
+		self::assertSame('alice', $response->getData()['owner']);
+	}//end testSaveUserIgnoresAnOwnerInTheBody()
+
+	/**
+	 * The write and delete methods need a login, not an admin role, and keep
+	 * CSRF on; the Buildiq-access guard in their bodies is what forbids a
+	 * caller outside Buildiq's scope (see the out-of-scope tests).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#the-routes-need-a-login-not-an-admin-role
+	 */
+	public function testWriteRoutesNeedALoginNotAnAdminRole(): void {
+		foreach (['save', 'clear', 'saveUser', 'clearUser'] as $method) {
+			$reflection = new \ReflectionMethod(AppOverrideController::class, $method);
+			$attributes = array_map(static fn (\ReflectionAttribute $a): string => $a->getName(), $reflection->getAttributes());
+			self::assertContains('OCP\\AppFramework\\Http\\Attribute\\NoAdminRequired', $attributes, $method);
+			self::assertNotContains('OCP\\AppFramework\\Http\\Attribute\\NoCSRFRequired', $attributes, $method);
+			self::assertNotContains('OCP\\AppFramework\\Http\\Attribute\\PublicPage', $attributes, $method);
+		}
+	}//end testWriteRoutesNeedALoginNotAnAdminRole()
 
 	/**
 	 * saveUser: an invalid app id is a 400 before any auth or persistence.

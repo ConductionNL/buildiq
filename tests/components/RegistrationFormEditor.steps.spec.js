@@ -5,6 +5,8 @@
  * Vitest spec for the registration-form-builder half of
  * RegistrationFormEditor.vue: the applies-to panel, steps with a phase label,
  * save for later and a visibleWhen rule per question (REQ-OBRF-002).
+ *
+ * @spec openspec/specs/registration-form-builder/spec.md#an-admin-builds-a-two-phase-registration-form
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

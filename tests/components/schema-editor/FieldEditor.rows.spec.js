@@ -8,6 +8,8 @@
  * components do, so each test covers the template binding and the handler
  * behind it: reordering, editing the common columns, every type's
  * validation inputs (with their number parsing), and the remove dialog.
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#adding-a-string-property-with-a-regex-validation
  */
 
 import { mount } from '@vue/test-utils'

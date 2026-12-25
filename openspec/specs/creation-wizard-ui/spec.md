@@ -30,10 +30,12 @@ submit the atomic provisioning call (`onSubmit`).
 
 #### Scenario: Block invalid step
 
+
 - **WHEN** the current step is invalid
 - **THEN** the wizard disables "next" until the step validates
 
 #### Scenario: Submit the chain
+
 
 - **WHEN** all steps are valid and the user submits
 - **THEN** the wizard sends the merged payload as one provisioning call
@@ -49,10 +51,12 @@ submit the atomic provisioning call (`onSubmit`).
 
 #### Scenario: Reject a bad slug
 
+
 - **WHEN** the user enters a slug that violates the kebab pattern
 - **THEN** the basics step surfaces a slug error and marks itself invalid
 
 #### Scenario: Choose a preset
+
 
 - **WHEN** the user selects a starter preset
 - **THEN** the preset step records the selection for the payload
@@ -70,10 +74,12 @@ correctness (`slugErrors`, `duplicateSlugs`, `isValid`), toggle advanced options
 
 #### Scenario: Reorder schema rows
 
+
 - **WHEN** the user drags a schema row to a new position
 - **THEN** the row order updates and the emitted rows reflect it
 
 #### Scenario: Reject duplicate slugs
+
 
 - **WHEN** two schema rows share a slug
 - **THEN** the custom step flags the duplicates and marks itself invalid
@@ -93,10 +99,12 @@ reject non-SVG uploads.
 
 #### Scenario: Reject a non-SVG upload
 
+
 - **WHEN** the user selects a non-SVG file
 - **THEN** `validateSvgFile` rejects it and no upload occurs
 
 #### Scenario: Preview the chain
+
 
 - **WHEN** the user reaches the review step
 - **THEN** the step renders the chain, icons, and version list read-only

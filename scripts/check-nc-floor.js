@@ -33,7 +33,7 @@ const path = require('path')
 
 const REPO = path.resolve(__dirname, '..')
 const INFO = path.join(REPO, 'appinfo', 'info.xml')
-const WORKFLOW = path.join(REPO, '.github', 'workflows', 'code-quality.yml')
+const WORKFLOW = path.join(REPO, '.github', 'workflows', 'ci.yml')
 
 const EXPECTED_NC_FLOOR = 32
 const EXPECTED_PHP_FLOOR = '8.4'

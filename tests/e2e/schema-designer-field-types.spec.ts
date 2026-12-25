@@ -35,11 +35,11 @@
  * schema and the app are removed in afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-data-field-types-and-choice-lists/specs/schema-designer-field-types/spec.md
- * @e2e schema-designer-field-types/requirement-the-designer-offers-named-field-types-req-bqft-001/a-maker-adds-a-date-field
- * @e2e schema-designer-field-types/requirement-the-designer-offers-named-field-types-req-bqft-001/an-existing-date-field-opens-as-a-date
- * @e2e schema-designer-field-types/requirement-a-choice-field-has-inline-or-shared-options-req-bqft-002/a-maker-points-a-field-at-the-shared-list-of-municipalities
- * @e2e schema-designer-field-types/requirement-a-user-field-points-at-a-nextcloud-user-req-bqft-003/a-record-is-assigned-to-a-colleague
- * @e2e schema-designer-field-types/requirement-a-save-keeps-the-keys-the-designer-does-not-edit-req-bqft-004/an-imported-enum-survives-a-save
+ * @e2e schema-designer-field-types::a-maker-adds-a-date-field
+ * @e2e schema-designer-field-types::an-existing-date-field-opens-as-a-date
+ * @e2e schema-designer-field-types::a-maker-points-a-field-at-the-shared-list-of-municipalities
+ * @e2e schema-designer-field-types::a-record-is-assigned-to-a-colleague
+ * @e2e schema-designer-field-types::an-imported-enum-survives-a-save
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -298,8 +298,8 @@ test.describe('data-field-types-and-choice-lists: named field types in the schem
 		await suppressSetupWizard(page)
 	})
 
-	// @e2e schema-designer-field-types/requirement-the-designer-offers-named-field-types-req-bqft-001/a-maker-adds-a-date-field
-	// @e2e schema-designer-field-types/requirement-a-user-field-points-at-a-nextcloud-user-req-bqft-003/a-record-is-assigned-to-a-colleague
+	// @e2e schema-designer-field-types::a-maker-adds-a-date-field
+	// @e2e schema-designer-field-types::a-record-is-assigned-to-a-colleague
 	test('REQ-BQFT-001/003: a maker adds a date, a choice and a user field by their named types', async ({
 		page,
 	}) => {
@@ -379,8 +379,8 @@ test.describe('data-field-types-and-choice-lists: named field types in the schem
 		).toMatchObject({ type: 'string', referenceType: 'nextcloud-user' })
 	})
 
-	// @e2e schema-designer-field-types/requirement-the-designer-offers-named-field-types-req-bqft-001/an-existing-date-field-opens-as-a-date
-	// @e2e schema-designer-field-types/requirement-a-save-keeps-the-keys-the-designer-does-not-edit-req-bqft-004/an-imported-enum-survives-a-save
+	// @e2e schema-designer-field-types::an-existing-date-field-opens-as-a-date
+	// @e2e schema-designer-field-types::an-imported-enum-survives-a-save
 	test('REQ-BQFT-001/004: a stored date opens as "Date", and an imported enum survives a save', async ({
 		page,
 	}) => {
@@ -427,7 +427,7 @@ test.describe('data-field-types-and-choice-lists: named field types in the schem
 		})
 	})
 
-	// @e2e schema-designer-field-types/requirement-a-choice-field-has-inline-or-shared-options-req-bqft-002/a-maker-points-a-field-at-the-shared-list-of-municipalities
+	// @e2e schema-designer-field-types::a-maker-points-a-field-at-the-shared-list-of-municipalities
 	test('REQ-BQFT-002: a choice field pointed at a shared list stores the scheme and no enum', async ({
 		page,
 	}) => {
@@ -468,8 +468,8 @@ test.describe('data-field-types-and-choice-lists: named field types in the schem
 		expect(property.enum, 'and carries no inline options').toBeUndefined()
 	})
 
-	// @e2e schema-designer-field-types/requirement-a-user-field-points-at-a-nextcloud-user-req-bqft-003/a-record-is-assigned-to-a-colleague
-	// @e2e schema-designer-field-types/requirement-the-designer-offers-named-field-types-req-bqft-001/a-maker-adds-a-date-field
+	// @e2e schema-designer-field-types::a-record-is-assigned-to-a-colleague
+	// @e2e schema-designer-field-types::a-maker-adds-a-date-field
 	test('REQ-BQFT-003: in the published app a colleague is picked from a list of users and saved by user id', async ({
 		page,
 	}) => {

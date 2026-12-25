@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/specs/automation-designer/spec.md
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-mixed-automation-labels-the-openregister-step
  */
 import { describe, expect, it } from 'vitest'
 import {

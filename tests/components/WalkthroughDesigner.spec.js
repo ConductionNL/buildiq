@@ -49,6 +49,26 @@ describe('WalkthroughDesigner — controlled walkthrough editor', () => {
 		expect(step.sinceVersion).toBe('1.0.0')
 	})
 
+	it("defaults a new step's sinceVersion to the current app version", () => {
+		const w = shallowMount(WalkthroughDesigner, {
+			propsData: {
+				manifest: {
+					...baseManifest({
+						enabled: true,
+						tours: [{ id: 't1', steps: [] }],
+					}),
+					version: '1.3.0',
+				},
+			},
+			mocks: { t: (app, str) => str },
+		})
+		w.vm.activeTourIndex = 0
+		w.vm.addStep()
+		expect(lastManifest(w).walkthrough.tours[0].steps[0].sinceVersion).toBe(
+			'1.3.0',
+		)
+	})
+
 	it('setStep edits a field; moveStep reorders', () => {
 		const w = factory({
 			enabled: true,

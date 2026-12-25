@@ -183,6 +183,11 @@
 										@click="openClone(tpl)">
 										{{ t('buildiq', 'Use this template') }}
 									</NcButton>
+									<TemplateCardManage
+										:template="tpl"
+										:categoryOptions="templateCategoryOptions"
+										@updated="onTemplateUpdated"
+										@deleted="onTemplateDeleted" />
 								</div>
 							</li>
 						</ul>
@@ -414,12 +419,14 @@ import {
 } from '@nextcloud/vue'
 import FormLibraryView from '../components/store/FormLibraryView.vue'
 import SharedCatalogueSection from '../components/store/SharedCatalogueSection.vue'
+import TemplateCardManage from '../components/store/TemplateCardManage.vue'
 import CloneTemplateDialog from '../modals/CloneTemplateDialog.vue'
 import {
 	blocksInCategory,
 	categoryOptionsOf,
 	fetchComponentBlocks,
 } from '../services/blockCatalogue.js'
+import { templateRecordId } from '../services/templateManagement.js'
 
 const OR_TEMPLATES = '/apps/openregister/api/objects/buildiq/application-template'
 
@@ -457,6 +464,7 @@ export default {
 		CloneTemplateDialog,
 		FormLibraryView,
 		SharedCatalogueSection,
+		TemplateCardManage,
 	},
 
 	data() {
@@ -731,6 +739,33 @@ export default {
 			} finally {
 				this.templatesLoading = false
 			}
+		},
+
+		/**
+		 * Put an edited organisation template back in the list.
+		 *
+		 * @param {object} record The template after the edit.
+		 * @return {void}
+		 * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
+		 */
+		onTemplateUpdated(record) {
+			const id = templateRecordId(record)
+			this.templates = this.templates.map((tpl) =>
+				templateRecordId(tpl) === id ? record : tpl,
+			)
+		},
+
+		/**
+		 * Take a deleted organisation template out of the list.
+		 *
+		 * @param {string} id The deleted record's id.
+		 * @return {void}
+		 * @spec openspec/specs/save-as-template/spec.md#delete-leaves-clones-and-the-source-app-intact
+		 */
+		onTemplateDeleted(id) {
+			this.templates = this.templates.filter(
+				(tpl) => templateRecordId(tpl) !== id,
+			)
 		},
 
 		/**
