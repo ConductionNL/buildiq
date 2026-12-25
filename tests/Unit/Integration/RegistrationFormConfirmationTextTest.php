@@ -100,6 +100,7 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
+	 * @spec openspec/specs/openbuild-page-designer/spec.md#a-registration-form-carries-its-own-confirmation
 	 */
 	public function testTheFormServedByIdCarriesItsConfirmationText(): void {
 		$served = $this->providerOver(form: $this->form(confirmation: 'Your application is in.'))

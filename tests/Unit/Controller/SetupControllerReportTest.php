@@ -114,6 +114,8 @@ class SetupControllerReportTest extends TestCase {
 	/**
 	 * A fresh install gets the completion stamp on the first read.
 	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#healthy-instance-is-pre-satisfied-on-upgrade
+	 *
 	 * @return void
 	 */
 	public function testTheFirstReadStampsCompletion(): void {
@@ -121,6 +123,8 @@ class SetupControllerReportTest extends TestCase {
 		$report = $this->controller(values: [], writes: $writes)->report();
 
 		$this->assertSame(expected: [['setup_completed_version', (string)$report['version']]], actual: $writes);
+		$this->assertTrue(condition: $report['completed']);
+		$this->assertTrue(condition: $report['templatesSeeded']);
 	}//end testTheFirstReadStampsCompletion()
 
 	/**
@@ -138,4 +142,58 @@ class SetupControllerReportTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $writes);
 	}//end testAStampedInstallReadsWithoutWriting()
+
+	/**
+	 * A wizard nobody closed reports `dismissed: false`, so CnAppRoot may still
+	 * offer an open optional step once.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 *
+	 * @return void
+	 */
+	public function testAWizardNobodyClosedIsNotDismissed(): void {
+		$writes = [];
+
+		$report = $this->controller(values: ['setup_completed_version' => '1'], writes: $writes)->report();
+
+		$this->assertFalse(condition: $report['dismissed']);
+	}//end testAWizardNobodyClosedIsNotDismissed()
+
+	/**
+	 * Closing the wizard stores the setup version, and the report carries it,
+	 * so the wizard stays closed in every browser while optional steps are open.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 *
+	 * @return void
+	 */
+	public function testClosingTheWizardIsReportedInEveryBrowser(): void {
+		$writes = [];
+		$probe = [];
+		$version = (string)$this->controller(values: [], writes: $probe)->report()['version'];
+
+		$response = $this->controller(values: ['setup_completed_version' => $version], writes: $writes)->runAction(actionId: 'dismiss-setup');
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertTrue(condition: $response->getData()['success']);
+		$this->assertSame(expected: [['setup_dismissed_version', $version]], actual: $writes);
+
+		$report = $this->controller(values: ['setup_completed_version' => $version, 'setup_dismissed_version' => $version], writes: $probe)->report();
+
+		$this->assertSame(expected: (int)$version, actual: $report['dismissed']);
+		$this->assertFalse(condition: $report['steps']['store']['done']);
+	}//end testClosingTheWizardIsReportedInEveryBrowser()
+
+	/**
+	 * A stored value that is not a version number is not read as a close.
+	 *
+	 * @return void
+	 */
+	public function testAGarbledCloseRecordIsNotADismissal(): void {
+		$writes = [];
+
+		$report = $this->controller(values: ['setup_completed_version' => '1', 'setup_dismissed_version' => 'yes'], writes: $writes)->report();
+
+		$this->assertFalse(condition: $report['dismissed']);
+	}//end testAGarbledCloseRecordIsNotADismissal()
 }//end class

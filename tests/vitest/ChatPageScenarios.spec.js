@@ -13,6 +13,8 @@
  * schema's records address as `postUrl` (below); the running app's
  * BuildiqChatPage shows and posts the messages
  * (tests/components/runtime/BuildiqChatPage.spec.js).
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-chat-page
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

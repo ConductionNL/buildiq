@@ -36,11 +36,13 @@ slug for a given application (`registerSlugForApp`).
 
 #### Scenario: Open a schema
 
+
 - **WHEN** the user activates a schema row
 - **THEN** the panel emits an open event carrying the schema identity
 - **AND** the designer loads that schema's detail
 
 #### Scenario: Guarded delete
+
 
 - **WHEN** the user requests schema or field deletion
 - **THEN** a confirmation dialog gates the destructive action until
@@ -58,11 +60,13 @@ flow.
 
 #### Scenario: Add and edit a field
 
+
 - **WHEN** the user adds a field and sets its type and validation
 - **THEN** the editor emits the updated fields array
 - **AND** numeric validation inputs are coerced to numbers or null
 
 #### Scenario: Reorder fields
+
 
 - **WHEN** the user moves a field up or down
 - **THEN** the field order in the emitted array changes accordingly
@@ -77,6 +81,7 @@ state via `setInitial`, and emit updated states and transitions upward.
 
 
 #### Scenario: Define a state machine
+
 
 - **WHEN** the user adds states, marks one initial, and adds
   transitions between them
@@ -96,10 +101,12 @@ of their respective derived-value blocks.
 
 #### Scenario: Author a relation
 
+
 - **WHEN** the user adds a relation with a target schema and cardinality
 - **THEN** the editor emits the updated relations array
 
 #### Scenario: Invalid widget config blocks
+
 
 - **WHEN** a widget's config JSON is malformed
 - **THEN** the widget row surfaces a config error
@@ -122,10 +129,12 @@ the staged body.
 
 #### Scenario: Save a valid edit
 
+
 - **WHEN** the staged schema is dirty and passes all validation gates
 - **THEN** Save is enabled and persists the composed body via the store
 
 #### Scenario: Validation blocks save
+
 
 - **WHEN** field names collide or no initial lifecycle state is set
 - **THEN** `canSave` is false and Save is disabled
@@ -146,16 +155,19 @@ remove the key.
 
 #### Scenario: A KvK-backed field is declared
 
+
 - **GIVEN** integriq is installed and publishes the provider `kvk` labelled "KvK organisation", keyed on `kvkNummer`
 - **WHEN** a maker edits the field `kvkNummer` of type `string`, chooses "From a registry", picks "KvK organisation" and "Look it up every time", and saves the schema
 - **THEN** the property `kvkNummer` carries `x-openregister-property-source` with `provider` "kvk", `mode` "live" and `config` `{}`
 
 #### Scenario: The section is not offered for a number
 
+
 - **WHEN** a maker edits a field of type `integer`
 - **THEN** no "Value source" section is shown
 
 #### Scenario: Going back to typed in removes the declaration
+
 
 - **GIVEN** a field with a `kvk` declaration
 - **WHEN** the maker chooses "Typed in" and saves
@@ -172,6 +184,8 @@ through `fleetAppPath('integriq', ...)` and MUST NOT hard-code an app id.
 
 
 #### Scenario: A declaration is kept when integriq is missing
+
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.registrySource.spec.js > 'without integriq shows the note and the source read-only, and a save keeps it' (vitest)
 
 - **GIVEN** a field `adres` with `x-openregister-property-source` `{"provider": "bag", "mode": "default", "config": {"x": 1}}`
 - **AND** integriq is not installed
@@ -194,6 +208,8 @@ designer SHALL show the refusal on the field it names and open that field.
 - **THEN** its "Format" cell reads "KvK organisation, live"
 
 #### Scenario: An unknown provider is refused on its field
+
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.registrySource.spec.js > 'shows a refusal on the field it names' (vitest)
 
 - **GIVEN** a field whose declaration names a provider OpenRegister refuses
 - **WHEN** the maker saves the schema

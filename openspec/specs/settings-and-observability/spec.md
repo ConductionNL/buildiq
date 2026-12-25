@@ -38,12 +38,14 @@ callers with HTTP 401.
 
 #### Scenario: Authenticated read
 
+
 - **WHEN** a signed-in user calls the settings index endpoint
 - **THEN** the response contains the `register` config value plus
   `openregisters` and `isAdmin` booleans
 - **AND** the HTTP status is 200
 
 #### Scenario: Unauthenticated read
+
 
 - **WHEN** an unauthenticated request hits the settings index endpoint
 - **THEN** the response is `{"error":"Unauthenticated."}` with HTTP 401
@@ -60,11 +62,13 @@ rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Persist a known key
 
+
 - **WHEN** an authenticated caller POSTs `{"register":"buildiq"}`
 - **THEN** the `register` app-config value is set to `buildiq`
 - **AND** the response echoes `success:true` and the updated config
 
 #### Scenario: Unknown key ignored
+
 
 - **WHEN** the payload contains a key not in `CONFIG_KEYS`
 - **THEN** that key is not written to app config
@@ -88,6 +92,7 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: First import succeeds
 
+
 - **WHEN** `loadConfiguration()` runs with OpenRegister installed and a
   valid config file
 - **THEN** `importFromApp` is called with `force:false`
@@ -95,11 +100,13 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: OpenRegister absent
 
+
 - **WHEN** the import runs and OpenRegister is not installed
 - **THEN** the result is `{success:false}` with an explanatory message
 - **AND** no import is attempted
 
 #### Scenario: Forced reload
+
 
 - **WHEN** an admin triggers the reload endpoint
 - **THEN** `importFromApp` is called with `force:true`
@@ -117,6 +124,8 @@ through the repair output / logger.
 @e2e exclude pure-backend repair-step: PHPUnit tests verify IRepairStep invokes reloadConfiguration(); no Playwright-testable UI surface for OCC install/upgrade hooks
 
 #### Scenario: Install triggers import
+
+@e2e exclude covered by tests/Unit/Repair/InitializeSettingsTest.php::testRunCallsReloadConfigurationOnSuccess (phpunit)
 
 - **WHEN** the Buildiq app is installed or upgraded
 - **THEN** the `InitializeSettings` repair step runs
@@ -248,11 +257,16 @@ session. The SPA already sends the request token (`requesttoken` header on its f
 enforcing CSRF breaks no legitimate caller.
 
 #### Scenario: Settings write without a valid token is rejected
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCsrfTest.php::testWriteRouteDoesNotSkipCsrf (phpunit)
 - **WHEN** a POST to `/api/settings` or `/api/settings/load` arrives without a
   valid Nextcloud request token
 - **THEN** the request is rejected by CSRF middleware before the controller runs
 
 #### Scenario: Settings write from the SPA succeeds
+
+@e2e exclude covered by tests/vitest/store/settingsStore.spec.js > 'saveSettings POSTs the settings as JSON and caches what the server echoes' (vitest)
+
 - **WHEN** the Buildiq SPA posts settings with the request token attached
 - **THEN** the request is accepted and processed as before
 
@@ -264,6 +278,8 @@ cannot flip a victim's per-user preference flags. The read-only
 `getPreference` GET may retain its no-CSRF stance.
 
 #### Scenario: Preference write without a valid token is rejected
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCsrfTest.php::testWriteRouteDoesNotSkipCsrf (phpunit)
 - **WHEN** a PUT to `/api/preferences/{key}` arrives without a valid request token
 - **THEN** the request is rejected before the preference is written
 
@@ -273,11 +289,15 @@ Buildiq SHALL register a section in the Nextcloud admin settings. On it an admin
 
 #### Scenario: An administrator changes a builder setting
 
+@e2e exclude covered by tests/Unit/Controller/AdminSettingsScenariosTest.php::testAnAdministratorChangesABuilderSetting (phpunit)
+
 - **GIVEN** an administrator on the Buildiq section of the admin settings
 - **WHEN** they change the register the builder uses and save
 - **THEN** the new value is stored in the app configuration and the page shows it after a reload
 
 #### Scenario: A user who is not an administrator cannot change them
+
+@e2e exclude covered by tests/Unit/Controller/AdminSettingsScenariosTest.php::testAUserWhoIsNotAnAdministratorCannotChangeThem (phpunit)
 
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they send a settings update to the builder

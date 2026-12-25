@@ -16,6 +16,8 @@ The system SHALL implement an `OCP\Capabilities\ICapability`, registered in the 
 
 #### Scenario: Capability is present when Buildiq is enabled
 
+@e2e exclude covered by tests/Unit/CapabilitiesTest.php::testDocumentShapeIsPresent (phpunit)
+
 - **WHEN** a client reads the Nextcloud capabilities document on an instance with Buildiq enabled
 - **THEN** the document SHALL contain `buildiq.enabled === true`
 - **AND** SHALL contain a boolean `buildiq.canEdit`
@@ -27,15 +29,21 @@ The system SHALL set `canEdit` to `true` when the calling user is within Buildiq
 
 #### Scenario: In-scope user sees canEdit true
 
+@e2e exclude covered by tests/Unit/CapabilitiesTest.php::testCanEditTrueForInScopeUser (phpunit)
+
 - **WHEN** a logged-in user who can reach the enabled Buildiq app reads the capabilities document
 - **THEN** `buildiq.canEdit` SHALL be `true`
 
 #### Scenario: Out-of-scope user sees canEdit false
 
+@e2e exclude covered by tests/Unit/CapabilitiesTest.php::testCanEditFalseForOutOfScopeUser (phpunit)
+
 - **WHEN** a logged-in user outside Buildiq's app group-restriction reads the capabilities document
 - **THEN** `buildiq.canEdit` SHALL be `false`
 
 #### Scenario: canEdit is not a security boundary
+
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerOutcomesTest.php::testOutOfScopeWriteIsRefused (phpunit)
 
 - **WHEN** a user whose `canEdit` would be `false` nonetheless calls the write endpoint
 - **THEN** the write endpoint SHALL independently re-check Buildiq access and reject the request, regardless of the advertised `canEdit` value

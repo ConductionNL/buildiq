@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
+/**
+ * ApplicationCard rendering: icon, status pill and the absent Live chip.
+ *
+ * @spec openspec/specs/openbuild-runtime/spec.md#published-app-card-shows-icon-before-the-title
+ * @spec openspec/specs/openbuild-runtime/spec.md#live-chip-is-absent-from-all-applicationcards
+ * @spec openspec/specs/application-detail-ui/spec.md#activate-a-card
+ */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import ApplicationCard from '../../src/components/ApplicationCard.vue'
@@ -114,5 +122,16 @@ describe('ApplicationCard', () => {
 		await w.find('.ob-app-card__inner').trigger('click')
 		await w.find('.ob-app-card__inner').trigger('keyup.enter')
 		expect(w.emitted('click')).toHaveLength(2)
+	})
+
+	it('navigates to the application detail route when activated, by click or Enter', async () => {
+		const w = factory({ slug: 'x', '@self': { id: 'app-uuid-1' } })
+		await w.find('.ob-app-card__inner').trigger('click')
+		await w.find('.ob-app-card__inner').trigger('keyup.enter')
+		expect(w.vm.$router.push).toHaveBeenCalledTimes(2)
+		expect(w.vm.$router.push).toHaveBeenCalledWith({
+			name: 'VirtualAppDetail',
+			params: { objectId: 'app-uuid-1' },
+		})
 	})
 })

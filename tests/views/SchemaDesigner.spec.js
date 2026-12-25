@@ -26,6 +26,14 @@
  *  - Delete only fires when the SchemaListPanel emits a confirmed
  *    `@delete` event — the SchemaDesigner re-emits to
  *    `store.deleteObject` and refreshes the list.
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#designer-lists-the-schemas-of-the-current-virtual-app
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#schemas-from-other-virtual-apps-are-not-listed
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#valid-add-schema-submission-persists-and-routes-to-the-schema
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#duplicate-slug-is-rejected-before-route-change
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#successful-save-round-trips-through-the-runtime-endpoint
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#save-a-valid-edit
  */
 
 import { mount } from '@vue/test-utils'
@@ -457,6 +465,113 @@ describe('SchemaDesigner', () => {
 		})
 		expect(body.properties).toBeDefined()
 		expect(dialogMocks.showSuccess).toHaveBeenCalled()
+	})
+
+	it('REQ-OBSD-004: a draft -> published -> archived lifecycle saves as one declarative x-openregister-lifecycle block', async () => {
+		storeMocks.fetchCollection.mockResolvedValue([persistedSchema])
+		storeMocks.fetchObject.mockResolvedValue(persistedSchema)
+		storeMocks.saveObject.mockImplementation(async (_type, body) => body)
+		const wrapper = mount(SchemaDesigner, {
+			stubs: editorStubs,
+			mocks: {
+				$route: makeRouter({ schemaId: 'hello' }),
+				$router: { push: vi.fn().mockResolvedValue() },
+			},
+		})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		await wrapper.vm.$nextTick()
+
+		wrapper.vm.onStatesChange([
+			{ _key: 's1', name: 'draft', label: 'Draft', initial: true },
+			{ _key: 's2', name: 'published', label: 'Published', initial: false },
+			{ _key: 's3', name: 'archived', label: 'Archived', initial: false },
+		])
+		wrapper.vm.onTransitionsChange([
+			{
+				_key: 't1',
+				from: 'draft',
+				to: 'published',
+				label: '',
+				actions: [{ _key: 'a1', type: 'audit-event-emit', payload: '' }],
+			},
+			{
+				_key: 't2',
+				from: 'published',
+				to: 'archived',
+				label: '',
+				actions: [],
+			},
+			{ _key: 't3', from: 'archived', to: 'draft', label: '', actions: [] },
+		])
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.save()
+
+		const [, body] = storeMocks.saveObject.mock.calls[0]
+		expect(body['x-openregister-lifecycle']).toEqual({
+			initial: 'draft',
+			states: [
+				{ name: 'draft', label: 'Draft' },
+				{ name: 'published', label: 'Published' },
+				{ name: 'archived', label: 'Archived' },
+			],
+			transitions: [
+				{
+					from: 'draft',
+					to: 'published',
+					on_transition: { actions: [{ type: 'audit-event-emit' }] },
+				},
+				{ from: 'published', to: 'archived' },
+				{ from: 'archived', to: 'draft' },
+			],
+		})
+		// Declarative only: no service class or callable anywhere in the body.
+		expect(JSON.stringify(body)).not.toMatch(
+			/OCA\\|\\Service\\|::|handler|class"/i,
+		)
+	})
+
+	it('REQ-OBSD-003: moving body above title is saved as x-property-order and renders that way on reload', async () => {
+		const twoFields = {
+			...persistedSchema,
+			properties: { title: { type: 'string' }, body: { type: 'string' } },
+			'x-property-order': ['title', 'body'],
+		}
+		storeMocks.fetchCollection.mockResolvedValue([twoFields])
+		storeMocks.fetchObject.mockResolvedValue(twoFields)
+		storeMocks.saveObject.mockImplementation(async (_type, body) => body)
+		const mountDetail = async () => {
+			const wrapper = mount(SchemaDesigner, {
+				stubs: editorStubs,
+				mocks: {
+					$route: makeRouter({ schemaId: 'hello' }),
+					$router: { push: vi.fn().mockResolvedValue() },
+				},
+			})
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			await wrapper.vm.$nextTick()
+			return wrapper
+		}
+		const wrapper = await mountDetail()
+		expect(wrapper.vm.staged.fields.map((f) => f.name)).toEqual([
+			'title',
+			'body',
+		])
+
+		const [title, body] = wrapper.vm.staged.fields
+		wrapper.vm.onFieldsChange([body, title])
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.save()
+
+		const [, saved] = storeMocks.saveObject.mock.calls[0]
+		expect(saved['x-property-order']).toEqual(['body', 'title'])
+
+		// Reload: the detail view reads the saved schema back.
+		storeMocks.fetchObject.mockResolvedValue({ ...saved, id: 'hello' })
+		const reloaded = await mountDetail()
+		expect(reloaded.vm.staged.fields.map((f) => f.name)).toEqual([
+			'body',
+			'title',
+		])
 	})
 
 	it('REQ-OBSD-008: delete flows via store.deleteObject + refreshes the list', async () => {

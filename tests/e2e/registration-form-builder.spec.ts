@@ -22,7 +22,7 @@
  * passing on a draft.
  *
  * @spec openspec/changes/registration-form-builder/specs/registration-form-builder/spec.md
- * @e2e registration-form-builder/requirement-the-form-builder-groups-questions-per-phase-with-rules-and-steps-req-obrf-002/an-admin-builds-a-two-phase-registration-form
+ * @e2e registration-form-builder::an-admin-builds-a-two-phase-registration-form
  */
 import type { APIRequestContext } from '@playwright/test'
 

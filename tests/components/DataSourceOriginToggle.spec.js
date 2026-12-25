@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for DataSourceOriginToggle.vue (origin switch + confirm-clear).
  *
  * Spec: openconnector-api-sources (REQ-OCAS-002).
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#toggling-back-to-openregister-clears-the-binding-after-confirmation
  */
 import { describe, expect, it, vi } from 'vitest'
 

@@ -33,10 +33,10 @@
  * this file: T07 names only the board for Playwright.
  *
  * @spec openspec/changes/archive/2026-11-24-pages-index-calendar-and-manual-order/specs/page-editor-coverage/spec.md
- * @e2e page-editor-coverage/requirement-an-index-page-can-offer-a-calendar-view-req-pec-008/calendar-without-a-date-field
- * @e2e page-editor-coverage/requirement-an-index-page-can-offer-a-calendar-view-req-pec-008/inspections-on-a-calendar
- * @e2e page-editor-coverage/requirement-an-index-page-can-let-users-order-rows-by-dragging-req-pec-009/a-personal-order
- * @e2e page-editor-coverage/requirement-an-index-page-can-offer-a-board-or-a-date-axis-view-req-pec-010/cases-on-a-board-by-status
+ * @e2e page-editor-coverage::calendar-without-a-date-field
+ * @e2e page-editor-coverage::inspections-on-a-calendar
+ * @e2e page-editor-coverage::a-personal-order
+ * @e2e page-editor-coverage::cases-on-a-board-by-status
  */
 
 import type { Locator, Page } from '@playwright/test'

@@ -4,6 +4,9 @@
  *
  * Vitest spec for BackToVirtualApps: the running app's way back to
  * Buildiq's app list (openbuild-runtime, runtime-back-to-virtual-apps).
+ *
+ * @spec openspec/specs/openbuild-runtime/spec.md#a-version-preview-shows-the-way-back
+ * @spec openspec/specs/openbuild-runtime/spec.md#other-users-of-a-published-app-see-no-link
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'

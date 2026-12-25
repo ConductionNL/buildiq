@@ -5,6 +5,9 @@
  * Vitest spec for the fee on submit in RegistrationFormEditor.vue
  * (forms-fee-on-submit, REQ-OBRF-010): a maker sets an amount, a currency and
  * the line the filer sees, and is told when the sign-in level is too low for it.
+ *
+ * @spec openspec/specs/registration-form-builder/spec.md#a-permit-with-a-fee
+ * @spec openspec/specs/registration-form-builder/spec.md#a-fee-on-an-anonymous-form
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

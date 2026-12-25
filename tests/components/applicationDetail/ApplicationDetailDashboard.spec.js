@@ -40,6 +40,9 @@ const route = {
  * grid, activity graph, structural widgets, and the version-no-longer-accessible
  * banner — the rows that used to live in ApplicationDetailHeader above the
  * action line.
+ *
+ * @spec openspec/specs/application-detail-overview/spec.md#kpi-grid-renders-four-cards-with-values-from-the-insights-response
+ * @spec openspec/specs/application-detail-overview/spec.md#empty-activity-renders-an-empty-state-message
  */
 describe('ApplicationDetailDashboard', () => {
 	const application = {

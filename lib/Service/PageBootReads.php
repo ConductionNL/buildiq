@@ -103,6 +103,33 @@ final class PageBootReads implements PageBootReadsInterface {
 	}//end walkthroughPreferences()
 
 	/**
+	 * Every stored preference of the user, `{values: {<stored key>: <value>}}`.
+	 *
+	 * @param IUser $user The signed-in user.
+	 *
+	 * @return array{values: object}
+	 *
+	 * @spec openspec/specs/frontend-foundation/spec.md
+	 */
+	#[\Override]
+	public function userPreferences(IUser $user): array {
+		$values = [];
+		foreach ($this->config->getUserKeys($user->getUID(), AppIdentity::APP_ID) as $stored) {
+			if (str_starts_with($stored, 'pref_') === false) {
+				continue;
+			}
+
+			$value = $this->config->getUserValue($user->getUID(), AppIdentity::APP_ID, $stored, '');
+			$key   = substr($stored, 5);
+			if ($key !== '' && $value !== '') {
+				$values[$key] = $value;
+			}
+		}
+
+		return ['values' => (object) $values];
+	}//end userPreferences()
+
+	/**
 	 * One stored preference, read exactly as PreferencesController reads it.
 	 *
 	 * @param IUser $user The signed-in user.
