@@ -1,9 +1,10 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * Overlap detection for decision-table rules (business-rules-engine REQ-BRE-012).
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	cellInterval,
