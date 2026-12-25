@@ -46,6 +46,7 @@ import ApplicationDetailHeader from './components/applicationDetail/ApplicationD
 // permissions (PermissionsModal, ADR-004 modal isolation), Design pages, Open
 // virtual app.
 import ApplicationDetailActions from './components/ApplicationDetailActions.vue'
+import AppsEmptyState from './components/AppsEmptyState.vue'
 // VirtualApps index actions bar — "Add application" button that opens the
 // four-step CreateApplicationWizard (buildiq-app-creation-wizard).
 import VirtualAppsActions from './components/VirtualAppsActions.vue'
@@ -235,6 +236,10 @@ function modal(component, propsSchema = {}) {
 export default {
 	// VirtualApps index card component (kind "page" — resolved as a card slot).
 	ApplicationCard: page(ApplicationCard),
+
+	// Fills CnIndexPage's `#empty` slot on the VirtualApps index (manifest
+	// `page.slots.empty`): the access hint plus the template gallery CTA.
+	AppsEmptyState: page(AppsEmptyState),
 
 	// Fills CnIndexPage's `#delete-dialog` slot on the VirtualApps index
 	// (manifest `page.slots["delete-dialog"]`). Lives here rather than in
