@@ -227,6 +227,8 @@ Vue Router already preserves across in-app navigation and on page reload.
 
 #### Scenario: SchemaDesignerView reads `?_version=staging` from the URL
 
+@e2e exclude covered by tests/views/SchemaDesigner.registrySource.spec.js > 'reads ?_version=staging from the URL and scopes the schema list to that version register' (vitest)
+
 - **GIVEN** the admin navigates to
   `/builder/hello-world/schemas?_version=staging`
 - **WHEN** `SchemaDesigner.vue` is mounted
@@ -236,6 +238,8 @@ Vue Router already preserves across in-app navigation and on page reload.
 
 #### Scenario: BuilderHostView with no `?_version=` falls back to most-upstream non-production version
 
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'with no ?_version= it asks useApplicationVersion for the default version' (vitest)
+
 - **GIVEN** an Application `hello-world` with versions `development → staging → production`
 - **WHEN** the admin navigates to `/builder/hello-world` (no `?_version=`)
 - **THEN** the component calls `useApplicationVersion('hello-world', undefined)`
@@ -243,6 +247,8 @@ Vue Router already preserves across in-app navigation and on page reload.
   non-production, with no predecessor in the chain)
 
 #### Scenario: BuilderHostView with no `?_version=` falls back to production when no non-production version exists
+
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'with no ?_version= and only a production version it still asks for the default' (vitest)
 
 - **GIVEN** an Application `hello-world` with only one ApplicationVersion: `production`
 - **WHEN** the admin navigates to `/builder/hello-world` (no `?_version=`)
@@ -384,6 +390,8 @@ default.
 
 #### Scenario: Reload of a versioned builder URL stays on the same version
 
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'a reload of ?_version=staging asks for staging and keeps it on the manifest endpoint' (vitest)
+
 - **GIVEN** an authorised editor has navigated to
   `/builder/hello-world/schemas?_version=staging`
 - **WHEN** the editor reloads the page (full browser reload)
@@ -391,6 +399,8 @@ default.
 - **AND** `SchemaDesigner.vue` resolves to the `staging` ApplicationVersion
 
 #### Scenario: In-app navigation between builder sub-sections preserves `?_version=`
+
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'keeps ?_version=staging when moving from schemas to pages' (vitest)
 
 - **GIVEN** the editor is on `/builder/hello-world/schemas?_version=staging`
 - **WHEN** the editor clicks a link that uses `buildVersionedRoute('pages',
@@ -414,6 +424,8 @@ for its error display.
 **ID:** REQ-OBVR-009
 
 #### Scenario: CnAppRoot shows version-not-found on 404
+
+@e2e exclude covered by tests/views/BuilderHost.versionRouting.spec.js > 'shows version-not-found, and no manifest, when the version 404s' (vitest)
 
 - **GIVEN** `useApplicationVersion('hello-world', 'nonexistent')` resolves to a 404
 - **WHEN** `BuilderHostView` renders

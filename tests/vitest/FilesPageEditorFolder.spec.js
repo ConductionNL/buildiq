@@ -9,6 +9,8 @@
  * itself is the library's and is not tested again here.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-files-page-req-bqcv-008
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-files-page
  */
 
 import { mount } from '@vue/test-utils'

@@ -8,6 +8,8 @@
  * visibleWhen predicates.
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-branch-rules-must-be-authored-only-from-the-shared-operator-set
+ *
+ * @spec openspec/specs/journey-designer/spec.md#only-schema-operators-are-offered
  */
 
 import manifestSchema from '@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json'

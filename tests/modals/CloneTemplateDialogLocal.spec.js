@@ -5,6 +5,9 @@
  * CloneTemplateDialog for a built-in template (store-shows-built-in-templates):
  * the slug follows the name until the user edits it, the dialog offers an
  * optional description, and the description is not offered for a GitHub app.
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-slug-follows-the-name-until-edited
+ * @spec openspec/specs/template-catalogue-ui/spec.md#description-is-offered-for-a-built-in-template-only
  */
 
 import { mount } from '@vue/test-utils'

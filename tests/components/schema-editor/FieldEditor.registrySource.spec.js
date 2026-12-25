@@ -7,6 +7,12 @@
  * `x-openregister-property-source` (data-registry-backed-field-option).
  *
  * @spec openspec/changes/archive/2026-11-24-data-registry-backed-field-option/specs/schema-designer-ui/spec.md
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#a-kvk-backed-field-is-declared
+ * @spec openspec/specs/schema-designer-ui/spec.md#the-section-is-not-offered-for-a-number
+ * @spec openspec/specs/schema-designer-ui/spec.md#going-back-to-typed-in-removes-the-declaration
+ * @spec openspec/specs/schema-designer-ui/spec.md#a-declaration-is-kept-when-integriq-is-missing
+ * @spec openspec/specs/schema-designer-ui/spec.md#an-unknown-provider-is-refused-on-its-field
  */
 
 import { mount } from '@vue/test-utils'

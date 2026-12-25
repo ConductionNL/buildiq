@@ -4,6 +4,8 @@
  *
  * Vitest spec for FormPageEditor's "Fill from pasted text" fieldset
  * (REQ-BQSP-001, REQ-BQSP-002, change ai-smart-paste-into-forms).
+ *
+ * @spec openspec/specs/form-smart-paste/spec.md#a-public-form-cannot-use-smart-paste
  */
 
 import { mount } from '@vue/test-utils'

@@ -4,6 +4,8 @@
  *
  * Vitest spec for `src/composables/useConnectedDatabases.js`
  * (data-external-database-sources T01, REQ-BQDB-001 / REQ-BQDB-002).
+ *
+ * @spec openspec/specs/external-database-sources/spec.md#registers-without-a-database-are-not-offered
  */
 
 import { describe, expect, it, vi } from 'vitest'

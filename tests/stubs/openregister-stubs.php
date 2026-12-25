@@ -2656,7 +2656,7 @@ namespace OCA\OpenRegister\Service {
 			/**
 			 * @return array<string, mixed>
 			 */
-			public function lockObject(LockRequest $request, bool $advisory = false): array {
+			public function lockObject(LockRequest $request): array {
 				return [];
 			}//end lockObject()
 

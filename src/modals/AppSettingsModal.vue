@@ -22,10 +22,22 @@
 				<NcCheckboxRadioSwitch
 					type="switch"
 					:modelValue="isPublished"
-					:disabled="busy"
+					:disabled="busy || !isOwner"
 					@update:modelValue="$emit('set-published', $event)">
 					{{ t('buildiq', 'Published') }}
 				</NcCheckboxRadioSwitch>
+				<!-- REQ-OBRBAC: only an owner publishes; an editor sees why the switch is off. -->
+				<p
+					v-if="!isOwner"
+					class="app-settings__hint"
+					data-testid="publish-owner-required">
+					{{
+						t(
+							'buildiq',
+							'Owner role required to publish or unpublish this app.',
+						)
+					}}
+				</p>
 				<p class="app-settings__hint">
 					{{
 						t(

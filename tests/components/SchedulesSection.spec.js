@@ -7,6 +7,8 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: schedules-editor / buildiq-schedules-authoring
  * (REQ-OBSA-001, REQ-OBSA-005, REQ-OBSA-007).
+ *
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#existing-schedules-render-as-a-list
  */
 import { describe, expect, it } from 'vitest'
 import SchedulesSection from '../../src/components/SchedulesSection.vue'

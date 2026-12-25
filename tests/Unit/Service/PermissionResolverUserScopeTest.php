@@ -84,6 +84,8 @@ class PermissionResolverUserScopeTest extends TestCase {
 	 * The owner of a user-scoped row is authorised.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#owner-is-authorised-on-their-own-user-delta
 	 */
 	public function testOwnerIsMatched(): void {
 		$caller = $this->caller(uid: 'alice');
@@ -98,6 +100,8 @@ class PermissionResolverUserScopeTest extends TestCase {
 	 * A non-owner, non-admin caller is denied a foreign user delta (no-admin-idor).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#foreign-user-is-denied-on-anothers-user-delta
 	 */
 	public function testForeignUserDenied(): void {
 		$caller = $this->caller(uid: 'bob', isAdmin: false);

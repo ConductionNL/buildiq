@@ -117,3 +117,51 @@ describe.each(CASES)(
 		})
 	},
 )
+
+describe('TemplateGallery Blocks tab: filtering by category', () => {
+	const NAMED = [
+		{ slug: 'aanvraag', name: 'Aanvraagformulier', category: 'form' },
+		{ slug: 'kop', name: 'Paginakop', category: 'layout' },
+		{ slug: 'melding', name: 'Meldingformulier', category: 'form' },
+	]
+
+	beforeEach(() => {
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: [] })
+	})
+
+	// @e2e openbuild-template-catalogue::filtering-by-category-narrows-the-gallery
+	it("switching to Blocks and picking a category shows only that category's blocks", async () => {
+		const wrapper = mountIt(TemplateGallery)
+		axios.get.mockResolvedValue({ data: { results: NAMED } })
+
+		const blocksTab = wrapper
+			.findAll('button[role="tab"]')
+			.find((tab) => tab.text() === 'Blocks')
+		await blocksTab.trigger('click')
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		await wrapper.vm.$nextTick()
+
+		expect(blocksTab.attributes('aria-selected')).toBe('true')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/component-block',
+		)
+		const titles = () =>
+			wrapper.findAll('.template-card__title').map((title) => title.text())
+		expect(titles()).toEqual([
+			'Aanvraagformulier',
+			'Paginakop',
+			'Meldingformulier',
+		])
+
+		const filter = wrapper.findComponent({ name: 'NcSelect' })
+		expect(filter.props('options')).toEqual([
+			{ id: 'form', label: 'form' },
+			{ id: 'layout', label: 'layout' },
+		])
+		filter.vm.$emit('update:modelValue', { id: 'form', label: 'form' })
+		await wrapper.vm.$nextTick()
+
+		expect(titles()).toEqual(['Aanvraagformulier', 'Meldingformulier'])
+	})
+})

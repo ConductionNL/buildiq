@@ -15,6 +15,11 @@
  *    options; advertising `creator`/`condition` unlocks them
  *    (REQ-OBDSA-003).
  *  - `readOnly` disables every interactive control.
+ *
+ * @spec openspec/specs/data-scopes-authoring/spec.md#author-restricts-read-access-to-a-group
+ * @spec openspec/specs/data-scopes-authoring/spec.md#per-operation-scopes-are-independent
+ * @spec openspec/specs/data-scopes-authoring/spec.md#unrepresentable-entries-render-read-only-and-are-never-dropped
+ * @spec openspec/specs/data-scopes-authoring/spec.md#baseline-or-offers-only-everyone-and-groups
  */
 
 import { mount } from '@vue/test-utils'

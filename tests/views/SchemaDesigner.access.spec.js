@@ -14,6 +14,14 @@
  *  - `authorLockedOut` truth table: non-member / member / admin.
  *  - `accessReadOnly` truth table: draft vs production version, owner vs
  *    editor role.
+ *
+ * @spec openspec/specs/data-scopes-authoring/spec.md#persisted-scopes-survive-an-unrelated-designer-save
+ * @spec openspec/specs/data-scopes-authoring/spec.md#non-admin-author-scoping-themself-out-sees-a-warning
+ * @spec openspec/specs/data-scopes-authoring/spec.md#no-warning-when-the-author-remains-covered
+ * @spec openspec/specs/data-scopes-authoring/spec.md#editor-sees-a-read-only-access-sub-editor-on-production
+ * @spec openspec/specs/data-scopes-authoring/spec.md#owner-can-edit-production-scopes
+ *
+ * @spec openspec/specs/schema-designer-field-types/spec.md#an-imported-enum-survives-a-save
  */
 
 import { mount } from '@vue/test-utils'

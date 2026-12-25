@@ -5,6 +5,10 @@
  * Vitest spec for the connector response cache (TTL, dedupe, stale-on-error).
  *
  * Spec: openconnector-api-sources (REQ-OCAS-006).
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#cache-hit-suppresses-duplicate-calls
+ * @spec openspec/specs/openconnector-api-sources/spec.md#stale-on-error-fallback
+ * @spec openspec/specs/openconnector-api-sources/spec.md#error-state-without-cache
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'

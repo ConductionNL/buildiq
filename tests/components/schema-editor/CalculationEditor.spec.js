@@ -4,6 +4,10 @@
  *
  * Vitest unit tests for CalculationEditor.vue and ExpressionNodeEditor.vue
  * (change data-calculated-field-authoring, REQ-BQCF-001 to REQ-BQCF-004).
+ *
+ * @spec openspec/specs/data-calculated-fields/spec.md#trying-a-total
+ * @spec openspec/specs/data-calculated-fields/spec.md#only-catalogue-operators-are-offered
+ * @spec openspec/specs/data-calculated-fields/spec.md#a-calculation-from-the-register-file-is-not-editable
  */
 
 import { mount } from '@vue/test-utils'
@@ -172,6 +176,23 @@ describe('CalculationEditor', () => {
 		expect(row.exists()).toBe(true)
 		expect(row.find('button').exists()).toBe(false)
 		expect(row.find('.expr-stub').exists()).toBe(false)
+		expect(row.text()).toContain(
+			'Set in the register file, so it cannot be edited here.',
+		)
+	})
+
+	it('REQ-BQCF-001: a save never writes the register file block', async () => {
+		const block = { age: { type: 'integer', expression: 1 } }
+		const wrapper = await mountEditor({ calculations: block })
+		wrapper.vm.newName = 'total'
+		wrapper.vm.addCalculation()
+		expect(Object.keys(wrapper.emitted())).toEqual([
+			'update:propertyCalculations',
+		])
+		expect(
+			wrapper.emitted('update:propertyCalculations')[0][0],
+		).not.toHaveProperty('age')
+		expect(block).toEqual({ age: { type: 'integer', expression: 1 } })
 	})
 
 	it('REQ-BQCF-002: passes the published operators to the expression builder', async () => {

@@ -129,6 +129,12 @@ class AppRepoFormatContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#serialize-yields-the-descriptor-manifest-and-schema-files
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-manifest-blob-round-trips-verbatim
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-declared-credential-is-surfaced-in-the-descriptor
 	 */
 	public function testAnAppSerialisesToItsRepositoryFiles(): void {
 		[$application, $version] = $this->app();
@@ -155,6 +161,8 @@ class AppRepoFormatContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#re-serialising-an-unchanged-app-is-byte-stable
 	 */
 	public function testSerialisingIsByteStableAndParsesBack(): void {
 		[$application, $version] = $this->app();
@@ -173,6 +181,57 @@ class AppRepoFormatContractTest extends TestCase {
 		self::assertSame('github', $payload['templateOrigin']['source']);
 
 	}//end testSerialisingIsByteStableAndParsesBack()
+
+	/**
+	 * The parse result is the template array the clone seam reads: the
+	 * descriptor's fields, the manifest object and the companion schemas,
+	 * with nothing for the caller to reshape.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#parse-output-matches-the-clone-seam-input-shape
+	 */
+	public function testParseOutputMatchesTheCloneSeamInputShape(): void {
+		[$application, $version] = $this->app();
+		$files = $this->serializer()->serialize(application: $application, version: $version);
+
+		$payload = (new AppRepoParser())->parse(files: $files);
+
+		foreach (['slug', 'title', 'description', 'category', 'version', 'manifest', 'companionSchemas'] as $key) {
+			self::assertArrayHasKey($key, $payload, $key);
+		}
+
+		self::assertSame('case-desk', $payload['slug']);
+		self::assertSame('cases', $payload['category']);
+		// installFromTemplateArray reads `manifest` as the manifest object and
+		// `companionSchemas` as a list of schema objects, each with its slug.
+		self::assertEquals($version['manifest'], $payload['manifest']);
+		self::assertTrue(array_is_list($payload['companionSchemas']));
+		foreach ($payload['companionSchemas'] as $schema) {
+			self::assertIsArray($schema);
+			self::assertIsString($schema['slug']);
+		}
+
+	}//end testParseOutputMatchesTheCloneSeamInputShape()
+
+	/**
+	 * Discovery searches the `buildiq-app` topic and parses the root
+	 * `openbuild-app.json`; a serialised app puts its descriptor there.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-topic-is-the-declared-discovery-key
+	 */
+	public function testTheTopicIsTheDeclaredDiscoveryKey(): void {
+		$topics = (new \ReflectionClassConstant(\OCA\Buildiq\Service\GitHubCatalogService::class, 'DISCOVERY_TOPICS'))->getValue();
+		self::assertSame('topic:buildiq-app', $topics[0]);
+
+		self::assertSame('openbuild-app.json', AppRepoParser::DESCRIPTOR_FILE);
+		[$application, $version] = $this->app();
+		$files = $this->serializer()->serialize(application: $application, version: $version);
+		self::assertArrayHasKey(AppRepoParser::DESCRIPTOR_FILE, $files);
+
+	}//end testTheTopicIsTheDeclaredDiscoveryKey()
 
 	/**
 	 * Hostile input is refused with a stable code, blamed on the right file.
@@ -231,4 +290,50 @@ class AppRepoFormatContractTest extends TestCase {
 		self::assertSame([], array_intersect(['commitSha', 'sourceRef'], (array)($version['required'] ?? [])));
 
 	}//end testTheRegisterCarriesOptionalProvenance()
+
+	/**
+	 * A descriptor whose credentials disagree with the manifest does not fail the parse: the manifest's credentials win.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-manifest-is-authoritative-on-parse
+	 */
+	public function testTheManifestCredentialsWinOverTheDescriptor(): void {
+		$manifestCredentials = [['provider' => 'github', 'reason' => 'Read the issues', 'scopes' => ['repo']]];
+		$files = [
+			'openbuild-app.json' => (string)json_encode(
+				[
+					'formatVersion' => '1.0',
+					'appType' => 'virtual',
+					'slug' => 'case-desk',
+					'name' => 'Case desk',
+					'version' => '1.2.0',
+					'credentials' => [['provider' => 'github', 'reason' => 'Something else', 'scopes' => ['admin:org']]],
+				]
+			),
+			'manifest.json' => (string)json_encode(['version' => '1.0.0', 'pages' => [], 'credentials' => $manifestCredentials]),
+		];
+
+		$payload = (new AppRepoParser())->parse(files: $files, repo: ['owner' => 'acme', 'name' => 'case-desk']);
+
+		self::assertSame('case-desk', $payload['slug']);
+		self::assertSame($manifestCredentials, $payload['manifest']['credentials']);
+	}//end testTheManifestCredentialsWinOverTheDescriptor()
+
+	/**
+	 * A repository fetched from GitHub records its source, the owner/name identity and the descriptor version.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#templateorigin-records-the-github-source
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
+	 */
+	public function testTemplateOriginRecordsTheGitHubSource(): void {
+		[$application, $version] = $this->app();
+		$files = $this->serializer()->serialize(application: $application, version: $version);
+
+		$payload = (new AppRepoParser())->parse(files: $files, repo: ['owner' => 'acme', 'name' => 'case-desk']);
+
+		self::assertSame(['source' => 'github', 'repo' => 'acme/case-desk', 'version' => '1.2.0'], $payload['templateOrigin']);
+	}//end testTemplateOriginRecordsTheGitHubSource()
 }//end class

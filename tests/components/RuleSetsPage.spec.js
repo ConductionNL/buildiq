@@ -7,6 +7,7 @@
  * blank draft of "New rule set" and the reload after a save.
  *
  * @spec openspec/specs/application-detail-ui/spec.md
+ * @spec openspec/specs/automation-designer/spec.md#a-maker-finds-the-apps-rule-sets
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

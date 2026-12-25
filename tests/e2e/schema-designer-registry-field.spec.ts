@@ -35,10 +35,10 @@
  * the app are removed in afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-data-registry-backed-field-option/specs/schema-designer-ui/spec.md
- * @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/a-kvk-backed-field-is-declared
- * @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/the-section-is-not-offered-for-a-number
- * @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/going-back-to-typed-in-removes-the-declaration
- * @e2e schema-designer-ui/requirement-the-fields-table-shows-the-registry-source-and-a-refusal-lands-on-its-field-req-bqrf-003/the-table-shows-the-source
+ * @e2e schema-designer-ui::a-kvk-backed-field-is-declared
+ * @e2e schema-designer-ui::the-section-is-not-offered-for-a-number
+ * @e2e schema-designer-ui::going-back-to-typed-in-removes-the-declaration
+ * @e2e schema-designer-ui::the-table-shows-the-source
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -264,8 +264,8 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 		await suppressSetupWizard(page)
 	})
 
-	// @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/a-kvk-backed-field-is-declared
-	// @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/the-section-is-not-offered-for-a-number
+	// @e2e schema-designer-ui::a-kvk-backed-field-is-declared
+	// @e2e schema-designer-ui::the-section-is-not-offered-for-a-number
 	test('REQ-BQRF-001: a kvk field is declared live, and a whole number gets no value source', async ({
 		page,
 	}) => {
@@ -341,7 +341,7 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 		).toBeUndefined()
 	})
 
-	// @e2e schema-designer-ui/requirement-the-fields-table-shows-the-registry-source-and-a-refusal-lands-on-its-field-req-bqrf-003/the-table-shows-the-source
+	// @e2e schema-designer-ui::the-table-shows-the-source
 	test("REQ-BQRF-003: reopening the schema shows the registry source as the field's format", async ({
 		page,
 	}) => {
@@ -351,7 +351,7 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 		).toContainText(`${providerLabel}, live`, { timeout: 30_000 })
 	})
 
-	// @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/going-back-to-typed-in-removes-the-declaration
+	// @e2e schema-designer-ui::going-back-to-typed-in-removes-the-declaration
 	test('REQ-BQRF-001: choosing "Typed in" and saving removes the declaration', async ({
 		page,
 	}) => {

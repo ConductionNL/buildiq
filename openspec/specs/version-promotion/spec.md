@@ -33,7 +33,7 @@ where `{versionUuid}` identifies the **source** ApplicationVersion. The endpoint
 accept a JSON request body `{"strategy": "start-with-source-data" | "migrate-existing-data"
 | "empty-start"}`. The endpoint SHALL resolve the target as exactly
 `sourceVersion.promotesTo`. If `promotesTo` is null, the endpoint SHALL return
-`422 Unprocessable Entity` with body `{"code": "no_promote_target"}` and SHALL NOT
+`422 Unprocessable Entity` with body `{"error": "no_promote_target"}` and SHALL NOT
 modify any data. The endpoint SHALL be registered in `appinfo/routes.php` and SHALL
 carry `#[NoAdminRequired]`.
 
@@ -59,7 +59,7 @@ carry `#[NoAdminRequired]`.
 - **GIVEN** an ApplicationVersion with `promotesTo: null`
 - **WHEN** a client POSTs `{"strategy": "start-with-source-data"}` to the source's
   promote endpoint
-- **THEN** the response is `422` with body containing `"code": "no_promote_target"`
+- **THEN** the response is `422` with body containing `"error": "no_promote_target"`
 - **AND** no ApplicationVersion row is modified
 
 #### Scenario: Missing or unknown strategy is rejected
@@ -69,7 +69,7 @@ carry `#[NoAdminRequired]`.
 - **WHEN** a client POSTs a body with no `strategy` field, or with `strategy:
   "unknown-mode"`, to a valid source's promote endpoint
 - **THEN** the response is `400 Bad Request` with body containing
-  `"code": "invalid_strategy"`
+  `"error": "invalid_strategy"`
 - **AND** no ApplicationVersion row is modified
 
 ### Requirement: `start-with-source-data` replaces target rows + imports source schema set
@@ -102,6 +102,8 @@ ApplicationVersion.
   field content
 - **AND** the target ApplicationVersion's `manifest` equals the source's `manifest`
 - **AND** the target ApplicationVersion's `semver` equals the source's `semver`
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testStartWithSourceDataWipesAndCopies (phpunit)
 
 ### Requirement: `migrate-existing-data` keeps target rows + imports source schema set
 
@@ -193,6 +195,8 @@ promotion failure (REQ-OBVP-009) and the on-failure status flip applies.
 
 #### Scenario: Promotion carries a new field to the target version's schema
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas (phpunit)
+
 - **GIVEN** an app with versions development and production, each with its own
   `{app}-{version}-order` schema
 - **AND** a field `priority` was added to the development schema
@@ -203,6 +207,8 @@ promotion failure (REQ-OBVP-009) and the on-failure status flip applies.
 
 #### Scenario: Promotion rewires the target manifest to the target register
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas (phpunit)
+
 - **GIVEN** a development manifest whose pages read `openbuild-{app}-development`
   and `{app}-development-order`
 - **WHEN** an owner promotes development to production
@@ -212,12 +218,16 @@ promotion failure (REQ-OBVP-009) and the on-failure status flip applies.
 
 #### Scenario: OR's schema-import success continues the strategy step
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testStartWithSourceDataWipesAndCopies (phpunit)
+
 - **GIVEN** OR accepts every target schema update or create
 - **WHEN** the promotion endpoint carries the schema set over
 - **THEN** the strategy step continues (delete / copy / no-op per strategy)
 - **AND** the manifest + semver writes proceed
 
 #### Scenario: OR's schema-import failure triggers on-failure flow
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget and tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns500OnPromotionFailed (phpunit)
 
 - **GIVEN** OR fails to update or create the target schema
 - **WHEN** the promotion endpoint carries the schema set over
@@ -231,7 +241,7 @@ The promotion endpoint SHALL acquire OR's object lock on the **target**
 ApplicationVersion row before performing any schema-import, data-copy, or manifest
 write. The lock SHALL be released in a `finally` block — both on success and on
 failure. If the lock is already held by another caller, the endpoint SHALL return
-`409 Conflict` with body `{"code": "version_locked", "lockedBy": "<uid>",
+`409 Conflict` with body `{"error": "version_locked", "lockedBy": "<uid>",
 "expiresAt": "<ISO-8601 timestamp>"}` where `lockedBy` and `expiresAt` come from OR's
 lock metadata. The endpoint SHALL NOT modify any data on contention.
 
@@ -239,11 +249,13 @@ lock metadata. The endpoint SHALL NOT modify any data on contention.
 
 #### Scenario: 409 returned on lock contention
 
+@e2e exclude covered by tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns409OnVersionLocked and tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteLockedExceptionCarriesHolderFromStoredLock (phpunit)
+
 - **GIVEN** the target ApplicationVersion row is locked by user `<uid>` with the lock
   expiring at `<ISO-8601>`
 - **WHEN** a different authorised owner POSTs a valid promote request
 - **THEN** the response is `409 Conflict`
-- **AND** the response body matches `{"code": "version_locked", "lockedBy": "<uid>",
+- **AND** the response body matches `{"error": "version_locked", "lockedBy": "<uid>",
   "expiresAt": "<ISO-8601>"}`
 - **AND** the target ApplicationVersion row is unmodified
 
@@ -252,18 +264,22 @@ lock metadata. The endpoint SHALL NOT modify any data on contention.
 - **WHEN** a promotion completes successfully
 - **THEN** the OR object lock on the target ApplicationVersion is no longer held
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks (phpunit)
+
 #### Scenario: Lock is released after failed promotion
 
 - **WHEN** a promotion fails mid-strategy (e.g. OR schema-import returns failure)
 - **THEN** the OR object lock on the target ApplicationVersion is no longer held
 - **AND** the target's `status` is `archived` per REQ-OBVP-009
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteFailureArchivesTargetAndReleasesLock (phpunit)
+
 ### Requirement: Permission: editor or owner on parent Application required
 
 The promotion endpoint SHALL resolve the caller's role against the parent
 Application's `permissions.{owners, editors}` blocks. If the caller is neither an
 owner nor an editor, the endpoint SHALL return `403 Forbidden` with body
-`{"code": "insufficient_permission"}` and SHALL NOT modify any data. Nextcloud admins
+`{"error": "insufficient_permission"}` and SHALL NOT modify any data. Nextcloud admins
 SHALL NOT be auto-granted promotion permission — this is a deliberate constraint;
 an admin who is not in `permissions.owners` or `permissions.editors` on the specific
 Application SHALL be rejected with `403`.
@@ -278,7 +294,7 @@ Application SHALL be rejected with `403`.
   `permissions.owners` or `permissions.editors`
 - **WHEN** the user POSTs a valid promote request
 - **THEN** the response is `403 Forbidden` with body containing
-  `"code": "insufficient_permission"`
+  `"error": "insufficient_permission"`
 
 #### Scenario: Non-member is rejected
 
@@ -304,6 +320,8 @@ Application SHALL be rejected with `403`.
 - **WHEN** the user POSTs a valid promote request (with no lock contention)
 - **THEN** the response is `200 application/json` with the updated target
 
+@e2e exclude covered by tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns200ForEditor (phpunit)
+
 ### Requirement: Semver: target inherits source's value uniformly
 
 The promotion endpoint SHALL set `targetVersion.semver` to `sourceVersion.semver` at
@@ -321,12 +339,16 @@ spec-C semver auto-bump (REQ-OBV-103); this spec adds no new bump rule.
 - **WHEN** an owner promotes with any strategy
 - **THEN** the target's `semver` is `1.5.0` after the promotion
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks (phpunit)
+
 #### Scenario: Target inherits source semver on mid-chain promotion
 
 - **GIVEN** a source with `semver: 0.3.4` and a target that is NOT the Application's
   `productionVersion`
 - **WHEN** an owner promotes with any strategy
 - **THEN** the target's `semver` is `0.3.4` after the promotion
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testStartWithSourceDataWipesAndCopies (phpunit)
 
 ### Requirement: On-failure target flips to archived and endpoint returns 500
 
@@ -340,7 +362,7 @@ performing the following steps in order before returning a `500` response:
 3. The service SHALL save the target row.
 4. The service SHALL release the OR object lock (in the `finally` block).
 5. The endpoint SHALL return `500 Internal Server Error` with body
-   `{"code": "promotion_failed", "strategy": "<chosen strategy>", "message":
+   `{"error": "promotion_failed", "strategy": "<chosen strategy>", "message":
    "<captured error message>"}`.
 
 The source register SHALL NOT be modified by failure handling — it is read-only
@@ -352,6 +374,8 @@ target via the spec-C deletion endpoint with `?strategy=delete-now`.
 
 #### Scenario: Failure during data copy archives the target
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone and tests/Unit/Controller/VersionPromotionControllerTest.php::testReturns500OnPromotionFailed (phpunit)
+
 - **GIVEN** an OR-side error occurs while copying rows from source to target during
   a `start-with-source-data` promotion
 - **WHEN** the error is thrown
@@ -359,7 +383,7 @@ target via the spec-C deletion endpoint with `?strategy=delete-now`.
 - **AND** the target ApplicationVersion carries `_self.promotionFailedAt` with an
   ISO-8601 timestamp
 - **AND** the OR object lock on the target is released
-- **AND** the response is `500` with body containing `"code": "promotion_failed"` and
+- **AND** the response is `500` with body containing `"error": "promotion_failed"` and
   `"strategy": "start-with-source-data"`
 - **AND** the source register is unmodified
 
@@ -408,12 +432,16 @@ by spec B) is responsible for the network call.
 
 #### Scenario: Dialog mounts with chain-position default
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'defaults to migrate-existing-data when target IS the production version' (vitest)
+
 - **GIVEN** a source ApplicationVersion whose `promotesTo` points at the Application's
   `productionVersion`
 - **WHEN** the dialog is mounted with `sourceVersion` and that target
 - **THEN** the radio group's default selection is `migrate-existing-data`
 
 #### Scenario: Mid-chain target defaults to start-with-source-data
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'defaults to start-with-source-data when target is a mid-chain version' (vitest)
 
 - **GIVEN** a source whose `promotesTo` target is NOT the Application's
   `productionVersion`
@@ -422,10 +450,14 @@ by spec B) is responsible for the network call.
 
 #### Scenario: empty-start is never the mounted default
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'never defaults to empty-start (spec REQ-OBVP-011 — empty-start is always user-initiated)' (vitest)
+
 - **WHEN** the dialog is mounted with any source/target pairing
 - **THEN** the radio group's default selection is NOT `empty-start`
 
 #### Scenario: Destructive-confirmation gate blocks Confirm until slug matches
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'Confirm button is disabled when empty-start selected and typedSlug is empty' (vitest)
 
 - **GIVEN** the admin selects `empty-start` in a mounted dialog for Application
   `hello-world`
@@ -435,6 +467,8 @@ by spec B) is responsible for the network call.
 
 #### Scenario: Destructive-confirmation gate enables Confirm on slug match
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'Confirm button enables when empty-start selected and exact slug typed' (vitest)
+
 - **GIVEN** the admin selects `empty-start` for Application `hello-world`
 - **WHEN** the admin types `hello-world` into the destructive-confirmation input
 - **THEN** the Confirm button is enabled
@@ -442,11 +476,15 @@ by spec B) is responsible for the network call.
 
 #### Scenario: Non-destructive strategy has Confirm enabled by default
 
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'Confirm button is enabled by default for non-destructive strategies' (vitest)
+
 - **GIVEN** the dialog is mounted with the default strategy selected
 - **WHEN** the strategy is `start-with-source-data` or `migrate-existing-data`
 - **THEN** the Confirm button is enabled (no destructive-confirmation gate applies)
 
 #### Scenario: Cancel emits cancel and closes the dialog
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'emits cancel when Cancel button is clicked' (vitest)
 
 - **WHEN** the admin clicks Cancel
 - **THEN** the dialog emits `cancel` with no payload
@@ -475,6 +513,8 @@ SHALL be unit-tested.
 - **WHEN** `defaultStrategyFor(X, target)` is called
 - **THEN** the return value is `"migrate-existing-data"`
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testDefaultStrategyForProductionTargetReturnsMigrateExistingData (phpunit)
+
 #### Scenario: Mid-chain target returns start-with-source-data
 
 - **GIVEN** an Application Y with `productionVersion.uuid = u-prod` and a target
@@ -482,10 +522,14 @@ SHALL be unit-tested.
 - **WHEN** `defaultStrategyFor(Y, target)` is called
 - **THEN** the return value is `"start-with-source-data"`
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testDefaultStrategyForMidChainTargetReturnsStartWithSourceData (phpunit)
+
 #### Scenario: empty-start is never returned
 
 - **WHEN** `defaultStrategyFor` is called with any valid `(Application, target)` pair
 - **THEN** the return value is never `"empty-start"`
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testDefaultStrategyNeverReturnsEmptyStart (phpunit)
 
 ### Requirement: Promotion never reads or writes Application.dataRegisters
 
@@ -513,6 +557,8 @@ to the app is invisible to the promotion flow in both directions.
 - **AND** no read, write, lock, or delete operation is issued against the
   `spectr` register at any point during the promotion
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionNeverReferencesBoundDataRegisterUnderStartWithSourceData (phpunit)
+
 #### Scenario: migrate-existing-data leaves a bound data register untouched
 
 - **GIVEN** the same Application as above, promoting with
@@ -521,6 +567,8 @@ to the app is invisible to the promotion flow in both directions.
 - **THEN** the target's per-version register schema set is aligned with the
   source's, exactly as REQ-OBVP-003 already specifies
 - **AND** no operation of any kind touches the `spectr` register
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionNeverReferencesBoundDataRegisterUnderMigrateExistingData (phpunit)
 
 #### Scenario: empty-start leaves a bound data register untouched
 
@@ -531,6 +579,8 @@ to the app is invisible to the promotion flow in both directions.
   exactly as REQ-OBVP-004 already specifies
 - **AND** no operation of any kind touches the `spectr` register
 
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionNeverReferencesBoundDataRegisterUnderEmptyStart (phpunit)
+
 #### Scenario: A promotion failure does not archive or otherwise modify a bound data register
 
 - **GIVEN** an Application with a `dataRegisters` binding, whose promotion
@@ -539,3 +589,5 @@ to the app is invisible to the promotion flow in both directions.
   `status` to `archived`
 - **THEN** only the target ApplicationVersion row is modified
 - **AND** the bound data register (and every object inside it) is unmodified
+
+@e2e exclude covered by tests/Unit/Service/VersionPromotionServiceTest.php::testPromotionFailureDoesNotReferenceBoundDataRegister (phpunit)

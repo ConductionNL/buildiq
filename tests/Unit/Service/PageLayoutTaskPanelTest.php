@@ -130,6 +130,8 @@ class PageLayoutTaskPanelTest extends TestCase {
 	 * The validator every save goes through runs the panel check.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/page-layout-task-panel/spec.md#a-removed-tab-is-caught-on-save
 	 */
 	public function testTheSavePathRefusesARemovedTab(): void {
 		$this->expectException(InvalidArgumentException::class);
@@ -164,6 +166,8 @@ class PageLayoutTaskPanelTest extends TestCase {
 	/**
 	 * The served task list carries the panel; `none` on a type layout does not fall
 	 * through to the schema-wide side panel; a type layout without a task list inherits it.
+	 *
+	 * @spec openspec/specs/page-layout-task-panel/spec.md#a-case-type-hides-the-task-list
 	 *
 	 * @return void
 	 */

@@ -203,6 +203,8 @@ final class AiStepNodesTest extends TestCase {
 	/**
 	 * An incomplete or unsafe step is refused with a message that names the gap.
 	 *
+	 * @spec openspec/specs/automation-ai-steps/spec.md#a-free-text-target-is-refused
+	 *
 	 * @param array<string, mixed> $change  What differs from the classify step.
 	 * @param string               $message The refusal.
 	 *

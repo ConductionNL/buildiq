@@ -6,6 +6,9 @@
  * format the schema property carries is shown, disabled, and never dropped.
  *
  * @spec openspec/changes/archive/2026-11-24-form-dutch-field-formats/specs/form-dutch-field-formats/spec.md#requirement-the-form-designer-offers-dutch-formats-for-a-field-req-bqdf-001
+ *
+ * @spec openspec/specs/form-dutch-field-formats/spec.md#a-format-from-the-schema
+ * @spec openspec/specs/form-dutch-field-formats/spec.md#the-eight-formats-are-offered
  */
 
 import { mount } from '@vue/test-utils'

@@ -30,8 +30,8 @@
  * included, in afterAll.
  *
  * @spec openspec/specs/app-api-docs/spec.md
- * @e2e app-api-docs/requirement-an-app-has-an-api-tab-per-version-req-bqad-001/an-integrator-reads-the-permit-api
- * @e2e app-api-docs/requirement-the-reference-stays-inside-the-instance-and-downloads-as-a-file-req-bqad-003/a-maker-downloads-the-file-for-a-supplier
+ * @e2e app-api-docs::an-integrator-reads-the-permit-api
+ * @e2e app-api-docs::a-maker-downloads-the-file-for-a-supplier
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -247,8 +247,8 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 		}
 	})
 
-	// @e2e app-api-docs/requirement-an-app-has-an-api-tab-per-version-req-bqad-001/an-integrator-reads-the-permit-api
-	// @e2e app-api-docs/requirement-the-reference-stays-inside-the-instance-and-downloads-as-a-file-req-bqad-003/a-maker-downloads-the-file-for-a-supplier
+	// @e2e app-api-docs::an-integrator-reads-the-permit-api
+	// @e2e app-api-docs::a-maker-downloads-the-file-for-a-supplier
 	test("the owner reads the schema's calls and downloads an OpenAPI 3 file, with nothing fetched from outside", async ({
 		page,
 	}) => {
@@ -316,7 +316,7 @@ test.describe('operate-api-docs: the API tab of an app', () => {
 		).toEqual([])
 	})
 
-	// @e2e app-api-docs/requirement-an-app-has-an-api-tab-per-version-req-bqad-001/an-integrator-reads-the-permit-api
+	// @e2e app-api-docs::an-integrator-reads-the-permit-api
 	test.describe('as a viewer of the app', () => {
 		test('a viewer opens the API tab and reads the same schema', async ({
 			browser,

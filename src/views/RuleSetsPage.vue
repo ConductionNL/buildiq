@@ -412,12 +412,12 @@ export default {
 
 .rule-sets-page__status--active {
 	background-color: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .rule-sets-page__test--pass {
 	background-color: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .rule-sets-page__test--fail {

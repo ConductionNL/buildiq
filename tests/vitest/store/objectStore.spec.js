@@ -5,6 +5,8 @@
  * The generic OpenRegister object store: endpoint configuration, type
  * registration, and what `fetchObjects` requests, caches and returns. Only
  * `fetch` and the Nextcloud auth global are mocked.
+ *
+ * @spec openspec/specs/frontend-foundation/spec.md#fetch-objects-of-a-registered-type
  */
 
 import { createPinia, setActivePinia } from 'pinia'

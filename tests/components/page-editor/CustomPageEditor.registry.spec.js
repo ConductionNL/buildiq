@@ -12,6 +12,9 @@
  * `config.props` watcher only runs on a real prop change, which is what
  * happens on a page switch: it must re-seed the textarea from outside WITHOUT
  * clobbering half-typed JSON the author is still editing.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#registry-backed-picker-lists-known-components
+ * @spec openspec/specs/openbuild-page-designer/spec.md#free-text-fallback-when-preview-is-unavailable
  */
 
 import { mount } from '@vue/test-utils'

@@ -17,11 +17,13 @@ Otherwise the kind SHALL be disabled with the reason.
 
 #### Scenario: An owner adds a script step
 
+
 - **GIVEN** an app owner composing an automation, with script steps allowed and the code runner installed
 - **WHEN** they add "Run a script", write code that joins `voornaam` and `achternaam` into `naam`, and save
 - **THEN** the automation saves with a script step holding that code
 
 #### Scenario: No runner, no script step
+
 
 - **GIVEN** an instance without OpenRegister's code runner
 - **WHEN** a maker opens the action kind list
@@ -35,6 +37,7 @@ compile route. An editor SHALL be able to read the code and SHALL be refused a
 change with "Only app owners can change a script step."
 
 #### Scenario: An editor cannot change the code
+
 
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they change the code of a script step and save
@@ -50,11 +53,15 @@ recorded.
 
 #### Scenario: The dry run does not execute the script
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testTheDryRunDoesNotCarryTheScript (phpunit)
+
 - **GIVEN** an automation with a record step and a script step
 - **WHEN** a maker runs the dry run
 - **THEN** the result lists the script step as "runs in the code runner" and no code is executed
 
 #### Scenario: An administrator turns scripts off
+
+@e2e exclude covered by tests/Unit/Service/SettingsServiceScriptStepTest.php::testTurningScriptsOffRunsTheSweep and tests/Unit/Service/Automation/ScriptStepSweepTest.php::testItDisablesEveryEnabledAutomationWithAScript (phpunit), and tests/components/AutomationsPage.spec.js > 'REQ-BQAR-007: a disabled automation says why it was disabled' (vitest)
 
 - **GIVEN** two enabled automations with script steps
 - **WHEN** an administrator turns "Allow script steps" off

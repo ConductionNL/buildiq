@@ -12,6 +12,8 @@
  *   - REQ-SAT-004: update-in-place version bump (`bumpMinor`).
  *   - REQ-SAT-004/006: slug-collision resolution (create / update / seeded /
  *     slug-taken) reads OR's per-object writability — ownership guard.
+ *
+ * @spec openspec/specs/save-as-template/spec.md#round-trip-is-a-clean-rename
  */
 
 import { describe, expect, it } from 'vitest'

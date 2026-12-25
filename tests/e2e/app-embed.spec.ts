@@ -31,12 +31,12 @@
  * removed, data included, in afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-apps-embed-in-other-sites/specs/app-embedding/spec.md
- * @e2e app-embedding/requirement-a-maker-switches-embedding-on-and-lists-the-allowed-sites-req-bqem-001/a-maker-allows-the-intranet
- * @e2e app-embedding/requirement-a-maker-switches-embedding-on-and-lists-the-allowed-sites-req-bqem-001/a-wildcard-is-refused
- * @e2e app-embedding/requirement-only-listed-sites-can-frame-the-app-req-bqem-002/the-intranet-shows-the-app
- * @e2e app-embedding/requirement-only-listed-sites-can-frame-the-app-req-bqem-002/another-site-cannot-frame-it
- * @e2e app-embedding/requirement-the-frame-never-asks-for-a-password-req-bqem-003/a-colleague-is-not-signed-in
- * @e2e app-embedding/requirement-a-maker-embeds-one-page-req-bqem-004/only-the-booking-form-goes-on-the-intranet
+ * @e2e app-embedding::a-maker-allows-the-intranet
+ * @e2e app-embedding::a-wildcard-is-refused
+ * @e2e app-embedding::the-intranet-shows-the-app
+ * @e2e app-embedding::another-site-cannot-frame-it
+ * @e2e app-embedding::a-colleague-is-not-signed-in
+ * @e2e app-embedding::only-the-booking-form-goes-on-the-intranet
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -299,8 +299,8 @@ test.describe('apps-embed-in-other-sites: an app shown inside the intranet', () 
 		expect(policy, 'embedding is off by default').not.toContain(ORIGIN)
 	})
 
-	// @e2e app-embedding/requirement-a-maker-switches-embedding-on-and-lists-the-allowed-sites-req-bqem-001/a-wildcard-is-refused
-	// @e2e app-embedding/requirement-a-maker-switches-embedding-on-and-lists-the-allowed-sites-req-bqem-001/a-maker-allows-the-intranet
+	// @e2e app-embedding::a-wildcard-is-refused
+	// @e2e app-embedding::a-maker-allows-the-intranet
 	test('REQ-BQEM-001: the owner switches embedding on, a wildcard is refused, the intranet is stored', async ({
 		page,
 	}) => {
@@ -345,8 +345,8 @@ test.describe('apps-embed-in-other-sites: an app shown inside the intranet', () 
 		expect(snippetUrl).toContain('embed=1')
 	})
 
-	// @e2e app-embedding/requirement-only-listed-sites-can-frame-the-app-req-bqem-002/the-intranet-shows-the-app
-	// @e2e app-embedding/requirement-only-listed-sites-can-frame-the-app-req-bqem-002/another-site-cannot-frame-it
+	// @e2e app-embedding::the-intranet-shows-the-app
+	// @e2e app-embedding::another-site-cannot-frame-it
 	test('REQ-BQEM-002: the snippet URL lists only the intranet as frame ancestor and has no Nextcloud header', async ({
 		page,
 	}) => {
@@ -383,7 +383,7 @@ test.describe('apps-embed-in-other-sites: an app shown inside the intranet', () 
 		await expect(page.locator('#header')).toBeVisible({ timeout: 30_000 })
 	})
 
-	// @e2e app-embedding/requirement-a-maker-embeds-one-page-req-bqem-004/only-the-booking-form-goes-on-the-intranet
+	// @e2e app-embedding::only-the-booking-form-goes-on-the-intranet
 	test('REQ-BQEM-004: the snippet of one page opens that page in embed mode without navigation', async ({
 		page,
 	}) => {
@@ -412,7 +412,7 @@ test.describe('apps-embed-in-other-sites: an app shown inside the intranet', () 
 		).toHaveCount(0)
 	})
 
-	// @e2e app-embedding/requirement-the-frame-never-asks-for-a-password-req-bqem-003/a-colleague-is-not-signed-in
+	// @e2e app-embedding::a-colleague-is-not-signed-in
 	test('REQ-BQEM-003: without a session the frame offers a sign-in link in a new tab, never a login form', async ({
 		page,
 	}) => {

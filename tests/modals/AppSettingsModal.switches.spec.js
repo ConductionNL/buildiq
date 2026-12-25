@@ -5,6 +5,8 @@
  * Vitest spec for `src/modals/AppSettingsModal.vue`'s switches, flows picker
  * and close: what each control emits, how stored flow bindings show in the
  * picker (including one whose flow no longer exists), and the empty-state hint.
+ *
+ * @spec openspec/specs/openbuild-rbac/spec.md#editor-cannot-publish
  */
 
 import { mount } from '@vue/test-utils'
@@ -108,7 +110,11 @@ describe('AppSettingsModal switches and flows', () => {
 	})
 
 	it('shows and emits the published and per-user switches', async () => {
-		const wrapper = mountModal({ isPublished: true, allowUserOverrides: false })
+		const wrapper = mountModal({
+			isPublished: true,
+			allowUserOverrides: false,
+			isOwner: true,
+		})
 		const published = switchLabelled(wrapper, 'Published')
 		const overrides = switchLabelled(wrapper, 'Allow per-user customisation')
 		expect(published.props('modelValue')).toBe(true)
@@ -118,6 +124,24 @@ describe('AppSettingsModal switches and flows', () => {
 		await overrides.vm.$emit('update:modelValue', true)
 		expect(wrapper.emitted('set-published')).toEqual([[false]])
 		expect(wrapper.emitted('update:allow-overrides')).toEqual([[true]])
+	})
+
+	it('lets an owner publish, and shows an editor a disabled switch that says why', () => {
+		const owner = mountModal({ isOwner: true })
+		expect(switchLabelled(owner, 'Published').props('disabled')).toBe(false)
+		expect(owner.find('[data-testid="publish-owner-required"]').exists()).toBe(
+			false,
+		)
+
+		const editor = mountModal({ isOwner: false })
+		expect(switchLabelled(editor, 'Published').props('disabled')).toBe(true)
+		expect(
+			editor.find('[data-testid="publish-owner-required"]').text(),
+		).toContain('Owner role required')
+		// Saving the other settings stays open to an editor.
+		expect(
+			switchLabelled(editor, 'Allow per-user customisation').props('disabled'),
+		).toBe(false)
 	})
 
 	it('disables every control while busy', () => {

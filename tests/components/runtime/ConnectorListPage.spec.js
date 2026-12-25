@@ -5,6 +5,8 @@
  * Vitest spec for ConnectorListPage (integrations-connector-bound-pages T02,
  * REQ-BQCB-002): title, search over the mapped fields, and the fetch states of
  * the ConnectorDataView it wraps, with the resolver mocked.
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#index-page-renders-external-rows
  */
 
 import { mount } from '@vue/test-utils'

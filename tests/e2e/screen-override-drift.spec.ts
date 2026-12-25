@@ -23,7 +23,7 @@
  * screen.
  *
  * @spec openspec/changes/screen-overrides-as-a-patch-with-fall-through/specs/screen-override-layers/spec.md
- * @e2e screen-override-layers/requirement-drift-is-loud-and-the-page-still-renders-req-obso-003/the-stored-patch-survives-the-drift
+ * @e2e screen-override-layers::the-stored-patch-survives-the-drift
  */
 import { expect, test } from '@playwright/test'
 import { anonymousContext } from './support/anonymous.ts'

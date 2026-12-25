@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for useTrackLinkAction (REQ-EFP-006).
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#staff-member-mints-a-track-link-for-a-submitted-object
  */
 
 import { describe, expect, it, vi } from 'vitest'

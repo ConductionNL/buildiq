@@ -60,6 +60,7 @@ The system SHALL provide `DocumentTemplateAttachmentDialog.vue` (standalone dial
 
 #### Scenario: Attaching a template writes the manifest entry
 
+
 - **GIVEN** Docudesk is installed with a template "Bevestigingsbrief"
 - **WHEN** the builder opens the Documents section, clicks Add, picks "Bevestigingsbrief", picks schema `kapaanvraag`, enters label "Generate confirmation letter", and saves
 - **THEN** the in-flight manifest gains the corresponding `runtime.documents[]` entry with the template's UUID and name
@@ -85,6 +86,8 @@ The system SHALL provide `useDocudeskDocument.js` with a `generate(attachment, o
 
 #### Scenario: Generate downloads the document
 
+@e2e exclude covered by tests/composables/useDocudeskDocument.spec.js > 'sends the correct request shape and downloads' (vitest)
+
 - **GIVEN** schema `kapaanvraag` with the confirmation-letter attachment and an object with UUID `abc-123`
 - **WHEN** the user clicks "Generate confirmation letter" on the object's detail surface
 - **THEN** a `correspondence/generate` request is sent with `templateId`, `dataRefs: [{ register: <app register>, schema: "kapaanvraag", id: "abc-123" }]`, and the rendered filename
@@ -93,11 +96,15 @@ The system SHALL provide `useDocudeskDocument.js` with a `generate(attachment, o
 
 #### Scenario: Filename template interpolates object properties
 
+@e2e exclude covered by tests/composables/useDocudeskDocument.spec.js > 'renders the filename template into the download name' (vitest)
+
 - **GIVEN** the attachment declares `filenameTemplate: "bevestiging-{{dossiernummer}}.pdf"` and the object's `dossiernummer` is `2026-0042`
 - **WHEN** the user generates the document
 - **THEN** the request's `filename` is `bevestiging-2026-0042.pdf`
 
 #### Scenario: 403 renders a no-access toast, not an error
+
+@e2e exclude covered by tests/composables/useDocudeskDocument.spec.js > 'maps a 403 to the no-access error code' (vitest)
 
 - **GIVEN** a user who may view the object but lacks rights on the template in Docudesk
 - **WHEN** generation returns 403
@@ -105,6 +112,8 @@ The system SHALL provide `useDocudeskDocument.js` with a `generate(attachment, o
 - **AND** the detail surface remains fully usable
 
 #### Scenario: Double-click issues one request
+
+@e2e exclude covered by tests/composables/useDocudeskDocument.spec.js > 'guards against double-click: two rapid calls issue one request' (vitest)
 
 - **WHEN** the user clicks the generate button twice in quick succession
 - **THEN** exactly one `correspondence/generate` request is issued
@@ -114,6 +123,8 @@ The system SHALL provide `useDocudeskDocument.js` with a `generate(attachment, o
 The system SHALL provide `DocumentActions.vue`, registered as `docudesk-document-actions` in the virtual-app runtime's component registry and referencable from a detail page's `sidebarProps.tabs` or as a detail action group. For an object whose schema has ≥1 `documents[]` attachment, the surface SHALL render one button per attachment, ordered as declared, showing the attachment's `label` with a per-button busy state during generation and per-button error display per REQ-DDT-003. The surface SHALL render nothing (no empty placeholder, no heading) when the object's schema has no attachments, and SHALL render the Docudesk-unavailable state of REQ-DDT-005 when Docudesk is absent.
 
 #### Scenario: Two attachments render two ordered buttons
+
+@e2e exclude covered by tests/components/DocumentActions.spec.js > 'renders one button per attachment for the object schema, in declared order' and tests/components/DocumentActions.generate.spec.js > 'shows a busy, disabled button for the attachment being generated' (vitest)
 
 - **GIVEN** schema `kapaanvraag` with attachments labelled "Generate confirmation letter" then "Generate besluit"
 - **WHEN** the user opens an object's detail page with the document actions surface configured
@@ -137,6 +148,7 @@ When a manifest contains at least one `documents[]` attachment, the save flow SH
 - **AND** re-saving does not duplicate the entry
 
 #### Scenario: Designer degrades when Docudesk is missing
+
 
 - **GIVEN** Docudesk is not installed
 - **WHEN** the builder opens the Documents section
@@ -193,12 +205,16 @@ template can be authored by one user and previewed in another user's
 authenticated session, it is a cross-user (stored) XSS sink.
 
 #### Scenario: Injected script in a preview is neutralized
+
+@e2e exclude covered by tests/dialogs/DocumentTemplateAttachmentDialog.spec.js > 'strips a <script> element from the rendered preview' (vitest)
 - **WHEN** a document-template preview contains `<script>` or an inline event
   handler (e.g. `onerror=`)
 - **THEN** the rendered output contains no executable script — the markup is
   stripped/neutralized by sanitization before render
 
 #### Scenario: Benign preview markup renders unchanged
+
+@e2e exclude covered by tests/dialogs/DocumentTemplateAttachmentDialog.spec.js > 'preserves benign formatting markup' (vitest)
 - **WHEN** a preview contains ordinary formatting markup (headings, lists,
   emphasis)
 - **THEN** the sanitized output preserves that formatting

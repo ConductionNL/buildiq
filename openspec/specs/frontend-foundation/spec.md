@@ -32,6 +32,8 @@ history.
 
 #### Scenario: Validate a manifest
 
+@e2e exclude covered by tests/composables/useManifestValidator.spec.js > 'invalid manifest surfaces the returned errors array' (vitest)
+
 - **WHEN** a caller invokes the validator composable's validate function
 - **THEN** it returns the validation result and updates the reactive error state
 
@@ -45,6 +47,8 @@ holds any of the application's roles.
 @e2e exclude retrofit composable-contract spec — `useRole`, `getCurrentUserGroups`, `hasAnyRole` return-value contracts are verified by Vitest unit tests; role-gated UI surface is covered by the buildiq-rbac Playwright tests
 
 #### Scenario: Resolve no role
+
+@e2e exclude covered by tests/vitest/composables/useRole.spec.js > 'returns 'none' when the user has no intersecting group' (vitest)
 
 - **WHEN** the caller belongs to no group mapped on the application
 - **THEN** `hasAnyRole` returns false and `useRole` resolves the lowest role
@@ -60,6 +64,8 @@ a type (`fetchObjects`). The settings store SHALL fetch and save app settings
 @e2e exclude retrofit store-contract spec — `configure`, `registerObjectType`, `fetchObjects`, `fetchSettings`, `saveSettings`, `initializeStores` are Vuex/Pinia store contracts verified by Vitest unit tests; store behaviour in context is exercised by the settings-and-observability Playwright tests
 
 #### Scenario: Fetch objects of a registered type
+
+@e2e exclude covered by tests/vitest/store/objectStore.spec.js > 'fetchObjects unwraps the results envelope and caches it' (vitest)
 
 - **WHEN** a view fetches objects for a registered type
 - **THEN** the store resolves the type's register/schema and returns the objects
@@ -77,10 +83,14 @@ SHALL load on `created` and `Settings` SHALL persist on `save`.
 
 #### Scenario: Validate a slug
 
+@e2e exclude covered by tests/utils/slugPattern.spec.js > 'returns valid:false for invalid characters' (vitest)
+
 - **WHEN** `validateSlug` receives a non-kebab string
 - **THEN** it returns an invalid result
 
 #### Scenario: Save permissions
+
+@e2e exclude covered by tests/vitest/modals/PermissionsModal.spec.js > 'emits 'save' with the three permission arrays when owners is non-empty' (vitest)
 
 - **WHEN** the user edits group roles and saves in the permissions modal
 - **THEN** the modal emits the updated permissions and closes
@@ -105,6 +115,13 @@ empty string is written. Both endpoints SHALL return `{value: string|null}`.
 - **WHEN** `setPreference` is called with an empty value
 - **THEN** the controller deletes the stored user value and returns `{value: null}`
 
+#### Scenario: The page carries the stored preferences
+
+- **GIVEN** a signed-in user with stored preferences (the saved-view menu, a list's columns)
+- **WHEN** buildiq's own page (`index` template) renders
+- **THEN** the initial state `user_preferences` holds `{values: {<stored key>: <value>}}`, each key as the endpoint stores it without `pref_`, with `values` always a JSON object
+- **AND** nextcloud-vue answers those reads from it, so the page's first request wave has no `GET /api/preferences/{key}`
+
 ### Requirement: Shell manifest build uses the shared buildManifest pipeline
 
 Buildiq's own app-shell bootstrap (`src/main.js`) SHALL build its
@@ -119,6 +136,8 @@ re-implement `mergeMenuItems`, `applyMenuRelocations`,
 
 #### Scenario: Manifest build delegates to the shared util
 
+@e2e exclude covered by tests/scripts/manifestBuildDelegation.spec.js > 'main.js merges base, fragments and menu layout with the shared buildManifest' (vitest)
+
 - **WHEN** the Buildiq shell boots and resolves its effective manifest
 - **THEN** the merge of the bundled base manifest with every
   `src/manifest.d/*.json` fragment is performed by
@@ -127,6 +146,8 @@ re-implement `mergeMenuItems`, `applyMenuRelocations`,
   or settings-foldout-placement logic
 
 #### Scenario: Existing pages and menu entries remain reachable
+
+@e2e exclude covered by tests/views/manifestBuild.regression.spec.js > 'every base + fragment page id survives the shared pipeline' (vitest)
 
 - **WHEN** `buildManifest()` runs with an empty (no-op) `menu-layout.json`
 - **THEN** the resolved `pages[]` and `menu[]` arrays are equivalent to the
@@ -140,15 +161,21 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 
 #### Scenario: Production build emits no source maps
 
+@e2e exclude covered by tests/scripts/webpackSourceMaps.spec.js > 'emits no source maps in a production build' (vitest)
+
 - **WHEN** `npm run build` runs with `NODE_ENV=production`
 - **THEN** the `js/` output directory SHALL contain no `.map` files for `buildiq-main.js`, `buildiq-settings.js`, or `buildiq-builder.js`
 
 #### Scenario: Development build keeps fast source maps
 
+@e2e exclude covered by tests/scripts/webpackSourceMaps.spec.js > 'keeps cheap-source-map in a development build' (vitest)
+
 - **WHEN** the dev build runs (`NODE_ENV=development`)
 - **THEN** `webpackConfig.devtool` SHALL be `cheap-source-map`
 
 #### Scenario: No unused runtime dependency ships in package.json
+
+@e2e exclude covered by tests/scripts/runtimeDependencies.spec.js > 'lists no dependency that nothing imports and nothing explains' (vitest)
 
 - **WHEN** auditing `package.json` `dependencies` against actual imports under `src/`
 - **THEN** every listed dependency SHALL have at least one importing file, OR be justified in a code comment (e.g. a peer dependency required transitively by a declared dependency)
@@ -159,11 +186,15 @@ The production webpack build (`NODE_ENV=production`) SHALL set `devtool: false` 
 
 #### Scenario: New English string ships without its Dutch translation
 
+@e2e exclude covered by tests/l10n/nlParityRefusal.spec.js > 'fails naming the new English key that nl.json lacks' (vitest); the script is the test:l10n:parity step in ci.yml frontend-checks
+
 - **GIVEN** a PR that adds a new `t('buildiq', '...')` call with a new English source key
 - **WHEN** the PR does not add the corresponding key to `l10n/nl.json`
 - **THEN** the `check-l10n-parity` CI step SHALL fail, blocking merge
 
 #### Scenario: nl.json is at full parity today
+
+@e2e exclude covered by tests/l10n/nlParity.spec.js > 'reports no missing keys and no empty values for nl' (vitest)
 
 - **WHEN** `node tests/l10n/check-l10n-parity.js` (or its CI-scoped invocation) runs against `l10n/nl.json`
 - **THEN** it SHALL report 0 missing keys and 0 empty values for the `nl` locale
@@ -174,6 +205,8 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 
 #### Scenario: Badges are readable in dark mode
 
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every badge and role chip colour resolves through a Nextcloud variable' (vitest)
+
 - **GIVEN** the application-detail header status/role/semver/type badges and the groups-widget role chips
 - **WHEN** the instance switches to the dark theme
 - **THEN** badge text and background SHALL both resolve through NC variables to theme-correct values
@@ -181,10 +214,14 @@ All color declarations in Buildiq component CSS (`color`, `background`, `backgro
 
 #### Scenario: Text on brand-colored surfaces uses the paired text variable
 
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every style block in src/ pairs its text with its background' (vitest)
+
 - **WHEN** a label sits on `var(--color-primary-element)` or `var(--color-success)` background
 - **THEN** its text color SHALL be the paired `-text` variable (`--color-primary-element-text`, `--color-success-text`), not a literal `#fff`
 
 #### Scenario: Theme-simulation canvases are exempt and documented
+
+@e2e exclude covered by tests/scripts/pairedTextVariable.spec.js > 'every literal colour in an icon preview carries an intentional comment' (vitest)
 
 - **WHEN** the icon upload/review previews render their fixed light and dark canvases
 - **THEN** those canvases MAY use literal colors that do not track the active theme
@@ -228,6 +265,8 @@ the create-app wizard SHALL load the first time they render, not with the entry.
 - **THEN** the create-app wizard loads and opens
 
 #### Scenario: A hidden tab
+
+@e2e exclude covered by tests/vitest/afterFirstPaint.spec.js > 'runs on the next task in a hidden document, which gets no frames' (vitest)
 
 - **GIVEN** the page loads in a background tab that gets no animation frames
 - **WHEN** the entry runs

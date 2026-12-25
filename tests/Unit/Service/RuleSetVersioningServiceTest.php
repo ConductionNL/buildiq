@@ -105,9 +105,73 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	}//end testPromoteToActivePassing()
 
 	/**
+	 * Promoting a changed rule bumps the patch version, stamps the activation
+	 * time and persists exactly the promoted rule set.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-005-versioning-on-activation-with-semver-auto-increment
+	 */
+	public function testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation(): void {
+		$this->ruleEngine->method('evaluate')->willReturn(
+			['result' => ['decision' => 'approve'], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]
+		);
+		$saved = [];
+		$this->objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object, ...$rest) use (&$saved): \OCA\OpenRegister\Db\ObjectEntity {
+				$saved[] = $object;
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+
+		$before = time();
+		$updated = $this->service->promoteToActive(
+			['slug' => 'loan-eligibility', 'version' => '1.0.0', 'status' => 'test'],
+			[['name' => 't1', 'inputPayload' => [], 'expectedResult' => ['decision' => 'approve']]],
+			'patch'
+		);
+
+		$this->assertSame('1.0.1', $updated['version']);
+		$this->assertSame('active', $updated['status']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $updated['activatedOn']);
+		$this->assertGreaterThanOrEqual($before, strtotime($updated['activatedOn']));
+		$this->assertCount(1, $saved);
+		$this->assertSame('1.0.1', $saved[0]['version']);
+		$this->assertSame('active', $saved[0]['status']);
+		$this->assertSame($updated['activatedOn'], $saved[0]['activatedOn']);
+
+	}//end testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation()
+
+	/**
+	 * Promoting after a column was added bumps the minor version and resets the patch.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#minor-version-increment-on-column-addition
+	 */
+	public function testPromotionAfterAColumnAdditionBumpsTheMinorVersion(): void {
+		$this->ruleEngine->method('evaluate')->willReturn(
+			['result' => ['decision' => 'approve'], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]
+		);
+		$this->objectService->expects($this->once())->method('saveObject');
+
+		$updated = $this->service->promoteToActive(
+			['slug' => 'loan-eligibility', 'version' => '1.0.7', 'status' => 'test'],
+			[['name' => 't1', 'inputPayload' => [], 'expectedResult' => ['decision' => 'approve']]],
+			'minor'
+		);
+
+		$this->assertSame('1.1.0', $updated['version']);
+		$this->assertSame('active', $updated['status']);
+
+	}//end testPromotionAfterAColumnAdditionBumpsTheMinorVersion()
+
+	/**
 	 * A failing test blocks promotion with an exception naming the case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#promotion-to-active-blocked-if-tests-fail
 	 */
 	public function testPromoteBlockedByFailingTest(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(
@@ -119,7 +183,7 @@ final class RuleSetVersioningServiceTest extends TestCase {
 		$tests = [['name' => 'should-approve', 'inputPayload' => [], 'expectedResult' => ['decision' => 'approve']]];
 
 		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('should-approve');
+		$this->expectExceptionMessage('Cannot activate RuleSet — failing test cases: should-approve');
 		$this->service->promoteToActive($ruleSet, $tests, 'patch');
 
 	}//end testPromoteBlockedByFailingTest()
@@ -157,10 +221,57 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	}//end testRunTestCasesReportsExpectedAndActualOfEachFailure()
 
 	/**
+	 * A test run records each stored case's verdict and output on the case;
+	 * a case that was never stored is only evaluated, and a failed write
+	 * does not change the run's answer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-test-run-records-each-cases-last-result
+	 */
+	public function testATestRunRecordsEachCasesLastResult(): void {
+		$this->ruleEngine->method('evaluate')->willReturnCallback(
+			static fn (string $ruleSetSlug, array $payload): array => [
+				'result'         => ['decision' => ['deny', 'approve'][(int)(($payload['age'] ?? 0) >= 18)]],
+				'triggeredRules' => [],
+				'executionTime'  => 1,
+				'errors'         => [],
+			]
+		);
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): \OCA\OpenRegister\Db\ObjectEntity {
+				$saved[] = $object;
+				if ($object['name'] === 'broken') {
+					throw new RuntimeException('read-only');
+				}
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+		$tests = [
+			['id' => 'tc-1', 'name' => 'adult', 'inputPayload' => ['age' => 25], 'expectedResult' => ['decision' => 'approve'], 'lastTestResult' => 'not-run'],
+			['id' => 'tc-2', 'name' => 'minor', 'inputPayload' => ['age' => 15], 'expectedResult' => ['decision' => 'approve']],
+			['name' => 'unsaved', 'inputPayload' => ['age' => 30], 'expectedResult' => ['decision' => 'approve']],
+			['uuid' => 'tc-4', 'name' => 'broken', 'inputPayload' => ['age' => 40], 'expectedResult' => ['decision' => 'approve']],
+		];
+
+		$failures = $this->service->runTestCases(slug: 'loan-eligibility', testCases: $tests);
+
+		$this->assertSame(['minor'], array_column($failures, 'name'));
+		$this->assertCount(3, $saved, 'the unsaved case is not written');
+		$this->assertSame(['tc-1', 'passed', ['decision' => 'approve']], [$saved[0]['id'], $saved[0]['lastTestResult'], $saved[0]['lastTestOutput']]);
+		$this->assertSame(['tc-2', 'failed', ['decision' => 'deny']], [$saved[1]['id'], $saved[1]['lastTestResult'], $saved[1]['lastTestOutput']]);
+		$this->assertSame('passed', $saved[2]['lastTestResult']);
+
+	}//end testATestRunRecordsEachCasesLastResult()
+
+	/**
 	 * Activating a version recompiles the automations that copy the rule set,
 	 * with the version just activated (logic-automation-actions-that-run REQ-BQAR-005).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-new-rule-version-reaches-the-flow
 	 */
 	public function testPromotionRecompilesTheAutomationsThatUseTheRuleSet(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(

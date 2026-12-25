@@ -34,6 +34,8 @@ as not documented here, with their endpoint path.
 
 #### Scenario: A shared register does not flood the reference
 
+@e2e exclude covered by tests/services/appOpenApi.spec.js > 'takes only the bound schema from a shared data register' (vitest)
+
 - **GIVEN** `vergunningen` bound to the data register `bag` with 30 schemas, of which its pages use `address`
 - **WHEN** a maker opens the "API" tab
 - **THEN** the tab shows `address` from `bag` and none of the other 29 schemas

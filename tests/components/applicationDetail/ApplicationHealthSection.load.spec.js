@@ -6,6 +6,7 @@
  * for the window, a non-object body as no health, and the error state.
  *
  * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/built-app-health-monitoring/spec.md#requirement-the-app-detail-page-shows-the-app-s-health-req-bqdm-006
+ * @spec openspec/specs/built-app-health-monitoring/spec.md#a-user-without-insight-access-does-not-see-the-section
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'
@@ -78,4 +79,24 @@ describe('ApplicationHealthSection load', () => {
 		expect(vm.health).toBe(null)
 		expect(vm.state).toBe('error')
 	})
+
+	it.each([403, 404])(
+		'shows no section at all when the server refuses the insights (%i)',
+		async (status) => {
+			axiosGet.mockResolvedValueOnce({ data: { pages: [] } })
+			const wrapper = shallowMount(ApplicationHealthSection, {
+				props: { appUuid: 'a', versionUuid: 'v', window: '7d' },
+			})
+			await flushPromises()
+			expect(wrapper.find('[data-testid="app-health"]').exists()).toBe(true)
+
+			const refusal = new Error('refused')
+			refusal.response = { status }
+			axiosGet.mockRejectedValueOnce(refusal)
+			await wrapper.vm.load()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.vm.state).toBe('forbidden')
+			expect(wrapper.find('[data-testid="app-health"]').exists()).toBe(false)
+		},
+	)
 })

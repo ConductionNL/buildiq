@@ -6,6 +6,8 @@ import axios from '@nextcloud/axios'
  * The inputs of IconUploadSection: which object it addresses, the preview
  * URLs, the refs taken from the application, the .svg-only file check and
  * the per-variant remove buttons.
+ *
+ * @spec openspec/specs/app-icon-management/spec.md#non-svg-file-is-rejected-client-side
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

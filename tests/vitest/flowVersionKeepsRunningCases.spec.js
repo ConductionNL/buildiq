@@ -21,6 +21,9 @@
  * FlowRunVersionPinGoldenTest.php.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/automation-designer/spec.md#requirement-changing-a-published-flow-leaves-running-flows-on-their-version-req-bqcv-018
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-changed-flow-does-not-move-a-running-case
+ * @spec openspec/specs/automation-designer/spec.md#a-published-flow-is-not-edited-in-place
  */
 
 import * as fs from 'fs'

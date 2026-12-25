@@ -32,7 +32,7 @@
  * afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-data-index-grid-and-saved-views/specs/index-page-grid-and-views/spec.md
- * @e2e index-page-grid-and-views/requirement-a-maker-switches-on-saved-views-and-defines-views-for-everyone-req-bqix-003/every-app-user-gets-the-view-open-requests
+ * @e2e index-page-grid-and-views::every-app-user-gets-the-view-open-requests
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -273,7 +273,7 @@ test.describe('data-index-grid-and-saved-views: views for everyone on an index p
 		await suppressSetupWizard(page)
 	})
 
-	// @e2e index-page-grid-and-views/requirement-a-maker-switches-on-saved-views-and-defines-views-for-everyone-req-bqix-003/every-app-user-gets-the-view-open-requests
+	// @e2e index-page-grid-and-views::every-app-user-gets-the-view-open-requests
 	test('REQ-BQIX-003: a maker switches on saved views and adds a view for everyone', async ({
 		page,
 	}) => {
@@ -349,7 +349,7 @@ test.describe('data-index-grid-and-saved-views: views for everyone on an index p
 		).toBeLessThan(300)
 	})
 
-	// @e2e index-page-grid-and-views/requirement-a-maker-switches-on-saved-views-and-defines-views-for-everyone-req-bqix-003/every-app-user-gets-the-view-open-requests
+	// @e2e index-page-grid-and-views::every-app-user-gets-the-view-open-requests
 	test('REQ-BQIX-003: an app user applies the view and sees only new incidents, newest first', async ({
 		page,
 	}) => {

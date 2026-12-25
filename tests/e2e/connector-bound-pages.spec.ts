@@ -38,10 +38,10 @@
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
  *
  * @spec openspec/changes/archive/2026-11-24-integrations-connector-bound-pages/specs/connector-bound-page-runtime/spec.md
- * @e2e connector-bound-page-runtime/requirement-a-connector-bound-index-page-renders-its-records-req-bqcb-001/an-app-user-opens-a-page-bound-to-an-external-api
- * @e2e connector-bound-page-runtime/requirement-a-connector-bound-index-page-renders-its-records-req-bqcb-001/the-page-designer-still-shows-what-the-maker-authored
- * @e2e connector-bound-page-runtime/requirement-the-list-page-shows-every-state-of-the-fetch-req-bqcb-002/the-endpoint-is-down
- * @e2e connector-bound-page-runtime/requirement-a-maker-can-place-a-connector-widget-on-a-dashboard-req-bqcb-003/a-maker-adds-an-external-list-to-a-dashboard
+ * @e2e connector-bound-page-runtime::an-app-user-opens-a-page-bound-to-an-external-api
+ * @e2e connector-bound-page-runtime::the-page-designer-still-shows-what-the-maker-authored
+ * @e2e connector-bound-page-runtime::the-endpoint-is-down
+ * @e2e connector-bound-page-runtime::a-maker-adds-an-external-list-to-a-dashboard
  * @e2e openconnector-api-sources::index-page-renders-external-rows
  */
 

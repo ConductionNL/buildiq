@@ -22,12 +22,12 @@
  * Not run in the change that wrote it (decision 139): the live pass runs it.
  *
  * @spec openspec/changes/archive/2026-11-24-apps-support-note-editor-saves/specs/support-note/spec.md
- * @e2e support-note/requirement-the-support-editor-saves-the-note-to-the-apps-manifest-req-bqsn-001/a-maker-saves-a-support-note
- * @e2e support-note/requirement-the-support-editor-saves-the-note-to-the-apps-manifest-req-bqsn-001/closing-without-done-keeps-the-saved-note
- * @e2e support-note/requirement-the-support-editor-saves-the-note-to-the-apps-manifest-req-bqsn-001/a-viewer-does-not-get-the-action
- * @e2e support-note/requirement-a-failed-save-keeps-the-editor-open-req-bqsn-002/the-server-refuses-the-save
- * @e2e support-note/requirement-a-virtual-app-shows-the-note-only-when-it-is-switched-on-req-bqsn-003/switched-on-the-note-shows-on-first-open
- * @e2e support-note/requirement-a-virtual-app-shows-the-note-only-when-it-is-switched-on-req-bqsn-003/no-support-block-no-note
+ * @e2e support-note::a-maker-saves-a-support-note
+ * @e2e support-note::closing-without-done-keeps-the-saved-note
+ * @e2e support-note::a-viewer-does-not-get-the-action
+ * @e2e support-note::the-server-refuses-the-save
+ * @e2e support-note::switched-on-the-note-shows-on-first-open
+ * @e2e support-note::no-support-block-no-note
  */
 
 import type { Browser, Page } from '@playwright/test'

@@ -34,9 +34,9 @@
  * removed, data included, in afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-data-index-grid-and-saved-views/specs/index-page-grid-and-views/spec.md
- * @e2e index-page-grid-and-views/requirement-a-maker-can-build-a-grid-page-req-bqix-001/a-maker-adds-a-grid-of-stock-items
- * @e2e index-page-grid-and-views/requirement-a-cell-edit-is-saved-to-its-record-or-refused-visibly-req-bqix-002/an-app-user-corrects-a-quantity
- * @e2e index-page-grid-and-views/requirement-a-cell-edit-is-saved-to-its-record-or-refused-visibly-req-bqix-002/a-colleague-is-editing-the-same-record
+ * @e2e index-page-grid-and-views::a-maker-adds-a-grid-of-stock-items
+ * @e2e index-page-grid-and-views::an-app-user-corrects-a-quantity
+ * @e2e index-page-grid-and-views::a-colleague-is-editing-the-same-record
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -283,7 +283,7 @@ test.describe('data-index-grid-and-saved-views: a grid page edits records in pla
 		await suppressSetupWizard(page)
 	})
 
-	// @e2e index-page-grid-and-views/requirement-a-maker-can-build-a-grid-page-req-bqix-001/a-maker-adds-a-grid-of-stock-items
+	// @e2e index-page-grid-and-views::a-maker-adds-a-grid-of-stock-items
 	test('REQ-BQIX-001: a maker adds a Grid page with one editable column and publishes', async ({
 		page,
 	}) => {
@@ -401,7 +401,7 @@ test.describe('data-index-grid-and-saved-views: a grid page edits records in pla
 		).toHaveCount(0)
 	})
 
-	// @e2e index-page-grid-and-views/requirement-a-cell-edit-is-saved-to-its-record-or-refused-visibly-req-bqix-002/an-app-user-corrects-a-quantity
+	// @e2e index-page-grid-and-views::an-app-user-corrects-a-quantity
 	test('REQ-BQIX-002: an app user changes a cell, presses Enter, and the change is kept after a reload', async ({
 		page,
 	}) => {
@@ -439,7 +439,7 @@ test.describe('data-index-grid-and-saved-views: a grid page edits records in pla
 		).toContainText(AFTER, { timeout: 30_000 })
 	})
 
-	// @e2e index-page-grid-and-views/requirement-a-cell-edit-is-saved-to-its-record-or-refused-visibly-req-bqix-002/a-colleague-is-editing-the-same-record
+	// @e2e index-page-grid-and-views::a-colleague-is-editing-the-same-record
 	test('REQ-BQIX-002: a row a colleague has locked is refused and names the colleague', async ({
 		page,
 		playwright,

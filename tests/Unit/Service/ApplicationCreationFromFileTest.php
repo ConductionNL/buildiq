@@ -221,6 +221,8 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-import-wizard/spec.md#a-maker-starts-an-app-from-a-spreadsheet
 	 */
 	public function aMakerStartsAnAppFromASpreadsheet(): void {
 		$imported = [];
@@ -288,6 +290,8 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
 	public function aFileOpenRegisterCannotImportCreatesNothing(): void {
 		$this->importer->method('importFromCsv')->willReturn([
@@ -341,6 +345,8 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
 	public function unusableFilesAreRefusedBeforeAnythingIsSaved(): void {
 		$this->objectService->expects(self::never())->method('saveObject');

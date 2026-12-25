@@ -165,11 +165,14 @@ final class RegisterFragmentMergeTest extends TestCase {
 		}
 
 		$version = $merged['components']['schemas']['ApplicationVersion'];
-		$this->assertSame('0.5.0', $version['version']);
+		$this->assertSame('0.6.0', $version['version'], 'The publication fragment (26) bumps it last.');
 		$this->assertSame(['source', 'manifestHash', 'manifest', 'schemas'], $version['properties']['branchBase']['required']);
 		$this->assertSame('^[0-9a-f]{64}$', $version['properties']['branchBase']['properties']['manifestHash']['pattern']);
 		$this->assertSame('^[A-Za-z0-9._/-]{1,255}$', $version['properties']['githubBranch']['pattern']);
 		$this->assertSame('object', $version['properties']['manifest']['type'], 'The properties the schema had are kept.');
 		$this->assertSame('applicationVersion', $version['slug']);
+		$this->assertSame('date-time', $version['properties']['publishedAt']['format']);
+		$this->assertSame('string', $version['properties']['publishedBy']['type']);
+		$this->assertSame(2000, $version['properties']['notes']['maxLength']);
 	}//end testTheShippedFragmentsGiveAVersionItsBranchProperties()
 }//end class

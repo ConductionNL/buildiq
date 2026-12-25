@@ -6,6 +6,8 @@
  * submit flows: the opening seed, the local clone failure, the remote and
  * GitHub install failure messages, the GitHub ref and the missing repository
  * identity.
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#reject-an-empty-target
  */
 
 import { mount } from '@vue/test-utils'

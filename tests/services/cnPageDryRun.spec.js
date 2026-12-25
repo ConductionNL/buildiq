@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	dryRunDashboards,
 	findDashboardPages,
-} from '../../src/services/cnPageDryRun.js'
+} from '../../scripts/lib/cnPageDryRun.mjs'
 
 function manifest() {
 	return JSON.parse(

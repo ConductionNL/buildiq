@@ -24,6 +24,8 @@ final class ServerBundleWriterTest extends TestCase {
 	 * info.xml and the installed OpenRegister, not from fixed numbers.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#the-dialog-says-what-the-server-needs
 	 */
 	public function testRequirementsReadTheTemplateAndTheInstalledOpenRegister(): void {
 		$appManager = $this->createMock(IAppManager::class);

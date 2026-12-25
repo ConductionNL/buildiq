@@ -180,6 +180,8 @@ class IconServiceTest extends TestCase {
 	 * Dark icon: no iconDark field → falls back to icon.ref.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#dark-icon-falls-back-to-light-icon-when-dark-ref-absent
 	 */
 	public function testGetIconStreamDarkFallsBackToLightRef(): void {
 		$lightSvg = '<svg fill="#4376FC"></svg>';
