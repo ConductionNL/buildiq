@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Support;
 
 /**
- * Pure payload builder for a user's own delta version (create or update).
+ * Pure payload builder for a user's own delta version (create or update) and its maintainer summary.
  *
  * @spec openspec/specs/layered-app-deltas/spec.md
  */
@@ -90,6 +90,44 @@ final class UserDeltaRecord {
 
 		return $existing;
 	}//end forUpdate()
+
+	/**
+	 * Maintainer summary of one user-scoped version row, or null when it belongs to another app or has no owner.
+	 *
+	 * Never carries the delta body: a maintainer manages presence, not other users' customizations.
+	 *
+	 * @param array<string, mixed> $row The stored version.
+	 * @param string $appUuid The hybrid Application uuid the row must belong to.
+	 * @param string $versionUuid The row's own uuid.
+	 *
+	 * @return array<string, mixed>|null `{ owner, versionUuid, semver, status, updatedAt }`.
+	 *
+	 * @spec openspec/specs/application-delta-layers-ui/spec.md
+	 */
+	public static function summary(array $row, string $appUuid, string $versionUuid): ?array {
+		if ((string)($row['application'] ?? '') !== $appUuid) {
+			return null;
+		}
+
+		$owner = (string)($row['owner'] ?? '');
+		if ($owner === '') {
+			return null;
+		}
+
+		$self = ($row['@self'] ?? []);
+		$updatedAt = null;
+		if (is_array($self) === true) {
+			$updatedAt = ($self['updated'] ?? null);
+		}
+
+		return [
+			'owner' => $owner,
+			'versionUuid' => $versionUuid,
+			'semver' => ($row['semver'] ?? null),
+			'status' => ($row['status'] ?? null),
+			'updatedAt' => $updatedAt,
+		];
+	}//end summary()
 
 	/**
 	 * URL-safe per-user version slug (`user-<sanitised-uid>`).
