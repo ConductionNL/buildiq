@@ -51,7 +51,6 @@ param (canonical production URL).
 
 #### Scenario: Click a non-production version opens it scoped
 
-@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
 
 - **GIVEN** a version list with a non-production version whose slug is `draft-2`
 - **WHEN** the user activates that row
@@ -59,7 +58,6 @@ param (canonical production URL).
 
 #### Scenario: Click the production version opens the canonical URL
 
-@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
 
 - **GIVEN** the production version row
 - **WHEN** the user activates it
@@ -155,7 +153,6 @@ the production role. After a successful release exactly one version is productio
 
 #### Scenario: Release is owner-only in the UI
 
-@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an editor sees no release action on the draft' (vitest)
 
 - **WHEN** the surface renders for a caller whose role is editor (not owner)
 - **THEN** the Release action is not shown

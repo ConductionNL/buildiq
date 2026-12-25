@@ -138,7 +138,6 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Index page renders external rows
 
-@e2e exclude covered by tests/components/runtime/ConnectorListPage.spec.js > 'shows the title and one row per item with the mapped columns' (vitest)
 
 - **GIVEN** a published app whose index page binds `kvk/companies` with `itemsPath: "resultaten"` and two mapped fields
 - **WHEN** an end user opens the page and OpenConnector returns 200 with three items
@@ -147,7 +146,6 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Cache hit suppresses duplicate calls
 
-@e2e exclude covered by tests/services/connectorCache.spec.js > 'serves a fresh entry without refetching, refetches after TTL' (vitest) and tests/services/connectorCache.spec.js > 'dedupes concurrent loads into one request' (vitest)
 
 - **GIVEN** a dashboard with three widgets bound to the same endpoint and query
 - **WHEN** the dashboard mounts
@@ -156,7 +154,6 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Stale-on-error fallback
 
-@e2e exclude covered by tests/services/connectorCache.spec.js > 'serves stale on refresh error within 10x TTL' (vitest)
 
 - **GIVEN** a cache entry 90 seconds old (TTL 60 s) and an upstream API now returning 502 through OpenConnector
 - **WHEN** the page re-renders and the refresh fails
@@ -165,7 +162,6 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Error state without cache
 
-@e2e exclude covered by tests/services/connectorCache.spec.js > 'throws when refresh fails and no cache entry exists' (vitest) and tests/components/runtime/ConnectorDataView.spec.js > 'shows the error state with a retry that asks the resolver again' (vitest)
 
 - **GIVEN** no cache entry for the binding
 - **WHEN** the fetch fails with a 5xx

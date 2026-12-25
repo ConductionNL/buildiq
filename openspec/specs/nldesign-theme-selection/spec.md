@@ -164,7 +164,6 @@ At design time, when `useAppStatus('nldesign')` reports the app missing or disab
 
 #### Scenario: Designer degrades when nldesign is missing
 
-@e2e exclude covered by tests/components/ThemeSection.spec.js > 'disables Change when nldesign is absent but keeps the theme removable' (vitest)
 
 - **GIVEN** nldesign is not installed
 - **WHEN** the builder opens the Theme section

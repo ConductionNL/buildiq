@@ -39,7 +39,6 @@ disabled-with-tooltip state on those fields.
 
 #### Scenario: Drag-reorder updates the manifest in order
 
-@e2e exclude covered by tests/components/page-editor/PageListEditor.spec.js > 'vuedraggable @input forwards re-ordered array' (vitest)
 
 - **WHEN** the editor lists three menu entries and the user drags the
   third entry to the first position
@@ -91,7 +90,6 @@ following invariants before allowing a save:
 
 #### Scenario: Page-type pick mounts the matching sub-editor
 
-@e2e exclude covered by tests/views/PageDesigner.spec.js > 'dispatcher picks FormPageEditor for type=form' (vitest)
 
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
@@ -354,7 +352,6 @@ manifest writes (ADR-022).
 
 #### Scenario: Save is blocked when validator reports errors
 
-@e2e exclude covered by tests/views/PageDesigner.spec.js > 'canSaveAndPreview is false when validator reports errors' (vitest)
 
 - **WHEN** the validator has at least one open error in the
   side-panel error list
@@ -732,7 +729,6 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 
 #### Scenario: A maker moves and widens a widget
 
-@e2e exclude covered by tests/components/page-editor/WidgetPlacementPanel.spec.js > 'stores the geometry a drag produced and leaves the sidebar alone' (vitest)
 - **GIVEN** a published app with a dashboard page holding three widgets
 - **WHEN** the maker switches to Edit with Buildiq, drags the first widget one column to the right, widens it by one column and saves
 - **THEN** the manifest stores the widget's new `x` and `w`
@@ -740,7 +736,6 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 
 #### Scenario: A keyboard user moves a widget
 
-@e2e exclude covered by tests/components/page-editor/WidgetPlacementPanel.spec.js > 'reorders a placement without a pointer drag' (vitest)
 - **GIVEN** the same dashboard in edit mode
 - **WHEN** the maker focuses the second widget's handle, presses the right arrow key and saves
 - **THEN** the widget moves one column to the right and the manifest stores the new position
