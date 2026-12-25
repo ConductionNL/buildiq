@@ -213,7 +213,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', [], preview: true);
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
 
 		$this->assertInstanceOf(\RuntimeException::class, $refusal);
 		$this->assertSame(408, $refusal->getCode());
@@ -239,7 +239,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', ['a' => 1], preview: true);
+		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(preview: true));
 
 		$this->assertSame('sent', $answer);
 		$this->assertSame([], $outcome['errors']);

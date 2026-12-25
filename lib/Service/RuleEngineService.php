@@ -434,7 +434,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		}
 
 		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation);
-		$outcome = $this->timedOutcome(answer: $answer, startedAt: $evaluation->startedAt);
+		$outcome = EvaluationTimeBudget::outcome(answer: $answer, startedAt: $evaluation->startedAt);
 
 		if ($evaluation->options->preview === false) {
 			$this->persistLog(run: $this->runRecord(evaluation: $evaluation, bundle: $bundle), outcome: $outcome);
@@ -517,7 +517,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			$rules,
 			$evaluation->payload,
 			$evaluation->options->dryRun,
-			$this->budgetedDispatcher(startedAt: $evaluation->startedAt)
+			EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt)
 		);
 
 		return [
@@ -526,64 +526,6 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'errors' => $outcome['errors'],
 		];
 	}//end runConditionRules()
-
-	/**
-	 * The action dispatcher behind the evaluation's time budget.
-	 *
-	 * Once the evaluation has used its budget, no further side-effecting action is
-	 * run: the dispatch throws instead, which the executor records as that action's
-	 * error (spec REQ-BRE-006 'Evaluation timeout error': no action is executed).
-	 *
-	 * @param float $startedAt When the evaluation started.
-	 *
-	 * @return callable(string, array<string,mixed>, array<string,mixed>): mixed
-	 */
-	private function budgetedDispatcher(float $startedAt): callable {
-		$dispatcher = $this->actionDispatcher;
-
-		return static function (string $type, array $params, array $payload) use ($dispatcher, $startedAt): mixed {
-			if (self::elapsedMs(startedAt: $startedAt) > self::TIMEOUT_MS) {
-				throw new RuntimeException(self::TIMED_OUT . ': the ' . $type . ' action was not run.', 408);
-			}
-
-			return $dispatcher($type, $params, $payload);
-		};
-	}//end budgetedDispatcher()
-
-	/**
-	 * Milliseconds since the evaluation started.
-	 *
-	 * @param float $startedAt When the evaluation started.
-	 *
-	 * @return int
-	 */
-	private static function elapsedMs(float $startedAt): int {
-		return (int)round((microtime(true) - $startedAt) * 1000.0);
-	}//end elapsedMs()
-
-	/**
-	 * The evaluation answer with its duration, flagging a run over the time budget.
-	 *
-	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>} $answer    What the evaluators answered.
-	 * @param float                                                                                       $startedAt When the evaluation started.
-	 *
-	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
-	 */
-	private function timedOutcome(array $answer, float $startedAt): array {
-		$durationMs = self::elapsedMs(startedAt: $startedAt);
-
-		$errors = $answer['errors'];
-		if ($durationMs > self::TIMEOUT_MS) {
-			$errors[] = self::TIMED_OUT . ' after ' . $durationMs . 'ms (budget ' . self::TIMEOUT_MS . 'ms).';
-		}
-
-		return [
-			'result' => $answer['result'],
-			'triggeredRules' => $answer['triggeredRules'],
-			'executionTime' => $durationMs,
-			'errors' => $errors,
-		];
-	}//end timedOutcome()
 
 	/**
 	 * What the execution log records about the run itself.
