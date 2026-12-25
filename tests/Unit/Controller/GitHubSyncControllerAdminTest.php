@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * 403 and the service never acts; the same admin listed as an owner passes.
  *
  * @covers \OCA\Buildiq\Controller\GitHubSyncController
+ * @uses \OCA\Buildiq\Service\LiveVersionWriteGuard
  * @uses   \OCA\Buildiq\Service\PermissionResolver
  * @uses   \OCA\Buildiq\Service\HelperFactory
  * @uses   \OCA\Buildiq\Service\GitHub\SyncRequestParams

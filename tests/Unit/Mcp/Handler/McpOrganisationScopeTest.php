@@ -39,6 +39,7 @@ use RuntimeException;
  *
  * @covers \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
  * @covers \OCA\Buildiq\Mcp\Handler\ListAppsHandler
+ * @uses \OCA\Buildiq\Service\LiveVersionWriteGuard
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  * @uses   \OCA\Buildiq\Service\AppOrganisationMembership
  * @uses   \OCA\Buildiq\Support\ObjectRecord

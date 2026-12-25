@@ -43,6 +43,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\Buildiq\Controller\SetupController
+ * @uses \OCA\Buildiq\Support\ImportedMessage
  * @uses   \OCA\Buildiq\Service\CallerContext
  * @uses   \OCA\Buildiq\Service\SetupServices
  */

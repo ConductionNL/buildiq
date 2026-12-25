@@ -41,6 +41,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * The write sequence of SeedHelloWorldFixture.
  *
  * @covers \OCA\Buildiq\Command\SeedHelloWorldFixture
+ * @uses \OCA\Buildiq\Command\HelloWorldMessagePages
  * @uses   \OCA\Buildiq\Support\UuidV4
  */
 final class SeedHelloWorldFixtureFlowTest extends TestCase {

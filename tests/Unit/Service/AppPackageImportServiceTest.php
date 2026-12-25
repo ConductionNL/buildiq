@@ -39,6 +39,7 @@ use ZipArchive;
  * Tests for importing an exported archive.
  *
  * @covers \OCA\Buildiq\Service\AppPackageImportService
+ * @uses \OCA\Buildiq\Service\TemplateInstall
  * @uses   \OCA\Buildiq\Service\AppRepoParser
  * @uses   \OCA\Buildiq\Exception\AppRepoParseException
  * @uses   \OCA\Buildiq\Service\SchemaSlugClaims

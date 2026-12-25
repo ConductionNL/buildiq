@@ -43,6 +43,7 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * Tests for GetAppManifestHandler::handle.
  *
  * @covers \OCA\Buildiq\Mcp\Handler\GetAppManifestHandler
+ * @uses \OCA\Buildiq\Service\LiveVersionWriteGuard
  * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard

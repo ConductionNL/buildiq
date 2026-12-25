@@ -420,6 +420,8 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 *
 	 * @throws RuntimeException When the RuleSet is not found / not owned, or on timeout.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function evaluateChain(RuleSetEvaluation $evaluation, ?array $resolved = null): array {
 		if ($resolved !== null) {
@@ -511,6 +513,8 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @param RuleSetEvaluation $evaluation The rule set, payload, options and start time.
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>}
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
 		$outcome = $this->conditionExecutor->execute(
