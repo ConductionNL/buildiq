@@ -521,12 +521,13 @@ the diff view is opened.
 
 #### Scenario: Arbitrary snapshot pair can be diffed
 
-- **WHEN** an integrator selects two arbitrary
-  `ApplicationVersion` rows from the version-history panel and
-  invokes "Compare"
+- **WHEN** an integrator picks two arbitrary `ApplicationVersion`
+  rows in the "Compare" and "With" fields of the app's Diff tab
 - **THEN** `ManifestDiff.vue` mounts with those two UUIDs
-- **AND** the rendered diff matches what the diff endpoint
-  returned for that pair
+- **AND** the rendered diff is the difference between the two
+  versions' manifests
+
+@e2e exclude covered by tests/components/tabs/ApplicationDiffTab.spec.js > 'diffs any two versions the user picks' (vitest), tests/vitest/components/ManifestDiff.spec.js > 'fetches both sides of the diff' (vitest)
 
 ### Requirement: Manifest endpoint returns 403 for unauthorised callers
 
@@ -614,6 +615,8 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 - **THEN** the Application list is empty
 - **AND** the empty-state UI explains "No apps you can open yet.
   Create one, or ask an app owner to give you access."
+
+@e2e exclude covered by tests/components/AppsEmptyState.spec.js > 'explains that an owner has to grant access' (vitest; the list itself is filtered server-side by ApplicationsController::listMine)
 
 ### Requirement: Editor UIs gate destructive actions per role
 

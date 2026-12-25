@@ -6,6 +6,7 @@
  * (change data-calculated-field-authoring, REQ-BQCF-001 to REQ-BQCF-004).
  *
  * @spec openspec/specs/data-calculated-fields/spec.md#trying-a-total
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#calculation-editor-rejects-free-text-php
  * @spec openspec/specs/data-calculated-fields/spec.md#only-catalogue-operators-are-offered
  * @spec openspec/specs/data-calculated-fields/spec.md#a-calculation-from-the-register-file-is-not-editable
  */
@@ -296,6 +297,13 @@ describe('ExpressionNodeEditor helpers', () => {
 		expect(parseLiteral('true')).toBe(true)
 		expect(parseLiteral('open')).toBe('open')
 		expect(parseLiteral('')).toBe('')
+	})
+
+	it('keeps typed PHP as a plain text value, never as code', () => {
+		const typed = '<?php return system("id"); ?>'
+
+		expect(parseLiteral(typed)).toBe(typed)
+		expect(nodeKind(parseLiteral(typed))).toBe('value')
 	})
 })
 

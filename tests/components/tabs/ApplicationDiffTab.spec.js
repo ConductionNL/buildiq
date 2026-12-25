@@ -5,6 +5,8 @@
  * Vitest characterisation of `ApplicationDiffTab`: version-row UUIDs, the
  * production UUID, and the default pair it compares (the selected or
  * promoting version against production).
+ *
+ * @spec openspec/specs/openbuild-runtime/spec.md#arbitrary-snapshot-pair-can-be-diffed
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'
@@ -100,6 +102,22 @@ describe('ApplicationDiffTab', () => {
 		const wrapper = await mountTab()
 		expect(wrapper.vm.toOption.id).toBe('prod')
 		expect(wrapper.vm.fromOption.id).toBe('acc')
+	})
+
+	it('diffs any two versions the user picks', async () => {
+		const wrapper = await mountTab()
+		const [dev, acc] = wrapper.vm.options
+
+		await wrapper.setData({ fromOption: dev, toOption: acc })
+
+		const diff = wrapper.findComponent({ name: 'ManifestDiff' })
+		expect(diff.props()).toMatchObject({
+			slug: 'shop',
+			from: 'dev',
+			to: 'acc',
+			fromLabelText: 'Development',
+			toLabelText: 'Acceptance (1.1.0)',
+		})
 	})
 
 	it('compares the selected version when the route names one', async () => {
