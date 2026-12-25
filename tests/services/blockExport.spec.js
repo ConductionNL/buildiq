@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * @spec openspec/specs/component-blocks/spec.md#exported-block-imports-into-a-different-organisation
  */
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
 	BLOCK_EXPORT_KIND,

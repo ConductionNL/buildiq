@@ -1,9 +1,10 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * What a schedule can run (schedules-editor-flow-migration).
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()

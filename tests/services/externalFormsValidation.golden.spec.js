@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * Spec: external-form-provisioning (REQ-EFP-001).
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateExternalForms } from '../../src/services/manifestValidation/externalForms.js'
 

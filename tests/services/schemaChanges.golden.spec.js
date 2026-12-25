@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/schema-designer-ui/spec.md
  */
+
 import { describe, expect, it } from 'vitest'
 import { describeBreakingChanges } from '../../src/services/schemaChanges.js'
 

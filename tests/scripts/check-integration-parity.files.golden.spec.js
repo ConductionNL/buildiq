@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * the depth bound, under a name that is not PHP) and whose schema declaration
  * files hold blocks that are not objects.
  */
+
 import { spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'

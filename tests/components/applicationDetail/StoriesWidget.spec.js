@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * StoriesWidget (ai-copilot-documents-and-code-help REQ-BQCH-007): one row per
  * well-formed story, each with the pages and schemas that serve it.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import StoriesWidget from '../../../src/components/applicationDetail/widgets/StoriesWidget.vue'

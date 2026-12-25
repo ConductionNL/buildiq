@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * Vitest unit tests for the mixins every page-type sub-editor is built from
  * (pageEditorBase) and the one the attachment dialogs share.
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
