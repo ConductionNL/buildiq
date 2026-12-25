@@ -34,6 +34,13 @@ namespace OCA\Buildiq\Service;
 final class RuleSetEvaluation {
 
 	/**
+	 * When the evaluation started (microtime), for its time budget.
+	 *
+	 * @var float
+	 */
+	public readonly float $startedAt;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string                $ruleSetSlug The RuleSet slug.
@@ -47,5 +54,6 @@ final class RuleSetEvaluation {
 		public readonly array $payload,
 		public readonly RuleEvaluationOptions $options,
 	) {
+		$this->startedAt = microtime(true);
 	}//end __construct()
 }//end class
