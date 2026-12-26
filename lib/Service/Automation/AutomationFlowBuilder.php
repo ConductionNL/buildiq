@@ -38,6 +38,10 @@ use OCA\Buildiq\Service\FeelToJsonLogic;
  * Selects, shapes and refuses the flow of an automation.
  *
  * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) FlowLookups and FlowBuildScope are this builder's
+ *   own input value objects, split out so no method takes more than two parameters; they took
+ *   the class from 13 to 15.
  */
 final class AutomationFlowBuilder {
 
@@ -285,29 +289,32 @@ final class AutomationFlowBuilder {
 		return [
 			'rule-decision' => $this->nodesOf(builder: $decisions),
 			AiStepNodes::ACTION => $this->aiStepBuilder(scope: $scope),
-			RunAutomationNodes::ACTION => $this->nodesOf(builder: $subFlows, single: true),
-			ScriptStepNodes::ACTION => $this->nodesOf(builder: $scripts, single: true),
+			RunAutomationNodes::ACTION => $this->oneNodeOf(builder: $subFlows),
+			ScriptStepNodes::ACTION => $this->oneNodeOf(builder: $scripts),
 		];
 	}//end stepBuilders()
 
 	/**
-	 * A step builder that calls the node builder's `build()`, wrapping its node when it makes just one.
+	 * A step builder that returns the node builder's `build()` list as it is.
 	 *
-	 * @param object $builder The node builder.
-	 * @param bool   $single  Whether `build()` returns one node instead of a list.
+	 * @param object $builder The node builder; its `build()` returns a list of nodes.
 	 *
 	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
 	 */
-	private function nodesOf(object $builder, bool $single=false): callable {
-		return static function (array $action, int $index) use ($builder, $single): array {
-			$built = $builder->build(action: $action, index: $index);
-			if ($single === true) {
-				return [$built];
-			}
-
-			return $built;
-		};
+	private function nodesOf(object $builder): callable {
+		return static fn (array $action, int $index): array => $builder->build(action: $action, index: $index);
 	}//end nodesOf()
+
+	/**
+	 * A step builder that wraps the one node of the node builder's `build()` in a list.
+	 *
+	 * @param object $builder The node builder; its `build()` returns one node.
+	 *
+	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
+	 */
+	private function oneNodeOf(object $builder): callable {
+		return static fn (array $action, int $index): array => [$builder->build(action: $action, index: $index)];
+	}//end oneNodeOf()
 
 	/**
 	 * The step builder of an AI step: its nodes depend on the trigger type.
