@@ -307,7 +307,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			$payload = UserDeltaRecord::forUpdate(existing: $existing, layer: $layer);
 		}
 
-		$savedData = $this->saveRecord(object: $payload, schema: self::APPLICATION_VERSION_SCHEMA, uuid: $versionUuid, rbac: false);
+		$savedData = $this->saveRecord(object: $payload, target: ['schema' => self::APPLICATION_VERSION_SCHEMA, 'uuid' => $versionUuid, 'rbac' => false]);
 
 		return [
 			'appId' => $appId,
@@ -637,9 +637,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				'appType' => 'hybrid',
 				'baseRef' => $baseRefObject,
 			],
-			schema: self::APPLICATION_SCHEMA,
-			uuid: null,
-			rbac: $rbac
+			target: ['schema' => self::APPLICATION_SCHEMA, 'uuid' => null, 'rbac' => $rbac]
 		);
 		$applicationUuid = $this->extractUuid(object: $applicationData);
 
@@ -656,9 +654,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				'status' => 'published',
 				'application' => $applicationUuid,
 			],
-			schema: self::APPLICATION_VERSION_SCHEMA,
-			uuid: null,
-			rbac: $rbac
+			target: ['schema' => self::APPLICATION_VERSION_SCHEMA, 'uuid' => null, 'rbac' => $rbac]
 		);
 		$versionUuid = $this->extractUuid(object: $versionData);
 
@@ -669,7 +665,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 		if ($applicationUuid !== '' && $versionUuid !== '') {
 			unset($applicationData['@self']);
 			$applicationData['productionVersion'] = $versionUuid;
-			$this->saveRecord(object: $applicationData, schema: self::APPLICATION_SCHEMA, uuid: $applicationUuid, rbac: $rbac);
+			$this->saveRecord(object: $applicationData, target: ['schema' => self::APPLICATION_SCHEMA, 'uuid' => $applicationUuid, 'rbac' => $rbac]);
 		}
 
 		return $applicationUuid;
@@ -710,7 +706,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			// Strip the OR envelope so saveObject treats it as the object payload.
 			unset($version['@self']);
 
-			$this->saveRecord(object: $version, schema: self::APPLICATION_VERSION_SCHEMA, uuid: $versionUuid, rbac: $rbac);
+			$this->saveRecord(object: $version, target: ['schema' => self::APPLICATION_VERSION_SCHEMA, 'uuid' => $versionUuid, 'rbac' => $rbac]);
 		}
 
 		return $this->extractUuid(object: $application);
@@ -719,25 +715,24 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	/**
 	 * Save one object of this app's register and return it as an array.
 	 *
-	 * @param array<string, mixed> $object The object payload.
-	 * @param string $schema The schema slug.
-	 * @param string|null $uuid The existing object's uuid, or null to create one.
-	 * @param bool $rbac Whether OR RBAC and multitenancy apply (false for system-context writes).
+	 * @param array<string, mixed>                              $object The object payload.
+	 * @param array{schema: string, uuid: string|null, rbac: bool} $target The schema slug, the existing object's uuid (null to create
+	 *                                                                     one) and whether OR RBAC and multitenancy apply (false for
+	 *                                                                     system-context writes; OpenRegister's own _rbac/_multitenancy pair).
 	 *
 	 * @return array<string, mixed> The saved object.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The flag is OpenRegister's own _rbac/_multitenancy pair, passed through.
 	 */
-	private function saveRecord(array $object, string $schema, ?string $uuid, bool $rbac): array {
+	private function saveRecord(array $object, array $target): array {
 		$saved = $this->objectService->saveObject(
 			object: $object,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema),
-				uuid: $uuid
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $target['schema']),
+				uuid: $target['uuid']
 			),
-			_rbac: $rbac,
-			_multitenancy: $rbac
+			_rbac: $target['rbac'],
+			_multitenancy: $target['rbac']
 		);
 
 		return ObjectRecord::toArray(object: $saved);
