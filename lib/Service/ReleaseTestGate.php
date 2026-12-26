@@ -121,8 +121,7 @@ class ReleaseTestGate {
 	 *
 	 * @return array<string, mixed> The stored run.
 	 *
-	 * @throws \OCA\Buildiq\Exception\ReleaseOverrideRefusedException When the override is not an owner's or has no reason.
-	 * @throws RuntimeException When the override cannot be recorded.
+	 * @throws RuntimeException When the override cannot be recorded (and ReleaseOverride::assertMayRelease() throws when it is refused).
 	 */
 	private function releaseAnyway(array $outcome, ReleaseOverride $override): array {
 		$override->assertMayRelease();
