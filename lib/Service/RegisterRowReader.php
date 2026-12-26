@@ -131,10 +131,13 @@ class RegisterRowReader {
 			// RAISE. A caller that reads a failed search as an empty
 			// register deletes nothing, copies nothing and exports
 			// nothing, and calls each of those a success.
-			$slug = (string)$register->getSlug();
-			throw new RegisterRowReadFailedException(registerSlug: $slug, schemaId: (string)$search['schema'], previous: $e);
+			throw new RegisterRowReadFailedException(registerSlug: (string)$register->getSlug(), schemaId: (string)$search['schema'], previous: $e);
 		}
 
-		return is_array($found) === true ? array_values($found) : [];
+		if (is_array($found) === false) {
+			return [];
+		}
+
+		return array_values($found);
 	}//end rowsInSchema()
 }//end class

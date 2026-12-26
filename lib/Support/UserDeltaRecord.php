@@ -96,16 +96,32 @@ final class UserDeltaRecord {
 			return null;
 		}
 
-		$self = ($row['@self'] ?? []);
-
 		return [
 			'owner' => $owner,
 			'versionUuid' => $ids['version'],
 			'semver' => ($row['semver'] ?? null),
 			'status' => ($row['status'] ?? null),
-			'updatedAt' => is_array($self) === true ? ($self['updated'] ?? null) : null,
+			'updatedAt' => self::updatedOf(row: $row),
 		];
 	}//end summary()
+
+	/**
+	 * When a stored row was last updated, from its `@self` block.
+	 *
+	 * @param array<string, mixed> $row The stored version.
+	 *
+	 * @return mixed The `updated` timestamp, or null when the row has none.
+	 *
+	 * @spec openspec/specs/application-delta-layers-ui/spec.md
+	 */
+	private static function updatedOf(array $row): mixed {
+		$self = ($row['@self'] ?? []);
+		if (is_array($self) === false) {
+			return null;
+		}
+
+		return ($self['updated'] ?? null);
+	}//end updatedOf()
 
 	/**
 	 * URL-safe per-user version slug (`user-<sanitised-uid>`).
