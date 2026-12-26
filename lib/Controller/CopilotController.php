@@ -322,19 +322,15 @@ class CopilotController extends Controller {
 	 */
 	private function assistFor(string $userId): array {
 		$context = $this->request->getParam('context', []);
-		if (is_array($context) === false) {
-			$context = [];
+		$ask = [];
+		foreach (['target', 'mode', 'request', 'current'] as $name) {
+			$ask[$name] = $this->stringParam(name: $name);
 		}
 
 		return $this->assistService->assist(
-			ask: [
-				'target' => $this->stringParam(name: 'target'),
-				'mode' => $this->stringParam(name: 'mode'),
-				'request' => $this->stringParam(name: 'request'),
-				'current' => $this->stringParam(name: 'current'),
-			],
+			ask: $ask,
 			appSlug: $this->stringParam(name: 'appSlug'),
-			context: $context,
+			context: (is_array($context) === true) ? $context : [],
 			userId: $userId
 		);
 	}//end assistFor()
