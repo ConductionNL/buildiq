@@ -1453,6 +1453,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return JSONResponse|array{0: ObjectEntityInterface|array<string, mixed>, 1: array<string, mixed>, 2: string}
 	 *
+	 * @throws \Throwable When OpenRegister fails the register or Application lookup; it propagates to the calling action.
+	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-50
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
@@ -1711,6 +1713,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * OR's multitenancy + RBAC still applies to the search itself.
 	 *
 	 * @return array<int|string,mixed> The raw search results, empty when the search returns no list.
+	 *
+	 * @throws \Throwable When the register, schema or object search fails; it propagates to the calling action.
 	 */
 	private function searchAllApplications(): array {
 		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
@@ -3009,6 +3013,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return string The saved version's uuid
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; linkProductionVersion() catches and logs it.
+	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function saveProductionVersion(array $payload): string {
@@ -3031,6 +3037,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @param string              $appUuid     The Application's UUID.
 	 *
 	 * @return void
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; linkProductionVersion() catches and logs it.
 	 */
 	private function saveApplicationLink(array $application, string $appUuid): void {
 		$this->objectService->saveObject(
