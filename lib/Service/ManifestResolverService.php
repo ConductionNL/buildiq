@@ -414,7 +414,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return $this->productionVersionRef(application: $application);
 		}
 
-		return $this->namedVersionRef(application: $application, appSlug: $appSlug, versionSlug: $versionSlug, caller: $caller);
+		return $this->namedVersionRef(application: $application, ask: ['appSlug' => $appSlug, 'versionSlug' => $versionSlug, 'caller' => $caller]);
 	}//end resolveVersionForCaller()
 
 	/**
@@ -438,25 +438,18 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 * Reference a named version of an application when the caller may open it.
 	 *
 	 * @param array<string,mixed> $application The visible application.
-	 * @param string              $appSlug     The application slug.
-	 * @param string              $versionSlug The version slug.
-	 * @param IUser               $caller      The caller.
+	 * @param array{appSlug: string, versionSlug: string, caller: IUser} $ask The application and version slugs, and the caller.
 	 *
 	 * @return array{applicationUuid: string, versionUuid: string}|null Null for an unknown version or a refused caller.
 	 */
-	private function namedVersionRef(array $application, string $appSlug, string $versionSlug, IUser $caller): ?array {
-		$version = $this->findVersionBySlug(application: $application, versionSlug: $versionSlug);
+	private function namedVersionRef(array $application, array $ask): ?array {
+		$version = $this->findVersionBySlug(application: $application, versionSlug: $ask['versionSlug']);
 		if ($version === null) {
 			return null;
 		}
 
-		$denied = $this->checkNonProductionAccess(
-			application: $application,
-			version: $version,
-			caller: $caller,
-			slugs: ['appSlug' => $appSlug, 'versionSlug' => $versionSlug]
-		);
-		if ($denied === true) {
+		$slugs = ['appSlug' => $ask['appSlug'], 'versionSlug' => $ask['versionSlug']];
+		if ($this->checkNonProductionAccess(application: $application, version: $version, caller: $ask['caller'], slugs: $slugs) === true) {
 			return null;
 		}
 
