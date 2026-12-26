@@ -456,10 +456,10 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			override: $request?->override
 		);
 
-		$records->publish(versionData: $versionData, versionUuid: $versionUuid, request: $request);
+		$records->publish(version: ['uuid' => $versionUuid, 'data' => $versionData], request: $request);
 
 		// 3. Move the single production pointer (single-production invariant).
-		$records->pointProductionAt(applicationData: $applicationData, applicationUuid: $applicationUuid, versionUuid: $versionUuid);
+		$records->pointProductionAt(application: ['uuid' => $applicationUuid, 'data' => $applicationData], versionUuid: $versionUuid);
 
 		// 4. Demote the previous production. The single-production invariant is
 		// already satisfied by the pointer move (step 3); archiving is the
