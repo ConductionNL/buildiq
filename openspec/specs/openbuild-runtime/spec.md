@@ -190,6 +190,8 @@ hello-world` exists in the system organisation scope.
 
 **ID:** REQ-OBR-004
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 #### Scenario: Fresh install renders the seeded virtual app
 
 - **WHEN** the Buildiq app is installed on a fresh Nextcloud
