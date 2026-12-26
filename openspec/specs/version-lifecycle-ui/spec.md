@@ -211,8 +211,6 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Archived versions are hidden by default
 
-@e2e exclude covered by tests/vitest/views/VersionHistory.rows.spec.js > 'drops other parents and archived rows, then puts production first and the newest next' (vitest)
-
 - **GIVEN** an Application with a version whose status is `archived`
 - **WHEN** the chevron opens with no "show archived" toggle engaged
 - **THEN** the archived version is not listed
