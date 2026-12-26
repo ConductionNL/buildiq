@@ -183,8 +183,7 @@ class AgentChannelProvisioner {
 	 *
 	 * @return void
 	 *
-	 * @throws ObjectExistsException When an agent with this uuid already exists.
-	 * @throws Throwable             When OpenRegister fails the write.
+	 * @throws Throwable When OpenRegister fails the write, including when the uuid already exists.
 	 *
 	 * @spec openspec/specs/app-channel-application/spec.md#requirement-published-agents-are-tagged-with-the-local-applications-slug
 	 */
