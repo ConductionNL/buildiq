@@ -239,7 +239,7 @@ final class AutomationFlowBuilder {
 			actions: $input->actions,
 			nodeCount: $count
 		);
-		[$nodes, $edges] = $this->withEditTrigger(nodes: $nodes, edges: $edges, editTrigger: $editTrigger);
+		[$nodes, $edges] = $this->withEditTrigger(flow: [$nodes, $edges], editTrigger: $editTrigger);
 
 		return ['name' => 'aut-' . $input->slug, 'nodes' => $nodes, 'edges' => $edges];
 	}//end build()
@@ -304,13 +304,13 @@ final class AutomationFlowBuilder {
 	/**
 	 * Add the edit trigger, when there is one, feeding the first step after the trigger.
 	 *
-	 * @param list<array<string, mixed>> $nodes       The flow's nodes.
-	 * @param list<array<string, mixed>> $edges       The flow's edges.
-	 * @param array<string, mixed>|null  $editTrigger The edit trigger node, or null.
+	 * @param array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} $flow        The flow's nodes and edges.
+	 * @param array<string, mixed>|null                                           $editTrigger The edit trigger node, or null.
 	 *
 	 * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} The nodes and edges.
 	 */
-	private function withEditTrigger(array $nodes, array $edges, ?array $editTrigger): array {
+	private function withEditTrigger(array $flow, ?array $editTrigger): array {
+		[$nodes, $edges] = $flow;
 		if ($editTrigger === null) {
 			return [$nodes, $edges];
 		}
