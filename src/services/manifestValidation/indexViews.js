@@ -67,21 +67,18 @@ export function validateIndexViewConfig(config, pointer, properties = null) {
 		.flatMap(([mode, fields]) => {
 			const block =
 				(config && typeof config[mode] === 'object' && config[mode]) || {}
-			return [
-				...missingFields(block, fields, `${pointer}/${mode}`, mode),
-				...unknownFields(block, fields, `${pointer}/${mode}`, properties),
-			]
+			const view = { block, fields, base: `${pointer}/${mode}` }
+			return [...missingFields(view, mode), ...unknownFields(view, properties)]
 		})
 }
 
 /**
- * @param {object} block - the mode's config block.
- * @param {object} fields - the mode's required and optional field names.
- * @param {string} base - pointer of the block.
+ * @param {{block: object, fields: object, base: string}} view - the mode's config block, its required and optional field names, and the pointer of the block.
  * @param {string} mode - the view mode.
  * @return {string[]} Findings for required fields that are empty.
  */
-function missingFields(block, fields, base, mode) {
+function missingFields(view, mode) {
+	const { block, fields, base } = view
 	return fields.required
 		.filter(
 			(field) =>
@@ -94,16 +91,15 @@ function missingFields(block, fields, base, mode) {
 }
 
 /**
- * @param {object} block - the mode's config block.
- * @param {object} fields - the mode's required and optional field names.
- * @param {string} base - pointer of the block.
+ * @param {{block: object, fields: object, base: string}} view - the mode's config block, its required and optional field names, and the pointer of the block.
  * @param {?object} properties - the schema's properties, or null to skip.
  * @return {string[]} Findings for fields the schema does not have.
  */
-function unknownFields(block, fields, base, properties) {
+function unknownFields(view, properties) {
 	if (properties === null || typeof properties !== 'object') {
 		return []
 	}
+	const { block, fields, base } = view
 	return fields.required
 		.concat(fields.optional)
 		.filter((field) => {
