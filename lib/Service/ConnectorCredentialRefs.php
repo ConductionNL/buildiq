@@ -60,18 +60,17 @@ class ConnectorCredentialRefs {
 	 * Publishing blanks secrets but keeps `credentialRef`, so an applied connector
 	 * can be perfectly installed and still unable to run.
 	 *
-	 * @param array<string,mixed> $blob The connector body.
-	 * @param string $connector The connector identity.
+	 * @param array{item: string, blob: array<string,mixed>} $connector The connector identity and its body.
 	 * @param ChannelApplyReport $report The report to write into.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/app-channel-application/spec.md#requirement-unresolvable-credential-references-are-reported
 	 */
-	public function collect(array $blob, string $connector, ChannelApplyReport $report): void {
-		foreach ($this->credentialNames(node: $blob) as $name) {
+	public function collect(array $connector, ChannelApplyReport $report): void {
+		foreach ($this->credentialNames(node: $connector['blob']) as $name) {
 			if ($this->credentialExists(name: $name) === false) {
-				$report->needsCredential(credential: $name, connector: $connector);
+				$report->needsCredential(credential: $name, connector: $connector['item']);
 			}
 		}
 

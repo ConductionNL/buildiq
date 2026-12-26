@@ -325,18 +325,6 @@ class ApplicationConnectionsService {
 	 * @return array<string, mixed>
 	 */
 	private static function row(string $kind, string $id, string $name, array $health, bool $linked): array {
-		$status = ($health['status'] ?? null);
-		if (in_array($status, self::STATUSES, true) === false) {
-			$status = null;
-		}
-
-		$message = null;
-		$checkedAt = null;
-		if ($status !== null) {
-			$message = self::textOrNull(value: ($health['statusMessage'] ?? null));
-			$checkedAt = self::textOrNull(value: ($health['checkedAt'] ?? null));
-		}
-
 		$linkId = null;
 		if ($linked === true) {
 			$linkId = $id;
@@ -346,12 +334,30 @@ class ApplicationConnectionsService {
 			'kind' => $kind,
 			'id' => $id,
 			'name' => $name,
-			'status' => $status,
-			'statusMessage' => $message,
-			'checkedAt' => $checkedAt,
+			...self::statusFields(health: $health),
 			'linkId' => $linkId,
 		];
 	}//end row()
+
+	/**
+	 * The status fields of one row: a known status with its message and check time, or all null.
+	 *
+	 * @param array<string, mixed> $health The health block the row reports.
+	 *
+	 * @return array{status: string|null, statusMessage: string|null, checkedAt: string|null}
+	 */
+	private static function statusFields(array $health): array {
+		$status = ($health['status'] ?? null);
+		if (in_array($status, self::STATUSES, true) === false) {
+			return ['status' => null, 'statusMessage' => null, 'checkedAt' => null];
+		}
+
+		return [
+			'status' => $status,
+			'statusMessage' => self::textOrNull(value: ($health['statusMessage'] ?? null)),
+			'checkedAt' => self::textOrNull(value: ($health['checkedAt'] ?? null)),
+		];
+	}//end statusFields()
 
 	/**
 	 * A non-empty string, or null.

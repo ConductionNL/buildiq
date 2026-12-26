@@ -53,6 +53,7 @@ use RuntimeException;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
 use Throwable;
 use OCA\Buildiq\Support\SlugSearch;
+use OCA\Buildiq\Support\UserDeltaLayer;
 use OCA\Buildiq\Support\UserDeltaRecord;
 
 /**
@@ -298,20 +299,15 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 		$userBaseRef = ['kind' => 'application-version', 'id' => $adminUuid];
 
+		$layer = new UserDeltaLayer(appUuid: $appUuid, uid: $uid, delta: $delta, baseRef: $userBaseRef);
 		$versionUuid = null;
-		$payload = UserDeltaRecord::forCreate(
-			appUuid: $appUuid,
-			uid: $uid,
-			delta: $delta,
-			baseRef: $userBaseRef,
-			versionRegister: ApplicationVersionService::VERSION_REGISTER_PREFIX . $appId
-		);
+		$payload = UserDeltaRecord::forCreate(layer: $layer, versionRegister: ApplicationVersionService::VERSION_REGISTER_PREFIX . $appId);
 		if ($existing !== null) {
 			$versionUuid = $this->extractUuid(object: $existing);
-			$payload = UserDeltaRecord::forUpdate(existing: $existing, uid: $uid, delta: $delta, baseRef: $userBaseRef);
+			$payload = UserDeltaRecord::forUpdate(existing: $existing, layer: $layer);
 		}
 
-		$savedData = $this->saveRecord(object: $payload, schema: self::APPLICATION_VERSION_SCHEMA, uuid: $versionUuid, rbac: false);
+		$savedData = $this->saveRecord(object: $payload, target: ['schema' => self::APPLICATION_VERSION_SCHEMA, 'uuid' => $versionUuid, 'rbac' => false]);
 
 		return [
 			'appId' => $appId,
@@ -390,7 +386,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 		$deltas = [];
 		foreach ($this->searchUserScopedVersions(appId: $appId) as $result) {
 			$row = ObjectRecord::toArray(object: $result);
-			$summary = UserDeltaRecord::summary(row: $row, appUuid: $appUuid, versionUuid: $this->extractUuid(object: $row));
+			$summary = UserDeltaRecord::summary(row: $row, ids: ['application' => $appUuid, 'version' => $this->extractUuid(object: $row)]);
 			if ($summary !== null) {
 				$deltas[] = $summary;
 			}
@@ -413,10 +409,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				filters: ['scope' => 'user']
 			);
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: user delta list failed for ' . $appId . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
+			$this->logger->error('Buildiq: user delta list failed for ' . $appId . ': ' . $e->getMessage(), ['exception' => $e]);
 			return [];
 		}
 
@@ -453,42 +446,25 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	public function upsert(array $override, string $updatedBy, bool $systemContext = false): array {
 		$appId = $override['appId'];
 		$delta = $override['delta'];
-		$baseRef = $override['baseRef'] ?? null;
-		$now = date(DATE_ATOM);
+		$baseRef = ($override['baseRef'] ?? null);
 		$application = $this->findHybridApplication(appId: $appId);
+		$applicationUuid = '';
 
-		// Both paths write, so exactly one must run — an early return replaces
-		// the else branch without extracting a helper (AppOverrideService is
-		// already at its ExcessiveClassLength / TooManyMethods thresholds).
+		// Both paths write, so exactly one must run.
 		if ($application === null) {
-			$applicationUuid = $this->createHybridApp(
-				appId: $appId,
+			$applicationUuid = $this->createHybridApp(appId: $appId, delta: $delta, baseRef: $baseRef, systemContext: $systemContext);
+		}
+
+		if ($application !== null) {
+			$applicationUuid = $this->updateHybridVersionDelta(
+				application: $application,
 				delta: $delta,
 				baseRef: $baseRef,
 				systemContext: $systemContext
 			);
-
-			return [
-				'appId' => $appId,
-				'updatedBy' => $updatedBy,
-				'updatedAt' => $now,
-				'applicationUuid' => $applicationUuid,
-			];
 		}
 
-		$applicationUuid = $this->updateHybridVersionDelta(
-			application: $application,
-			delta: $delta,
-			baseRef: $baseRef,
-			systemContext: $systemContext
-		);
-
-		return [
-			'appId' => $appId,
-			'updatedBy' => $updatedBy,
-			'updatedAt' => $now,
-			'applicationUuid' => $applicationUuid,
-		];
+		return ['appId' => $appId, 'updatedBy' => $updatedBy, 'updatedAt' => date(DATE_ATOM), 'applicationUuid' => $applicationUuid];
 
 	}//end upsert()
 
@@ -661,9 +637,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				'appType' => 'hybrid',
 				'baseRef' => $baseRefObject,
 			],
-			schema: self::APPLICATION_SCHEMA,
-			uuid: null,
-			rbac: $rbac
+			target: ['schema' => self::APPLICATION_SCHEMA, 'uuid' => null, 'rbac' => $rbac]
 		);
 		$applicationUuid = $this->extractUuid(object: $applicationData);
 
@@ -680,9 +654,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				'status' => 'published',
 				'application' => $applicationUuid,
 			],
-			schema: self::APPLICATION_VERSION_SCHEMA,
-			uuid: null,
-			rbac: $rbac
+			target: ['schema' => self::APPLICATION_VERSION_SCHEMA, 'uuid' => null, 'rbac' => $rbac]
 		);
 		$versionUuid = $this->extractUuid(object: $versionData);
 
@@ -693,7 +665,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 		if ($applicationUuid !== '' && $versionUuid !== '') {
 			unset($applicationData['@self']);
 			$applicationData['productionVersion'] = $versionUuid;
-			$this->saveRecord(object: $applicationData, schema: self::APPLICATION_SCHEMA, uuid: $applicationUuid, rbac: $rbac);
+			$this->saveRecord(object: $applicationData, target: ['schema' => self::APPLICATION_SCHEMA, 'uuid' => $applicationUuid, 'rbac' => $rbac]);
 		}
 
 		return $applicationUuid;
@@ -734,7 +706,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			// Strip the OR envelope so saveObject treats it as the object payload.
 			unset($version['@self']);
 
-			$this->saveRecord(object: $version, schema: self::APPLICATION_VERSION_SCHEMA, uuid: $versionUuid, rbac: $rbac);
+			$this->saveRecord(object: $version, target: ['schema' => self::APPLICATION_VERSION_SCHEMA, 'uuid' => $versionUuid, 'rbac' => $rbac]);
 		}
 
 		return $this->extractUuid(object: $application);
@@ -743,25 +715,24 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	/**
 	 * Save one object of this app's register and return it as an array.
 	 *
-	 * @param array<string, mixed> $object The object payload.
-	 * @param string $schema The schema slug.
-	 * @param string|null $uuid The existing object's uuid, or null to create one.
-	 * @param bool $rbac Whether OR RBAC and multitenancy apply (false for system-context writes).
+	 * @param array<string, mixed>                              $object The object payload.
+	 * @param array{schema: string, uuid: string|null, rbac: bool} $target The schema slug, the existing object's uuid (null to create
+	 *                                                                     one) and whether OR RBAC and multitenancy apply (false for
+	 *                                                                     system-context writes; OpenRegister's own _rbac/_multitenancy pair).
 	 *
 	 * @return array<string, mixed> The saved object.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The flag is OpenRegister's own _rbac/_multitenancy pair, passed through.
 	 */
-	private function saveRecord(array $object, string $schema, ?string $uuid, bool $rbac): array {
+	private function saveRecord(array $object, array $target): array {
 		$saved = $this->objectService->saveObject(
 			object: $object,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema),
-				uuid: $uuid
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $target['schema']),
+				uuid: $target['uuid']
 			),
-			_rbac: $rbac,
-			_multitenancy: $rbac
+			_rbac: $target['rbac'],
+			_multitenancy: $target['rbac']
 		);
 
 		return ObjectRecord::toArray(object: $saved);
@@ -875,7 +846,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 			return null;
 		}
 
-		return self::deltaOwnedFor(results: $results, uid: $uid, appUuid: $appUuid);
+		return self::deltaOwnedFor(results: $results, owner: ['uid' => $uid, 'application' => $appUuid]);
 	}//end findUserDeltaForApp()
 
 	/**
@@ -938,20 +909,19 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	 * The owner is re-checked here as defence in depth.
 	 *
 	 * @param array<mixed> $results The user-scope search results.
-	 * @param string $uid The owning user.
-	 * @param string $appUuid The parent application UUID.
+	 * @param array{uid: string, application: string} $owner The owning user and the parent application UUID.
 	 *
 	 * @return array<string,mixed>|null The delta, or null when none matches.
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	private static function deltaOwnedFor(array $results, string $uid, string $appUuid): ?array {
+	private static function deltaOwnedFor(array $results, array $owner): ?array {
 		foreach ($results as $result) {
 			$normalised = ObjectRecord::toArray(object: $result);
-			if ((string)($normalised['owner'] ?? '') !== $uid) {
+			if ((string)($normalised['owner'] ?? '') !== $owner['uid']) {
 				continue;
 			}
 
-			if ((string)($normalised['application'] ?? '') === $appUuid) {
+			if ((string)($normalised['application'] ?? '') === $owner['application']) {
 				return $normalised;
 			}
 		}

@@ -101,7 +101,8 @@ class RegisterRowReader {
 				continue;
 			}
 
-			foreach ($this->rowsInSchema(register: $register, schemaId: $schemaId, rbac: $_rbac, multitenancy: $_multitenancy) as $row) {
+			$search = ['schema' => $schemaId, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+			foreach ($this->rowsInSchema(register: $register, search: $search) as $row) {
 				$rows[] = $row;
 			}
 		}
@@ -112,38 +113,25 @@ class RegisterRowReader {
 	/**
 	 * Every row one schema holds in `$register`.
 	 *
-	 * @param Register $register     The register to read.
-	 * @param mixed    $schemaId     The schema to ask about.
-	 * @param bool     $rbac         Whether to apply RBAC checks.
-	 * @param bool     $multitenancy Whether to apply the multi-tenancy filter.
+	 * @param Register                                          $register The register to read.
+	 * @param array{schema: mixed, rbac: bool, multitenancy: bool} $search   The schema to ask about, and whether RBAC and multi-tenancy apply.
 	 *
 	 * @return array<int, mixed> The rows, or none when the search answered with a non-list.
 	 *
 	 * @throws RegisterRowReadFailedException When the schema's rows cannot be read.
-	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Flags mirror searchObjects() upstream.
 	 */
-	private function rowsInSchema(Register $register, mixed $schemaId, bool $rbac, bool $multitenancy): array {
+	private function rowsInSchema(Register $register, array $search): array {
 		try {
 			$found = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $register->getId(),
-						'schema'   => $schemaId,
-					],
-				],
-				_rbac: $rbac,
-				_multitenancy: $multitenancy
+				query: ['@self' => ['register' => $register->getId(), 'schema' => $search['schema']]],
+				_rbac: $search['rbac'],
+				_multitenancy: $search['multitenancy']
 			);
 		} catch (Throwable $e) {
 			// RAISE. A caller that reads a failed search as an empty
 			// register deletes nothing, copies nothing and exports
 			// nothing, and calls each of those a success.
-			throw new RegisterRowReadFailedException(
-				registerSlug: (string)$register->getSlug(),
-				schemaId: (string)$schemaId,
-				previous: $e
-			);
+			throw new RegisterRowReadFailedException(registerSlug: (string)$register->getSlug(), schemaId: (string)$search['schema'], previous: $e);
 		}
 
 		if (is_array($found) === false) {

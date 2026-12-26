@@ -424,17 +424,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function evaluateChain(RuleSetEvaluation $evaluation, ?array $resolved = null): array {
-		if ($resolved !== null) {
-			$bundle = $this->resolvedBundle(ruleSet: $resolved);
-		}
-
-		if ($resolved === null) {
-			$bundle = $this->loadBundle(slug: $evaluation->ruleSetSlug, version: $evaluation->options->version);
-		}
-		if ($bundle === null) {
-			throw new RuntimeException('RuleSet "' . $evaluation->ruleSetSlug . '" not found.', 404);
-		}
-
+		$bundle = $this->bundleFor(evaluation: $evaluation, resolved: $resolved);
 		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation);
 		$outcome = EvaluationTimeBudget::outcome(answer: $answer, startedAt: $evaluation->startedAt);
 
@@ -443,19 +433,39 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		}
 
 		if ($evaluation->options->dryRun === false) {
-			$this->runLog?->ruleSetRan(
-				ruleSetSlug: $evaluation->ruleSetSlug,
-				payload: $evaluation->payload,
-				outcome: $outcome,
-				context: [
-					'rules' => $bundle['conditionRules'],
-					'actor' => (string)($this->userSession->getUser()?->getUID() ?? ''),
-				]
-			);
+			$context = ['rules' => $bundle['conditionRules'], 'actor' => (string)($this->userSession->getUser()?->getUID() ?? '')];
+			$this->runLog?->ruleSetRan(ruleSetSlug: $evaluation->ruleSetSlug, payload: $evaluation->payload, outcome: $outcome, context: $context);
 		}
 
 		return $outcome;
 	}//end evaluateChain()
+
+	/**
+	 * The bundle an evaluation runs: the resolved rule set when given, else the stored one by slug and version.
+	 *
+	 * @param RuleSetEvaluation        $evaluation The rule set, payload and options.
+	 * @param array<string,mixed>|null $resolved   A rule set resolved for a calling app, or null.
+	 *
+	 * @return array<string,mixed> The bundle.
+	 *
+	 * @throws RuntimeException When the RuleSet is not found.
+	 */
+	private function bundleFor(RuleSetEvaluation $evaluation, ?array $resolved): array {
+		$bundle = null;
+		if ($resolved !== null) {
+			$bundle = $this->resolvedBundle(ruleSet: $resolved);
+		}
+
+		if ($resolved === null) {
+			$bundle = $this->loadBundle(slug: $evaluation->ruleSetSlug, version: $evaluation->options->version);
+		}
+
+		if ($bundle === null) {
+			throw new RuntimeException('RuleSet "' . $evaluation->ruleSetSlug . '" not found.', 404);
+		}
+
+		return $bundle;
+	}//end bundleFor()
 
 	/**
 	 * Evaluate a loaded bundle by its rule type; a throwing evaluator becomes an error.

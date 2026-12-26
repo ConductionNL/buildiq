@@ -162,47 +162,64 @@ class AgentRunLogger {
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	public function log(
-		array $agent,
-		string $userId,
-		array $run,
-	): array {
-		$prompt = (string)($run['prompt'] ?? '');
-		$plan = (array)($run['plan'] ?? []);
-		$toolCalls = (array)($run['toolCalls'] ?? []);
-		$outcome = (string)($run['outcome'] ?? '');
-		$traceId = $run['traceId'] ?? null;
-		$trace = $run['trace'] ?? null;
+	public function log(array $agent, string $userId, array $run): array {
 		$agentId = self::agentIdOf(agent: $agent);
-		$trace ??= $this->takeTrace(owner: self::traceOwner(agentId: $agentId, userId: $userId), traceId: (string)$traceId);
+		$traceOwner = self::traceOwner(agentId: $agentId, userId: $userId);
+		$trace = (($run['trace'] ?? null) ?? $this->takeTrace(owner: $traceOwner, traceId: (string)($run['traceId'] ?? null)));
 
 		$payload = [
 			'agentId' => $agentId,
 			'applicationSlug' => (string)($agent['applicationSlug'] ?? ''),
-			'prompt' => $prompt,
-			'plan' => $plan,
-			'toolCalls' => array_values($toolCalls),
-			'outcome' => $outcome,
+			...self::runFields(run: $run),
 			...self::traceFields(trace: $trace),
 			'createdAt' => (new DateTimeImmutable())->format(DATE_ATOM),
 		];
 
+		return $this->persist(payload: $payload, userId: $userId);
+	}//end log()
+
+	/**
+	 * The turn's own fields of an `AgentRun`, in the record's order.
+	 *
+	 * @param array<string, mixed> $run The turn, as {@see log()} takes it.
+	 *
+	 * @return array{prompt: string, plan: array<mixed>, toolCalls: list<mixed>, outcome: string}
+	 */
+	private static function runFields(array $run): array {
+		return [
+			'prompt' => (string)($run['prompt'] ?? ''),
+			'plan' => (array)($run['plan'] ?? []),
+			'toolCalls' => array_values((array)($run['toolCalls'] ?? [])),
+			'outcome' => (string)($run['outcome'] ?? ''),
+		];
+	}//end runFields()
+
+	/**
+	 * Save one `AgentRun` payload; a failure is logged and answered with an empty array.
+	 *
+	 * @param array<string, mixed> $payload The record to save (carries `agentId` and `outcome`).
+	 * @param string               $userId  Acting user's UID, for the log line.
+	 *
+	 * @return array<string, mixed> The persisted record (normalised), or an empty array on a swallowed failure.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function persist(array $payload, string $userId): array {
 		try {
-			$created = $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_RUN_SCHEMA))
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_RUN_SCHEMA));
+			$created = $this->objectService->saveObject(object: $payload, options: $options);
 
 			return ObjectRecord::castArray(object: $created);
 		} catch (Throwable $e) {
 			$this->logger->error(
-				'Buildiq AgentRunLogger: failed to persist AgentRun for agent ' . $agentId . ' (outcome ' . $outcome . '): ' . $e->getMessage(),
+				'Buildiq AgentRunLogger: failed to persist AgentRun for agent ' . $payload['agentId']
+				. ' (outcome ' . $payload['outcome'] . '): ' . $e->getMessage(),
 				['exception' => $e, 'userId' => $userId]
 			);
 
 			return [];
 		}//end try
-	}//end log()
+	}//end persist()
 
 	/**
 	 * The trace fields of a run: its model steps, the knowledge it used, its

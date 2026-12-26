@@ -117,30 +117,31 @@ class ManifestWidgetReferencePruner {
 	 */
 	private function pruneTabsInWidgets(array $widgets, bool $uniform, array $removedIds): array {
 		foreach ($widgets as $index => $widget) {
-			$widgets[$index] = $this->pruneWidgetTabs(widget: $widget, uniform: $uniform, removedIds: $removedIds);
+			if ($uniform === true && isset($widget['props']) === true) {
+				$widgets[$index]['props'] = $this->pruneContentTabs(holder: $widget['props'], removedIds: $removedIds);
+			}
+
+			if ($uniform === false) {
+				$widgets[$index] = $this->pruneContentTabs(holder: $widget, removedIds: $removedIds);
+			}
 		}
 
 		return $widgets;
 	}//end pruneTabsInWidgets()
 
 	/**
-	 * Prune the `content.tabs[]` of one widget.
+	 * Prune the `content.tabs[]` held by a widget entry (legacy) or by its `props` (uniform).
 	 *
-	 * @param mixed $widget The widget entry.
-	 * @param bool $uniform True for a uniform `widgets[]` entry.
+	 * @param mixed $holder The entry or props block that may carry `content.tabs`.
 	 * @param array<string, true> $removedIds Ids of removed widgets.
 	 *
-	 * @return mixed The widget with its tab list pruned.
+	 * @return mixed The holder with its tab list pruned.
 	 */
-	private function pruneWidgetTabs(mixed $widget, bool $uniform, array $removedIds): mixed {
-		if ($uniform === true && isset($widget['props']['content']['tabs']) === true) {
-			$widget['props']['content']['tabs'] = $this->dropReferences(entries: $widget['props']['content']['tabs'], removedIds: $removedIds);
+	private function pruneContentTabs(mixed $holder, array $removedIds): mixed {
+		if (isset($holder['content']['tabs']) === true) {
+			$holder['content']['tabs'] = $this->dropReferences(entries: $holder['content']['tabs'], removedIds: $removedIds);
 		}
 
-		if ($uniform === false && isset($widget['content']['tabs']) === true) {
-			$widget['content']['tabs'] = $this->dropReferences(entries: $widget['content']['tabs'], removedIds: $removedIds);
-		}
-
-		return $widget;
-	}//end pruneWidgetTabs()
+		return $holder;
+	}//end pruneContentTabs()
 }//end class

@@ -97,37 +97,47 @@ class ReleaseTestGate {
 	 */
 	public function guard(array $application, array $version, string $trigger, ?ReleaseOverride $override = null): array {
 		$report = $this->suite->run(application: $application, version: $version);
+		$subject = self::subjectOf(application: $application, version: $version) + ['trigger' => $trigger];
 
 		if ($report['failed'] === 0) {
-			return $this->record(subject: self::subjectOf(application: $application, version: $version, trigger: $trigger), report: $report, override: null);
+			return $this->record(subject: $subject, report: $report, override: null);
 		}
 
 		if ($override === null) {
-			throw new ReleaseTestsFailedException(
-				run: $this->record(subject: self::subjectOf(application: $application, version: $version, trigger: $trigger), report: $report, override: null)
-			);
+			throw new ReleaseTestsFailedException(run: $this->record(subject: $subject, report: $report, override: null));
 		}
 
+		return $this->releaseAnyway(
+			outcome: ['subject' => $subject, 'report' => $report, 'app' => (string)($application['slug'] ?? '')],
+			override: $override
+		);
+	}//end guard()
+
+	/**
+	 * Record an owner's "release anyway" past a failed suite, and log it.
+	 *
+	 * @param array{subject: array<string, string>, report: array<string, mixed>, app: string} $outcome  The ids, report and app slug.
+	 * @param ReleaseOverride                                                                  $override The owner's override.
+	 *
+	 * @return array<string, mixed> The stored run.
+	 *
+	 * @throws RuntimeException When the override cannot be recorded (and ReleaseOverride::assertMayRelease() throws when it is refused).
+	 */
+	private function releaseAnyway(array $outcome, ReleaseOverride $override): array {
 		$override->assertMayRelease();
 
-		$subject = self::subjectOf(application: $application, version: $version, trigger: $trigger);
-		$run = $this->record(subject: $subject, report: $report, override: $override);
+		$run = $this->record(subject: $outcome['subject'], report: $outcome['report'], override: $override);
 		if (($run['id'] ?? '') === '') {
 			throw new RuntimeException(message: 'The override could not be recorded, so the version was not released.');
 		}
 
 		$this->logger->warning(
 			'Buildiq: {user} released {app} past {failed} failed test(s): {reason}',
-			[
-				'user' => $override->userId,
-				'app' => (string)($application['slug'] ?? ''),
-				'failed' => $report['failed'],
-				'reason' => $override->reason,
-			]
+			['user' => $override->userId, 'app' => $outcome['app'], 'failed' => $outcome['report']['failed'], 'reason' => $override->reason]
 		);
 
 		return $run;
-	}//end guard()
+	}//end releaseAnyway()
 
 	/**
 	 * Run the suite on demand ("Run tests") and keep the run.
@@ -142,7 +152,7 @@ class ReleaseTestGate {
 	public function runManually(array $application, array $version): array {
 		$report = $this->suite->run(application: $application, version: $version);
 
-		$subject = self::subjectOf(application: $application, version: $version, trigger: self::TRIGGER_MANUAL);
+		$subject = self::subjectOf(application: $application, version: $version) + ['trigger' => self::TRIGGER_MANUAL];
 
 		return $this->record(subject: $subject, report: $report, override: null);
 	}//end runManually()
@@ -197,17 +207,17 @@ class ReleaseTestGate {
 	/**
 	 * The ids a run is recorded against.
 	 *
+	 * The caller adds what started the run as `trigger`.
+	 *
 	 * @param array<string, mixed> $application The built app.
 	 * @param array<string, mixed> $version     The version.
-	 * @param string               $trigger     What started the run.
 	 *
-	 * @return array{application: string, version: string, trigger: string}
+	 * @return array{application: string, version: string}
 	 */
-	private static function subjectOf(array $application, array $version, string $trigger): array {
+	private static function subjectOf(array $application, array $version): array {
 		return [
 			'application' => self::idOf(object: $application),
 			'version' => self::idOf(object: $version),
-			'trigger' => $trigger,
 		];
 	}//end subjectOf()
 
