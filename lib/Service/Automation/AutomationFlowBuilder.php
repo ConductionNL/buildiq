@@ -219,7 +219,7 @@ final class AutomationFlowBuilder {
 
 		array_push($nodes, ...$this->conditionNodes(condition: $input->condition, ruleSets: $ruleSets));
 
-		array_push($nodes, ...$this->actionNodes(scope: new FlowBuildScope($input, $register, $schemas, $ruleSets, $aiSteps)));
+		array_push($nodes, ...$this->actionNodes(scope: new FlowBuildScope($input, ['register' => $register, 'schemas' => $schemas], $ruleSets, $aiSteps)));
 
 		$count = count($nodes);
 		$edges = $this->chainEdges(nodes: $nodes);
@@ -263,7 +263,7 @@ final class AutomationFlowBuilder {
 				continue;
 			}
 
-			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $scope->register, schemas: $scope->schemas);
+			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $scope->app['register'], schemas: $scope->app['schemas']);
 		}
 
 		return $nodes;
@@ -279,7 +279,7 @@ final class AutomationFlowBuilder {
 	private function stepBuilders(FlowBuildScope $scope): array {
 		$input = $scope->input;
 		$schema = (string)($input->trigger['schema'] ?? '');
-		$decisions = new RuleDecisionNodes(register: $scope->register, schema: $schema, ruleSets: $scope->ruleSets);
+		$decisions = new RuleDecisionNodes(register: $scope->app['register'], schema: $schema, ruleSets: $scope->ruleSets);
 		$subFlows = new RunAutomationNodes(automation: $input->automation, targets: $this->subFlowTargets);
 		$scripts = new ScriptStepNodes(catalogueEntry: $this->codeNodeEntry);
 		return [

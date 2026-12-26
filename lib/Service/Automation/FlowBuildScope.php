@@ -31,15 +31,13 @@ final class FlowBuildScope {
 	 * Constructor.
 	 *
 	 * @param CompileInput                        $input    The automation.
-	 * @param string                              $register The app version's register slug.
-	 * @param array<int, string>                  $schemas  The app version's schema slugs.
+	 * @param array{register: string, schemas: array<int, string>} $app The app version's register slug and schema slugs.
 	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name.
 	 * @param AiStepNodes                         $aiSteps  The AI step node builder.
 	 */
 	public function __construct(
 		public readonly CompileInput $input,
-		public readonly string $register,
-		public readonly array $schemas,
+		public readonly array $app,
 		public readonly array $ruleSets,
 		public readonly AiStepNodes $aiSteps,
 	) {
