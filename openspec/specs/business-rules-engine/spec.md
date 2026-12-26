@@ -586,6 +586,8 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 
 #### Scenario: A refused table keeps the old slug
 
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testARefusedTableKeepsTheOldSchemaItsSlug (phpunit)
+
 - GIVEN an old table OpenRegister's validator refuses
 - WHEN the repair step runs
 - THEN that table stays where it was and the old schema keeps `decision-table`

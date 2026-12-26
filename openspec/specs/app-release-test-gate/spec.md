@@ -65,6 +65,8 @@ owner SHALL be able to release anyway by giving a reason; an editor SHALL NOT.
 
 #### Scenario: An owner releases a hotfix anyway
 
+@e2e exclude covered by tests/Unit/Service/ReleaseTestGateTest.php::testAnOwnerReleasesAnywayAndTheRunRecordsWhoAndWhy (phpunit; the gate lets the release through and the run stores the failure, the owner and the reason)
+
 - **GIVEN** the same failing check, judged harmless by the owner
 - **WHEN** the owner chooses "Release anyway" and writes "Column removed on purpose, page fixed in next release"
 - **THEN** the version is released, and the test run records the failure, the owner and the reason
