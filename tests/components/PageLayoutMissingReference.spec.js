@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * prototype-named kinds, and missing or empty references, and previewRows()
  * over widths, orders and row breaks.
  */
+
 import { describe, expect, it } from 'vitest'
 
 const { missingReference, layoutBlocked, previewRows } =

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * `detailTabInjector` adding a sidebar tab only to the detail pages of the
  * attached schema, once per component.
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	detailTabInjector,

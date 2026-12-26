@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * @spec openspec/specs/openbuild-runtime/spec.md#a-version-preview-shows-the-way-back
  * @spec openspec/specs/openbuild-runtime/spec.md#other-users-of-a-published-app-see-no-link
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 

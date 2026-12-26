@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * the pressed filter button, the Add app button opening the wizard, and
  * `onWizardCreated` navigating only when a uuid is given.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import VirtualAppsActions from '../../src/components/VirtualAppsActions.vue'

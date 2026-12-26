@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * Spec: automation-document-action ("Template list is shared, not duplicated").
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import {
 	fetchDocudeskTemplates,

@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for the sign-in level in RegistrationFormEditor.vue
  * (buildiq#935): a maker can require DigiD or eHerkenning per form.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import RegistrationFormEditor from '../../src/components/page-editor/fields/RegistrationFormEditor.vue'

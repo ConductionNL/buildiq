@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * clients throw when a request fails — with the server's own envelope, with a
  * response that has no body, and without any response.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getMock = vi.fn()
