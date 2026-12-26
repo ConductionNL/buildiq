@@ -201,6 +201,8 @@ than an empty chart frame.
 
 #### Scenario: Empty activity renders an empty-state message
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.spec.js > 'shows no activity chart frame when the activity is empty' (vitest)
+
 
 - **GIVEN** the insights endpoint returns `"activity":[]`
 - **WHEN** the page renders
