@@ -1061,13 +1061,8 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return '';
 		}
 
-		$prod = $this->objectService->find(
-			id: $productionUuid,
-			options: new ObjectFindOptions(
-				register: self::REGISTER_SLUG,
-				schema: self::APPLICATION_VERSION_SCHEMA
-			)
-		);
+		$options = new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA);
+		$prod = $this->objectService->find(id: $productionUuid, options: $options);
 		if ($prod === null) {
 			return '';
 		}
