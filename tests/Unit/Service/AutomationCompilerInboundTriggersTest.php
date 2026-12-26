@@ -55,6 +55,8 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Buildiq\Service\Automation\RunAutomationNodes
  * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
  * @uses \OCA\Buildiq\Service\Automation\ActionStepConfig
+ * @uses \OCA\Buildiq\Service\Automation\FlowBuildScope
+ * @uses \OCA\Buildiq\Service\Automation\FlowLookups
  */
 final class AutomationCompilerInboundTriggersTest extends TestCase {
 

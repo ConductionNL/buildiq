@@ -144,12 +144,23 @@ class VersionBranchService {
 			'status' => 'draft',
 			'scope' => $version['scope'],
 		];
-		if (is_array($application['githubRepo'] ?? null) === true && (string)($application['githubRepo']['name'] ?? '') !== '') {
+		if (self::hasGithubRepo(application: $application) === true) {
 			$payload['githubBranch'] = $version['slug'];
 		}
 
 		return array_filter($payload, static fn (mixed $value): bool => $value !== null);
 	}//end branchPayload()
+
+	/**
+	 * Whether the application is linked to a named GitHub repository.
+	 *
+	 * @param array<string, mixed> $application The application.
+	 *
+	 * @return bool
+	 */
+	private static function hasGithubRepo(array $application): bool {
+		return is_array($application['githubRepo'] ?? null) === true && (string)($application['githubRepo']['name'] ?? '') !== '';
+	}//end hasGithubRepo()
 
 	/**
 	 * Create the branch's own register, refusing a name another register already has.

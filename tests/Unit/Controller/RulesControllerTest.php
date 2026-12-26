@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\RulesController;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\DecisionTableEvaluator;
 use OCA\Buildiq\Service\DecisionTableShape;
@@ -212,7 +213,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'mode' => 'preview']);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], null, false, true, true)
+			->with('fee', ['x' => 1], new RuleEvaluationOptions(preview: true))
 			->willReturn(['result' => ['fee' => 40], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$response = $this->controller()->evaluate('fee');
@@ -232,7 +233,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'mode' => 'anything']);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], null, false, true, false)
+			->with('fee', ['x' => 1], new RuleEvaluationOptions())
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$this->controller()->evaluate('fee');
@@ -360,7 +361,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'dryRun' => 1, 'version' => 3]);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], '3', true, true, false)
+			->with('fee', ['x' => 1], new RuleEvaluationOptions(version: '3', dryRun: true))
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => ['a rule did not match']]);
 
 		$response = $this->controller()->evaluate('fee');
@@ -378,7 +379,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn([]);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', [], null, false, true, false)
+			->with('fee', [], new RuleEvaluationOptions())
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$this->controller()->evaluate('fee');

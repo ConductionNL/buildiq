@@ -50,6 +50,7 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
  * @uses \OCA\Buildiq\Service\Automation\ActionStepConfig
  * @uses \OCA\Buildiq\Service\FeelLexer
+ * @uses \OCA\Buildiq\Service\Automation\FlowBuildScope
  */
 final class AutomationFlowBuilderTest extends TestCase {
 

@@ -217,9 +217,9 @@ class AppOverrideControllerTest extends TestCase {
 		$this->service->method('wouldBlankApp')->willReturn(false);
 		$received = [];
 		$this->service->expects(self::exactly(2))->method('upsert')->willReturnCallback(
-			static function (string $appId, array $delta, ?string $baseRef, string $updatedBy) use (&$received): array {
-				$received[] = $baseRef;
-				return ['appId' => $appId, 'updatedBy' => $updatedBy];
+			static function (array $override, string $updatedBy) use (&$received): array {
+				$received[] = $override['baseRef'];
+				return ['appId' => $override['appId'], 'updatedBy' => $updatedBy];
 			}
 		);
 

@@ -75,13 +75,8 @@ class DeviceFeaturesListener implements IEventListener {
 			return;
 		}
 
-		$entity = $this->entityOf(event: $event);
-		if ($this->isApplicationVersion(entity: $entity) === false) {
-			return;
-		}
-
-		$data = $entity->getObject();
-		if (is_array($data) === false || array_key_exists('manifest', $data) === false) {
+		$data = $this->versionData(event: $event);
+		if ($data === false) {
 			return;
 		}
 
@@ -89,6 +84,29 @@ class DeviceFeaturesListener implements IEventListener {
 			array_merge($event->getModifiedData(), ['deviceFeatures' => $this->features->fromManifest(manifest: $data['manifest'])])
 		);
 	}//end handle()
+
+	/**
+	 * The data of the ApplicationVersion a save event stores, when it carries a manifest.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The save event.
+	 *
+	 * @return array|false The version's data, or false for another object or a version without a manifest.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-the-page-allows-only-the-devices-the-app-uses-req-bqsa-004
+	 */
+	private function versionData(ObjectCreatingEvent|ObjectUpdatingEvent $event): array|false {
+		$entity = $this->entityOf(event: $event);
+		if ($this->isApplicationVersion(entity: $entity) === false) {
+			return false;
+		}
+
+		$data = $entity->getObject();
+		if (is_array($data) === false || array_key_exists('manifest', $data) === false) {
+			return false;
+		}
+
+		return $data;
+	}//end versionData()
 
 	/**
 	 * The object a save event stores: the new object of an update.

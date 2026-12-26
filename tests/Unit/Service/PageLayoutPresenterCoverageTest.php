@@ -106,6 +106,22 @@ final class PageLayoutPresenterCoverageTest extends TestCase {
 	}//end testOperatorDecidesWidget()
 
 	/**
+	 * An empty `uploadFields` on the layout falls back to the schema-wide ones; other empty parts stay as declared.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyUploadFieldsFallsBackToTheSchemaWideOnes(): void {
+		$served = (new PageLayoutPresenter())->serve(
+			layout: ['id' => 'l1', 'uploadFields' => [], 'header' => []],
+			schemaWide: ['uploadFields' => [['name' => 'scan']], 'header' => [['title' => 'wide']]],
+			object: []
+		);
+
+		$this->assertSame([['name' => 'scan']], $served['uploadFields']);
+		$this->assertSame([], $served['header']);
+	}//end testAnEmptyUploadFieldsFallsBackToTheSchemaWideOnes()
+
+	/**
 	 * Tabs: a non-array tab is dropped, tabs are ordered, and a tab's widget list is filtered.
 	 *
 	 * @return void

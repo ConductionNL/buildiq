@@ -120,18 +120,34 @@ final class ManifestDataBinding {
 
 		$slugs = [];
 		foreach ($bindings as $binding) {
-			$register = null;
-			if (is_array($binding) === true) {
-				$register = ($binding['register'] ?? null);
-			}
-
-			if (is_string($register) === true && trim($register) !== '') {
-				$slugs[] = trim($register);
+			$register = self::registerOf(binding: $binding);
+			if ($register !== '') {
+				$slugs[] = $register;
 			}
 		}
 
 		return array_values(array_unique($slugs));
 	}//end dataRegisterSlugs()
+
+	/**
+	 * The trimmed register slug of one binding, or '' when it names none.
+	 *
+	 * @param mixed $binding One data binding.
+	 *
+	 * @return string
+	 */
+	private static function registerOf(mixed $binding): string {
+		$register = null;
+		if (is_array($binding) === true) {
+			$register = ($binding['register'] ?? null);
+		}
+
+		if (is_string($register) === false) {
+			return '';
+		}
+
+		return trim($register);
+	}//end registerOf()
 
 	/**
 	 * Bind one whole config block: a page's `config`, or the `widgetConfig`

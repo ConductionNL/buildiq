@@ -481,7 +481,10 @@ class ShopControllerTest extends TestCase {
 	 * @return array<string,mixed> The arguments by name.
 	 */
 	private static function installArguments(array $args): array {
-		[$template, $name, $newSlug, $ownerUid, $source] = array_pad($args, 5, null);
+		[$install, $ownerUid, $source] = array_pad($args, 3, null);
+		$template = $install?->template;
+		$name     = $install?->name;
+		$newSlug  = $install?->newSlug;
 		return [
 			'template' => $template,
 			'name' => $name,

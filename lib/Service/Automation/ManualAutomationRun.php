@@ -32,6 +32,7 @@ namespace OCA\Buildiq\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationRunRecorderInterface;
 use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Service\Flow\FlowRunOptions;
@@ -111,33 +112,32 @@ class ManualAutomationRun {
 	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords is a pure coercion with no collaborators.
 	 */
 	public function listFor(string $applicationSlug, string $schemaSlug): array {
-		$results = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER_SLUG,
-					'schema' => self::AUTOMATION_SCHEMA,
-					'applicationSlug' => $applicationSlug,
-				],
-				'limit' => self::LIST_LIMIT,
-			],
-			_rbac: false
-		);
-
 		$out = [];
-		foreach ($results as $result) {
+		foreach ($this->automationsOf(applicationSlug: $applicationSlug) as $result) {
 			$automation = AutomationRecords::toArray(object: $result);
-			if ($this->isRunnable(automation: $automation) === false || (string)($automation['trigger']['schema'] ?? '') !== $schemaSlug) {
-				continue;
+			if ($this->isRunnable(automation: $automation) === true && (string)($automation['trigger']['schema'] ?? '') === $schemaSlug) {
+				$out[] = [
+					'uuid' => (string)($automation['id'] ?? $automation['uuid'] ?? ''),
+					'name' => (string)($automation['name'] ?? $automation['slug'] ?? ''),
+				];
 			}
-
-			$out[] = [
-				'uuid' => (string)($automation['id'] ?? $automation['uuid'] ?? ''),
-				'name' => (string)($automation['name'] ?? $automation['slug'] ?? ''),
-			];
 		}
 
 		return $out;
 	}//end listFor()
+
+	/**
+	 * The automation records of an app, read in system context.
+	 *
+	 * @param string $applicationSlug The app.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function automationsOf(string $applicationSlug): array {
+		$filters = ['register' => self::REGISTER_SLUG, 'schema' => self::AUTOMATION_SCHEMA, 'applicationSlug' => $applicationSlug];
+
+		return $this->objectService->findAll(config: ['filters' => $filters, 'limit' => self::LIST_LIMIT], _rbac: false);
+	}//end automationsOf()
 
 	/**
 	 * The run subject `{uuid, register, schema}` of a record the caller can read, or null.
@@ -163,27 +163,60 @@ class ManualAutomationRun {
 			return null;
 		}
 
-		try {
-			$record = $this->objectService->find(id: $objectUuid);
-		} catch (Throwable) {
-			return null;
-		}
-
+		$record = $this->findRecord(objectUuid: $objectUuid);
 		if ($record === null) {
 			return null;
 		}
 
-		$schema = (string)($record->getSchema() ?? '');
-		if ($schemaSlug !== '' && $this->schemaSlugOf(record: $record) !== $schemaSlug) {
+		if ($this->isOfSchema(record: $record, schemaSlug: $schemaSlug) === false) {
 			return null;
 		}
 
+		return self::subjectOf(record: $record, objectUuid: $objectUuid);
+	}//end readableSubject()
+
+	/**
+	 * The uuid, register and schema of a record, as a run's subject.
+	 *
+	 * @param ObjectEntityInterface $record     The record.
+	 * @param string                $objectUuid The uuid it was asked for by.
+	 *
+	 * @return array{uuid:string,register:string,schema:string}
+	 */
+	private static function subjectOf(ObjectEntityInterface $record, string $objectUuid): array {
 		return [
 			'uuid' => (string)($record->getUuid() ?? $objectUuid),
 			'register' => (string)($record->getRegister() ?? ''),
-			'schema' => $schema,
+			'schema' => (string)($record->getSchema() ?? ''),
 		];
-	}//end readableSubject()
+	}//end subjectOf()
+
+	/**
+	 * The record as the caller may read it, or null when it is absent, not theirs or the read fails.
+	 *
+	 * @param string $objectUuid The record's uuid.
+	 *
+	 * @return ObjectEntityInterface|null
+	 */
+	private function findRecord(string $objectUuid): ?ObjectEntityInterface {
+		try {
+			return $this->objectService->find(id: $objectUuid);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end findRecord()
+
+	/**
+	 * Whether the record is of the automation's schema; any schema when it names none.
+	 *
+	 * @param object $record     The record.
+	 * @param string $schemaSlug The automation's schema slug, or ''.
+	 *
+	 * @return bool
+	 */
+	private function isOfSchema(object $record, string $schemaSlug): bool {
+		return $schemaSlug === '' || $this->schemaSlugOf(record: $record) === $schemaSlug;
+	}//end isOfSchema()
 
 	/**
 	 * The schema slug of a record: its schema as OpenRegister stores it (an id)

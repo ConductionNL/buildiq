@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Kernel\Contracts;
 
 use OCA\Buildiq\Kernel\Values\RepoSource;
+use OCA\Buildiq\Service\TemplateInstall;
 
 /**
  * Contract of the template install seam.
@@ -42,9 +43,7 @@ interface TemplateInstallSeamInterface {
 	/**
 	 * Clone a template array into a new local Application.
 	 *
-	 * @param array<string,mixed> $template The template record (local or remote payload).
-	 * @param string              $name     Human-readable name for the new app.
-	 * @param string              $newSlug  The new (kebab-case, pre-validated) app slug.
+	 * @param TemplateInstall     $install  The template record and the new app's name and slug.
 	 * @param string              $ownerUid The owner UID (becomes the app owner).
 	 * @param RepoSource|null     $source   GitHub repo the template was fetched from and the broker credential
 	 *                                      used for that fetch, when applicable.
@@ -54,9 +53,7 @@ interface TemplateInstallSeamInterface {
 	 * @spec exclude declaration only, the behaviour and its spec live on ApplicationsController::installFromTemplateArray()
 	 */
 	public function installFromTemplateArray(
-		array $template,
-		string $name,
-		string $newSlug,
+		TemplateInstall $install,
 		string $ownerUid,
 		?RepoSource $source = null,
 	): array;

@@ -386,36 +386,65 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return array<int,string> Normalised modes, or `[]` when invalid.
 	 */
 	private function normaliseOutputModes(mixed $raw): array {
-		$modes = [];
-		if (is_array($raw) === true) {
-			$modes = $raw;
-		} elseif (is_string($raw) === true && $raw !== '') {
-			// Tolerate the single-string shorthand shown in design.md's seed
-			// data example.
-			$modes = [$raw];
-		}
-
-		$modes = array_values(
-			array_unique(
-				array_filter(
-					$modes,
-					static fn ($mode): bool => is_string($mode) === true && in_array($mode, self::OUTPUT_MODES, true) === true
-				)
-			)
-		);
-
-		if ($modes === []) {
-			return [];
-		}
-
-		$hasNotify = in_array('notify', $modes, true);
-		$hasDeliveryMode = in_array('attach', $modes, true) === true || in_array('download-link', $modes, true) === true;
-		if ($hasNotify === true && $hasDeliveryMode === false) {
+		$modes = self::knownModes(raw: $raw);
+		if ($modes === [] || self::isNotifyOnly(modes: $modes) === true) {
 			return [];
 		}
 
 		return $modes;
 	}//end normaliseOutputModes()
+
+	/**
+	 * The distinct known output modes of the raw `output` value.
+	 *
+	 * @param mixed $raw The action's raw `output` value.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function knownModes(mixed $raw): array {
+		return array_values(
+			array_unique(
+				array_filter(
+					self::rawModeList(raw: $raw),
+					static fn ($mode): bool => is_string($mode) === true && in_array($mode, self::OUTPUT_MODES, true) === true
+				)
+			)
+		);
+	}//end knownModes()
+
+	/**
+	 * The raw `output` value as a list: an array as is, a non-empty string as a single mode.
+	 *
+	 * Tolerates the single-string shorthand shown in design.md's seed data example.
+	 *
+	 * @param mixed $raw The action's raw `output` value.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function rawModeList(mixed $raw): array {
+		if (is_array($raw) === true) {
+			return $raw;
+		}
+
+		if (is_string($raw) === true && $raw !== '') {
+			return [$raw];
+		}
+
+		return [];
+	}//end rawModeList()
+
+	/**
+	 * Whether the modes notify without attaching or linking anything (rejected as incomplete).
+	 *
+	 * @param array<int,string> $modes The known output modes.
+	 *
+	 * @return bool
+	 */
+	private static function isNotifyOnly(array $modes): bool {
+		$hasDeliveryMode = in_array('attach', $modes, true) === true || in_array('download-link', $modes, true) === true;
+
+		return in_array('notify', $modes, true) === true && $hasDeliveryMode === false;
+	}//end isNotifyOnly()
 
 	/**
 	 * Resolve the owning Application's uuid by slug (established scattered

@@ -359,32 +359,56 @@ class AgentPlanService {
 	 * @return bool
 	 */
 	private function mayDecide(string $appSlug, IUser $caller): bool {
-		try {
-			$apps = (new SlugSearch(register: self::REGISTER_SLUG, schema: self::APP_SCHEMA))->run(
-				objectService: $this->objectService,
-				filters: ['slug' => $appSlug],
-				rbac: true,
-				multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq: resolving the app of an agent plan failed: ' . $e->getMessage());
+		$apps = $this->appsBySlug(appSlug: $appSlug);
+		if ($apps === null) {
 			return false;
 		}
 
-		if (is_array($apps) === false || $apps === []) {
+		if ($apps === []) {
 			// The plan creates its app: only someone who may create apps decides.
 			return $this->permissionResolver->isAdmin(caller: $caller);
 		}
 
-		$app = AgentPlanStore::asArray(item: $apps[0]);
-		// Organisation scope before any role: another organisation's scoped app
-		// answers as one this caller cannot decide for (REQ-BQOS-002).
-		if ($this->visibleToOrganisation(application: $app, caller: $caller) === false) {
-			return false;
+		return $this->holdsWriteRole(app: AgentPlanStore::asArray(item: $apps[0]), caller: $caller);
+	}//end mayDecide()
+
+	/**
+	 * The apps with the slug, empty when none, or null when the lookup failed.
+	 *
+	 * @param string $appSlug The app slug.
+	 *
+	 * @return array<int,mixed>|null
+	 */
+	private function appsBySlug(string $appSlug): ?array {
+		try {
+			$search = new SlugSearch(register: self::REGISTER_SLUG, schema: self::APP_SCHEMA);
+			$apps = $search->run(objectService: $this->objectService, filters: ['slug' => $appSlug], rbac: true, multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq: resolving the app of an agent plan failed: ' . $e->getMessage());
+			return null;
 		}
 
+		if (is_array($apps) === false) {
+			return [];
+		}
+
+		return $apps;
+	}//end appsBySlug()
+
+	/**
+	 * Whether the caller holds a write role on the app, after the organisation scope.
+	 *
+	 * Organisation scope comes before any role: another organisation's scoped app
+	 * answers as one this caller cannot decide for (REQ-BQOS-002).
+	 *
+	 * @param array<string, mixed> $app    The Application.
+	 * @param IUser                $caller The caller.
+	 *
+	 * @return bool
+	 */
+	private function holdsWriteRole(array $app, IUser $caller): bool {
 		$permissions = ($app['permissions'] ?? []);
-		if (is_array($permissions) === false) {
+		if ($this->visibleToOrganisation(application: $app, caller: $caller) === false || is_array($permissions) === false) {
 			return false;
 		}
 
@@ -395,7 +419,7 @@ class AgentPlanService {
 			allowAdminBypass: false,
 			roles: self::WRITE_ROLES
 		);
-	}//end mayDecide()
+	}//end holdsWriteRole()
 
 	/**
 	 * Whether the app is shared, or the caller belongs to the organisation that holds it.

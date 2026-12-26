@@ -303,6 +303,27 @@ final class StoredDecisionTablesTest extends TestCase {
 	}//end testAWriteReplacesTheRowTheKeyNames()
 
 	/**
+	 * A rule set without a (non-blank) name is stored under its slug.
+	 *
+	 * @return void
+	 */
+	public function testABlankRuleSetNameFallsBackToTheSlug(): void {
+		$this->objects->method('searchObjectsBySlug')->willReturn([]);
+
+		$this->objects->expects($this->once())->method('saveObject')->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => $this->callback(static fn (array $row): bool => $row['name'] === 'loan-eligibility'),
+				'extend' => $this->anything(),
+				'register' => 'decision-tables',
+				'schema' => 'decision-table',
+				'uuid' => null,
+				'_rbac' => false,
+				'_multitenancy' => false,
+			]));
+
+		$this->tables->save(['slug' => 'loan-eligibility', 'name' => '  '], $this->loanTable());
+	}//end testABlankRuleSetNameFallsBackToTheSlug()
+
+	/**
 	 * OpenRegister's refusal (its validator runs on save) surfaces as a RuntimeException.
 	 *
 	 * @return void

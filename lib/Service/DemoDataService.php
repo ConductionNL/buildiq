@@ -209,6 +209,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 *   OpenRegister is absent — or when it declares objects and none landed.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-openbuild-first-time-setup/specs/openbuild-first-time-setup/spec.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) DemoImportTally is a pure count with no collaborators.
 	 */
 	public function install(): array {
 		$data = $this->readDescriptor();
@@ -221,14 +222,7 @@ class DemoDataService implements DemoDataServiceInterface {
 
 		// 🔴 REFUSED BEFORE ANYTHING IS WRITTEN, NOT FILTERED. See
 		// `schemasThatCarryNoDemoData()`.
-		$forbidden = $this->forbiddenSchemas(data: $data);
-		if ($forbidden !== []) {
-			throw new RuntimeException(
-				'The demo dataset carries objects for schema(s) this app writes itself: '
-				. implode(', ', $forbidden) . '. Importing them would create records nobody made,'
-				. ' so nothing was imported. Regenerate lib/Settings/buildiq_mock_register.json.'
-			);
-		}
+		$this->refuseForbiddenSchemas(data: $data);
 
 		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
 		$result = (new OpenRegisterAppImport())->run(
@@ -236,28 +230,42 @@ class DemoDataService implements DemoDataServiceInterface {
 			import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => true]
 		);
 
-		// `objects` lists what the importer wrote; newer OpenRegister versions
-		// also count what they deliberately left alone (`unchanged`, an object
-		// already present and identical), which is landed data too — a re-run
-		// of the demo import must not read as a failure.
-		$landed  = count((array)($result['objects'] ?? []));
-		$landed += (int)($result['unchanged']['objects'] ?? 0);
-		$skipped = (int)($result['skipped']['objects'] ?? 0);
-		if ($declared > 0 && $landed === 0) {
-			throw new RuntimeException(
-				'The demo dataset declares ' . $declared . ' object(s) but OpenRegister imported none of them'
-				. ' (' . $skipped . ' skipped — their schema could not be resolved; see the Nextcloud log).'
-			);
+		$imported = DemoImportTally::tallyOf(result: $result, declared: $declared);
+		$this->logImported(imported: $imported);
+
+		return $imported;
+	}//end install()
+
+	/**
+	 * Refuse a dataset that carries objects for schemas this app writes itself.
+	 *
+	 * @param array<string, mixed> $data The decoded descriptor.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When a forbidden schema carries objects.
+	 */
+	private function refuseForbiddenSchemas(array $data): void {
+		$forbidden = $this->forbiddenSchemas(data: $data);
+		if ($forbidden === []) {
+			return;
 		}
 
-		$imported = [
-			'objects'   => $landed,
-			'declared'  => $declared,
-			'skipped'   => $skipped,
-			'registers' => count((array)($result['registers'] ?? [])),
-			'schemas'   => count((array)($result['schemas'] ?? [])),
-		];
+		throw new RuntimeException(
+			'The demo dataset carries objects for schema(s) this app writes itself: '
+			. implode(', ', $forbidden) . '. Importing them would create records nobody made,'
+			. ' so nothing was imported. Regenerate lib/Settings/buildiq_mock_register.json.'
+		);
+	}//end refuseForbiddenSchemas()
 
+	/**
+	 * Log the outcome of an import.
+	 *
+	 * @param array<string, int> $imported The tally.
+	 *
+	 * @return void
+	 */
+	private function logImported(array $imported): void {
 		$this->logger->info(
 			'[DemoDataService] imported demo data: '
 			. $imported['objects'] . ' of ' . $imported['declared'] . ' object(s) landed ('
@@ -266,9 +274,7 @@ class DemoDataService implements DemoDataServiceInterface {
 			. $imported['schemas'] . ' schema(s).',
 			['app' => AppIdentity::APP_ID]
 		);
-
-		return $imported;
-	}//end install()
+	}//end logImported()
 
 	/**
 	 * The demo dataset descriptor, decoded.

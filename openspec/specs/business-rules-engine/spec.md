@@ -291,6 +291,8 @@ The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `
 - **WHEN** the parser processes these
 - **THEN** they parse successfully and produce an evaluable condition object
 
+@e2e exclude covered by tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
+
 #### Scenario: Invalid syntax rejected
 
 @e2e exclude covered by tests/Unit/Service/FeelParserTest.php::testRejectsSingleEquals (phpunit)

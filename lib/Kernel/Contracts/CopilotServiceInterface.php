@@ -47,9 +47,9 @@ interface CopilotServiceInterface {
 	 *
 	 * @param string $agentId The `Agent` id this turn belongs to.
 	 * @param string $userId Acting user's UID.
-	 * @param string $prompt The user's natural-language brief for this turn.
-	 * @param array<string, mixed> $plan The plan `{summary, steps[]}` that was reviewed and discarded.
-	 * @param string|null $traceId The trace id the plan returned, so the run keeps its model steps (REQ-BQAG-004).
+	 * @param array{prompt?: string, plan?: array<string, mixed>, traceId?: string|null} $turn The turn: the user's
+	 *        natural-language `prompt`, the reviewed-and-discarded `plan` `{summary, steps[]}`, and the `traceId`
+	 *        the plan returned, so the run keeps its model steps (REQ-BQAG-004).
 	 *
 	 * @return array<string, mixed> The persisted `AgentRun` record.
 	 *
@@ -57,7 +57,7 @@ interface CopilotServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 */
-	public function discard(string $agentId, string $userId, string $prompt, array $plan, ?string $traceId = null): array;
+	public function discard(string $agentId, string $userId, array $turn): array;
 
 	/**
 	 * Execute an approved plan atomically through the MCP handler layer.
@@ -73,12 +73,10 @@ interface CopilotServiceInterface {
 	 *
 	 * @param array<string, mixed> $plan The reviewed plan `{summary, steps[]}`, echoed back verbatim.
 	 * @param string $userId Acting user's UID.
-	 * @param string|null $agentId Optional `Agent` id this plan was planned with — re-resolved
-	 *                             server-side, never trusted from the client beyond the id.
-	 * @param string $prompt The original user brief for this turn, echoed back so the
-	 *                       resulting `AgentRun` record carries it. Ignored when
-	 *                       `$agentId` is null.
-	 * @param string|null $traceId The trace id the plan returned, so the run keeps its model steps (REQ-BQAG-004).
+	 * @param array{agentId?: string|null, prompt?: string, traceId?: string|null} $options Optional: the `Agent` id
+	 *        this plan was planned with (re-resolved server-side, never trusted beyond the id), the original user
+	 *        `prompt` echoed into the `AgentRun` record (ignored without an agent), and the `traceId` the plan
+	 *        returned, so the run keeps its model steps (REQ-BQAG-004).
 	 *
 	 * @return array{results: array<int, array<string, mixed>>}
 	 *
@@ -87,7 +85,7 @@ interface CopilotServiceInterface {
 	 * @spec openspec/specs/ai-copilot/spec.md
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/ai-copilot/spec.md
 	 */
-	public function execute(array $plan, string $userId, ?string $agentId = null, string $prompt = '', ?string $traceId = null): array;
+	public function execute(array $plan, string $userId, array $options = []): array;
 
 	/**
 	 * Probe copilot availability.
@@ -120,14 +118,13 @@ interface CopilotServiceInterface {
 	 *                             app scope is never taken from client input (agent-workspace
 	 *                             design.md "scoped to the Application the agent belongs to").
 	 * @param string $userId Acting user's UID.
-	 * @param string|null $agentId Optional `Agent` id narrowing the effective tool allow-list and
-	 *                             prefixing the agent's instructions onto the system prompt
-	 *                             (agent-workspace design.md Decision 1).
-	 * @param string|null $versionSlug The version the caller is editing. Named in the prompt, and
-	 *                                 filled in on any step that leaves `versionSlug` out, so a
-	 *                                 plan lands on the version the user is looking at rather
-	 *                                 than on the tools' `development` default.
-	 * @param int|null $documentFileId Optional Files id of a requirements document, read as the user.
+	 * @param array{agentId?: string|null, versionSlug?: string|null, documentFileId?: int|null} $options Optional
+	 *        `agentId` (an `Agent` id narrowing the effective tool allow-list and prefixing the agent's
+	 *        instructions onto the system prompt, agent-workspace design.md Decision 1); `versionSlug`
+	 *        (the version the caller is editing, named in the prompt and filled in on any step that
+	 *        leaves `versionSlug` out, so a plan lands on the version the user is looking at rather
+	 *        than on the tools' `development` default); `documentFileId` (a Files id of a requirements
+	 *        document, read as the user; with one the typed brief may be empty).
 	 *
 	 * @return array{summary: string, stories: array<int, array<string, mixed>>, steps: array<int, array<string, mixed>>,
 	 *               manifests: array<string, array{current: array, predicted: array}>, document?: array{fileId: int, name: string}}
@@ -141,8 +138,6 @@ interface CopilotServiceInterface {
 		string $brief,
 		?string $appSlug,
 		string $userId,
-		?string $agentId = null,
-		?string $versionSlug = null,
-		?int $documentFileId = null,
+		array $options = [],
 	): array;
 }//end interface

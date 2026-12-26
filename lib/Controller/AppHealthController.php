@@ -74,14 +74,9 @@ class AppHealthController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 60, period: 3600)]
 	public function record(string $slug): JSONResponse {
-		$versionSlug = $this->request->getParam('_version');
-		if (is_string($versionSlug) === false) {
-			$versionSlug = null;
-		}
-
 		$target = $this->manifestResolver->resolveVersionForCaller(
 			appSlug: $slug,
-			versionSlug: $versionSlug,
+			versionSlug: $this->versionParam(),
 			caller: $this->userSession->getUser()
 		);
 		if ($target === null) {
@@ -96,6 +91,20 @@ class AppHealthController extends Controller {
 
 		return new JSONResponse(['stored' => $stored]);
 	}//end record()
+
+	/**
+	 * The `_version` request parameter, or null when it is absent or not a string.
+	 *
+	 * @return string|null
+	 */
+	private function versionParam(): ?string {
+		$versionSlug = $this->request->getParam('_version');
+		if (is_string($versionSlug) === false) {
+			return null;
+		}
+
+		return $versionSlug;
+	}//end versionParam()
 
 	/**
 	 * A version's health over `?window=` (7d, 30d, 90d), for whoever may see its insights.

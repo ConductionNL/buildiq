@@ -46,12 +46,8 @@ class CreateAppHandler extends AbstractToolHandler {
 	 */
 	#[\Override]
 	public function handle(array $args): array {
-		$slug = (string)($args['slug'] ?? '');
-		$name = (string)($args['name'] ?? '');
-		$description = (string)($args['description'] ?? '');
-		$preset = (string)($args['preset'] ?? 'dev-prod');
-
-		$argError = $this->validateArgs(slug: $slug, name: $name, preset: $preset);
+		$spec = self::specOf(args: $args);
+		$argError = $this->validateArgs(slug: $spec['slug'], name: $spec['name'], preset: $spec['preset']);
 		if ($argError !== null) {
 			return $this->errorResult(error: 'invalid_arguments', message: $argError);
 		}
@@ -63,33 +59,65 @@ class CreateAppHandler extends AbstractToolHandler {
 			return $adminError;
 		}
 
+		return $this->create(spec: $spec);
+	}//end handle()
+
+	/**
+	 * Create the app and report it, or report that creating it failed.
+	 *
+	 * @param array<string, mixed> $spec The validated slug, name, description, preset and raw stories.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function create(array $spec): array {
 		try {
-			$creationService = $this->container->get(ApplicationCreationServiceInterface::class);
-			$appUuid = $creationService->createApplication(
-				[
-					'slug' => $slug,
-					'name' => $name,
-					'description' => $description,
-					'preset' => $preset,
-					'stories' => ApplicationStories::sanitise(stories: ($args['stories'] ?? [])),
-				]
+			$appUuid = $this->container->get(ApplicationCreationServiceInterface::class)->createApplication(
+				['stories' => ApplicationStories::sanitise(stories: $spec['stories'])] + $spec
 			);
 
-			return [
-				'success' => true,
-				'created' => true,
-				'app' => ['uuid' => $appUuid, 'slug' => $slug, 'name' => $name, 'preset' => $preset],
-				'sources' => [$this->sourceDescriptor(uuid: $appUuid, slug: $slug, label: $name)],
-			];
+			return $this->createdResult(spec: $spec, appUuid: $appUuid);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'Buildiq MCP: createApp failed',
-				['slug' => $slug, 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
+				['slug' => $spec['slug'], 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 			return $this->errorResult(error: 'create_failed', message: 'Failed to create virtual app. See server logs for details.');
-		}//end try
+		}
+	}//end create()
 
-	}//end handle()
+	/**
+	 * The tool result for a created app.
+	 *
+	 * @param array<string, mixed> $spec    The validated app spec.
+	 * @param string               $appUuid The uuid of the new app.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function createdResult(array $spec, string $appUuid): array {
+		return [
+			'success' => true,
+			'created' => true,
+			'app' => ['uuid' => $appUuid, 'slug' => $spec['slug'], 'name' => $spec['name'], 'preset' => $spec['preset']],
+			'sources' => [$this->sourceDescriptor(uuid: $appUuid, slug: $spec['slug'], label: $spec['name'])],
+		];
+	}//end createdResult()
+
+	/**
+	 * The app spec the tool arguments describe, with their defaults.
+	 *
+	 * @param array<string, mixed> $args Tool arguments.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function specOf(array $args): array {
+		return [
+			'slug' => (string)($args['slug'] ?? ''),
+			'name' => (string)($args['name'] ?? ''),
+			'description' => (string)($args['description'] ?? ''),
+			'preset' => (string)($args['preset'] ?? 'dev-prod'),
+			'stories' => ($args['stories'] ?? []),
+		];
+	}//end specOf()
 
 	/**
 	 * Validate the arguments for createApp, returning an error string or null on success.
@@ -105,8 +133,9 @@ class CreateAppHandler extends AbstractToolHandler {
 			return "Invalid slug '{$slug}'.";
 		}
 
-		if ($name === '' || strlen($name) < 2 || strlen($name) > 80) {
-			return 'Name must be between 2 and 80 characters.';
+		$nameError = $this->nameError(name: $name);
+		if ($nameError !== null) {
+			return $nameError;
 		}
 
 		if (in_array(needle: $preset, haystack: self::CREATE_PRESETS, strict: true) === false) {
@@ -115,4 +144,20 @@ class CreateAppHandler extends AbstractToolHandler {
 
 		return null;
 	}//end validateArgs()
+
+	/**
+	 * The refusal for a name outside 2 to 80 characters, or null when it fits.
+	 *
+	 * @param string $name Application display name.
+	 *
+	 * @return string|null
+	 */
+	private function nameError(string $name): ?string {
+		$length = strlen($name);
+		if ($length < 2 || $length > 80) {
+			return 'Name must be between 2 and 80 characters.';
+		}
+
+		return null;
+	}//end nameError()
 }//end class

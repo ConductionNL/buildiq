@@ -329,6 +329,36 @@ final class MoveDecisionTablesToOpenRegisterFailuresTest extends TestCase {
 	}//end testATableWithoutARuleSetIsRefusedAndBlocksTheRename()
 
 	/**
+	 * A table OpenRegister refuses stays in place and the log names its rule set and key.
+	 *
+	 * @return void
+	 */
+	public function testARefusedTableIsLoggedWithItsKeyAndLeftInPlace(): void {
+		$this->schemas(schemas: ['decision-table' => [3]]);
+		$this->registerResolves();
+		$this->objects->method('searchObjects')->willReturn([['ruleSetId' => 'pricing', 'rules' => []]]);
+		$this->objects->method('saveObject')->willThrowException(new RuntimeException('schema refused'));
+		$this->db->expects($this->never())->method('executeStatement');
+
+		$this->logger->expects($this->once())->method('warning')
+			->with(
+				'MoveDecisionTablesToOpenRegister: OpenRegister refused the table of rule set "pricing"; left in place.',
+				$this->callback(
+					static fn (array $context): bool => is_string($context['key'] ?? null) === true
+						&& str_contains($context['key'], 'pricing') === true
+						&& str_contains($context['exception'] ?? '', 'schema refused') === true
+				)
+			);
+
+		$this->step()->run($this->output);
+
+		$this->assertContains(
+			'info: MoveDecisionTablesToOpenRegister: 0 moved, 0 already in OpenRegister, 1 refused.',
+			$this->said
+		);
+	}//end testARefusedTableIsLoggedWithItsKeyAndLeftInPlace()
+
+	/**
 	 * Two schemas still called `decision-table`: the step refuses to guess.
 	 *
 	 * @return void

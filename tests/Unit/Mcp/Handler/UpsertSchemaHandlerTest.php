@@ -314,6 +314,8 @@ class UpsertSchemaHandlerTest extends TestCase {
 		self::assertCount(expectedCount: 1, haystack: $schemas->writes);
 		self::assertSame(expected: ['name'], actual: $schemas->writes[0]['blob']['required']);
 		self::assertSame(expected: 'object', actual: $schemas->writes[0]['blob']['type']);
+		self::assertSame(expected: 'Person', actual: $schemas->writes[0]['blob']['title']);
+		self::assertSame(expected: 'A person', actual: $schemas->writes[0]['blob']['description']);
 
 		self::assertSame(expected: ['openbuild-demo-development'], actual: $registers->found);
 		self::assertSame(expected: [5, 77], actual: $registers->updated[0]->getSchemas());

@@ -156,25 +156,53 @@ export function listFieldsAskedBy(journey, forms, index) {
 			for (const field of fieldsOf(
 				forms && forms[String(step.formId || '')],
 			)) {
-				const key = String(field.key || field.name || '')
+				const entry = listEntry(field)
 				if (
-					key === ''
-					|| !isListField(field)
-					|| lists.some((list) => list.key === key)
+					entry !== null
+					&& !lists.some((list) => list.key === entry.key)
 				) {
-					continue
+					lists.push(entry)
 				}
-				const columns = Array.isArray(field.columns)
-					? field.columns
-							.map((col) =>
-								String((col && (col.key || col.name)) || ''),
-							)
-							.filter((col) => col !== '')
-					: Object.keys((field.items && field.items.properties) || {})
-				lists.push({ key, columns })
 			}
 		})
 	return lists
+}
+
+/**
+ * The list answer a field defines, with the keys of its item fields.
+ *
+ * @param {object} field - the form field.
+ * @return {{key: string, columns: Array<string>}|null} The entry, or null when the field is no list.
+ */
+function listEntry(field) {
+	const key = String(field.key || field.name || '')
+	if (key === '' || !isListField(field)) {
+		return null
+	}
+	return { key, columns: listColumns(field) }
+}
+
+/**
+ * The keys of a list field's item fields: its columns, or else its item properties.
+ *
+ * @param {object} field - the list field.
+ * @return {Array<string>} The column keys.
+ */
+function listColumns(field) {
+	if (!Array.isArray(field.columns)) {
+		return Object.keys((field.items && field.items.properties) || {})
+	}
+	return field.columns.map(columnKey).filter((col) => col !== '')
+}
+
+/**
+ * The key of one list column, empty when it has none.
+ *
+ * @param {object|null} col - the column.
+ * @return {string} The key.
+ */
+function columnKey(col) {
+	return String((col && (col.key || col.name)) || '')
 }
 
 /**
@@ -205,22 +233,58 @@ export function stepFindings(journey, forms) {
 				code: 'step-type-unknown',
 				type: String(step.type),
 			})
-			continue
-		}
-		if (step.type !== 'form') {
-			continue
-		}
-		if (step.form || step.fields) {
-			findings.push({ step: id, code: 'step-copies-fields' })
-		}
-		const formId = String(step.formId || '')
-		if (formId === '') {
-			findings.push({ step: id, code: 'step-form-missing' })
-		} else if (!forms || !forms[formId]) {
-			findings.push({ step: id, code: 'step-form-gone', form: formId })
+		} else if (step.type === 'form') {
+			findings.push(...formStepFindings(step, forms))
 		}
 	}
 	return findings
+}
+
+/**
+ * Findings on one form step: copied fields, a missing form, a form that is gone.
+ *
+ * @param {object} step - the form step.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {Array<object>} The findings.
+ */
+function formStepFindings(step, forms) {
+	const id = String(step.id || '')
+	const findings = []
+	if (copiesFields(step)) {
+		findings.push({ step: id, code: 'step-copies-fields' })
+	}
+	const missing = formReferenceFinding(String(step.formId || ''), forms)
+	if (missing !== null) {
+		findings.push({ step: id, ...missing })
+	}
+	return findings
+}
+
+/**
+ * Whether a form step carries its own field definitions instead of a reference.
+ *
+ * @param {object} step - the form step.
+ * @return {boolean} True when it copies fields.
+ */
+function copiesFields(step) {
+	return Boolean(step.form || step.fields)
+}
+
+/**
+ * The finding on a form step's reference: no form named, or a form that no longer exists.
+ *
+ * @param {string} formId - the referenced form id.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {object|null} The finding without its step, or null when the form exists.
+ */
+function formReferenceFinding(formId, forms) {
+	if (formId === '') {
+		return { code: 'step-form-missing' }
+	}
+	if (!forms || !forms[formId]) {
+		return { code: 'step-form-gone', form: formId }
+	}
+	return null
 }
 
 /**
@@ -264,6 +328,28 @@ function conditionParts(cond, out = []) {
  */
 export function branchFindings(journey, forms) {
 	const steps = journeySteps(journey)
+	const firstAsked = firstAskedIndexes(steps, forms)
+	const ids = new Set(steps.map((step) => String(step.id || '')))
+	const findings = []
+	steps.forEach((step, index) => {
+		const id = String(step.id || '')
+		for (const rule of Array.isArray(step.branch) ? step.branch : []) {
+			findings.push(
+				...ruleFindings(rule, { id, steps, index, firstAsked, ids }),
+			)
+		}
+	})
+	return findings
+}
+
+/**
+ * The index of the first form step asking each field key.
+ *
+ * @param {Array<object>} steps - the journey steps.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {{[key: string]: number}} The first step index per field key.
+ */
+function firstAskedIndexes(steps, forms) {
 	const firstAsked = {}
 	steps.forEach((step, index) => {
 		if (step.type !== 'form') {
@@ -275,45 +361,82 @@ export function branchFindings(journey, forms) {
 			}
 		}
 	})
-	const ids = new Set(steps.map((step) => String(step.id || '')))
+	return firstAsked
+}
+
+/**
+ * Findings on one branch rule: an unknown target, and per condition part an
+ * unknown operator or a field that is unknown or asked later.
+ *
+ * @param {object} rule - the branch rule.
+ * @param {{id: string, steps: Array<object>, index: number, firstAsked: object, ids: Set<string>}} ctx - the step id and position, the steps, where each field is first asked and the known step ids.
+ * @return {Array<object>} The findings.
+ */
+function ruleFindings(rule, ctx) {
 	const findings = []
-	steps.forEach((step, index) => {
-		const id = String(step.id || '')
-		for (const rule of Array.isArray(step.branch) ? step.branch : []) {
-			const goto = String((rule && rule.goto) || '')
-			if (!ids.has(goto)) {
-				findings.push({ step: id, code: 'branch-target-unknown', goto })
-			}
-			for (const part of conditionParts(rule && rule.when)) {
-				if (!BRANCH_OPERATORS.includes(part.op)) {
-					findings.push({
-						step: id,
-						code: 'branch-operator-unknown',
-						operator: part.op,
-					})
-				}
-				if (part.field === null) {
-					continue
-				}
-				const asked = firstAsked[part.field]
-				if (asked === undefined) {
-					findings.push({
-						step: id,
-						code: 'branch-field-unknown',
-						field: part.field,
-					})
-				} else if (asked > index) {
-					findings.push({
-						step: id,
-						code: 'branch-field-later',
-						field: part.field,
-						askedAt: String(steps[asked].id),
-					})
-				}
-			}
-		}
-	})
+	const goto = branchTarget(rule)
+	if (!ctx.ids.has(goto)) {
+		findings.push({ step: ctx.id, code: 'branch-target-unknown', goto })
+	}
+	for (const part of conditionParts(rule && rule.when)) {
+		findings.push(...partFindings(part, ctx))
+	}
 	return findings
+}
+
+/**
+ * The step a branch rule goes to, empty when it names none.
+ *
+ * @param {object|null} rule - the branch rule.
+ * @return {string} The target step id.
+ */
+function branchTarget(rule) {
+	return String((rule && rule.goto) || '')
+}
+
+/**
+ * Findings on one condition part of a branch rule.
+ *
+ * @param {{op: string, field: string|null}} part - the condition part.
+ * @param {object} ctx - the rule's context, as for ruleFindings.
+ * @return {Array<object>} The findings.
+ */
+function partFindings(part, ctx) {
+	const findings = []
+	if (!BRANCH_OPERATORS.includes(part.op)) {
+		findings.push({
+			step: ctx.id,
+			code: 'branch-operator-unknown',
+			operator: part.op,
+		})
+	}
+	const field = part.field === null ? null : fieldFinding(part.field, ctx)
+	if (field !== null) {
+		findings.push({ step: ctx.id, ...field })
+	}
+	return findings
+}
+
+/**
+ * The finding on a field a condition reads: unknown, or asked after this step.
+ *
+ * @param {string} field - the field key.
+ * @param {object} ctx - the rule's context, as for ruleFindings.
+ * @return {object|null} The finding without its step, or null when the field is asked before.
+ */
+function fieldFinding(field, ctx) {
+	const asked = ctx.firstAsked[field]
+	if (asked === undefined) {
+		return { code: 'branch-field-unknown', field }
+	}
+	if (asked > ctx.index) {
+		return {
+			code: 'branch-field-later',
+			field,
+			askedAt: String(ctx.steps[asked].id),
+		}
+	}
+	return null
 }
 
 /**
@@ -332,32 +455,65 @@ export function writeOrderFindings(journey) {
 	for (const step of journeySteps(journey)) {
 		const id = String(step.id || '')
 		for (const write of Array.isArray(step.writes) ? step.writes : []) {
-			const fixed = (write && write.mapping && write.mapping.fixed) || {}
-			for (const [property, value] of Object.entries(fixed)) {
-				if (
-					value
-					&& typeof value === 'object'
-					&& typeof value.$write === 'string'
-					&& !made.has(value.$write)
-				) {
-					findings.push({
-						step: id,
-						code: 'write-unknown',
-						write: value.$write,
-						property,
-					})
-				}
-			}
+			findings.push(...writeFindings(write, { step: id, made }))
 			const as = String((write && write.as) || '')
-			if (as !== '' && made.has(as)) {
-				findings.push({ step: id, code: 'write-as-duplicate', write: as })
-			}
 			if (as !== '') {
 				made.add(as)
 			}
 		}
 	}
 	return findings
+}
+
+/**
+ * Findings on one write: references to writes not made yet, and an `as` name used twice.
+ *
+ * @param {object} write - the write.
+ * @param {{step: string, made: Set<string>}} at - the step id and the `as` names of earlier writes.
+ * @return {Array<object>} The findings.
+ */
+function writeFindings(write, at) {
+	const findings = unknownWriteFindings(write, at)
+	const as = String((write && write.as) || '')
+	if (as !== '' && at.made.has(as)) {
+		findings.push({ step: at.step, code: 'write-as-duplicate', write: as })
+	}
+	return findings
+}
+
+/**
+ * Findings for fixed values of a write that reference a write not made yet.
+ *
+ * @param {object} write - the write.
+ * @param {{step: string, made: Set<string>}} at - the step id and the `as` names of earlier writes.
+ * @return {Array<object>} The findings.
+ */
+function unknownWriteFindings(write, at) {
+	const fixed = (write && write.mapping && write.mapping.fixed) || {}
+	return Object.entries(fixed)
+		.filter(([, value]) => {
+			const ref = writeReference(value)
+			return ref !== null && !at.made.has(ref)
+		})
+		.map(([property, value]) => ({
+			step: at.step,
+			code: 'write-unknown',
+			write: value.$write,
+			property,
+		}))
+}
+
+/**
+ * The write a fixed value references through `$write`, or null when it references none.
+ *
+ * @param {unknown} value - the fixed value.
+ * @return {string|null} The referenced write's `as` name.
+ */
+function writeReference(value) {
+	if (value && typeof value === 'object' && typeof value.$write === 'string') {
+		return value.$write
+	}
+	return null
 }
 
 /**
@@ -432,6 +588,36 @@ function itemValuesOf(field, itemField) {
  */
 export function repeatFindings(journey, forms) {
 	const steps = journeySteps(journey)
+	const askedAt = firstAskedAt(steps, forms)
+	const findings = []
+	steps.forEach((step, index) => {
+		const id = String(step.id || '')
+		for (const write of objectWrites(step)) {
+			findings.push(...writeRepeatFindings(write, { id, index, askedAt }))
+		}
+	})
+	return findings
+}
+
+/**
+ * The writes of a step that are objects.
+ *
+ * @param {object} step - the journey step.
+ * @return {Array<object>} The writes.
+ */
+function objectWrites(step) {
+	const writes = Array.isArray(step.writes) ? step.writes : []
+	return writes.filter((write) => write && typeof write === 'object')
+}
+
+/**
+ * The first step that asks each answer key, with the field that asks it.
+ *
+ * @param {Array<object>} steps - the journey steps.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {Map<string, {index: number, field: object}>} The asking step per answer key.
+ */
+function firstAskedAt(steps, forms) {
 	const askedAt = new Map()
 	steps.forEach((step, index) => {
 		const form =
@@ -443,90 +629,120 @@ export function repeatFindings(journey, forms) {
 			}
 		}
 	})
+	return askedAt
+}
 
-	const findings = []
-	steps.forEach((step, index) => {
-		const id = String(step.id || '')
-		for (const write of Array.isArray(step.writes) ? step.writes : []) {
-			if (!write || typeof write !== 'object') {
-				continue
-			}
-			const as = String(write.as || '')
-			const forEach =
-				typeof write.forEach === 'string' ? write.forEach.trim() : ''
-			const hasTargets =
-				write.targets !== undefined || write.targetBy !== undefined
-			if (forEach === '') {
-				if (hasTargets) {
-					findings.push({
-						step: id,
-						write: as,
-						code: 'write-targets-without-foreach',
-					})
-				}
-				continue
-			}
-			if (write.bundle === true) {
-				findings.push({ step: id, write: as, code: 'write-bundle-repeats' })
-			}
-			const asked = askedAt.get(forEach)
-			if (!asked) {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-foreach-unknown',
-					answer: forEach,
-				})
-				continue
-			}
-			if (asked.index > index) {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-foreach-later',
-					answer: forEach,
-				})
-			}
-			if (!isListField(asked.field)) {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-foreach-not-list',
-					answer: forEach,
-				})
-				continue
-			}
-			if (write.targets === undefined) {
-				continue
-			}
-			const targetBy = String(write.targetBy || '')
-			if (targetBy === '') {
-				findings.push({
-					step: id,
-					write: as,
-					code: 'write-target-by-missing',
-				})
-				continue
-			}
-			const targets =
-				write.targets
-				&& typeof write.targets === 'object'
-				&& !Array.isArray(write.targets)
-					? write.targets
-					: {}
-			for (const value of itemValuesOf(asked.field, targetBy) || []) {
-				if (!targets[value]) {
-					findings.push({
-						step: id,
-						write: as,
-						code: 'write-target-missing',
-						product: value,
-					})
-				}
-			}
-		}
-	})
-	return findings
+/**
+ * @typedef {(code: string, extra?: object) => object} FindingBuilder Builds a finding of one write from a code and extras.
+ */
+
+/**
+ * The repeat findings of one write.
+ *
+ * @param {object} write - the write of a step.
+ * @param {{id: string, index: number, askedAt: Map<string, object>}} ctx - the step and the asking steps.
+ * @return {Array<object>} The findings of the write.
+ */
+function writeRepeatFindings(write, ctx) {
+	const as = String(write.as || '')
+	const found = (code, extra) => ({ step: ctx.id, write: as, code, ...extra })
+	const forEach = forEachAnswer(write)
+	if (forEach === '') {
+		return unrepeatedFindings(write, found)
+	}
+	const findings = write.bundle === true ? [found('write-bundle-repeats')] : []
+	return [...findings, ...forEachFindings(write, { ctx, forEach, found })]
+}
+
+/**
+ * The answer a write repeats over, empty when it does not repeat.
+ *
+ * @param {object} write - the write.
+ * @return {string} The answer key.
+ */
+function forEachAnswer(write) {
+	return typeof write.forEach === 'string' ? write.forEach.trim() : ''
+}
+
+/**
+ * Findings on a write that does not repeat: it may not name targets.
+ *
+ * @param {object} write - the write.
+ * @param {FindingBuilder} found - builds a finding for this write.
+ * @return {Array<object>} The findings.
+ */
+function unrepeatedFindings(write, found) {
+	const hasTargets = write.targets !== undefined || write.targetBy !== undefined
+	return hasTargets ? [found('write-targets-without-foreach')] : []
+}
+
+/**
+ * Findings on the answer a write repeats over: unknown, asked later, not a list, and its targets.
+ *
+ * @param {object} write - the write.
+ * @param {{ctx: object, forEach: string, found: FindingBuilder}} rep - the step context, the answer key and the finding builder.
+ * @return {Array<object>} The findings.
+ */
+function forEachFindings(write, rep) {
+	const answer = { answer: rep.forEach }
+	const asked = rep.ctx.askedAt.get(rep.forEach)
+	if (!asked) {
+		return [rep.found('write-foreach-unknown', answer)]
+	}
+	const later = asked.index > rep.ctx.index
+	const use = { field: asked.field, found: rep.found, answer }
+	return [
+		...(later ? [rep.found('write-foreach-later', answer)] : []),
+		...listFindings(write, use),
+	]
+}
+
+/**
+ * Findings on the list a write repeats over: it must be a list field, and its targets must cover the items.
+ *
+ * @param {object} write - the write.
+ * @param {{field: object, found: FindingBuilder, answer: object}} use - the answered field, the finding builder and the answer extra.
+ * @return {Array<object>} The findings.
+ */
+function listFindings(write, use) {
+	if (!isListField(use.field)) {
+		return [use.found('write-foreach-not-list', use.answer)]
+	}
+	return targetFindings(write, use)
+}
+
+/**
+ * The findings on how a repeated write picks its target.
+ *
+ * @param {object} write - the write of a step.
+ * @param {{field: object, found: FindingBuilder}} use - the list field and the finding builder.
+ * @return {Array<object>} The findings.
+ */
+function targetFindings(write, use) {
+	if (write.targets === undefined) {
+		return []
+	}
+	const targetBy = String(write.targetBy || '')
+	if (targetBy === '') {
+		return [use.found('write-target-by-missing')]
+	}
+	const targets = targetMap(write.targets)
+	return (itemValuesOf(use.field, targetBy) || [])
+		.filter((value) => !targets[value])
+		.map((value) => use.found('write-target-missing', { product: value }))
+}
+
+/**
+ * A write's targets as a map, empty when they are not one.
+ *
+ * @param {unknown} targets - the write's targets.
+ * @return {object} The targets by item value.
+ */
+function targetMap(targets) {
+	if (targets && typeof targets === 'object' && !Array.isArray(targets)) {
+		return targets
+	}
+	return {}
 }
 
 /**

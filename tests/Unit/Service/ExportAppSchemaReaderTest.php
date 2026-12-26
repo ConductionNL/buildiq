@@ -172,6 +172,8 @@ class ExportAppSchemaReaderTest extends TestCase {
 		$this->objectService->expects($this->once())->method('searchObjects')->willReturnCallback(
 			function (...$args): array {
 				$this->assertSame(['@self' => ['register' => 40, 'schema' => 7], '_limit' => 1000], $args[0]);
+				$this->assertFalse($args[1] ?? $args['_rbac'] ?? null, 'the export reads without RBAC');
+				$this->assertFalse($args[2] ?? $args['_multitenancy'] ?? null, 'the export reads without multitenancy');
 				return [
 					['slug' => 'zeta', 'id' => 'u-1', 'uuid' => 'u-1', '@self' => ['id' => 'u-1'], 'schema' => 'demo-message'],
 					['@self' => ['id' => 'self-id'], 'body' => 'A'],

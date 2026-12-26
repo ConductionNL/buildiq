@@ -48,6 +48,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(RunAutomationNodes::class)]
 #[UsesClass(ScriptStepNodes::class)]
 #[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowBuildScope::class)]
 final class AutomationFlowBuilderTriggersCoverageTest extends TestCase {
 
 	/**

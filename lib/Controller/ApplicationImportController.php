@@ -174,7 +174,7 @@ class ApplicationImportController extends Controller {
 	 * @return string|null The path PHP stored the upload at.
 	 */
 	private static function uploadedPath(mixed $upload): ?string {
-		if (is_array($upload) === false || (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+		if (self::isCompleteUpload(upload: $upload) === false) {
 			return null;
 		}
 
@@ -185,4 +185,17 @@ class ApplicationImportController extends Controller {
 
 		return $path;
 	}//end uploadedPath()
+
+	/**
+	 * Whether the upload is a file entry that PHP received without an error.
+	 *
+	 * @param mixed $upload The $_FILES entry.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $upload
+	 */
+	private static function isCompleteUpload(mixed $upload): bool {
+		return is_array($upload) === true && (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK;
+	}//end isCompleteUpload()
 }//end class

@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\RepoDescriptor;
 use OCA\Buildiq\Service\TemplateRepoSerializer;
 use OCA\Buildiq\Support\CanonicalJson;
+use OCA\Buildiq\Support\SchemaBlob;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -41,6 +42,7 @@ use RuntimeException;
 #[CoversClass(TemplateRepoSerializer::class)]
 #[UsesClass(RepoDescriptor::class)]
 #[UsesClass(CanonicalJson::class)]
+#[UsesClass(SchemaBlob::class)]
 class TemplateRepoSerializerCompanionCoverageTest extends TestCase {
 
 	/**

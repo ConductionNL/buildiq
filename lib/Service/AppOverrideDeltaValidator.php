@@ -132,17 +132,22 @@ class AppOverrideDeltaValidator {
 			return false;
 		}
 
-		$pagesRenderable = $this->branchHasRenderableEntries(node: ($delta['pages'] ?? null));
-		$menuRenderable = $this->branchHasRenderableEntries(node: ($delta['menu'] ?? null));
-
 		// Over an empty base, an untouched branch contributes nothing. The app
 		// is blanked iff neither touched branch leaves anything renderable.
-		if ($pagesRenderable === true || $menuRenderable === true) {
-			return false;
-		}
-
-		return true;
+		return $this->leavesSomethingRenderable(delta: $delta) === false;
 	}//end wouldBlankApp()
+
+	/**
+	 * Whether the delta's pages or menu branch keeps at least one renderable entry.
+	 *
+	 * @param array<string,mixed> $delta The override delta.
+	 *
+	 * @return bool
+	 */
+	private function leavesSomethingRenderable(array $delta): bool {
+		return $this->branchHasRenderableEntries(node: ($delta['pages'] ?? null)) === true
+			|| $this->branchHasRenderableEntries(node: ($delta['menu'] ?? null)) === true;
+	}//end leavesSomethingRenderable()
 
 	/**
 	 * Recursively collect delta-shape violations from a node.
@@ -183,24 +188,13 @@ class AppOverrideDeltaValidator {
 	private function checkDeltaKey(string $key, mixed $value, string $path, array &$violations): void {
 		// `$op` markers must be the known deletion marker.
 		if ($key === '$op') {
-			if ($value !== self::REMOVE_MARKER) {
-				$shown = 'non-scalar';
-				if (is_scalar($value) === true) {
-					$shown = (string)$value;
-				}
-
-				$violations[] = $path . '.$op has unknown marker "' . $shown . '" (only "' . self::REMOVE_MARKER . '" is supported)';
-			}
-
+			array_push($violations, ...self::markerViolations(value: $value, path: $path));
 			return;
 		}
 
 		// `__order` must be an array (list of ids) or an object of id orderings.
 		if ($key === '__order') {
-			if (is_array($value) === false) {
-				$violations[] = $path . '.__order must be an array or object of ids';
-			}
-
+			array_push($violations, ...self::orderViolations(value: $value, path: $path));
 			return;
 		}
 
@@ -227,6 +221,43 @@ class AppOverrideDeltaValidator {
 		$this->collectDeltaViolations(node: $value, path: $path . '.' . $key, violations: $violations);
 
 	}//end checkDeltaKey()
+
+	/**
+	 * The violation of a `$op` marker other than the deletion marker, if any.
+	 *
+	 * @param mixed  $value The marker.
+	 * @param string $path  The breadcrumb for messages.
+	 *
+	 * @return array<int,string> None, or the one violation.
+	 */
+	private static function markerViolations(mixed $value, string $path): array {
+		if ($value === self::REMOVE_MARKER) {
+			return [];
+		}
+
+		$shown = 'non-scalar';
+		if (is_scalar($value) === true) {
+			$shown = (string)$value;
+		}
+
+		return [$path . '.$op has unknown marker "' . $shown . '" (only "' . self::REMOVE_MARKER . '" is supported)'];
+	}//end markerViolations()
+
+	/**
+	 * The violation of an `__order` that is not an array, if any.
+	 *
+	 * @param mixed  $value The ordering.
+	 * @param string $path  The breadcrumb for messages.
+	 *
+	 * @return array<int,string> None, or the one violation.
+	 */
+	private static function orderViolations(mixed $value, string $path): array {
+		if (is_array($value) === true) {
+			return [];
+		}
+
+		return [$path . '.__order must be an array or object of ids'];
+	}//end orderViolations()
 
 	/**
 	 * Validate a keyed list of entries inside a delta.
@@ -258,7 +289,7 @@ class AppOverrideDeltaValidator {
 				continue;
 			}
 
-			if (isset($entry[$keyField]) === false || is_string($entry[$keyField]) === false || $entry[$keyField] === '') {
+			if ($this->lacksId(entry: $entry, keyField: $keyField) === true) {
 				$violations[] = $path . '[' . $index . '] entry is missing a string "' . $keyField . '" (page/widget entries must carry ids for keyed merge)';
 			}
 
@@ -266,6 +297,20 @@ class AppOverrideDeltaValidator {
 		}//end foreach
 
 	}//end validateEntryList()
+
+	/**
+	 * Whether an entry has no non-empty string under its key field.
+	 *
+	 * @param array<int|string, mixed> $entry    The list entry.
+	 * @param string                   $keyField The field that identifies an entry of this list.
+	 *
+	 * @return bool
+	 */
+	private function lacksId(array $entry, string $keyField): bool {
+		$id = ($entry[$keyField] ?? null);
+
+		return is_string($id) === false || $id === '';
+	}//end lacksId()
 
 	/**
 	 * Determine whether a delta branch (e.g. `pages` or `menu`) contributes at
@@ -280,34 +325,33 @@ class AppOverrideDeltaValidator {
 	 * @return bool True when the branch leaves at least one renderable entry.
 	 */
 	private function branchHasRenderableEntries(mixed $node): bool {
-		if ($node === null) {
-			return false;
-		}
-
 		if (is_array($node) === false) {
-			// A non-empty scalar (unusual for pages/menu) counts as "something".
-			return true;
-		}
-
-		if ($node === []) {
-			return false;
+			// A non-empty scalar (unusual for pages/menu) counts as "something"; null does not.
+			return $node !== null;
 		}
 
 		foreach ($node as $key => $entry) {
-			// Structural keys do not themselves render.
-			if ($key === '__order') {
-				continue;
+			if ($this->entryRenders(key: $key, entry: $entry) === true) {
+				return true;
 			}
-
-			if (is_array($entry) === true && ($entry['$op'] ?? null) === self::REMOVE_MARKER) {
-				// A removal contributes nothing renderable.
-				continue;
-			}
-
-			// Any surviving entry (object addition/edit or scalar) is renderable.
-			return true;
-		}//end foreach
+		}
 
 		return false;
 	}//end branchHasRenderableEntries()
+
+	/**
+	 * Whether one branch entry leaves something renderable.
+	 *
+	 * @param int|string $key   The entry key; `__order` is structural.
+	 * @param mixed      $entry The entry; a removal marker contributes nothing.
+	 *
+	 * @return bool True when the entry renders.
+	 */
+	private function entryRenders(int|string $key, mixed $entry): bool {
+		if ($key === '__order') {
+			return false;
+		}
+
+		return (is_array($entry) === true && ($entry['$op'] ?? null) === self::REMOVE_MARKER) === false;
+	}//end entryRenders()
 }//end class

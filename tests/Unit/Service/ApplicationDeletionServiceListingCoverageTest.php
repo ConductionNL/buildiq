@@ -30,6 +30,7 @@ use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Service\SchemaReferenceResolver;
 use OCA\Buildiq\Service\VersionRegister;
 use OCA\Buildiq\Service\VersionSchemaLocator;
+use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -53,6 +54,7 @@ use RuntimeException;
 #[UsesClass(SchemaReferenceResolver::class)]
 #[UsesClass(VersionRegister::class)]
 #[UsesClass(VersionSchemaLocator::class)]
+#[UsesClass(ObjectRecord::class)]
 class ApplicationDeletionServiceListingCoverageTest extends TestCase {
 
 	/**

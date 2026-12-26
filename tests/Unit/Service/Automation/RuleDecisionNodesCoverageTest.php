@@ -35,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(RuleDecisionNodes::class)]
 #[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(AutomationFlowBuilder::class)]
 final class RuleDecisionNodesCoverageTest extends TestCase
 {
     private const RULE_SETS = [

@@ -33,6 +33,7 @@ use OCA\Buildiq\Service\DecisionTableShape;
 use OCA\Buildiq\Service\ExpressionEvaluator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleEvaluators;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\Buildiq\Service\RuleSetCacheManager;
@@ -345,7 +346,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$outcome = $this->service->evaluate(
 			ruleSetSlug: 'loan-eligibility',
 			payload: ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]],
-			preview: true
+			options: new RuleEvaluationOptions(preview: true)
 		);
 
 		$this->assertSame('approve', $outcome['result']['decision']);
@@ -370,7 +371,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$this->actionDispatcher->expects($this->never())->method('__invoke');
 		$this->objectService->expects($this->never())->method('saveObject');
 
-		$outcome = $this->service->evaluate(ruleSetSlug: 'escalate', payload: [], preview: true);
+		$outcome = $this->service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(preview: true));
 
 		$this->assertContains('always-notify', $outcome['triggeredRules'], 'sanity: rule fired');
 
@@ -410,11 +411,7 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 
 		$this->service->evaluate(
-			'loan-eligibility',
-			['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700], 'bsn' => '123456789'],
-			null,
-			false,
-			true
+			'loan-eligibility', ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700], 'bsn' => '123456789']
 		);
 
 		$this->assertNotNull($capturedLog);
@@ -612,7 +609,7 @@ final class RuleEngineServiceTest extends TestCase {
 			tables: $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator())),
 		);
 
-		$answer = $service->evaluate($case['slug'], $case['payload'], null, true, $case['maskPii']);
+		$answer = $service->evaluate($case['slug'], $case['payload'], new RuleEvaluationOptions(dryRun: true, maskPii: $case['maskPii']));
 		$answer['executionTime'] = '<duration>';
 
 		return ['case' => $case, 'saved' => $saved, 'logged' => $logged, 'answer' => $answer];
@@ -663,7 +660,7 @@ final class RuleEngineServiceTest extends TestCase {
 			->method('__invoke')
 			->with('send-notification', $this->anything(), $this->anything());
 
-		$outcome = $this->service->evaluate('escalate', [], null, false);
+		$outcome = $this->service->evaluate('escalate', []);
 
 		$this->assertContains('always-notify', $outcome['triggeredRules'] ?? [], 'sanity: rule fired');
 
@@ -683,7 +680,7 @@ final class RuleEngineServiceTest extends TestCase {
 
 		$this->actionDispatcher->expects($this->never())->method('__invoke');
 
-		$this->service->evaluate('escalate', [], null, true);
+		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(dryRun: true));
 
 	}//end testDryRunDoesNotInvokeDispatcher()
 
@@ -711,8 +708,8 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$this->actionDispatcher->expects($this->once())->method('__invoke');
 
-		$dry = $this->service->evaluate('escalate', [], null, true);
-		$this->service->evaluate('escalate', [], null, false);
+		$dry = $this->service->evaluate('escalate', [], new RuleEvaluationOptions(dryRun: true));
+		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(dryRun: false));
 
 		$this->assertSame([], $dry['errors']);
 		$this->assertNotSame([], $dry['triggeredRules'], 'the dry run still evaluates the rule');
@@ -806,7 +803,7 @@ final class RuleEngineServiceTest extends TestCase {
 			->with($this->anything(), [], true, $this->isInstanceOf(\Closure::class))
 			->willThrowException(new RuntimeException('executor failed'));
 
-		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], preview: true);
+		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(preview: true));
 
 		$this->assertSame([], $outcome['result']);
 		$this->assertSame([], $outcome['triggeredRules']);
@@ -1085,6 +1082,19 @@ final class RuleEngineServiceTest extends TestCase {
 			$this->assertSame(['status' => 'not-allowed', 'ruleSet' => null], $this->service->resolveForApp(app: $app, slug: $slug), $app . ' on ' . $slug);
 		}
 	}//end testAnAppThatIsNotListedIsNotAllowed()
+
+	/**
+	 * A blank app id is not allowed, even when the rule set lists a blank entry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
+	 */
+	public function testABlankAppIsNotAllowedEvenWhenTheListNamesOne(): void {
+		$this->storedRuleSets(ruleSets: [['slug' => 'blank', 'status' => 'active', 'callableBy' => ['']]]);
+
+		$this->assertSame(['status' => 'not-allowed', 'ruleSet' => null], $this->service->resolveForApp(app: ' ', slug: 'blank'));
+	}//end testABlankAppIsNotAllowedEvenWhenTheListNamesOne()
 
 	/**
 	 * No active rule set, two of them, or no slug: unknown, whoever asks.
@@ -1516,10 +1526,10 @@ final class RuleEngineServiceTest extends TestCase {
 			runLog: new \OCA\Buildiq\Service\AutomationRunLog(recorder: $recorder, objectService: $automations, logger: $this->createMock(LoggerInterface::class))
 		);
 
-		$service->evaluate('aut-a1b2c3d4', [], null, true);
+		$service->evaluate('aut-a1b2c3d4', [], new RuleEvaluationOptions(dryRun: true));
 		$this->assertSame([], $finished);
 
-		$service->evaluate('aut-a1b2c3d4', [], null, false);
+		$service->evaluate('aut-a1b2c3d4', []);
 		$this->assertSame(
 			[
 				[

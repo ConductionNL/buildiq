@@ -130,10 +130,7 @@ class AppTemplateCapture implements AppTemplateCaptureInterface {
 		}
 
 		foreach ($node as $key => $value) {
-			if (($key === 'schema' || $key === 'relatedSchema')
-				&& is_string($value) === true
-				&& array_key_exists($value, $map) === true
-			) {
+			if ($this->isSchemaRef(key: $key, value: $value) === true && array_key_exists($value, $map) === true) {
 				$node[$key] = $map[$value];
 				continue;
 			}
@@ -143,4 +140,20 @@ class AppTemplateCapture implements AppTemplateCaptureInterface {
 
 		return $node;
 	}//end rewriteSchemaRefs()
+
+	/**
+	 * Whether a manifest entry names a schema: a `schema` or `relatedSchema` key with a string value.
+	 *
+	 * @param int|string $key   The entry's key
+	 * @param mixed      $value The entry's value
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true string $value
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-apps-copy-app-and-page/specs/copy-app-page-and-form/spec.md#requirement-a-maker-copies-an-app-req-bqcp-001
+	 */
+	private function isSchemaRef(int|string $key, mixed $value): bool {
+		return ($key === 'schema' || $key === 'relatedSchema') && is_string($value) === true;
+	}//end isSchemaRef()
 }//end class

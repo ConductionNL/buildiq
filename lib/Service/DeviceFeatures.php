@@ -157,8 +157,25 @@ class DeviceFeatures implements DeviceFeaturesInterface {
 			return [];
 		}
 
+		$features = $this->pageWideFeatures(page: $page, config: $config);
+		foreach ((array) ($config['fields'] ?? []) as $field) {
+			$features[] = $this->featureOfField(field: $field);
+		}
+
+		return array_values(array_filter($features, 'is_string'));
+	}//end featuresOfPage()
+
+	/**
+	 * The features the page itself needs: location on a map that shows it, the camera to scan.
+	 *
+	 * @param array<string,mixed> $page   The page.
+	 * @param array<string,mixed> $config The page's config.
+	 *
+	 * @return array<int,string>
+	 */
+	private function pageWideFeatures(array $page, array $config): array {
 		$features = [];
-		if (($page['type'] ?? null) === 'map' && ($config['showUserLocation'] ?? false) === true) {
+		if (self::showsUserLocation(page: $page, config: $config) === true) {
 			$features[] = self::GEOLOCATION;
 		}
 
@@ -166,12 +183,20 @@ class DeviceFeatures implements DeviceFeaturesInterface {
 			$features[] = self::CAMERA;
 		}
 
-		foreach ((array) ($config['fields'] ?? []) as $field) {
-			$features[] = $this->featureOfField(field: $field);
-		}
+		return $features;
+	}//end pageWideFeatures()
 
-		return array_values(array_filter($features, 'is_string'));
-	}//end featuresOfPage()
+	/**
+	 * Whether the page is a map that shows the user's own location.
+	 *
+	 * @param array<string,mixed> $page   The page.
+	 * @param array<string,mixed> $config The page's config.
+	 *
+	 * @return bool
+	 */
+	private static function showsUserLocation(array $page, array $config): bool {
+		return ($page['type'] ?? null) === 'map' && ($config['showUserLocation'] ?? false) === true;
+	}//end showsUserLocation()
 
 	/**
 	 * Whether a page scans a code: an index page with `config.scan`, or a scan field anywhere in its config.
@@ -201,7 +226,7 @@ class DeviceFeatures implements DeviceFeaturesInterface {
 	 * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/tasks.md#task-T05
 	 */
 	private function hasScanField(array $node): bool {
-		if (($node['type'] ?? null) === 'scan' && (array_key_exists('key', $node) === true || array_key_exists('name', $node) === true)) {
+		if (self::isScanField(node: $node) === true) {
 			return true;
 		}
 
@@ -213,6 +238,17 @@ class DeviceFeatures implements DeviceFeaturesInterface {
 
 		return false;
 	}//end hasScanField()
+
+	/**
+	 * Whether this node itself is a named scan field.
+	 *
+	 * @param array<mixed> $node The node.
+	 *
+	 * @return bool
+	 */
+	private static function isScanField(array $node): bool {
+		return ($node['type'] ?? null) === 'scan' && (array_key_exists('key', $node) === true || array_key_exists('name', $node) === true);
+	}//end isScanField()
 
 	/**
 	 * The feature one form field uses, or null for none.
