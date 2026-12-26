@@ -130,11 +130,15 @@ and Files-count KPI SHALL NOT scope to the window — they are point-in-time tot
 
 #### Scenario: Default window is 7d
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.window.spec.js > 'sends window=7d with the first insights request' (vitest)
+
 - **WHEN** the page first loads
 - **THEN** the window toggle has `7d` selected
 - **AND** the insights request carries `?window=7d`
 
 #### Scenario: Changing the window reloads windowed values only
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.window.spec.js > 'reads the insights again with window=30d when 30d is chosen' (vitest)
 
 - **GIVEN** the window toggle is on `7d`
 - **WHEN** the user clicks `30d`
@@ -191,6 +195,8 @@ than an empty chart frame.
 **ID:** REQ-OBADO-005
 
 #### Scenario: Activity graph renders the timeline
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailOverview.contract.spec.js > 'renders a chart with two data points for two timeline entries' (vitest)
 
 
 - **GIVEN** the insights endpoint returns
@@ -336,6 +342,8 @@ order, and section. Row click SHALL navigate to
 
 #### Scenario: Row click deep-links to the page designer with menu focus
 
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'MenuWidget row click pushes a versioned route with focus=menu' (vitest)
+
 - **GIVEN** the user is viewing `hello-world` with `?_version=production`
 - **AND** the Menu card lists an entry with `label: "Home"`, `route: "/"`
 - **WHEN** the user clicks the row
@@ -362,6 +370,8 @@ The manifest update SHALL validate against the canonical manifest schema at
 **ID:** REQ-OBADO-011
 
 #### Scenario: Manifest carries the headerComponent and no Overview sidebar tab
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailOverview.contract.spec.js > 'has no sidebar tab with id overview and keeps the others' (vitest)
 
 - **WHEN** the change is applied
 - **THEN** `src/manifest.json`'s `VirtualAppDetail` entry contains
