@@ -44,6 +44,7 @@ use RuntimeException;
 #[UsesClass(ShortLivedCache::class)]
 #[UsesClass(RepoSource::class)]
 #[UsesClass(GitHubCaller::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoFile::class)]
 final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 
 	/**
