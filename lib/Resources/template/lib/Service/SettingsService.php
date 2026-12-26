@@ -163,33 +163,51 @@ class SettingsService {
 	private function readConfiguration(): array {
 		$configPath = __DIR__ . '/../Settings/app_template_register.json';
 		if (file_exists($configPath) === false) {
-			$this->logger->error('AppTemplate: app_template_register.json not found at ' . $configPath);
-			return [
-				'success' => false,
-				'message' => 'Configuration file app_template_register.json not found.',
-			];
+			return $this->failure(
+				log: 'AppTemplate: app_template_register.json not found at ' . $configPath,
+				message: 'Configuration file app_template_register.json not found.'
+			);
 		}
 
 		$configContent = file_get_contents($configPath);
 		if ($configContent === false) {
-			$this->logger->error('AppTemplate: failed to read app_template_register.json');
-			return [
-				'success' => false,
-				'message' => 'Failed to read configuration file.',
-			];
+			return $this->failure(log: 'AppTemplate: failed to read app_template_register.json', message: 'Failed to read configuration file.');
 		}
 
-		$configData = json_decode($configContent, true);
+		return $this->decodeConfiguration(content: $configContent);
+	}//end readConfiguration()
+
+	/**
+	 * Parse the configuration file's content.
+	 *
+	 * @param string $content The file content.
+	 *
+	 * @return array<string,mixed> `['data' => <parsed>]`, or the failure result.
+	 */
+	private function decodeConfiguration(string $content): array {
+		$configData = json_decode($content, true);
 		if (json_last_error() !== JSON_ERROR_NONE) {
-			$this->logger->error('AppTemplate: failed to parse app_template_register.json: ' . json_last_error_msg());
-			return [
-				'success' => false,
-				'message' => 'Failed to parse configuration file: ' . json_last_error_msg(),
-			];
+			return $this->failure(
+				log: 'AppTemplate: failed to parse app_template_register.json: ' . json_last_error_msg(),
+				message: 'Failed to parse configuration file: ' . json_last_error_msg()
+			);
 		}
 
 		return ['data' => $configData];
-	}//end readConfiguration()
+	}//end decodeConfiguration()
+
+	/**
+	 * Log an error and answer it as a failed load.
+	 *
+	 * @param string $log     The line to log.
+	 * @param string $message The message to answer.
+	 *
+	 * @return array<string,mixed> The failure result.
+	 */
+	private function failure(string $log, string $message): array {
+		$this->logger->error($log);
+		return ['success' => false, 'message' => $message];
+	}//end failure()
 
 	/**
 	 * Import the parsed configuration through OpenRegister.
@@ -208,18 +226,22 @@ class SettingsService {
 			import: ['appId' => Application::APP_ID, 'data' => $configData, 'version' => $configVersion, 'force' => $force]
 		);
 
-		if (empty($result) === false) {
-			$this->logger->info('AppTemplate: register configuration imported successfully');
-			return [
-				'success' => true,
-				'message' => 'Configuration imported successfully.',
-				'version' => ($result['version'] ?? 'unknown'),
-			];
+		return $this->importAnswer(result: $result);
+	}//end importConfiguration()
+
+	/**
+	 * The load result for what the import returned.
+	 *
+	 * @param mixed $result The import's result.
+	 *
+	 * @return array<string,mixed> Result with success flag, message, and version.
+	 */
+	private function importAnswer(mixed $result): array {
+		if (empty($result) === true) {
+			return ['success' => false, 'message' => 'Import returned an empty result.'];
 		}
 
-		return [
-			'success' => false,
-			'message' => 'Import returned an empty result.',
-		];
-	}//end importConfiguration()
+		$this->logger->info('AppTemplate: register configuration imported successfully');
+		return ['success' => true, 'message' => 'Configuration imported successfully.', 'version' => ($result['version'] ?? 'unknown')];
+	}//end importAnswer()
 }//end class
