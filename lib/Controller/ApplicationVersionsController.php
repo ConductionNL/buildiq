@@ -629,6 +629,8 @@ class ApplicationVersionsController extends Controller {
 	 *
 	 * @return mixed The saved object
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; the lock is released first and the calling action answers it.
+	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function saveReleasingLock(array $payload, array $held): mixed {
@@ -1210,7 +1212,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return bool True only when the caller is an owner principal
 	 */
 	private function isOwnerStrict(array $application, IUser $user): bool {
-		return $this->holdsAnyRole(application: $application, user: $user, roles: ['owners']);
+		return $this->holdsAnyRole(authorised: $this->collectAuthorisedPrincipals(application: $application, roles: ['owners']), user: $user);
 	}//end isOwnerStrict()
 
 	/**
@@ -1314,7 +1316,7 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		if ($this->holdsAnyRole(application: $application, user: $user, roles: $roles) === true) {
+		if ($this->holdsAnyRole(authorised: $this->collectAuthorisedPrincipals(application: $application, roles: $roles), user: $user) === true) {
 			return null;
 		}
 
@@ -1499,26 +1501,15 @@ class ApplicationVersionsController extends Controller {
 	 */
 	private function findApplicationEntity(string $slug): ?ObjectEntity {
 		try {
-			$registerId = $this->registerMapper->find(
-				ApplicationVersionServiceInterface::REGISTER_SLUG,
-				_multitenancy: false
-			)->getId();
-			$schemaId = $this->schemaMapper->find(
-				ApplicationVersionServiceInterface::APPLICATION_SCHEMA,
-				_multitenancy: false
-			)->getId();
-			$rows = $this->objectService->searchObjects(
-				query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], 'slug' => $slug]
-			);
+			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
+			$schemaId = $this->schemaMapper->find(ApplicationVersionServiceInterface::APPLICATION_SCHEMA, _multitenancy: false)->getId();
+			$rows = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], 'slug' => $slug]);
 		} catch (Throwable $_e) {
 			return null;
 		}
 
-		if (is_array($rows) === true && ($rows[0] ?? null) instanceof ObjectEntity) {
-			return $rows[0];
-		}
-
-		return null;
+		$first = (is_array($rows) === true) ? ($rows[0] ?? null) : null;
+		return ($first instanceof ObjectEntity) ? $first : null;
 	}//end findApplicationEntity()
 
 	/**
@@ -1530,41 +1521,29 @@ class ApplicationVersionsController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function registerOfVersion(string $versionUuid): ?string {
+		$options = new ObjectFindOptions(
+			register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+			schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+		);
 		try {
-			$version = $this->objectService->find(
-				id: $versionUuid,
-				options: new ObjectFindOptions(
-					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-				)
-			);
+			$version = $this->objectService->find(id: $versionUuid, options: $options);
 		} catch (Throwable $e) {
 			return null;
 		}
 
-		if ($version === null) {
-			return null;
-		}
-
-		$register = (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
-		if ($register !== '') {
-			return $register;
-		}
-
-		return null;
+		$register = ($version === null) ? '' : (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
+		return ($register !== '') ? $register : null;
 	}//end registerOfVersion()
 
 	/**
 	 * Whether the user, directly or through a group, holds one of the roles.
 	 *
-	 * @param array<string,mixed> $application Normalised Application data
-	 * @param IUser $user The calling user
-	 * @param array<int,string> $roles Role names to accept
+	 * @param array{users: array<int,string>, groups: array<int,string>} $authorised The principals in the accepted roles, from collectAuthorisedPrincipals().
+	 * @param IUser                                                       $user       The calling user
 	 *
 	 * @return bool True when the user or one of their groups is in a role bucket
 	 */
-	private function holdsAnyRole(array $application, IUser $user, array $roles): bool {
-		$authorised = $this->collectAuthorisedPrincipals(application: $application, roles: $roles);
+	private function holdsAnyRole(array $authorised, IUser $user): bool {
 		if (in_array($user->getUID(), $authorised['users'], true) === true) {
 			return true;
 		}

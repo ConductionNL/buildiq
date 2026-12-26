@@ -202,6 +202,28 @@ class AgentsController extends Controller {
 		}
 
 		$applicationSlug = (string)($agent['applicationSlug'] ?? '');
+		$refusal = $this->refuseRunsRead(applicationSlug: $applicationSlug, user: $user);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$this->logAdminBypass(user: $user, applicationSlug: $applicationSlug);
+		$runs = $this->loadRunsForAgent(agentUuid: (string)($agent['id'] ?? $agent['uuid'] ?? $uuid));
+
+		return new JSONResponse(data: $runs, statusCode: Http::STATUS_OK);
+	}//end runsFor()
+
+	/**
+	 * Why the caller may not read the runs of an agent of this app, or null when they may.
+	 *
+	 * @param string $applicationSlug The agent's app slug.
+	 * @param IUser  $user            The signed-in user.
+	 *
+	 * @return JSONResponse|null The 404 or 403, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
+	 */
+	private function refuseRunsRead(string $applicationSlug, IUser $user): ?JSONResponse {
 		$application = $this->loadApplication(slug: $applicationSlug);
 		// Organisation scope before any role, admins included: another
 		// organisation's scoped app answers as an unknown one (REQ-BQOS-002).
@@ -213,11 +235,8 @@ class AgentsController extends Controller {
 			return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
 		}
 
-		$this->logAdminBypass(user: $user, applicationSlug: $applicationSlug);
-		$runs = $this->loadRunsForAgent(agentUuid: (string)($agent['id'] ?? $agent['uuid'] ?? $uuid));
-
-		return new JSONResponse(data: $runs, statusCode: Http::STATUS_OK);
-	}//end runsFor()
+		return null;
+	}//end refuseRunsRead()
 
 	/**
 	 * Whether the user holds a read role on the app (admin bypass allowed).

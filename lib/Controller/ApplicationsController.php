@@ -1453,6 +1453,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return JSONResponse|array{0: ObjectEntityInterface|array<string, mixed>, 1: array<string, mixed>, 2: string}
 	 *
+	 * @throws \Throwable When OpenRegister fails the register or Application lookup; it propagates to the calling action.
+	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-50
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
@@ -1711,25 +1713,16 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * OR's multitenancy + RBAC still applies to the search itself.
 	 *
 	 * @return array<int|string,mixed> The raw search results, empty when the search returns no list.
+	 *
+	 * @throws \Throwable When the register, schema or object search fails; it propagates to the calling action.
 	 */
 	private function searchAllApplications(): array {
 		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
 		$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
 
-		$results = $this->objectService->searchObjects(
-			query: [
-				'@self' => [
-					'register' => $registerId,
-					'schema' => $appSchema,
-				],
-			]
-		);
+		$results = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $appSchema]]);
 
-		if (is_array($results) === false) {
-			return [];
-		}
-
-		return $results;
+		return (is_array($results) === true) ? $results : [];
 	}//end searchAllApplications()
 
 	/**
@@ -2602,7 +2595,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			local: new LocalApplicationRef(uuid: (string)($built['uuid'] ?? ''), slug: $newSlug)
 		);
 
-		return self::installedResult(built: $built, newSlug: $newSlug, channels: $channels);
+		return self::installedResult(built: array_merge($built, ['slug' => $newSlug]), channels: $channels);
 	}//end installFromTemplateArray()
 
 	/**
@@ -2632,18 +2625,17 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	/**
 	 * The 201 result of a template install.
 	 *
-	 * @param array<string,mixed> $built    What materialiseApplication() built: uuid, registerSlug, schemaIds.
-	 * @param string              $newSlug  The new app's slug.
+	 * @param array<string,mixed> $built    What materialiseApplication() built (uuid, registerSlug, schemaIds) and the new app's slug.
 	 * @param array<string,mixed> $channels What the channel applier reported.
 	 *
 	 * @return array{status:int,data:array<string,mixed>}
 	 */
-	private static function installedResult(array $built, string $newSlug, array $channels): array {
+	private static function installedResult(array $built, array $channels): array {
 		return [
 			'status' => Http::STATUS_CREATED,
 			'data' => [
 				'uuid' => $built['uuid'],
-				'slug' => $newSlug,
+				'slug' => $built['slug'],
 				'register' => $built['registerSlug'],
 				'companionSchemas' => $built['schemaIds'],
 				'channels' => $channels,
@@ -3009,6 +3001,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return string The saved version's uuid
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; linkProductionVersion() catches and logs it.
+	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function saveProductionVersion(array $payload): string {
@@ -3031,6 +3025,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @param string              $appUuid     The Application's UUID.
 	 *
 	 * @return void
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; linkProductionVersion() catches and logs it.
 	 */
 	private function saveApplicationLink(array $application, string $appUuid): void {
 		$this->objectService->saveObject(

@@ -262,12 +262,9 @@ class ShopController extends Controller {
 			return $template;
 		}
 
+		$install = new TemplateInstall(template: $template, name: (string)($this->request->getParam('name') ?? ''), newSlug: (string)($this->request->getParam('slug') ?? ''));
 		$result = $this->appsController->installFromTemplateArray(
-			install: new TemplateInstall(
-				template: $template,
-				name: (string)($this->request->getParam('name') ?? ''),
-				newSlug: (string)($this->request->getParam('slug') ?? '')
-			),
+			install: $install,
 			ownerUid: $user->getUID(),
 			source: new RepoSource(owner: $source->owner, repo: $source->repo, ref: null, credentialId: $source->credentialId)
 		);
