@@ -144,7 +144,7 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 			return $this->failedSearch(page: $page);
 		}
 
-		$cards = $this->cardsFrom(items: $page['items'], actingUserId: $actingUserId, credentialId: $credentialId);
+		$cards = $this->cardsFrom(items: $page['items'], caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId));
 
 		$payload = [
 			'outcome' => GitHubCatalogService::OUTCOME_OK,
@@ -202,22 +202,21 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		$export = $this->formExport(contents: $contents);
 
-		return $this->cardOf(item: $item, export: $export, ref: $ref);
+		return $this->cardOf(item: $item, read: ['export' => $export, 'ref' => $ref]);
 	}//end buildFormCard()
 
 	/**
 	 * The cards for a page of repository items; items that are no valid repository are left out.
 	 *
-	 * @param array<int, array<string, mixed>> $items        The search API repository items.
-	 * @param string|null                      $actingUserId The signed-in user.
-	 * @param string|null                      $credentialId An OpenRegister broker credential, if any.
+	 * @param array<int, array<string, mixed>> $items  The search API repository items.
+	 * @param GitHubCaller                     $caller The signed-in user and the OpenRegister broker credential, if any.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function cardsFrom(array $items, ?string $actingUserId, ?string $credentialId): array {
+	private function cardsFrom(array $items, GitHubCaller $caller): array {
 		$cards = [];
 		foreach ($items as $item) {
-			$card = $this->buildFormCard(item: $item, actingUserId: $actingUserId, credentialId: $credentialId);
+			$card = $this->buildFormCard(item: $item, actingUserId: $caller->actingUserId, credentialId: $caller->credentialId);
 			if ($card !== null) {
 				$cards[] = $card;
 			}
@@ -229,34 +228,44 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 	/**
 	 * Shape one card from the repository item and the form export its form.json held.
 	 *
-	 * @param array<string, mixed>      $item   A search API repository item.
-	 * @param array<string, mixed>|null $export The decoded form export, or null when there was none.
-	 * @param string                    $ref    The ref the file was read at.
+	 * @param array<string, mixed>                                      $item A search API repository item.
+	 * @param array{export: array<string, mixed>|null, ref: string} $read The decoded form export (null when there was none) and the ref the file was read at.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function cardOf(array $item, ?array $export, string $ref): array {
+	private function cardOf(array $item, array $read): array {
 		$owner = (string)($item['owner']['login'] ?? '');
 		$repo = (string)($item['name'] ?? '');
-		$form = [];
-		if ($export !== null) {
-			$form = $export['form'];
-		}
+		$form = ($read['export']['form'] ?? []);
 
 		return [
 			'owner' => $owner,
 			'repo' => $repo,
-			'ref' => $ref,
-			'name' => (string)($form['name'] ?? $repo),
-			'description' => (string)($form['description'] ?? ($item['description'] ?? '')),
-			'category' => (string)($form['category'] ?? ''),
-			'publisher' => (string)($form['publisher'] ?? $owner),
+			'ref' => $read['ref'],
+			...self::formFields(form: $form, item: $item),
 			'stars' => (int)($item['stargazers_count'] ?? 0),
 			'htmlUrl' => (string)($item['html_url'] ?? ''),
-			'installable' => $export !== null,
-			'export' => $export,
+			'installable' => $read['export'] !== null,
+			'export' => $read['export'],
 		];
 	}//end cardOf()
+
+	/**
+	 * The card fields the form export describes, falling back to the repository item.
+	 *
+	 * @param array<string, mixed> $form The export's `form` block, or an empty array.
+	 * @param array<string, mixed> $item A search API repository item.
+	 *
+	 * @return array{name: string, description: string, category: string, publisher: string}
+	 */
+	private static function formFields(array $form, array $item): array {
+		return [
+			'name' => (string)($form['name'] ?? ($item['name'] ?? '')),
+			'description' => (string)($form['description'] ?? ($item['description'] ?? '')),
+			'category' => (string)($form['category'] ?? ''),
+			'publisher' => (string)($form['publisher'] ?? ($item['owner']['login'] ?? '')),
+		];
+	}//end formFields()
 
 	/**
 	 * The form export a repository's form.json holds, when it is one.
