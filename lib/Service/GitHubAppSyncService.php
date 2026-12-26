@@ -757,20 +757,30 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			$createPath = '/orgs/' . rawurlencode($org) . '/repos';
 		}
 
-		// The caller picks the visibility; only a PUBLIC repo can be discovered by
-		// the shop's anonymous catalogue search.
-		return [
-			'method' => 'POST',
-			'path' => $createPath,
-			'body' => [
-				'name' => $repo->target->repo,
-				'private' => ($repo->target->visibility === 'private'),
-				'visibility' => $repo->target->visibility,
-				'auto_init' => true,
-				'description' => 'Published from Buildiq',
-			],
-		];
+		return ['method' => 'POST', 'path' => $createPath, 'body' => self::createBody(repo: $repo)];
 	}//end createRequest()
+
+	/**
+	 * The body of the create request: the repo's name and the visibility the caller picked.
+	 *
+	 * The caller picks the visibility; only a PUBLIC repo can be discovered by
+	 * the shop's anonymous catalogue search.
+	 *
+	 * @param BrokeredRepo $repo The repo name and visibility.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private static function createBody(BrokeredRepo $repo): array {
+		return [
+			'name' => $repo->target->repo,
+			'private' => ($repo->target->visibility === 'private'),
+			'visibility' => $repo->target->visibility,
+			'auto_init' => true,
+			'description' => 'Published from Buildiq',
+		];
+	}//end createBody()
 
 	/**
 	 * The created repo's owner and default branch, tagged with the discovery topic, or unreachable.
