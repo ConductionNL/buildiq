@@ -518,7 +518,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 */
 	private function purgeRegisterSchema(string $registerSlug, mixed $schemaId, array &$orphaned): void {
 		for ($round = 0; $round < self::MAX_PURGE_ROUNDS; $round++) {
-			$objects = $this->listPurgeBatch(registerSlug: $registerSlug, schemaId: $schemaId, orphaned: $orphaned);
+			$objects = $this->listPurgeBatch(filters: ['register' => $registerSlug, 'schema' => $schemaId], orphaned: $orphaned);
 			if ($objects === null) {
 				return;
 			}
@@ -540,29 +540,20 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	/**
 	 * List one batch of objects for a register+schema pair.
 	 *
-	 * @param string            $registerSlug The register slug.
-	 * @param mixed             $schemaId     The schema identifier (id or slug).
-	 * @param array<int,string> $orphaned     Collector for failures.
+	 * @param array{register: string, schema: mixed} $filters  The register slug and the schema identifier (id or slug).
+	 * @param array<int,string>                      $orphaned Collector for failures.
 	 *
 	 * @return array<int, mixed>|null The batch, or null when listing failed (recorded in $orphaned).
 	 */
-	private function listPurgeBatch(string $registerSlug, mixed $schemaId, array &$orphaned): ?array {
+	private function listPurgeBatch(array $filters, array &$orphaned): ?array {
 		try {
-			return $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => $registerSlug,
-						'schema' => $schemaId,
-					],
-					'limit' => self::PURGE_BATCH_LIMIT,
-				]
-			);
+			return $this->objectService->findAll(config: ['filters' => $filters, 'limit' => self::PURGE_BATCH_LIMIT]);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: deleteApplication failed to list objects in register {slug} schema {schema}: {message}',
-				['slug' => $registerSlug, 'schema' => (string)$schemaId, 'message' => $e->getMessage()]
+				['slug' => $filters['register'], 'schema' => (string)$filters['schema'], 'message' => $e->getMessage()]
 			);
-			$orphaned[] = 'register-objects:' . $registerSlug;
+			$orphaned[] = 'register-objects:' . $filters['register'];
 			return null;
 		}
 	}//end listPurgeBatch()
