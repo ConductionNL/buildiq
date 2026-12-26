@@ -528,22 +528,31 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		// ProductionVersion is a UUID or embedded object.
 		if (is_string($productionVersion) === true && $productionVersion !== '') {
 			// UUID reference — fetch the ApplicationVersion.
-			$version = $this->findVersionByUuid(uuid: $productionVersion);
-			if ($version !== null) {
-				$manifest = $serve($version);
-				if (is_array($manifest) === true) {
-					return $manifest;
-				}
-			}
-		} elseif (is_array($productionVersion) === true) {
-			// Inline embedded object — use its manifest, merged over its base when it has one.
+			$productionVersion = $this->findVersionByUuid(uuid: $productionVersion);
+		}
+
+		// Inline embedded object (or the fetched version) — use its manifest, merged over its base when it has one.
+		if (is_array($productionVersion) === true) {
 			$manifest = $serve($productionVersion);
 			if (is_array($manifest) === true) {
 				return $manifest;
 			}
 		}
 
-		// Backwards-compat fallback: application-level manifest field.
+		return $this->applicationLevelManifest(application: $application, appSlug: $appSlug);
+	}//end resolveProductionManifest()
+
+	/**
+	 * Backwards-compat fallback: the application-level manifest field, or null (logged) without one.
+	 *
+	 * @param array<string, mixed> $application The normalised Application data.
+	 * @param string               $appSlug     The app slug (for logging).
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-70
+	 */
+	private function applicationLevelManifest(array $application, string $appSlug): ?array {
 		$manifest = ($application['manifest'] ?? null);
 		if (is_array($manifest) === true) {
 			$this->logger->debug(
@@ -558,7 +567,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			['slug' => $appSlug]
 		);
 		return null;
-	}//end resolveProductionManifest()
+	}//end applicationLevelManifest()
 
 	/**
 	 * Look up an ApplicationVersion whose application relation matches the given
