@@ -81,6 +81,8 @@ class CopilotPlanValidatorTest extends TestCase {
 	 * A step whose tool is not on the catalogue is rejected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-step-outside-the-allow-list-is-rejected
 	 */
 	public function testRejectsToolOutsideAllowList(): void {
 		$plan = ['summary' => 'x', 'steps' => [['tool' => 'buildiq.deleteApp', 'arguments' => []]]];
@@ -94,6 +96,8 @@ class CopilotPlanValidatorTest extends TestCase {
 	 * Missing required arguments produce a violation naming the missing key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-step-outside-the-allow-list-is-rejected
 	 */
 	public function testRejectsMissingRequiredArgument(): void {
 		$plan = [

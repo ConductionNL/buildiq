@@ -194,6 +194,8 @@ hello-world` exists in the system organisation scope.
 
 **ID:** REQ-OBR-004
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 #### Scenario: Fresh install renders the seeded virtual app
 
 - **WHEN** the Buildiq app is installed on a fresh Nextcloud
@@ -238,6 +240,8 @@ without saving, so edits made in one tab are visible in the other on
 tab change.
 
 **ID:** REQ-OBR-005
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 #### Scenario: Invalid edit is blocked before save
 
@@ -291,6 +295,8 @@ CnAppRoot for the runtime preview and SHALL be unaffected by this
 addition.
 
 **ID:** REQ-OBR-006a
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 _Disambiguation note: original `REQ-OBR-006` from the
 `buildiq-schema-editor` archive delta. Suffix `a` assigned 2026-05-24
@@ -359,6 +365,8 @@ SHALL be disabled while the lifecycle call is in flight.
 
 **ID:** REQ-OBR-006b
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 _Disambiguation note: original `REQ-OBR-006` from the
 `buildiq-versioning` archive delta. Suffix `b` assigned 2026-05-24
 to disambiguate from `REQ-OBR-006a` (Schema designer routes) and
@@ -394,6 +402,8 @@ The badge SHALL use Nextcloud CSS variables for colour (no
 hardcoded colour literals — per ADR-010).
 
 **ID:** REQ-OBR-007b
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 _Disambiguation note: original `REQ-OBR-007` from the
 `buildiq-versioning` archive delta. Suffix `b` assigned 2026-05-24
@@ -512,6 +522,8 @@ the diff view is opened.
 
 **ID:** REQ-OBR-010
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 #### Scenario: Default diff shows current draft vs latest published
 
 - **WHEN** an integrator opens the diff view from the editor of an
@@ -596,6 +608,8 @@ no `document.getElementById().dataset` reads).
 
 **ID:** REQ-OBR-007c
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 _Disambiguation note: original `REQ-OBR-007` from the
 `buildiq-rbac` archive delta. Suffix `c` assigned 2026-05-24 to
 disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
@@ -639,6 +653,8 @@ A user whose role is `none` cannot reach the editor at all
 list; REQ-OBR-006c ensures direct-URL access returns 403).
 
 **ID:** REQ-OBR-008b
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 _Disambiguation note: original `REQ-OBR-008` from the
 `buildiq-rbac` archive delta. Suffix `b` assigned 2026-05-24 to

@@ -294,6 +294,8 @@ path is implicitly covered by the REQ-OBAIC-006/007 e2e specs.
 - **THEN** the app is created with that user in its owners permission
   bucket, mirroring the wizard's behaviour
 
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationOrganisationScopeTest.php::testTheCallerBecomesTheSoleOwnerOfANewApp (phpunit) and tests/Unit/Service/CopilotServiceTest.php::testExecuteCreateAppOnlyRequiresNoExistingAppRole (phpunit)
+
 #### Scenario: A hybrid app is not a valid target
 
 - **WHEN** a plan request names a hybrid application as `appSlug`
