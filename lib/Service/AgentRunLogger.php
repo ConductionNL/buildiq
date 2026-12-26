@@ -206,10 +206,8 @@ class AgentRunLogger {
 	 */
 	private function persist(array $payload, string $userId): array {
 		try {
-			$created = $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_RUN_SCHEMA))
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_RUN_SCHEMA));
+			$created = $this->objectService->saveObject(object: $payload, options: $options);
 
 			return ObjectRecord::castArray(object: $created);
 		} catch (Throwable $e) {
