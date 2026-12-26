@@ -327,6 +327,7 @@ describe('Settings.vue', () => {
 		expect(checking).toBe('Checking Task Processing…')
 		expect(ok).toBe('A text model answers through Task Processing.')
 		expect(none).toContain('No text model is set up')
+		expect(none).toContain('The AI features stay off')
 		expect(ctx.languageModelStatus).toBe(
 			'This Nextcloud has no Task Processing. The AI features stay off.',
 		)

@@ -157,6 +157,8 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Condition on a schedule trigger is blocked
 
+@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testConditionOnScheduleTriggerIsBlocked (phpunit; the compiler refuses the combination)
+
 
 - **WHEN** the editor selects trigger "schedule" and enters a FEEL condition
 - **THEN** validation reports that conditions are only supported on manual
@@ -314,6 +316,8 @@ security boundary.
 - **THEN** the automation is saved, compiled and enabled
 
 #### Scenario: Editor cannot enable on the production version
+
+@e2e exclude covered by tests/Unit/Controller/AutomationsControllerTest.php::testEditorCannotEnableOnProductionVersion (phpunit; 403 and nothing compiled) and ::testOwnerCanEnableOnProductionVersion (the owner succeeds)
 
 - **WHEN** the same editor attempts to enable an automation on the
   Application's production version

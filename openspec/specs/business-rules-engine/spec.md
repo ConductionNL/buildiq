@@ -106,6 +106,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 
 #### Scenario: TestCase passes
 
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testATestCaseThatMatchesItsExpectedResultPasses (phpunit; the engine side) and tests/modals/RuleSetTestSandboxModalRendered.spec.js > 'shows a single passing case as "Passed: 1 / 1" with no diff' (vitest; the sandbox)
+
 - **GIVEN** a TestCase with:
   - `inputPayload: { applicant: { age: 25, income: 3000, creditScore: 650 } }`
   - `verwachtResultaat: { decision: "approve" }`
@@ -122,6 +124,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 @e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testATestRunRecordsEachCasesLastResult (phpunit; the schema stores them as lastTestResult passed|failed and lastTestOutput since the column rename)
 
 #### Scenario: TestCase fails and diff is shown
+
+@e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testRunTestCasesReportsExpectedAndActualOfEachFailure (phpunit; expected and actual of the failed case, the passing case left out) and tests/modals/RuleSetTestSandboxModalRendered.spec.js > 'shows what was expected and what came out under the failed case only' (vitest)
 
 - **GIVEN** the same TestCase but the DecisionTable was modified such that output is now `{ decision: "review" }`
 - **WHEN** the analyst runs the tests
@@ -581,6 +585,8 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 - THEN both are in OpenRegister and the old schema is called `buildiq-decision-table-moved`
 
 #### Scenario: A refused table keeps the old slug
+
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testARefusedTableKeepsTheOldSchemaItsSlug (phpunit)
 
 - GIVEN an old table OpenRegister's validator refuses
 - WHEN the repair step runs

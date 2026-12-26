@@ -90,6 +90,8 @@ and editing an inserted copy SHALL NOT write back to the source block.
 
 #### Scenario: Inserting the same block twice does not collide
 
+@e2e exclude covered by tests/vitest/blockInsert.spec.js > 'inserting the same block twice does not collide (REQ)' (vitest; the two copies get distinct ids)
+
 
 - **WHEN** an editor inserts the same `ComponentBlock` into the same page
   twice
@@ -97,6 +99,8 @@ and editing an inserted copy SHALL NOT write back to the source block.
 - **AND** both render correctly on the page
 
 #### Scenario: Editing the source block does not affect an inserted copy
+
+@e2e exclude covered by tests/vitest/blockInsert.spec.js > 'editing the source block after insert does not affect an inserted copy (deep clone, no live link)' (vitest)
 
 
 - **WHEN** an editor edits and re-saves the source `ComponentBlock`
