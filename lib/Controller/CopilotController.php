@@ -331,12 +331,7 @@ class CopilotController extends Controller {
 			$context = [];
 		}
 
-		return $this->assistService->assist(
-			ask: $ask,
-			appSlug: $this->stringParam(name: 'appSlug'),
-			context: $context,
-			userId: $userId
-		);
+		return $this->assistService->assist(ask: $ask, appSlug: $this->stringParam(name: 'appSlug'), context: $context, userId: $userId);
 	}//end assistFor()
 
 	/**

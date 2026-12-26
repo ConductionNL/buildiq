@@ -267,11 +267,8 @@ class ShopController extends Controller {
 			name: (string)($this->request->getParam('name') ?? ''),
 			newSlug: (string)($this->request->getParam('slug') ?? '')
 		);
-		$result = $this->appsController->installFromTemplateArray(
-			install: $install,
-			ownerUid: $user->getUID(),
-			source: new RepoSource(owner: $source->owner, repo: $source->repo, ref: null, credentialId: $source->credentialId)
-		);
+		$unpinned = new RepoSource(owner: $source->owner, repo: $source->repo, ref: null, credentialId: $source->credentialId);
+		$result = $this->appsController->installFromTemplateArray(install: $install, ownerUid: $user->getUID(), source: $unpinned);
 
 		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
 	}//end installFromRepo()
