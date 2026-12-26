@@ -45,6 +45,7 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(DashboardServiceBindings::class)]
 #[CoversClass(AppNavigationBinding::class)]
 #[UsesClass(PublishedApplicationProvider::class)]
+#[UsesClass(OpenRegisterAggregationGateway::class)]
 final class DashboardServiceBindingsTest extends TestCase {
 
 	/**
