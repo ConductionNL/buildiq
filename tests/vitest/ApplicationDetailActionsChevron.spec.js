@@ -108,7 +108,8 @@ describe('the Open-app chevron', () => {
 			'open-draft-2',
 			'edit-draft-2',
 		])
-		expect(children[0].label).toContain('Production')
+		expect(children[0].label).toBe('Production — Production')
+		expect(children[2].label).toBe('Draft two')
 		expect(children[0].href).toBe('/apps/buildiq/builder/my-permits')
 		expect(children[2].href).toBe('/apps/buildiq/builder/my-permits?_version=draft-2')
 	})
