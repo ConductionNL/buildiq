@@ -39,6 +39,8 @@ final class RuleSetRunSteps {
 	 * @param array<int, string> $errors The engine's errors.
 	 *
 	 * @return list<array{action: string, outcome: string, message: string}>
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
 	public function stepsOf(array $rules, array $errors): array {
 		$steps = [];
@@ -150,6 +152,8 @@ final class RuleSetRunSteps {
 	 * @param array<int, mixed> $rules The condition-action rules.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
 	public function falseConditionReason(array $rules): string {
 		$conditions = [];

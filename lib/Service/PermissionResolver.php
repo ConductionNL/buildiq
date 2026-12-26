@@ -98,6 +98,8 @@ class PermissionResolver implements PermissionResolverInterface {
 	 *                                  ['owners','editors']).
 	 *
 	 * @return bool True when the caller matches any entry in any of the given roles.
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#requirement-permission-editor-or-owner-on-parent-application-required
 	 */
 	#[\Override]
 	public function matchesCaller(

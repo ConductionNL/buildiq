@@ -91,6 +91,7 @@ function geometryOf(widget) {
  * @param {object} canvas - the page `CnPageEditor` emitted.
  * @param {object} config - the page's current `config` block.
  * @return {object} the next `config` (other keys untouched).
+ * @spec openspec/specs/openbuild-page-designer/spec.md
  */
 export function fromDashboardCanvas(canvas, config) {
 	const source = config || {}

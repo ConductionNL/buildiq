@@ -629,6 +629,8 @@ class ApplicationVersionsController extends Controller {
 	 *
 	 * @return mixed The saved object
 	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; the lock is released first and the calling action answers it.
+	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function saveReleasingLock(array $payload, array $held): mixed {
