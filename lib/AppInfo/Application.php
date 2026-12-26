@@ -289,7 +289,13 @@ class Application extends App implements IBootstrap {
 		$listener = $subscription['listener'];
 		$subscriptionClass = '\\OCA\\OpenRegister\\Event\\ObjectEventSubscription';
 		if (class_exists($subscriptionClass) === true) {
-			$subscriptionClass::subscribe(dispatcher: $dispatcher, event: $event, listener: $listener, registers: $subscription['registers'], schemas: $subscription['schemas']);
+			$subscriptionClass::subscribe(
+				dispatcher: $dispatcher,
+				event: $event,
+				listener: $listener,
+				registers: $subscription['registers'],
+				schemas: $subscription['schemas']
+			);
 			return;
 		}
 

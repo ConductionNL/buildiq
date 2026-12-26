@@ -202,8 +202,13 @@ class VersionPromotionController extends Controller {
 		$this->assertEditorOrOwner(application: $application, user: $user);
 		// Only an owner changes what is live: promoting onto production is a release (REQ-BQCV-027).
 		$byOwner = $this->isOwner(application: $application, user: $user);
-		if ($byOwner === false && ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null)) === true) {
-			return $this->errorResponse(code: 'buildiq.rbac.owner_required', detail: 'Only an owner of the app releases a version to production.', status: Http::STATUS_FORBIDDEN);
+		$toProduction = ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null));
+		if ($byOwner === false && $toProduction === true) {
+			return $this->errorResponse(
+				code: 'buildiq.rbac.owner_required',
+				detail: 'Only an owner of the app releases a version to production.',
+				status: Http::STATUS_FORBIDDEN
+			);
 		}
 
 		$override = ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $user->getUID(), byOwner: $byOwner);

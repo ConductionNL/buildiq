@@ -1508,8 +1508,16 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		$first = (is_array($rows) === true) ? ($rows[0] ?? null) : null;
-		return ($first instanceof ObjectEntity) ? $first : null;
+		if (is_array($rows) === false) {
+			return null;
+		}
+
+		$first = ($rows[0] ?? null);
+		if ($first instanceof ObjectEntity) {
+			return $first;
+		}
+
+		return null;
 	}//end findApplicationEntity()
 
 	/**
@@ -1531,14 +1539,22 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		$register = ($version === null) ? '' : (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
-		return ($register !== '') ? $register : null;
+		if ($version === null) {
+			return null;
+		}
+
+		$register = (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
+		if ($register === '') {
+			return null;
+		}
+
+		return $register;
 	}//end registerOfVersion()
 
 	/**
 	 * Whether the user, directly or through a group, holds one of the roles.
 	 *
-	 * @param array{users: array<int,string>, groups: array<int,string>} $authorised The principals in the accepted roles, from collectAuthorisedPrincipals().
+	 * @param array{users: array<int,string>, groups: array<int,string>} $authorised The principals in the accepted roles
 	 * @param IUser                                                       $user       The calling user
 	 *
 	 * @return bool True when the user or one of their groups is in a role bucket
