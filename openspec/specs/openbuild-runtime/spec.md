@@ -56,6 +56,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Unknown slug returns 404
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnUnknownSlugIsNotFound (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a slug
   that has no matching `BuiltAppRoute` and no matching `Application`
 - **THEN** the response is `404` with a JSON error body
@@ -66,6 +68,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 - **THEN** the response is `404`, as for an unknown slug
 
 #### Scenario: The permissions gate answers before any manifest is emitted
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAUserTheApplicationDoesNotAdmitGetsNoManifest (phpunit; the legacy blob branch; 403, the resolver is never asked and no manifest is in the answer)
 
 - **WHEN** an authenticated user whom the Application's `permissions` do not admit requests its manifest
 - **THEN** the per-Application `permissions` gate refuses the call before either resolution branch runs, unchanged from prior behaviour
@@ -793,6 +797,8 @@ tool ids.
 
 #### Scenario: Unknown tool id returns a structured error
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testInvokeUnknownToolReturnsErrorArray (phpunit)
+
 - **WHEN** OpenRegister's MCP orchestrator calls
   `invokeTool('buildiq.nope', [])`
 - **THEN** the response is `{ isError: true, error: 'unknown_tool',
@@ -827,6 +833,8 @@ admin posture without re-implementing the check.
   and no OpenRegister read/write is attempted
 
 #### Scenario: listApps rejects an out-of-range limit
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsNamesTheOutOfRangeLimitItRefuses (phpunit; limits 0 and 51)
 
 - **WHEN** an authenticated caller invokes `buildiq.listApps` with
   `limit: 0` (or `limit: 51`)

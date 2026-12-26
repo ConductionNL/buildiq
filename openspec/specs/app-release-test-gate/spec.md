@@ -47,6 +47,8 @@ skipped with that reason, never as passed.
 
 #### Scenario: A permit without an applicant is refused
 
+@e2e exclude covered by tests/Unit/Service/AppTestSuiteServiceTest.php::testAPermitWithoutAnApplicantIsRefusedSoTheTestPasses (phpunit; the record check passes on the refusal naming `applicant`)
+
 - **GIVEN** a record test "Permit needs an applicant" on schema `permit` with a record that has no `applicant` and expects a refusal on `applicant`
 - **WHEN** a maker runs the tests
 - **THEN** the report shows the test as passed, and no permit record was created
@@ -64,6 +66,8 @@ owner SHALL be able to release anyway by giving a reason; an editor SHALL NOT.
 - **THEN** the release stops, the dialog lists the failed check, and production is unchanged
 
 #### Scenario: An owner releases a hotfix anyway
+
+@e2e exclude covered by tests/Unit/Service/ReleaseTestGateTest.php::testAnOwnerReleasesAnywayAndTheRunRecordsWhoAndWhy (phpunit; the gate lets the release through and the run stores the failure, the owner and the reason)
 
 - **GIVEN** the same failing check, judged harmless by the owner
 - **WHEN** the owner chooses "Release anyway" and writes "Column removed on purpose, page fixed in next release"

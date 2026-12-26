@@ -331,21 +331,33 @@ each save on their own and send only their own keys. Features MUST hold the thre
 offline, Allow script steps in automations and Allow code on pages. Health and Language model MUST only read.
 
 #### Scenario: A card saves only its own settings
+
+@e2e exclude covered by tests/views/settings/SettingsViews.spec.js > 'the Features card sends the three switches only and shows what the server stored' (vitest; the Register card in 'the Register card sends only the register')
+
 - GIVEN an administrator on the General tab
 - WHEN they switch on Let apps work offline and press Save on the Features card
 - THEN the update MUST carry the three switches and no register or registry key
 - AND only the Features card MUST say the settings were saved
 
 #### Scenario: Health shows what buildiq needs
+
+@e2e exclude covered by tests/views/settings/SettingsViews.spec.js > 'the Health card reads OpenRegister and the background jobs from the settings' (vitest)
+
 - GIVEN an administrator on the General tab, OpenRegister enabled and the background jobs run two minutes ago
 - THEN the Health card MUST show OpenRegister as OK and Background jobs as OK, with when they last ran
 - AND when the background jobs last ran more than an hour ago, that row MUST show Late
 
 #### Scenario: Language model says whether a text model answers
+
+@e2e exclude covered by tests/views/settings/SettingsViews.spec.js > 'the Language model card says what the Task Processing probe found' (vitest)
+
 - GIVEN an administrator on the General tab of an instance whose Task Processing has no text provider
 - THEN the Language model card MUST say that no text model is set up and the AI features stay off
 
 #### Scenario: Only an administrator learns when the background jobs ran
+
+@e2e exclude covered by tests/Unit/Service/SettingsServiceLastCronTest.php::testANonAdminGetsZero (phpunit)
+
 - GIVEN a signed-in user who is not an administrator
 - WHEN they read the builder settings
 - THEN `last_cron` MUST be 0

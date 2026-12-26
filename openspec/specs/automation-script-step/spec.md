@@ -38,6 +38,8 @@ change with "Only app owners can change a script step."
 
 #### Scenario: An editor cannot change the code
 
+@e2e exclude covered by tests/Unit/Service/AutomationWriteServiceTest.php::testAnEditorCannotChangeAScriptStep (phpunit; 403 with the message, nothing saved)
+
 
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they change the code of a script step and save

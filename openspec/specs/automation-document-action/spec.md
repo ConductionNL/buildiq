@@ -34,6 +34,8 @@ rejected at editor-save time as incomplete).
 
 #### Scenario: Attach mode writes a file reference to the object
 
+@e2e exclude covered by tests/Unit/Service/DocumentGenerationServiceTest.php::testAttachModeWritesFileReferenceOnObject (phpunit)
+
 - **WHEN** a `generateDocument` action with `output: "attach"` fires for an
   object
 - **THEN** the generated document is written to Nextcloud Files

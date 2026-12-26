@@ -72,6 +72,8 @@ others. Audio and location fields SHALL be refused on forms in `public` mode.
 
 #### Scenario: An app without audio does not get the microphone
 
+@e2e exclude covered by tests/Unit/Controller/DashboardControllerFeaturePolicyTest.php::testAnAppWithoutAudioDoesNotGetTheMicrophone (phpunit)
+
 
 - **GIVEN** an app whose forms use a location field and no audio field
 - **WHEN** an app user opens the app
