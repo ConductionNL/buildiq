@@ -192,6 +192,8 @@ than an empty chart frame.
 
 #### Scenario: Activity graph renders the timeline
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailOverview.contract.spec.js > 'renders a chart with two data points for two timeline entries' (vitest)
+
 
 - **GIVEN** the insights endpoint returns
   `"activity":[{"timestamp":"2026-05-08T00:00:00Z","eventCount":142},
@@ -336,6 +338,8 @@ order, and section. Row click SHALL navigate to
 
 #### Scenario: Row click deep-links to the page designer with menu focus
 
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'MenuWidget row click pushes a versioned route with focus=menu' (vitest)
+
 - **GIVEN** the user is viewing `hello-world` with `?_version=production`
 - **AND** the Menu card lists an entry with `label: "Home"`, `route: "/"`
 - **WHEN** the user clicks the row
@@ -362,6 +366,8 @@ The manifest update SHALL validate against the canonical manifest schema at
 **ID:** REQ-OBADO-011
 
 #### Scenario: Manifest carries the headerComponent and no Overview sidebar tab
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailOverview.contract.spec.js > 'has no sidebar tab with id overview and keeps the others' (vitest)
 
 - **WHEN** the change is applied
 - **THEN** `src/manifest.json`'s `VirtualAppDetail` entry contains
