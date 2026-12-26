@@ -53,6 +53,18 @@ class Application extends App implements IBootstrap {
 	public const APP_ID = AppIdentity::APP_ID;
 
 	/**
+	 * The ADR-040 AppHost adoption options. Deep links stay off: Buildiq
+	 * registers its own deep-link listener, so the event is handled once
+	 * (REQ-OBDL-001).
+	 */
+	private const APPHOST_OPTIONS = [
+		'namespace' => 'OCA\\Buildiq',
+		'sectionName' => 'Buildiq',
+		'observability' => true,
+		'deepLinks' => false,
+	];
+
+	/**
 	 * Constructor for the Application class.
 	 *
 	 * @return void
@@ -186,17 +198,7 @@ class Application extends App implements IBootstrap {
 		if (class_exists(Bootstrap::class) === true) {
 			Bootstrap::register(
 				context: $context,
-				adoption: new LeafAdoption(
-					appId: self::APP_ID,
-					options: [
-						'namespace' => 'OCA\\Buildiq',
-						'sectionName' => 'Buildiq',
-						'observability' => true,
-						// Buildiq registers its own deep-link listener below,
-						// so the event is handled once (REQ-OBDL-001).
-						'deepLinks' => false,
-					]
-				)
+				adoption: new LeafAdoption(appId: self::APP_ID, options: self::APPHOST_OPTIONS)
 			);
 			$this->registerDeepLinkListener(context: $context);
 		}
