@@ -319,24 +319,40 @@ class CopilotService implements CopilotServiceInterface {
 
 		$this->modelSteps = [];
 		$this->knowledge = [];
+
+		return $this->runPlan(
+			request: ['brief' => $promptBrief, 'appSlug' => $appSlug, 'userId' => $userId, 'versionSlug' => $versionSlug, 'userBrief' => $brief],
+			held: ['agent' => $agent, 'document' => $document]
+		);
+	}//end plan()
+
+	/**
+	 * Plan within the agent's scope, log a rejection on the agent's history and remember the trace for the run.
+	 *
+	 * @param array<string, mixed> $request The prompt `brief`, `appSlug`, `userId`, `versionSlug` and the user's own `userBrief`.
+	 * @param array<string, mixed> $held    The resolved `agent` (or null) and the `document` read (or null).
+	 *
+	 * @return array<string, mixed> The plan result.
+	 *
+	 * @throws CopilotException On an unparsable or invalid plan.
+	 */
+	private function runPlan(array $request, array $held): array {
+		$agent = $held['agent'];
 		try {
-			$result = $this->planWithinContext(
-				request: ['brief' => $promptBrief, 'appSlug' => $appSlug, 'userId' => $userId, 'versionSlug' => $versionSlug],
-				agent: $agent
-			);
-			$result = $this->withDocument(result: $result, document: $document);
+			$result = $this->planWithinContext(request: $request, agent: $agent);
+			$result = $this->withDocument(result: $result, document: $held['document']);
 		} catch (CopilotException $e) {
-			$this->logRejectedPlan(agent: $agent, rejected: ['userId' => $userId, 'brief' => $brief]);
+			$this->logRejectedPlan(agent: $agent, rejected: ['userId' => $request['userId'], 'brief' => $request['userBrief']]);
 			throw $e;
 		}//end try
 
 		// REQ-BQAG-004: the steps wait for the run under an id the client echoes back.
 		if ($agent !== null) {
-			$result['traceId'] = $this->agentRunLogger->rememberTrace(agent: $agent, userId: $userId, trace: $this->currentTrace());
+			$result['traceId'] = $this->agentRunLogger->rememberTrace(agent: $agent, userId: $request['userId'], trace: $this->currentTrace());
 		}
 
 		return $result;
-	}//end plan()
+	}//end runPlan()
 
 	/**
 	 * Write the one `AgentRun` audit record of an agent-scoped plan that was
@@ -1794,8 +1810,33 @@ class CopilotService implements CopilotServiceInterface {
 	 * @return array{0: array<string, mixed>|null, 1: string, 2: string} `[plan|null, rawOutput, parseError]`.
 	 */
 	private function runPlanAttempt(object $manager, array $request): array {
+		$raw = $this->runTaskOrRefuse(manager: $manager, request: $request);
 		try {
-			$raw = $this->runTextToTextTask(
+			$decoded = json_decode($this->stripCodeFences(text: $raw), associative: true, flags: JSON_THROW_ON_ERROR);
+		} catch (Throwable $e) {
+			return [null, $raw, $e->getMessage()];
+		}
+
+		if (is_array($decoded) === false || isset($decoded['steps']) === false) {
+			return [null, $raw, 'Decoded JSON is not a plan object with a "steps" array.'];
+		}
+
+		return [$decoded, $raw, ''];
+	}//end runPlanAttempt()
+
+	/**
+	 * Run the text task, turning a failure that is not already a copilot error into a provider error.
+	 *
+	 * @param object                                                        $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{prompt: string, userId: string, appSlug?: string|null} $request Prompt, acting user, optional app slug.
+	 *
+	 * @return string The model's raw output.
+	 *
+	 * @throws CopilotException On a provider or transport failure.
+	 */
+	private function runTaskOrRefuse(object $manager, array $request): string {
+		try {
+			return $this->runTextToTextTask(
 				manager: $manager,
 				prompt: $request['prompt'],
 				userId: $request['userId'],
@@ -1815,21 +1856,7 @@ class CopilotService implements CopilotServiceInterface {
 				context: ['providerMessage' => $e->getMessage()]
 			);
 		}
-
-		$stripped = $this->stripCodeFences(text: $raw);
-
-		try {
-			$decoded = json_decode($stripped, associative: true, flags: JSON_THROW_ON_ERROR);
-		} catch (Throwable $e) {
-			return [null, $raw, $e->getMessage()];
-		}
-
-		if (is_array($decoded) === false || isset($decoded['steps']) === false) {
-			return [null, $raw, 'Decoded JSON is not a plan object with a "steps" array.'];
-		}
-
-		return [$decoded, $raw, ''];
-	}//end runPlanAttempt()
+	}//end runTaskOrRefuse()
 
 	/**
 	 * Run a `TextToText` TaskProcessing task and return its output text.
