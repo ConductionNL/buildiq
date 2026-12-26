@@ -31,6 +31,8 @@ limited like `from-template`, and SHALL refuse a slug that is taken.
 
 #### Scenario: A viewer cannot copy an app
 
+@e2e exclude covered by tests/Unit/Controller/CopyApplicationTest.php::testAViewerCannotCopyTheApp (phpunit; 403, nothing installed)
+
 - **GIVEN** a user who can only view "Permit tracker"
 - **WHEN** they call `POST /api/applications/permit-tracker/copy`
 - **THEN** the response is 403 and no register or app is created
