@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,10 @@
  * the preview through OpenRegister's query-preview route, "Save as table"
  * through its schema and register API, the refusals shown without SQL or
  * connection details, and "Add a query table" only for an administrator.
+ *
+ * @spec openspec/specs/external-database-sources/spec.md#an-administrator-previews-and-saves-open-permits-per-district
+ * @spec openspec/specs/external-database-sources/spec.md#a-write-statement-is-refused
+ * @spec openspec/specs/external-database-sources/spec.md#a-maker-who-is-not-an-administrator-cannot-run-a-query
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

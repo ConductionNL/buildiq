@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,7 +6,11 @@
  * app-icon-management). Author-supplied SVG must be DOMPurify-sanitized before
  * it is previewed or persisted, so an embedded <script> / event handler cannot
  * execute.
+ *
+ * @spec openspec/specs/app-icon-management/spec.md#malicious-svg-is-sanitized-before-preview
+ * @spec openspec/specs/app-icon-management/spec.md#valid-svg-icon-is-preserved
  */
+
 import { describe, expect, it } from 'vitest'
 import { resolveAppIcon } from '../../src/utils/iconCatalogues.js'
 

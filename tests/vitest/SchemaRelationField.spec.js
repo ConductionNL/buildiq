@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,7 +10,10 @@
  * lists every relation field with its target and cardinality.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#a-request-points-at-the-person-who-made-it
  */
+
 import { mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FieldEditor, {

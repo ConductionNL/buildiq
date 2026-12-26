@@ -1,9 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for `src/services/appLanguages.js`
  * (experience-multilingual-apps, REQ-BQML-001 / REQ-BQML-002).
+ *
+ * @spec openspec/specs/app-interface-languages/spec.md#a-maker-adds-english-to-a-dutch-app
  */
 
 import { describe, expect, it } from 'vitest'

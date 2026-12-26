@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,8 @@
  *  - `register` / `unregister` populate `errorsByPrefix` by longest match.
  *  - Validator does NOT block the synchronous UI thread (returns
  *    immediately; the timer fires async).
+ *
+ * @spec openspec/specs/frontend-foundation/spec.md#validate-a-manifest
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

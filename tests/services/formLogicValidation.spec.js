@@ -1,11 +1,19 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for app-side manifest-form-logic validation (REQ-OBFEL-005),
  * plus the save-time `assignUnassignedFieldsToFinalStep` normalisation
  * helper (REQ-OBFEL-001).
+ *
+ * @spec openspec/specs/form-editor-logic/spec.md#dangling-and-duplicate-step-references-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#disallowed-op-and-dangling-condition-field-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#incoherent-validation-objects-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#a-clean-manifest-passes
+ *
+ * @spec openspec/specs/form-smart-paste/spec.md#a-removed-field-is-caught
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	assignUnassignedFieldsToFinalStep,

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,9 @@
  *  - fetchSchemas: returns [] when register is empty / request fails.
  *  - fetchSchemaProperties: returns properties map for a register+schema pair.
  *  - fetchSchemaProperties: returns {} when params empty / request fails.
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#a-bound-data-register-is-labelled-in-the-picker
+ * @spec openspec/specs/page-designer-ui/spec.md#a-bound-data-register-without-a-label-falls-back-to-its-slug
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

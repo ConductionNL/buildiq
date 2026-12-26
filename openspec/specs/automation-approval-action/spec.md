@@ -45,6 +45,8 @@ intermediate pass-through controller for these calls.
 
 #### Scenario: Empty state when no steps are assigned
 
+@e2e exclude covered by tests/components/MyApprovalsWidget.spec.js > 'renders an empty state when no task is waiting for the viewer' (vitest)
+
 - **WHEN** the viewer's groups match no pending `ApprovalStep`
 - **THEN** the widget renders an empty state and no approve/reject controls
 
@@ -78,11 +80,14 @@ leave the approval exactly as it is without a form.
 
 #### Scenario: A maker asks the approver for two fields
 
+
 - **GIVEN** an automation "Klacht ter goedkeuring" on schema `klacht` with a "Require approval" action
 - **WHEN** the maker adds `bedrag` (required) and `motivering` (not required) to "Fields the approver fills in" and saves
 - **THEN** the action stores `form.fields` as `bedrag` required and `motivering` not required, in that order
 
 #### Scenario: A read-only field is refused at save
+
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testAReadOnlyFieldIsRefusedByName (phpunit)
 
 - **GIVEN** the property `zaaknummer` of `klacht` is `readOnly`
 - **WHEN** the maker adds `zaaknummer` to the list and saves
@@ -146,12 +151,16 @@ values itself.
 
 #### Scenario: A broken form cannot be approved
 
+@e2e exclude covered by tests/components/runtime/MyApprovalsWidget.spec.js > 'shows each form state on its row, and offers Approve only without a form or with a ready one' (vitest)
+
 - **GIVEN** the schema `klacht` dropped `bedrag` after the task was opened
 - **WHEN** the team lead opens "My approvals"
 - **THEN** the row shows the reason that `bedrag` no longer exists
 - **AND** "Approve" is disabled
 
 #### Scenario: An approval without a form is unchanged
+
+@e2e exclude covered by tests/components/runtime/MyApprovalsWidget.spec.js > 'approves a row without a form directly, and rejects a row with a form without data' (vitest)
 
 - **GIVEN** an approval task with no form
 - **WHEN** the team lead clicks "Approve"
@@ -171,6 +180,8 @@ An approval action in an automation SHALL stop the run at that step and put a pe
 
 #### Scenario: A rejection takes the other path
 
+@e2e exclude covered by tests/Unit/Listener/ApprovalOutcomeListenerTest.php::testRejectedDispatchesOnRejectFollowUps (phpunit)
+
 - **WHEN** a manager rejects the pending approval
 - **THEN** the on-reject actions run and the on-approve actions do not
 
@@ -185,6 +196,8 @@ the trigger is a lifecycle transition or a delete.
 @e2e tests/e2e/automation-approval-holds-the-change.spec.ts
 
 #### Scenario: A maker holds a supplier's bank account
+
+@e2e exclude covered by tests/dialogs/approvalHold.spec.js > 'stores the hold on the approval action while it is on' and tests/dialogs/approvalHold.spec.js > 'turns the hold on and picks the fields' (vitest)
 
 - **GIVEN** an automation "Bankrekening wijzigen" on schema `leverancier` with the trigger "record updated" and a "Require approval" action for group `financieel-beheer`
 - **WHEN** the maker turns on "Hold the change until it is approved", picks `iban` and saves

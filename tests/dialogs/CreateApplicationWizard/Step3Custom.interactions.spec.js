@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,11 @@
  * src/dialogs/CreateApplicationWizard/Step3Custom.vue that the method-level
  * spec does not drive: pointer drag-and-drop reordering, the Advanced slug
  * panel, the ↑/↓ buttons and the inline validation messages.
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#slug-with-invalid-characters-is-rejected
+ * @spec openspec/specs/application-creation-wizard/spec.md#client-side-duplicate-slug-error
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#reorder-schema-rows
  */
 
 import { mount } from '@vue/test-utils'

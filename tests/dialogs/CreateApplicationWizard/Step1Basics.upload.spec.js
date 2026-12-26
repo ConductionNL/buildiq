@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,8 @@
  *   - an uploaded SVG becomes the icon value; a non-SVG file, an SVG-named
  *     file without <svg> markup and an unreadable file each set their error
  *     and clear the file input
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#reject-a-non-svg-upload
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

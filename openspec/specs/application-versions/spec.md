@@ -57,6 +57,8 @@ via `ConfigurationService::importFromApp()` in the existing repair step.
 
 #### Scenario: Schema is available after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionSchemaDeclarationTest.php::testTheSchemaIsListedInTheBuildiqRegisterWithItsProperties (phpunit)
+
 - **WHEN** the Buildiq repair step runs on a fresh install
 - **THEN** OpenRegister exposes the `buildiq/applicationVersion` schema with the
   declared properties
@@ -82,11 +84,15 @@ the creation wizard, by the API directly, or by any other consumer.
 
 #### Scenario: Fresh ApplicationVersion defaults to 0.1.0
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveCreateDefaultsSemverAndStampsHash (phpunit)
+
 - **GIVEN** a client creates a new ApplicationVersion without supplying `semver`
 - **WHEN** the create succeeds
 - **THEN** the persisted row's `semver` is the literal string `0.1.0`
 
 #### Scenario: Explicit semver at creation is honoured
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveCreateKeepsAnExplicitSemver (phpunit)
 
 - **WHEN** a client creates an ApplicationVersion with `semver: 2.5.0`
 - **THEN** the persisted row's `semver` is `2.5.0` (the auto-bump does not override
@@ -112,6 +118,8 @@ declarative calc vocabulary).
 
 #### Scenario: Manifest content change bumps patch
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveManifestChangeBumpsPatch (phpunit)
+
 - **GIVEN** an ApplicationVersion with `semver: 0.1.0` and a stored `manifestHash`
 - **WHEN** a client saves the same row with a manifest whose canonical-JSON hash
   differs from the stored hash
@@ -120,6 +128,8 @@ declarative calc vocabulary).
 
 #### Scenario: Metadata-only change does not bump
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveMetadataOnlyEditDoesNotBump (phpunit)
+
 - **GIVEN** an ApplicationVersion with `semver: 0.2.3` and an unchanged manifest
 - **WHEN** a client saves the row with only `name` and `description` modified (the
   `manifest` blob is byte-identical to the previously-saved one)
@@ -127,6 +137,8 @@ declarative calc vocabulary).
 - **AND** the persisted `manifestHash` is unchanged
 
 #### Scenario: Whitespace-only manifest change does not bump
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveReorderedManifestDoesNotBump (phpunit)
 
 - **GIVEN** an ApplicationVersion with `semver: 0.1.5`
 - **WHEN** a client saves the row with a manifest that re-orders keys but has
@@ -149,12 +161,16 @@ cross-row validation).
 
 #### Scenario: Self-loop is rejected
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardNoCycleRejectsSelfLoop and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testACyclicPromotesToIsRefusedBeforeAnySave (phpunit)
+
 - **WHEN** a client saves an ApplicationVersion with `promotesTo` pointing at its
   own `uuid`
 - **THEN** the save fails with 422 citing the self-reference
 - **AND** no row is updated
 
 #### Scenario: Indirect cycle is rejected
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardNoCycleDetectsIndirectCycle and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testACyclicPromotesToIsRefusedBeforeAnySave (phpunit)
 
 - **GIVEN** three ApplicationVersion rows A, B, C with `A → B → C` (chain via
   `promotesTo`)
@@ -163,6 +179,8 @@ cross-row validation).
 - **AND** no row is updated
 
 #### Scenario: Valid linear extension succeeds
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardNoCycleAcceptsLinearExtension (phpunit)
 
 - **GIVEN** three ApplicationVersion rows A, B, C where A and B already form
   `A → B` and C has no `promotesTo`
@@ -186,6 +204,8 @@ Application pre-save path (per ADR-031 §Exceptions(1) — cross-row).
 **ID:** REQ-OBV-105
 
 #### Scenario: Setting productionVersion to a valid version succeeds
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardProductionVersionOwnershipAcceptsValidVersion (phpunit)
 
 - **GIVEN** an Application X and an ApplicationVersion V whose `application` points
   at X
@@ -268,6 +288,8 @@ read). All endpoints SHALL be registered in `appinfo/routes.php`.
 
 #### Scenario: List endpoint returns versions for one app
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsRowsTest.php::testIndexListsOnlyThisApplicationsVersions (phpunit)
+
 - **WHEN** an authenticated user with viewer access GETs
   `/api/applications/hello-world/versions`
 - **THEN** the response is `200 application/json` with an array of ApplicationVersion
@@ -275,17 +297,23 @@ read). All endpoints SHALL be registered in `appinfo/routes.php`.
 
 #### Scenario: Cross-app slug returns no versions
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testAnUnknownApplicationIs404 (phpunit)
+
 - **WHEN** an authenticated user GETs `/api/applications/<slug>/versions` for a
   slug that has no Application
 - **THEN** the response is `404`
 
 #### Scenario: Create returns 201 with auto-defaulted semver
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testCreateBindsTheApplicationAndAnswers201 and tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveCreateDefaultsSemverAndStampsHash (phpunit)
+
 - **WHEN** an authenticated owner POSTs a valid ApplicationVersion payload omitting
   `semver`
 - **THEN** the response is `201` and the returned row has `semver: "0.1.0"`
 
 #### Scenario: Create without a register inherits the production register
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testCreateInheritsTheInlineProductionRegister (phpunit)
 
 - **GIVEN** an Application `hello-world` whose production version's `register` is
   `buildiq-hello-world-production`
@@ -295,6 +323,8 @@ read). All endpoints SHALL be registered in `appinfo/routes.php`.
 - **AND** no new register is provisioned
 
 #### Scenario: Create with an explicit register honours the supplied value
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testCreateBindsTheApplicationAndAnswers201 (phpunit)
 
 - **WHEN** an authenticated owner POSTs a create payload carrying
   `register: "buildiq-hello-world-staging"`
@@ -326,6 +356,8 @@ Strategy-branching logic lives in
 
 #### Scenario: delete-now drops the register and the version row
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionDeleteNowDropsRegister and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyDeletesWithTheStrategy (phpunit)
+
 - **GIVEN** an ApplicationVersion `V` whose `register` is `buildiq-<slug>-staging`
   and at least one object inside that register
 - **WHEN** an authenticated owner sends `DELETE …/versions/staging?strategy=delete-now`
@@ -334,6 +366,8 @@ Strategy-branching logic lives in
 - **AND** the response is `204`
 
 #### Scenario: orphan-grace flags the register and drops the version row
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionOrphanGraceStampsRegisterConfiguration and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyDeletesWithTheStrategy (phpunit)
 
 - **WHEN** an authenticated owner sends
   `DELETE …/versions/staging?strategy=orphan-grace`
@@ -344,6 +378,8 @@ Strategy-branching logic lives in
 
 #### Scenario: keep-register drops only the version row
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionKeepRegisterDoesNotDropRegister and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyDeletesWithTheStrategy (phpunit)
+
 - **WHEN** an authenticated owner sends
   `DELETE …/versions/staging?strategy=keep-register`
 - **THEN** the per-version register and its objects remain untouched
@@ -351,12 +387,16 @@ Strategy-branching logic lives in
 
 #### Scenario: Deleting the production version is rejected
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionRefusesProductionVersion and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyRefusalsMapToTheirCodes (phpunit)
+
 - **GIVEN** an Application X with `productionVersion = V_prod`
 - **WHEN** a client sends `DELETE …/versions/<V_prod's slug>?strategy=delete-now`
 - **THEN** the response is `422` citing the production-version constraint
 - **AND** neither `V_prod` nor its register is modified
 
 #### Scenario: Missing or unknown strategy is rejected
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyWithoutAStrategyIs400 and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testDestroyRefusalsMapToTheirCodes (phpunit)
 
 - **WHEN** a client sends `DELETE …/versions/staging` without a `strategy` query
   param (or with an unknown value)
@@ -397,6 +437,8 @@ register row untouched.
 
 #### Scenario: Owner releases a draft to production
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionPublishesPointsAndArchivesPrevious and tests/Unit/Controller/ApplicationVersionsControllerTest.php::testReleaseOwnerReturns200 (phpunit)
+
 - **GIVEN** an Application X with `productionVersion = V_old` (`V_old.status: published`)
   and a draft `V_new` whose `application` points at X
 - **WHEN** an owner calls the release endpoint for `V_new`
@@ -406,6 +448,8 @@ register row untouched.
 - **AND** `V_old.status` is `archived`
 
 #### Scenario: Releasing when the previous production is an unpublished draft
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceEdgeCoverageTest.php::testAPreviousProductionThatIsMissingOrDraftIsNotArchived (phpunit)
 
 - **GIVEN** an Application X whose `productionVersion = V_old` and `V_old.status: draft`
   (an unpublished version serving as production — the seed state) and a draft `V_new`
@@ -417,6 +461,8 @@ register row untouched.
 
 #### Scenario: Release of a foreign version is rejected
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionRejectsForeignVersion and tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testReleaseOutcomesForAnOwnerGroup (phpunit)
+
 - **GIVEN** a version `V_foreign` whose `application` points at a different Application Y
 - **WHEN** an owner of X calls the release endpoint for `V_foreign`
 - **THEN** the response is `422` citing the back-reference mismatch
@@ -424,12 +470,16 @@ register row untouched.
 
 #### Scenario: Non-owner is rejected
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testReleaseIsOwnerOnly (phpunit)
+
 - **GIVEN** a caller listed in `permissions.editors` (not `owners`) on Application X
 - **WHEN** the caller calls the release endpoint
 - **THEN** the response is `403`
 - **AND** no version status or production pointer is changed
 
 #### Scenario: Nextcloud admin without owner role is rejected
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionsControllerBehaviourTest.php::testANextcloudAdminWhoIsNoOwnerCannotRelease (phpunit)
 
 - **GIVEN** a Nextcloud admin who is NOT in X's `permissions.owners`
 - **WHEN** the admin calls the release endpoint
@@ -451,6 +501,8 @@ the shared-register constraint. The production version itself remains undeletabl
 
 #### Scenario: delete-now on a production-shared draft does not drop the register
 
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteNowOnProductionSharedRegisterDoesNotDrop (phpunit)
+
 - **GIVEN** a draft `V_draft` whose `register` equals the production version's `register`
 - **WHEN** an owner sends `DELETE …/versions/<V_draft slug>?strategy=delete-now`
 - **THEN** the shared register and its objects remain intact
@@ -458,6 +510,8 @@ the shared-register constraint. The production version itself remains undeletabl
   shared-register constraint, with nothing deleted)
 
 #### Scenario: delete-now on a version with its own register still drops it
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testDeleteVersionDeleteNowDropsRegister (phpunit)
 
 - **GIVEN** a version whose `register` is NOT shared with production
 - **WHEN** an owner sends `DELETE …/versions/<slug>?strategy=delete-now`
@@ -497,6 +551,8 @@ caller (cross-user rows are never returned).
 
 #### Scenario: User-scoped row requires an owner
 
+@e2e exclude covered by tests/Unit/Settings/RegisterValidationsTest.php::testConditionsNameTheViolation (phpunit)
+
 - **WHEN** a client POSTs an `ApplicationVersion` with `scope: user` and no
   `owner`
 - **THEN** the create is rejected by the `user-scope-requires-owner` validation
@@ -535,12 +591,16 @@ bump per the OpenRegister version-gate rule.
 
 #### Scenario: Schema declares the provenance fields after install
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionSchemaDeclarationTest.php::testTheProvenanceFieldsAreOptionalStrings (phpunit)
+
 - **WHEN** the Buildiq repair step runs (fresh install or upgrade)
 - **THEN** the `ApplicationVersion` schema exposes optional `commitSha` and
   `sourceRef` properties
 - **AND** an ApplicationVersion object that omits both remains schema-valid
 
 #### Scenario: Saving provenance fields round-trips without bumping semver
+
+@e2e exclude covered by tests/Unit/Service/ApplicationVersionServiceTest.php::testOnSaveProvenanceOnlyEditKeepsSemver (phpunit)
 
 - **GIVEN** an ApplicationVersion with `semver: 0.3.0` and an unchanged `manifest`
 - **WHEN** a client saves the row with only `commitSha` and `sourceRef` set (the
@@ -550,6 +610,8 @@ bump per the OpenRegister version-gate rule.
   trigger the manifest auto-bump)
 
 #### Scenario: Legacy ApplicationVersion without provenance stays valid
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationVersionSchemaDeclarationTest.php::testTheProvenanceFieldsAreOptionalStrings (phpunit)
 
 - **GIVEN** an existing ApplicationVersion with no `commitSha` or `sourceRef`
 - **WHEN** this change's repair step re-imports the schema
@@ -562,12 +624,16 @@ The version history SHALL offer a rollback on each earlier saved state of a vers
 
 #### Scenario: A maker undoes a broken page change
 
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'A maker undoes a broken page change: confirming writes the earlier manifest, with permits, through the manifest endpoint' (vitest)
+
 - **GIVEN** a development version whose latest save removed the page `permits`
 - **WHEN** a maker opens the version history, picks the save before it and confirms the rollback
 - **THEN** the version's manifest again holds the page `permits`
 - **AND** the version history lists the rollback as the newest save
 
 #### Scenario: Cancelling changes nothing
+
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
 
 - **GIVEN** the same version
 - **WHEN** the maker opens the rollback confirmation and cancels

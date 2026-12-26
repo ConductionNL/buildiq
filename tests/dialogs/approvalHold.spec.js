@@ -1,9 +1,12 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * "Hold the change until it is approved" (automation-approval-holds-the-change, REQ-BQHC-001).
+ *
+ * @spec openspec/specs/automation-approval-action/spec.md#a-maker-holds-a-suppliers-bank-account
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ApprovalHoldEditor from '../../src/components/ApprovalHoldEditor.vue'

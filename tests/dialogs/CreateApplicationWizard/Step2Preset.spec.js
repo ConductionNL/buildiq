@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,10 @@
  *   - selected card gets --selected class
  *   - isValid false until a preset is selected; true after
  *   - _step2Valid is emitted via watcher when isValid transitions
+ *
+ * @spec openspec/specs/creation-wizard-ui/spec.md#choose-a-preset
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#selecting-custom-shows-the-custom-chain-composer
  */
 
 import { mount } from '@vue/test-utils'

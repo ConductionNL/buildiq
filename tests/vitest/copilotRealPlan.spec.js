@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -11,6 +11,7 @@
  * The fixture is a trimmed copy of the plan the live copilot returned on
  * 2026-09-18. Against development it predicted a manifest carrying 15 errors.
  */
+
 import { validateManifest } from '@conduction/nextcloud-vue'
 import { describe, expect, it } from 'vitest'
 import manifest from '../Fixtures/copilot-real-plan-manifest.json'

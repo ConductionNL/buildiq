@@ -46,6 +46,22 @@ final class AppRepoParserGoldenTest extends TestCase {
 	 * Every recorded case parses, or is refused, exactly as recorded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-repo-without-a-root-descriptor-is-not-an-buildiq-app-repo
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-descriptor-with-an-unknown-apptype-is-rejected
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#an-invalid-manifest-is-rejected-on-parse
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-schema-file-with-a-non-slug-base-name-is-rejected
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#one-malformed-schema-file-fails-the-whole-parse
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#companion-schemas-are-collected-into-the-payload
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-conforming-repo-carries-descriptor-manifest-and-schemas
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-valid-descriptor-exposes-the-identity-and-version-fields
 	 */
 	public function testCasesReplayAsRecorded(): void {
 		$fixture = json_decode((string)file_get_contents(self::FIXTURE), true);

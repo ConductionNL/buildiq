@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,8 @@
  * `src/modals/AppSettingsModal.vue` (data-external-database-sources T02).
  *
  * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-an-app-binds-a-connected-database-req-bqdb-001
+ *
+ * @spec openspec/specs/external-database-sources/spec.md#a-maker-binds-the-permit-database-to-an-app
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

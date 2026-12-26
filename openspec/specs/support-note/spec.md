@@ -26,12 +26,14 @@ Closing the editor without Done MUST NOT write anything.
 
 #### Scenario: Closing without Done keeps the saved note
 
+
 - **GIVEN** app "subsidieloket" whose saved note has the title "Over het Subsidieloket"
 - **WHEN** a maker changes the title in the editor and closes it with the close button
 - **THEN** no PUT is sent
 - **AND** reopening the editor shows "Over het Subsidieloket"
 
 #### Scenario: A viewer does not get the action
+
 
 - **GIVEN** a user who may only view app "subsidieloket"
 - **WHEN** they open the app's actions menu

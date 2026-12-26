@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,8 @@
  * archive holds records and is off by default; the import posts the archive,
  * slug and records choice; a taken slug asks for another; a refused package
  * shows the parser's code and the file at fault.
+ *
+ * @spec openspec/specs/app-package-import/spec.md#a-broken-schema-file-names-itself
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

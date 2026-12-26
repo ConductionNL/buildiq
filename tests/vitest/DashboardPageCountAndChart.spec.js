@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,7 +11,10 @@
  * cell, which is the library's and is not tested again here.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-dashboard-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DashboardPageEditor from '../../src/components/page-editor/DashboardPageEditor.vue'

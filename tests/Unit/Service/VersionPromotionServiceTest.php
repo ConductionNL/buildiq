@@ -116,6 +116,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-011: production target → migrate-existing-data.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#production-target-returns-migrate-existing-data
 	 */
 	public function testDefaultStrategyForProductionTargetReturnsMigrateExistingData(): void {
 		$application = ['productionVersion' => 'u-prod', 'slug' => 'hello'];
@@ -131,6 +133,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-011: mid-chain target → start-with-source-data.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#mid-chain-target-returns-start-with-source-data
 	 */
 	public function testDefaultStrategyForMidChainTargetReturnsStartWithSourceData(): void {
 		$application = ['productionVersion' => 'u-prod', 'slug' => 'hello'];
@@ -146,6 +150,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-011: never returns empty-start.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#empty-start-is-never-returned
 	 */
 	public function testDefaultStrategyNeverReturnsEmptyStart(): void {
 		foreach (
@@ -237,9 +243,12 @@ class VersionPromotionServiceTest extends TestCase {
 	}//end testPromoteRaises409WhenLockHeld()
 
 	/**
-	 * REQ-OBVP-006: the 409 carries the holder and expiry from the target's `@self.locked`.
+	 * REQ-OBVP-006: the 409 carries the holder and expiry from the target's `@self.locked`,
+	 * and nothing is written to the target on contention.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#409-returned-on-lock-contention
 	 */
 	public function testPromoteLockedExceptionCarriesHolderFromStoredLock(): void {
 		$source = [
@@ -262,6 +271,7 @@ class VersionPromotionServiceTest extends TestCase {
 
 		$this->objectService->method('find')->willReturn($targetEntity);
 		$this->objectService->method('lockObject')->willThrowException(new RuntimeException('locked'));
+		$this->objectService->expects($this->never())->method('saveObject');
 
 		try {
 			$this->service->promote(source: $source, strategy: VersionPromotionService::STRATEGY_MIGRATE_EXISTING_DATA);
@@ -276,6 +286,10 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-003 + REQ-OBVP-008: migrate-existing-data writes source manifest+semver and unlocks.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#lock-is-released-after-successful-promotion
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-promotion-to-production
 	 */
 	public function testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks(): void {
 		$source = [
@@ -363,6 +377,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-009: failure during save flips target to archived, unlocks, and throws 500.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#lock-is-released-after-failed-promotion
 	 */
 	public function testPromoteFailureArchivesTargetAndReleasesLock(): void {
 		$source = [
@@ -538,6 +554,11 @@ class VersionPromotionServiceTest extends TestCase {
 	 * REQ-OBVP-002: start-with-source-data wipes target and copies source rows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-mid-chain-promotion
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-wipes-target-rows-and-copies-from-source
+	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-success-continues-the-strategy-step
 	 */
 	public function testStartWithSourceDataWipesAndCopies(): void {
 		$source = [
@@ -613,6 +634,83 @@ class VersionPromotionServiceTest extends TestCase {
 
 		self::assertSame('2.0.0', $result['semver']);
 	}//end testStartWithSourceDataWipesAndCopies()
+
+	/**
+	 * REQ-OBVP-009: a failed row copy under start-with-source-data archives the
+	 * target, stamps promotionFailedAt, releases the lock and writes nothing to
+	 * the source register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
+	 */
+	public function testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone(): void {
+		$source = [
+			'application' => 'u-app',
+			'id' => 'u-src',
+			'register' => 'openbuild-app-staging',
+			'manifest' => ['version' => '2.0.0'],
+			'semver' => '2.0.0',
+			'promotesTo' => 'u-tgt',
+		];
+		$target = [
+			'id' => 'u-tgt',
+			'register' => 'openbuild-app-production',
+			'manifest' => ['version' => '1.0.0'],
+			'semver' => '1.0.0',
+			'status' => 'published',
+		];
+
+		$this->objectService->method('find')->willReturn($this->buildObjectEntity(uuid: 'u-tgt', payload: $target));
+		$this->registerMapper->method('find')->willReturn($this->buildRegister(id: 7, slug: 'openbuild-app-staging', schemas: ['s1']));
+
+		// The wipe finds no target rows; the copy reads one source row.
+		$sourceRow = $this->buildObjectEntity(uuid: 'r-src-1', payload: ['id' => 'r-src-1', 'foo' => 'bar']);
+		$searchCall = 0;
+		$this->objectService->method('searchObjects')->willReturnCallback(
+			static function () use (&$searchCall, $sourceRow): array {
+				$searchCall++;
+				return $searchCall === 1 ? [] : [$sourceRow];
+			}
+		);
+
+		// The first save is the row copy and fails; the second is the archived flip.
+		$saves = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options) use (&$saves): ObjectEntity {
+				$saves[] = ['object' => $object, 'options' => $options];
+				if (count($saves) === 1) {
+					throw new RuntimeException('OR copy boom');
+				}
+
+				return $this->buildObjectEntity(uuid: 'u-tgt', payload: $object);
+			}
+		);
+		$this->objectService->expects(self::never())->method('deleteObject');
+		$this->objectService
+			->expects(self::once())
+			->method('unlockObject')
+			->with(self::callback(static fn ($request): bool => $request->identifier === 'u-tgt'));
+
+		try {
+			$this->service->promote(source: $source, strategy: VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA);
+			self::fail(message: 'Expected PromotionFailedException');
+		} catch (PromotionFailedException $e) {
+			self::assertSame(VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA, $e->getStrategy());
+		}
+
+		self::assertCount(2, $saves);
+		self::assertSame('openbuild-app-production', $saves[0]['options']->target->register);
+		self::assertSame('u-tgt', $saves[1]['options']->uuid);
+		self::assertSame('archived', $saves[1]['object']['status']);
+		self::assertMatchesRegularExpression(
+			'/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/',
+			$saves[1]['object']['_self']['promotionFailedAt']
+		);
+		foreach ($saves as $save) {
+			self::assertNotSame('openbuild-app-staging', $save['options']->target->register);
+		}
+	}//end testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone()
 
 	/**
 	 * REQ-OBVP-004: empty-start wipes target and does NOT copy source rows.
@@ -789,6 +887,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderStartWithSourceData(): void {
 		$boundDataRegisters = [['register' => 'spectr', 'label' => 'Spectr market intelligence data']];
@@ -884,6 +984,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#migrate-existing-data-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderMigrateExistingData(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -954,6 +1056,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#empty-start-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderEmptyStart(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -1041,6 +1145,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#a-promotion-failure-does-not-archive-or-otherwise-modify-a-bound-data-register
 	 */
 	public function testPromotionFailureDoesNotReferenceBoundDataRegister(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -1183,6 +1289,9 @@ class VersionPromotionServiceTest extends TestCase {
 	 * and the production schema was never touched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#promotion-carries-a-new-field-to-the-target-versions-schema
+	 * @spec openspec/specs/version-promotion/spec.md#promotion-rewires-the-target-manifest-to-the-target-register
 	 */
 	public function testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas(): void {
 		$source = [
@@ -1287,6 +1396,74 @@ class VersionPromotionServiceTest extends TestCase {
 		);
 		self::assertSame('openbuild-shop-development', $source['manifest']['pages'][0]['config']['register'], 'the source stays as it was');
 	}//end testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas()
+
+	/**
+	 * REQ-OBVP-005: when OpenRegister refuses to create the target schema, the
+	 * promotion fails, the target is archived and the lock is released.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-failure-triggers-on-failure-flow
+	 */
+	public function testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget(): void {
+		$source = [
+			'application' => 'u-app',
+			'id' => 'u-dev',
+			'register' => 'openbuild-shop-development',
+			'semver' => '0.2.0',
+			'promotesTo' => 'u-prod',
+			'manifest' => ['pages' => []],
+		];
+		$target = [
+			'id' => 'u-prod',
+			'register' => 'openbuild-shop-production',
+			'semver' => '0.1.0',
+			'status' => 'published',
+			'manifest' => ['pages' => []],
+		];
+
+		$this->objectService->method('find')->willReturn($this->buildObjectEntity(uuid: 'u-prod', payload: $target));
+		$devRegister = $this->buildRegister(id: 1, slug: 'openbuild-shop-development', schemas: [11]);
+		$prodRegister = $this->buildRegister(id: 2, slug: 'openbuild-shop-production', schemas: []);
+		$this->registerMapper->method('find')->willReturnCallback(
+			static fn (string $slug): mixed => $slug === 'openbuild-shop-development' ? $devRegister : $prodRegister
+		);
+
+		$devSchema = $this->buildSchema(id: 11, slug: 'shop-development-order', fields: ['title' => 'Order', 'properties' => [], 'required' => []]);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static function (string|int $id) use ($devSchema): Schema {
+				if ((string)$id === '11') {
+					return $devSchema;
+				}
+
+				throw new RuntimeException('not found: ' . $id);
+			}
+		);
+		$this->schemaMapper->method('createFromArray')->willThrowException(new RuntimeException('OR refused the schema'));
+		$this->registerMapper->expects(self::never())->method('update');
+
+		// The only save is the archived flip: no row copy, no manifest write.
+		$saves = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options) use (&$saves): ObjectEntity {
+				$saves[] = ['object' => $object, 'options' => $options];
+				return $this->buildObjectEntity(uuid: 'u-prod', payload: $object);
+			}
+		);
+		$this->objectService->expects(self::never())->method('deleteObject');
+		$this->objectService->expects(self::once())->method('unlockObject');
+
+		try {
+			$this->service->promote(source: $source, strategy: VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA);
+			self::fail(message: 'Expected PromotionFailedException');
+		} catch (PromotionFailedException $e) {
+			self::assertSame(VersionPromotionService::STRATEGY_START_WITH_SOURCE_DATA, $e->getStrategy());
+		}
+
+		self::assertCount(1, $saves);
+		self::assertSame('u-prod', $saves[0]['options']->uuid);
+		self::assertSame('archived', $saves[0]['object']['status']);
+	}//end testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget()
 
 	/**
 	 * A schema that exists only in the source version is created in the target

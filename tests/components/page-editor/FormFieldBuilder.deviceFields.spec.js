@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -7,7 +7,11 @@
  * REQ-BQSA-004).
  *
  * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-forms-offer-signature-audio-and-location-fields-req-bqsa-001
+ * @spec form-device-fields#a-clip-that-is-too-long-is-refused
+ * @spec form-device-fields#a-public-form-cannot-ask-for-a-position
+ * @spec openspec/specs/form-device-fields/spec.md#the-builder-adds-the-file-property
  */
+
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../../src/components/page-editor/fields/FormFieldBuilder.vue'

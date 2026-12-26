@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,6 +15,14 @@
  *  - Delete fires `update:pages` minus the row and emits `select(-1)` when
  *    the deleted row was selected.
  *  - vuedraggable @input forwards a re-ordered array.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#drag-reorder-updates-the-manifest-in-order
+ *
+ * @spec openspec/specs/page-editor-coverage/spec.md#add-page-lists-the-four-new-types
+ * @spec openspec/specs/page-editor-coverage/spec.md#adding-a-map-page-seeds-the-map-shaped-default-config
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#add-and-reorder-a-row
+ * @spec openspec/specs/page-designer-ui/spec.md#reject-duplicate-page-ids
  */
 
 import { mount } from '@vue/test-utils'

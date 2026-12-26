@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -158,6 +158,7 @@ test.describe('data-scopes-authoring — multi-user / multi-version (REQ-OBDSA-0
 	test('REQ-OBDSA-006: a draft-version scope change leaves the production schema unchanged', async ({
 		browser,
 	}) => {
+		// @e2e data-scopes-authoring::draft-version-scope-change-leaves-production-untouched
 		const page = await pageAs(browser, ADMIN_STATE)
 		const readSchema = async (slug: string) => {
 			const resp = await page.request.get(

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -106,8 +106,8 @@ test.describe('Buildiq template gallery', () => {
 
 	/**
 	 * @spec openspec/changes/reuse-gallery-categories-and-form-library/specs/template-catalogue-ui/spec.md#requirement-templates-can-be-filtered-and-browsed-by-category-req-bqgl-001
-	 * @e2e template-catalogue-ui/requirement-templates-can-be-filtered-and-browsed-by-category-req-bqgl-001/a-shared-link-opens-the-same-view
-	 * @e2e template-catalogue-ui/requirement-templates-can-be-filtered-and-browsed-by-category-req-bqgl-001/a-maker-looks-for-field-work-templates
+	 * @e2e template-catalogue-ui::a-shared-link-opens-the-same-view
+	 * @e2e template-catalogue-ui::a-maker-looks-for-field-work-templates
 	 */
 	test('REQ-BQGL-001: a link with ?category= opens the Templates view on that category', async ({
 		page,

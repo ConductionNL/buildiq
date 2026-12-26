@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,8 @@
  *   - "Install" on a GitHub card opens CloneTemplateDialog in GitHub mode
  *   - on a successful install, the store navigates to the page editor surface
  *     for the newly created application (REQ-OBTC-008)
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#successful-github-install-redirects
  */
 
 import { mount } from '@vue/test-utils'

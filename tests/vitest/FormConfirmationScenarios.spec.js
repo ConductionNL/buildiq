@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,7 +15,10 @@
  * mode is CnFormPage's own (`v-if="submitted"` / `v-if="!submitted || mode
  * !== 'public'"`) and is not tested again here. The registration-form
  * scenario is asserted in PHPUnit, RegistrationFormConfirmationTextTest.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-visitor-sees-the-confirmation-after-submitting
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'

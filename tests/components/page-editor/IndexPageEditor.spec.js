@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,9 @@
  *
  * The `useRegisterPicker` composable is mocked at the module boundary so
  * the spec doesn't hit fetch().
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#edit-a-config-field
+ * @spec openspec/specs/page-designer-ui/spec.md#populate-register-schema-pickers
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

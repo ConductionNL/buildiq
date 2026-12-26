@@ -1,11 +1,14 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for the designer findings on child-records fields and assign
  * rules (forms-designer-file-camera-children-and-assign T05, REQ-BQFK-003,
  * REQ-BQFK-004).
+ *
+ * @spec openspec/specs/form-field-kinds/spec.md#a-rule-on-itself
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateFormLogic } from '../../src/services/manifestValidation/formLogic.js'
 

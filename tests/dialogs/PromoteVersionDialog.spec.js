@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,15 @@
  *   - clicking Confirm emits { strategy: <selected> }
  *   - clicking Cancel emits cancel
  *   - changing targetVersion prop resets selectedStrategy
+ *
+ * @spec openspec/specs/version-promotion/spec.md#dialog-mounts-with-chain-position-default
+ * @spec openspec/specs/version-promotion/spec.md#mid-chain-target-defaults-to-start-with-source-data
+ * @spec openspec/specs/version-promotion/spec.md#empty-start-is-never-the-mounted-default
+ * @spec openspec/specs/version-promotion/spec.md#destructive-confirmation-gate-blocks-confirm-until-slug-matches
+ * @spec openspec/specs/version-promotion/spec.md#destructive-confirmation-gate-enables-confirm-on-slug-match
+ * @spec openspec/specs/version-promotion/spec.md#non-destructive-strategy-has-confirm-enabled-by-default
+ * @spec openspec/specs/version-promotion/spec.md#cancel-emits-cancel-and-closes-the-dialog
+ * @spec openspec/specs/version-routing-ui/spec.md#gate-a-destructive-promotion
  */
 
 import { mount } from '@vue/test-utils'
@@ -211,6 +220,12 @@ describe('PromoteVersionDialog.vue (spec D task 4.9)', () => {
 		// `disabled="disabled"`, so the value is the falsy empty string —
 		// presence, not truthiness, is what says "disabled".
 		expect(confirmBtn.attributes('disabled')).toBeDefined()
+
+		wrapper.vm.typedSlug = 'not-the-slug'
+		await wrapper.vm.$nextTick()
+		expect(
+			wrapper.find('button[data-type="primary"]').attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('Confirm button enables when empty-start selected and exact slug typed', async () => {
@@ -225,6 +240,9 @@ describe('PromoteVersionDialog.vue (spec D task 4.9)', () => {
 		// renders `disabled=""`, which is itself falsy — only absence proves
 		// the button is enabled.
 		expect(confirmBtn.attributes('disabled')).toBeUndefined()
+
+		await confirmBtn.trigger('click')
+		expect(wrapper.emitted('confirm')[0][0]).toEqual({ strategy: 'empty-start' })
 	})
 
 	// -----------------------------------------------------------------------
@@ -263,6 +281,7 @@ describe('PromoteVersionDialog.vue (spec D task 4.9)', () => {
 		await cancelBtn.trigger('click')
 
 		expect(wrapper.emitted('cancel')).toBeTruthy()
+		expect(wrapper.emitted('cancel')[0]).toEqual([])
 	})
 
 	// -----------------------------------------------------------------------

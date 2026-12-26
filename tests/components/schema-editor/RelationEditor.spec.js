@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,8 @@
  * The component is controlled: `relations` is a prop and every edit emits
  * the next array on `update:relations`. Edits are driven through the
  * stubbed child fields so the template's own handlers are exercised.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#author-a-relation
  */
 
 import { mount } from '@vue/test-utils'

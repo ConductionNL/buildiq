@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,10 +20,10 @@
  * fixture user `rbac-editor` (NC_RBAC_EDITOR_USER / NC_RBAC_EDITOR_PASS).
  *
  * @spec openspec/changes/archive/2026-11-24-form-dutch-field-formats/specs/form-dutch-field-formats/spec.md
- * @e2e form-dutch-field-formats/requirement-the-form-designer-offers-dutch-formats-for-a-field-req-bqdf-001/a-maker-adds-an-iban-check
- * @e2e form-dutch-field-formats/requirement-the-form-designer-offers-dutch-formats-for-a-field-req-bqdf-001/a-format-and-a-pattern-on-one-field
- * @e2e form-dutch-field-formats/requirement-buildiqs-own-forms-check-the-dutch-formats-on-save-req-bqdf-002/a-wrong-iban-is-refused
- * @e2e form-dutch-field-formats/requirement-buildiqs-own-forms-check-the-dutch-formats-on-save-req-bqdf-002/a-licence-plate-with-dashes
+ * @e2e form-dutch-field-formats::a-maker-adds-an-iban-check
+ * @e2e form-dutch-field-formats::a-format-and-a-pattern-on-one-field
+ * @e2e form-dutch-field-formats::a-wrong-iban-is-refused
+ * @e2e form-dutch-field-formats::a-licence-plate-with-dashes
  */
 
 import type { APIRequestContext, Page } from '@playwright/test'

@@ -41,6 +41,8 @@ execute any code from the archive.
 
 #### Scenario: An archive with a path outside the package is refused
 
+@e2e exclude covered by tests/Unit/Service/AppPackageImportServiceTest.php::testUnsafeArchivesAreRefused (phpunit)
+
 - **GIVEN** an archive with an entry named `../../config/config.php`
 - **WHEN** a maker imports it
 - **THEN** the import is refused with a message about an unsafe path, and nothing is written or created
@@ -51,6 +53,8 @@ A package that fails parsing SHALL be refused as a whole, with the parser's
 error code and the path of the file at fault, and nothing SHALL be created.
 
 #### Scenario: A broken schema file names itself
+
+@e2e exclude covered by tests/dialogs/ImportAppDialog.spec.js > 'shows the parser's code and the file at fault for a refused package' (vitest) and tests/Unit/Service/AppPackageImportServiceTest.php::testUnsafeArchivesAreRefused (phpunit)
 
 - **GIVEN** an archive whose `schemas/permit.json` is not valid JSON
 - **WHEN** a maker imports it

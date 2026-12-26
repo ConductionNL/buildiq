@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -18,6 +18,8 @@
  * via v-model. NcDialog is stubbed as a transparent wrapper so the
  * mounted markup includes the slot content (otherwise the `:open` state
  * gates rendering and we can't probe the inner DOM).
+ *
+ * @spec openspec/specs/frontend-foundation/spec.md#save-permissions
  */
 
 import { mount } from '@vue/test-utils'

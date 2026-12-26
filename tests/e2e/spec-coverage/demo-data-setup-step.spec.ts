@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * ADR-111 — the demo-data setup step, exercised against a running instance.
  *
@@ -137,6 +138,7 @@ test.describe('ADR-111 demo data', () => {
 		).not.toContain('load-demo-data')
 	})
 
+	// @e2e first-time-setup::an-unknown-dataset-is-refused
 	test('a card that names an unknown dataset loads nothing', async ({ page }) => {
 		// The card's Load button posts `{ dataset }` to the step's loadAction.
 		const res = await api(

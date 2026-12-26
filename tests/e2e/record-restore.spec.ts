@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: restoring a record to an earlier version (change
  * data-restore-record-version, task T04, REQ-BQRR-001 to REQ-BQRR-004).
@@ -38,11 +39,11 @@
  * The fixture app is removed, data included, in afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-data-restore-record-version/specs/record-history-restore/spec.md
- * @e2e record-history-restore/requirement-a-maker-shows-the-record-history-on-a-detail-page-req-bqrr-001/a-maker-adds-the-history-tab-to-the-permit-page
- * @e2e record-history-restore/requirement-restore-is-the-maker-s-choice-and-off-by-default-req-bqrr-002/a-maker-lets-users-restore-permits
- * @e2e record-history-restore/requirement-an-app-user-restores-a-record-to-an-earlier-state-req-bqrr-003/a-case-handler-undoes-a-wrong-status-change
- * @e2e record-history-restore/requirement-only-a-user-who-may-edit-the-record-can-restore-it-req-bqrr-004/a-reader-sees-the-history-without-the-button
- * @e2e record-history-restore/requirement-only-a-user-who-may-edit-the-record-can-restore-it-req-bqrr-004/a-locked-record-refuses-the-restore
+ * @e2e record-history-restore::a-maker-adds-the-history-tab-to-the-permit-page
+ * @e2e record-history-restore::a-maker-lets-users-restore-permits
+ * @e2e record-history-restore::a-case-handler-undoes-a-wrong-status-change
+ * @e2e record-history-restore::a-reader-sees-the-history-without-the-button
+ * @e2e record-history-restore::a-locked-record-refuses-the-restore
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -409,8 +410,8 @@ test.describe('data-restore-record-version: an app user restores a record', () =
 		await suppressSetupWizard(page)
 	})
 
-	// @e2e record-history-restore/requirement-a-maker-shows-the-record-history-on-a-detail-page-req-bqrr-001/a-maker-adds-the-history-tab-to-the-permit-page
-	// @e2e record-history-restore/requirement-restore-is-the-maker-s-choice-and-off-by-default-req-bqrr-002/a-maker-lets-users-restore-permits
+	// @e2e record-history-restore::a-maker-adds-the-history-tab-to-the-permit-page
+	// @e2e record-history-restore::a-maker-lets-users-restore-permits
 	test('REQ-BQRR-001/002: a maker shows the history, then lets users restore, and publishes', async ({
 		page,
 	}) => {
@@ -479,7 +480,7 @@ test.describe('data-restore-record-version: an app user restores a record', () =
 		published = true
 	})
 
-	// @e2e record-history-restore/requirement-an-app-user-restores-a-record-to-an-earlier-state-req-bqrr-003/a-case-handler-undoes-a-wrong-status-change
+	// @e2e record-history-restore::a-case-handler-undoes-a-wrong-status-change
 	test('REQ-BQRR-003: an app user restores the record to the state after its first edit', async ({
 		page,
 	}) => {
@@ -541,7 +542,7 @@ test.describe('data-restore-record-version: an app user restores a record', () =
 		).toHaveCount(1, { timeout: 10_000 })
 	})
 
-	// @e2e record-history-restore/requirement-only-a-user-who-may-edit-the-record-can-restore-it-req-bqrr-004/a-reader-sees-the-history-without-the-button
+	// @e2e record-history-restore::a-reader-sees-the-history-without-the-button
 	test.describe('as a reader of the app', () => {
 		test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -567,7 +568,7 @@ test.describe('data-restore-record-version: an app user restores a record', () =
 		})
 	})
 
-	// @e2e record-history-restore/requirement-only-a-user-who-may-edit-the-record-can-restore-it-req-bqrr-004/a-locked-record-refuses-the-restore
+	// @e2e record-history-restore::a-locked-record-refuses-the-restore
 	test('REQ-BQRR-004: a record locked by a colleague cannot be restored and names the colleague', async ({
 		page,
 		playwright,

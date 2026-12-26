@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest unit tests pinning CopilotProposal.vue's `stepDetail`: the first
  * truthy of title, label, pageId, slug and appSlug, '' otherwise.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 

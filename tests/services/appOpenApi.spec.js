@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,7 +6,9 @@
  * the schemas its pages and widgets bind, and lists connector pages apart.
  *
  * @spec openspec/specs/app-api-docs/spec.md
+ * @spec openspec/specs/app-api-docs/spec.md#a-shared-register-does-not-flood-the-reference
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	boundSchemas,

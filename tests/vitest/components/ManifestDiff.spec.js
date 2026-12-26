@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -17,6 +17,8 @@
  * axios is mocked via vi.mock so the component's fetch() never hits the
  * real network — we directly seed `fromBlob` and `toBlob` on the instance
  * before assertions, OR we resolve the mocked axios.get response.
+ *
+ * @spec openspec/specs/application-detail-ui/spec.md#diff-two-versions
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

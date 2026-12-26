@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -101,6 +101,7 @@ function parseCsv(text: string): string[][] {
 }
 
 test.describe('the reports download as CSV', () => {
+	// @e2e buildiq-reports::downloading-the-applications-report
 	for (const report of REPORTS) {
 		test(`${report.route} saves ${report.fileName}-<date>.csv with the figures it shows`, async ({
 			page,
@@ -150,6 +151,7 @@ test.describe('the reports download as CSV', () => {
 		})
 	}
 
+	// @e2e buildiq-reports::the-button-waits-for-the-figures
 	test('Download is disabled while a widget is still loading', async ({
 		page,
 	}) => {

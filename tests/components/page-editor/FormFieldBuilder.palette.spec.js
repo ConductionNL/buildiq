@@ -1,11 +1,17 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for FormFieldBuilder.vue's field type palette, drag and drop
  * and keyboard reordering (REQ-BQFK-005), and the new field settings
  * sections (REQ-BQFK-001..004).
+ *
+ * @spec openspec/specs/form-field-kinds/spec.md#receipts-as-pdf-or-image
+ * @spec openspec/specs/form-field-kinds/spec.md#the-currency-follows-the-country
+ * @spec openspec/specs/form-field-kinds/spec.md#a-date-field-dropped-between-two-fields
+ * @spec openspec/specs/form-field-kinds/spec.md#adding-a-field-without-a-mouse
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../../src/components/page-editor/fields/FormFieldBuilder.vue'

@@ -1,10 +1,13 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * `src/views/VersionHistory.vue`: the status label of a row, the URL a version
  * opens at in the live shell (production at the canonical URL, any other one
  * through `?_version=`), and the reload after a promotion.
+ *
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#click-a-non-production-version-opens-it-scoped
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#click-the-production-version-opens-the-canonical-url
  */
 
 import { enableAutoUnmount, shallowMount } from '@vue/test-utils'

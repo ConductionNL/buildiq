@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,7 +8,11 @@
  * longer in the catalogue." and emits `stale`; other failures keep their message.
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-remote-store-section/specs/template-catalogue-ui/spec.md#requirement-a-maker-installs-a-catalogue-template-req-bqrs-004
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-installs-a-template-from-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-template-was-removed-from-the-catalogue
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -9,6 +9,8 @@ import { mount } from '@vue/test-utils'
  * registry from `getRuntimeRegistry()`, so a page that renders in the preview
  * renders in the published app. builder.js boots on import, so its half is a
  * source guard; BuilderHost's half is exercised through its fetcher.
+ *
+ * @spec openspec/specs/connector-widget-runtime/spec.md#preview-host-supplies-the-same-registry
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

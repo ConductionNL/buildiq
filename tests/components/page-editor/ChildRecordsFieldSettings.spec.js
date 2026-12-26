@@ -1,9 +1,13 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for ChildRecordsFieldSettings.vue (REQ-BQFK-003).
+ *
+ * @spec openspec/specs/form-field-kinds/spec.md#order-lines-in-the-order-form
+ * @spec openspec/specs/form-field-kinds/spec.md#a-schema-that-does-not-point-back
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ChildRecordsFieldSettings from '../../../src/components/page-editor/fields/ChildRecordsFieldSettings.vue'

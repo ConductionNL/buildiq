@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,7 +12,10 @@
  * The save and the next visit are BuildiqSettingsPage's, the running app's
  * settings page, which keeps the values through buildiq's page-settings
  * endpoint: see tests/components/runtime/BuildiqSettingsPage.spec.js.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-settings-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import PageListEditor from '../../src/components/page-editor/PageListEditor.vue'

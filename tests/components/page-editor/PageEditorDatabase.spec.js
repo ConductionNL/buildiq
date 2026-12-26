@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,10 @@
  * and locks them with a note, a writable one leaves them alone.
  *
  * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-pages-follow-the-databases-write-setting-req-bqdb-002
+ *
+ * @spec openspec/specs/external-database-sources/spec.md#a-read-only-database-gets-no-add-button
+ * @spec openspec/specs/external-database-sources/spec.md#an-administrator-turns-writes-on
+ * @spec openspec/specs/external-database-sources/spec.md#the-write-setting-is-read-each-time-never-stored
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

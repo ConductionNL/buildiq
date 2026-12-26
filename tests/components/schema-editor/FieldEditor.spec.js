@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,6 +20,10 @@
  *  - Required toggle propagates as a field-level boolean.
  *  - `nameError()` flags missing names, invalid patterns, duplicates.
  *  - `schemaToFields` / `fieldsToSchema` round-trip preserves shape.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#guarded-delete
+ * @spec openspec/specs/schema-designer-ui/spec.md#add-and-edit-a-field
+ * @spec openspec/specs/schema-designer-ui/spec.md#reorder-fields
  */
 
 import { mount } from '@vue/test-utils'

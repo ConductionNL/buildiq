@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,8 @@
  * The recorded responses mirror buildiq's own RulesController: `schema()`
  * answers `{slug, name, version, status, ruleType, inputs, outputs}` and
  * `evaluate()` answers `{result, triggeredRules, executionTime, errors}`.
+ *
+ * @spec openspec/specs/form-live-values/spec.md#typing-in-a-form-writes-no-execution-log
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

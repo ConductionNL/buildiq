@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e — scanning and codes on pages (change pages-qr-and-barcodes,
  * task T07, REQ-BQQR-001 and REQ-BQQR-003).
@@ -22,9 +23,9 @@
  * which is what it is for.
  *
  * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/specs/page-codes/spec.md
- * @e2e pages-qr-and-barcodes/requirement-index-pages-can-scan-to-find-a-record-req-bqqr-001/a-technician-opens-a-device-by-its-label
- * @e2e pages-qr-and-barcodes/requirement-index-pages-can-scan-to-find-a-record-req-bqqr-001/no-match-is-said-plainly
- * @e2e pages-qr-and-barcodes/requirement-detail-pages-can-show-a-code-req-bqqr-003/a-maker-puts-a-qr-code-on-the-asset-page
+ * @e2e page-codes::a-technician-opens-a-device-by-its-label
+ * @e2e page-codes::no-match-is-said-plainly
+ * @e2e page-codes::a-maker-puts-a-qr-code-on-the-asset-page
  */
 
 import type { Page } from '@playwright/test'

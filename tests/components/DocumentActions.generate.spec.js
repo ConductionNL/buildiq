@@ -1,11 +1,14 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest coverage of DocumentActions.vue's generate flow: the busy label,
  * the per-attachment error messages, and the Docudesk capability probe that
  * must settle before any generate request is made (REQ-DDT-003/005).
+ *
+ * @spec openspec/specs/docudesk-document-templates/spec.md#two-attachments-render-two-ordered-buttons
  */
+
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'

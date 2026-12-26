@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * through untouched when the author does not edit it.
  *
  * @spec openspec/specs/field-access/spec.md
+ * @spec openspec/specs/field-access/spec.md#a-conditional-rule-survives-a-save
  */
 
 import { mount } from '@vue/test-utils'

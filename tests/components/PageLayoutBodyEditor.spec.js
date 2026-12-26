@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,12 @@
  * case-page-layout-per-case-type, tasks 6.1 to 6.6, REQ-OBPL-004 to 009).
  * The shapes asserted are the pageLayout schema in
  * lib/Settings/register.d/51-page-layouts.json.
+ *
+ * @spec openspec/specs/page-layout-per-type/spec.md#a-case-type-gets-its-own-three-tabs
+ * @spec openspec/specs/page-layout-per-type/spec.md#two-widgets-sit-side-by-side-and-a-third-fills-the-row
+ * @spec openspec/specs/page-layout-per-type/spec.md#a-high-contrast-widget-reaches-the-consumer-marked
+ * @spec openspec/specs/page-layout-per-type/spec.md#the-building-permit-header-shows-the-address-and-the-term
+ * @spec openspec/specs/page-layout-per-type/spec.md#building-permits-show-the-address-column-on-the-task-list
  */
 
 import { mount } from '@vue/test-utils'

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,9 @@
  *   - every toggle defaults unchecked (schema-defs-only)
  *   - submit payload's dataRegisters mirrors the bindings 1:1, each
  *     carrying the resolved includeData flag
+ *
+ * @spec openspec/specs/standalone-server-bundle/spec.md#the-dialog-says-what-the-server-needs
+ * @spec openspec/specs/standalone-server-bundle/spec.md#other-exports-carry-no-server-bundle-either
  */
 
 import { mount } from '@vue/test-utils'
@@ -192,6 +195,14 @@ describe('ExportDialog — Own server target (apps-standalone-deploy, board BqEx
 			['database', 'PostgreSQL 16'],
 		])
 		expect(wrapper.vm.serverRequirements.openregister).toBe('1.14.2')
+		// Each requirement says why it is needed.
+		for (const row of wrapper.vm.requirementRows) {
+			expect(row.why).toEqual(expect.any(String))
+			expect(row.why.length).toBeGreaterThan(0)
+		}
+		expect(axiosGetMock).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/exports\/server-requirements$/),
+		)
 		expect(section.find('[data-test="export-server-compose"]').exists()).toBe(
 			true,
 		)
@@ -210,6 +221,14 @@ describe('ExportDialog — Own server target (apps-standalone-deploy, board BqEx
 		await wrapper.vm.submit()
 		;[, payload] = axiosPostMock.mock.calls[0]
 		expect(payload).not.toHaveProperty('includeServerBundle')
+
+		wrapper.vm.form.target = { label: 'Push to GitHub', value: 'github' }
+		expect(wrapper.vm.exportPayload()).not.toHaveProperty('includeServerBundle')
+
+		// Own server with "Docker Compose file" switched off asks for no bundle.
+		wrapper.vm.form.target = { label: 'Own server', value: 'server' }
+		wrapper.vm.form.includeServerBundle = false
+		expect(wrapper.vm.exportPayload().includeServerBundle).toBe(false)
 	})
 })
 

@@ -34,10 +34,10 @@
  * CnDashboardGrid documents.
  *
  * @spec openspec/changes/archive/2026-11-24-pages-widget-grid-drag-and-resize/specs/openbuild-page-designer/spec.md
- * @e2e openbuild-page-designer/requirement-widget-grids-are-draggable-and-resizable-in-edit-mode-req-obpd-012/a-maker-moves-and-widens-a-widget
- * @e2e openbuild-page-designer/requirement-widget-grids-are-draggable-and-resizable-in-edit-mode-req-obpd-012/a-keyboard-user-moves-a-widget
- * @e2e openbuild-page-designer/requirement-widget-grids-are-draggable-and-resizable-in-edit-mode-req-obpd-012/a-detail-page-body
- * @e2e openbuild-page-designer/requirement-widget-grids-are-draggable-and-resizable-in-edit-mode-req-obpd-012/a-user-who-is-not-editing
+ * @e2e openbuild-page-designer::a-maker-moves-and-widens-a-widget
+ * @e2e openbuild-page-designer::a-keyboard-user-moves-a-widget
+ * @e2e openbuild-page-designer::a-detail-page-body
+ * @e2e openbuild-page-designer::a-user-who-is-not-editing
  */
 
 import type { Locator, Page } from '@playwright/test'

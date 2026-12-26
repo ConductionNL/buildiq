@@ -1,11 +1,14 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for the demo record actions of ApplicationDetailActions.
  *
  * Spec: capability-requirements-backfill (REQ-BQCV-030).
+ *
+ * @spec openspec/specs/application-creation-wizard/spec.md#the-maker-removes-the-demo-records
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

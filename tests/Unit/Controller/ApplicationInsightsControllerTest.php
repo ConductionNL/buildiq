@@ -84,6 +84,8 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 * Missing `window` parameter → 400 with the spec-defined body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#missing-window-parameter-returns-400
 	 */
 	public function testMissingWindowReturns400(): void {
 		$this->request->method('getParam')->willReturn('');
@@ -100,6 +102,8 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 * Invalid `window` value (`24h`) → 400.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#invalid-window-value-returns-400
 	 */
 	public function testInvalidWindowReturns400(): void {
 		$this->request->method('getParam')->willReturn('24h');
@@ -112,6 +116,10 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 * Successful response carries 200 + `Cache-Control: private, max-age=10`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#valid-call-returns-kpis-activity-payload
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#200-carries-the-cache-header
 	 */
 	public function testSuccessfulResponseCarriesCacheHeader(): void {
 		$this->request->method('getParam')->willReturn('7d');
@@ -148,6 +156,16 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 * 404 response does NOT carry the Cache-Control header from this spec.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#unknown-appuuid-returns-404
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#versionuuid-that-belongs-to-a-different-appuuid-returns-404
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#viewer-cannot-read-non-production-insights-404
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#nextcloud-admin-without-listed-permission-cannot-read-non-production-404
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#404-does-not-carry-the-cache-header
 	 */
 	public function testServiceNullMapsToNotFoundWithoutCacheHeader(): void {
 		$this->request->method('getParam')->willReturn('7d');
@@ -165,4 +183,40 @@ class ApplicationInsightsControllerTest extends TestCase {
 		$cacheHeader = $headers['Cache-Control'] ?? null;
 		self::assertNotSame('private, max-age=10', $cacheHeader);
 	}//end testServiceNullMapsToNotFoundWithoutCacheHeader()
+	/**
+	 * appinfo/routes.php maps GET .../versions/{versionUuid}/insights to
+	 * getInsights.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#routesphp-declares-the-insights-route
+	 */
+	public function testTheRoutesFileDeclaresTheInsightsRoute(): void {
+		$routes = (require __DIR__ . '/../../../appinfo/routes.php')['routes'];
+		$found  = array_values(
+			array_filter(
+				$routes,
+				static fn (array $route): bool => ($route['name'] ?? '') === 'applicationInsights#getInsights'
+					&& ($route['url'] ?? '') === '/api/applications/{appUuid}/versions/{versionUuid}/insights'
+			)
+		);
+
+		self::assertCount(1, $found);
+		self::assertSame('GET', $found[0]['verb']);
+	}//end testTheRoutesFileDeclaresTheInsightsRoute()
+
+	/**
+	 * getInsights needs a login, not an admin role; the role check lives in
+	 * the service.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#controller-method-carries-noadminrequired
+	 */
+	public function testGetInsightsCarriesNoAdminRequired(): void {
+		$attributes = (new \ReflectionMethod(ApplicationInsightsController::class, 'getInsights'))
+			->getAttributes(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class);
+
+		self::assertCount(1, $attributes);
+	}//end testGetInsightsCarriesNoAdminRequired()
 }//end class

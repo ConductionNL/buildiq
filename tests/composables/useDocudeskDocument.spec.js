@@ -1,11 +1,17 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for useDocudeskDocument — runtime generate + download.
  *
  * Spec: docudesk-document-templates (REQ-DDT-003).
+ *
+ * @spec openspec/specs/docudesk-document-templates/spec.md#generate-downloads-the-document
+ * @spec openspec/specs/docudesk-document-templates/spec.md#filename-template-interpolates-object-properties
+ * @spec openspec/specs/docudesk-document-templates/spec.md#403-renders-a-no-access-toast-not-an-error
+ * @spec openspec/specs/docudesk-document-templates/spec.md#double-click-issues-one-request
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import {
 	renderFilename,

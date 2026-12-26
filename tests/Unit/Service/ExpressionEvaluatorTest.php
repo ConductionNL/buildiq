@@ -27,6 +27,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\ExpressionEvaluator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -186,4 +187,42 @@ final class ExpressionEvaluatorTest extends TestCase {
 		$this->evaluator->evaluate($node, []);
 
 	}//end testRejectsDeeplyNestedAst()
+
+	/**
+	 * Well-formed expressions within the parser's limits, with the answer each
+	 * must give. The list is written with single quotes, buildiq's string
+	 * syntax: the lexer refuses double-quoted strings.
+	 *
+	 * @return array<string,array{0:string,1:array<string,mixed>,2:bool}>
+	 */
+	public static function wellFormedExpressions(): array {
+		return [
+			'age >= 18, adult'                => ['age >= 18', ['age' => 25], true],
+			'age >= 18, minor'                => ['age >= 18', ['age' => 17], false],
+			'status in list, listed'          => ["status in ('active', 'pending')", ['status' => 'pending'], true],
+			'status in list, not listed'      => ["status in ('active', 'pending')", ['status' => 'closed'], false],
+			'amount within both bounds'       => ['amount >= 1000 and amount <= 5000', ['amount' => 1000], true],
+			'amount above the upper bound'    => ['amount >= 1000 and amount <= 5000', ['amount' => 5001], false],
+			'amount below the lower bound'    => ['amount >= 1000 and amount <= 5000', ['amount' => 999], false],
+		];
+
+	}//end wellFormedExpressions()
+
+	/**
+	 * Well-formed expressions parse within the parser's limits and evaluate to
+	 * the right answer on both sides of each bound.
+	 *
+	 * @param string              $expression The FEEL expression.
+	 * @param array<string,mixed> $context    The payload it is evaluated against.
+	 * @param bool                $expected   The answer it must give.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#a-well-formed-expression-within-the-limits-evaluates-normally
+	 */
+	#[DataProvider('wellFormedExpressions')]
+	public function testWellFormedExpressionsParseAndEvaluate(string $expression, array $context, bool $expected): void {
+		$this->assertSame($expected, $this->evaluator->evaluateExpression($expression, $context));
+
+	}//end testWellFormedExpressionsParseAndEvaluate()
 }//end class

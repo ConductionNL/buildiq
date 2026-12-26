@@ -1,10 +1,13 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Component-block export and import: the envelope drops instance identity on
  * the way out and on the way in, and a malformed file is refused by code.
+ *
+ * @spec openspec/specs/component-blocks/spec.md#exported-block-imports-into-a-different-organisation
  */
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
 	BLOCK_EXPORT_KIND,

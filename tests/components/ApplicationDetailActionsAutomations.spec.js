@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,7 +7,10 @@
  * The automations page carries no menu entry by design: automations belong to
  * an app. Nothing linked to it either, so it could only be reached by typing
  * its URL, and an app's automations were invisible from the app itself.
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-maker-finds-the-apps-rule-sets
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

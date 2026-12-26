@@ -72,6 +72,8 @@ final class AppInfoPropertiesTest extends TestCase {
 	 * The app declares the EUPL-1.2, and LICENSE is its text (REQ-PLAT-009).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#the-licence-is-declared-consistently
 	 */
 	public function testTheAppIsLicensedUnderTheEupl(): void {
 		$info = simplexml_load_string((string)file_get_contents(self::ROOT . '/appinfo/info.xml'));
@@ -86,6 +88,8 @@ final class AppInfoPropertiesTest extends TestCase {
 	 * Nothing under lib/ counts seats or checks a licence key (REQ-PLAT-009).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#more-users
 	 */
 	public function testNoSeatOrLicenceKeyCheck(): void {
 		$sources = self::sources('lib');

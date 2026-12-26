@@ -275,7 +275,7 @@ final class RulesControllerTest extends TestCase {
 		$this->authenticate();
 		$this->request->method('getParams')->willReturn(['payload' => []]);
 		$this->ruleEngine->method('evaluate')->willReturn(
-			['result' => [], 'triggeredRules' => [], 'executionTime' => 999, 'errors' => ['Evaluation exceeded the 500ms soft timeout (999ms).']]
+			['result' => [], 'triggeredRules' => [], 'executionTime' => 999, 'errors' => ['Rule evaluation timed out after 999ms (budget 500ms).']]
 		);
 
 		$response = $this->controller()->evaluate('slow');
@@ -300,6 +300,8 @@ final class RulesControllerTest extends TestCase {
 	 * with 413 before it reaches the engine or the audit log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#oversized-payload-is-rejected-before-logging
 	 */
 	public function testEvaluateRejectsOversizedPayload(): void {
 		$this->authenticate();
@@ -560,6 +562,10 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
+	 *
+	 * @spec openspec/specs/rules-evaluation-for-other-apps/spec.md#a-maker-lets-the-portal-use-the-parking-rule
+	 *
+	 * @spec openspec/specs/rules-evaluation-for-other-apps/spec.md#an-existing-rule-set-stays-private
 	 */
 	public function testTheCallableListHoldsOnlyTheRuleSetsThatListTheApp(): void {
 		$this->authenticate();
@@ -645,6 +651,7 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#schema-and-test-all-resolution-are-equally-scoped
 	 */
 	public function testSchemaOfAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();
@@ -663,6 +670,7 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#schema-and-test-all-resolution-are-equally-scoped
 	 */
 	public function testTestAllOnAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();

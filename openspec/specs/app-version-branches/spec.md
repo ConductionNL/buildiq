@@ -47,11 +47,15 @@ key order SHALL never count as a change.
 
 #### Scenario: A branch merges cleanly
 
+@e2e exclude covered by tests/Unit/Controller/VersionMergeControllerTest.php::testAPreviewOfACleanBranchListsNoConflicts and ::testApplyWritesTheTargetOnce (phpunit), tests/dialogs/MergeVersionDialog.spec.js > 'previews without writing and merges a clean branch' (vitest)
+
 - **GIVEN** `permit-fees` added the page `fees`, and `development` changed nothing since the branch started
 - **WHEN** the maker merges `permit-fees` into `development`
 - **THEN** the preview lists no conflicts, and after applying `development` has the page `fees`
 
 #### Scenario: Both sides changed the same page
+
+@e2e exclude covered by tests/Unit/Controller/VersionMergeControllerTest.php::testAConflictNeedsASideBeforeAnythingIsWritten (phpunit), tests/dialogs/MergeVersionDialog.spec.js > 'keeps Merge off until every conflict has a side, then sends the sides' (vitest)
 
 - **GIVEN** `permit-fees` and `development` both changed the columns of page `permits` since the branch started
 - **WHEN** the maker previews the merge of `permit-fees` into `development`
@@ -65,11 +69,15 @@ changed after the preview. A refused merge SHALL write nothing.
 
 #### Scenario: Production cannot take a merge
 
+@e2e exclude covered by tests/Unit/Controller/VersionMergeControllerTest.php::testProductionIsRefused (phpunit)
+
 - **GIVEN** the production version of `vergunningen`
 - **WHEN** a maker tries to merge `permit-fees` into it
 - **THEN** the merge is refused with a message that production changes through release and promotion only
 
 #### Scenario: A colleague saved in between
+
+@e2e exclude covered by tests/Unit/Controller/VersionMergeControllerTest.php::testAStaleTargetHashIs409 (phpunit), tests/dialogs/MergeVersionDialog.spec.js > 'offers a new preview when the target changed after the preview' (vitest)
 
 - **GIVEN** a merge preview of `permit-fees` into `development`
 - **WHEN** a colleague saves a change to `development` and the maker then applies the merge

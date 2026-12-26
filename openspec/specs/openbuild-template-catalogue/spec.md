@@ -186,6 +186,8 @@ CSS variables only (per ADR-010 — no hardcoded colours).
 
 #### Scenario: Filtering by category narrows the gallery
 
+@e2e exclude covered by tests/components/blockCatalogue.golden.spec.js > 'switching to Blocks and picking a category shows only that category's blocks' (vitest)
+
 - **WHEN** a user opens `/apps/buildiq/templates` and switches to the "Blocks"
   tab, then selects a `category` in its filter
 - **THEN** the gallery shows only the `ComponentBlock`s in that category
@@ -200,6 +202,8 @@ CSS variables only (per ADR-010 — no hardcoded colours).
 - **THEN** the empty-state of the Application list shows a "Create
   from template" CTA
 - **AND** clicking the CTA navigates to `/templates`
+
+@e2e exclude covered by tests/components/AppsEmptyState.spec.js > 'shows a Create from template action that opens the template gallery' (vitest)
 
 #### Scenario: Blocks filter shows blocks without the clone action
 
@@ -358,6 +362,7 @@ flow lives in a separate change.
 
 #### Scenario: Gallery hides edit controls on a seeded template
 
+
 - **WHEN** a user views a card in the gallery
 - **THEN** no "Edit template" or "Delete template" control is
   rendered
@@ -425,7 +430,11 @@ an unthrottled register/schema-sprawl amplification vector.
   permits within the window
 - **THEN** the excess requests are rejected by the rate-limit middleware
 
+@e2e exclude covered by tests/Unit/Controller/CreateFromTemplateTest.php::testCreateFromTemplateHasRateLimit (phpunit)
+
 #### Scenario: An unauthorized caller cannot instantiate a template
 - **WHEN** a caller who does not meet the wizard's authorization gate invokes
   `createFromTemplate`
 - **THEN** the request is rejected with 403, consistent with the wizard
+
+@e2e exclude covered by tests/Unit/Controller/CreateFromTemplateTest.php::testNonAdminIsForbidden (phpunit)

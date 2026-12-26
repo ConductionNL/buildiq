@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,7 +10,10 @@
  *
  * The running app's half, the changes to the bound schema's records newest
  * first, is BuildiqLogsPage's: see tests/components/runtime/BuildiqLogsPage.spec.js.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-log-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import PageListEditor from '../../src/components/page-editor/PageListEditor.vue'

@@ -296,6 +296,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry The audit entry.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		rowClass(entry) {
@@ -306,6 +307,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry The audit entry.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		eventLabel(entry) {

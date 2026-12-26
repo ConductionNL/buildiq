@@ -1,9 +1,12 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for src/services/deltaEditing.js (app-delta-override D6).
+ *
+ * @spec app-delta-storage#editing-one-field-stores-only-the-delta
  */
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', async (importOriginal) => ({

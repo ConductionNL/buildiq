@@ -1,11 +1,13 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * REQ-BQDM-001, REQ-BQDM-002: the page designer's error log (board BqPageDesignerErrors).
  *
  * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/builder-debug-log/spec.md
+ * @spec openspec/specs/builder-debug-log/spec.md#the-log-can-be-filtered-reloaded-and-cleared
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import DebugLogPanel from '../../../src/components/page-editor/DebugLogPanel.vue'
@@ -59,6 +61,45 @@ describe('DebugLogPanel', () => {
 			.find((b) => b.text() === 'Go to the page')
 		await goTo.trigger('click')
 		expect(wrapper.emitted('selectPage')[0]).toEqual(['ticket'])
+	})
+
+	it('filters each kind to its own entries, and offers reload and clear', async () => {
+		const entries = [
+			...ENTRIES,
+			{
+				key: 'e',
+				kind: 'render-error',
+				pageId: 'ticket',
+				message: 'boom',
+				count: 1,
+				lastAt: 0,
+			},
+		]
+		const wrapper = mount(DebugLogPanel, { propsData: { entries } })
+		const filter = wrapper.find('[data-testid="debug-log-filter"]')
+
+		expect(filter.findAll('option').map((o) => o.element.value)).toEqual([
+			'all',
+			'request',
+			'binding',
+			'error',
+		])
+		const kept = {}
+		for (const value of ['all', 'request', 'binding', 'error']) {
+			await filter.setValue(value)
+			kept[value] = wrapper.vm.shown.map((entry) => entry.key)
+		}
+		expect(kept).toEqual({
+			all: ['b', 'r', 'e'],
+			request: ['r'],
+			binding: ['b'],
+			error: ['e'],
+		})
+
+		await wrapper.find('[data-testid="debug-log-reload"]').trigger('click')
+		await wrapper.find('[data-testid="debug-log-clear"]').trigger('click')
+		expect(wrapper.emitted('reload')).toHaveLength(1)
+		expect(wrapper.emitted('clear')).toHaveLength(1)
 	})
 
 	it('says there is nothing wrong, and offers clear and reload', async () => {

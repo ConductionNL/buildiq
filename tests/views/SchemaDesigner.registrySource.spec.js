@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,8 @@
  * registry source lands on that field (data-registry-backed-field-option).
  *
  * @spec openspec/changes/archive/2026-11-24-data-registry-backed-field-option/specs/schema-designer-ui/spec.md#requirement-the-fields-table-shows-the-registry-source-and-a-refusal-lands-on-its-field-req-bqrf-003
+ *
+ * @spec version-routing#schemadesignerview-reads-versionstaging-from-the-url
  */
 
 import { mount } from '@vue/test-utils'
@@ -247,5 +249,27 @@ describe('SchemaDesigner registry sources', () => {
 		})
 		await wrapper.vm.save()
 		expect(wrapper.vm.sourceRefusals).toEqual({})
+	})
+})
+
+describe('SchemaDesigner version routing (REQ-OBVR-004)', () => {
+	it('reads ?_version=staging from the URL and scopes the schema list to that version register', async () => {
+		const wrapper = await mountDesigner({ version: 'staging' })
+
+		expect(wrapper.vm.versionSlug).toBe('staging')
+		expect(wrapper.vm.registerSlug).toBe('buildiq-hello-world-staging')
+		const listUrls = axios.get.mock.calls
+			.map(([url]) => String(url))
+			.filter((url) => url.includes('/schemas'))
+		expect(listUrls.length).toBeGreaterThan(0)
+		expect(
+			listUrls.every((url) => url.includes('buildiq-hello-world-staging')),
+		).toBe(true)
+	})
+
+	it('without ?_version= there is no version slug to scope by', async () => {
+		const wrapper = await mountDesigner({})
+
+		expect(wrapper.vm.versionSlug).toBeUndefined()
 	})
 })

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,7 +12,10 @@
  * "Users can filter on this field" switch, which writes `facetable: true`.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-list-of-permits
  */
+
 import { mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import stubDraggable from './stubs/vuedraggable.js'

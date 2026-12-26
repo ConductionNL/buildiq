@@ -1,11 +1,14 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * CopilotAssistButton (ai-copilot-documents-and-code-help REQ-BQCH-001): no
  * button while the health probe says unavailable; an "Ask AI" button that
  * opens the dialog when available; an accepted value is re-emitted.
+ *
+ * @spec openspec/specs/ai-builder-assist/spec.md#no-provider-no-button
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,7 +6,12 @@
  * each conflict with a side to pick, keeps "Merge" off until every conflict
  * has a side and a breaking change is confirmed, sends the choices with the
  * previewed hash, and offers a new preview when the target moved.
+ *
+ * @spec app-version-branches#a-branch-merges-cleanly
+ * @spec app-version-branches#both-sides-changed-the-same-page
+ * @spec app-version-branches#a-colleague-saved-in-between
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

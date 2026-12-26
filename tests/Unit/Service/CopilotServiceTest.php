@@ -853,6 +853,29 @@ class CopilotServiceTest extends TestCase {
 		}
 	}//end testPlanThrows503WhenUnavailable()
 
+	/**
+	 * Without a TextToText provider plan() refuses with the machine-readable `no_provider` 503 and never hands
+	 * a task to Task Processing, so no request leaves the server.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#no-provider-is-installed
+	 */
+	public function testPlanWithoutAProviderRefusesAndSchedulesNothing(): void {
+		$this->wireTaskProcessingManager();
+		$this->taskManager->method('getAvailableTaskTypes')->willReturn(['some:other-type' => []]);
+		$this->taskManager->expects(self::never())->method('scheduleTask');
+		$this->taskManager->expects(self::never())->method('runTask');
+
+		try {
+			$this->makeService()->plan(brief: 'A tool library', appSlug: null, userId: 'alice');
+			self::fail('plan() must refuse when no TextToText provider is registered.');
+		} catch (CopilotException $e) {
+			self::assertSame(503, $e->getHttpStatus());
+			self::assertSame('no_provider', $e->getErrorCode());
+		}
+	}//end testPlanWithoutAProviderRefusesAndSchedulesNothing()
+
 	// -------------------------------------------------------------------
 	// plan() — agent scoping (agent-workspace)
 	// -------------------------------------------------------------------
@@ -2221,6 +2244,8 @@ class CopilotServiceTest extends TestCase {
 	 * A file the user cannot read is 404 and no text task is scheduled.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/ai-copilot/spec.md#someone-elses-file-is-not-read
 	 */
 	public function testPlanAnswers404ForAnUnreadableDocument(): void {
 		$this->wireTaskProcessingManager();
@@ -2241,6 +2266,8 @@ class CopilotServiceTest extends TestCase {
 	 * A type that cannot be read yet is refused naming the accepted types, before the model.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/ai-copilot/spec.md#a-pdf-is-refused-naming-the-types-that-work
 	 */
 	public function testPlanRefusesAnUnsupportedDocumentType(): void {
 		$this->wireTaskProcessingManager();
@@ -2262,6 +2289,8 @@ class CopilotServiceTest extends TestCase {
 	 * A document over 60,000 characters is refused naming the limit, never cut.
 	 *
 	 * @return void
+
+	 * @spec openspec/specs/ai-copilot/spec.md#a-long-document-is-refused-not-cut
 	 */
 	public function testPlanRefusesAnOversizedDocument(): void {
 		$this->wireTaskProcessingManager();

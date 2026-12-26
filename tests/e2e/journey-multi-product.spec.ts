@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -49,7 +49,7 @@
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
  *
  * @spec openspec/changes/archive/2026-11-24-forms-multi-product-request/specs/journey-designer/spec.md
- * @e2e journey-designer/requirement-the-parts-can-hang-under-one-bundle-req-bqmp-003/a-resident-requests-two-products-at-once
+ * @e2e journey-designer::a-resident-requests-two-products-at-once
  */
 
 import type { Page } from '@playwright/test'

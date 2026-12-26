@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * Spec: form-editor-logic (REQ-OBFEL-005).
  */
+
 import { describe, expect, it } from 'vitest'
 import { validateFormLogic } from '../../src/services/manifestValidation/formLogic.js'
 

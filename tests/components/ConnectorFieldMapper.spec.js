@@ -6,6 +6,9 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for ConnectorFieldMapper.vue (click-to-map + dead-selector flag).
  *
  * Spec: openconnector-api-sources (REQ-OCAS-003).
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#click-to-map-builds-itemspath-and-fields
+ * @spec openspec/specs/openconnector-api-sources/spec.md#re-fetch-flags-a-dead-selector
  */
 import { describe, expect, it } from 'vitest'
 import ConnectorFieldMapper from '../../src/components/page-editor/ConnectorFieldMapper.vue'

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/unified-app-model/spec.md#requirement-customised-installed-apps-are-listed-beside-built-apps-and-marked-hybrid-req-bqcv-016
  */
+
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import * as fs from 'fs'
 import * as path from 'path'

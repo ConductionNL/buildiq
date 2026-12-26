@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -287,6 +287,7 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 	})
 
 	// @e2e automation-approval-action/requirement-a-maker-can-hold-a-change-until-it-is-approved
+	// @e2e automation-approval-action::a-changed-bank-account-waits-for-the-second-person
 	test("T06: a colleague's change to the held field waits; the approver approves it in My approvals", async ({
 		browser,
 		request,

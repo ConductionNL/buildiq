@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -16,6 +16,11 @@
  * so the test can drive their `click` handlers without loading the
  * full Nextcloud-vue component tree. The two modal SFCs are likewise
  * stubbed to capture their props + emit synthetic confirm events.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#open-a-schema
+ * @spec openspec/specs/schema-designer-ui/spec.md#guarded-delete
+ *
+ * @spec openspec/specs/data-scopes-authoring/spec.md#scoped-schema-shows-a-badge-in-the-list
  */
 
 import { mount } from '@vue/test-utils'

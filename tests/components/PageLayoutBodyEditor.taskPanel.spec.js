@@ -1,10 +1,12 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The task panel controls of PageLayoutBodyEditor.vue: the placement picker
  * and the tab checklist (change pages-task-panel-beside-case-tabs, T04,
  * REQ-BQTP-001 and REQ-BQTP-002).
+ *
+ * @spec openspec/specs/page-layout-task-panel/spec.md#an-administrator-puts-the-task-panel-beside-two-tabs
  */
 
 import { mount } from '@vue/test-utils'
