@@ -26,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(GitHubFormCatalogService::class)]
 #[UsesClass(ShortLivedCache::class)]
 #[UsesClass(GitHubCaller::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoFile::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
 final class GitHubFormCatalogServiceFailureCoverageTest extends TestCase {
 
 	/**
