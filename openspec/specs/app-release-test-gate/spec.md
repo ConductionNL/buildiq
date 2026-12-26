@@ -47,6 +47,8 @@ skipped with that reason, never as passed.
 
 #### Scenario: A permit without an applicant is refused
 
+@e2e exclude covered by tests/Unit/Service/AppTestSuiteServiceTest.php::testAPermitWithoutAnApplicantIsRefusedSoTheTestPasses (phpunit; the record check passes on the refusal naming `applicant`)
+
 - **GIVEN** a record test "Permit needs an applicant" on schema `permit` with a record that has no `applicant` and expects a refusal on `applicant`
 - **WHEN** a maker runs the tests
 - **THEN** the report shows the test as passed, and no permit record was created

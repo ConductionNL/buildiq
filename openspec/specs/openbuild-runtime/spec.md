@@ -779,6 +779,8 @@ tool ids.
 
 #### Scenario: Unknown tool id returns a structured error
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testInvokeUnknownToolReturnsErrorArray (phpunit)
+
 - **WHEN** OpenRegister's MCP orchestrator calls
   `invokeTool('buildiq.nope', [])`
 - **THEN** the response is `{ isError: true, error: 'unknown_tool',
@@ -813,6 +815,8 @@ admin posture without re-implementing the check.
   and no OpenRegister read/write is attempted
 
 #### Scenario: listApps rejects an out-of-range limit
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsNamesTheOutOfRangeLimitItRefuses (phpunit; limits 0 and 51)
 
 - **WHEN** an authenticated caller invokes `buildiq.listApps` with
   `limit: 0` (or `limit: 51`)
