@@ -112,8 +112,15 @@ final class BuildiqLeafRegistrationListener implements IEventListener {
 		}
 
 		$event->registerLeaf(
-			$this->dataProviderLeaf(
-				identity: ['id' => self::REGISTRATION_FORM_LEAF_ID, 'label' => 'Registration forms', 'icon' => 'FormSelect', 'group' => 'Forms']
+			new LeafDescriptor(
+				identity: new LeafIdentity(
+					id: self::REGISTRATION_FORM_LEAF_ID,
+					label: 'Registration forms',
+					icon: 'FormSelect',
+					group: 'Forms',
+				),
+				kinds: [LeafDescriptor::KIND_DATA_PROVIDER],
+				availability: new LeafAvailability(requiredApp: 'buildiq'),
 			),
 			$this->forms,
 		);
@@ -145,35 +152,17 @@ final class BuildiqLeafRegistrationListener implements IEventListener {
 		// (case-page-layout-per-case-type REQ-OBPL-003). No render surface:
 		// buildiq serves the layout, the owning app draws it.
 		$event->registerLeaf(
-			$this->dataProviderLeaf(
-				identity: [
-					'id' => self::PAGE_LAYOUT_LEAF_ID,
-					'label' => 'Page layout',
-					'icon' => 'ViewDashboardOutline',
-					'group' => 'Design',
-				]
+			new LeafDescriptor(
+				identity: new LeafIdentity(
+					id: self::PAGE_LAYOUT_LEAF_ID,
+					label: 'Page layout',
+					icon: 'ViewDashboardOutline',
+					group: 'Design',
+				),
+				kinds: [LeafDescriptor::KIND_DATA_PROVIDER],
+				availability: new LeafAvailability(requiredApp: 'buildiq'),
 			),
 			$this->layouts,
 		);
 	}//end handle()
-
-	/**
-	 * A data-provider-only leaf descriptor, available while buildiq is.
-	 *
-	 * @param array{id: string, label: string, icon: string, group: string} $identity The leaf identity.
-	 *
-	 * @return LeafDescriptor
-	 */
-	private function dataProviderLeaf(array $identity): LeafDescriptor {
-		return new LeafDescriptor(
-			identity: new LeafIdentity(
-				id: $identity['id'],
-				label: $identity['label'],
-				icon: $identity['icon'],
-				group: $identity['group'],
-			),
-			kinds: [LeafDescriptor::KIND_DATA_PROVIDER],
-			availability: new LeafAvailability(requiredApp: 'buildiq'),
-		);
-	}//end dataProviderLeaf()
 }//end class

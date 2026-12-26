@@ -525,6 +525,7 @@ export default {
 		 *
 		 * @param {File} file - the picked file.
 		 * @return {Promise<string>} The refusal message, or '' when added.
+		 * @spec openspec/changes/archive/2026-11-20-ai-agents-knowledge-and-run-trace/specs/agent-knowledge-base/spec.md#requirement-a-maker-attaches-knowledge-files-to-an-agent-req-bqag-001
 		 */
 		async addKnowledgeFile(file) {
 			if (!isKnowledgeType(file.name)) {

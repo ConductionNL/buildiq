@@ -549,7 +549,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			);
 
 			$report->recordCreated(channel: 'connectors', item: $item);
-			$this->credentialRefs->collect(blob: $blob, connector: $item, report: $report);
+			$this->credentialRefs->collect(connector: ['item' => $item, 'blob' => $blob], report: $report);
 		} catch (ObjectExistsException) {
 			// Collision detected BY TYPE, never by message text. An earlier draft
 			// matched on strings, which meant a plain PHP "Unknown named parameter

@@ -62,6 +62,8 @@ final class AutomationFlowBuilder {
 	 * @param array<string, mixed> $target The register, schema and fields to write.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
 	public static function recordWriteNode(string $id, array $target): array {
 		return [

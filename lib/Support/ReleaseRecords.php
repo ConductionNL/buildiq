@@ -91,13 +91,7 @@ final class ReleaseRecords {
 	 * @spec openspec/specs/application-versions/spec.md
 	 */
 	public function version(string $versionUuid): array {
-		$version = $this->objectService->find(
-			id: $versionUuid,
-			options: new ObjectFindOptions(
-				register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-			)
-		);
+		$version = $this->findVersion(versionUuid: $versionUuid);
 		if ($version === null) {
 			throw new RuntimeException(message: sprintf('ApplicationVersion %s does not exist.', $versionUuid));
 		}
@@ -111,31 +105,31 @@ final class ReleaseRecords {
 	/**
 	 * Publish a version (draft to published), which fires its lifecycle.
 	 *
-	 * @param array<string,mixed> $versionData The version data from {@see version()}.
-	 * @param string              $versionUuid The version uuid.
-	 * @param ReleaseRequest|null $request     Who releases it and their notes, stamped on the version.
+	 * @param array{uuid: string, data: array<string,mixed>} $version The version uuid and its data from {@see version()}.
+	 * @param ReleaseRequest|null                           $request Who releases it and their notes, stamped on the version.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/application-versions/spec.md
 	 */
-	public function publish(array $versionData, string $versionUuid, ?ReleaseRequest $request = null): void {
+	public function publish(array $version, ?ReleaseRequest $request = null): void {
+		$versionData = $version['data'];
 		$versionData['status'] = 'published';
-		$this->saveVersion(versionData: ($request ?? new ReleaseRequest())->applyTo(versionData: $versionData), versionUuid: $versionUuid);
+		$this->saveVersion(versionData: ($request ?? new ReleaseRequest())->applyTo(versionData: $versionData), versionUuid: $version['uuid']);
 	}//end publish()
 
 	/**
 	 * Point the application's production version at a version.
 	 *
-	 * @param array<string,mixed> $applicationData The application data from {@see application()}.
-	 * @param string              $applicationUuid The application uuid.
-	 * @param string              $versionUuid     The new production version.
+	 * @param array{uuid: string, data: array<string,mixed>} $application The application uuid and its data from {@see application()}.
+	 * @param string                                         $versionUuid The new production version.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/application-versions/spec.md
 	 */
-	public function pointProductionAt(array $applicationData, string $applicationUuid, string $versionUuid): void {
+	public function pointProductionAt(array $application, string $versionUuid): void {
+		$applicationData = $application['data'];
 		unset($applicationData['@self']);
 		$applicationData['productionVersion'] = $versionUuid;
 		$this->objectService->saveObject(
@@ -145,7 +139,7 @@ final class ReleaseRecords {
 					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
 					schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
 				),
-				uuid: $applicationUuid
+				uuid: $application['uuid']
 			)
 		);
 	}//end pointProductionAt()
@@ -168,28 +162,60 @@ final class ReleaseRecords {
 			return null;
 		}
 
-		$previous = $this->objectService->find(
-			id: $previousProduction,
-			options: new ObjectFindOptions(
-				register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-			)
-		);
-		if ($previous === null) {
+		$previousData = $this->publishedVersion(versionUuid: $previousProduction);
+		if ($previousData === null) {
 			return null;
 		}
 
-		$previousData = ObjectRecord::toArray(object: $previous);
-		if ((string)($previousData['status'] ?? '') !== 'published') {
-			return null;
-		}
-
-		unset($previousData['@self']);
 		$previousData['status'] = 'archived';
 		$this->saveVersion(versionData: $previousData, versionUuid: $previousProduction);
 
 		return $previousProduction;
 	}//end archivePrevious()
+
+	/**
+	 * Load a version without its `@self` block when it exists and is published.
+	 *
+	 * @param string $versionUuid The version uuid.
+	 *
+	 * @return array<string,mixed>|null The version data, or null when it is missing or not published.
+	 *
+	 * @spec openspec/specs/application-versions/spec.md
+	 */
+	private function publishedVersion(string $versionUuid): ?array {
+		$version = $this->findVersion(versionUuid: $versionUuid);
+		if ($version === null) {
+			return null;
+		}
+
+		$versionData = ObjectRecord::toArray(object: $version);
+		if ((string)($versionData['status'] ?? '') !== 'published') {
+			return null;
+		}
+
+		unset($versionData['@self']);
+
+		return $versionData;
+	}//end publishedVersion()
+
+	/**
+	 * Find a version record by uuid.
+	 *
+	 * @param string $versionUuid The version uuid.
+	 *
+	 * @return mixed The stored object, or null when it does not exist.
+	 *
+	 * @spec openspec/specs/application-versions/spec.md
+	 */
+	private function findVersion(string $versionUuid): mixed {
+		return $this->objectService->find(
+			id: $versionUuid,
+			options: new ObjectFindOptions(
+				register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+			)
+		);
+	}//end findVersion()
 
 	/**
 	 * Save a version record under its uuid.

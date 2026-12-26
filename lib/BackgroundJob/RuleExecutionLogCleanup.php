@@ -91,33 +91,37 @@ class RuleExecutionLogCleanup extends TimedJob {
 
 		$cutoff = gmdate('Y-m-d\TH:i:s\Z', (time() - self::RETENTION_SECONDS));
 
+		$filters = ['register' => RuleEngineServiceInterface::REGISTER_SLUG, 'schema' => RuleEngineServiceInterface::EXECUTION_LOG_SCHEMA];
 		try {
-			$results = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => RuleEngineServiceInterface::REGISTER_SLUG,
-						'schema' => RuleEngineServiceInterface::EXECUTION_LOG_SCHEMA,
-					],
-				]
-			);
+			$results = $this->objectService->findAll(config: ['filters' => $filters]);
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: RuleExecutionLog cleanup query failed',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('Buildiq: RuleExecutionLog cleanup query failed', ['exception' => $e->getMessage()]);
 			return;
 		}
 
+		$this->purgeExpired(rows: $results, cutoff: $cutoff);
+	}//end run()
+
+	/**
+	 * Delete every log row older than the cutoff and report how many went.
+	 *
+	 * @param iterable<mixed> $rows   The log records.
+	 * @param string          $cutoff The retention cutoff, as an ISO 8601 UTC timestamp.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-013-cleanup-job-for-aged-execution-logs
+	 */
+	private function purgeExpired(iterable $rows, string $cutoff): void {
 		$purged = 0;
-		foreach ($results as $row) {
+		foreach ($rows as $row) {
 			$purged += $this->purgeIfExpired(row: $row, cutoff: $cutoff);
 		}
 
 		if ($purged > 0) {
 			$this->logger->info('Buildiq cleanup: purged ' . $purged . ' expired rule-execution log(s)');
 		}
-
-	}//end run()
+	}//end purgeExpired()
 
 	/**
 	 * Delete one log record older than the cutoff.
@@ -139,10 +143,7 @@ class RuleExecutionLogCleanup extends TimedJob {
 			$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid));
 			return 1;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: failed to purge RuleExecutionLog record',
-				['uuid' => $uuid, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('Buildiq: failed to purge RuleExecutionLog record', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
 		}
 
 		return 0;

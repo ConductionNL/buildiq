@@ -154,33 +154,34 @@ class VersionPromotionController extends Controller {
 	private function loadPair(string $appUuid, string $versionUuid): array|JSONResponse {
 		$application = $this->loadApplication(uuid: $appUuid);
 		if ($application === null) {
-			return $this->errorResponse(
-				code: 'not_found',
-				detail: 'Application ' . $appUuid . ' not found',
-				status: Http::STATUS_NOT_FOUND
-			);
+			return $this->notFound(detail: 'Application ' . $appUuid . ' not found');
 		}
 
 		$source = $this->loadVersion(uuid: $versionUuid);
 		if ($source === null) {
-			return $this->errorResponse(
-				code: 'not_found',
-				detail: 'ApplicationVersion ' . $versionUuid . ' not found',
-				status: Http::STATUS_NOT_FOUND
-			);
+			return $this->notFound(detail: 'ApplicationVersion ' . $versionUuid . ' not found');
 		}
 
 		// IDOR-safe — verify the source's parent matches the URL appUuid.
 		if ((string)($source['application'] ?? '') !== $appUuid) {
-			return $this->errorResponse(
-				code: 'not_found',
-				detail: 'ApplicationVersion ' . $versionUuid . ' does not belong to Application ' . $appUuid,
-				status: Http::STATUS_NOT_FOUND
-			);
+			return $this->notFound(detail: 'ApplicationVersion ' . $versionUuid . ' does not belong to Application ' . $appUuid);
 		}
 
 		return ['application' => $application, 'source' => $source];
 	}//end loadPair()
+
+	/**
+	 * The 404 envelope of a promotion whose app or version cannot be found.
+	 *
+	 * @param string $detail What was not found.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md
+	 */
+	private function notFound(string $detail): JSONResponse {
+		return $this->errorResponse(code: 'not_found', detail: $detail, status: Http::STATUS_NOT_FOUND);
+	}//end notFound()
 
 	/**
 	 * Promote the source version once the caller's role allows it.
@@ -190,7 +191,7 @@ class VersionPromotionController extends Controller {
 	 *
 	 * @return JSONResponse The promoted version, or the owner-required refusal.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() and ProductionVersion::isProduction() are pure.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is pure.
 	 */
 	private function release(array $pair, IUser $user): JSONResponse {
 		$application = $pair['application'];
@@ -201,23 +202,40 @@ class VersionPromotionController extends Controller {
 		$this->assertEditorOrOwner(application: $application, user: $user);
 		// Only an owner changes what is live: promoting onto production is a release (REQ-BQCV-027).
 		$byOwner = $this->isOwner(application: $application, user: $user);
-		if ($byOwner === false && ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null)) === true) {
-			return $this->errorResponse(
-				code: 'buildiq.rbac.owner_required',
-				detail: 'Only an owner of the app releases a version to production.',
-				status: Http::STATUS_FORBIDDEN
-			);
+		$refusal = $this->ownerRequired(pair: $pair, byOwner: $byOwner);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$override = ReleaseOverride::fromRequest(
-			param: $this->request->getParam('override'),
-			userId: $user->getUID(),
-			byOwner: $byOwner
-		);
+		$override = ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $user->getUID(), byOwner: $byOwner);
 
 		$updated = $this->promotionService->promote(source: $source, strategy: (string)$this->request->getParam('strategy', ''), override: $override);
 		return new JSONResponse(data: $updated, statusCode: Http::STATUS_OK);
 	}//end release()
+
+	/**
+	 * The 403 for a non-owner promoting onto production, or null when the release may go on.
+	 *
+	 * @param array{application: array<string, mixed>, source: array<string, mixed>} $pair    The application and the source version.
+	 * @param bool                                                                    $byOwner Whether the caller owns the app.
+	 *
+	 * @return JSONResponse|null The refusal, or null.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The flag is the caller's ownership, already resolved.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ProductionVersion is a pure check with no collaborators.
+	 */
+	private function ownerRequired(array $pair, bool $byOwner): ?JSONResponse {
+		$toProduction = ProductionVersion::isProduction(application: $pair['application'], version: ($pair['source']['promotesTo'] ?? null));
+		if ($byOwner === true || $toProduction === false) {
+			return null;
+		}
+
+		return $this->errorResponse(
+			code: 'buildiq.rbac.owner_required',
+			detail: 'Only an owner of the app releases a version to production.',
+			status: Http::STATUS_FORBIDDEN
+		);
+	}//end ownerRequired()
 
 	/**
 	 * Map a thrown exception to its HTTP response.
