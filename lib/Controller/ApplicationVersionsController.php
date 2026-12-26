@@ -1508,13 +1508,8 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		if (is_array($rows) === false) {
-			return null;
-		}
-
-		$first = ($rows[0] ?? null);
-		if ($first instanceof ObjectEntity) {
-			return $first;
+		if (is_array($rows) === true && ($rows[0] ?? null) instanceof ObjectEntity) {
+			return $rows[0];
 		}
 
 		return null;
@@ -1534,16 +1529,12 @@ class ApplicationVersionsController extends Controller {
 			schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
 		);
 		try {
-			$version = $this->objectService->find(id: $versionUuid, options: $options);
+			// A missing version reads as an empty array, so it has no register either.
+			$register = (string)(ObjectRecord::toArray(object: $this->objectService->find(id: $versionUuid, options: $options))['register'] ?? '');
 		} catch (Throwable $e) {
 			return null;
 		}
 
-		if ($version === null) {
-			return null;
-		}
-
-		$register = (string)(ObjectRecord::toArray(object: $version)['register'] ?? '');
 		if ($register === '') {
 			return null;
 		}
