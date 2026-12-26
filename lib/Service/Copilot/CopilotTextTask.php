@@ -137,41 +137,53 @@ class CopilotTextTask {
 
 		$taskId = $this->schedule(manager: $manager, task: $task);
 
-		return $this->awaitOutput(manager: $manager, taskId: $taskId, budget: ($timeoutSeconds ?? self::TIMEOUT_SECONDS));
+		return $this->awaitOutput(manager: $manager, wait: ['taskId' => $taskId, 'budget' => ($timeoutSeconds ?? self::TIMEOUT_SECONDS)]);
 	}//end run()
 
 	/**
 	 * Poll a scheduled task until it finishes, cancelling it when the wait runs out.
 	 *
-	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
-	 * @param int    $taskId  The scheduled task's id.
-	 * @param float  $budget  Seconds to wait for a worker.
+	 * @param object                          $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{taskId: int, budget: float} $wait    The scheduled task's id and the seconds to wait for a worker.
 	 *
 	 * @return string The task's `output` text.
 	 *
 	 * @throws CopilotException (502) On provider failure, cancellation, or timeout.
 	 */
-	private function awaitOutput(object $manager, int $taskId, float $budget): string {
-		$deadline = microtime(as_float: true) + $budget;
+	private function awaitOutput(object $manager, array $wait): string {
+		$deadline = (microtime(as_float: true) + $wait['budget']);
 
 		while (true) {
-			$current = $manager->getTask($taskId);
+			$current = $manager->getTask($wait['taskId']);
 
 			if ($this->isFinished(status: $current->getStatus()) === true) {
 				return $this->readTaskOutput(task: $current);
 			}
 
 			if (microtime(as_float: true) > $deadline) {
-				$this->cancelAbandonedTask(manager: $manager, taskId: $taskId);
-				throw $this->providerError(
-					message: 'No AI worker picked up the request in time. Ask an administrator to check the AI settings.',
-					detail: 'TaskProcessing task ' . $taskId . ' was still waiting after ' . ((int)$budget) . 's.'
-				);
+				throw $this->abandon(manager: $manager, wait: $wait);
 			}
 
 			usleep(self::POLL_INTERVAL_MICROSECONDS);
 		}//end while
 	}//end awaitOutput()
+
+	/**
+	 * Cancel a task nobody picked up and build the error that says so.
+	 *
+	 * @param object                          $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{taskId: int, budget: float} $wait    The scheduled task's id and the seconds waited.
+	 *
+	 * @return CopilotException The timeout error (502).
+	 */
+	private function abandon(object $manager, array $wait): CopilotException {
+		$this->cancelAbandonedTask(manager: $manager, taskId: $wait['taskId']);
+
+		return $this->providerError(
+			message: 'No AI worker picked up the request in time. Ask an administrator to check the AI settings.',
+			detail: 'TaskProcessing task ' . $wait['taskId'] . ' was still waiting after ' . ((int)$wait['budget']) . 's.'
+		);
+	}//end abandon()
 
 	/**
 	 * Hand the task to the manager and return the id it assigned.
