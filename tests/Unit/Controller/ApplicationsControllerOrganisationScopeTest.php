@@ -118,7 +118,7 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnotherOrganisationsScopedAppIsNotFoundEvenForItsOwner(): void {
-		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
 		$guard->expects(self::once())->method('canSee')
 			->with(self::callback(static fn (array $app): bool => $app['slug'] === 'toezicht'), self::identicalTo($this->user))
 			->willReturn(false);
@@ -126,9 +126,29 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 
 		$response = $this->controller(guard: $guard)->webManifest(slug: 'toezicht');
 
-		self::assertSame(404, $response->getStatus());
+		self::assertSame(expected: 404, actual: $response->getStatus());
 		self::assertSame(['error' => 'not_found'], $response->getData());
 	}//end testAnotherOrganisationsScopedAppIsNotFoundEvenForItsOwner()
+
+	/**
+	 * The manifest of another organisation's app answers the unknown-slug 404.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-outside-the-callers-organisation-is-not-found
+	 */
+	public function testTheManifestOfAnotherOrganisationsAppIsNotFound(): void {
+		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard->method('canSee')->willReturn(false);
+		$this->resolvable(app: $this->app(scope: 'holder'));
+
+		$response = $this->controller(guard: $guard)->getManifest(slug: 'toezicht');
+
+		self::assertSame(expected: 404, actual: $response->getStatus());
+		self::assertSame(expected: 'not_found', actual: $response->getData()['error']);
+		self::assertArrayNotHasKey(key: 'pages', array: $response->getData());
+		self::assertArrayNotHasKey(key: 'name', array: $response->getData());
+	}//end testTheManifestOfAnotherOrganisationsAppIsNotFound()
 
 	/**
 	 * A member of the holder organisation opens the scoped app.
@@ -136,7 +156,7 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMemberOpensTheScopedApp(): void {
-		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturn(true);
 		$this->resolvable(app: $this->app(scope: 'holder'));
 
@@ -162,7 +182,7 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testASharedAppDoesNotAskTheGuard(): void {
-		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
 		$guard->expects(self::never())->method('canSee');
 		$this->resolvable(app: $this->app(scope: 'all'));
 
@@ -185,7 +205,7 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 			['id' => 'a3', 'slug' => 'theirs', 'organisationScope' => 'holder'] + $owned,
 			['id' => 'a4', 'slug' => 'foreign-shared', 'organisationScope' => 'all', 'permissions' => ['owners' => ['user:alice']]],
 		]);
-		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturnCallback(static fn (array $app): bool => $app['slug'] === 'ours');
 
 		$response = $this->controller(guard: $guard)->listMine();
