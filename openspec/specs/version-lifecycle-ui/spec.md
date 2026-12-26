@@ -178,10 +178,14 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Primary Open app opens production
 
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'opens production at the canonical URL with no version param' (vitest) — mutation-checked
+
 - **WHEN** the user clicks the primary Open app button
 - **THEN** the runtime opens at `/apps/buildiq/builder/<slug>` with no `?_version=` param
 
 #### Scenario: Chevron lists versions with View and Edit
+
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'lists production first, marked, and the draft with View and Edit for an editor' (vitest) — mutation-checked
 
 - **GIVEN** an Application with versions `production` and `draft-2`
 - **WHEN** an editor opens the Open-app chevron
@@ -191,11 +195,15 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Chevron View opens the version in the builder
 
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'opens a version in the builder with its _version param' (vitest) — mutation-checked
+
 - **GIVEN** the chevron lists version `draft-2`
 - **WHEN** the user activates its View/Use entry
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`
 
 #### Scenario: Archived versions are hidden by default
+
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'does not list an archived version' (vitest) — mutation-checked
 
 - **GIVEN** an Application with a version whose status is `archived`
 - **WHEN** the chevron opens with no "show archived" toggle engaged
