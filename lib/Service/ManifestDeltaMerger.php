@@ -242,36 +242,50 @@ class ManifestDeltaMerger {
 	 * @return list<mixed> The merged entries.
 	 */
 	private function mergeKeyedArray(array $lists, string $keyField, string $path, array &$orphans): array {
-		$merged = $lists['base'];
-		$delta = $lists['delta'];
-		$indexByKey = $this->indexByKey(entries: $merged, keyField: $keyField);
-		$removed = [];
-		foreach ($delta as $deltaEntry) {
-			if ($this->shape->isObject(value: $deltaEntry) === false) {
-				continue;
-			}
+		$state = [
+			'merged' => $lists['base'],
+			'removed' => [],
+			'indexByKey' => $this->indexByKey(entries: $lists['base'], keyField: $keyField),
+			'keyField' => $keyField,
+			'path' => $path,
+			'orphans' => &$orphans,
+		];
+		$entries = array_filter($lists['delta'], fn (mixed $entry): bool => $this->shape->isObject(value: $entry));
+		foreach ($entries as $deltaEntry) {
+			$this->applyKeyedEntry(deltaEntry: $deltaEntry, state: $state);
+		}
 
-			$key = ($deltaEntry[$keyField] ?? null);
-			$index = $indexByKey[(string)$this->shape->lookupOf(value: $key)] ?? null;
-			$entryPath = $path . '/' . $this->shape->pathPart(value: $key);
-
-			if (($deltaEntry[self::OP_KEY] ?? null) === self::REMOVE) {
-				$this->markRemoved(index: $index, removed: $removed, orphans: $orphans, entryPath: $entryPath);
-				continue;
-			}
-
-			if ($index !== null) {
-				unset($deltaEntry[self::OP_KEY]);
-				$merged[$index] = $this->mergeValue(base: $merged[$index], delta: $deltaEntry, path: $entryPath, orphans: $orphans);
-				continue;
-			}
-
-			unset($deltaEntry[self::OP_KEY], $deltaEntry[self::ORDER_KEY]);
-			$merged[] = $deltaEntry;
-		}//end foreach
-
-		return array_values(array_diff_key($merged, $removed));
+		return array_values(array_diff_key($state['merged'], $state['removed']));
 	}//end mergeKeyedArray()
+
+	/**
+	 * Apply one delta entry to a keyed list being merged: remove it on the marker, patch a match, or append it.
+	 *
+	 * @param array<string, mixed> $deltaEntry The delta entry (an object).
+	 * @param array<string, mixed> $state      The merge in progress: `merged` entries, `removed` indexes, the base
+	 *                                         `indexByKey`, the `keyField`, the list `path` and the `orphans` collector
+	 *                                         (held by reference).
+	 *
+	 * @return void
+	 */
+	private function applyKeyedEntry(array $deltaEntry, array &$state): void {
+		$key = ($deltaEntry[$state['keyField']] ?? null);
+		$index = $state['indexByKey'][(string)$this->shape->lookupOf(value: $key)] ?? null;
+		$entryPath = $state['path'] . '/' . $this->shape->pathPart(value: $key);
+		if (($deltaEntry[self::OP_KEY] ?? null) === self::REMOVE) {
+			$this->markRemoved(index: $index, removed: $state['removed'], orphans: $state['orphans'], entryPath: $entryPath);
+			return;
+		}
+
+		if ($index !== null) {
+			$patch = array_diff_key($deltaEntry, [self::OP_KEY => true]);
+			$state['merged'][$index] = $this->mergeValue(base: $state['merged'][$index], delta: $patch, path: $entryPath, orphans: $state['orphans']);
+			return;
+		}
+
+		unset($deltaEntry[self::OP_KEY], $deltaEntry[self::ORDER_KEY]);
+		$state['merged'][] = $deltaEntry;
+	}//end applyKeyedEntry()
 
 	/**
 	 * Mark a matched entry removed, or record the removal as an orphan when nothing matched.
