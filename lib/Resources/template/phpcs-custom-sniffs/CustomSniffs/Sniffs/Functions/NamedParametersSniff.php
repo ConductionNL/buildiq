@@ -304,29 +304,15 @@ class NamedParametersSniff implements Sniff {
 	 */
 	private function hasUnnamedArguments(File $phpcsFile, int $openParen, int $closeParen): bool {
 		$tokens = $phpcsFile->getTokens();
-		$parenDepth = 0;
-		$bracketDepth = 0;
-		$braceDepth = 0;
+		$depth = ['paren' => 0, 'bracket' => 0, 'brace' => 0];
 		$atArgumentStart = true;
 
 		for ($i = ($openParen + 1); $i < $closeParen; $i++) {
 			$code = $tokens[$i]['code'];
+			$depth = self::nestedDepth(depth: $depth, code: $code);
 
-			if ($code === T_OPEN_PARENTHESIS) {
-				$parenDepth++;
-			} elseif ($code === T_CLOSE_PARENTHESIS) {
-				$parenDepth--;
-			} elseif ($code === T_OPEN_SHORT_ARRAY || $code === T_OPEN_SQUARE_BRACKET) {
-				$bracketDepth++;
-			} elseif ($code === T_CLOSE_SHORT_ARRAY || $code === T_CLOSE_SQUARE_BRACKET) {
-				$bracketDepth--;
-			} elseif ($code === T_OPEN_CURLY_BRACKET) {
-				$braceDepth++;
-			} elseif ($code === T_CLOSE_CURLY_BRACKET) {
-				$braceDepth--;
-			}
-
-			if ($parenDepth > 0 || $bracketDepth > 0 || $braceDepth > 0) {
+			// Only the call's own top level separates its arguments.
+			if (max($depth) > 0) {
 				continue;
 			}
 
@@ -335,35 +321,70 @@ class NamedParametersSniff implements Sniff {
 				continue;
 			}
 
-			if ($atArgumentStart === true
-				&& in_array($code, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true) === true
-			) {
+			if ($atArgumentStart === false || in_array($code, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true) === true) {
 				continue;
 			}
 
-			if ($atArgumentStart === true) {
-				$atArgumentStart = false;
-
-				if ($code === T_ELLIPSIS) {
-					continue;
-				}
-
-				$nextNonWs = $phpcsFile->findNext(
-					types: [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT],
-					start: ($i + 1),
-					end: $closeParen,
-					exclude: true
-				);
-
-				$isNamed = ($nextNonWs !== false && $tokens[$nextNonWs]['code'] === T_COLON);
-
-				if ($isNamed === false) {
-					return true;
-				}
-			}//end if
+			$atArgumentStart = false;
+			if ($this->startsNamedArgument(phpcsFile: $phpcsFile, position: $i, closeParen: $closeParen) === false) {
+				return true;
+			}
 		}//end for
 
 		return false;
 	}//end hasUnnamedArguments()
+
+	/**
+	 * The nesting depths after one token: parentheses, square brackets
+	 * (short arrays included) and curly braces are each counted on their own.
+	 *
+	 * @param array<string, int> $depth The depths before the token.
+	 * @param int|string         $code  The token code.
+	 *
+	 * @return array<string, int> The depths after it.
+	 */
+	private static function nestedDepth(array $depth, int|string $code): array {
+		$changes = [
+			T_OPEN_PARENTHESIS => ['paren', 1],
+			T_CLOSE_PARENTHESIS => ['paren', -1],
+			T_OPEN_SHORT_ARRAY => ['bracket', 1],
+			T_OPEN_SQUARE_BRACKET => ['bracket', 1],
+			T_CLOSE_SHORT_ARRAY => ['bracket', -1],
+			T_CLOSE_SQUARE_BRACKET => ['bracket', -1],
+			T_OPEN_CURLY_BRACKET => ['brace', 1],
+			T_CLOSE_CURLY_BRACKET => ['brace', -1],
+		];
+		if (isset($changes[$code]) === true) {
+			$depth[$changes[$code][0]] += $changes[$code][1];
+		}
+
+		return $depth;
+	}//end nestedDepth()
+
+	/**
+	 * Whether the argument that starts at a token is named (`name: value`) or
+	 * a spread (`...$args`), which needs no name.
+	 *
+	 * @param File $phpcsFile  The file being scanned.
+	 * @param int  $position   The argument's first token.
+	 * @param int  $closeParen Position of the closing parenthesis.
+	 *
+	 * @return bool True when the argument is named or spread.
+	 */
+	private function startsNamedArgument(File $phpcsFile, int $position, int $closeParen): bool {
+		$tokens = $phpcsFile->getTokens();
+		if ($tokens[$position]['code'] === T_ELLIPSIS) {
+			return true;
+		}
+
+		$nextNonWs = $phpcsFile->findNext(
+			types: [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT],
+			start: ($position + 1),
+			end: $closeParen,
+			exclude: true
+		);
+
+		return ($nextNonWs !== false && $tokens[$nextNonWs]['code'] === T_COLON);
+	}//end startsNamedArgument()
 
 }//end class
