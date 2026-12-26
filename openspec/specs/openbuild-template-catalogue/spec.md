@@ -120,6 +120,8 @@ guarded by per-template `slug` existence checks (matching the
 
 #### Scenario: Fresh install seeds four templates
 
+@e2e exclude covered by tests/Unit/Repair/SeedApplicationTemplatesTest.php::testSeedsFourTemplatesOnFreshInstall and ::testTheShippedFixturesAreTheFourSeededTemplates (phpunit; the repair writes each fixture, the fixtures are the four slugs and marked seeded)
+
 - **WHEN** the Buildiq app is installed on a fresh Nextcloud
 - **THEN** four `ApplicationTemplate` records exist in the
   `buildiq` register with `isSeeded: true`
