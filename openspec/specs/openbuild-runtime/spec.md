@@ -56,6 +56,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Unknown slug returns 404
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnUnknownSlugIsNotFound (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a slug
   that has no matching `BuiltAppRoute` and no matching `Application`
 - **THEN** the response is `404` with a JSON error body

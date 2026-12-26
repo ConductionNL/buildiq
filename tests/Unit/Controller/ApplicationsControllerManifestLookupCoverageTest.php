@@ -316,6 +316,27 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
     }
 
     /**
+     * A slug with no route and no Application of that name is a 404 with a JSON error
+     * body, and no manifest is resolved.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#unknown-slug-returns-404
+     */
+    public function testAnUnknownSlugIsNotFound(): void
+    {
+        $this->searches(routes: [], apps: []);
+        $this->resolver->expects($this->never())->method('resolveServed');
+
+        $response = $this->controller()->getManifest(slug: 'no-such-app');
+
+        self::assertSame(404, $response->getStatus());
+        self::assertIsArray($response->getData());
+        self::assertArrayHasKey('error', $response->getData());
+        self::assertNotSame('', (string)$response->getData()['error']);
+    }
+
+    /**
      * Without a signed-in user the manifest is refused 403.
      *
      * @return void
