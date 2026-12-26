@@ -74,7 +74,7 @@ final class FlowRunOutcome {
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-false-condition-is-a-skipped-run-with-its-reason
 	 */
 	public static function fromFlowRun(string $status, ?string $error, array $log, array $plan): array {
-		[$outcome, $reason] = self::verdictOf(status: $status, error: $error, log: $log, condition: (string)($plan['condition'] ?? ''));
+		[$outcome, $reason] = self::verdictOf(run: ['status' => $status, 'error' => $error, 'log' => $log], condition: (string)($plan['condition'] ?? ''));
 
 		return [
 			'outcome' => $outcome,
@@ -87,19 +87,17 @@ final class FlowRunOutcome {
 	/**
 	 * The outcome and its reason: failed with a reason, skipped when the condition let nothing through, else succeeded.
 	 *
-	 * @param string            $status    The flow run's outcome.
-	 * @param string|null       $error     The flow run's error, if any.
-	 * @param array<int, mixed> $log       The flow run's log.
-	 * @param string            $condition The automation's condition as written.
+	 * @param array{status: string, error: string|null, log: array<int, mixed>} $run The flow run's outcome, error and log.
+	 * @param string                                                            $condition The automation's condition as written.
 	 *
 	 * @return array{0: string, 1: string|null}
 	 */
-	private static function verdictOf(string $status, ?string $error, array $log, string $condition): array {
-		if (in_array($status, self::SUCCEEDED, true) === false) {
-			return ['failed', self::reasonOf(error: $error, log: $log)];
+	private static function verdictOf(array $run, string $condition): array {
+		if (in_array($run['status'], self::SUCCEEDED, true) === false) {
+			return ['failed', self::reasonOf(error: $run['error'], log: $run['log'])];
 		}
 
-		if (self::conditionHeldNothing(log: $log) === true) {
+		if (self::conditionHeldNothing(log: $run['log']) === true) {
 			return ['skipped', self::skipReason(condition: $condition)];
 		}
 

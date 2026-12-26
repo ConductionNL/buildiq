@@ -121,6 +121,7 @@ use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\AutomationRuleSets;
 use OCA\Buildiq\Service\Automation\AutomationSubFlowTargets;
 use OCA\Buildiq\Service\Automation\CompileInput;
+use OCA\Buildiq\Service\Automation\FlowLookups;
 use OCA\Buildiq\Service\Automation\FlowNodeAvailability;
 use OCA\Buildiq\Service\Automation\InboundTriggerDeclarations;
 use OCA\Buildiq\Service\Automation\RunAutomationNodes;
@@ -440,12 +441,29 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function compileFlowBackend(CompileInput $input): array {
 		// The register and schemas are read only when a node needs them, so a
 		// shape the builder refuses anyway is refused without any I/O.
-		$scope = ['register' => '', 'schemas' => []];
-		if ($this->flowNeedsScope(input: $input) === true) {
-			$scope = $this->flowBackend()->scope(versionUuid: (string)($input->automation['versionUuid'] ?? ''));
-		}
+		$scope = $this->flowScope(input: $input);
+		$plan = $this->emptyFlowPlan();
+		$slugs = $this->flowBuilder()->ruleSetSlugs(input: $input);
+		$ruleSets = $this->ruleSetsNamed(slugs: $slugs);
 
-		$plan = [
+		$builder = $this->flowBuilder()->withLookups(lookups: $this->flowLookups(input: $input));
+		$plan['flow'] = $builder->build(input: $input, register: $scope['register'], schemas: $scope['schemas'], ruleSets: $ruleSets);
+		$plan['hash'] = $this->hashPlan(plan: $plan);
+
+		// D7: which version of each rule set the flow runs, for provenance. Not
+		// hashed: the table is referenced, not copied, so a new version changes
+		// what runs without changing the flow.
+		$plan['ruleSetVersions'] = $this->ruleSetVersions(slugs: $slugs, ruleSets: $ruleSets);
+
+		return $plan;
+	}//end compileFlowBackend()
+
+	/**
+	 * A plan that declares nothing but its flow.
+	 * @return array<string, mixed>
+	 */
+	private function emptyFlowPlan(): array {
+		return [
 			'notifications' => [],
 			'lifecycleActions' => [],
 			'schedules' => [],
@@ -454,26 +472,70 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			'approvalChain' => null,
 			'flow' => [],
 		];
+	}//end emptyFlowPlan()
 
-		$ruleSets = [];
-		$slugs = $this->flowBuilder()->ruleSetSlugs(input: $input);
-		if ($slugs !== []) {
-			$ruleSets = ($this->ruleSets ?? $this->container->get(AutomationRuleSets::class))->ruleSets(slugs: $slugs);
+	/**
+	 * The app version's register and schema slugs, read only when a flow node names them.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return array{register: string, schemas: array<int, string>}
+	 */
+	private function flowScope(CompileInput $input): array {
+		if ($this->flowNeedsScope(input: $input) === false) {
+			return ['register' => '', 'schemas' => []];
 		}
 
+		return $this->flowBackend()->scope(versionUuid: (string)($input->automation['versionUuid'] ?? ''));
+	}//end flowScope()
+
+	/**
+	 * The rule sets a flow's rule-decision steps name, by slug.
+	 *
+	 * @param array<int, string> $slugs The rule set slugs.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function ruleSetsNamed(array $slugs): array {
+		if ($slugs === []) {
+			return [];
+		}
+
+		return ($this->ruleSets ?? $this->container->get(AutomationRuleSets::class))->ruleSets(slugs: $slugs);
+	}//end ruleSetsNamed()
+
+	/**
+	 * Which version of each named rule set the flow runs.
+	 *
+	 * @param array<int, string>                  $slugs    The rule set slugs.
+	 * @param array<string, array<string, mixed>> $ruleSets The rule sets, by slug.
+	 *
+	 * @return list<array{slug: string, version: string}>
+	 */
+	private function ruleSetVersions(array $slugs, array $ruleSets): array {
+		$versions = [];
+		foreach ($slugs as $slug) {
+			$versions[] = ['slug' => $slug, 'version' => (string)($ruleSets[$slug]['version'] ?? '')];
+		}
+
+		return $versions;
+	}//end ruleSetVersions()
+
+	/**
+	 * What the flow builder needs looked up: AI schema properties, sub-flow targets and the code step.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return FlowLookups
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The holds* and targetUuids checks are pure checks of the actions.
+	 */
+	private function flowLookups(CompileInput $input): FlowLookups {
 		// Ai-llm-steps-and-computed-fields D4: a classify step checks its labels
 		// against the trigger schema's choice list.
 		$properties = null;
 		if (AiStepNodes::holdsAiStep(actions: $input->actions) === true) {
 			$properties = $this->loadSchema(slug: (string)($input->trigger['schema'] ?? ''))?->getProperties();
-		}
-
-		// Logic-shared-flows-and-automations D4: a step that runs another
-		// automation runs that automation's compiled flow.
-		$subFlowTargets = [];
-		$targetUuids = RunAutomationNodes::targetUuids(actions: $input->actions);
-		if ($targetUuids !== []) {
-			$subFlowTargets = $this->container->get(AutomationSubFlowTargets::class)->targets(uuids: $targetUuids);
 		}
 
 		// Logic-script-step D2: a script step compiles to the code step the node
@@ -483,28 +545,28 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$codeNodeEntry = (new FlowNodeAvailability(container: $this->container))->catalogueEntry(type: ScriptStepNodes::CODE_NODE);
 		}
 
-		$plan['flow'] = $this->flowBuilder()->withLookups(
-			subFlowTargets: $subFlowTargets,
-			codeNodeEntry: $codeNodeEntry,
-			schemaProperties: $properties
-		)->build(
-			input: $input,
-			register: $scope['register'],
-			schemas: $scope['schemas'],
-			ruleSets: $ruleSets
-		);
-		$plan['hash'] = $this->hashPlan(plan: $plan);
+		return new FlowLookups(subFlowTargets: $this->subFlowTargets(input: $input), codeNodeEntry: $codeNodeEntry, schemaProperties: $properties);
+	}//end flowLookups()
 
-		// D7: which version of each rule set the flow runs, for provenance. Not
-		// hashed: the table is referenced, not copied, so a new version changes
-		// what runs without changing the flow.
-		$plan['ruleSetVersions'] = [];
-		foreach ($slugs as $slug) {
-			$plan['ruleSetVersions'][] = ['slug' => $slug, 'version' => (string)($ruleSets[$slug]['version'] ?? '')];
+	/**
+	 * The automations the run-automation steps name, with their compiled flows, by uuid.
+	 *
+	 * Logic-shared-flows-and-automations D4: a step that runs another automation runs that automation's compiled flow.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RunAutomationNodes::targetUuids() is a pure check of the actions.
+	 */
+	private function subFlowTargets(CompileInput $input): array {
+		$targetUuids = RunAutomationNodes::targetUuids(actions: $input->actions);
+		if ($targetUuids === []) {
+			return [];
 		}
 
-		return $plan;
-	}//end compileFlowBackend()
+		return $this->container->get(AutomationSubFlowTargets::class)->targets(uuids: $targetUuids);
+	}//end subFlowTargets()
 
 	/**
 	 * Whether the flow names the app's register: an object trigger or a record step.

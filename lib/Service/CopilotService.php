@@ -305,38 +305,79 @@ class CopilotService implements CopilotServiceInterface {
 		string $userId,
 		array $options = [],
 	): array {
-		$agentId        = $options['agentId'] ?? null;
-		$versionSlug    = $options['versionSlug'] ?? null;
 		$documentFileId = $options['documentFileId'] ?? null;
 		$this->assertAvailable();
 		[$document, $promptBrief] = $this->prepareBrief(request: compact('brief', 'documentFileId', 'userId'));
 
-		$agent = null;
-		if ($agentId !== null && $agentId !== '') {
-			$agent = $this->requireAgent(agentId: $agentId);
-			$appSlug = (string)($agent['applicationSlug'] ?? '');
+		$agent = $this->planAgent(agentId: $options['agentId'] ?? null);
+		$appSlug = $this->planAppSlug(agent: $agent, appSlug: $appSlug);
+
+		$request = compact('appSlug', 'userId') + ['brief' => $promptBrief, 'userBrief' => $brief, 'versionSlug' => ($options['versionSlug'] ?? null)];
+
+		return $this->runPlan(request: $request, held: ['agent' => $agent, 'document' => $document]);
+	}//end plan()
+
+	/**
+	 * The agent a plan is made for, or null for the bare copilot.
+	 *
+	 * @param string|null $agentId The `Agent` id, when the plan is agent-scoped.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @throws CopilotException On an unknown agent.
+	 */
+	private function planAgent(?string $agentId): ?array {
+		if ($agentId === null || $agentId === '') {
+			return null;
 		}
 
-		$this->modelSteps = [];
-		$this->knowledge = [];
+		return $this->requireAgent(agentId: $agentId);
+	}//end planAgent()
+
+	/**
+	 * The app a plan targets: the agent's own app when there is an agent, else the one asked for.
+	 *
+	 * @param array<string, mixed>|null $agent   The resolved agent, or null.
+	 * @param string|null               $appSlug The app asked for.
+	 *
+	 * @return string|null
+	 */
+	private function planAppSlug(?array $agent, ?string $appSlug): ?string {
+		if ($agent === null) {
+			return $appSlug;
+		}
+
+		return (string)($agent['applicationSlug'] ?? '');
+	}//end planAppSlug()
+
+	/**
+	 * Plan within the agent's scope, log a rejection on the agent's history and remember the trace for the run.
+	 *
+	 * @param array<string, mixed> $request The prompt `brief`, `appSlug`, `userId`, `versionSlug` and the user's own `userBrief`.
+	 * @param array<string, mixed> $held    The resolved `agent` (or null) and the `document` read (or null).
+	 *
+	 * @return array<string, mixed> The plan result.
+	 *
+	 * @throws CopilotException On an unparsable or invalid plan.
+	 */
+	private function runPlan(array $request, array $held): array {
+		$agent = $held['agent'];
+		$this->modelSteps = $this->knowledge = [];
 		try {
-			$result = $this->planWithinContext(
-				request: ['brief' => $promptBrief, 'appSlug' => $appSlug, 'userId' => $userId, 'versionSlug' => $versionSlug],
-				agent: $agent
-			);
-			$result = $this->withDocument(result: $result, document: $document);
+			$result = $this->planWithinContext(request: $request, agent: $agent);
+			$result = $this->withDocument(result: $result, document: $held['document']);
 		} catch (CopilotException $e) {
-			$this->logRejectedPlan(agent: $agent, rejected: ['userId' => $userId, 'brief' => $brief]);
+			$this->logRejectedPlan(agent: $agent, rejected: ['userId' => $request['userId'], 'brief' => $request['userBrief']]);
 			throw $e;
 		}//end try
 
 		// REQ-BQAG-004: the steps wait for the run under an id the client echoes back.
 		if ($agent !== null) {
-			$result['traceId'] = $this->agentRunLogger->rememberTrace(agent: $agent, userId: $userId, trace: $this->currentTrace());
+			$result['traceId'] = $this->agentRunLogger->rememberTrace(agent: $agent, userId: $request['userId'], trace: $this->currentTrace());
 		}
 
 		return $result;
-	}//end plan()
+	}//end runPlan()
 
 	/**
 	 * Write the one `AgentRun` audit record of an agent-scoped plan that was
@@ -606,18 +647,25 @@ class CopilotService implements CopilotServiceInterface {
 			$this->assertWriteRoleOnApp(app: $app, userId: $userId);
 		}
 
-		return $this->agentRunLogger->log(
-			agent: $agent,
-			userId: $userId,
-			run: [
-				'prompt' => (string)($turn['prompt'] ?? ''),
-				'plan' => (array)($turn['plan'] ?? []),
-				'toolCalls' => [],
-				'outcome' => 'discarded',
-				'traceId' => $turn['traceId'] ?? null,
-			]
-		);
+		return $this->agentRunLogger->log(agent: $agent, userId: $userId, run: $this->discardedRun(turn: $turn));
 	}//end discard()
+
+	/**
+	 * The run-history entry of a discarded plan.
+	 *
+	 * @param array<string, mixed> $turn The discarded turn: `prompt`, `plan` and `traceId`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function discardedRun(array $turn): array {
+		return [
+			'prompt' => (string)($turn['prompt'] ?? ''),
+			'plan' => (array)($turn['plan'] ?? []),
+			'toolCalls' => [],
+			'outcome' => 'discarded',
+			'traceId' => $turn['traceId'] ?? null,
+		];
+	}//end discardedRun()
 
 	/**
 	 * Fill in the version the caller is editing on every step that left
@@ -964,16 +1012,9 @@ class CopilotService implements CopilotServiceInterface {
 	 * ManifestDataBinding are pure rules with no collaborators and no state.
 	 */
 	private function normaliseStepArguments(array $step, array $plan): array {
-		['tool' => $tool, 'args' => $args] = $step;
-		['authoredSchemas' => $authoredSchemas, 'dataRegisters' => $dataRegisters] = $plan;
-		$args = self::withRootedPageRoute(tool: $tool, args: $args);
+		$args = self::withRootedPageRoute(tool: $step['tool'], args: $step['args']);
 
-		$bindKey = match ($tool) {
-			'buildiq.upsertPage' => 'config',
-			'buildiq.addWidget' => 'widgetConfig',
-			default => '',
-		};
-
+		$bindKey = $this->bindKeyOf(tool: $step['tool']);
 		$config = ($args[$bindKey] ?? null);
 		if ($bindKey === '' || is_array($config) === false) {
 			return $args;
@@ -982,21 +1023,60 @@ class CopilotService implements CopilotServiceInterface {
 		$appSlug = (string)($args['appSlug'] ?? '');
 		$versionSlug = self::targetVersionSlug(args: $args);
 
-		if ((string)($args['type'] ?? '') === 'form') {
-			$authored = (array)($authoredSchemas[$appSlug . '@' . $versionSlug] ?? []);
-			$config = $this->resolveSubmitHandler(config: $config, authored: $authored);
-			$config = self::withRequiredFields(config: $config, authored: $authored);
-		}
-
-		$args[$bindKey] = ManifestDataBinding::bindBlock(
-			config: $config,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug,
-			dataRegisters: ($dataRegisters[$appSlug] ?? [])
-		);
+		$config = $this->withFormConfig(config: $config, source: ['args' => $args, 'plan' => $plan]);
+		$registers = ($plan['dataRegisters'][$appSlug] ?? []);
+		$args[$bindKey] = ManifestDataBinding::bindBlock(config: $config, appSlug: $appSlug, versionSlug: $versionSlug, dataRegisters: $registers);
 
 		return $args;
 	}//end normaliseStepArguments()
+
+	/**
+	 * The step argument that carries a manifest config block, or '' when the tool has none.
+	 *
+	 * @param string $tool The step's tool id.
+	 *
+	 * @return string
+	 */
+	private function bindKeyOf(string $tool): string {
+		return match ($tool) {
+			'buildiq.upsertPage' => 'config',
+			'buildiq.addWidget' => 'widgetConfig',
+			default => '',
+		};
+	}//end bindKeyOf()
+
+	/**
+	 * A form step's config with its submit handler resolved and its required fields set; any other step's config is returned as it is.
+	 *
+	 * @param array<string, mixed> $config The page or widget config.
+	 * @param array<string, mixed> $source The step's `args` and the `plan` (its `authoredSchemas` are read).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withFormConfig(array $config, array $source): array {
+		$args = $source['args'];
+		if ((string)($args['type'] ?? '') !== 'form') {
+			return $config;
+		}
+
+		$key = (string)($args['appSlug'] ?? '') . '@' . self::targetVersionSlug(args: $args);
+
+		return $this->formConfig(config: $config, authored: (array)($source['plan']['authoredSchemas'][$key] ?? []));
+	}//end withFormConfig()
+
+	/**
+	 * A form page's config with its submit handler resolved and its required fields set.
+	 *
+	 * @param array<string, mixed> $config   The page or widget config.
+	 * @param array<string, mixed> $authored The schemas the plan authors for this version.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function formConfig(array $config, array $authored): array {
+		$config = $this->resolveSubmitHandler(config: $config, authored: $authored);
+
+		return self::withRequiredFields(config: $config, authored: $authored);
+	}//end formConfig()
 
 	/**
 	 * Root a PAGE step's route, and leave every other step's alone.
@@ -1114,6 +1194,25 @@ class CopilotService implements CopilotServiceInterface {
 			agentId: $agentId
 		);
 
+		$checked = $this->checkedSteps(plan: $plan, userId: $userId);
+
+		return $this->dispatchOrderedSteps(
+			ordered: $checked['ordered'],
+			turn: ['snapshots' => $checked['snapshots'], 'agent' => $agent, 'userId' => $userId, 'prompt' => $prompt, 'plan' => $plan]
+		);
+	}//end execute()
+
+	/**
+	 * Check a plan's manifest caps and RBAC, snapshot what it will touch and order its steps.
+	 *
+	 * @param array<string, mixed> $plan   The reviewed plan.
+	 * @param string               $userId Acting user's UID.
+	 *
+	 * @return array{snapshots: array<int, array<string, mixed>>, ordered: array<int, array<string, mixed>>}
+	 *
+	 * @throws CopilotException On a cap or RBAC violation.
+	 */
+	private function checkedSteps(array $plan, string $userId): array {
 		$steps = (array)($plan['steps'] ?? []);
 
 		// Re-run predictManifests() for its manifest-cap check (design.md
@@ -1123,14 +1222,11 @@ class CopilotService implements CopilotServiceInterface {
 		$createdAppSlugs = $this->collectCreatedAppSlugs(steps: $steps);
 		$this->assertExecuteRbac(steps: $steps, userId: $userId);
 
-		$snapshots = $this->snapshotTouchedVersions(steps: $steps, createdAppSlugs: $createdAppSlugs);
-		$ordered = $this->orderSteps(steps: $steps);
-
-		return $this->dispatchOrderedSteps(
-			ordered: $ordered,
-			turn: ['snapshots' => $snapshots, 'agent' => $agent, 'userId' => $userId, 'prompt' => $prompt, 'plan' => $plan]
-		);
-	}//end execute()
+		return [
+			'snapshots' => $this->snapshotTouchedVersions(steps: $steps, createdAppSlugs: $createdAppSlugs),
+			'ordered' => $this->orderSteps(steps: $steps),
+		];
+	}//end checkedSteps()
 
 	/**
 	 * Resolve+revalidate the optional agent scope for an execute() call
@@ -1749,8 +1845,33 @@ class CopilotService implements CopilotServiceInterface {
 	 * @return array{0: array<string, mixed>|null, 1: string, 2: string} `[plan|null, rawOutput, parseError]`.
 	 */
 	private function runPlanAttempt(object $manager, array $request): array {
+		$raw = $this->runTaskOrRefuse(manager: $manager, request: $request);
 		try {
-			$raw = $this->runTextToTextTask(
+			$decoded = json_decode($this->stripCodeFences(text: $raw), associative: true, flags: JSON_THROW_ON_ERROR);
+		} catch (Throwable $e) {
+			return [null, $raw, $e->getMessage()];
+		}
+
+		if (is_array($decoded) === false || isset($decoded['steps']) === false) {
+			return [null, $raw, 'Decoded JSON is not a plan object with a "steps" array.'];
+		}
+
+		return [$decoded, $raw, ''];
+	}//end runPlanAttempt()
+
+	/**
+	 * Run the text task, turning a failure that is not already a copilot error into a provider error.
+	 *
+	 * @param object                                                        $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{prompt: string, userId: string, appSlug?: string|null} $request Prompt, acting user, optional app slug.
+	 *
+	 * @return string The model's raw output.
+	 *
+	 * @throws CopilotException On a provider or transport failure.
+	 */
+	private function runTaskOrRefuse(object $manager, array $request): string {
+		try {
+			return $this->runTextToTextTask(
 				manager: $manager,
 				prompt: $request['prompt'],
 				userId: $request['userId'],
@@ -1763,28 +1884,25 @@ class CopilotService implements CopilotServiceInterface {
 			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq Copilot: LLM task failed: ' . $e->getMessage());
-			throw new CopilotException(
-				errorCode: 'provider_error',
-				message: 'The AI provider could not answer. Ask an administrator to check the AI settings.',
-				httpStatus: 502,
-				context: ['providerMessage' => $e->getMessage()]
-			);
+			throw $this->providerError(failure: $e);
 		}
+	}//end runTaskOrRefuse()
 
-		$stripped = $this->stripCodeFences(text: $raw);
-
-		try {
-			$decoded = json_decode($stripped, associative: true, flags: JSON_THROW_ON_ERROR);
-		} catch (Throwable $e) {
-			return [null, $raw, $e->getMessage()];
-		}
-
-		if (is_array($decoded) === false || isset($decoded['steps']) === false) {
-			return [null, $raw, 'Decoded JSON is not a plan object with a "steps" array.'];
-		}
-
-		return [$decoded, $raw, ''];
-	}//end runPlanAttempt()
+	/**
+	 * The copilot error for an LLM task that failed.
+	 *
+	 * @param Throwable $failure What the task threw.
+	 *
+	 * @return CopilotException
+	 */
+	private function providerError(Throwable $failure): CopilotException {
+		return new CopilotException(
+			errorCode: 'provider_error',
+			message: 'The AI provider could not answer. Ask an administrator to check the AI settings.',
+			httpStatus: 502,
+			context: ['providerMessage' => $failure->getMessage()]
+		);
+	}//end providerError()
 
 	/**
 	 * Run a `TextToText` TaskProcessing task and return its output text.
@@ -2118,13 +2236,7 @@ class CopilotService implements CopilotServiceInterface {
 		$createdAppSlugs = $this->collectCreatedAppSlugs(steps: $steps);
 		$checked = [];
 		foreach ($steps as $step) {
-			$tool = (string)($step['tool'] ?? '');
-			if (in_array(needle: $tool, haystack: self::EXISTING_APP_WRITE_TOOLS, strict: true) === false) {
-				continue;
-			}
-
-			$args = (array)($step['arguments'] ?? []);
-			$targetSlug = (string)($args['appSlug'] ?? '');
+			$targetSlug = $this->existingAppWriteTarget(step: $step);
 			if ($targetSlug === '' || isset($createdAppSlugs[$targetSlug]) === true || isset($checked[$targetSlug]) === true) {
 				continue;
 			}
@@ -2134,6 +2246,23 @@ class CopilotService implements CopilotServiceInterface {
 			$checked[$targetSlug] = true;
 		}//end foreach
 	}//end assertExecuteRbac()
+
+	/**
+	 * The app slug a step writes to when its tool writes to an existing app, else ''.
+	 *
+	 * @param array<string, mixed> $step A plan step.
+	 *
+	 * @return string
+	 */
+	private function existingAppWriteTarget(array $step): string {
+		if (in_array(needle: (string)($step['tool'] ?? ''), haystack: self::EXISTING_APP_WRITE_TOOLS, strict: true) === false) {
+			return '';
+		}
+
+		$args = (array)($step['arguments'] ?? []);
+
+		return (string)($args['appSlug'] ?? '');
+	}//end existingAppWriteTarget()
 
 	/**
 	 * Snapshot the current manifest of every EXISTING (appSlug, versionSlug) pair
@@ -2326,13 +2455,7 @@ class CopilotService implements CopilotServiceInterface {
 	 * @throws CopilotException On an invalid plan or one over the agent's cap.
 	 */
 	private function assertPlanValidFor(array $plan, ?array $agent): void {
-		$effectiveDescriptors = $this->toolProvider->getToolDescriptors();
-		if ($agent !== null) {
-			$agentEnabledTools = (array)($agent['enabledTools'] ?? []);
-			$effectiveDescriptors = $this->narrowDescriptors(descriptors: $effectiveDescriptors, enabledTools: $agentEnabledTools);
-		}
-
-		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $effectiveDescriptors);
+		$violations = $this->planValidator->validate(plan: $plan, toolDescriptors: $this->effectiveDescriptors(agent: $agent));
 		if ($violations !== []) {
 			throw new CopilotException(
 				errorCode: 'plan_invalid',
@@ -2348,6 +2471,22 @@ class CopilotService implements CopilotServiceInterface {
 	}//end assertPlanValidFor()
 
 	/**
+	 * The tool descriptors a plan is validated against: all of them, or the ones the agent enables.
+	 *
+	 * @param array<string, mixed>|null $agent The resolved agent, or null.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function effectiveDescriptors(?array $agent): array {
+		$descriptors = $this->toolProvider->getToolDescriptors();
+		if ($agent === null) {
+			return $descriptors;
+		}
+
+		return $this->narrowDescriptors(descriptors: $descriptors, enabledTools: (array)($agent['enabledTools'] ?? []));
+	}//end effectiveDescriptors()
+
+	/**
 	 * Log a rejected plan on the agent's run history; the bare copilot keeps none.
 	 *
 	 * @param array<string, mixed> $turn The turn: the rejected `plan`, the acting `userId` and the `prompt`.
@@ -2360,18 +2499,25 @@ class CopilotService implements CopilotServiceInterface {
 			return;
 		}
 
-		$this->agentRunLogger->log(
-			agent: $agent,
-			userId: (string)$turn['userId'],
-			run: [
-				'prompt' => (string)$turn['prompt'],
-				'plan' => (array)$turn['plan'],
-				'toolCalls' => [],
-				'outcome' => 'plan-rejected',
-				'traceId' => $this->traceId,
-			]
-		);
+		$this->agentRunLogger->log(agent: $agent, userId: (string)$turn['userId'], run: $this->rejectedRun(turn: $turn));
 	}//end logRejectedExecutePlan()
+
+	/**
+	 * The run-history entry of a rejected plan.
+	 *
+	 * @param array<string, mixed> $turn The turn: the rejected `plan` and the `prompt`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function rejectedRun(array $turn): array {
+		return [
+			'prompt' => (string)$turn['prompt'],
+			'plan' => (array)$turn['plan'],
+			'toolCalls' => [],
+			'outcome' => 'plan-rejected',
+			'traceId' => $this->traceId,
+		];
+	}//end rejectedRun()
 
 	/**
 	 * The restorable snapshot of one existing (appSlug, versionSlug) pair.
