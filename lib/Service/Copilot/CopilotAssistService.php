@@ -147,36 +147,56 @@ class CopilotAssistService {
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-writes-nothing-and-respects-app-access-req-bqch-004
 	 */
 	public function assist(array $ask, string $appSlug, array $context, string $userId): array {
-		$target = (string)($ask['target'] ?? '');
-		$mode = (string)($ask['mode'] ?? '');
 		$ask = [
-			'target' => $target,
-			'mode' => $mode,
+			'target' => (string)($ask['target'] ?? ''),
+			'mode' => (string)($ask['mode'] ?? ''),
 			'request' => (string)($ask['request'] ?? ''),
 			'current' => (string)($ask['current'] ?? ''),
 		];
 		$this->assertArguments(ask: $ask, appSlug: $appSlug);
 
 		$app = $this->copilotService->requireWritableApp(appSlug: $appSlug, userId: $userId);
+		$names = $this->assistNames(ask: $ask, scope: ['app' => $app, 'context' => $context]);
+		$turn = ['ask' => $ask, 'names' => $names, 'manager' => $this->requireManager(), 'userId' => $userId, 'appSlug' => $appSlug];
 
-		$names = $this->contextNames(target: $target, context: $context);
-		if ($target === 'field-mapping' && $mode === 'write') {
-			$names['properties'] = $this->targetSchemaProperties(app: $app, context: $context);
+		return $this->converse(turn: $turn);
+	}//end assist()
+
+	/**
+	 * The names the prompt carries: the editor's context, and the target schema's properties for a field mapping.
+	 *
+	 * @param array<string, string>    $ask   The normalised ask.
+	 * @param array<string, mixed>     $scope The `app` being edited and the editor's `context`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function assistNames(array $ask, array $scope): array {
+		$names = $this->contextNames(target: $ask['target'], context: $scope['context']);
+		if ($ask['target'] === 'field-mapping' && $ask['mode'] === 'write') {
+			$names['properties'] = $this->targetSchemaProperties(app: $scope['app'], context: $scope['context']);
 		}
 
-		$manager = $this->requireManager();
+		return $names;
+	}//end assistNames()
 
-		$prompt = $this->buildPrompt(ask: $ask, names: $names);
-		$raw = $this->textTask->run(manager: $manager, prompt: $prompt, userId: $userId, options: ['appSlug' => $appSlug]);
-		[$answer, $error] = $this->checkAnswer(target: $target, mode: $mode, raw: $raw, names: $names);
+	/**
+	 * Ask the model, and once more with the checker's complaint when the first answer fails the check.
+	 *
+	 * @param array<string, mixed> $turn The `ask`, its `names`, the text-task `manager`, the `userId` and the `appSlug`.
+	 *
+	 * @return array{mode: string, explanation: string, value?: mixed}
+	 *
+	 * @throws CopilotException 422 when the repaired answer is refused too, 502 from the provider.
+	 */
+	private function converse(array $turn): array {
+		$prompt = $this->buildPrompt(ask: $turn['ask'], names: $turn['names']);
+		[$answer, $error, $raw] = $this->askOnce(turn: $turn, prompt: $prompt);
 		if ($answer !== null) {
 			return $answer;
 		}
 
 		// Exactly one repair round-trip, as the plan has (REQ-OBAIC-002).
-		$repair = $this->buildRepairPrompt(prompt: $prompt, previous: $raw, error: $error);
-		$raw = $this->textTask->run(manager: $manager, prompt: $repair, userId: $userId, options: ['appSlug' => $appSlug]);
-		[$answer, $error] = $this->checkAnswer(target: $target, mode: $mode, raw: $raw, names: $names);
+		[$answer, $error] = $this->askOnce(turn: $turn, prompt: $this->buildRepairPrompt(prompt: $prompt, previous: $raw, error: $error));
 		if ($answer !== null) {
 			return $answer;
 		}
@@ -186,7 +206,22 @@ class CopilotAssistService {
 			message: $error,
 			httpStatus: 422
 		);
-	}//end assist()
+	}//end converse()
+
+	/**
+	 * One round trip: run the prompt and check the answer.
+	 *
+	 * @param array<string, mixed> $turn   The conversation's `ask`, `names`, `manager`, `userId` and `appSlug`.
+	 * @param string               $prompt The prompt to run.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: string, 2: string} `[answer|null, checker message, raw text]`.
+	 */
+	private function askOnce(array $turn, string $prompt): array {
+		$raw = $this->textTask->run(manager: $turn['manager'], prompt: $prompt, userId: $turn['userId'], options: ['appSlug' => $turn['appSlug']]);
+		[$answer, $error] = $this->checkAnswer(target: $turn['ask']['target'], mode: $turn['ask']['mode'], raw: $raw, names: $turn['names']);
+
+		return [$answer, $error, $raw];
+	}//end askOnce()
 
 	/**
 	 * The text-task manager, or a 503 when the copilot is not available here.
@@ -539,12 +574,29 @@ class CopilotAssistService {
 	 * @return string
 	 */
 	private function buildPrompt(array $ask, array $names): string {
-		['target' => $target, 'mode' => $mode, 'request' => $request, 'current' => $current] = $ask;
 		$lines = [
 			'You help a maker in a no-code app builder fill in one field.',
-			$this->targetGrammar(target: $target),
+			$this->targetGrammar(target: $ask['target']),
+			...$this->nameLines(names: $names),
 		];
 
+		if (trim($ask['current']) !== '') {
+			array_push($lines, 'Current value:', $ask['current']);
+		}
+
+		array_push($lines, ...$this->instructionLines(ask: $ask));
+
+		return implode("\n", $lines);
+	}//end buildPrompt()
+
+	/**
+	 * The prompt lines that list the names the answer may use.
+	 *
+	 * @param array<string, string[]> $names The names the prompt may carry.
+	 *
+	 * @return list<string>
+	 */
+	private function nameLines(array $names): array {
 		$labels = [
 			'columns' => 'Decision table input columns',
 			'paths' => 'Payload paths',
@@ -552,29 +604,37 @@ class CopilotAssistService {
 			'targetSchema' => 'Target schema',
 			'properties' => 'Properties of the target schema',
 		];
+		$lines = [];
 		foreach ($labels as $key => $label) {
 			if (($names[$key] ?? []) !== []) {
 				$lines[] = $label . ': ' . implode(', ', $names[$key]);
 			}
 		}
 
-		if (trim($current) !== '') {
-			$lines[] = 'Current value:';
-			$lines[] = $current;
+		return $lines;
+	}//end nameLines()
+
+	/**
+	 * The closing prompt lines: what to explain, or what the maker asks and the answer's shape.
+	 *
+	 * @param array{target: string, mode: string, request: string, current: string} $ask The ask.
+	 *
+	 * @return list<string>
+	 */
+	private function instructionLines(array $ask): array {
+		if ($ask['mode'] === 'explain') {
+			return [
+				'Explain in one or two plain sentences what the current value does. Do not propose a new value.',
+				'Answer with only a JSON object: {"explanation": "..."}',
+			];
 		}
 
-		if ($mode === 'explain') {
-			$lines[] = 'Explain in one or two plain sentences what the current value does. Do not propose a new value.';
-			$lines[] = 'Answer with only a JSON object: {"explanation": "..."}';
-			return implode("\n", $lines);
-		}
-
-		$lines[] = 'The maker asks:';
-		$lines[] = $request;
-		$lines[] = 'Answer with only a JSON object: {"value": <the value>, "explanation": "<one line saying what it does>"}';
-
-		return implode("\n", $lines);
-	}//end buildPrompt()
+		return [
+			'The maker asks:',
+			$ask['request'],
+			'Answer with only a JSON object: {"value": <the value>, "explanation": "<one line saying what it does>"}',
+		];
+	}//end instructionLines()
 
 	/**
 	 * What a value for the target must look like.
