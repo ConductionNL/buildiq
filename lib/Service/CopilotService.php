@@ -305,26 +305,50 @@ class CopilotService implements CopilotServiceInterface {
 		string $userId,
 		array $options = [],
 	): array {
-		$agentId        = $options['agentId'] ?? null;
-		$versionSlug    = $options['versionSlug'] ?? null;
 		$documentFileId = $options['documentFileId'] ?? null;
 		$this->assertAvailable();
 		[$document, $promptBrief] = $this->prepareBrief(request: compact('brief', 'documentFileId', 'userId'));
 
-		$agent = null;
-		if ($agentId !== null && $agentId !== '') {
-			$agent = $this->requireAgent(agentId: $agentId);
-			$appSlug = (string)($agent['applicationSlug'] ?? '');
+		$agent = $this->planAgent(agentId: $options['agentId'] ?? null);
+		$appSlug = $this->planAppSlug(agent: $agent, appSlug: $appSlug);
+
+		$request = compact('appSlug', 'userId') + ['brief' => $promptBrief, 'userBrief' => $brief, 'versionSlug' => ($options['versionSlug'] ?? null)];
+
+		return $this->runPlan(request: $request, held: ['agent' => $agent, 'document' => $document]);
+	}//end plan()
+
+	/**
+	 * The agent a plan is made for, or null for the bare copilot.
+	 *
+	 * @param string|null $agentId The `Agent` id, when the plan is agent-scoped.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @throws CopilotException On an unknown agent.
+	 */
+	private function planAgent(?string $agentId): ?array {
+		if ($agentId === null || $agentId === '') {
+			return null;
 		}
 
-		$this->modelSteps = [];
-		$this->knowledge = [];
+		return $this->requireAgent(agentId: $agentId);
+	}//end planAgent()
 
-		return $this->runPlan(
-			request: ['brief' => $promptBrief, 'appSlug' => $appSlug, 'userId' => $userId, 'versionSlug' => $versionSlug, 'userBrief' => $brief],
-			held: ['agent' => $agent, 'document' => $document]
-		);
-	}//end plan()
+	/**
+	 * The app a plan targets: the agent's own app when there is an agent, else the one asked for.
+	 *
+	 * @param array<string, mixed>|null $agent   The resolved agent, or null.
+	 * @param string|null               $appSlug The app asked for.
+	 *
+	 * @return string|null
+	 */
+	private function planAppSlug(?array $agent, ?string $appSlug): ?string {
+		if ($agent === null) {
+			return $appSlug;
+		}
+
+		return (string)($agent['applicationSlug'] ?? '');
+	}//end planAppSlug()
 
 	/**
 	 * Plan within the agent's scope, log a rejection on the agent's history and remember the trace for the run.
@@ -338,6 +362,7 @@ class CopilotService implements CopilotServiceInterface {
 	 */
 	private function runPlan(array $request, array $held): array {
 		$agent = $held['agent'];
+		$this->modelSteps = $this->knowledge = [];
 		try {
 			$result = $this->planWithinContext(request: $request, agent: $agent);
 			$result = $this->withDocument(result: $result, document: $held['document']);
@@ -987,11 +1012,9 @@ class CopilotService implements CopilotServiceInterface {
 	 * ManifestDataBinding are pure rules with no collaborators and no state.
 	 */
 	private function normaliseStepArguments(array $step, array $plan): array {
-		['tool' => $tool, 'args' => $args] = $step;
-		['authoredSchemas' => $authoredSchemas, 'dataRegisters' => $dataRegisters] = $plan;
-		$args = self::withRootedPageRoute(tool: $tool, args: $args);
+		$args = self::withRootedPageRoute(tool: $step['tool'], args: $step['args']);
 
-		$bindKey = $this->bindKeyOf(tool: $tool);
+		$bindKey = $this->bindKeyOf(tool: $step['tool']);
 		$config = ($args[$bindKey] ?? null);
 		if ($bindKey === '' || is_array($config) === false) {
 			return $args;
@@ -1000,16 +1023,9 @@ class CopilotService implements CopilotServiceInterface {
 		$appSlug = (string)($args['appSlug'] ?? '');
 		$versionSlug = self::targetVersionSlug(args: $args);
 
-		if ((string)($args['type'] ?? '') === 'form') {
-			$config = $this->formConfig(config: $config, authored: (array)($authoredSchemas[$appSlug . '@' . $versionSlug] ?? []));
-		}
-
-		$args[$bindKey] = ManifestDataBinding::bindBlock(
-			config: $config,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug,
-			dataRegisters: ($dataRegisters[$appSlug] ?? [])
-		);
+		$config = $this->withFormConfig(config: $config, source: ['args' => $args, 'plan' => $plan]);
+		$registers = ($plan['dataRegisters'][$appSlug] ?? []);
+		$args[$bindKey] = ManifestDataBinding::bindBlock(config: $config, appSlug: $appSlug, versionSlug: $versionSlug, dataRegisters: $registers);
 
 		return $args;
 	}//end normaliseStepArguments()
@@ -1028,6 +1044,25 @@ class CopilotService implements CopilotServiceInterface {
 			default => '',
 		};
 	}//end bindKeyOf()
+
+	/**
+	 * A form step's config with its submit handler resolved and its required fields set; any other step's config is returned as it is.
+	 *
+	 * @param array<string, mixed> $config The page or widget config.
+	 * @param array<string, mixed> $source The step's `args` and the `plan` (its `authoredSchemas` are read).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withFormConfig(array $config, array $source): array {
+		$args = $source['args'];
+		if ((string)($args['type'] ?? '') !== 'form') {
+			return $config;
+		}
+
+		$key = (string)($args['appSlug'] ?? '') . '@' . self::targetVersionSlug(args: $args);
+
+		return $this->formConfig(config: $config, authored: (array)($source['plan']['authoredSchemas'][$key] ?? []));
+	}//end withFormConfig()
 
 	/**
 	 * A form page's config with its submit handler resolved and its required fields set.
@@ -1849,14 +1884,25 @@ class CopilotService implements CopilotServiceInterface {
 			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq Copilot: LLM task failed: ' . $e->getMessage());
-			throw new CopilotException(
-				errorCode: 'provider_error',
-				message: 'The AI provider could not answer. Ask an administrator to check the AI settings.',
-				httpStatus: 502,
-				context: ['providerMessage' => $e->getMessage()]
-			);
+			throw $this->providerError(failure: $e);
 		}
 	}//end runTaskOrRefuse()
+
+	/**
+	 * The copilot error for an LLM task that failed.
+	 *
+	 * @param Throwable $failure What the task threw.
+	 *
+	 * @return CopilotException
+	 */
+	private function providerError(Throwable $failure): CopilotException {
+		return new CopilotException(
+			errorCode: 'provider_error',
+			message: 'The AI provider could not answer. Ask an administrator to check the AI settings.',
+			httpStatus: 502,
+			context: ['providerMessage' => $failure->getMessage()]
+		);
+	}//end providerError()
 
 	/**
 	 * Run a `TextToText` TaskProcessing task and return its output text.

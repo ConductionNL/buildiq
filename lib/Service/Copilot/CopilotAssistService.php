@@ -107,6 +107,19 @@ class CopilotAssistService {
 	private const APPLICATION_VERSION_SCHEMA = 'applicationVersion';
 
 	/**
+	 * The prompt label of each list of names.
+	 *
+	 * @var array<string, string>
+	 */
+	private const NAME_LABELS = [
+		'columns' => 'Decision table input columns',
+		'paths' => 'Payload paths',
+		'triggerSchema' => 'Trigger schema',
+		'targetSchema' => 'Target schema',
+		'properties' => 'Properties of the target schema',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CopilotService                     $copilotService Availability and the app write-role check.
@@ -201,11 +214,7 @@ class CopilotAssistService {
 			return $answer;
 		}
 
-		throw new CopilotException(
-			errorCode: 'assist_invalid',
-			message: $error,
-			httpStatus: 422
-		);
+		throw new CopilotException(errorCode: 'assist_invalid', message: $error, httpStatus: 422);
 	}//end converse()
 
 	/**
@@ -597,15 +606,8 @@ class CopilotAssistService {
 	 * @return list<string>
 	 */
 	private function nameLines(array $names): array {
-		$labels = [
-			'columns' => 'Decision table input columns',
-			'paths' => 'Payload paths',
-			'triggerSchema' => 'Trigger schema',
-			'targetSchema' => 'Target schema',
-			'properties' => 'Properties of the target schema',
-		];
 		$lines = [];
-		foreach ($labels as $key => $label) {
+		foreach (self::NAME_LABELS as $key => $label) {
 			if (($names[$key] ?? []) !== []) {
 				$lines[] = $label . ': ' . implode(', ', $names[$key]);
 			}

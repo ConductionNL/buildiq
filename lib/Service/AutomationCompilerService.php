@@ -441,30 +441,13 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function compileFlowBackend(CompileInput $input): array {
 		// The register and schemas are read only when a node needs them, so a
 		// shape the builder refuses anyway is refused without any I/O.
-		$scope = ['register' => '', 'schemas' => []];
-		if ($this->flowNeedsScope(input: $input) === true) {
-			$scope = $this->flowBackend()->scope(versionUuid: (string)($input->automation['versionUuid'] ?? ''));
-		}
-
-		$plan = [
-			'notifications' => [],
-			'lifecycleActions' => [],
-			'schedules' => [],
-			'ruleSet' => null,
-			'conditionActionRule' => null,
-			'approvalChain' => null,
-			'flow' => [],
-		];
-
+		$scope = $this->flowScope(input: $input);
+		$plan = $this->emptyFlowPlan();
 		$slugs = $this->flowBuilder()->ruleSetSlugs(input: $input);
 		$ruleSets = $this->ruleSetsNamed(slugs: $slugs);
 
-		$plan['flow'] = $this->flowBuilder()->withLookups(lookups: $this->flowLookups(input: $input))->build(
-			input: $input,
-			register: $scope['register'],
-			schemas: $scope['schemas'],
-			ruleSets: $ruleSets
-		);
+		$builder = $this->flowBuilder()->withLookups(lookups: $this->flowLookups(input: $input));
+		$plan['flow'] = $builder->build(input: $input, register: $scope['register'], schemas: $scope['schemas'], ruleSets: $ruleSets);
 		$plan['hash'] = $this->hashPlan(plan: $plan);
 
 		// D7: which version of each rule set the flow runs, for provenance. Not
@@ -474,6 +457,37 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		return $plan;
 	}//end compileFlowBackend()
+
+	/**
+	 * A plan that declares nothing but its flow.
+	 * @return array<string, mixed>
+	 */
+	private function emptyFlowPlan(): array {
+		return [
+			'notifications' => [],
+			'lifecycleActions' => [],
+			'schedules' => [],
+			'ruleSet' => null,
+			'conditionActionRule' => null,
+			'approvalChain' => null,
+			'flow' => [],
+		];
+	}//end emptyFlowPlan()
+
+	/**
+	 * The app version's register and schema slugs, read only when a flow node names them.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return array{register: string, schemas: array<int, string>}
+	 */
+	private function flowScope(CompileInput $input): array {
+		if ($this->flowNeedsScope(input: $input) === false) {
+			return ['register' => '', 'schemas' => []];
+		}
+
+		return $this->flowBackend()->scope(versionUuid: (string)($input->automation['versionUuid'] ?? ''));
+	}//end flowScope()
 
 	/**
 	 * The rule sets a flow's rule-decision steps name, by slug.
@@ -524,14 +538,6 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$properties = $this->loadSchema(slug: (string)($input->trigger['schema'] ?? ''))?->getProperties();
 		}
 
-		// Logic-shared-flows-and-automations D4: a step that runs another
-		// automation runs that automation's compiled flow.
-		$subFlowTargets = [];
-		$targetUuids = RunAutomationNodes::targetUuids(actions: $input->actions);
-		if ($targetUuids !== []) {
-			$subFlowTargets = $this->container->get(AutomationSubFlowTargets::class)->targets(uuids: $targetUuids);
-		}
-
 		// Logic-script-step D2: a script step compiles to the code step the node
 		// catalogue serves, and is refused when it serves none.
 		$codeNodeEntry = null;
@@ -539,8 +545,28 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$codeNodeEntry = (new FlowNodeAvailability(container: $this->container))->catalogueEntry(type: ScriptStepNodes::CODE_NODE);
 		}
 
-		return new FlowLookups(subFlowTargets: $subFlowTargets, codeNodeEntry: $codeNodeEntry, schemaProperties: $properties);
+		return new FlowLookups(subFlowTargets: $this->subFlowTargets(input: $input), codeNodeEntry: $codeNodeEntry, schemaProperties: $properties);
 	}//end flowLookups()
+
+	/**
+	 * The automations the run-automation steps name, with their compiled flows, by uuid.
+	 *
+	 * Logic-shared-flows-and-automations D4: a step that runs another automation runs that automation's compiled flow.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RunAutomationNodes::targetUuids() is a pure check of the actions.
+	 */
+	private function subFlowTargets(CompileInput $input): array {
+		$targetUuids = RunAutomationNodes::targetUuids(actions: $input->actions);
+		if ($targetUuids === []) {
+			return [];
+		}
+
+		return $this->container->get(AutomationSubFlowTargets::class)->targets(uuids: $targetUuids);
+	}//end subFlowTargets()
 
 	/**
 	 * Whether the flow names the app's register: an object trigger or a record step.

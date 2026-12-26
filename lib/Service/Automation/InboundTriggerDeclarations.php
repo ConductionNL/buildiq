@@ -241,20 +241,32 @@ class InboundTriggerDeclarations {
 	private function applyWebhook(array $automation, array $applied): array {
 		$prior = (array)$applied['prior'];
 		$this->removeExcept(prior: $prior, keep: ['endpoint', 'rule', 'consumer']);
-		$reference = 'aut-' . (string)($automation['slug'] ?? '');
-		$path = self::endpointPath(appSlug: (string)($automation['applicationSlug'] ?? ''), automationSlug: (string)($automation['slug'] ?? ''));
-		$objects = [
-			'consumer' => $this->consumer(automation: $automation, reference: $reference),
-			'rule' => self::rule(reference: $reference, flowUuid: (string)$applied['flowUuid']),
-			'endpoint' => self::endpoint(automation: $automation, reference: $reference, path: $path),
-		];
 		$written = [];
-		foreach ($objects as $schema => $object) {
+		foreach ($this->webhookObjects(automation: $automation, flowUuid: (string)$applied['flowUuid']) as $schema => $object) {
 			$written[$schema] = $this->store->save(schema: $schema, object: $object, uuid: self::priorUuid(prior: $prior, schema: $schema));
 		}
 
 		return $written;
 	}//end applyWebhook()
+
+	/**
+	 * The consumer, rule and endpoint objects of a webhook-triggered automation, by schema.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param string               $flowUuid   The compiled flow.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function webhookObjects(array $automation, string $flowUuid): array {
+		$reference = 'aut-' . (string)($automation['slug'] ?? '');
+		$path = self::endpointPath(appSlug: (string)($automation['applicationSlug'] ?? ''), automationSlug: (string)($automation['slug'] ?? ''));
+
+		return [
+			'consumer' => $this->consumer(automation: $automation, reference: $reference),
+			'rule' => self::rule(reference: $reference, flowUuid: $flowUuid),
+			'endpoint' => self::endpoint(automation: $automation, reference: $reference, path: $path),
+		];
+	}//end webhookObjects()
 
 	/**
 	 * Remove the declarations an earlier apply wrote.

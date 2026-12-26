@@ -105,12 +105,7 @@ final class AutomationRunLog {
 				return;
 			}
 
-			$run = $this->recorder->start(
-				automation: $automation,
-				trigger: 'manual',
-				subject: self::subjectOf(automation: $automation, payload: $payload),
-				actor: (string)($context['actor'] ?? '')
-			);
+			$run = $this->startManualRun(automation: $automation, ran: ['payload' => $payload, 'context' => $context]);
 			$this->recordRuleSetOutcome(run: $run, answer: ['outcome' => $outcome, 'rules' => (array)($context['rules'] ?? [])]);
 		} catch (Throwable $e) {
 			$this->failed(automation: $ruleSetSlug, error: $e);
@@ -134,9 +129,7 @@ final class AutomationRunLog {
 			return;
 		}
 
-		foreach ($this->steps->stepsOf(rules: $rules, errors: $errors) as $step) {
-			$run = $this->recorder->step(run: $run, action: $step['action'], outcome: $step['outcome'], message: $step['message']);
-		}
+		$run = $this->recordSteps(run: $run, steps: $this->steps->stepsOf(rules: $rules, errors: $errors));
 
 		if ($errors !== []) {
 			$this->recorder->finish(run: $run, outcome: 'failed', reason: $errors[0]);
@@ -145,6 +138,39 @@ final class AutomationRunLog {
 
 		$this->recorder->finish(run: $run, outcome: 'succeeded');
 	}//end recordRuleSetOutcome()
+
+	/**
+	 * Start the run of a manual rule set run.
+	 *
+	 * @param array<string, mixed> $automation The automation that owns the rule set.
+	 * @param array<string, mixed> $ran        The `payload` the rule set ran on and its `context` (`actor`).
+	 *
+	 * @return array<string, mixed> The started run.
+	 */
+	private function startManualRun(array $automation, array $ran): array {
+		return $this->recorder->start(
+			automation: $automation,
+			trigger: 'manual',
+			subject: self::subjectOf(automation: $automation, payload: $ran['payload']),
+			actor: (string)($ran['context']['actor'] ?? '')
+		);
+	}//end startManualRun()
+
+	/**
+	 * Record each step on the run.
+	 *
+	 * @param array<string, mixed>             $run   The run.
+	 * @param array<int, array<string, string>> $steps The steps: action, outcome and message.
+	 *
+	 * @return array<string, mixed> The run after its last step.
+	 */
+	private function recordSteps(array $run, array $steps): array {
+		foreach ($steps as $step) {
+			$run = $this->recorder->step(run: $run, action: $step['action'], outcome: $step['outcome'], message: $step['message']);
+		}
+
+		return $run;
+	}//end recordSteps()
 
 	/**
 	 * Record that an automation asked for approval on an object: a `waiting`
