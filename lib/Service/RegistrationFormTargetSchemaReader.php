@@ -101,7 +101,7 @@ final class RegistrationFormTargetSchemaReader {
 		try {
 			$properties = $this->propertiesOf(registerSlug: $registerSlug, schemaSlug: $schemaSlug);
 		} catch (Throwable $e) {
-			return $this->unreadBecause(error: $e, registerSlug: $registerSlug, schemaSlug: $schemaSlug);
+			return $this->unreadBecause(error: $e, target: ['register' => $registerSlug, 'schema' => $schemaSlug]);
 		}
 
 		if ($properties === null) {
@@ -124,16 +124,16 @@ final class RegistrationFormTargetSchemaReader {
 	/**
 	 * The unread answer for a schema that threw while it was read, with the note shown to the author.
 	 *
-	 * @param Throwable $error        What went wrong.
-	 * @param string    $registerSlug The register.
-	 * @param string    $schemaSlug   The schema.
+	 * @param Throwable                               $error  What went wrong.
+	 * @param array{register: string, schema: string} $target The register and schema slugs.
 	 *
 	 * @return array{properties: null, channels: null, note: string}
 	 */
-	private function unreadBecause(Throwable $error, string $registerSlug, string $schemaSlug): array {
+	private function unreadBecause(Throwable $error, array $target): array {
+		$schemaSlug = $target['schema'];
 		$this->logger->warning(
 			'Buildiq: could not read target schema "' . $schemaSlug . '" in register "'
-			. $registerSlug . '": ' . $error->getMessage(),
+			. $target['register'] . '": ' . $error->getMessage(),
 			['exception' => $error]
 		);
 
