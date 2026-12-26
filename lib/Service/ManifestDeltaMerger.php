@@ -283,8 +283,7 @@ class ManifestDeltaMerger {
 			return;
 		}
 
-		unset($deltaEntry[self::OP_KEY], $deltaEntry[self::ORDER_KEY]);
-		$state['merged'][] = $deltaEntry;
+		$state['merged'][] = array_diff_key($deltaEntry, [self::OP_KEY => true, self::ORDER_KEY => true]);
 	}//end applyKeyedEntry()
 
 	/**
