@@ -850,17 +850,17 @@ class AppRepoSerializer {
 	 */
 	private function buildDescriptor(array $application, array $version, array $manifest, array $channels = []): array {
 		$descriptor = self::descriptorIdentity(application: $application, version: $version);
-		$descriptor['category'] = $this->resolveCategory(application: $application, manifest: $manifest);
+		$descriptor['category'] = RepoDescriptor::category(record: $application, manifest: $manifest);
 		$descriptor += $this->iconParts(application: $application);
 		$descriptor += self::hybridBase(application: $application);
-		$descriptor += self::whenNotEmpty(key: 'credentials', value: RepoDescriptor::credentials(manifest: $manifest));
+		$descriptor += RepoDescriptor::whenNotEmpty(key: 'credentials', value: RepoDescriptor::credentials(manifest: $manifest));
 
 		// App-repo-format-v2: per-channel counts. Collectors are deliberately total
 		// (a missing source yields no entries rather than an error), so without
 		// these an app that collected NOTHING would publish and look successful —
 		// exactly the green-but-empty artefact this format exists to end. Recording
 		// the counts makes an empty export visible in the artefact itself.
-		return $descriptor + self::whenNotEmpty(key: 'channels', value: $channels);
+		return $descriptor + RepoDescriptor::whenNotEmpty(key: 'channels', value: $channels);
 	}//end buildDescriptor()
 
 	/**
@@ -923,24 +923,6 @@ class AppRepoSerializer {
 	}//end hybridBase()
 
 	/**
-	 * One descriptor entry, left out when its value is empty.
-	 *
-	 * @param string              $key   The descriptor key.
-	 * @param array<string,mixed> $value The value.
-	 *
-	 * @return array<string,array<string,mixed>>
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
-	 */
-	private static function whenNotEmpty(string $key, array $value): array {
-		if ($value === []) {
-			return [];
-		}
-
-		return [$key => $value];
-	}//end whenNotEmpty()
-
-	/**
 	 * The schemas of the register this version publishes.
 	 *
 	 * @param string $slug The Application slug.
@@ -978,29 +960,6 @@ class AppRepoSerializer {
 		return '# ' . $name . "\n\n" . $description . "\n\n"
 			. '_Built with [Buildiq](https://conduction.nl) — a citizen-developer app builder for Nextcloud._' . "\n";
 	}//end buildReadme()
-
-	/**
-	 * Resolve the descriptor category from the app, then the manifest, else a
-	 * neutral default.
-	 *
-	 * @param array<string,mixed> $application The Application object.
-	 * @param array<string,mixed> $manifest The version's manifest blob.
-	 *
-	 * @return string
-	 */
-	private function resolveCategory(array $application, array $manifest): string {
-		$category = trim((string)($application['category'] ?? ''));
-		if ($category !== '') {
-			return $category;
-		}
-
-		$category = trim((string)($manifest['category'] ?? ''));
-		if ($category !== '') {
-			return $category;
-		}
-
-		return 'general';
-	}//end resolveCategory()
 
 	/**
 	 * Resolve an icon reference to an `img/`-scoped path for the descriptor.
