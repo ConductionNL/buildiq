@@ -55,6 +55,7 @@ use stdClass;
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\FeelLexer
  * @uses   \OCA\Buildiq\Support\SlugSearch
+ * @uses   \OCA\Buildiq\Service\Copilot\CopilotAssistPrompt
  */
 final class CopilotAssistServiceTest extends TestCase {
 
