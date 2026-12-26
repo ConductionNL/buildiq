@@ -53,6 +53,18 @@ class Application extends App implements IBootstrap {
 	public const APP_ID = AppIdentity::APP_ID;
 
 	/**
+	 * The ADR-040 AppHost adoption options. Deep links stay off: Buildiq
+	 * registers its own deep-link listener, so the event is handled once
+	 * (REQ-OBDL-001).
+	 */
+	private const APPHOST_OPTIONS = [
+		'namespace' => 'OCA\\Buildiq',
+		'sectionName' => 'Buildiq',
+		'observability' => true,
+		'deepLinks' => false,
+	];
+
+	/**
 	 * Constructor for the Application class.
 	 *
 	 * @return void
@@ -82,6 +94,20 @@ class Application extends App implements IBootstrap {
 		(new ServiceRegistrar())->registerDashboardServices(context: $context);
 		(new ControllerRegistrar())->registerConcreteControllers(context: $context);
 		(new ControllerRegistrar())->registerContractBindings(context: $context);
+		$this->registerSettingsAndListeners(context: $context);
+		$this->registerToolsAndCapabilities(context: $context);
+	}//end register()
+
+	/**
+	 * Register the settings surface, the observability controllers and the domain listeners.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md
+	 */
+	private function registerSettingsAndListeners(IRegistrationContext $context): void {
 		(new ServiceRegistrar())->registerSettingsService(context: $context);
 		(new RepairRegistrar())->registerSettingsRepairStep(context: $context);
 		(new ControllerRegistrar())->registerSettingsController(context: $context);
@@ -92,8 +118,7 @@ class Application extends App implements IBootstrap {
 		(new ListenerRegistrar())->registerDocumentListeners(context: $context);
 		(new ListenerRegistrar())->registerRuleCommandListeners(context: $context);
 		(new ListenerRegistrar())->registerPageBootReadsListener(context: $context);
-		$this->registerToolsAndCapabilities(context: $context);
-	}//end register()
+	}//end registerSettingsAndListeners()
 
 	/**
 	 * Wire the generic AppHost plumbing when OpenRegister's Bootstrap is loadable.
@@ -173,17 +198,7 @@ class Application extends App implements IBootstrap {
 		if (class_exists(Bootstrap::class) === true) {
 			Bootstrap::register(
 				context: $context,
-				adoption: new LeafAdoption(
-					appId: self::APP_ID,
-					options: [
-						'namespace' => 'OCA\\Buildiq',
-						'sectionName' => 'Buildiq',
-						'observability' => true,
-						// Buildiq registers its own deep-link listener below,
-						// so the event is handled once (REQ-OBDL-001).
-						'deepLinks' => false,
-					]
-				)
+				adoption: new LeafAdoption(appId: self::APP_ID, options: self::APPHOST_OPTIONS)
 			);
 			$this->registerDeepLinkListener(context: $context);
 		}
@@ -288,15 +303,30 @@ class Application extends App implements IBootstrap {
 
 		// Loud on purpose. This fallback is correct but UNFILTERED, and while it
 		// was silent it was indistinguishable from a working narrowing.
+		self::warnUnfiltered(event: $event, listener: $listener);
+		$dispatcher->addServiceListener($event, $listener);
+	}//end registerFilteredObjectListener()
+
+	/**
+	 * Log that a listener fell back to an unfiltered registration.
+	 *
+	 * @param string $event    The event class.
+	 * @param string $listener The listener class.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) Server::get() is the only container reachable during register().
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md
+	 */
+	private static function warnUnfiltered(string $event, string $listener): void {
 		\OCP\Server::get(LoggerInterface::class)->warning(
 			'OpenRegister ObjectEventSubscription unavailable: ' . $listener
 			. ' fell back to an UNFILTERED registration for ' . $event
 			. ' and will be invoked on every object write instance-wide.',
 			['app' => self::APP_ID]
 		);
-
-		$dispatcher->addServiceListener($event, $listener);
-	}//end registerFilteredObjectListener()
+	}//end warnUnfiltered()
 
 	/**
 	 * Boot the application.

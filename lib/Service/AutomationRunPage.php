@@ -120,6 +120,8 @@ final class AutomationRunPage {
 	 * @param string               $cutoff The oldest start time still kept.
 	 *
 	 * @return string The uuid, or '' when the run has no uuid, no start or is recent enough.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002
 	 */
 	public function expiredRunId(array $run, string $cutoff): string {
 		$uuid    = (string)($run['id'] ?? '');

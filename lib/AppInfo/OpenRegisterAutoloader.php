@@ -153,8 +153,7 @@ final class OpenRegisterAutoloader {
 			}
 
 			// The app id is named at the call, so the ADR-040 gate (64) can read it.
-			$appPath = $appManager->getAppPath($appId ?? self::OPENREGISTER_APP_ID);
-			self::install(path: rtrim($appPath, '/'));
+			self::install(path: rtrim($appManager->getAppPath($appId ?? self::OPENREGISTER_APP_ID), '/'));
 		} catch (\Throwable) {
 			// OpenRegister absent, disabled, or the server container is not up
 			// (unit tests). The caller's class_exists() guard then skips the

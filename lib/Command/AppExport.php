@@ -99,10 +99,7 @@ class AppExport extends Command {
 		return $this->export(
 			slug: $slug,
 			payload: $this->payloadOf(input: $input, resolved: $resolved),
-			run: [
-				'requestedBy' => self::optionalString(value: $input->getOption('user')),
-				'target' => trim((string)$input->getOption('output')),
-			],
+			run: ['requestedBy' => self::optionalString(value: $input->getOption('user')), 'target' => trim((string)$input->getOption('output'))],
 			output: $output
 		);
 	}//end execute()
@@ -196,25 +193,46 @@ class AppExport extends Command {
 	 * @return int The exit code.
 	 */
 	private function export(string $slug, array $payload, array $run, OutputInterface $output): int {
-		$requestedBy = $run['requestedBy'];
-		$target = $run['target'];
 		try {
-			$jobUuid = $this->exports->queue(applicationSlug: $slug, payload: $payload, requestedBy: $requestedBy);
+			$jobUuid = $this->exports->queue(applicationSlug: $slug, payload: $payload, requestedBy: $run['requestedBy']);
 			$this->exports->runNow(jobUuid: $jobUuid);
 		} catch (Throwable $exception) {
 			$output->writeln('<error>The export failed: ' . $exception->getMessage() . '</error>');
 			return Command::FAILURE;
 		}
 
-		$download = $this->exports->resolveDownload(uuid: $jobUuid);
-		if ($download === null || @copy($download['path'], $target) === false) {
+		if ($this->writeArchive(jobUuid: $jobUuid, target: $run['target']) === false) {
 			$output->writeln('<error>The export of "' . $slug . '" produced no archive (job ' . $jobUuid . ').</error>');
 			return Command::FAILURE;
 		}
 
-		$output->writeln('<info>Wrote "' . $slug . '" ' . (string)$payload['applicationVersionSlug'] . ' to ' . $target . '.</info>');
+		$output->writeln('<info>Wrote "' . $slug . '" ' . (string)$payload['applicationVersionSlug'] . ' to ' . $run['target'] . '.</info>');
 		return Command::SUCCESS;
 	}//end export()
+
+	/**
+	 * Copy the finished job's archive to the target path.
+	 *
+	 * @param string $jobUuid The export job uuid.
+	 * @param string $target  The path to write the archive to.
+	 *
+	 * @return bool False when the job left no archive or the copy failed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-export-an-app-to-a-file-req-bqic-005
+	 */
+	private function writeArchive(string $jobUuid, string $target): bool {
+		$download = $this->exports->resolveDownload(uuid: $jobUuid);
+		if ($download === null || is_file($download['path']) === false) {
+			return false;
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			return copy($download['path'], $target);
+		} finally {
+			restore_error_handler();
+		}
+	}//end writeArchive()
 
 	/**
 	 * The version to export: the named one, or the newest published one.
