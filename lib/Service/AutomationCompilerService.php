@@ -612,7 +612,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$this->assertFlowNodesPresent(plan: $plan);
 		$this->assertInboundReady(automation: $automation);
 
-		$provenance = $this->appliedArtifacts(automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
+		$run = ['automation' => $automation, 'plan' => $plan, 'prior' => $priorProvenance];
+		$provenance = $this->appliedArtifacts(run: $run);
 
 		$ruleSetSlug = $this->applyRuleSet(
 			ruleSet: $plan['ruleSet'],
@@ -626,7 +627,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			fallbackSchemaSlug: (string)($automation['trigger']['schema'] ?? '')
 		);
 
-		$provenance = $this->withFlow(provenance: $provenance, automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
+		$provenance = $this->withFlow(provenance: $provenance, run: $run);
 
 		return self::withNames(provenance: $provenance, ruleSetSlug: $ruleSetSlug, approvalChainName: $approvalChainName);
 	}//end apply()
@@ -648,72 +649,101 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	}//end assertInboundReady()
 
 	/**
-	 * Upsert the plan's notifications, lifecycle actions and schedules, and
-	 * start the provenance block with what they produced.
+	 * Upsert the plan's notifications, lifecycle actions and schedules, in
+	 * that order, and start the provenance block with what they produced.
 	 *
-	 * @param array<string,mixed> $automation      The Automation object.
-	 * @param array<string,mixed> $plan            The CompiledPlan.
-	 * @param array<string,mixed> $priorProvenance The provenance of the last apply.
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance (`automation`, `plan`, `prior`).
 	 *
 	 * @return array<string,mixed> The provenance so far.
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
 	 */
-	private function appliedArtifacts(array $automation, array $plan, array $priorProvenance): array {
-		$notificationKeys = $this->applyNotifications(
-			planned: $plan['notifications'],
-			priorKeys: $this->orArray(value: $priorProvenance['notificationKeys'] ?? null)
-		);
-
-		$lifecycleActions = $this->applyLifecycleActions(
-			slug: (string)($automation['slug'] ?? ''),
-			planned: $plan['lifecycleActions'],
-			priorActions: $this->orArray(value: $priorProvenance['lifecycleActions'] ?? null)
-		);
-
-		$scheduleIds = $this->applySchedules(
-			versionUuid: (string)($automation['versionUuid'] ?? ''),
-			plannedEntries: $plan['schedules'],
-			priorScheduleIds: $this->orArray(value: $priorProvenance['scheduleIds'] ?? null)
-		);
-
+	private function appliedArtifacts(array $run): array {
 		return [
-			'notificationKeys' => $notificationKeys,
-			'lifecycleActions' => $lifecycleActions,
-			'scheduleIds' => $scheduleIds,
+			'notificationKeys' => $this->appliedNotifications(run: $run),
+			'lifecycleActions' => $this->appliedLifecycleActions(run: $run),
+			'scheduleIds' => $this->appliedSchedules(run: $run),
 			'openconnectorObjects' => [],
-			'compiledHash' => (string)$plan['hash'],
+			'compiledHash' => (string)$run['plan']['hash'],
 		];
 	}//end appliedArtifacts()
+
+	/**
+	 * Upsert the plan's notifications.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance.
+	 *
+	 * @return array<int,mixed> The notification keys.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedNotifications(array $run): array {
+		return $this->applyNotifications(
+			planned: $run['plan']['notifications'],
+			priorKeys: $this->orArray(value: $run['prior']['notificationKeys'] ?? null)
+		);
+	}//end appliedNotifications()
+
+	/**
+	 * Upsert the plan's lifecycle actions.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance.
+	 *
+	 * @return array<int,mixed> The lifecycle actions.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedLifecycleActions(array $run): array {
+		return $this->applyLifecycleActions(
+			slug: (string)($run['automation']['slug'] ?? ''),
+			planned: $run['plan']['lifecycleActions'],
+			priorActions: $this->orArray(value: $run['prior']['lifecycleActions'] ?? null)
+		);
+	}//end appliedLifecycleActions()
+
+	/**
+	 * Upsert the plan's schedules.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance.
+	 *
+	 * @return array<int,mixed> The schedule ids.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedSchedules(array $run): array {
+		return $this->applySchedules(
+			versionUuid: (string)($run['automation']['versionUuid'] ?? ''),
+			plannedEntries: $run['plan']['schedules'],
+			priorScheduleIds: $this->orArray(value: $run['prior']['scheduleIds'] ?? null)
+		);
+	}//end appliedSchedules()
 
 	/**
 	 * The provenance with the applied flow, the integriq objects that start it
 	 * from a mailbox or a webhook call (logic-email-and-webhook-triggers D2/D3),
 	 * and the rule set versions the plan pinned.
 	 *
-	 * @param array<string,mixed> $provenance      The provenance so far.
-	 * @param array<string,mixed> $automation      The Automation object.
-	 * @param array<string,mixed> $plan            The CompiledPlan.
-	 * @param array<string,mixed> $priorProvenance The provenance of the last apply.
+	 * @param array<string,mixed> $provenance The provenance so far.
+	 * @param array<string,mixed> $run        The automation, its plan and the prior provenance.
 	 *
 	 * @return array<string,mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
 	 */
-	private function withFlow(array $provenance, array $automation, array $plan, array $priorProvenance): array {
+	private function withFlow(array $provenance, array $run): array {
 		$flowUuid = $this->applyFlow(
-			automation: $automation,
-			planned: $this->orNullArray(value: $plan['flow'] ?? null),
-			priorUuid: $this->orNullString(value: $priorProvenance['flowUuid'] ?? null)
+			automation: $run['automation'],
+			planned: $this->orNullArray(value: $run['plan']['flow'] ?? null),
+			priorUuid: $this->orNullString(value: $run['prior']['flowUuid'] ?? null)
 		);
 		if ($flowUuid !== null) {
 			$provenance['flowUuid'] = $flowUuid;
 		}
 
-		$provenance = $this->withInbound(provenance: $provenance, automation: $automation, flowUuid: $flowUuid, priorProvenance: $priorProvenance);
+		$provenance = $this->withInbound(provenance: $provenance, automation: $run['automation'], flowUuid: $flowUuid, priorProvenance: $run['prior']);
 
-		if (($plan['ruleSetVersions'] ?? []) !== []) {
-			$provenance['ruleSetVersions'] = $plan['ruleSetVersions'];
+		if (($run['plan']['ruleSetVersions'] ?? []) !== []) {
+			$provenance['ruleSetVersions'] = $run['plan']['ruleSetVersions'];
 		}
 
 		return $provenance;
