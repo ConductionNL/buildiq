@@ -1716,20 +1716,9 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
 		$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
 
-		$results = $this->objectService->searchObjects(
-			query: [
-				'@self' => [
-					'register' => $registerId,
-					'schema' => $appSchema,
-				],
-			]
-		);
+		$results = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $appSchema]]);
 
-		if (is_array($results) === false) {
-			return [];
-		}
-
-		return $results;
+		return (is_array($results) === true) ? $results : [];
 	}//end searchAllApplications()
 
 	/**
@@ -2602,7 +2591,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			local: new LocalApplicationRef(uuid: (string)($built['uuid'] ?? ''), slug: $newSlug)
 		);
 
-		return self::installedResult(built: $built, newSlug: $newSlug, channels: $channels);
+		return self::installedResult(built: array_merge($built, ['slug' => $newSlug]), channels: $channels);
 	}//end installFromTemplateArray()
 
 	/**
@@ -2632,18 +2621,17 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	/**
 	 * The 201 result of a template install.
 	 *
-	 * @param array<string,mixed> $built    What materialiseApplication() built: uuid, registerSlug, schemaIds.
-	 * @param string              $newSlug  The new app's slug.
+	 * @param array<string,mixed> $built    What materialiseApplication() built (uuid, registerSlug, schemaIds) and the new app's slug.
 	 * @param array<string,mixed> $channels What the channel applier reported.
 	 *
 	 * @return array{status:int,data:array<string,mixed>}
 	 */
-	private static function installedResult(array $built, string $newSlug, array $channels): array {
+	private static function installedResult(array $built, array $channels): array {
 		return [
 			'status' => Http::STATUS_CREATED,
 			'data' => [
 				'uuid' => $built['uuid'],
-				'slug' => $newSlug,
+				'slug' => $built['slug'],
 				'register' => $built['registerSlug'],
 				'companionSchemas' => $built['schemaIds'],
 				'channels' => $channels,

@@ -335,18 +335,13 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	 * @return array<string,mixed>|null The template, or null (logged when it has no id).
 	 */
 	private function usableTemplate(array $automation, string $chainName): ?array {
-		$template = $this->resolveTemplate(
-			schemaSlug: (string)($automation['trigger']['schema'] ?? ''),
-			chainName: $chainName
-		);
+		$template = $this->resolveTemplate(schemaSlug: (string)($automation['trigger']['schema'] ?? ''), chainName: $chainName);
 		if ($template === null) {
 			return null;
 		}
 
 		if ((string)($template['templateId'] ?? '') === '') {
-			$this->logger->warning(
-				'Buildiq: AutomationApprovalTriggerListener compiled a template with no id for chain "' . $chainName . '".'
-			);
+			$this->logger->warning('Buildiq: AutomationApprovalTriggerListener compiled a template with no id for chain "' . $chainName . '".');
 			return null;
 		}
 

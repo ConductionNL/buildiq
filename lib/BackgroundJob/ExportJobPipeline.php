@@ -241,12 +241,8 @@ final class ExportJobPipeline {
 			return null;
 		}
 
-		$source = $this->contentBundler->resolveSource(
-			applicationUuid: $target->applicationUuid,
-			semver: $target->versionSlug,
-			versionSlug: (string)($job['applicationVersionSlug'] ?? '')
-		);
-
+		$versionSlug = (string)($job['applicationVersionSlug'] ?? '');
+		$source = $this->contentBundler->resolveSource(applicationUuid: $target->applicationUuid, semver: $target->versionSlug, versionSlug: $versionSlug);
 		if ($source === null) {
 			throw new RuntimeException('The application to export could not be read.');
 		}
