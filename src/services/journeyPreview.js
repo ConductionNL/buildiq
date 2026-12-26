@@ -37,37 +37,16 @@ export const PREVIEW_RUN_ID = 'preview'
  */
 export function previewJourney(journey, forms) {
 	const steps = Array.isArray(journey && journey.steps) ? journey.steps : []
-	const rendered = []
-	const messages = []
-	for (const step of steps) {
-		if (!step || typeof step !== 'object') {
-			continue
-		}
-		if (step.type === 'confirmation') {
-			if (step.message) {
-				messages.push(String(step.message))
-			}
-			continue
-		}
-		if (step.type === 'form') {
-			const form = (forms && forms[String(step.formId || '')]) || {}
-			const rest = { ...step }
-			delete rest.formId
-			rendered.push({
-				...rest,
-				form: {
-					fields: Array.isArray(form.fields) ? form.fields : [],
-					steps: Array.isArray(form.steps) ? form.steps : [],
-				},
-			})
-			continue
-		}
-		rendered.push({ ...step })
-	}
+	const live = steps.filter((step) => step && typeof step === 'object')
+	const messages = live
+		.filter((step) => step.type === 'confirmation' && step.message)
+		.map((step) => String(step.message))
 	const out = {
 		id: String((journey && journey.id) || PREVIEW_RUN_ID),
 		title: (journey && journey.title) || '',
-		steps: rendered,
+		steps: live
+			.filter((step) => step.type !== 'confirmation')
+			.map((step) => renderedStep(step, forms)),
 	}
 	const message =
 		messages.length > 0 ? messages.join('\n') : journey && journey.successMessage
@@ -75,6 +54,29 @@ export function previewJourney(journey, forms) {
 		out.successMessage = message
 	}
 	return out
+}
+
+/**
+ * One step as the renderer takes it: a form step carries the form it references.
+ *
+ * @param {object} step - the step as stored.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {object} The step to render.
+ */
+function renderedStep(step, forms) {
+	if (step.type !== 'form') {
+		return { ...step }
+	}
+	const form = (forms && forms[String(step.formId || '')]) || {}
+	const rest = { ...step }
+	delete rest.formId
+	return {
+		...rest,
+		form: {
+			fields: Array.isArray(form.fields) ? form.fields : [],
+			steps: Array.isArray(form.steps) ? form.steps : [],
+		},
+	}
 }
 
 /**

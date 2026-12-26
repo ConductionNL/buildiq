@@ -270,6 +270,28 @@ class IconServiceTest extends TestCase {
 	}//end testGetIconStreamUnknownSlugFallsBack()
 
 	/**
+	 * An unknown slug never reaches the visibility check.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownSlugNeverReachesTheVisibilityCheck(): void {
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$result = $this->service->getIconStream(
+			slug: 'no-such-app',
+			dark: false,
+			mayServe: static function (array $app): bool {
+				throw new \LogicException('the visibility check must not run for an unknown app');
+			}
+		);
+
+		$this->assertSame('image/svg+xml', $result['mimeType']);
+		if ($result['stream'] !== null) {
+			fclose($result['stream']);
+		}
+	}//end testAnUnknownSlugNeverReachesTheVisibilityCheck()
+
+	/**
 	 * REQ-BQOS-002: an app the caller may not see is served as an unknown slug
 	 * is, without reading its own icon; one the caller may see serves its icon.
 	 *

@@ -616,6 +616,20 @@ class ApplicationCreationRollbackCoverageTest extends TestCase {
 	}//end testCustomChainWithoutUsableVersionsIsRefused()
 
 	/**
+	 * An application without a name is refused at validation, before its slug is looked at.
+	 *
+	 * @return void
+	 */
+	public function testApplicationWithoutANameIsRefused(): void {
+		$e = $this->failingCreation(['name' => '', 'slug' => 'my-app', 'preset' => 'custom']);
+
+		self::assertSame('validate', $e->getFailedAtStep());
+		self::assertSame('validation_error', $e->getErrorCode());
+		self::assertSame('Application name must not be empty.', $e->getMessage());
+		self::assertSame([], $this->saves);
+	}//end testApplicationWithoutANameIsRefused()
+
+	/**
 	 * A version without a name, or with a bad slug, is refused at validation.
 	 *
 	 * @return void

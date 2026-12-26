@@ -29,38 +29,51 @@ export function validateI18n(manifest) {
 	if (!block || typeof block !== 'object') {
 		return []
 	}
-	const errors = []
+	return [...sourceErrors(block), ...languageErrors(block), ...labelErrors(block)]
+}
+
+/**
+ * @param {object} block - the i18n block.
+ * @return {string[]} Errors for the source language.
+ */
+function sourceErrors(block) {
 	if (
 		block.sourceLanguage !== undefined
 		&& !isLanguageCode(block.sourceLanguage)
 	) {
-		errors.push('/i18n/sourceLanguage: buildiq.i18n.error.unknown-language')
+		return ['/i18n/sourceLanguage: buildiq.i18n.error.unknown-language']
 	}
-	if (Array.isArray(block.languages)) {
-		block.languages.forEach((code, index) => {
-			if (!isLanguageCode(code)) {
-				errors.push(
-					`/i18n/languages/${index}: buildiq.i18n.error.unknown-language`,
-				)
-			}
-		})
+	return []
+}
+
+/**
+ * @param {object} block - the i18n block.
+ * @return {string[]} Errors for the declared languages.
+ */
+function languageErrors(block) {
+	if (!Array.isArray(block.languages)) {
+		return []
 	}
-	if (block.labels && typeof block.labels === 'object') {
-		const declared = new Set(
-			Array.isArray(block.languages) ? block.languages : [],
-		)
-		for (const code of Object.keys(block.labels)) {
-			// An undeclared language is the library's error already; only an
-			// unknown code among the declared ones would be missed.
-			if (declared.has(code)) {
-				continue
-			}
-			if (!isLanguageCode(code)) {
-				errors.push(
-					`/i18n/labels/${code}: buildiq.i18n.error.unknown-language`,
-				)
-			}
-		}
+	return block.languages.flatMap((code, index) =>
+		isLanguageCode(code)
+			? []
+			: [`/i18n/languages/${index}: buildiq.i18n.error.unknown-language`],
+	)
+}
+
+/**
+ * An undeclared language is the library's error already; only an unknown
+ * code among the declared ones would be missed.
+ *
+ * @param {object} block - the i18n block.
+ * @return {string[]} Errors for the label languages.
+ */
+function labelErrors(block) {
+	if (!block.labels || typeof block.labels !== 'object') {
+		return []
 	}
-	return errors
+	const declared = new Set(Array.isArray(block.languages) ? block.languages : [])
+	return Object.keys(block.labels)
+		.filter((code) => !declared.has(code) && !isLanguageCode(code))
+		.map((code) => `/i18n/labels/${code}: buildiq.i18n.error.unknown-language`)
 }

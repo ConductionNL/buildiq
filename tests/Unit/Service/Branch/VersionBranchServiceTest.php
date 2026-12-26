@@ -175,6 +175,21 @@ final class VersionBranchServiceTest extends TestCase {
 	}//end testALinkedAppGivesTheBranchItsGitBranch()
 
 	/**
+	 * A repository link without a repository name gives the branch no Git branch.
+	 *
+	 * @return void
+	 */
+	public function testARepoLinkWithoutANameGivesNoGitBranch(): void {
+		$branch = $this->service()->start(
+			application: ['id' => 'app-1', 'slug' => 'shop', 'githubRepo' => ['owner' => 'gemeente', 'name' => '']],
+			source: self::DEVELOPMENT,
+			name: 'permit-fees'
+		);
+
+		$this->assertArrayNotHasKey('githubBranch', $branch);
+	}//end testARepoLinkWithoutANameGivesNoGitBranch()
+
+	/**
 	 * A name whose register already exists is refused and nothing is created.
 	 *
 	 * @return void

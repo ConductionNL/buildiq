@@ -26,9 +26,11 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\FormLiveValuesRecomputer;
 use OCA\Buildiq\Service\RuleEngineService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,6 +40,7 @@ use RuntimeException;
  * Covers FormLiveValuesRecomputer::recompute().
  */
 #[CoversClass(FormLiveValuesRecomputer::class)]
+#[UsesClass(RuleEvaluationOptions::class)]
 final class FormLiveValuesRecomputerCoverageTest extends TestCase {
 
 	/**
@@ -81,11 +84,13 @@ final class FormLiveValuesRecomputerCoverageTest extends TestCase {
 	 */
 	private function recomputer(array $outcomes): FormLiveValuesRecomputer {
 		$this->engine->method('evaluate')->willReturnCallback(
-			function (string $ruleSetSlug, array $payload, ?string $version, bool $dryRun, bool $maskPii, bool $preview) use ($outcomes): array {
-				$this->assertNull($version);
-				$this->assertFalse($dryRun);
-				$this->assertTrue($maskPii);
-				$this->assertFalse($preview);
+			function (string $ruleSetSlug, array $payload, ?RuleEvaluationOptions $options = null) use ($outcomes): array {
+				// A save evaluates with the defaults: no version, a real run, PII masked.
+				$given = ($options ?? new RuleEvaluationOptions());
+				$this->assertNull($given->version);
+				$this->assertFalse($given->dryRun);
+				$this->assertTrue($given->maskPii);
+				$this->assertFalse($given->preview);
 				$this->payloads[$ruleSetSlug] = $payload;
 				$outcome = $outcomes[$ruleSetSlug];
 				if ($outcome instanceof \Throwable) {

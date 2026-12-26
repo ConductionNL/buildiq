@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DemoDataService;
+use OCA\Buildiq\Service\DemoImportTally;
 use OCA\Buildiq\Service\OpenRegisterAppImport;
 use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCP\App\IAppManager;
@@ -38,6 +39,7 @@ use RuntimeException;
  */
 #[CoversClass(DemoDataService::class)]
 #[UsesClass(OpenRegisterAppImport::class)]
+#[UsesClass(DemoImportTally::class)]
 final class DemoDataServiceUnreadableFilesTest extends TestCase {
 
 	/**

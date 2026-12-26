@@ -33,6 +33,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Controller\ApplicationsController;
 use OCA\Buildiq\Controller\StoreController;
 use OCA\Buildiq\Service\StoreClient;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
 use OCA\OpenRegister\AppHost\Service\StoreDescriptor;
 use OCA\OpenRegister\AppHost\Store\StoreActionAuthorizer;
@@ -154,6 +155,7 @@ class StoreControllerTest extends TestCase {
 		$response = $this->controller()->publish();
 
 		self::assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		self::assertSame(['outcome' => 'unauthenticated', 'slug' => ''], $response->getData());
 	}//end testAnonymousPublishIsRejected()
 
 	/**
@@ -171,6 +173,7 @@ class StoreControllerTest extends TestCase {
 		$response = $this->controller()->publish();
 
 		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame(['outcome' => 'forbidden', 'slug' => ''], $response->getData());
 	}//end testPublishRefusesAUserWhoMayNotPublish()
 
 	/**
@@ -210,6 +213,7 @@ class StoreControllerTest extends TestCase {
 		$response = $this->controller()->publish();
 
 		self::assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		self::assertSame(['outcome' => 'not_publishable', 'slug' => ''], $response->getData());
 	}//end testPublishWithoutAnItemIsABadRequest()
 
 	/**
@@ -386,7 +390,7 @@ class StoreControllerTest extends TestCase {
 		// The seam returns a {status, data} result; the controller wraps it.
 		$this->appsController->expects(self::once())
 			->method('installFromTemplateArray')
-			->with($template, 'My Permits', 'my-permits', 'alice')
+			->with(new TemplateInstall(template: $template, name: 'My Permits', newSlug: 'my-permits'), 'alice')
 			->willReturn(['status' => Http::STATUS_CREATED, 'data' => ['uuid' => 'new-app', 'slug' => 'my-permits']]);
 
 		$response = $this->controller()->install(templateSlug: 'permit-tracker');

@@ -41,6 +41,7 @@ use RuntimeException;
  * Tests for ListAppsHandler::handle.
  *
  * @covers \OCA\Buildiq\Mcp\Handler\ListAppsHandler
+ * @uses \OCA\Buildiq\Service\LiveVersionWriteGuard
  * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\AppOrganisationGuard

@@ -130,51 +130,14 @@ class ExportJobService implements ExportJobServiceInterface {
 		?string $requestedBy = null,
 	): string {
 		$jobUuid = $this->uuid4();
-		$target = (string)($payload['target'] ?? 'zip');
-
-		$githubOrg = null;
-		$githubRepo = null;
-		$githubVisibility = 'private';
-		if (isset($payload['githubOrg']) === true) {
-			$githubOrg = (string)$payload['githubOrg'];
-		}
-
-		if (isset($payload['githubRepo']) === true) {
-			$githubRepo = (string)$payload['githubRepo'];
-		}
-
-		if (isset($payload['githubVisibility']) === true) {
-			$githubVisibility = (string)$payload['githubVisibility'];
-		}
-
-		$mobile = $this->mobileProjectChoice(payload: $payload);
-
-		$job = [
-			'uuid' => $jobUuid,
-			'applicationSlug' => $applicationSlug,
-			'applicationUuid' => (string)($payload['applicationUuid'] ?? ''),
-			'applicationVersion' => (string)($payload['applicationVersion'] ?? ''),
-			// Which version row to export; the semver alone is shared by a draft and its production.
-			'applicationVersionSlug' => $this->sanitiser->slug(raw: $payload['applicationVersionSlug'] ?? ''),
-			'target' => $target,
-			'status' => 'queued',
-			'githubOrg' => $githubOrg,
-			'githubRepo' => $githubRepo,
-			'githubVisibility' => $githubVisibility,
-			// A broker credential UUID, not a token — safe on the record by construction.
-			'githubCredentialId' => (string)($payload['githubCredentialId'] ?? ''),
-			'requestedBy' => (string)($requestedBy ?? ''),
-			'includeSeedData' => (bool)($payload['includeSeedData'] ?? false),
-			// Only an own-server export carries the server bundle.
-			'includeServerBundle' => $target === 'server' && (bool)($payload['includeServerBundle'] ?? true),
-			// The app-store wrapper project, for any target (REQ-BQOM-006).
-			'includeMobileProject' => $mobile['include'],
-			'mobileBundleId' => $mobile['bundleId'],
-			'dataRegisters' => $this->sanitiser->dataRegisters(raw: $payload['dataRegisters'] ?? []),
-			'flows' => $this->sanitiser->flows(raw: $payload['flows'] ?? []),
-			'license' => (string)($payload['license'] ?? 'EUPL-1.2'),
-			'log' => [],
-		];
+		$job     = array_merge(
+			['uuid' => $jobUuid, 'applicationSlug' => $applicationSlug],
+			$this->applicationFields(payload: $payload),
+			['target' => (string)($payload['target'] ?? 'zip'), 'status' => 'queued'],
+			self::githubFields(payload: $payload),
+			['requestedBy' => (string)($requestedBy ?? '')],
+			$this->contentFields(payload: $payload)
+		);
 
 		$this->persistJob(job: $job);
 		$this->jobList->add(
@@ -184,6 +147,68 @@ class ExportJobService implements ExportJobServiceInterface {
 
 		return $jobUuid;
 	}//end queue()
+
+	/**
+	 * The application and version a job exports.
+	 *
+	 * @param array<string, mixed> $payload The request payload.
+	 *
+	 * @return array<string, string>
+	 */
+	private function applicationFields(array $payload): array {
+		return [
+			'applicationUuid' => (string)($payload['applicationUuid'] ?? ''),
+			'applicationVersion' => (string)($payload['applicationVersion'] ?? ''),
+			// Which version row to export; the semver alone is shared by a draft and its production.
+			'applicationVersionSlug' => $this->sanitiser->slug(raw: $payload['applicationVersionSlug'] ?? ''),
+		];
+	}//end applicationFields()
+
+	/**
+	 * Where a GitHub export goes: organisation, repository, visibility (private
+	 * unless asked) and the broker credential.
+	 *
+	 * @param array<string, mixed> $payload The request payload.
+	 *
+	 * @return array<string, string|null>
+	 */
+	private static function githubFields(array $payload): array {
+		$fields = ['githubOrg' => null, 'githubRepo' => null, 'githubVisibility' => 'private'];
+		foreach (array_keys($fields) as $key) {
+			if (isset($payload[$key]) === true) {
+				$fields[$key] = (string)$payload[$key];
+			}
+		}
+
+		// A broker credential UUID, not a token — safe on the record by construction.
+		$fields['githubCredentialId'] = (string)($payload['githubCredentialId'] ?? '');
+
+		return $fields;
+	}//end githubFields()
+
+	/**
+	 * What goes into the export: seed data, the server bundle (own-server
+	 * exports only), the app-store wrapper project (REQ-BQOM-006), the data
+	 * registers, the flows and the licence; plus the empty log.
+	 *
+	 * @param array<string, mixed> $payload The request payload.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function contentFields(array $payload): array {
+		$mobile = $this->mobileProjectChoice(payload: $payload);
+
+		return [
+			'includeSeedData' => (bool)($payload['includeSeedData'] ?? false),
+			'includeServerBundle' => (string)($payload['target'] ?? 'zip') === 'server' && (bool)($payload['includeServerBundle'] ?? true),
+			'includeMobileProject' => $mobile['include'],
+			'mobileBundleId' => $mobile['bundleId'],
+			'dataRegisters' => $this->sanitiser->dataRegisters(raw: $payload['dataRegisters'] ?? []),
+			'flows' => $this->sanitiser->flows(raw: $payload['flows'] ?? []),
+			'license' => (string)($payload['license'] ?? 'EUPL-1.2'),
+			'log' => [],
+		];
+	}//end contentFields()
 
 	/**
 	 * The mobile app project choice of a payload: whether to write it, and its bundle id (empty for the default).
@@ -531,36 +556,12 @@ class ExportJobService implements ExportJobServiceInterface {
 	#[\Override]
 	public function loadJob(string $jobUuid): ?array {
 		try {
-			if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			$service = $this->findingObjectService();
+			if ($service === null) {
 				return null;
 			}
 
-			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-			if (method_exists($service, 'find') === false) {
-				return null;
-			}
-
-			$object = $service->find($jobUuid);
-			if ($object === null) {
-				return null;
-			}
-
-			// Some OR versions return the array directly. Checked first:
-			// method_exists() throws a TypeError on an array.
-			if (is_array($object) === true) {
-				return $object;
-			}
-
-			if (is_object($object) === true && method_exists($object, 'getObject') === true) {
-				$data = $object->getObject() ?? [];
-				if (is_array($data) === true) {
-					return $data;
-				}
-
-				return null;
-			}
-
-			return null;
+			return self::jobDataOf(object: $service->find($jobUuid));
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq ExportJobService: loadJob failed for job ' . $jobUuid . ': ' . $e->getMessage()
@@ -568,6 +569,45 @@ class ExportJobService implements ExportJobServiceInterface {
 			return null;
 		}//end try
 	}//end loadJob()
+
+	/**
+	 * OpenRegister's ObjectService, when it is installed and can find by UUID.
+	 *
+	 * @return object|null The service, or null when it is absent or has no `find()`.
+	 */
+	private function findingObjectService(): ?object {
+		if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			return null;
+		}
+
+		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+		if (method_exists($service, 'find') === true) {
+			return $service;
+		}
+
+		return null;
+	}//end findingObjectService()
+
+	/**
+	 * The job data of what `find()` returned: the array itself (some OR
+	 * versions), or the entity's `getObject()` array.
+	 *
+	 * @param mixed $object What ObjectService::find() returned.
+	 *
+	 * @return array<string, mixed>|null The job data, or null when there is none.
+	 */
+	private static function jobDataOf(mixed $object): ?array {
+		// The object test comes first: method_exists() throws a TypeError on an array.
+		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
+			$object = ($object->getObject() ?? []);
+		}
+
+		if (is_array($object) === true) {
+			return $object;
+		}
+
+		return null;
+	}//end jobDataOf()
 
 	/**
 	 * Generate a UUIDv4.

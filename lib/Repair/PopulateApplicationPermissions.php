@@ -61,6 +61,15 @@ class PopulateApplicationPermissions implements IRepairStep {
 	private const FALLBACK_OWNER_GROUP = 'admin';
 
 	/**
+	 * The permissions block an Application without one is given.
+	 */
+	private const FALLBACK_PERMISSIONS = [
+		'owners' => [self::FALLBACK_OWNER_GROUP],
+		'editors' => [],
+		'viewers' => [],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger Logger for diagnostics
@@ -153,7 +162,39 @@ class PopulateApplicationPermissions implements IRepairStep {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function patchApplicationsMissingPermissions(IOutput $output): ?int {
-		$applications = $this->objectService->findAll(
+		$applications = $this->allApplications();
+		if (empty($applications) === true) {
+			return null;
+		}
+
+		$patched = 0;
+		$refused = [];
+		foreach ($applications as $applicationEntry) {
+			$result = $this->patchEntry(applicationEntry: $applicationEntry, output: $output);
+			if ($result === null) {
+				continue;
+			}
+
+			if ($result['saved'] === false) {
+				$refused[] = $result['uuid'];
+				continue;
+			}
+
+			$patched++;
+		}
+
+		$this->reportRefused(refused: $refused, output: $output);
+
+		return $patched;
+	}//end patchApplicationsMissingPermissions()
+
+	/**
+	 * Every built app of the buildiq register (up to 1000).
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function allApplications(): iterable {
+		return $this->objectService->findAll(
 			config: [
 				'filters' => [
 					'register' => 'buildiq',
@@ -162,43 +203,34 @@ class PopulateApplicationPermissions implements IRepairStep {
 				'limit' => 1000,
 			]
 		);
+	}//end allApplications()
 
-		if (empty($applications) === true) {
+	/**
+	 * Give one Application the fallback permissions when it needs them.
+	 *
+	 * @param mixed   $applicationEntry The Application as findAll returned it.
+	 * @param IOutput $output           The migration output.
+	 *
+	 * @return array{uuid:string,saved:bool}|null Null when nothing was to be saved.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function patchEntry(mixed $applicationEntry, IOutput $output): ?array {
+		$applicationArray = ObjectRecord::toArray(object: $applicationEntry);
+		if ($this->needsMigration(application: $applicationArray) === false) {
 			return null;
 		}
 
-		$patched = 0;
-		$refused = [];
-		foreach ($applications as $applicationEntry) {
-			$applicationArray = ObjectRecord::toArray(object: $applicationEntry);
-			if ($this->needsMigration(application: $applicationArray) === false) {
-				continue;
-			}
+		$uuid = ObjectRecord::uuid(record: $applicationArray);
+		if ($uuid === null) {
+			$output->warning('Skipping an Application without a resolvable UUID.');
+			return null;
+		}
 
-			$uuid = $this->extractUuid(application: $applicationArray);
-			if ($uuid === null) {
-				$output->warning('Skipping an Application without a resolvable UUID.');
-				continue;
-			}
+		$applicationArray['permissions'] = self::FALLBACK_PERMISSIONS;
 
-			$applicationArray['permissions'] = [
-				'owners' => [self::FALLBACK_OWNER_GROUP],
-				'editors' => [],
-				'viewers' => [],
-			];
-
-			if ($this->save(application: $applicationArray, uuid: $uuid) === false) {
-				$refused[] = $uuid;
-				continue;
-			}
-
-			$patched++;
-		}//end foreach
-
-		$this->reportRefused(refused: $refused, output: $output);
-
-		return $patched;
-	}//end patchApplicationsMissingPermissions()
+		return ['uuid' => $uuid, 'saved' => $this->save(application: $applicationArray, uuid: $uuid)];
+	}//end patchEntry()
 
 	/**
 	 * Name the Applications whose save was refused, when there are any.
@@ -229,15 +261,7 @@ class PopulateApplicationPermissions implements IRepairStep {
 	 */
 	private function save(array $application, string $uuid): bool {
 		try {
-			// Defence in depth alongside the runAsSystem() elevation: the
-			// Application schema's update:[admin] guard would otherwise deny
-			// the Anonymous repair-step caller.
-			$this->objectService->saveObject(
-				object: $application,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->persist(application: $application);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: PopulateApplicationPermissions could not save ' . $uuid,
@@ -248,6 +272,26 @@ class PopulateApplicationPermissions implements IRepairStep {
 
 		return true;
 	}//end save()
+
+	/**
+	 * Write the application with RBAC and multitenancy off.
+	 *
+	 * Defence in depth alongside the runAsSystem() elevation: the Application
+	 * schema's update:[admin] guard would otherwise deny the Anonymous
+	 * repair-step caller.
+	 *
+	 * @param array<string,mixed> $application The application row.
+	 *
+	 * @return void
+	 */
+	private function persist(array $application): void {
+		$this->objectService->saveObject(
+			object: $application,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'buildiq', schema: 'built-app')),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end persist()
 
 	/**
 	 * Decide whether an Application needs the permissions migration.
@@ -274,31 +318,4 @@ class PopulateApplicationPermissions implements IRepairStep {
 
 		return empty($owners) === true;
 	}//end needsMigration()
-
-	/**
-	 * Extract the OR uuid from a normalised Application array.
-	 *
-	 * Per the memory rule, OR serialises uuid into the "@self.id" key
-	 * (canonical), the "@self.uuid" key (legacy), or top-level uuid.
-	 *
-	 * @param array<string, mixed> $application The Application data
-	 *
-	 * @return string|null The uuid, or null when missing
-	 */
-	private function extractUuid(array $application): ?string {
-		$self = ($application['@self'] ?? []);
-		if (is_array($self) === true) {
-			$candidate = ($self['id'] ?? ($self['uuid'] ?? null));
-			if (is_string($candidate) === true && $candidate !== '') {
-				return $candidate;
-			}
-		}
-
-		$direct = ($application['uuid'] ?? null);
-		if (is_string($direct) === true && $direct !== '') {
-			return $direct;
-		}
-
-		return null;
-	}//end extractUuid()
 }//end class

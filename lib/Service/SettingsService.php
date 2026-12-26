@@ -277,6 +277,27 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	#[\Override]
 	public function updateSettings(array $data): array {
+		$written = [
+			...$this->writeConfigKeys(data: $data),
+			...$this->writeBoolKeys(data: $data),
+			...$this->writeSecretKeys(data: $data),
+			...$this->writePageCodeSetting(data: $data),
+			...$this->writeScriptStepSetting(data: $data),
+		];
+
+		$this->connectionReporter?->refreshFromSave(savedKeys: $written);
+
+		return $this->getSettings();
+	}//end updateSettings()
+
+	/**
+	 * Write the string settings the submission carries.
+	 *
+	 * @param array<string,mixed> $data The submitted settings.
+	 *
+	 * @return list<string> The keys written.
+	 */
+	private function writeConfigKeys(array $data): array {
 		$written = [];
 		foreach (self::CONFIG_KEYS as $key) {
 			if (isset($data[$key]) === true) {
@@ -285,6 +306,18 @@ class SettingsService implements SettingsServiceInterface {
 			}
 		}
 
+		return $written;
+	}//end writeConfigKeys()
+
+	/**
+	 * Write the boolean settings the submission carries.
+	 *
+	 * @param array<string,mixed> $data The submitted settings.
+	 *
+	 * @return list<string> The keys written.
+	 */
+	private function writeBoolKeys(array $data): array {
+		$written = [];
 		foreach (array_keys(self::BOOL_KEYS) as $key) {
 			if (array_key_exists($key, $data) === true) {
 				$this->appConfig->setValueBool(AppIdentity::APP_ID, $key, filter_var($data[$key], FILTER_VALIDATE_BOOLEAN));
@@ -292,33 +325,32 @@ class SettingsService implements SettingsServiceInterface {
 			}
 		}
 
-		// Write-only secrets (registry_token): an empty submitted value means
-		// "leave the stored token unchanged" so re-saving the form does not wipe
-		// a previously-stored token (the form never receives the value back).
-		//
-		// `sensitive: true` is the half that was missing. The token was already never
-		// returned to the browser, but it was written as an ordinary appconfig string —
-		// so it sat in cleartext in `occ config:app:get buildiq registry_token`, in
-		// `occ config:list`, and in every support/status dump those feed. The flag makes
-		// Nextcloud encrypt it at rest and redact it from that output.
+		return $written;
+	}//end writeBoolKeys()
+
+	/**
+	 * Write the write-only secrets (registry_token) the submission carries.
+	 *
+	 * An empty submitted value means "leave the stored token unchanged", so re-saving
+	 * the form does not wipe a stored token (the form never receives the value back).
+	 * `sensitive: true` makes Nextcloud encrypt it at rest and redact it from
+	 * `occ config:app:get`, `occ config:list` and every support/status dump.
+	 *
+	 * @param array<string,mixed> $data The submitted settings.
+	 *
+	 * @return list<string> The keys written.
+	 */
+	private function writeSecretKeys(array $data): array {
+		$written = [];
 		foreach (self::SECRET_KEYS as $key) {
 			if (isset($data[$key]) === true && (string)$data[$key] !== '') {
-				$this->appConfig->setValueString(
-					AppIdentity::APP_ID,
-					$key,
-					(string)$data[$key],
-					sensitive: true
-				);
+				$this->appConfig->setValueString(AppIdentity::APP_ID, $key, (string)$data[$key], sensitive: true);
 				$written[] = $key;
 			}
 		}
 
-		$written = [...$written, ...$this->writePageCodeSetting(data: $data), ...$this->writeScriptStepSetting(data: $data)];
-
-		$this->connectionReporter?->refreshFromSave(savedKeys: $written);
-
-		return $this->getSettings();
-	}//end updateSettings()
+		return $written;
+	}//end writeSecretKeys()
 
 	/**
 	 * Write "Allow code on pages" when the submission carries it.

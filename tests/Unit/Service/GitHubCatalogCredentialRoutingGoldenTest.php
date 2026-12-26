@@ -44,6 +44,8 @@ use Stringable;
  * GOLDEN_RECORD=1 to write a missing fixture.
  *
  * @covers \OCA\Buildiq\Service\GitHubCatalogService
+ * @uses \OCA\Buildiq\Kernel\Values\GitHubCaller
+ * @uses \OCA\Buildiq\Kernel\Values\RepoFile
  * @uses   \OCA\Buildiq\Service\GitHub\ShortLivedCache
  * @uses   \OCA\Buildiq\Service\GitHubFormCatalogService
  * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
@@ -283,7 +285,7 @@ class GitHubCatalogCredentialRoutingGoldenTest extends TestCase {
 			'files' => static fn (GitHubCatalogService $s): array => $s->fetchRepoFiles(source: $source, actingUserId: $user),
 			'descriptor' => static fn (GitHubCatalogService $s): ?array => $s->fetchDescriptor(source: $source, actingUserId: $user),
 			'commit' => static fn (GitHubCatalogService $s): ?string => $s->resolveCommitSha(source: $source, actingUserId: $user),
-			'one file' => static fn (GitHubCatalogService $s): ?string => $s->fetchFileContents(source: $source, path: 'dir name/a b.json', actingUserId: $user),
+			'one file' => static fn (GitHubCatalogService $s): ?string => $s->fetchFileContents(file: new \OCA\Buildiq\Kernel\Values\RepoFile(source: $source, path: 'dir name/a b.json'), actingUserId: $user),
 		];
 	}//end fetches()
 

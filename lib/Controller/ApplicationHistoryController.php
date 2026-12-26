@@ -31,11 +31,13 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\AppChangeHistory;
+use OCA\Buildiq\Support\ObjectRecord;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use OCP\IUser;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -97,40 +99,7 @@ class ApplicationHistoryController extends Controller {
 		}
 
 		try {
-			$application = $this->history->application(slug: $appSlug);
-			if ($application === null || $this->permissionResolver->seesApplication(application: $application, caller: $caller) === false) {
-				return $this->error(code: 'not_found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$permissions = ($application['permissions'] ?? []);
-			if (is_array($permissions) === false) {
-				$permissions = [];
-			}
-
-			$allowed = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $caller,
-				userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
-				allowAdminBypass: false,
-				roles: self::READ_ROLES
-			);
-			if ($allowed === false) {
-				return $this->error(code: 'buildiq.rbac.no_role', status: Http::STATUS_FORBIDDEN);
-			}
-
-			$versions = $this->history->versions(application: $application);
-			if ($versions === null) {
-				return $this->error(code: 'not_found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			if ($this->history->available() === false) {
-				return $this->error(code: 'audit_unavailable', status: Http::STATUS_SERVICE_UNAVAILABLE);
-			}
-
-			return new JSONResponse(
-				data: ['entries' => $this->history->entries(application: $application, versions: $versions)],
-				statusCode: Http::STATUS_OK
-			);
+			return $this->read(appSlug: $appSlug, caller: $caller);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: the change history of {slug} could not be read: {message}',
@@ -139,6 +108,70 @@ class ApplicationHistoryController extends Controller {
 			return $this->error(code: 'internal_error', status: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end index()
+
+	/**
+	 * Answer the history of an app the caller may see and read.
+	 *
+	 * @param string $appSlug The app slug.
+	 * @param IUser  $caller  The signed-in user.
+	 *
+	 * @return JSONResponse The entries, or the refusal.
+	 */
+	private function read(string $appSlug, IUser $caller): JSONResponse {
+		$application = $this->history->application(slug: $appSlug);
+		if ($application === null || $this->permissionResolver->seesApplication(application: $application, caller: $caller) === false) {
+			return $this->error(code: 'not_found', status: Http::STATUS_NOT_FOUND);
+		}
+
+		if ($this->mayRead(application: $application, caller: $caller) === false) {
+			return $this->error(code: 'buildiq.rbac.no_role', status: Http::STATUS_FORBIDDEN);
+		}
+
+		return $this->entriesOf(application: $application);
+	}//end read()
+
+	/**
+	 * Whether the caller holds a read role on the app (no admin bypass).
+	 *
+	 * @param array<string,mixed> $application The app object.
+	 * @param IUser               $caller      The signed-in user.
+	 *
+	 * @return bool True when a read role matches.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord::arrayOrNull() is a pure coercion.
+	 */
+	private function mayRead(array $application, IUser $caller): bool {
+		return $this->permissionResolver->matchesCaller(
+			permissions: (ObjectRecord::arrayOrNull(object: ($application['permissions'] ?? null)) ?? []),
+			caller: $caller,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
+			allowAdminBypass: false,
+			roles: self::READ_ROLES
+		);
+	}//end mayRead()
+
+	/**
+	 * The change entries of an app, or why they are unavailable.
+	 *
+	 * @param array<string,mixed> $application The app object.
+	 *
+	 * @return JSONResponse The entries, a 404 or a 503.
+	 */
+	private function entriesOf(array $application): JSONResponse {
+		$versions = $this->history->versions(application: $application);
+		if ($versions === null) {
+			return $this->error(code: 'not_found', status: Http::STATUS_NOT_FOUND);
+		}
+
+		if ($this->history->available() === false) {
+			return $this->error(code: 'audit_unavailable', status: Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+
+		return new JSONResponse(
+			data: ['entries' => $this->history->entries(application: $application, versions: $versions)],
+			statusCode: Http::STATUS_OK
+		);
+	}//end entriesOf()
 
 	/**
 	 * An error envelope.

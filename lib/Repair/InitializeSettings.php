@@ -81,20 +81,7 @@ class InitializeSettings implements IRepairStep {
 		}
 
 		try {
-			$result = $this->settingsService->reloadConfiguration();
-
-			if ($result['success'] === true) {
-				$version = ($result['version'] ?? 'unknown');
-				$output->info(
-					'Buildiq configuration imported successfully (version: ' . $version . ')'
-				);
-				return;
-			}
-
-			$message = ($result['message'] ?? 'unknown error');
-			$output->warning(
-				'Buildiq configuration import issue: ' . $message
-			);
+			$this->reportImport(output: $output, result: $this->settingsService->reloadConfiguration());
 		} catch (\Throwable $e) {
 			$output->warning('Could not auto-configure Buildiq: ' . $e->getMessage());
 			$this->logger->error(
@@ -103,4 +90,27 @@ class InitializeSettings implements IRepairStep {
 			);
 		}//end try
 	}//end run()
+
+	/**
+	 * Report the outcome of the configuration import.
+	 *
+	 * @param IOutput $output The output interface for progress reporting
+	 * @param array<string,mixed> $result The reloadConfiguration result
+	 *
+	 * @return void
+	 */
+	private function reportImport(IOutput $output, array $result): void {
+		if ($result['success'] === true) {
+			$version = ($result['version'] ?? 'unknown');
+			$output->info(
+				'Buildiq configuration imported successfully (version: ' . $version . ')'
+			);
+			return;
+		}
+
+		$message = ($result['message'] ?? 'unknown error');
+		$output->warning(
+			'Buildiq configuration import issue: ' . $message
+		);
+	}//end reportImport()
 }//end class

@@ -93,26 +93,46 @@ final class PageLayoutLayerStack implements PageLayoutLayerStackInterface {
 
 		$narrowest = ($userOverrides[0] ?? ($audienceOverrides[0] ?? ($everyone['typed'] ?? $everyone['schemaWide'])));
 
-		$layers = [];
+		$layers = self::baseLayer(narrowest: $narrowest, byId: $reach['byId']);
+		$layers = self::appendNew(layers: $layers, candidates: [$everyone['schemaWide'], $everyone['typed']]);
+		return self::appendNew(layers: $layers, candidates: array_merge($audienceOverrides, $userOverrides));
+	}//end orderLayers()
+
+	/**
+	 * The layout the narrowest layer patches, as the bottom of the stack; none
+	 * when it names no base or an unknown one.
+	 *
+	 * @param mixed                               $narrowest The narrowest layer, or null.
+	 * @param array<string, array<string, mixed>> $byId      Published layouts by id.
+	 *
+	 * @return array<int, array<string, mixed>> The base layer, or none.
+	 */
+	private static function baseLayer(mixed $narrowest, array $byId): array {
 		$baseRef = (string)($narrowest['baseRef'] ?? '');
-		if ($baseRef !== '' && array_key_exists($baseRef, $reach['byId']) === true) {
-			$layers[] = $reach['byId'][$baseRef];
+		if ($baseRef !== '' && array_key_exists($baseRef, $byId) === true) {
+			return [$byId[$baseRef]];
 		}
 
-		foreach ([$everyone['schemaWide'], $everyone['typed']] as $layout) {
+		return [];
+	}//end baseLayer()
+
+	/**
+	 * The layers with each candidate added once, in order; null candidates are skipped.
+	 *
+	 * @param array<int, array<string, mixed>> $layers     The layers so far.
+	 * @param array<int, mixed>                $candidates The layouts to add.
+	 *
+	 * @return array<int, array<string, mixed>> The layers.
+	 */
+	private static function appendNew(array $layers, array $candidates): array {
+		foreach ($candidates as $layout) {
 			if ($layout !== null && in_array($layout, $layers, true) === false) {
 				$layers[] = $layout;
 			}
 		}
 
-		foreach (array_merge($audienceOverrides, $userOverrides) as $layout) {
-			if (in_array($layout, $layers, true) === false) {
-				$layers[] = $layout;
-			}
-		}
-
 		return $layers;
-	}//end orderLayers()
+	}//end appendNew()
 
 	/**
 	 * Split the published layouts by how far they reach: everyone, an audience
@@ -126,39 +146,41 @@ final class PageLayoutLayerStack implements PageLayoutLayerStackInterface {
 	 * @spec openspec/changes/screen-overrides-as-a-patch-with-fall-through/specs/screen-override-layers/spec.md (REQ-OBSO-004)
 	 */
 	private function byReach(array $published): array {
-		$byId = [];
-		$everyone = [];
-		$audienceOverrides = [];
-		$userOverrides = [];
-
+		$byId = array_column(array_filter($published, static fn (array $layout): bool => (string)($layout['id'] ?? '') !== ''), null, 'id');
+		$reaching = ['everyone' => [], 'audience' => [], 'user' => []];
 		foreach ($published as $layout) {
-			$id = (string)($layout['id'] ?? '');
-			if ($id !== '') {
-				$byId[$id] = $layout;
+			$reach = $this->reachOf(layout: $layout);
+			if ($reach !== null) {
+				$reaching[$reach][] = $layout;
 			}
-
-			$audience = $this->audienceOf(layout: $layout);
-			$kind = (string)($audience['kind'] ?? 'everyone');
-
-			if ($kind === 'everyone') {
-				$everyone[] = $layout;
-				continue;
-			}
-
-			if ($this->callerIsIn(audience: $audience) === false) {
-				continue;
-			}
-
-			if ($kind === 'user') {
-				$userOverrides[] = $layout;
-				continue;
-			}
-
-			$audienceOverrides[] = $layout;
 		}
 
-		return ['byId' => $byId, 'everyone' => $everyone, 'audience' => $audienceOverrides, 'user' => $userOverrides];
+		return ['byId' => $byId, 'everyone' => $reaching['everyone'], 'audience' => $reaching['audience'], 'user' => $reaching['user']];
 	}//end byReach()
+
+	/**
+	 * How far a layout reaches this caller: everyone, a user, an audience, or null when the caller is not in it.
+	 *
+	 * @param array<string, mixed> $layout The published layout.
+	 *
+	 * @return string|null `everyone`, `user`, `audience` or null.
+	 */
+	private function reachOf(array $layout): ?string {
+		$audience = $this->audienceOf(layout: $layout);
+		$kind = (string)($audience['kind'] ?? 'everyone');
+		if ($kind === 'everyone') {
+			return 'everyone';
+		}
+
+		if ($this->callerIsIn(audience: $audience) === false) {
+			return null;
+		}
+
+		return match ($kind) {
+			'user' => 'user',
+			default => 'audience',
+		};
+	}//end reachOf()
 
 	/**
 	 * The schema-wide and type layouts among the layouts that reach everyone.

@@ -64,14 +64,11 @@ final class CopilotPromptBuilderGoldenTest extends TestCase {
 			'empty narrowed' => $builder->build(brief: 'b', toolDescriptors: []),
 			'blank instructions' => $builder->build(brief: 'b', instructionsPrefix: "  \n"),
 			'instructions' => $builder->build(brief: 'b', targetContext: $target, toolDescriptors: $narrowed, instructionsPrefix: 'Be terse.'),
-			'repair' => $builder->buildRepairPrompt(brief: 'b', previousOutput: 'not json', parseError: 'Syntax error'),
+			'repair' => $builder->buildRepairPrompt(brief: 'b', previous: ['output' => 'not json', 'error' => 'Syntax error']),
 			'repair full' => $builder->buildRepairPrompt(
 				brief: 'b',
-				previousOutput: '{',
-				parseError: 'eof',
-				targetContext: $target,
-				toolDescriptors: $narrowed,
-				instructionsPrefix: 'Agent X'
+				previous: ['output' => '{', 'error' => 'eof'],
+				context: ['targetContext' => $target, 'toolDescriptors' => $narrowed, 'instructionsPrefix' => 'Agent X']
 			),
 		];
 

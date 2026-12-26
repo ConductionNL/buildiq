@@ -199,26 +199,58 @@ class ApplicationTestsController extends Controller {
 			return $application;
 		}
 
-		$input = [
+		try {
+			$saved = $this->tests->saveRecordTest(application: $application, input: $this->recordTestInput(), id: $id);
+		} catch (InvalidArgumentException $e) {
+			return self::error(code: 'invalid_record_test', detail: $e->getMessage(), status: Http::STATUS_BAD_REQUEST);
+		} catch (Throwable $e) {
+			return $this->notStored(appSlug: $appSlug, error: $e);
+		}
+
+		return $this->savedResponse(saved: $saved, id: $id);
+	}//end writeRecordTest()
+
+	/**
+	 * The record test fields from the request body.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function recordTestInput(): array {
+		return [
 			'name' => $this->request->getParam('name', ''),
 			'schema' => $this->request->getParam('schema', ''),
 			'record' => $this->request->getParam('record'),
 			'expect' => $this->request->getParam('expect', ''),
 			'expectedFields' => $this->request->getParam('expectedFields', []),
 		];
+	}//end recordTestInput()
 
-		try {
-			$saved = $this->tests->saveRecordTest(application: $application, input: $input, id: $id);
-		} catch (InvalidArgumentException $e) {
-			return self::error(code: 'invalid_record_test', detail: $e->getMessage(), status: Http::STATUS_BAD_REQUEST);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: a record test of {app} could not be stored: {message}',
-				['app' => $appSlug, 'message' => $e->getMessage(), 'exception' => $e]
-			);
-			return self::error(code: 'record_test_not_stored', detail: null, status: Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
+	/**
+	 * Log a record test that could not be stored and answer a generic 500.
+	 *
+	 * @param string    $appSlug The app's slug.
+	 * @param Throwable $error   The failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function notStored(string $appSlug, Throwable $error): JSONResponse {
+		$this->logger->error(
+			'Buildiq: a record test of {app} could not be stored: {message}',
+			['app' => $appSlug, 'message' => $error->getMessage(), 'exception' => $error]
+		);
+		return self::error(code: 'record_test_not_stored', detail: null, status: Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end notStored()
 
+	/**
+	 * The answer to a stored record test: 201 for a new one, 200 for a change,
+	 * 404 when the test to change does not exist.
+	 *
+	 * @param array<string, mixed>|null $saved The stored test, or null when it was not found.
+	 * @param string|null               $id    The test that was changed; null for a new one.
+	 *
+	 * @return JSONResponse
+	 */
+	private function savedResponse(?array $saved, ?string $id): JSONResponse {
 		if ($saved === null) {
 			return self::error(code: 'not_found', detail: 'Record test ' . (string)$id . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
@@ -229,7 +261,7 @@ class ApplicationTestsController extends Controller {
 		}
 
 		return new JSONResponse(data: $saved, statusCode: $status);
-	}//end writeRecordTest()
+	}//end savedResponse()
 
 	/**
 	 * The app, when the caller holds one of the roles on it; else the refusal.

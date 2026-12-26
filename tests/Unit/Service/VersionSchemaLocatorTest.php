@@ -189,4 +189,30 @@ class VersionSchemaLocatorTest extends TestCase {
 			$this->locator->findDetachedSchemaIds('myapp', [['slug' => 'v1', 'register' => 'r1']])
 		);
 	}//end testCandidateLookupFailureYieldsNothing()
+
+	/**
+	 * A schema whose slug is only the version prefix names no candidate.
+	 *
+	 * @return void
+	 */
+	public function testASlugThatIsOnlyThePrefixProducesNoCandidates(): void {
+		$this->registerMapper->method('find')->willReturn($this->register(['100']));
+		$this->schemaMapper->method('find')->willReturn($this->schema('myapp-v1-'));
+		$this->schemaMapper->expects($this->never())->method('findIdsBySlugs');
+
+		$this->assertSame([], $this->locator->findDetachedSchemaIds('myapp', [['slug' => 'v1', 'register' => 'r1']]));
+	}//end testASlugThatIsOnlyThePrefixProducesNoCandidates()
+
+	/**
+	 * A listed schema that cannot be read is skipped without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableListedSchemaIsSkipped(): void {
+		$this->registerMapper->method('find')->willReturn($this->register(['100']));
+		$this->schemaMapper->method('find')->willThrowException(new RuntimeException('gone'));
+		$this->schemaMapper->expects($this->never())->method('findIdsBySlugs');
+
+		$this->assertSame([], $this->locator->findDetachedSchemaIds('myapp', [['slug' => 'v1', 'register' => 'r1']]));
+	}//end testAnUnreadableListedSchemaIsSkipped()
 }//end class

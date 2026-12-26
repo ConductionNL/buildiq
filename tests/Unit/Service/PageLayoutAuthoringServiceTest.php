@@ -280,6 +280,21 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 	}//end testAFingerprintInThePayloadIsNotTaken()
 
 	/**
+	 * A whole layout is not pinned to anything: a fingerprint left on it by an earlier save is dropped.
+	 *
+	 * @return void
+	 */
+	public function testAWholeLayoutDropsAStaleFingerprint(): void {
+		$saved = $this->service->save(
+			['baseFingerprint' => 'stale', 'baseCutAt' => '2026-01-01T00:00:00Z'] + $this->schemaWide(),
+			'beheerder'
+		);
+
+		$this->assertArrayNotHasKey('baseFingerprint', $saved['layout']);
+		$this->assertArrayNotHasKey('baseCutAt', $saved['layout']);
+	}//end testAWholeLayoutDropsAStaleFingerprint()
+
+	/**
 	 * An override with nothing published beneath it would be served on its own,
 	 * and the page would show only what the patch names. Refused.
 	 *

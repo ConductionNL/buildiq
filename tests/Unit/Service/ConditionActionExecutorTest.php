@@ -181,4 +181,24 @@ final class ConditionActionExecutorTest extends TestCase {
 		$this->assertEmpty($result['triggeredRules']);
 
 	}//end testInactiveRuleSkipped()
+
+	/**
+	 * A condition that cannot be evaluated is reported by rule name, and the next rule still runs.
+	 *
+	 * @return void
+	 */
+	public function testAConditionThatCannotBeEvaluatedIsReportedAndSkipped(): void {
+		$rules = [
+			['name' => 'broken', 'priority' => 20, 'condition' => '((', 'actions' => [['type' => 'set-field', 'parameters' => ['field' => 'a', 'value' => 1]]]],
+			['name' => 'fine', 'priority' => 10, 'condition' => '', 'actions' => [['type' => 'set-field', 'parameters' => ['field' => 'b', 'value' => 2]]]],
+		];
+
+		$result = $this->executor->execute($rules, []);
+
+		$this->assertCount(1, $result['errors']);
+		$this->assertStringStartsWith('Condition error in rule "broken": ', $result['errors'][0]);
+		$this->assertSame(['fine'], array_column($result['triggeredRules'], 'name'));
+		$this->assertArrayNotHasKey('a', $result['result']);
+		$this->assertSame(2, $result['result']['b']);
+	}//end testAConditionThatCannotBeEvaluatedIsReportedAndSkipped()
 }//end class

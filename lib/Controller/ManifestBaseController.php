@@ -85,25 +85,46 @@ class ManifestBaseController extends Controller {
 	public function base(string $slug): JSONResponse {
 		$caller = $this->userSession->getUser();
 		if ($caller === null) {
-			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
-		}
-
-		$versionSlug = trim((string)$this->request->getParam('_version', ''));
-		if ($versionSlug === '') {
-			$versionSlug = null;
+			return $this->errorAnswer(error: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
-			$result = $this->bases->authorizeBase(appSlug: $slug, versionSlug: $versionSlug, caller: $caller);
+			$result = $this->bases->authorizeBase(appSlug: $slug, versionSlug: $this->requestedVersion(), caller: $caller);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: manifest base failed for ' . $slug . ': ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(data: ['error' => 'internal_error'], statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->errorAnswer(error: 'internal_error', status: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
 		if ($result === null) {
-			return new JSONResponse(data: ['error' => 'not_found'], statusCode: Http::STATUS_NOT_FOUND);
+			return $this->errorAnswer(error: 'not_found', status: Http::STATUS_NOT_FOUND);
 		}
 
 		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
 	}//end base()
+
+	/**
+	 * The `_version` the caller asked for, or null for the production version.
+	 *
+	 * @return string|null
+	 */
+	private function requestedVersion(): ?string {
+		$versionSlug = trim((string)$this->request->getParam('_version', ''));
+		if ($versionSlug === '') {
+			return null;
+		}
+
+		return $versionSlug;
+	}//end requestedVersion()
+
+	/**
+	 * A one-key error answer.
+	 *
+	 * @param string $error The error code.
+	 * @param int $status The HTTP status.
+	 *
+	 * @return JSONResponse
+	 */
+	private function errorAnswer(string $error, int $status): JSONResponse {
+		return new JSONResponse(data: ['error' => $error], statusCode: $status);
+	}//end errorAnswer()
 }//end class

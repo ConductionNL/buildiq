@@ -178,12 +178,42 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 			return null;
 		}
 
+		$keys = $this->candidateKeys(ruleSet: $ruleSet, slug: $slug);
+		$found = $this->firstRunnable(keys: $keys, slug: $slug);
+		if ($found === null) {
+			$this->logger->info('Buildiq: rule set "' . $slug . '" has no runnable decision table in OpenRegister', ['keys' => $keys]);
+		}
+
+		return $found;
+	}//end findStored()
+
+	/**
+	 * The keys a rule set's table may be stored under: its own, then the shared one.
+	 *
+	 * @param array<string,mixed> $ruleSet The resolved rule set.
+	 * @param string              $slug    The rule set's slug.
+	 *
+	 * @return array<int,string>
+	 */
+	private function candidateKeys(array $ruleSet, string $slug): array {
 		$keys = [$this->keyOfRuleSet(ruleSet: $ruleSet)];
 		$shared = $this->keyFor(ruleSetSlug: $slug, organisation: null);
 		if (in_array($shared, $keys, true) === false) {
 			$keys[] = $shared;
 		}
 
+		return $keys;
+	}//end candidateKeys()
+
+	/**
+	 * The first key with a runnable stored table, and that row.
+	 *
+	 * @param array<int,string> $keys The candidate keys, in order.
+	 * @param string            $slug The rule set's slug, for the log.
+	 *
+	 * @return array{key:string,row:mixed}|null
+	 */
+	private function firstRunnable(array $keys, string $slug): ?array {
 		foreach ($keys as $key) {
 			try {
 				return ['key' => $key, 'row' => $this->store->find(reference: $key)];
@@ -195,11 +225,8 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 			}
 		}
 
-		$this->logger->info('Buildiq: rule set "' . $slug . '" has no runnable decision table in OpenRegister', ['keys' => $keys]);
-
 		return null;
-
-	}//end findStored()
+	}//end firstRunnable()
 
 	/**
 	 * Write a rule set's table into OpenRegister, replacing the one it had.
@@ -221,28 +248,11 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 	 */
 	#[\Override]
 	public function save(array $ruleSet, array $table): array {
-		$slug = (string)($ruleSet['slug'] ?? '');
-		$name = trim((string)($ruleSet['name'] ?? ''));
-		if ($name === '') {
-			$name = $slug;
-		}
-
 		$key = $this->keyOfRuleSet(ruleSet: $ruleSet);
-		$row = $this->shape->toStored(key: $key, name: $name, table: $table);
+		$row = $this->shape->toStored(key: $key, name: $this->nameOfRuleSet(ruleSet: $ruleSet), table: $table);
 
 		try {
-			$this->objects->saveObject(
-				object: $row,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: DecisionTableStore::REGISTER,
-							schema: DecisionTableStore::SCHEMA
-						),
-					uuid: $this->existingUuid(key: $key)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->write(key: $key, row: $row);
 		} catch (Throwable $e) {
 			throw new RuntimeException(
 				'OpenRegister refused the decision table "' . $key . '": ' . $e->getMessage(),
@@ -254,6 +264,45 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 		return $row;
 
 	}//end save()
+
+	/**
+	 * The display name of a rule set: its name, else its slug.
+	 *
+	 * @param array<string,mixed> $ruleSet The resolved rule set.
+	 *
+	 * @return string
+	 */
+	private function nameOfRuleSet(array $ruleSet): string {
+		$name = trim((string)($ruleSet['name'] ?? ''));
+		if ($name === '') {
+			return (string)($ruleSet['slug'] ?? '');
+		}
+
+		return $name;
+	}//end nameOfRuleSet()
+
+	/**
+	 * Write the stored row, replacing the object already holding the key.
+	 *
+	 * @param string              $key The decision table key.
+	 * @param array<string,mixed> $row The stored row.
+	 *
+	 * @return void
+	 */
+	private function write(string $key, array $row): void {
+		$this->objects->saveObject(
+			object: $row,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: DecisionTableStore::REGISTER,
+						schema: DecisionTableStore::SCHEMA
+					),
+				uuid: $this->existingUuid(key: $key)
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end write()
 
 	/**
 	 * Whether OpenRegister already holds a table under a key.
@@ -278,6 +327,23 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 	 * @return string|null The uuid, or null when no row carries the key.
 	 */
 	private function existingUuid(string $key): ?string {
+		foreach ($this->tableRows() as $entity) {
+			if (self::carriesKey(entity: $entity, key: $key) === true) {
+				return (string)$entity->getUuid();
+			}
+		}
+
+		return null;
+	}//end existingUuid()
+
+	/**
+	 * Every row of the decision-table register.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @throws RuntimeException When the register cannot be read.
+	 */
+	private function tableRows(): array {
 		try {
 			$rows = (new SlugSearch(register: DecisionTableStore::REGISTER, schema: DecisionTableStore::SCHEMA))->run(
 				objectService: $this->objects,
@@ -289,20 +355,25 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 			throw new RuntimeException('The decision-table register could not be read: ' . $e->getMessage(), 0, $e);
 		}
 
-		foreach ((array)$rows as $entity) {
-			if (is_object($entity) === false || method_exists($entity, 'getObject') === false) {
-				continue;
-			}
+		return (array)$rows;
+	}//end tableRows()
 
-			$data = $entity->getObject();
-			if (is_array($data) === true && trim((string)($data['key'] ?? '')) === $key) {
-				return (string)$entity->getUuid();
-			}
+	/**
+	 * Whether a row is an object entity whose data carries the key.
+	 *
+	 * @param mixed  $entity One row.
+	 * @param string $key    The table's key.
+	 *
+	 * @return bool True when it carries the key.
+	 */
+	private static function carriesKey(mixed $entity, string $key): bool {
+		if (is_object($entity) === false || method_exists($entity, 'getObject') === false) {
+			return false;
 		}
 
-		return null;
-
-	}//end existingUuid()
+		$data = $entity->getObject();
+		return is_array($data) === true && trim((string)($data['key'] ?? '')) === $key;
+	}//end carriesKey()
 
 	/**
 	 * Inputs checked against the columns a rule set's decision table declares.

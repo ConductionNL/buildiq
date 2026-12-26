@@ -80,29 +80,51 @@ class CleanupExpiredExports extends TimedJob {
 		// local ones (REQ-PLAT-010).
 		$purged = ($this->archives?->purgeOlderThan(now: $now, window: $expiryWindow) ?? 0);
 
-		$exportsRoot = sys_get_temp_dir() . '/buildiq-exports';
-		$zipPaths = [];
-		if (is_dir($exportsRoot) === true) {
-			$zipPaths = glob($exportsRoot . '/*.zip');
-		}
-
-		if ($zipPaths === false) {
-			$zipPaths = [];
-		}
-
-		foreach ($zipPaths as $zip) {
-			$mtime = filemtime($zip);
-			if ($mtime !== false && ($now - $mtime) > $expiryWindow) {
-				// Suppress unlink warnings — concurrent cleanup of the same
-				// ZIP from a sibling worker is harmless and need not be logged.
-				if (unlink($zip) === true) {
-					$purged++;
-				}
-			}
-		}
+		$purged += $this->purgeLocalZips(now: $now, window: $expiryWindow);
 
 		if ($purged > 0) {
 			$this->logger->info('Buildiq cleanup: purged ' . $purged . ' expired export archive(s)');
 		}
 	}//end run()
+
+	/**
+	 * Delete the local export ZIPs older than the window.
+	 *
+	 * @param int $now    Unix time of the run.
+	 * @param int $window The expiry window in seconds.
+	 *
+	 * @return int How many were deleted.
+	 */
+	private function purgeLocalZips(int $now, int $window): int {
+		$purged = 0;
+		foreach (self::localZips() as $zip) {
+			$mtime = filemtime($zip);
+			// Suppress unlink warnings — concurrent cleanup of the same
+			// ZIP from a sibling worker is harmless and need not be logged.
+			if ($mtime !== false && ($now - $mtime) > $window && unlink($zip) === true) {
+				$purged++;
+			}
+		}
+
+		return $purged;
+	}//end purgeLocalZips()
+
+	/**
+	 * The export ZIPs in the local exports directory; none when it does not exist.
+	 *
+	 * @return array<int, string> The ZIP paths.
+	 */
+	private static function localZips(): array {
+		$exportsRoot = sys_get_temp_dir() . '/buildiq-exports';
+		if (is_dir($exportsRoot) === false) {
+			return [];
+		}
+
+		$zipPaths = glob($exportsRoot . '/*.zip');
+		if ($zipPaths === false) {
+			return [];
+		}
+
+		return $zipPaths;
+	}//end localZips()
 }//end class

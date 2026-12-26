@@ -111,42 +111,31 @@ class PublishTemplates extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$credentialId = trim((string)$input->getOption('credential'));
-		if ($credentialId === '') {
-			$output->writeln('<error>--credential is required (the github broker credential UUID).</error>');
-			return Command::INVALID;
-		}
-
-		$visibility = (string)$input->getOption('visibility');
-		if (in_array($visibility, ['public', 'private'], true) === false) {
-			$output->writeln('<error>--visibility must be "public" or "private".</error>');
+		$problem = $this->optionProblem(input: $input);
+		if ($problem !== null) {
+			$output->writeln('<error>' . $problem . '</error>');
 			return Command::INVALID;
 		}
 
 		$slug = $this->optionOrNull(value: $input->getOption('slug'));
 		$dryRun = (bool)$input->getOption('dry-run');
 
-		if ($dryRun === false && $this->syncService->isBrokerAvailable() === false) {
+		if ($this->brokerMissing(dryRun: $dryRun) === true) {
 			$output->writeln('<error>The OpenRegister credential broker is not available on this instance — cannot publish.</error>');
 			return Command::FAILURE;
 		}
 
 		$templates = $this->resolveTemplates(slug: $slug);
 		if ($templates === []) {
-			$scope = '';
-			if ($slug !== null) {
-				$scope = ' for slug "' . $slug . '"';
-			}
-
-			$output->writeln('<comment>No seeded application-templates found' . $scope . '.</comment>');
+			$output->writeln('<comment>No seeded application-templates found' . $this->scopeNote(slug: $slug) . '.</comment>');
 			return Command::SUCCESS;
 		}
 
 		$target = new PublishTarget(
-			credentialId: $credentialId,
+			credentialId: trim((string)$input->getOption('credential')),
 			org: $this->optionOrNull(value: $input->getOption('org')),
 			user: $this->optionOrNull(value: $input->getOption('user')),
-			visibility: $visibility
+			visibility: (string)$input->getOption('visibility')
 		);
 		$failed = $this->publishAll(templates: $templates, target: $target, dryRun: $dryRun, output: $output);
 
@@ -156,6 +145,51 @@ class PublishTemplates extends Command {
 
 		return Command::SUCCESS;
 	}//end execute()
+
+	/**
+	 * What is wrong with the required options, or null when they are fine.
+	 *
+	 * @param InputInterface $input The command input.
+	 *
+	 * @return string|null The problem.
+	 */
+	private function optionProblem(InputInterface $input): ?string {
+		if (trim((string)$input->getOption('credential')) === '') {
+			return '--credential is required (the github broker credential UUID).';
+		}
+
+		if (in_array((string)$input->getOption('visibility'), ['public', 'private'], true) === false) {
+			return '--visibility must be "public" or "private".';
+		}
+
+		return null;
+	}//end optionProblem()
+
+	/**
+	 * Whether a real publish lacks the OpenRegister credential broker.
+	 *
+	 * @param bool $dryRun Whether this is a dry run.
+	 *
+	 * @return bool True when publishing cannot go ahead.
+	 */
+	private function brokerMissing(bool $dryRun): bool {
+		return $dryRun === false && $this->syncService->isBrokerAvailable() === false;
+	}//end brokerMissing()
+
+	/**
+	 * The " for slug ..." suffix of the nothing-found notice.
+	 *
+	 * @param string|null $slug The requested slug.
+	 *
+	 * @return string The suffix, empty without a slug.
+	 */
+	private function scopeNote(?string $slug): string {
+		if ($slug === null) {
+			return '';
+		}
+
+		return ' for slug "' . $slug . '"';
+	}//end scopeNote()
 
 	/**
 	 * Publish each template, printing a per-template result line and a summary.
@@ -240,10 +274,21 @@ class PublishTemplates extends Command {
 			$filters['slug'] = $slug;
 		}
 
+		return $this->acceptedTemplates(results: $this->searchTemplates(filters: $filters), slug: $slug);
+	}//end resolveTemplates()
+
+	/**
+	 * The template objects matching the filters, or [] when the lookup fails.
+	 *
+	 * @param array<string,string> $filters The search filters.
+	 *
+	 * @return mixed
+	 */
+	private function searchTemplates(array $filters): mixed {
 		try {
 			// System context (occ command): seeded templates are Conduction-
 			// curated store content, not per-user data.
-			$results = (new SlugSearch(register: self::REGISTER_SLUG, schema: self::TEMPLATE_SCHEMA))->run(
+			return (new SlugSearch(register: self::REGISTER_SLUG, schema: self::TEMPLATE_SCHEMA))->run(
 				objectService: $this->objectService,
 				filters: $filters,
 				rbac: false,
@@ -253,7 +298,19 @@ class PublishTemplates extends Command {
 			$this->logger->warning('Buildiq: template lookup failed: ' . $e->getMessage());
 			return [];
 		}
+	}//end searchTemplates()
 
+	/**
+	 * The search results that are templates this run publishes, as arrays.
+	 *
+	 * @param mixed       $results The search results.
+	 * @param string|null $slug    The one template asked for, or null for all.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function acceptedTemplates(mixed $results, ?string $slug): array {
 		if (is_array($results) === false) {
 			return [];
 		}
@@ -267,7 +324,7 @@ class PublishTemplates extends Command {
 		}
 
 		return $templates;
-	}//end resolveTemplates()
+	}//end acceptedTemplates()
 
 	/**
 	 * Whether a resolved row is a seeded template matching the optional slug

@@ -91,23 +91,43 @@ class SlugValidator {
 		}
 
 		if (preg_match('/' . self::SLUG_PATTERN . '/', $slug) !== 1) {
-			if (str_starts_with($slug, '_') === true) {
-				return $this->leadingUnderscoreError();
-			}
-
-			return $this->patternError();
+			return $this->malformedError(slug: $slug);
 		}
 
 		if (str_ends_with($slug, self::RESERVED_APP_SLUG_SUFFIX) === true) {
-			return [
-				'code' => 'slug_reserved_dark_suffix',
-				'message' => 'Application slugs cannot end in `-dark` — reserved for the dark-variant '
-					. 'icon route `/icons/{slug}-dark.svg`.',
-			];
+			return $this->reservedSuffixError();
 		}
 
 		return [];
 	}//end validateAppSlug()
+
+	/**
+	 * The error for a slug that does not match the slug pattern.
+	 *
+	 * @param string $slug The rejected slug.
+	 *
+	 * @return array{code: string, message: string} The error.
+	 */
+	private function malformedError(string $slug): array {
+		if (str_starts_with($slug, '_') === true) {
+			return $this->leadingUnderscoreError();
+		}
+
+		return $this->patternError();
+	}//end malformedError()
+
+	/**
+	 * The error for an Application slug that ends in the reserved dark suffix.
+	 *
+	 * @return array{code: string, message: string} The error.
+	 */
+	private function reservedSuffixError(): array {
+		return [
+			'code' => 'slug_reserved_dark_suffix',
+			'message' => 'Application slugs cannot end in `-dark` — reserved for the dark-variant '
+				. 'icon route `/icons/{slug}-dark.svg`.',
+		];
+	}//end reservedSuffixError()
 
 	/**
 	 * Validate a proposed ApplicationVersion slug.

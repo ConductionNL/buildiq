@@ -319,6 +319,13 @@ final class VersionMergeRunnerTest extends TestCase {
 			status: 422
 		);
 
+		$productionByUuid = ['uuid' => 'v-prod'] + array_diff_key(self::development(), ['id' => true]);
+		$this->assertRefused(
+			run: fn () => $runner->previewMerge(application: self::APPLICATION, source: self::branch(), target: $productionByUuid),
+			code: 'target_is_production',
+			status: 422
+		);
+
 		$released = ['status' => 'released'] + self::development();
 		$this->assertRefused(
 			run: fn () => $runner->previewMerge(application: self::APPLICATION, source: self::branch(), target: $released),

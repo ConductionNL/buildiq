@@ -330,32 +330,71 @@ class ExpressionEvaluator {
 	 */
 	private function calculate(string $op, array $operands): int|float {
 		[$left, $right] = $operands;
-		if ($op === '/' && ($right === 0 || $right === 0.0)) {
+		if (self::dividesByZero(op: $op, right: $right) === true) {
 			throw new InvalidArgumentException('Division by zero in expression.');
 		}
 
 		if (is_int($left) === true && is_int($right) === true) {
-			return match ($op) {
-				'+' => ($left + $right),
-				'-' => ($left - $right),
-				'*' => ($left * $right),
-				'/' => ($left / $right),
-				default => throw new InvalidArgumentException('Unknown binary operator: ' . $op),
-			};
+			return self::intArithmetic(op: $op, operands: $operands);
 		}
 
 		// Mixed int and float: PHP widens to float, done here explicitly.
-		$wideLeft  = (float)$left;
-		$wideRight = (float)$right;
+		return self::floatArithmetic(op: $op, operands: [(float)$left, (float)$right]);
+	}//end calculate()
+
+	/**
+	 * Whether the operation is a division by (integer or float) zero.
+	 *
+	 * @param string    $op    The operator.
+	 * @param int|float $right The right operand.
+	 *
+	 * @return bool True for a division by zero.
+	 */
+	private static function dividesByZero(string $op, int|float $right): bool {
+		return $op === '/' && ($right === 0 || $right === 0.0);
+	}//end dividesByZero()
+
+	/**
+	 * Apply an arithmetic operator to two integers.
+	 *
+	 * @param string           $op       One of ARITHMETIC_OPERATORS.
+	 * @param array{0:int,1:int} $operands The integer operands.
+	 *
+	 * @return int|float
+	 *
+	 * @throws InvalidArgumentException On an unknown operator.
+	 */
+	private static function intArithmetic(string $op, array $operands): int|float {
+		[$left, $right] = $operands;
 		return match ($op) {
-			'+' => $wideLeft + $wideRight,
-			'-' => $wideLeft - $wideRight,
-			'*' => $wideLeft * $wideRight,
-			'/' => $wideLeft / $wideRight,
+			'+' => ($left + $right),
+			'-' => ($left - $right),
+			'*' => ($left * $right),
+			'/' => ($left / $right),
 			default => throw new InvalidArgumentException('Unknown binary operator: ' . $op),
 		};
+	}//end intArithmetic()
 
-	}//end calculate()
+	/**
+	 * Apply an arithmetic operator to two floats.
+	 *
+	 * @param string               $op       One of ARITHMETIC_OPERATORS.
+	 * @param array{0:float,1:float} $operands The float operands.
+	 *
+	 * @return float
+	 *
+	 * @throws InvalidArgumentException On an unknown operator.
+	 */
+	private static function floatArithmetic(string $op, array $operands): float {
+		[$left, $right] = $operands;
+		return match ($op) {
+			'+' => $left + $right,
+			'-' => $left - $right,
+			'*' => $left * $right,
+			'/' => $left / $right,
+			default => throw new InvalidArgumentException('Unknown binary operator: ' . $op),
+		};
+	}//end floatArithmetic()
 
 
 	/**
