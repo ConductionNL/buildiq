@@ -220,48 +220,74 @@ class RuleActionDispatcher implements RuleActionDispatcherInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function dispatchObjectOp(array $params): ?array {
-		$schema = (string)($params['schema'] ?? '');
-		if ($schema === '') {
-			$this->logger->warning('Buildiq: object-op action missing "schema" — skipped.');
+		$skipped = $this->objectOpSkipReason(params: $params);
+		if ($skipped !== null) {
+			$this->logger->warning($skipped);
 			return null;
 		}
 
-		$register = (string)($params['register'] ?? 'buildiq');
-		$operation = (string)($params['operation'] ?? 'create');
+		return ObjectRecord::arrayOrNull(object: $this->saveObject(params: $params, id: (string)($params['id'] ?? '')));
+	}//end dispatchObjectOp()
+
+	/**
+	 * Why an object-op action is skipped (no schema, or an update without an id), or null to run it.
+	 *
+	 * @param array<string,mixed> $params Action parameters.
+	 *
+	 * @return string|null
+	 */
+	private function objectOpSkipReason(array $params): ?string {
+		if ((string)($params['schema'] ?? '') === '') {
+			return 'Buildiq: object-op action missing "schema" — skipped.';
+		}
+
+		if ((string)($params['operation'] ?? 'create') === 'update' && (string)($params['id'] ?? '') === '') {
+			return 'Buildiq: object-op update action missing "id" — skipped.';
+		}
+
+		return null;
+	}//end objectOpSkipReason()
+
+	/**
+	 * Write the object; without a signed-in user an existing object is written as its owner.
+	 *
+	 * @param array<string,mixed> $params Action parameters.
+	 * @param string              $id     The object to update; '' for a create.
+	 *
+	 * @return mixed The saved object.
+	 */
+	private function saveObject(array $params, string $id): mixed {
+		$write = fn () => $this->writeObject(params: $params);
+		if ($this->userSession->getUser() === null && $id !== '') {
+			return $this->ownerImpersonator->runAsOwner(objectId: $id, work: $write);
+		}
+
+		return $write();
+	}//end saveObject()
+
+	/**
+	 * Create the object an object-op action describes, or update it when the operation says so.
+	 *
+	 * @param array<string,mixed> $params Action parameters.
+	 *
+	 * @return mixed The saved object as OpenRegister returns it.
+	 */
+	private function writeObject(array $params): mixed {
+		$target = new ObjectFindTarget(register: (string)($params['register'] ?? 'buildiq'), schema: (string)($params['schema'] ?? ''));
 		$object = [];
 		if (is_array($params['object'] ?? null) === true) {
 			$object = $params['object'];
 		}
 
-		$id = (string)($params['id'] ?? '');
-
-		if ($operation === 'update' && $id === '') {
-			$this->logger->warning('Buildiq: object-op update action missing "id" — skipped.');
-			return null;
-		}
-
-		$write = function () use ($object, $register, $schema, $operation, $id) {
-			if ($operation === 'update') {
-				return $this->objectService->saveObject(
-					object: $object,
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id)
-				);
-			}
-
+		if ((string)($params['operation'] ?? 'create') === 'update') {
 			return $this->objectService->saveObject(
 				object: $object,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema))
+				options: new ObjectSaveOptions(target: $target, uuid: (string)($params['id'] ?? ''))
 			);
-		};
-
-		if ($this->userSession->getUser() === null && $id !== '') {
-			$saved = $this->ownerImpersonator->runAsOwner(objectId: $id, work: $write);
-		} else {
-			$saved = $write();
 		}
 
-		return ObjectRecord::arrayOrNull(object: $saved);
-	}//end dispatchObjectOp()
+		return $this->objectService->saveObject(object: $object, options: new ObjectSaveOptions(target: $target));
+	}//end writeObject()
 
 	/**
 	 * Webhook — POST the compiled target via NC's HTTP client service.

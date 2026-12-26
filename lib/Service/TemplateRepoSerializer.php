@@ -35,6 +35,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Support\CanonicalJson;
+use OCA\Buildiq\Support\SchemaBlob;
 use OCA\OpenRegister\Db\SchemaMapper;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -183,16 +184,27 @@ class TemplateRepoSerializer {
 			$reference = ($entry['id'] ?? ($entry['slug'] ?? null));
 		}
 
-		if (is_int($reference) === false && is_string($reference) === false) {
-			return null;
-		}
-
-		if (is_string($reference) === true && trim($reference) === '') {
+		if (self::isUsableReference(reference: $reference) === false) {
 			return null;
 		}
 
 		return $this->resolveSchemaReference(reference: $reference);
 	}//end companionSchemaBlob()
+
+	/**
+	 * Whether a companion schema reference is a non-blank id or slug.
+	 *
+	 * @param mixed $reference The id or slug.
+	 *
+	 * @return bool
+	 */
+	private static function isUsableReference(mixed $reference): bool {
+		if (is_int($reference) === true) {
+			return true;
+		}
+
+		return is_string($reference) === true && trim($reference) !== '';
+	}//end isUsableReference()
 
 	/**
 	 * Normalise an inline template schema blob to the canonical emitted shape.
@@ -229,6 +241,8 @@ class TemplateRepoSerializer {
 	 * @param int|string $reference The schema id or slug.
 	 *
 	 * @return array<string,mixed>|null The resolved blob, or null when unresolvable.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchemaBlob is a pure shaping with no collaborators.
 	 */
 	private function resolveSchemaReference(int|string $reference): ?array {
 		try {
@@ -241,25 +255,11 @@ class TemplateRepoSerializer {
 			return null;
 		}
 
-		$schemaSlug = $schema->getSlug();
-		if ($schemaSlug === '') {
+		if ($schema->getSlug() === '') {
 			return null;
 		}
 
-		$version = (string)$schema->getVersion();
-		if ($version === '') {
-			$version = '0.1.0';
-		}
-
-		return [
-			'slug' => $schemaSlug,
-			'title' => (string)$schema->getTitle(),
-			'description' => (string)$schema->getDescription(),
-			'version' => $version,
-			'type' => 'object',
-			'required' => array_values((array)$schema->getRequired()),
-			'properties' => (array)$schema->getProperties(),
-		];
+		return SchemaBlob::fromSchema(schema: $schema);
 	}//end resolveSchemaReference()
 
 	/**

@@ -135,33 +135,50 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return;
 		}
 
-		$moved = 0;
-		$refused = 0;
+		$counts = $this->moveCandidates(candidates: $candidates, taken: $taken);
+		$message = 'MigrateSchemaApplicationId: %d schema(s) moved to %s, %d refused as duplicates.';
+		$output->info(sprintf($message, $counts['moved'], self::NEW_APP_ID, $counts['refused']));
+	}//end run()
+
+	/**
+	 * Re-point every candidate whose slug is not taken under the new application id.
+	 *
+	 * @param array<int, string> $candidates The slugs under the old application id.
+	 * @param array<int, string> $taken      The lower-cased slugs under the new application id.
+	 *
+	 * @return array{moved: int, refused: int}
+	 */
+	private function moveCandidates(array $candidates, array $taken): array {
+		$counts = ['moved' => 0, 'refused' => 0];
 		foreach ($candidates as $slug) {
 			if (in_array(strtolower($slug), $taken, true) === true) {
-				$refused++;
-				$this->logger->warning(
-					'MigrateSchemaApplicationId: schema slug already exists under the new application id; '
-					. 'refusing to create a duplicate (application, slug) pair. Merge them by hand.',
-					['slug' => $slug, 'old' => self::OLD_APP_ID, 'new' => self::NEW_APP_ID]
-				);
+				$counts['refused']++;
+				$this->warnDuplicate(slug: $slug);
 				continue;
 			}
 
 			if ($this->repoint(slug: $slug) === true) {
-				$moved++;
+				$counts['moved']++;
 			}
 		}
 
-		$output->info(
-			sprintf(
-				'MigrateSchemaApplicationId: %d schema(s) moved to %s, %d refused as duplicates.',
-				$moved,
-				self::NEW_APP_ID,
-				$refused
-			)
+		return $counts;
+	}//end moveCandidates()
+
+	/**
+	 * Log a slug that already exists under the new application id.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return void
+	 */
+	private function warnDuplicate(string $slug): void {
+		$this->logger->warning(
+			'MigrateSchemaApplicationId: schema slug already exists under the new application id; '
+			. 'refusing to create a duplicate (application, slug) pair. Merge them by hand.',
+			['slug' => $slug, 'old' => self::OLD_APP_ID, 'new' => self::NEW_APP_ID]
 		);
-	}//end run()
+	}//end warnDuplicate()
 
 	/**
 	 * Slugs already claimed under the NEW application id.
@@ -211,11 +228,22 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return [];
 		}
 
+		return self::slugsOf(rows: $rows);
+	}//end slugsUnderOldAppId()
+
+	/**
+	 * The non-empty slugs of schema rows.
+	 *
+	 * @param array<int,array<string,mixed>> $rows The rows.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function slugsOf(array $rows): array {
 		return array_values(array_filter(array_map(
 			static fn (array $row): string => (string)($row['slug'] ?? ''),
 			$rows
 		)));
-	}//end slugsUnderOldAppId()
+	}//end slugsOf()
 
 	/**
 	 * Move one schema onto the new application id.

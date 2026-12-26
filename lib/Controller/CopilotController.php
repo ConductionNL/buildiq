@@ -66,6 +66,16 @@ use Throwable;
  */
 class CopilotController extends Controller {
 	/**
+	 * What each action tells the caller when it fails unexpectedly.
+	 */
+	private const UNHANDLED_MESSAGES = [
+		'plan'    => 'Failed to generate a plan.',
+		'execute' => 'Failed to execute the plan.',
+		'discard' => 'Failed to log the discarded run.',
+		'assist'  => 'The AI help failed.',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request.
@@ -132,35 +142,35 @@ class CopilotController extends Controller {
 	public function plan(): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
+			return $this->unauthenticated();
 		}
 
-		$brief = (string)$this->request->getParam('brief', '');
-		$appSlug = $this->resolveOptionalString(raw: $this->request->getParam('appSlug', null));
-		$agentId = $this->resolveOptionalString(raw: $this->request->getParam('agentId', null));
-		$versionSlug = $this->resolveOptionalString(raw: $this->request->getParam('versionSlug', null));
-		$documentFileId = $this->resolveOptionalFileId(raw: $this->request->getParam('documentFileId', null));
-
 		try {
-			$result = $this->copilotService->plan(
-				brief: $brief,
-				appSlug: $appSlug,
-				userId: $user->getUID(),
-				agentId: $agentId,
-				versionSlug: $versionSlug,
-				documentFileId: $documentFileId
-			);
-			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
-		} catch (CopilotException $e) {
-			return $this->mapExceptionToResponse(error: $e);
+			return new JSONResponse(data: $this->planFor(userId: $user->getUID()), statusCode: Http::STATUS_OK);
 		} catch (Throwable $e) {
-			$this->logger->error('Buildiq Copilot: plan() unhandled exception: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'message' => 'Failed to generate a plan. See server logs for details.'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
+			return $this->failed(action: 'plan', error: $e);
+		}
 	}//end plan()
+
+	/**
+	 * Read the plan request and ask the service for a plan.
+	 *
+	 * @param string $userId The signed-in user.
+	 *
+	 * @return array<string, mixed> The plan.
+	 */
+	private function planFor(string $userId): array {
+		return $this->copilotService->plan(
+			brief: (string)$this->request->getParam('brief', ''),
+			appSlug: $this->resolveOptionalString(raw: $this->request->getParam('appSlug', null)),
+			userId: $userId,
+			options: [
+				'agentId'        => $this->resolveOptionalString(raw: $this->request->getParam('agentId', null)),
+				'versionSlug'    => $this->resolveOptionalString(raw: $this->request->getParam('versionSlug', null)),
+				'documentFileId' => $this->resolveOptionalFileId(raw: $this->request->getParam('documentFileId', null)),
+			]
+		);
+	}//end planFor()
 
 	/**
 	 * POST /api/copilot/execute — execute a reviewed plan atomically.
@@ -180,27 +190,34 @@ class CopilotController extends Controller {
 	public function execute(): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
+			return $this->unauthenticated();
 		}
 
-		$plan = $this->collectPlanPayload();
-		$agentId = $this->resolveOptionalString(raw: $this->request->getParam('agentId', null));
-		$prompt = (string)$this->request->getParam('prompt', '');
-		$traceId = $this->resolveOptionalString(raw: $this->request->getParam('traceId', null));
-
 		try {
-			$result = $this->copilotService->execute(plan: $plan, userId: $user->getUID(), agentId: $agentId, prompt: $prompt, traceId: $traceId);
-			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
-		} catch (CopilotException $e) {
-			return $this->mapExceptionToResponse(error: $e);
+			return new JSONResponse(data: $this->executeFor(userId: $user->getUID()), statusCode: Http::STATUS_OK);
 		} catch (Throwable $e) {
-			$this->logger->error('Buildiq Copilot: execute() unhandled exception: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'message' => 'Failed to execute the plan. See server logs for details.'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
+			return $this->failed(action: 'execute', error: $e);
+		}
 	}//end execute()
+
+	/**
+	 * Read the execute request and run the reviewed plan.
+	 *
+	 * @param string $userId The signed-in user.
+	 *
+	 * @return array<string, mixed> The step results.
+	 */
+	private function executeFor(string $userId): array {
+		return $this->copilotService->execute(
+			plan: $this->collectPlanPayload(),
+			userId: $userId,
+			options: [
+				'agentId' => $this->resolveOptionalString(raw: $this->request->getParam('agentId', null)),
+				'prompt'  => (string)$this->request->getParam('prompt', ''),
+				'traceId' => $this->resolveOptionalString(raw: $this->request->getParam('traceId', null)),
+			]
+		);
+	}//end executeFor()
 
 	/**
 	 * POST /api/copilot/discard — log a discarded agent-chat proposal.
@@ -220,34 +237,53 @@ class CopilotController extends Controller {
 	public function discard(): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
+			return $this->unauthenticated();
 		}
 
 		$agentId = (string)$this->request->getParam('agentId', '');
 		if ($agentId === '') {
-			return new JSONResponse(
-				data: ['error' => 'invalid_arguments', 'message' => 'agentId is required.'],
-				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
+			return $this->agentIdRequired();
 		}
 
-		$prompt = (string)$this->request->getParam('prompt', '');
-		$plan = $this->collectPlanPayload();
-
 		try {
-			$traceId = $this->resolveOptionalString(raw: $this->request->getParam('traceId', null));
-			$this->copilotService->discard(agentId: $agentId, userId: $user->getUID(), prompt: $prompt, plan: $plan, traceId: $traceId);
-			return new JSONResponse(data: ['status' => 'logged'], statusCode: Http::STATUS_OK);
-		} catch (CopilotException $e) {
-			return $this->mapExceptionToResponse(error: $e);
+			return $this->discardFor(userId: $user->getUID(), agentId: $agentId);
 		} catch (Throwable $e) {
-			$this->logger->error('Buildiq Copilot: discard() unhandled exception: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'message' => 'Failed to log the discarded run. See server logs for details.'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
+			return $this->failed(action: 'discard', error: $e);
+		}
 	}//end discard()
+
+	/**
+	 * Read the discard request and log the discarded proposal.
+	 *
+	 * @param string $userId  The signed-in user.
+	 * @param string $agentId The agent the proposal belonged to.
+	 *
+	 * @return JSONResponse 200 `{status: "logged"}`.
+	 */
+	private function discardFor(string $userId, string $agentId): JSONResponse {
+		$this->copilotService->discard(
+			agentId: $agentId,
+			userId: $userId,
+			turn: [
+				'prompt'  => (string)$this->request->getParam('prompt', ''),
+				'plan'    => $this->collectPlanPayload(),
+				'traceId' => $this->resolveOptionalString(raw: $this->request->getParam('traceId', null)),
+			]
+		);
+		return new JSONResponse(data: ['status' => 'logged'], statusCode: Http::STATUS_OK);
+	}//end discardFor()
+
+	/**
+	 * The 422 answered when a discard names no agent.
+	 *
+	 * @return JSONResponse The error envelope.
+	 */
+	private function agentIdRequired(): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'invalid_arguments', 'message' => 'agentId is required.'],
+			statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
+		);
+	}//end agentIdRequired()
 
 	/**
 	 * POST /api/copilot/assist — propose or explain one builder expression.
@@ -267,35 +303,77 @@ class CopilotController extends Controller {
 	public function assist(): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
+			return $this->unauthenticated();
 		}
 
+		try {
+			return new JSONResponse(data: $this->assistFor(userId: $user->getUID()), statusCode: Http::STATUS_OK);
+		} catch (Throwable $e) {
+			return $this->failed(action: 'assist', error: $e);
+		}
+	}//end assist()
+
+	/**
+	 * Read the assist request and ask the service to propose or explain an expression.
+	 *
+	 * @param string $userId The signed-in user.
+	 *
+	 * @return array<string, mixed> The assist result.
+	 */
+	private function assistFor(string $userId): array {
 		$context = $this->request->getParam('context', []);
+		$ask = [];
+		foreach (['target', 'mode', 'request', 'current'] as $name) {
+			$ask[$name] = $this->stringParam(name: $name);
+		}
+
 		if (is_array($context) === false) {
 			$context = [];
 		}
 
-		try {
-			$result = $this->assistService->assist(
-				target: $this->stringParam(name: 'target'),
-				mode: $this->stringParam(name: 'mode'),
-				request: $this->stringParam(name: 'request'),
-				current: $this->stringParam(name: 'current'),
-				appSlug: $this->stringParam(name: 'appSlug'),
-				context: $context,
-				userId: $user->getUID()
-			);
-			return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
-		} catch (CopilotException $e) {
-			return $this->mapExceptionToResponse(error: $e);
-		} catch (Throwable $e) {
-			$this->logger->error('Buildiq Copilot: assist() unhandled exception: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(
-				data: ['error' => 'internal_error', 'message' => 'The AI help failed. See server logs for details.'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
-	}//end assist()
+		return $this->assistService->assist(ask: $ask, appSlug: $this->stringParam(name: 'appSlug'), context: $context, userId: $userId);
+	}//end assistFor()
+
+	/**
+	 * The 401 answered when there is no signed-in caller.
+	 *
+	 * @return JSONResponse The error envelope.
+	 */
+	private function unauthenticated(): JSONResponse {
+		return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
+	}//end unauthenticated()
+
+	/**
+	 * The response for a failed action: the mapped envelope for a Copilot error, else the generic 500.
+	 *
+	 * @param string    $action The action name: plan, execute, discard or assist.
+	 * @param Throwable $error  What went wrong.
+	 *
+	 * @return JSONResponse The error envelope.
+	 */
+	private function failed(string $action, Throwable $error): JSONResponse {
+		if ($error instanceof CopilotException) {
+			return $this->mapExceptionToResponse(error: $error);
+		}
+
+		return $this->unhandled(action: $action, error: $error);
+	}//end failed()
+
+	/**
+	 * Log an unexpected failure of an action and answer the generic 500.
+	 *
+	 * @param string    $action The action name: plan, execute, discard or assist.
+	 * @param Throwable $error  What went wrong.
+	 *
+	 * @return JSONResponse The 500 envelope.
+	 */
+	private function unhandled(string $action, Throwable $error): JSONResponse {
+		$this->logger->error('Buildiq Copilot: ' . $action . '() unhandled exception: ' . $error->getMessage(), ['exception' => $error]);
+		return new JSONResponse(
+			data: ['error' => 'internal_error', 'message' => self::UNHANDLED_MESSAGES[$action] . ' See server logs for details.'],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end unhandled()
 
 	/**
 	 * A request param as a string, '' when absent or not a scalar.
@@ -342,12 +420,23 @@ class CopilotController extends Controller {
 			return null;
 		}
 
-		if (is_int($raw) === true || (is_string($raw) === true && ctype_digit($raw) === true)) {
+		if (self::isWholeNumber(raw: $raw) === true) {
 			return (int)$raw;
 		}
 
 		return 0;
 	}//end resolveOptionalFileId()
+
+	/**
+	 * Whether the value is an int or a string of digits only.
+	 *
+	 * @param mixed $raw The value.
+	 *
+	 * @return bool
+	 */
+	private static function isWholeNumber(mixed $raw): bool {
+		return is_int($raw) === true || (is_string($raw) === true && ctype_digit($raw) === true);
+	}//end isWholeNumber()
 
 	/**
 	 * Read the `{summary, steps}` plan payload from the request body.

@@ -196,26 +196,12 @@ class FlowAndAgentExportBundler {
 	 * @param array<int,mixed> $flows The bindings.
 	 *
 	 * @return array<int, array{kind: string, ref: string, reason: string}> Skips.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) FlowBindingWrapperService::isWrapper() is a pure predicate on the binding.
 	 */
 	private function bundleFlows(string $rootDir, array $flows): array {
 		$skipped = [];
-		if ($flows === []) {
-			return $skipped;
-		}
-
 		$targetDir = $rootDir . '/lib/Settings/flows';
-
 		foreach ($flows as $binding) {
-			// A wrapper is buildiq's own wiring of a `runOn` entry, rebuilt from
-			// the binding it serves wherever the app is installed. Exporting it
-			// would duplicate it beside the one the install builds (REQ-BQSF-002).
-			if (FlowBindingWrapperService::isWrapper(binding: $binding) === true) {
-				continue;
-			}
-
-			$uuid = self::boundFlowUuid(binding: $binding);
+			$uuid = self::exportedFlowUuid(binding: $binding);
 			if ($uuid === '') {
 				continue;
 			}
@@ -228,6 +214,27 @@ class FlowAndAgentExportBundler {
 
 		return $skipped;
 	}//end bundleFlows()
+
+	/**
+	 * The uuid of the flow a binding exports, or '' for a wrapper or a binding without one.
+	 *
+	 * A wrapper is buildiq's own wiring of a `runOn` entry, rebuilt from the
+	 * binding it serves wherever the app is installed. Exporting it would
+	 * duplicate it beside the one the install builds (REQ-BQSF-002).
+	 *
+	 * @param mixed $binding One flow binding.
+	 *
+	 * @return string
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FlowBindingWrapperService::isWrapper() is a pure predicate on the binding.
+	 */
+	private static function exportedFlowUuid(mixed $binding): string {
+		if (FlowBindingWrapperService::isWrapper(binding: $binding) === true) {
+			return '';
+		}
+
+		return self::boundFlowUuid(binding: $binding);
+	}//end exportedFlowUuid()
 
 	/**
 	 * The flow UUID a binding names, or an empty string when it names none.
@@ -271,9 +278,22 @@ class FlowAndAgentExportBundler {
 			mkdir($targetDir, 0o755, true);
 		}
 
-		$this->writeJson(
-			path: $targetDir . '/' . $uuid . '.json',
-			payload: [
+		$this->writeJson(path: $targetDir . '/' . $uuid . '.json', payload: $this->flowDefinition(flow: $flow, uuid: $uuid));
+
+		return null;
+	}//end bundleFlow()
+
+	/**
+	 * The definition of one flow as it travels in the tree.
+	 *
+	 * @param object $flow The flow entity.
+	 * @param string $uuid The flow's UUID.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function flowDefinition(object $flow, string $uuid): array {
+		return array_merge(
+			[
 				// The UUID travels WITH the definition. The importing side
 				// seeds it verbatim: mint a new one and every binding in
 				// the imported application points at nothing, while every
@@ -282,19 +302,43 @@ class FlowAndAgentExportBundler {
 				'name' => (string)$flow->getName(),
 				'description' => (string)$flow->getDescription(),
 				'enabled' => (bool)$flow->getEnabled(),
-				'trigger' => $flow->getTrigger(),
-				'triggerRegister' => $flow->getTriggerRegister(),
-				'triggerSchema' => $flow->getTriggerSchema(),
-				'cron' => $flow->getCron(),
-				'executionMode' => $flow->getExecutionMode(),
-				'nodes' => (array)$flow->getNodes(),
-				'edges' => (array)$flow->getEdges(),
-				'limits' => $flow->getLimits(),
-			]
+			],
+			$this->triggerFields(flow: $flow),
+			$this->graphFields(flow: $flow)
 		);
+	}//end flowDefinition()
 
-		return null;
-	}//end bundleFlow()
+	/**
+	 * How a flow starts and runs: its trigger, schedule and execution mode.
+	 *
+	 * @param object $flow The flow entity.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function triggerFields(object $flow): array {
+		return [
+			'trigger' => $flow->getTrigger(),
+			'triggerRegister' => $flow->getTriggerRegister(),
+			'triggerSchema' => $flow->getTriggerSchema(),
+			'cron' => $flow->getCron(),
+			'executionMode' => $flow->getExecutionMode(),
+		];
+	}//end triggerFields()
+
+	/**
+	 * The flow's graph and its limits.
+	 *
+	 * @param object $flow The flow entity.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function graphFields(object $flow): array {
+		return [
+			'nodes' => (array)$flow->getNodes(),
+			'edges' => (array)$flow->getEdges(),
+			'limits' => $flow->getLimits(),
+		];
+	}//end graphFields()
 
 	/**
 	 * Write the agents that point at this application.
@@ -319,8 +363,22 @@ class FlowAndAgentExportBundler {
 			return [['kind' => 'agents', 'ref' => $applicationSlug, 'reason' => 'agent lookup failed']];
 		}
 
+		$this->writeAgents(rootDir: $rootDir, agents: $agents);
+		return [];
+	}//end bundleAgents()
+
+	/**
+	 * Write each agent with an id as `lib/Settings/agents/<uuid>.json`, without
+	 * its `@self` block.
+	 *
+	 * @param string            $rootDir Exported tree root.
+	 * @param array<int, mixed> $agents  The agents, arrays or entities.
+	 *
+	 * @return void
+	 */
+	private function writeAgents(string $rootDir, array $agents): void {
 		if ($agents === []) {
-			return [];
+			return;
 		}
 
 		$targetDir = $rootDir . '/lib/Settings/agents';
@@ -329,23 +387,30 @@ class FlowAndAgentExportBundler {
 		}
 
 		foreach ($agents as $agent) {
-			$record = $agent;
-			if (is_array($agent) === false) {
-				$record = $agent->jsonSerialize();
+			[$uuid, $record] = self::agentRecord(agent: $agent);
+			if ($uuid !== '') {
+				$this->writeJson(path: $targetDir . '/' . $uuid . '.json', payload: $record);
 			}
+		}
+	}//end writeAgents()
 
-			$uuid = (string)($record['@self']['id'] ?? '');
-			unset($record['@self']);
-
-			if ($uuid === '') {
-				continue;
-			}
-
-			$this->writeJson(path: $targetDir . '/' . $uuid . '.json', payload: $record);
+	/**
+	 * One agent as its uuid and its record without the `@self` block.
+	 *
+	 * @param mixed $agent An agent array or entity.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>} The uuid ('' when it has none) and the record.
+	 */
+	private static function agentRecord(mixed $agent): array {
+		$record = $agent;
+		if (is_array($agent) === false) {
+			$record = $agent->jsonSerialize();
 		}
 
-		return [];
-	}//end bundleAgents()
+		$uuid = (string)($record['@self']['id'] ?? '');
+		unset($record['@self']);
+		return [$uuid, $record];
+	}//end agentRecord()
 
 	/**
 	 * Resolve an application's agents: buildiq's own schema first, falling

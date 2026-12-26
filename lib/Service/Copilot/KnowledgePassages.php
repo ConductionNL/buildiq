@@ -102,29 +102,55 @@ final class KnowledgePassages {
 	 * @spec openspec/changes/archive/2026-11-20-ai-agents-knowledge-and-run-trace/specs/agent-knowledge-base/spec.md#requirement-an-agents-plan-reads-its-knowledge-req-bqag-002
 	 */
 	public function rank(string $query, array $files, int $budget): ?array {
-		$query = trim($query);
-		if ($query === '' || $files === []) {
+		$rows = $this->rowsFor(query: trim($query), files: $files);
+		if ($rows === null) {
 			return null;
 		}
 
-		$facade = $this->facade();
-		if ($facade === null) {
-			return null;
-		}
+		return self::joined(passages: self::passages(rows: $rows, names: self::namesOf(files: $files), budget: $budget));
+	}//end rank()
 
+	/**
+	 * The file names by file id.
+	 *
+	 * @param array<int, array{fileName: string, fileId: string}> $files The agent's knowledge files.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function namesOf(array $files): array {
 		$names = [];
 		foreach ($files as $file) {
 			$names[(string)$file['fileId']] = $file['fileName'];
 		}
 
+		return $names;
+	}//end namesOf()
+
+	/**
+	 * The hybrid search's rows for the request, or null when the search fails.
+	 *
+	 * @param object $facade The vector search facade.
+	 * @param string $query  The request.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private function searchRows(object $facade, string $query): ?array {
 		try {
-			$rows = $facade->searchHybrid(query: $query, limit: self::SEARCH_LIMIT);
+			return (array)$facade->searchHybrid(query: $query, limit: self::SEARCH_LIMIT);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq agent knowledge: vector search failed, reading whole files: ' . $e->getMessage());
 			return null;
 		}
+	}//end searchRows()
 
-		$passages = self::passages(rows: (array)$rows, names: $names, budget: $budget);
+	/**
+	 * One entry per file with its passages joined, or null when there are none.
+	 *
+	 * @param array<string, array<int, string>> $passages The passages per file name.
+	 *
+	 * @return array<int, array{fileName: string, text: string}>|null
+	 */
+	private static function joined(array $passages): ?array {
 		if ($passages === []) {
 			return null;
 		}
@@ -135,7 +161,7 @@ final class KnowledgePassages {
 		}
 
 		return $out;
-	}//end rank()
+	}//end joined()
 
 	/**
 	 * The chunks of the knowledge files among the rows, in rank order, per file, within the budget.
@@ -153,23 +179,55 @@ final class KnowledgePassages {
 		$room = $budget;
 		$passages = [];
 		foreach ($rows as $row) {
-			if (is_array($row) === false || ($row['entity_type'] ?? '') !== 'file') {
+			$found = self::passageOf(row: $row, names: $names);
+			if ($found === null || mb_strlen($found['chunk']) > $room) {
 				continue;
 			}
 
-			$fileName = ($names[(string)($row['entity_id'] ?? '')] ?? null);
-			$chunk = trim((string)($row['chunk_text'] ?? ''));
-			$length = mb_strlen($chunk);
-			if ($fileName === null || $chunk === '' || $length > $room) {
-				continue;
-			}
-
-			$room -= $length;
-			$passages[$fileName][] = $chunk;
+			$room -= mb_strlen($found['chunk']);
+			$passages[$found['file']][] = $found['chunk'];
 		}
 
 		return $passages;
 	}//end passages()
+
+	/**
+	 * The file name and text a facade row carries, or null when it is not a usable file passage.
+	 *
+	 * @param mixed                 $row   One facade row.
+	 * @param array<string, string> $names File id to file name.
+	 *
+	 * @return array{file: string, chunk: string}|null
+	 */
+	private static function passageOf(mixed $row, array $names): ?array {
+		$row = self::fileRow(row: $row);
+		if ($row === null) {
+			return null;
+		}
+
+		$fileName = ($names[(string)($row['entity_id'] ?? '')] ?? null);
+		$chunk = trim((string)($row['chunk_text'] ?? ''));
+		if ($fileName === null || $chunk === '') {
+			return null;
+		}
+
+		return ['file' => $fileName, 'chunk' => $chunk];
+	}//end passageOf()
+
+	/**
+	 * The row, when it is an array describing a file.
+	 *
+	 * @param mixed $row One facade row.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private static function fileRow(mixed $row): ?array {
+		if (is_array($row) === false || ($row['entity_type'] ?? '') !== 'file') {
+			return null;
+		}
+
+		return $row;
+	}//end fileRow()
 
 	/**
 	 * The facade when it is registered and available, else null.
@@ -179,10 +237,7 @@ final class KnowledgePassages {
 	private function facade(): ?object {
 		try {
 			$facade = $this->container->get(self::FACADE);
-			if (is_object($facade) === false
-				|| method_exists($facade, 'isAvailable') === false
-				|| method_exists($facade, 'searchHybrid') === false
-			) {
+			if (self::isSearchFacade(facade: $facade) === false) {
 				return null;
 			}
 
@@ -196,4 +251,38 @@ final class KnowledgePassages {
 			return null;
 		}
 	}//end facade()
+
+	/**
+	 * Whether the service found offers isAvailable() and searchHybrid().
+	 *
+	 * @param mixed $facade The service the container returned.
+	 *
+	 * @return bool
+	 */
+	private static function isSearchFacade(mixed $facade): bool {
+		return is_object($facade) === true
+			&& method_exists($facade, 'isAvailable') === true
+			&& method_exists($facade, 'searchHybrid') === true;
+	}//end isSearchFacade()
+
+	/**
+	 * The search rows for a request, or null when there is nothing to search or retrieval cannot answer.
+	 *
+	 * @param string                                              $query The trimmed request.
+	 * @param array<int, array{fileName: string, fileId: string}> $files The agent's knowledge files.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private function rowsFor(string $query, array $files): ?array {
+		if ($query === '' || $files === []) {
+			return null;
+		}
+
+		$facade = $this->facade();
+		if ($facade === null) {
+			return null;
+		}
+
+		return $this->searchRows(facade: $facade, query: $query);
+	}//end rowsFor()
 }//end class

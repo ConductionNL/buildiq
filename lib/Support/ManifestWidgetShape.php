@@ -96,7 +96,6 @@ final class ManifestWidgetShape {
 		$widgets = self::asList(value: ($pageConfig['widgets'] ?? []));
 		$layout = self::asList(value: ($pageConfig['layout'] ?? []));
 		$widgetType = $spec->type;
-		$widgetConfig = $spec->config;
 
 		$resolvedTitle = self::resolveTitle(spec: $spec);
 		$resolvedId = WidgetIdAllocator::allocate(
@@ -104,24 +103,7 @@ final class ManifestWidgetShape {
 			existing: ['widgets' => $widgets, 'layout' => $layout]
 		);
 
-		$widget = [
-			'id' => $resolvedId,
-			'title' => $resolvedTitle,
-			'type' => $widgetType,
-		];
-
-		// The settings bag rides `content`, which is what CnDashboardPage hands
-		// to a registry card widget. It used to ride `config`, a key nothing in
-		// this app or in the component library ever reads, so every widget the
-		// tool wrote rendered with its defaults whatever the model asked for.
-		// Chart widgets take their inputs from `props` instead, so a chart gets
-		// the same bag under both keys rather than a type-specific guess here.
-		if ($widgetConfig !== []) {
-			$widget['content'] = WidgetDataBinding::apply(widgetConfig: $widgetConfig, widgetType: $widgetType);
-			if ($widgetType === 'chart') {
-				$widget['props'] = $widget['content'];
-			}
-		}
+		$widget = self::withContent(spec: $spec, widget: ['id' => $resolvedId, 'title' => $resolvedTitle, 'type' => $widgetType]);
 
 		$widgets[] = $widget;
 		$layout[] = self::layoutEntry(widgetId: $resolvedId, index: (count($layout)));
@@ -132,6 +114,33 @@ final class ManifestWidgetShape {
 
 		return [$page, $widget];
 	}//end appendTo()
+
+	/**
+	 * The widget row with its settings bag attached.
+	 *
+	 * @param WidgetSpec $spec The requested widget.
+	 * @param array<string, mixed> $widget The widget's id, title and type.
+	 *
+	 * @return array<string, mixed> The widget, with `content` (and `props` for a chart) when the spec carries settings.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) WidgetDataBinding is a pure rule with no state.
+	 */
+	private static function withContent(WidgetSpec $spec, array $widget): array {
+		// The settings bag rides `content`, which is what CnDashboardPage hands
+		// to a registry card widget. It used to ride `config`, a key nothing in
+		// this app or in the component library ever reads, so every widget the
+		// tool wrote rendered with its defaults whatever the model asked for.
+		// Chart widgets take their inputs from `props` instead, so a chart gets
+		// the same bag under both keys rather than a type-specific guess here.
+		if ($spec->config !== []) {
+			$widget['content'] = WidgetDataBinding::apply(widgetConfig: $spec->config, widgetType: $spec->type);
+			if ($spec->type === 'chart') {
+				$widget['props'] = $widget['content'];
+			}
+		}
+
+		return $widget;
+	}//end withContent()
 
 	/**
 	 * Build the layout row placing one widget on the grid.
@@ -168,17 +177,9 @@ final class ManifestWidgetShape {
 	 * @return string A non-empty title.
 	 */
 	private static function resolveTitle(WidgetSpec $spec): string {
-		$candidates = [$spec->title, ($spec->config['title'] ?? null), ($spec->config['label'] ?? null)];
-
-		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === false) {
-				continue;
-			}
-
-			$trimmed = trim($candidate);
-			if ($trimmed !== '') {
-				return $trimmed;
-			}
+		$given = self::firstText(candidates: [$spec->title, ($spec->config['title'] ?? null), ($spec->config['label'] ?? null)]);
+		if ($given !== '') {
+			return $given;
 		}
 
 		$fromType = trim(str_replace(['-', '_'], ' ', $spec->type));
@@ -188,6 +189,23 @@ final class ManifestWidgetShape {
 
 		return (mb_strtoupper(mb_substr($fromType, 0, 1)) . mb_substr($fromType, 1));
 	}//end resolveTitle()
+
+	/**
+	 * The first candidate that is non-blank text, trimmed; '' when none is.
+	 *
+	 * @param array<int,mixed> $candidates The candidates, in order.
+	 *
+	 * @return string
+	 */
+	private static function firstText(array $candidates): string {
+		foreach ($candidates as $candidate) {
+			if (is_string($candidate) === true && trim($candidate) !== '') {
+				return trim($candidate);
+			}
+		}
+
+		return '';
+	}//end firstText()
 
 	/**
 	 * Read a value as a string-keyed map, tolerating the JSON-decoded `[]`

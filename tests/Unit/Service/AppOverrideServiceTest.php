@@ -109,9 +109,7 @@ class AppOverrideServiceTest extends TestCase {
 			->willReturnOnConsecutiveCalls($appEntity, $versionEntity, $appEntity);
 
 		$result = $this->service->upsert(
-			appId: 'opencatalogi',
-			delta: ['pages' => [['id' => 'home', 'title' => 'Start']]],
-			baseRef: null,
+			override: ['appId' => 'opencatalogi', 'delta' => ['pages' => [['id' => 'home', 'title' => 'Start']]], 'baseRef' => null],
 			updatedBy: 'alice'
 		);
 
@@ -151,9 +149,7 @@ class AppOverrideServiceTest extends TestCase {
 			});
 
 		$this->service->upsert(
-			appId: 'opencatalogi',
-			delta: ['pages' => [['id' => 'home', 'title' => 'X']]],
-			baseRef: null,
+			override: ['appId' => 'opencatalogi', 'delta' => ['pages' => [['id' => 'home', 'title' => 'X']]], 'baseRef' => null],
 			updatedBy: 'alice'
 		);
 
@@ -191,9 +187,7 @@ class AppOverrideServiceTest extends TestCase {
 			->willReturn($existingVersion);
 
 		$result = $this->service->upsert(
-			appId: 'pipelinq',
-			delta: ['menu' => [['id' => 'a', 'label' => 'A']]],
-			baseRef: null,
+			override: ['appId' => 'pipelinq', 'delta' => ['menu' => [['id' => 'a', 'label' => 'A']]], 'baseRef' => null],
 			updatedBy: 'bob'
 		);
 
@@ -224,7 +218,7 @@ class AppOverrideServiceTest extends TestCase {
 		);
 		$delta = ['pages' => [['id' => 'home', 'title' => 'Start']]];
 
-		$this->service->upsert(appId: 'opencatalogi', delta: $delta, baseRef: null, updatedBy: 'alice');
+		$this->service->upsert(override: ['appId' => 'opencatalogi', 'delta' => $delta, 'baseRef' => null], updatedBy: 'alice');
 
 		self::assertCount(3, $saved, 'create the Application, create its version, link the version');
 		self::assertSame('hybrid', $saved[0]['appType']);
@@ -262,7 +256,7 @@ class AppOverrideServiceTest extends TestCase {
 		);
 		$delta = ['menu' => [['id' => 'a', 'label' => 'A']]];
 
-		$result = $this->service->upsert(appId: 'pipelinq', delta: $delta, baseRef: null, updatedBy: 'bob');
+		$result = $this->service->upsert(override: ['appId' => 'pipelinq', 'delta' => $delta, 'baseRef' => null], updatedBy: 'bob');
 
 		self::assertCount(1, $saved);
 		self::assertSame('ver-1', $saved[0]['id']);
@@ -448,7 +442,7 @@ class AppOverrideServiceTest extends TestCase {
 			}
 		);
 
-		$this->service->upsert(appId: 'opencatalogi', delta: [], baseRef: $baseRef, updatedBy: 'alice');
+		$this->service->upsert(override: ['appId' => 'opencatalogi', 'delta' => [], 'baseRef' => $baseRef], updatedBy: 'alice');
 
 		self::assertSame($expected, $saved[0]['baseRef']);
 	}//end testCreatedHybridAppCarriesABaseRefId()

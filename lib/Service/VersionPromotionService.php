@@ -766,28 +766,60 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * @return string|null Schema slug if available, else null
 	 */
 	private function extractSchemaSlug(mixed $row, array $payload): ?string {
+		return ($this->schemaSlugOfPayload(payload: $payload) ?? $this->schemaSlugOfEntity(row: $row));
+	}//end extractSchemaSlug()
+
+	/**
+	 * The schema slug the row's `@self` block names.
+	 *
+	 * @param array<string,mixed> $payload Pre-normalised payload of the row
+	 *
+	 * @return string|null The slug, or null when `@self.schema` is not a non-empty string
+	 */
+	private function schemaSlugOfPayload(array $payload): ?string {
 		$self = ($payload['@self'] ?? []);
-		if (is_array($self) === true) {
-			$schema = ($self['schema'] ?? null);
-			if (is_string($schema) === true && $schema !== '') {
-				return $schema;
-			}
+		if (is_array($self) === false) {
+			return null;
 		}
 
-		if (is_object($row) === true && method_exists($row, 'getSchema') === true) {
-			try {
-				// @phpstan-ignore-next-line method.notFound
-				$hint = $row->getSchema();
-				if (is_string($hint) === true && $hint !== '') {
-					return $hint;
-				}
-			} catch (Throwable $e) {
-				$this->logger->debug('Buildiq: extractSchemaSlug fallthrough: ' . $e->getMessage());
-			}
+		return self::nonEmptyString(value: ($self['schema'] ?? null));
+	}//end schemaSlugOfPayload()
+
+	/**
+	 * The schema slug an OR entity reports through `getSchema()`.
+	 *
+	 * @param mixed $row The OR row entry
+	 *
+	 * @return string|null The slug, or null when the row has none or the getter throws
+	 */
+	private function schemaSlugOfEntity(mixed $row): ?string {
+		if (is_object($row) === false || method_exists($row, 'getSchema') === false) {
+			return null;
+		}
+
+		try {
+			// @phpstan-ignore-next-line method.notFound
+			return self::nonEmptyString(value: $row->getSchema());
+		} catch (Throwable $e) {
+			$this->logger->debug('Buildiq: extractSchemaSlug fallthrough: ' . $e->getMessage());
+			return null;
+		}
+	}//end schemaSlugOfEntity()
+
+	/**
+	 * The value when it is a non-empty string, else null.
+	 *
+	 * @param mixed $value The value
+	 *
+	 * @return string|null
+	 */
+	private static function nonEmptyString(mixed $value): ?string {
+		if (is_string($value) === true && $value !== '') {
+			return $value;
 		}
 
 		return null;
-	}//end extractSchemaSlug()
+	}//end nonEmptyString()
 
 	/**
 	 * Coerce an OR result entry to a plain associative array.

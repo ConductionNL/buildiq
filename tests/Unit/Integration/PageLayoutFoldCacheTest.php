@@ -216,6 +216,29 @@ final class PageLayoutFoldCacheTest extends TestCase {
 	}//end testAnEditedLayerIsFoldedAfresh()
 
 	/**
+	 * A cache hit that is not a whole fold (a part missing or not an array) is folded afresh and replaced.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedCacheHitIsFoldedAfresh(): void {
+		$this->layouts = self::layouts();
+		$expected = self::read(provider: $this->provider());
+		$key = (string)array_key_first($this->store);
+		$whole = $this->store[$key];
+
+		foreach (['composed', 'applied', 'withheld'] as $part) {
+			$broken = $whole;
+			$broken[$part] = 'not-an-array';
+			$this->store[$key] = $broken;
+
+			$answer = self::read(provider: $this->provider());
+
+			$this->assertSame($expected, $answer, 'a broken ' . $part . ' is not served');
+			$this->assertSame($whole, $this->store[$key], 'the broken ' . $part . ' is replaced by a fresh fold');
+		}
+	}//end testAMalformedCacheHitIsFoldedAfresh()
+
+	/**
 	 * Without a cache every read folds, as before.
 	 *
 	 * @return void

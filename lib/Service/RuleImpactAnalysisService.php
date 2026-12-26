@@ -125,42 +125,55 @@ class RuleImpactAnalysisService {
 	private function fetchLogs(string $ruleSetId, int $windowDays): array {
 		$since = gmdate('Y-m-d\TH:i:s\Z', strtotime("-{$windowDays} days"));
 
-		try {
-			$results = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => RuleEngineService::REGISTER_SLUG,
-						'schema' => RuleEngineService::EXECUTION_LOG_SCHEMA,
-						'ruleSetId' => $ruleSetId,
-					],
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: RuleImpactAnalysisService cannot fetch logs',
-				['ruleSetId' => $ruleSetId, 'exception' => $e->getMessage()]
-			);
-			return [];
-		}
-
 		$logs = [];
-		foreach ($results as $row) {
+		foreach ($this->logRows(ruleSetId: $ruleSetId) as $row) {
 			$entry = ObjectRecord::toArray(object: $row);
-			if ($entry === []) {
-				continue;
-			}
-
 			// Filter: only include entries within the window.
-			$timestamp = (string)($entry['timestamp'] ?? '');
-			if ($timestamp !== '' && $timestamp < $since) {
-				continue;
+			if (self::isWithinWindow(entry: $entry, since: $since) === true) {
+				$logs[] = $entry;
 			}
-
-			$logs[] = $entry;
 		}
 
 		return $logs;
 	}//end fetchLogs()
+
+	/**
+	 * Whether a log entry is non-empty and not older than the window start (an undated entry counts as inside).
+	 *
+	 * @param array<string, mixed> $entry The log entry.
+	 * @param string               $since The window start, ISO 8601 UTC.
+	 *
+	 * @return bool
+	 */
+	private static function isWithinWindow(array $entry, string $since): bool {
+		if ($entry === []) {
+			return false;
+		}
+
+		$timestamp = (string)($entry['timestamp'] ?? '');
+		return $timestamp === '' || $timestamp >= $since;
+	}//end isWithinWindow()
+
+	/**
+	 * Every execution log row of a rule set; none when they cannot be read.
+	 *
+	 * @param string $ruleSetId The RuleSet slug.
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function logRows(string $ruleSetId): iterable {
+		$filters = [
+			'register' => RuleEngineService::REGISTER_SLUG,
+			'schema' => RuleEngineService::EXECUTION_LOG_SCHEMA,
+			'ruleSetId' => $ruleSetId,
+		];
+		try {
+			return $this->objectService->findAll(config: ['filters' => $filters]);
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq: RuleImpactAnalysisService cannot fetch logs', ['ruleSetId' => $ruleSetId, 'exception' => $e->getMessage()]);
+			return [];
+		}
+	}//end logRows()
 
 	/**
 	 * Group log entries by the userId / appId field.
@@ -172,17 +185,7 @@ class RuleImpactAnalysisService {
 	private function groupByApp(array $logs): array {
 		$grouped = [];
 		foreach ($logs as $entry) {
-			$appId = (string)($entry['userId'] ?? '');
-			$timestamp = (string)($entry['timestamp'] ?? '');
-
-			if (isset($grouped[$appId]) === false) {
-				$grouped[$appId] = ['callCount' => 0, 'lastCallAt' => $timestamp];
-			}
-
-			$grouped[$appId]['callCount']++;
-			if ($timestamp > $grouped[$appId]['lastCallAt']) {
-				$grouped[$appId]['lastCallAt'] = $timestamp;
-			}
+			$grouped = self::tally(grouped: $grouped, entry: $entry);
 		}
 
 		// Sort by callCount descending so the most active consumer is first.
@@ -190,6 +193,29 @@ class RuleImpactAnalysisService {
 
 		return $grouped;
 	}//end groupByApp()
+
+	/**
+	 * Count one log entry against its app and keep the app's latest call time.
+	 *
+	 * @param array<string,array{callCount: int, lastCallAt: string}> $grouped The tally so far.
+	 * @param array<string,mixed>                                     $entry   The log entry.
+	 *
+	 * @return array<string,array{callCount: int, lastCallAt: string}>
+	 */
+	private static function tally(array $grouped, array $entry): array {
+		$appId = (string)($entry['userId'] ?? '');
+		$timestamp = (string)($entry['timestamp'] ?? '');
+		if (isset($grouped[$appId]) === false) {
+			$grouped[$appId] = ['callCount' => 0, 'lastCallAt' => $timestamp];
+		}
+
+		$grouped[$appId]['callCount']++;
+		if ($timestamp > $grouped[$appId]['lastCallAt']) {
+			$grouped[$appId]['lastCallAt'] = $timestamp;
+		}
+
+		return $grouped;
+	}//end tally()
 
 	/**
 	 * Convert the grouped map into the consumerApps list format.

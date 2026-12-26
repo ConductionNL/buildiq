@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\Automation\RuleSetActivationRecompiler;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -198,8 +199,7 @@ class RuleSetVersioningService {
 			$outcome = $this->ruleEngineService->evaluate(
 				ruleSetSlug: $slug,
 				payload: $payload,
-				version: null,
-				dryRun: true
+				options: new RuleEvaluationOptions(dryRun: true)
 			);
 
 			if ($this->recordedVerdict(testCase: $testCase, run: ['expected' => $expected, 'output' => $outcome['result']]) === false) {

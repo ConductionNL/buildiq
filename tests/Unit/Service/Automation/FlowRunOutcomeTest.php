@@ -63,7 +63,7 @@ final class FlowRunOutcomeTest extends TestCase {
 					['action' => 'webhook', 'outcome' => 'succeeded', 'message' => ''],
 				],
 			],
-			actual: FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $log, actions: self::ACTIONS)
+			actual: FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $log, plan: ['actions' => self::ACTIONS])
 		);
 	}//end testACompletedRunSucceedsWithOneStepPerAction()
 
@@ -81,7 +81,7 @@ final class FlowRunOutcomeTest extends TestCase {
 			['transition' => 'step-2-write', 'status' => 'failed', 'error' => 'An update matched no object.', 'durationMs' => 8],
 		];
 
-		$result = FlowRunOutcome::fromFlowRun(status: 'failed', error: 'An update matched no object.', log: $log, actions: self::ACTIONS);
+		$result = FlowRunOutcome::fromFlowRun(status: 'failed', error: 'An update matched no object.', log: $log, plan: ['actions' => self::ACTIONS]);
 
 		$this->assertSame(expected: 'failed', actual: $result['outcome']);
 		$this->assertSame(expected: 'An update matched no object.', actual: $result['reason']);
@@ -106,12 +106,12 @@ final class FlowRunOutcomeTest extends TestCase {
 			status: 'dead_letter',
 			error: ' ',
 			log: [['transition' => 'step-10', 'status' => 'failed', 'error' => 'Webhook answered 500'], 'not an entry'],
-			actions: [['type' => 'object-op']]
+			plan: ['actions' => [['type' => 'object-op']]]
 		);
 		$this->assertSame(expected: 'Webhook answered 500', actual: $fromNode['reason']);
 		$this->assertSame(expected: 'skipped', actual: $fromNode['steps'][0]['outcome']);
 
-		$none = FlowRunOutcome::fromFlowRun(status: 'stopped', error: null, log: [], actions: []);
+		$none = FlowRunOutcome::fromFlowRun(status: 'stopped', error: null, log: [], plan: ['actions' => []]);
 		$this->assertSame(expected: ['outcome' => 'failed', 'reason' => FlowRunOutcome::NO_REASON, 'durationMs' => 0, 'steps' => []], actual: $none);
 	}//end testAFailedRunAlwaysHasAReason()
 
@@ -130,14 +130,13 @@ final class FlowRunOutcomeTest extends TestCase {
 			status: 'completed',
 			error: null,
 			log: $falseLog,
-			actions: [['type' => 'object-op']],
-			condition: "payload.title == 'hoog'"
+			plan: ['actions' => [['type' => 'object-op']], 'condition' => "payload.title == 'hoog'"]
 		);
 		$this->assertSame(expected: 'skipped', actual: $skipped['outcome']);
 		$this->assertSame(expected: "The condition was false: payload.title == 'hoog'.", actual: $skipped['reason']);
 		$this->assertSame(expected: 'skipped', actual: $skipped['steps'][0]['outcome']);
 
-		$unnamed = FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $falseLog, actions: []);
+		$unnamed = FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $falseLog, plan: ['actions' => []]);
 		$this->assertSame(expected: 'The condition was false.', actual: $unnamed['reason']);
 
 		$trueLog = [
@@ -145,7 +144,7 @@ final class FlowRunOutcomeTest extends TestCase {
 			['transition' => 'condition', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 1],
 			['transition' => 'step-1', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 1],
 		];
-		$ran     = FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $trueLog, actions: [['type' => 'object-op']], condition: 'x');
+		$ran     = FlowRunOutcome::fromFlowRun(status: 'completed', error: null, log: $trueLog, plan: ['actions' => [['type' => 'object-op']], 'condition' => 'x']);
 		$this->assertSame(expected: 'succeeded', actual: $ran['outcome']);
 		$this->assertNull(actual: $ran['reason']);
 	}//end testAFalseConditionIsASkippedRunWithItsReason()

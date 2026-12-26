@@ -42,6 +42,8 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
+use OCA\Buildiq\Kernel\Values\RepoFile;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\Http\Client\IClientService;
@@ -241,11 +243,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$hits = $this->collectTopicHits(
-			term: $term,
-			actingUserId: $actingUserId,
-			credentialId: $credentialId
-		);
+		$caller = new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId);
+		$hits   = $this->collectTopicHits(term: $term, caller: $caller);
 
 		if ($hits['anyOk'] === false) {
 			// Every accepted topic failed to answer. Nothing was measured, so
@@ -257,11 +256,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		$payload = [
 			'outcome' => self::OUTCOME_OK,
-			'cards' => $this->buildCards(
-				items: $hits['items'],
-				actingUserId: $actingUserId,
-				credentialId: $credentialId
-			),
+			'cards' => $this->buildCards(items: $hits['items'], caller: $caller),
 			'brokerUsed' => $hits['brokerUsed'],
 			// At least one topic answered, so the catalogue is real. If another
 			// topic was rate-limited the set may be incomplete, and saying so is
@@ -302,17 +297,12 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * needs its own request. Results are merged and de-duplicated by full_name
 	 * before any card is built.
 	 *
-	 * @param string      $term         The user's search text, already trimmed.
-	 * @param string|null $actingUserId Who is asking, for credential resolution.
-	 * @param string|null $credentialId The advisory github credential, if any.
+	 * @param string       $term   The user's search text, already trimmed.
+	 * @param GitHubCaller $caller Who is asking, and the advisory github credential, if any.
 	 *
 	 * @return array{items: array<int, array>, anyOk: bool, brokerUsed: bool, rateLimited: bool}
 	 */
-	private function collectTopicHits(
-		string $term,
-		?string $actingUserId,
-		?string $credentialId
-	): array {
+	private function collectTopicHits(string $term, GitHubCaller $caller): array {
 		$items = [];
 		$seen = [];
 		$brokerUsed = false;
@@ -320,12 +310,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		$rateLimited = false;
 
 		foreach (self::DISCOVERY_TOPICS as $topic) {
-			$page = $this->fetchTopic(
-				topic: $topic,
-				term: $term,
-				actingUserId: $actingUserId,
-				credentialId: $credentialId
-			);
+			$page = $this->fetchTopic(query: trim($topic . ' ' . $term), caller: $caller);
 
 			$brokerUsed = ($brokerUsed || $page['brokerUsed']);
 			if ($page['rateLimited'] === true) {
@@ -374,29 +359,17 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	/**
 	 * Run one topic's repository search and return its usable items.
 	 *
-	 * @param string      $topic        The discovery topic to query.
-	 * @param string      $term         The user's search text, already trimmed.
-	 * @param string|null $actingUserId Who is asking.
-	 * @param string|null $credentialId The advisory github credential, if any.
+	 * @param string       $query  The GitHub search text: the discovery topic, then the user's trimmed search text.
+	 * @param GitHubCaller $caller Who is asking, and the advisory github credential, if any.
 	 *
 	 * @return array{ok: bool, items: array<int, array>, brokerUsed: bool, rateLimited: bool}
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public function fetchTopic(
-		string $topic,
-		string $term,
-		?string $actingUserId,
-		?string $credentialId
-	): array {
-		$queryString = $topic;
-		if ($term !== '') {
-			$queryString .= ' ' . $term;
-		}
+	public function fetchTopic(string $query, GitHubCaller $caller): array {
+		$path = '/search/repositories?q=' . rawurlencode($query) . '&per_page=' . self::MAX_HITS;
 
-		$path = '/search/repositories?q=' . rawurlencode($queryString) . '&per_page=' . self::MAX_HITS;
-
-		$result = $this->get(path: $path, actingUserId: $actingUserId, credentialId: $credentialId);
+		$result = $this->get(path: $path, caller: $caller);
 		$failed = [
 			'ok' => false,
 			'items' => [],
@@ -457,20 +430,15 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * Every entry was already shape-checked while merging the per-topic
 	 * responses, so no is_array() guard is needed here.
 	 *
-	 * @param array<int, array> $items        The merged, de-duplicated hits.
-	 * @param string|null       $actingUserId Who is asking.
-	 * @param string|null       $credentialId The advisory github credential, if any.
+	 * @param array<int, array> $items  The merged, de-duplicated hits.
+	 * @param GitHubCaller      $caller Who is asking, and the advisory github credential, if any.
 	 *
 	 * @return array<int, array> The cards, skipping any that would not build.
 	 */
-	private function buildCards(
-		array $items,
-		?string $actingUserId,
-		?string $credentialId
-	): array {
+	private function buildCards(array $items, GitHubCaller $caller): array {
 		$cards = [];
 		foreach (array_slice($items, 0, self::MAX_HITS) as $item) {
-			$card = $this->buildCard(item: $item, actingUserId: $actingUserId, credentialId: $credentialId);
+			$card = $this->buildCard(item: $item, caller: $caller);
 			if ($card !== null) {
 				$cards[] = $card;
 			}
@@ -500,13 +468,13 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$contents = $this->fetchFileContents(source: $source, path: AppRepoParser::DESCRIPTOR_FILE, actingUserId: $actingUserId);
+		$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE), actingUserId: $actingUserId);
 		if ($contents === null) {
 			return null;
 		}
 
-		$decoded = json_decode($contents, true);
-		if (is_array($decoded) === false || array_is_list($decoded) === true) {
+		$decoded = $this->decodeObject(json: $contents);
+		if ($decoded === null) {
 			return null;
 		}
 
@@ -532,17 +500,12 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		}
 
 		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/commits/' . rawurlencode($ref);
-		$result = $this->get(path: $path, actingUserId: $actingUserId, credentialId: $source->credentialId);
+		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
 		if ($result['ok'] === false) {
 			return null;
 		}
 
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
-			return null;
-		}
-
-		$sha = (string)($decoded['sha'] ?? '');
+		$sha = (string)$this->decodedField(json: $result['body'], key: 'sha');
 		if ($sha === '') {
 			return null;
 		}
@@ -569,14 +532,14 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		$files = [];
 		foreach ([AppRepoParser::DESCRIPTOR_FILE, AppRepoParser::MANIFEST_FILE] as $rootFile) {
-			$contents = $this->fetchFileContents(source: $source, path: $rootFile, actingUserId: $actingUserId);
+			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $rootFile), actingUserId: $actingUserId);
 			if ($contents !== null) {
 				$files[$rootFile] = $contents;
 			}
 		}
 
 		foreach ($this->listSchemaFiles(source: $source, actingUserId: $actingUserId) as $schemaPath) {
-			$contents = $this->fetchFileContents(source: $source, path: $schemaPath, actingUserId: $actingUserId);
+			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $schemaPath), actingUserId: $actingUserId);
 			if ($contents !== null) {
 				$files[$schemaPath] = $contents;
 			}
@@ -624,7 +587,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			}
 
 			$path = (string)$entry['path'];
-			$contents = $this->fetchFileContents(source: $source, path: $path, actingUserId: $actingUserId);
+			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $path), actingUserId: $actingUserId);
 			if ($contents !== null) {
 				$files[$path] = $contents;
 			}
@@ -639,6 +602,34 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		return $files;
 	}//end fetchChannelFiles()
+
+	/**
+	 * Decode a JSON object body; null when it is not valid JSON or not an object.
+	 *
+	 * @param string $json The response body.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function decodeObject(string $json): ?array {
+		$decoded = json_decode($json, true);
+		if (is_array($decoded) === false || array_is_list($decoded) === true) {
+			return null;
+		}
+
+		return $decoded;
+	}//end decodeObject()
+
+	/**
+	 * One field of a JSON object body; null when the body is not an object or lacks the field.
+	 *
+	 * @param string $json The response body.
+	 * @param string $key The field to read.
+	 *
+	 * @return mixed
+	 */
+	private function decodedField(string $json, string $key): mixed {
+		return ($this->decodeObject(json: $json) ?? [])[$key] ?? null;
+	}//end decodedField()
 
 	/**
 	 * The entries of the repo's recursive tree.
@@ -657,19 +648,18 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		$result = $this->get(
 			path: '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo)
 				. '/git/trees/' . rawurlencode($treeRef) . '?recursive=1',
-			actingUserId: $actingUserId,
-			credentialId: $source->credentialId
+			caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId)
 		);
 		if ($result['ok'] === false) {
 			return [];
 		}
 
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false || is_array($decoded['tree'] ?? null) === false) {
+		$tree = $this->decodedField(json: $result['body'], key: 'tree');
+		if (is_array($tree) === false) {
 			return [];
 		}
 
-		return $decoded['tree'];
+		return $tree;
 	}//end fetchTreeEntries()
 
 	/**
@@ -703,12 +693,11 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * descriptor is missing/unparseable — the hit is surfaced, never dropped).
 	 *
 	 * @param array<string,mixed> $item A GitHub search-result item.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
-	 * @param string|null $credentialId Optional allowed `github` credential.
+	 * @param GitHubCaller $caller The session user (broker identity) and the optional allowed `github` credential.
 	 *
 	 * @return array<string,mixed>|null The card, or null when the item lacks an owner/name.
 	 */
-	private function buildCard(array $item, ?string $actingUserId, ?string $credentialId): ?array {
+	private function buildCard(array $item, GitHubCaller $caller): ?array {
 		$coordinates = $this->repoCoordinates(item: $item);
 		if ($coordinates === null) {
 			return null;
@@ -721,8 +710,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			'stars' => (int)($item['stargazers_count'] ?? 0),
 		];
 		$descriptor = $this->fetchDescriptor(
-			source: new RepoSource(owner: $owner, repo: $repo, ref: null, credentialId: $credentialId),
-			actingUserId: $actingUserId
+			source: new RepoSource(owner: $owner, repo: $repo, ref: null, credentialId: $caller->credentialId),
+			actingUserId: $caller->actingUserId
 		);
 
 		if ($descriptor === null) {
@@ -790,6 +779,47 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	}//end descriptorFields()
 
 	/**
+	 * GET a repo path through the contents API on the source's ref and decode the JSON body.
+	 *
+	 * @param RepoFile    $file         The source (owner, repo, ref and credential) and the repo-relative path.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 *
+	 * @return array<mixed>|null The decoded body, or null when the call failed or the body is not JSON.
+	 */
+	private function getDecoded(RepoFile $file, ?string $actingUserId): ?array {
+		$caller = new GitHubCaller(actingUserId: $actingUserId, credentialId: $file->source->credentialId);
+		$result = $this->get(path: self::contentsPath(file: $file), caller: $caller);
+		if ($result['ok'] === false) {
+			return null;
+		}
+
+		$decoded = json_decode($result['body'], true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return $decoded;
+	}//end getDecoded()
+
+	/**
+	 * The contents-API path of a repo file, on the source's ref when it names one.
+	 *
+	 * @param RepoFile $file The source (owner, repo, ref) and the repo-relative path.
+	 *
+	 * @return string The API path.
+	 */
+	private static function contentsPath(RepoFile $file): string {
+		$source = $file->source;
+		$path   = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/'
+			. implode('/', array_map('rawurlencode', explode('/', $file->path)));
+		if ($source->ref !== null && $source->ref !== '') {
+			$path .= '?ref=' . rawurlencode($source->ref);
+		}
+
+		return $path;
+	}//end contentsPath()
+
+	/**
 	 * List `schemas/*.json` paths via the contents API directory listing.
 	 *
 	 * @param RepoSource $source Owner, repo, ref and credential.
@@ -798,18 +828,8 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * @return array<int,string> Repo-relative `schemas/<slug>.json` paths.
 	 */
 	private function listSchemaFiles(RepoSource $source, ?string $actingUserId): array {
-		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/schemas';
-		if ($source->ref !== null && $source->ref !== '') {
-			$path .= '?ref=' . rawurlencode($source->ref);
-		}
-
-		$result = $this->get(path: $path, actingUserId: $actingUserId, credentialId: $source->credentialId);
-		if ($result['ok'] === false) {
-			return [];
-		}
-
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
+		$decoded = $this->getDecoded(file: new RepoFile(source: $source, path: 'schemas'), actingUserId: $actingUserId);
+		if ($decoded === null) {
 			return [];
 		}
 
@@ -831,28 +851,16 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	/**
 	 * Fetch a single file's decoded contents via the GitHub contents API.
 	 *
-	 * @param RepoSource $source Owner, repo, ref and credential.
-	 * @param string $path Repo-relative file path.
+	 * @param RepoFile    $file         The repository (owner, repo, ref, credential) and the repo-relative path.
 	 * @param string|null $actingUserId The session UID (broker identity), or null.
 	 *
 	 * @return string|null The decoded file contents, or null when absent/unreadable.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public function fetchFileContents(RepoSource $source, string $path, ?string $actingUserId): ?string {
-		$apiPath = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/'
-			. implode('/', array_map('rawurlencode', explode('/', $path)));
-		if ($source->ref !== null && $source->ref !== '') {
-			$apiPath .= '?ref=' . rawurlencode($source->ref);
-		}
-
-		$result = $this->get(path: $apiPath, actingUserId: $actingUserId, credentialId: $source->credentialId);
-		if ($result['ok'] === false) {
-			return null;
-		}
-
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
+	public function fetchFileContents(RepoFile $file, ?string $actingUserId): ?string {
+		$decoded = $this->getDecoded(file: $file, actingUserId: $actingUserId);
+		if ($decoded === null) {
 			return null;
 		}
 
@@ -879,14 +887,13 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * admits the call, else anonymously (feature-detect + fall back).
 	 *
 	 * @param string $path The GitHub-relative path (starts with `/`).
-	 * @param string|null $actingUserId The session UID (broker owner-guard identity), or null.
-	 * @param string|null $credentialId Optional allowed `github` credential.
+	 * @param GitHubCaller $caller The session user and the optional allowed `github` credential.
 	 *
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
 	 */
-	private function get(string $path, ?string $actingUserId, ?string $credentialId): array {
-		if ($credentialId !== null && $credentialId !== '' && $this->isBrokerAvailable() === true) {
-			$brokered = $this->brokerGet(path: $path, credentialId: $credentialId, actingUserId: $actingUserId);
+	private function get(string $path, GitHubCaller $caller): array {
+		if ($caller->credentialId !== null && $caller->credentialId !== '' && $this->isBrokerAvailable() === true) {
+			$brokered = $this->brokerGet(path: $path, caller: $caller);
 			if ($brokered !== null) {
 				return $brokered;
 			}
@@ -901,23 +908,22 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * Route a GET through the OpenRegister credential broker.
 	 *
 	 * @param string $path The GitHub-relative path.
-	 * @param string $credentialId The `github` credential UUID.
-	 * @param string|null $actingUserId The session UID for the broker owner guard.
+	 * @param GitHubCaller $caller The session user (broker owner guard) and the `github` credential.
 	 *
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}|null Null when the broker
 	 *                                                                                     denies the call (caller falls back to anonymous).
 	 */
-	private function brokerGet(string $path, string $credentialId, ?string $actingUserId): ?array {
+	private function brokerGet(string $path, GitHubCaller $caller): ?array {
 		try {
 			$broker = $this->container->get(self::BROKER_CLASS);
 			$response = $broker->request(
-				$credentialId,
+				(string)$caller->credentialId,
 				self::APP_ID,
 				'GET',
 				$path,
 				['Accept' => 'application/vnd.github+json'],
 				null,
-				$actingUserId
+				$caller->actingUserId
 			);
 		} catch (Throwable $e) {
 			$this->logger->debug('Buildiq GitHub catalog: broker call not admitted, falling back to anonymous.');

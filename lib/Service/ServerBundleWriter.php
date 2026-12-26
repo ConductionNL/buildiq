@@ -77,13 +77,7 @@ class ServerBundleWriter implements ServerBundleWriterInterface {
 	public function requirements(): array {
 		$nextcloud = '';
 		$php = '';
-		$xml = false;
-		if (is_file($this->templateInfoXml) === true) {
-			// Parsed from a string: Nextcloud's external entity loader returns null,
-			// and libxml routes the primary document of load_file() through it too.
-			$xml = simplexml_load_string((string)file_get_contents($this->templateInfoXml));
-		}
-
+		$xml = $this->templateInfo();
 		if ($xml !== false) {
 			$nextcloud = (string)($xml->dependencies->nextcloud['min-version'] ?? '');
 			$php = (string)($xml->dependencies->php['min-version'] ?? '');
@@ -96,6 +90,22 @@ class ServerBundleWriter implements ServerBundleWriterInterface {
 			'database' => self::DATABASE,
 		];
 	}//end requirements()
+
+	/**
+	 * The template's appinfo/info.xml, or false when it is missing or unreadable.
+	 *
+	 * Parsed from a string: Nextcloud's external entity loader returns null,
+	 * and libxml routes the primary document of load_file() through it too.
+	 *
+	 * @return \SimpleXMLElement|false
+	 */
+	private function templateInfo(): \SimpleXMLElement|false {
+		if (is_file($this->templateInfoXml) === false) {
+			return false;
+		}
+
+		return simplexml_load_string((string)file_get_contents($this->templateInfoXml));
+	}//end templateInfo()
 
 	/**
 	 * Write `deploy/` into an export tree.

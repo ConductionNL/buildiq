@@ -88,14 +88,14 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 *
 	 * @var string
 	 */
-	private const CREDENTIAL_REGISTER = 'credential-broker';
+	public const CREDENTIAL_REGISTER = 'credential-broker';
 
 	/**
 	 * The schema holding broker credentials.
 	 *
 	 * @var string
 	 */
-	private const CREDENTIAL_SCHEMA = 'brokeredcredential';
+	public const CREDENTIAL_SCHEMA = 'brokeredcredential';
 
 	/**
 	 * Maximum connectors applied per kind.
@@ -158,6 +158,13 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	private readonly AgentChannelProvisioner $agentProvisioner;
 
 	/**
+	 * Finds the credential references of an applied connector that do not resolve here.
+	 *
+	 * @var ConnectorCredentialRefs
+	 */
+	private readonly ConnectorCredentialRefs $credentialRefs;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object read/write.
@@ -180,6 +187,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 		$this->skillDelegate = $provisioners->skillDelegate;
 		$this->flowProvisioner = $provisioners->flowProvisioner;
 		$this->agentProvisioner = $provisioners->agentProvisioner;
+		$this->credentialRefs = new ConnectorCredentialRefs(objectService: $objectService, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -264,8 +272,8 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 * A credential that works for every other channel here (buildiq's own
 	 * search/fetch, all scoped as "buildiq") can still be denied by the
 	 * broker for this one delegated call. Checking the credential's own
-	 * `allowedApps` here — the SAME register/schema `credentialExists()`
-	 * reads — catches that BEFORE attempting (and failing) the call, rather
+	 * `allowedApps` here — the SAME register/schema `ConnectorCredentialRefs::credentialExists()`
+	 * reads in `ConnectorCredentialRefs` — catches that BEFORE attempting (and failing) the call, rather
 	 * than after, so the report carries a specific, actionable reason instead
 	 * of the generic `hermiq-install-failed` a caught Throwable produces.
 	 *
@@ -326,7 +334,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 * downstream call with it).
 	 *
 	 * A lookup failure MUST NOT be reported as a confident "does not allow" —
-	 * same reasoning as {@see credentialExists()}: an inconclusive answer here
+	 * same reasoning as {@see ConnectorCredentialRefs::credentialExists()}: an inconclusive answer here
 	 * can only ever suppress the generic post-hoc failure this method exists
 	 * to avoid, never introduce a NEW block that did not exist before it.
 	 *
@@ -378,12 +386,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			return [$owner, $repo];
 		}
 
-		$origin = ($template['templateOrigin'] ?? []);
-		$slug = '';
-		if (is_array($origin) === true) {
-			$slug = (string)($origin['repo'] ?? '');
-		}
-
+		$slug = $this->originRepoSlug(template: $template);
 		$parts = explode('/', $slug);
 		if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
 			return [(string)$owner, (string)$repo];
@@ -391,6 +394,22 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 		return [$parts[0], $parts[1]];
 	}//end coordinatesFor()
+
+	/**
+	 * The `owner/repo` slug the template says it came from, or an empty string.
+	 *
+	 * @param array<string,mixed> $template The parsed template.
+	 *
+	 * @return string The origin repo slug, possibly empty.
+	 */
+	private function originRepoSlug(array $template): string {
+		$origin = ($template['templateOrigin'] ?? []);
+		if (is_array($origin) === false) {
+			return '';
+		}
+
+		return (string)($origin['repo'] ?? '');
+	}//end originRepoSlug()
 
 	/**
 	 * Read one channel from the template, tolerating its absence (a v1 repo).
@@ -476,11 +495,10 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 				$applied++;
 				$this->applyOneConnector(
-					kind: $kind,
+					target: new ObjectFindTarget(register: $registerSlug, schema: $kind),
 					item: $item,
 					blob: (array)$blob,
-					report: $report,
-					registerSlug: $registerSlug
+					report: $report
 				);
 			}
 		}//end foreach
@@ -490,24 +508,22 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	/**
 	 * Apply a single connector at its published uuid.
 	 *
-	 * @param string $kind The connector kind (schema).
+	 * @param ObjectFindTarget $target The connector kind (schema) in the register slug
+	 *                                 this instance answers to, already resolved by the
+	 *                                 calling channel. Passed in rather than resolved
+	 *                                 here so one absent register skips a channel once
+	 *                                 instead of failing every item in it separately.
 	 * @param string $item The report item identity.
 	 * @param array<string,mixed> $blob The published connector body.
 	 * @param ChannelApplyReport $report The report to write into.
-	 * @param string $registerSlug The slug the connector register answers to on this
-	 *                             instance, already resolved by the calling channel.
-	 *                             Passed in rather than resolved here so one absent
-	 *                             register skips a channel once instead of failing
-	 *                             every item in it separately.
 	 *
 	 * @return void
 	 */
 	private function applyOneConnector(
-		string $kind,
+		ObjectFindTarget $target,
 		string $item,
 		array $blob,
 		ChannelApplyReport $report,
-		string $registerSlug,
 	): void {
 		// The published body carries its identity in `id` — verified across all 42
 		// connectors of a real published artefact. `uuid` is present but null,
@@ -524,7 +540,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			$this->objectService->saveObject(
 				object: $blob,
 				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $registerSlug, schema: $kind),
+					target: $target,
 					uuid: $uuid,
 					policy: new SavePolicy(failIfExists: true)
 				),
@@ -533,7 +549,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 			);
 
 			$report->recordCreated(channel: 'connectors', item: $item);
-			$this->collectCredentialRefs(blob: $blob, connector: $item, report: $report);
+			$this->credentialRefs->collect(connector: ['item' => $item, 'blob' => $blob], report: $report);
 		} catch (ObjectExistsException) {
 			// Collision detected BY TYPE, never by message text. An earlier draft
 			// matched on strings, which meant a plain PHP "Unknown named parameter
@@ -550,103 +566,6 @@ class AppChannelApplier implements AppChannelApplierInterface {
 		}//end try
 
 	}//end applyOneConnector()
-
-	/**
-	 * Collect credential references that do not resolve on this instance.
-	 *
-	 * Publishing blanks secrets but keeps `credentialRef`, so an applied connector
-	 * can be perfectly installed and still unable to run.
-	 *
-	 * @param array<string,mixed> $blob The connector body.
-	 * @param string $connector The connector identity.
-	 * @param ChannelApplyReport $report The report to write into.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#requirement-unresolvable-credential-references-are-reported
-	 */
-	private function collectCredentialRefs(array $blob, string $connector, ChannelApplyReport $report): void {
-		foreach ($this->credentialNames(node: $blob) as $name) {
-			if ($this->credentialExists(name: $name) === false) {
-				$report->needsCredential(credential: $name, connector: $connector);
-			}
-		}
-
-	}//end collectCredentialRefs()
-
-	/**
-	 * Walk a connector body collecting `credentialRef` names.
-	 *
-	 * @param mixed $node The node to walk.
-	 *
-	 * @return array<int,string> The referenced credential names.
-	 */
-	private function credentialNames(mixed $node): array {
-		if (is_array($node) === false) {
-			return [];
-		}
-
-		$names = [];
-		foreach ($node as $key => $value) {
-			if ($key === 'credentialRef' && is_array($value) === true) {
-				$name = (string)($value['credentialName'] ?? '');
-				if ($name !== '') {
-					$names[] = $name;
-				}
-
-				continue;
-			}
-
-			$names = array_merge($names, $this->credentialNames(node: $value));
-		}
-
-		return array_values(array_unique($names));
-	}//end credentialNames()
-
-	/**
-	 * Whether a credential of this name resolves on the instance.
-	 *
-	 * Absence is the answer we act on, so a lookup FAILURE must not be reported as
-	 * a confident "does not exist" — an unavailable broker would otherwise
-	 * manufacture a list of missing credentials that are in fact present.
-	 *
-	 * @param string $name The credential name.
-	 *
-	 * @return bool True when it resolves, or when the lookup was inconclusive.
-	 */
-	private function credentialExists(string $name): bool {
-		try {
-			// Broker credentials live in register `credential-broker`, schema
-			// `brokeredcredential` — verified against the live instance rather
-			// than assumed, because a lookup pointed at the wrong table returns
-			// "nothing matched", which is indistinguishable from a true absence
-			// and would manufacture a list of missing credentials that are in
-			// fact present. register/schema are FILTER keys on findAll(), not
-			// parameters of their own.
-			$found = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::CREDENTIAL_REGISTER,
-						'schema' => self::CREDENTIAL_SCHEMA,
-						'name' => $name,
-					],
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			// `findAll()` returns an array, so the `is_array()` conjunct this
-			// replaces could never be false.
-			return ($found !== []);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq channel apply: credential lookup for "' . $name . '" was inconclusive: ' . $e->getMessage()
-			);
-
-			return true;
-		}//end try
-
-	}//end credentialExists()
 
 	/**
 	 * Apply the automations channel with the same create-or-skip rules.
@@ -689,11 +608,10 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 			$applied++;
 			$this->applyOneConnector(
-				kind: 'job',
+				target: new ObjectFindTarget(register: $registerSlug, schema: 'job'),
 				item: 'automations/' . $slug,
 				blob: (array)$blob,
-				report: $report,
-				registerSlug: $registerSlug
+				report: $report
 			);
 		}
 

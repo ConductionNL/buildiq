@@ -239,28 +239,10 @@ class AppTestSuiteService {
 	 * @return list<array{0: string, 1: string}> What binds it (column or field) and the key.
 	 */
 	private static function boundKeys(array $page): array {
-		$config = (array)($page['config'] ?? []);
-		$lists = [];
-		if (($page['type'] ?? '') === 'index') {
-			$lists['column'] = (array)($config['columns'] ?? []);
-		}
-
-		if (($page['type'] ?? '') === 'detail') {
-			$lists['field'] = (array)($config['fields'] ?? []);
-			foreach ((array)($config['fieldWidgets'] ?? []) as $widget) {
-				$lists['field'][] = ['key' => (string)(((array)$widget)['id'] ?? '')];
-			}
-		}
-
 		$keys = [];
-		foreach ($lists as $what => $items) {
+		foreach (self::boundLists(page: $page) as $what => $items) {
 			foreach ($items as $item) {
-				$key = $item;
-				if (is_array($item) === true) {
-					$key = ($item['key'] ?? '');
-				}
-
-				$key = trim((string)$key);
+				$key = self::itemKey(item: $item);
 				if ($key !== '' && str_starts_with($key, '@') === false) {
 					$keys[] = [$what, $key];
 				}
@@ -269,6 +251,48 @@ class AppTestSuiteService {
 
 		return $keys;
 	}//end boundKeys()
+
+	/**
+	 * The lists a page binds properties through: an index page's columns, a
+	 * detail page's fields followed by its field widgets.
+	 *
+	 * @param array<string, mixed> $page The page.
+	 *
+	 * @return array<string, array<int|string, mixed>> column or field => items.
+	 */
+	private static function boundLists(array $page): array {
+		$config = (array)($page['config'] ?? []);
+		$type   = ($page['type'] ?? '');
+		if ($type === 'index') {
+			return ['column' => (array)($config['columns'] ?? [])];
+		}
+
+		if ($type !== 'detail') {
+			return [];
+		}
+
+		$fields = (array)($config['fields'] ?? []);
+		foreach ((array)($config['fieldWidgets'] ?? []) as $widget) {
+			$fields[] = ['key' => (string)(((array)$widget)['id'] ?? '')];
+		}
+
+		return ['field' => $fields];
+	}//end boundLists()
+
+	/**
+	 * The trimmed key of a column or field: the item itself, or its `key`.
+	 *
+	 * @param mixed $item The column or field.
+	 *
+	 * @return string
+	 */
+	private static function itemKey(mixed $item): string {
+		if (is_array($item) === true) {
+			$item = ($item['key'] ?? '');
+		}
+
+		return trim((string)$item);
+	}//end itemKey()
 
 	/**
 	 * The menu items that name a route, with their children, as label and route.
@@ -312,34 +336,54 @@ class AppTestSuiteService {
 
 		$checks = [];
 		foreach ($this->objects->findScoped(schema: RuleEngineServiceInterface::RULE_SET_SCHEMA, filters: ['ownerApp' => $appSlug]) as $ruleSet) {
-			if ((string)($ruleSet['ownerApp'] ?? '') !== $appSlug) {
-				continue;
-			}
-
-			$slug = (string)($ruleSet['slug'] ?? '');
-			$cases = $this->objects->findScoped(schema: 'rule-test-case', filters: ['ruleSetId' => $slug]);
-			try {
-				$failures = $this->versioning->runTestGate($slug, $cases);
-			} catch (Throwable $e) {
-				$checks[] = self::check(kind: self::KIND_RULE_SET, name: $slug, outcome: self::FAILED, message: 'The test cases could not be run.');
-				continue;
-			}
-
-			foreach ($cases as $case) {
-				$caseName = (string)($case['name'] ?? 'unnamed');
-				$outcome = self::PASSED;
-				$message = '';
-				if (in_array($caseName, $failures, true) === true) {
-					$outcome = self::FAILED;
-					$message = 'The rule set does not give the expected result.';
-				}
-
-				$checks[] = self::check(kind: self::KIND_RULE_SET, name: $slug . ': ' . $caseName, outcome: $outcome, message: $message);
+			if ((string)($ruleSet['ownerApp'] ?? '') === $appSlug) {
+				array_push($checks, ...$this->ruleSetCaseChecks(slug: (string)($ruleSet['slug'] ?? '')));
 			}
 		}
 
 		return $checks;
 	}//end ruleSetChecks()
+
+	/**
+	 * One check per test case of one rule set; one failed check when its cases
+	 * could not be run.
+	 *
+	 * @param string $slug The rule set slug.
+	 *
+	 * @return list<array{kind: string, name: string, outcome: string, message: string}>
+	 */
+	private function ruleSetCaseChecks(string $slug): array {
+		$cases = $this->objects->findScoped(schema: 'rule-test-case', filters: ['ruleSetId' => $slug]);
+		try {
+			$failures = $this->versioning->runTestGate($slug, $cases);
+		} catch (Throwable $e) {
+			return [self::check(kind: self::KIND_RULE_SET, name: $slug, outcome: self::FAILED, message: 'The test cases could not be run.')];
+		}
+
+		$checks = [];
+		foreach ($cases as $case) {
+			$caseName = (string)($case['name'] ?? 'unnamed');
+			$checks[] = self::caseCheck(name: $slug . ': ' . $caseName, failed: in_array($caseName, $failures, true));
+		}
+
+		return $checks;
+	}//end ruleSetCaseChecks()
+
+	/**
+	 * The check of one rule-set test case.
+	 *
+	 * @param string $name   The rule set slug and the case name.
+	 * @param bool   $failed Whether the case failed.
+	 *
+	 * @return array{kind: string, name: string, outcome: string, message: string}
+	 */
+	private static function caseCheck(string $name, bool $failed): array {
+		if ($failed === true) {
+			return self::check(kind: self::KIND_RULE_SET, name: $name, outcome: self::FAILED, message: 'The rule set does not give the expected result.');
+		}
+
+		return self::check(kind: self::KIND_RULE_SET, name: $name, outcome: self::PASSED, message: '');
+	}//end caseCheck()
 
 	/**
 	 * The record tests of an app, each checked against the version's register without saving.

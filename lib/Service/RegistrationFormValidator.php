@@ -299,35 +299,73 @@ final class RegistrationFormValidator {
 			return;
 		}
 
+		$holder = $this->defaultHolder(form: $form, existing: $existing);
+		if ($holder === null) {
+			return;
+		}
+
+		throw new InvalidArgumentException($this->secondDefaultMessage(holder: $holder, form: $form));
+	}//end assertOneDefault()
+
+	/**
+	 * The other stored form that already holds the default this form claims, or null.
+	 *
+	 * @param array<string, mixed> $form The form.
+	 * @param array<int, array<string, mixed>> $existing Forms already stored.
+	 *
+	 * @return array<string, mixed>|null The holder.
+	 */
+	private function defaultHolder(array $form, array $existing): ?array {
 		$key = $this->tupleKey(form: $form);
 		$audience = (string)$form['audience'];
 		$channel = (string)($form['channel'] ?? '');
 		$selfId = (string)($form['id'] ?? '');
 
 		foreach ($existing as $candidate) {
-			if ($this->holdsTheDefault(candidate: $candidate, key: $key, audience: $audience, channel: $channel) === false) {
-				continue;
+			if ($this->holdsTheDefault(candidate: $candidate, key: $key, audience: $audience, channel: $channel) === true
+				&& self::isSelf(candidate: $candidate, selfId: $selfId) === false
+			) {
+				return $candidate;
 			}
-
-			if ($selfId !== '' && (string)($candidate['id'] ?? '') === $selfId) {
-				continue;
-			}
-
-			$onChannel = '';
-			if ($channel !== '') {
-				$onChannel = sprintf(' on channel %s', $channel);
-			}
-
-			throw new InvalidArgumentException(
-				sprintf(
-					'"%s" is already the default %s form%s for this type; unset it before making this one the default.',
-					(string)($candidate['name'] ?? '?'),
-					$audience,
-					$onChannel
-				)
-			);
 		}
-	}//end assertOneDefault()
+
+		return null;
+	}//end defaultHolder()
+
+	/**
+	 * Whether a stored form is the form being saved itself.
+	 *
+	 * @param array<string, mixed> $candidate A stored form.
+	 * @param string               $selfId    The id of the form being saved, or ''.
+	 *
+	 * @return bool True for the form itself.
+	 */
+	private static function isSelf(array $candidate, string $selfId): bool {
+		return $selfId !== '' && (string)($candidate['id'] ?? '') === $selfId;
+	}//end isSelf()
+
+	/**
+	 * The refusal when another form already holds the default.
+	 *
+	 * @param array<string, mixed> $holder The form that holds the default.
+	 * @param array<string, mixed> $form   The form that claims it.
+	 *
+	 * @return string The message.
+	 */
+	private function secondDefaultMessage(array $holder, array $form): string {
+		$channel = (string)($form['channel'] ?? '');
+		$onChannel = '';
+		if ($channel !== '') {
+			$onChannel = sprintf(' on channel %s', $channel);
+		}
+
+		return sprintf(
+			'"%s" is already the default %s form%s for this type; unset it before making this one the default.',
+			(string)($holder['name'] ?? '?'),
+			(string)$form['audience'],
+			$onChannel
+		);
+	}//end secondDefaultMessage()
 
 	/**
 	 * Whether a stored form already holds the default for this audience and

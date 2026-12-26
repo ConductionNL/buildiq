@@ -159,25 +159,33 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			return [];
 		}
 
+		return self::rowsOf(results: $results, limit: $limit);
+
+	}//end find()
+
+	/**
+	 * The search results as non-empty arrays, at most `$limit` of them.
+	 *
+	 * @param mixed    $results What the search returned.
+	 * @param int|null $limit   Optional row cap.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private static function rowsOf(mixed $results, ?int $limit): array {
 		if (is_array($results) === false) {
 			return [];
 		}
 
-		$rows = [];
-		foreach ($results as $row) {
-			$normalised = ObjectRecord::toArray(object: $row);
-			if ($normalised !== []) {
-				$rows[] = $normalised;
-			}
-		}
-
-		if ($limit !== null && count($rows) > $limit) {
+		$rows = array_map(static fn (mixed $row): array => ObjectRecord::toArray(object: $row), array_values($results));
+		$rows = array_values(array_filter($rows, static fn (array $row): bool => $row !== []));
+		if ($limit !== null) {
 			$rows = array_slice($rows, 0, $limit);
 		}
 
 		return $rows;
-
-	}//end find()
+	}//end rowsOf()
 
 	/**
 	 * The `buildiq` register id and the id of one of its schemas.
@@ -194,20 +202,7 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			return $this->scopes[$schema];
 		}
 
-		$scope = null;
-		try {
-			$register = $this->registerMapper->find(RuleEngineService::REGISTER_SLUG, _multitenancy: false);
-			$schemaId = $this->schemaIdInRegister(schema: $schema, held: ($register->getSchemas() ?? []));
-			if ($schemaId !== null) {
-				$scope = [(int)$register->getId(), $schemaId];
-			}
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: could not resolve the rule-engine register or schema',
-				['schema' => $schema, 'exception' => $e->getMessage()]
-			);
-		}
-
+		$scope = $this->lookupScope(schema: $schema);
 		if ($scope === null) {
 			$this->logger->warning('Buildiq: rule-engine schema "' . $schema . '" is not resolvable in the buildiq register');
 		}
@@ -216,6 +211,30 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 		return $scope;
 
 	}//end scopeOf()
+
+	/**
+	 * Read the register id and schema id of a schema slug in the buildiq register.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array{0:int,1:int}|null Null when the register or schema cannot be resolved.
+	 */
+	private function lookupScope(string $schema): ?array {
+		try {
+			$register = $this->registerMapper->find(RuleEngineService::REGISTER_SLUG, _multitenancy: false);
+			$schemaId = $this->schemaIdInRegister(schema: $schema, held: ($register->getSchemas() ?? []));
+			if ($schemaId !== null) {
+				return [(int)$register->getId(), $schemaId];
+			}
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: could not resolve the rule-engine register or schema',
+				['schema' => $schema, 'exception' => $e->getMessage()]
+			);
+		}
+
+		return null;
+	}//end lookupScope()
 
 	/**
 	 * The id of the schema with this slug that the register holds.
@@ -229,6 +248,24 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 	 */
 	private function schemaIdInRegister(string $schema, array $held): ?int {
 		$held = array_map('strval', $held);
+		$candidates = $this->candidateIds(schema: $schema);
+		$inRegister = array_values(array_unique(array_intersect($candidates, $held)));
+		if ($inRegister === [] && in_array($schema, $held, true) === true && count($candidates) === 1) {
+			$inRegister = $candidates;
+		}
+
+		return self::soleId(ids: $inRegister);
+
+	}//end schemaIdInRegister()
+
+	/**
+	 * Every schema id, as a string, that the slug resolves to in any register.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array<int,string>
+	 */
+	private function candidateIds(string $schema): array {
 		$candidates = [];
 		foreach ($this->schemaMapper->findIdsBySlugs([$schema]) as $ids) {
 			foreach ($ids as $id) {
@@ -236,16 +273,21 @@ class RuleObjectReader implements RuleObjectReaderInterface {
 			}
 		}
 
-		$inRegister = array_values(array_unique(array_intersect($candidates, $held)));
-		if ($inRegister === [] && in_array($schema, $held, true) === true && count($candidates) === 1) {
-			$inRegister = $candidates;
-		}
+		return $candidates;
+	}//end candidateIds()
 
-		if (count($inRegister) !== 1) {
+	/**
+	 * The one id of a list, or null when it holds none or several.
+	 *
+	 * @param array<int,string> $ids The ids.
+	 *
+	 * @return int|null
+	 */
+	private static function soleId(array $ids): ?int {
+		if (count($ids) !== 1) {
 			return null;
 		}
 
-		return (int)$inRegister[0];
-
-	}//end schemaIdInRegister()
+		return (int)$ids[0];
+	}//end soleId()
 }//end class

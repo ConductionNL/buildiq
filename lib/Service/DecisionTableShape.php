@@ -158,27 +158,9 @@ class DecisionTableShape {
 	 * @return array<string,mixed> The rule in authoring shape.
 	 */
 	private function authoringRule(array $rule, array $inputs, array $outputs): array {
-		$inputEntries = array_values((array)($rule['inputEntries'] ?? []));
-		$outputEntries = array_values((array)($rule['outputEntries'] ?? []));
-
-		$conditions = [];
-		foreach ($inputs as $position => $column) {
-			$cell = trim((string)($inputEntries[$position] ?? '-'));
-			if ($cell !== '-' && $cell !== '') {
-				$conditions[$column['name']] = $this->authoringCell(cell: $cell);
-			}
-		}
-
-		$values = [];
-		foreach ($outputs as $position => $column) {
-			if (array_key_exists($position, $outputEntries) === true && $outputEntries[$position] !== null) {
-				$values[$column['name']] = $outputEntries[$position];
-			}
-		}
-
 		$authoring = [
-			'conditions' => $conditions,
-			'values' => $values,
+			'conditions' => $this->authoringConditions(entries: array_values((array)($rule['inputEntries'] ?? [])), inputs: $inputs),
+			'values' => self::authoringValues(entries: array_values((array)($rule['outputEntries'] ?? [])), outputs: $outputs),
 			'priority' => (int)($rule['priority'] ?? 0),
 		];
 		if (trim((string)($rule['label'] ?? '')) !== '') {
@@ -186,8 +168,46 @@ class DecisionTableShape {
 		}
 
 		return $authoring;
-
 	}//end authoringRule()
+
+	/**
+	 * A rule's condition map by input column; a wildcard cell is left out.
+	 *
+	 * @param list<mixed>              $entries The stored input entries, in column order.
+	 * @param list<array{name:string}> $inputs  The input columns, in order.
+	 *
+	 * @return array<string,mixed> Column name => authoring cell.
+	 */
+	private function authoringConditions(array $entries, array $inputs): array {
+		$conditions = [];
+		foreach ($inputs as $position => $column) {
+			$cell = trim((string)($entries[$position] ?? '-'));
+			if ($cell !== '-' && $cell !== '') {
+				$conditions[$column['name']] = $this->authoringCell(cell: $cell);
+			}
+		}
+
+		return $conditions;
+	}//end authoringConditions()
+
+	/**
+	 * A rule's output values by output column; a missing or null entry is left out.
+	 *
+	 * @param list<mixed>              $entries The stored output entries, in column order.
+	 * @param list<array{name:string}> $outputs The output columns, in order.
+	 *
+	 * @return array<string,mixed> Column name => value.
+	 */
+	private static function authoringValues(array $entries, array $outputs): array {
+		$values = [];
+		foreach ($outputs as $position => $column) {
+			if (array_key_exists($position, $entries) === true && $entries[$position] !== null) {
+				$values[$column['name']] = $entries[$position];
+			}
+		}
+
+		return $values;
+	}//end authoringValues()
 
 	/**
 	 * One stored cell in buildiq's spelling.
@@ -259,19 +279,32 @@ class DecisionTableShape {
 				continue;
 			}
 
-			$kept = ['name' => $name, 'type' => (string)($column['type'] ?? 'string')];
-			if ($input === true) {
-				$kept['expressionPath'] = (string)($column['expressionPath'] ?? $name);
-			}
-
-			if ($input === false && array_key_exists('defaultValue', $column) === true) {
-				$kept['defaultValue'] = $column['defaultValue'];
-			}
-
-			$columns[] = $kept;
+			$kept      = ['name' => $name, 'type' => (string)($column['type'] ?? 'string')];
+			$columns[] = $kept + self::extrasOf(column: (['name' => $name] + $column), input: $input);
 		}
 
 		return $columns;
 
 	}//end columns()
+
+	/**
+	 * The extra keys a kept column carries: an input column its expressionPath,
+	 * an output column its defaultValue when it has one.
+	 *
+	 * @param array<string,mixed> $column The column, its name already trimmed.
+	 * @param bool                $input  Whether it is an input column.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function extrasOf(array $column, bool $input): array {
+		if ($input === true) {
+			return ['expressionPath' => (string)($column['expressionPath'] ?? $column['name'])];
+		}
+
+		if (array_key_exists('defaultValue', $column) === true) {
+			return ['defaultValue' => $column['defaultValue']];
+		}
+
+		return [];
+	}//end extrasOf()
 }//end class

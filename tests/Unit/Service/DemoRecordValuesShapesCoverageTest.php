@@ -97,4 +97,32 @@ final class DemoRecordValuesShapesCoverageTest extends TestCase {
 
 	}//end testObjectWithUnfillableRequiredPropertyFailsTheRecord()
 
+	/**
+	 * A property that is not an object is skipped, required or not.
+	 *
+	 * @return void
+	 */
+	public function testAPropertyThatIsNotAnObjectIsSkipped(): void {
+		$record = (new DemoRecordValues(1))->record(['a' => 'junk', 'b' => 5], ['a', 'b']);
+
+		$this->assertSame([], $record);
+	}//end testAPropertyThatIsNotAnObjectIsSkipped()
+
+	/**
+	 * A maximum length of zero empties the text; a number equal to its exclusive minimum steps above it.
+	 *
+	 * @return void
+	 */
+	public function testAZeroMaxLengthAndAnExclusiveMinimumAtTheNumber(): void {
+		$record = (new DemoRecordValues(3))->record(
+			[
+				'code' => ['type' => 'string', 'maxLength' => 0],
+				'floor' => ['type' => 'integer', 'exclusiveMinimum' => 3],
+			],
+			[]
+		);
+
+		$this->assertSame(['code' => '', 'floor' => 4], $record);
+	}//end testAZeroMaxLengthAndAnExclusiveMinimumAtTheNumber()
+
 }//end class

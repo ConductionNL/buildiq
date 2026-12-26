@@ -91,18 +91,7 @@ final class FlowNodeAvailability {
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public function catalogueEntry(string $type): ?array {
-		try {
-			$registry = $this->container->get(self::REGISTRY);
-			if (is_object($registry) === false || method_exists($registry, 'palette') === false) {
-				return null;
-			}
-
-			$palette = $registry->palette();
-		} catch (Throwable) {
-			return null;
-		}
-
-		foreach ((array)$palette as $entry) {
+		foreach ($this->palette() as $entry) {
 			if (is_array($entry) === true && (string)($entry['id'] ?? '') === $type) {
 				return $entry;
 			}
@@ -110,4 +99,22 @@ final class FlowNodeAvailability {
 
 		return null;
 	}//end catalogueEntry()
+
+	/**
+	 * The node palette of OpenRegister's flow-node registry, or [] when it cannot be read.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private function palette(): array {
+		try {
+			$registry = $this->container->get(self::REGISTRY);
+			if (is_object($registry) === false || method_exists($registry, 'palette') === false) {
+				return [];
+			}
+
+			return (array)$registry->palette();
+		} catch (Throwable) {
+			return [];
+		}
+	}//end palette()
 }//end class

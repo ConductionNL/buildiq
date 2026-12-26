@@ -123,30 +123,8 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 	 */
 	#[\Override]
 	public function save(array $layout, string $author): array {
-		$register = (string)($layout['register'] ?? '');
-		$schema = (string)($layout['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			throw new InvalidArgumentException('A layout has to say which register and schema it is for.');
-		}
-
-		$delta = ($layout['layoutDelta'] ?? null);
-		$isOverride = (is_array($delta) === true && $delta !== []);
-
-		if ($isOverride === false) {
-			// A whole layout is not pinned to anything, and a fingerprint left
-			// on it from an earlier save would make it read as a patch.
-			unset($layout['baseFingerprint'], $layout['baseCutAt']);
-		}
-
-		if ($isOverride === true) {
-			$layout = $this->pin(override: $layout);
-			if ((string)($layout['maintainer'] ?? '') === '') {
-				// Who to tell when this override drifts. Without it the
-				// notification has no addressee and the override is one nobody
-				// will ever re-cut.
-				$layout['maintainer'] = $author;
-			}
-		}
+		[$register, $schema] = self::targetOf(layout: $layout);
+		$layout = $this->settled(layout: $layout, author: $author);
 
 		$warnings = $this->validator->validate(
 			$layout,
@@ -156,6 +134,53 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 
 		return ['layout' => $this->store(layout: $layout), 'warnings' => $warnings];
 	}//end save()
+
+	/**
+	 * The register and schema a layout is for.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 *
+	 * @return array{0: string, 1: string} The register and the schema.
+	 *
+	 * @throws InvalidArgumentException When the layout names no register or no schema.
+	 */
+	private static function targetOf(array $layout): array {
+		$register = (string)($layout['register'] ?? '');
+		$schema = (string)($layout['schema'] ?? '');
+		if ($register === '' || $schema === '') {
+			throw new InvalidArgumentException('A layout has to say which register and schema it is for.');
+		}
+
+		return [$register, $schema];
+	}//end targetOf()
+
+	/**
+	 * The layout as it is stored: a whole layout carries no pin, an override is pinned and has a maintainer.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 * @param string               $author Who saves it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function settled(array $layout, string $author): array {
+		$delta = ($layout['layoutDelta'] ?? null);
+		if (is_array($delta) === false || $delta === []) {
+			// A whole layout is not pinned to anything, and a fingerprint left
+			// on it from an earlier save would make it read as a patch.
+			unset($layout['baseFingerprint'], $layout['baseCutAt']);
+			return $layout;
+		}
+
+		$layout = $this->pin(override: $layout);
+		if ((string)($layout['maintainer'] ?? '') === '') {
+			// Who to tell when this override drifts. Without it the
+			// notification has no addressee and the override is one nobody
+			// will ever re-cut.
+			$layout['maintainer'] = $author;
+		}
+
+		return $layout;
+	}//end settled()
 
 	/**
 	 * The leaf ids the integration registry knows, or null when it cannot be read.
@@ -326,37 +351,66 @@ class PageLayoutAuthoringService implements PageLayoutAuthoringServiceInterface 
 	 */
 	private function withoutPaths(array $delta, array $paths): array {
 		foreach ($paths as $path) {
-			$parts = explode('.', $path, 2);
-			if (count($parts) !== 2) {
-				continue;
-			}
-
-			[$key, $id] = $parts;
-			if (is_array($delta[$key] ?? null) === false) {
-				continue;
-			}
-
-			unset($delta[$key][$id]);
-
-			// An order that still names a dropped entry is harmless to the
-			// merge, which skips ids it cannot find, but it keeps a name on
-			// screen in the editor that nothing answers to.
-			if (is_array($delta[$key][LayoutDeltaService::ORDER_KEY] ?? null) === true) {
-				$delta[$key][LayoutDeltaService::ORDER_KEY] = array_values(
-					array_filter(
-						$delta[$key][LayoutDeltaService::ORDER_KEY],
-						static fn (mixed $entry): bool => ($entry !== $id)
-					)
-				);
-			}
-
-			if ($delta[$key] === [] || array_keys($delta[$key]) === [LayoutDeltaService::ORDER_KEY]) {
-				unset($delta[$key]);
-			}
+			$delta = $this->withoutPath(delta: $delta, path: $path);
 		}
 
 		return $delta;
 	}//end withoutPaths()
+
+	/**
+	 * Remove one orphaned entry, and its section when nothing else is left in it.
+	 *
+	 * @param array<string, mixed> $delta The patch.
+	 * @param string $path The orphaned path, as `tabs.documenten`.
+	 *
+	 * @return array<string, mixed> The patch without the entry.
+	 */
+	private function withoutPath(array $delta, string $path): array {
+		$parts = explode('.', $path, 2);
+		if (count($parts) !== 2 || is_array($delta[$parts[0]] ?? null) === false) {
+			return $delta;
+		}
+
+		[$key, $id] = $parts;
+		$section = $this->sectionWithout(section: $delta[$key], id: $id);
+		if ($section === null) {
+			unset($delta[$key]);
+			return $delta;
+		}
+
+		$delta[$key] = $section;
+		return $delta;
+	}//end withoutPath()
+
+	/**
+	 * A patch section without one entry; null when nothing but its order is left.
+	 *
+	 * @param array<string, mixed> $section The section of the patch.
+	 * @param string $id The entry to drop.
+	 *
+	 * @return array<string, mixed>|null The section, or null when it is empty.
+	 */
+	private function sectionWithout(array $section, string $id): ?array {
+		unset($section[$id]);
+
+		// An order that still names a dropped entry is harmless to the
+		// merge, which skips ids it cannot find, but it keeps a name on
+		// screen in the editor that nothing answers to.
+		if (is_array($section[LayoutDeltaService::ORDER_KEY] ?? null) === true) {
+			$section[LayoutDeltaService::ORDER_KEY] = array_values(
+				array_filter(
+					$section[LayoutDeltaService::ORDER_KEY],
+					static fn (mixed $entry): bool => ($entry !== $id)
+				)
+			);
+		}
+
+		if ($section === [] || array_keys($section) === [LayoutDeltaService::ORDER_KEY]) {
+			return null;
+		}
+
+		return $section;
+	}//end sectionWithout()
 
 	/**
 	 * The layouts already stored for a register and schema, minus the one being

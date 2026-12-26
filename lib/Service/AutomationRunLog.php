@@ -86,15 +86,15 @@ final class AutomationRunLog {
 	 * @param string                    $ruleSetSlug The rule set that ran.
 	 * @param array<string, mixed>      $payload     The input; only the subject's uuid is read from it.
 	 * @param array<string, mixed>      $outcome     The engine's answer: triggeredRules and errors.
-	 * @param array<int, mixed>         $rules       The rule set's condition-action rules.
-	 * @param string                    $actor       The uid that ran it, or ''.
+	 * @param array{rules?: array<int, mixed>, actor?: string} $context The rule set's condition-action `rules`
+	 *        and the `actor` uid that ran it, or ''.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-manual-run-with-a-failing-action-is-recorded-with-the-failure
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-false-condition-is-a-skipped-run-with-its-reason
 	 */
-	public function ruleSetRan(string $ruleSetSlug, array $payload, array $outcome, array $rules, string $actor): void {
+	public function ruleSetRan(string $ruleSetSlug, array $payload, array $outcome, array $context): void {
 		if (str_starts_with($ruleSetSlug, self::RULE_SET_PREFIX) === false) {
 			return;
 		}
@@ -105,33 +105,72 @@ final class AutomationRunLog {
 				return;
 			}
 
-			$run    = $this->recorder->start(
-				automation: $automation,
-				trigger: 'manual',
-				subject: self::subjectOf(automation: $automation, payload: $payload),
-				actor: $actor
-			);
-			$errors = array_values(array_map('strval', (array)($outcome['errors'] ?? [])));
-
-			if ((array)($outcome['triggeredRules'] ?? []) === [] && $errors === []) {
-				$this->recorder->finish(run: $run, outcome: 'skipped', reason: $this->steps->falseConditionReason(rules: $rules));
-				return;
-			}
-
-			foreach ($this->steps->stepsOf(rules: $rules, errors: $errors) as $step) {
-				$run = $this->recorder->step(run: $run, action: $step['action'], outcome: $step['outcome'], message: $step['message']);
-			}
-
-			if ($errors !== []) {
-				$this->recorder->finish(run: $run, outcome: 'failed', reason: $errors[0]);
-				return;
-			}
-
-			$this->recorder->finish(run: $run, outcome: 'succeeded');
+			$run = $this->startManualRun(automation: $automation, ran: ['payload' => $payload, 'context' => $context]);
+			$this->recordRuleSetOutcome(run: $run, answer: ['outcome' => $outcome, 'rules' => (array)($context['rules'] ?? [])]);
 		} catch (Throwable $e) {
 			$this->failed(automation: $ruleSetSlug, error: $e);
 		}//end try
 	}//end ruleSetRan()
+
+	/**
+	 * Record the steps and the end state of a manual rule set run.
+	 *
+	 * @param array<string, mixed> $run    The started run.
+	 * @param array<string, mixed> $answer The engine's `outcome` (triggeredRules and errors) and the rule set's `rules`.
+	 *
+	 * @return void
+	 */
+	private function recordRuleSetOutcome(array $run, array $answer): void {
+		$rules = (array)$answer['rules'];
+		$errors = array_values(array_map('strval', (array)($answer['outcome']['errors'] ?? [])));
+
+		if ((array)($answer['outcome']['triggeredRules'] ?? []) === [] && $errors === []) {
+			$this->recorder->finish(run: $run, outcome: 'skipped', reason: $this->steps->falseConditionReason(rules: $rules));
+			return;
+		}
+
+		$run = $this->recordSteps(run: $run, steps: $this->steps->stepsOf(rules: $rules, errors: $errors));
+
+		if ($errors !== []) {
+			$this->recorder->finish(run: $run, outcome: 'failed', reason: $errors[0]);
+			return;
+		}
+
+		$this->recorder->finish(run: $run, outcome: 'succeeded');
+	}//end recordRuleSetOutcome()
+
+	/**
+	 * Start the run of a manual rule set run.
+	 *
+	 * @param array<string, mixed> $automation The automation that owns the rule set.
+	 * @param array<string, mixed> $ran        The `payload` the rule set ran on and its `context` (`actor`).
+	 *
+	 * @return array<string, mixed> The started run.
+	 */
+	private function startManualRun(array $automation, array $ran): array {
+		return $this->recorder->start(
+			automation: $automation,
+			trigger: 'manual',
+			subject: self::subjectOf(automation: $automation, payload: $ran['payload']),
+			actor: (string)($ran['context']['actor'] ?? '')
+		);
+	}//end startManualRun()
+
+	/**
+	 * Record each step on the run.
+	 *
+	 * @param array<string, mixed>             $run   The run.
+	 * @param array<int, array<string, string>> $steps The steps: action, outcome and message.
+	 *
+	 * @return array<string, mixed> The run after its last step.
+	 */
+	private function recordSteps(array $run, array $steps): array {
+		foreach ($steps as $step) {
+			$run = $this->recorder->step(run: $run, action: $step['action'], outcome: $step['outcome'], message: $step['message']);
+		}
+
+		return $run;
+	}//end recordSteps()
 
 	/**
 	 * Record that an automation asked for approval on an object: a `waiting`
@@ -139,20 +178,19 @@ final class AutomationRunLog {
 	 *
 	 * @param array<string, mixed> $automation The automation.
 	 * @param string               $trigger    The trigger that fired it.
-	 * @param string               $schemaSlug The object's schema.
-	 * @param string               $objectUuid The object.
+	 * @param array{schema: string, uuid: string} $subject The object and its schema.
 	 * @param string               $actor      The uid that caused the trigger, or ''.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-an-approval-run-waits-and-is-completed-by-the-decision
 	 */
-	public function approvalRequested(array $automation, string $trigger, string $schemaSlug, string $objectUuid, string $actor): void {
+	public function approvalRequested(array $automation, string $trigger, array $subject, string $actor): void {
 		try {
 			$run = $this->recorder->start(
 				automation: $automation,
 				trigger: $trigger,
-				subject: ['schema' => $schemaSlug, 'uuid' => $objectUuid],
+				subject: ['schema' => $subject['schema'], 'uuid' => $subject['uuid']],
 				actor: $actor
 			);
 			$run = $this->recorder->step(run: $run, action: self::APPROVAL_STEP, outcome: 'waiting');
@@ -178,17 +216,9 @@ final class AutomationRunLog {
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-an-approval-run-waits-and-is-completed-by-the-decision
 	 */
 	public function approvalDecided(array $automation, string $objectUuid, bool $approved, array $followUps): void {
-		$decision = 'Rejected';
-		if ($approved === true) {
-			$decision = 'Approved';
-		}
-
-		$steps   = array_merge([['action' => 'approval', 'outcome' => 'succeeded', 'message' => $decision]], $followUps);
+		$steps   = array_merge([['action' => 'approval', 'outcome' => 'succeeded', 'message' => self::decisionOf(approved: $approved)]], $followUps);
 		$failure = $this->steps->firstFailure(steps: $steps);
-		$outcome = 'succeeded';
-		if ($failure !== null) {
-			$outcome = 'failed';
-		}
+		$outcome = self::outcomeFor(failure: $failure);
 
 		try {
 			$waiting = $this->waitingRun(automationUuid: self::idOf(automation: $automation), objectUuid: $objectUuid);
@@ -219,20 +249,19 @@ final class AutomationRunLog {
 	 *
 	 * @param array<string, mixed> $automation The automation.
 	 * @param string               $trigger    The trigger that fired it.
-	 * @param string               $schemaSlug The object's schema.
-	 * @param string               $objectUuid The object.
+	 * @param array{schema: string, uuid: string} $subject The object and its schema.
 	 * @param string|null          $error      Why generation failed, or null when it succeeded.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
-	public function documentGenerated(array $automation, string $trigger, string $schemaSlug, string $objectUuid, ?string $error): void {
+	public function documentGenerated(array $automation, string $trigger, array $subject, ?string $error): void {
 		try {
 			$run = $this->recorder->start(
 				automation: $automation,
 				trigger: $trigger,
-				subject: ['schema' => $schemaSlug, 'uuid' => $objectUuid],
+				subject: ['schema' => $subject['schema'], 'uuid' => $subject['uuid']],
 				actor: ''
 			);
 			if ($error === null) {
@@ -298,18 +327,42 @@ final class AutomationRunLog {
 		}
 
 		$page = $this->recorder->runsOf(automationUuid: $automationUuid, filters: ['outcome' => 'waiting'], limit: 100);
-		foreach ((array)($page['results'] ?? []) as $run) {
-			if (is_array($run) === false) {
-				continue;
-			}
+		return self::waitingRunIn(runs: (array)($page['results'] ?? []), objectUuid: $objectUuid);
+	}//end waitingRun()
 
-			if (($run['outcome'] ?? null) === 'waiting' && (string)($run['subject']['uuid'] ?? '') === $objectUuid) {
+	/**
+	 * The id of the first waiting run about this object in a page of runs, or null.
+	 *
+	 * @param array<int|string,mixed> $runs       The runs.
+	 * @param string                  $objectUuid The object's uuid.
+	 *
+	 * @return string|null
+	 */
+	private static function waitingRunIn(array $runs, string $objectUuid): ?string {
+		foreach ($runs as $run) {
+			if (self::isWaitingAbout(run: $run, objectUuid: $objectUuid) === true) {
 				return (string)($run['id'] ?? '');
 			}
 		}
 
 		return null;
-	}//end waitingRun()
+	}//end waitingRunIn()
+
+	/**
+	 * Whether a run is waiting and about this object.
+	 *
+	 * @param mixed  $run        One run.
+	 * @param string $objectUuid The object's uuid.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $run
+	 */
+	private static function isWaitingAbout(mixed $run, string $objectUuid): bool {
+		return is_array($run) === true
+			&& ($run['outcome'] ?? null) === 'waiting'
+			&& (string)($run['subject']['uuid'] ?? '') === $objectUuid;
+	}//end isWaitingAbout()
 
 	/**
 	 * The subject of a manual run: the automation's schema and the uuid the payload names.
@@ -360,4 +413,34 @@ final class AutomationRunLog {
 			['exception' => $error]
 		);
 	}//end failed()
+
+	/**
+	 * The decision word an approval run records.
+	 *
+	 * @param bool $approved Whether the approval was granted.
+	 *
+	 * @return string
+	 */
+	private static function decisionOf(bool $approved): string {
+		if ($approved === true) {
+			return 'Approved';
+		}
+
+		return 'Rejected';
+	}//end decisionOf()
+
+	/**
+	 * The outcome of a run whose steps had this first failure, or none.
+	 *
+	 * @param string|null $failure The first failure's message.
+	 *
+	 * @return string
+	 */
+	private static function outcomeFor(?string $failure): string {
+		if ($failure !== null) {
+			return 'failed';
+		}
+
+		return 'succeeded';
+	}//end outcomeFor()
 }//end class

@@ -195,6 +195,7 @@ describe('dataModelGraph', () => {
 
 		expect(diagram.edges).toHaveLength(1)
 		const target = diagram.nodes.find((n) => n.id === diagram.edges[0].target)
+		expect(diagram.edges[0].target).toBe('dangling:1:zone')
 		expect(target.data.dangling).toBe(true)
 		expect(target.label).toBe('zones')
 		expect(diagram.edges[0].data.dangling).toBe(true)

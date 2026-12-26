@@ -91,13 +91,79 @@ class AppExport extends Command {
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$slug = (string)$input->getArgument('slug');
-		$target = trim((string)$input->getOption('output'));
-		$refusal = self::outputRefusal(target: $target);
-		if ($refusal !== null) {
-			$output->writeln('<error>' . $refusal . ' Nothing was written.</error>');
-			return Command::INVALID;
+		$resolved = $this->resolveInput(input: $input, slug: $slug);
+		if (is_string($resolved) === true) {
+			return $this->refuse(output: $output, message: $resolved);
 		}
 
+		return $this->export(
+			slug: $slug,
+			payload: $this->payloadOf(input: $input, resolved: $resolved),
+			run: ['requestedBy' => self::optionalString(value: $input->getOption('user')), 'target' => trim((string)$input->getOption('output'))],
+			output: $output
+		);
+	}//end execute()
+
+	/**
+	 * The app's uuid and version to export, or the refusal when the target or either is unusable.
+	 *
+	 * @param InputInterface $input The command input.
+	 * @param string         $slug  The app slug.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>}|string The uuid and version, or the refusal.
+	 */
+	private function resolveInput(InputInterface $input, string $slug): array|string {
+		$refusal = self::outputRefusal(target: trim((string)$input->getOption('output')));
+		if ($refusal !== null) {
+			return $refusal . ' Nothing was written.';
+		}
+
+		return $this->resolveVersion(slug: $slug, wanted: trim((string)$input->getOption('app-version')));
+	}//end resolveInput()
+
+	/**
+	 * The export payload the dialog would send for the resolved version.
+	 *
+	 * @param InputInterface                           $input    The command input.
+	 * @param array{0: string, 1: array<string, mixed>} $resolved The app uuid and version.
+	 *
+	 * @return array<string, mixed> The payload.
+	 */
+	private function payloadOf(InputInterface $input, array $resolved): array {
+		[$appUuid, $version] = $resolved;
+		return [
+			'applicationUuid' => $appUuid,
+			'applicationVersion' => $version['semver'],
+			'applicationVersionSlug' => $version['slug'],
+			'target' => 'zip',
+			'includeSeedData' => (bool)$input->getOption('seed-data'),
+		];
+	}//end payloadOf()
+
+	/**
+	 * Write the refusal and answer the bad-input exit code.
+	 *
+	 * @param OutputInterface $output  The command output.
+	 * @param string          $message The refusal.
+	 *
+	 * @return int Command::INVALID.
+	 */
+	private function refuse(OutputInterface $output, string $message): int {
+		$output->writeln('<error>' . $message . '</error>');
+		return Command::INVALID;
+	}//end refuse()
+
+	/**
+	 * The app's uuid and the version to export, or the refusal when either is missing.
+	 *
+	 * @param string $slug   The app slug.
+	 * @param string $wanted The requested version, empty for the published one.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>}|string The uuid and version, or the refusal.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function resolveVersion(string $slug, string $wanted): array|string {
 		$app = $this->catalogue->app(slug: $slug);
 		$appUuid = null;
 		if ($app !== null) {
@@ -105,60 +171,68 @@ class AppExport extends Command {
 		}
 
 		if ($appUuid === null) {
-			$output->writeln('<error>No app with the slug "' . $slug . '". Nothing was written.</error>');
-			return Command::INVALID;
+			return 'No app with the slug "' . $slug . '". Nothing was written.';
 		}
 
-		$version = $this->chosenVersion(appUuid: $appUuid, wanted: trim((string)$input->getOption('app-version')));
+		$version = $this->chosenVersion(appUuid: $appUuid, wanted: $wanted);
 		if ($version === null) {
-			$output->writeln('<error>The app "' . $slug . '" has no such version, or no published one. Nothing was written.</error>');
-			return Command::INVALID;
+			return 'The app "' . $slug . '" has no such version, or no published one. Nothing was written.';
 		}
 
-		return $this->export(
-			slug: $slug,
-			payload: [
-				'applicationUuid' => $appUuid,
-				'applicationVersion' => $version['semver'],
-				'applicationVersionSlug' => $version['slug'],
-				'target' => 'zip',
-				'includeSeedData' => (bool)$input->getOption('seed-data'),
-			],
-			requestedBy: self::optionalString(value: $input->getOption('user')),
-			target: $target,
-			output: $output
-		);
-	}//end execute()
+		return [$appUuid, $version];
+	}//end resolveVersion()
 
 	/**
 	 * Queue and run the export, then copy its archive to the target.
 	 *
 	 * @param string              $slug        The app slug.
 	 * @param array<string,mixed> $payload     The export payload the dialog would send.
-	 * @param string|null         $requestedBy The UID it runs as.
-	 * @param string              $target      Where to write the archive.
+	 * @param array{requestedBy: string|null, target: string} $run The UID it runs as, and where to write the archive.
 	 * @param OutputInterface     $output      The command output.
 	 *
 	 * @return int The exit code.
 	 */
-	private function export(string $slug, array $payload, ?string $requestedBy, string $target, OutputInterface $output): int {
+	private function export(string $slug, array $payload, array $run, OutputInterface $output): int {
 		try {
-			$jobUuid = $this->exports->queue(applicationSlug: $slug, payload: $payload, requestedBy: $requestedBy);
+			$jobUuid = $this->exports->queue(applicationSlug: $slug, payload: $payload, requestedBy: $run['requestedBy']);
 			$this->exports->runNow(jobUuid: $jobUuid);
 		} catch (Throwable $exception) {
 			$output->writeln('<error>The export failed: ' . $exception->getMessage() . '</error>');
 			return Command::FAILURE;
 		}
 
-		$download = $this->exports->resolveDownload(uuid: $jobUuid);
-		if ($download === null || @copy($download['path'], $target) === false) {
+		if ($this->writeArchive(jobUuid: $jobUuid, target: $run['target']) === false) {
 			$output->writeln('<error>The export of "' . $slug . '" produced no archive (job ' . $jobUuid . ').</error>');
 			return Command::FAILURE;
 		}
 
-		$output->writeln('<info>Wrote "' . $slug . '" ' . (string)$payload['applicationVersionSlug'] . ' to ' . $target . '.</info>');
+		$output->writeln('<info>Wrote "' . $slug . '" ' . (string)$payload['applicationVersionSlug'] . ' to ' . $run['target'] . '.</info>');
 		return Command::SUCCESS;
 	}//end export()
+
+	/**
+	 * Copy the finished job's archive to the target path.
+	 *
+	 * @param string $jobUuid The export job uuid.
+	 * @param string $target  The path to write the archive to.
+	 *
+	 * @return bool False when the job left no archive or the copy failed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-export-an-app-to-a-file-req-bqic-005
+	 */
+	private function writeArchive(string $jobUuid, string $target): bool {
+		$download = $this->exports->resolveDownload(uuid: $jobUuid);
+		if ($download === null || is_file($download['path']) === false) {
+			return false;
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			return copy($download['path'], $target);
+		} finally {
+			restore_error_handler();
+		}
+	}//end writeArchive()
 
 	/**
 	 * The version to export: the named one, or the newest published one.
@@ -169,23 +243,49 @@ class AppExport extends Command {
 	 * @return array{slug:string,semver:string,status:string}|null The version, or null when there is none.
 	 */
 	private function chosenVersion(string $appUuid, string $wanted): ?array {
-		$chosen = null;
-		foreach ($this->catalogue->versions(appUuid: $appUuid) as $version) {
-			if ($wanted !== '') {
-				if ($version['slug'] === $wanted) {
-					return $version;
-				}
+		$versions = $this->catalogue->versions(appUuid: $appUuid);
+		if ($wanted === '') {
+			return $this->newestPublished(versions: $versions);
+		}
 
-				continue;
+		foreach ($versions as $version) {
+			if ($version['slug'] === $wanted) {
+				return $version;
 			}
+		}
 
-			if ($version['status'] === 'published' && ($chosen === null || version_compare($version['semver'], $chosen['semver'], '>') === true)) {
+		return null;
+	}//end chosenVersion()
+
+	/**
+	 * The published version with the highest semver.
+	 *
+	 * @param array<int,array{slug:string,semver:string,status:string}> $versions The app's versions.
+	 *
+	 * @return array{slug:string,semver:string,status:string}|null The version, or null when none is published.
+	 */
+	private function newestPublished(array $versions): ?array {
+		$chosen = null;
+		foreach ($versions as $version) {
+			if ($version['status'] === 'published' && $this->isNewer(version: $version, chosen: $chosen) === true) {
 				$chosen = $version;
 			}
 		}
 
 		return $chosen;
-	}//end chosenVersion()
+	}//end newestPublished()
+
+	/**
+	 * Whether a version is newer than the one chosen so far.
+	 *
+	 * @param array{slug:string,semver:string,status:string}      $version The version.
+	 * @param array{slug:string,semver:string,status:string}|null $chosen  The version chosen so far, or null.
+	 *
+	 * @return bool
+	 */
+	private function isNewer(array $version, ?array $chosen): bool {
+		return $chosen === null || version_compare($version['semver'], $chosen['semver'], '>') === true;
+	}//end isNewer()
 
 	/**
 	 * Why the output path cannot be written, or null when it can.

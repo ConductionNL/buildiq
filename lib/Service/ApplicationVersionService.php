@@ -47,6 +47,7 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
+use OCA\Buildiq\Support\ReleaseRecords;
 use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -439,28 +440,12 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			proposedVersionUuid: $versionUuid
 		);
 
-		$application = $this->objectService->find(
-			id: $applicationUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA)
-		);
-		if ($application === null) {
-			throw new RuntimeException(message: sprintf('Application %s does not exist.', $applicationUuid));
-		}
-
-		$applicationData = ObjectRecord::toArray(object: $application);
+		$records = new ReleaseRecords(objectService: $this->objectService);
+		$applicationData = $records->application(applicationUuid: $applicationUuid);
 		$previousProduction = (string)($applicationData['productionVersion'] ?? '');
 
 		// 2. Publish the chosen version (draft → published) — fires the lifecycle.
-		$version = $this->objectService->find(
-			id: $versionUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA)
-		);
-		if ($version === null) {
-			throw new RuntimeException(message: sprintf('ApplicationVersion %s does not exist.', $versionUuid));
-		}
-
-		$versionData = ObjectRecord::toArray(object: $version);
-		unset($versionData['@self']);
+		$versionData = $records->version(versionUuid: $versionUuid);
 
 		// 2a. The app's test suite runs before anything is written (REQ-BQRT-004):
 		// a failure throws with the stored run, unless the owner overrode it.
@@ -471,25 +456,10 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			override: $request?->override
 		);
 
-		$versionData['status'] = 'published';
-		$this->objectService->saveObject(
-			object: ($request ?? new ReleaseRequest())->applyTo(versionData: $versionData),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $versionUuid
-			)
-		);
+		$records->publish(version: ['uuid' => $versionUuid, 'data' => $versionData], request: $request);
 
 		// 3. Move the single production pointer (single-production invariant).
-		unset($applicationData['@self']);
-		$applicationData['productionVersion'] = $versionUuid;
-		$this->objectService->saveObject(
-			object: $applicationData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA),
-				uuid: $applicationUuid
-			)
-		);
+		$records->pointProductionAt(application: ['uuid' => $applicationUuid, 'data' => $applicationData], versionUuid: $versionUuid);
 
 		// 4. Demote the previous production. The single-production invariant is
 		// already satisfied by the pointer move (step 3); archiving is the
@@ -497,7 +467,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 		// (x-openregister-lifecycle has no draft→archived edge), so a draft
 		// ex-production is demoted by the pointer move alone and left as a
 		// draft the maintainer can keep editing or delete.
-		$archived = $this->archivePreviousProduction(previousProduction: $previousProduction, versionUuid: $versionUuid);
+		$archived = $records->archivePrevious(previousProduction: $previousProduction, versionUuid: $versionUuid);
 
 		[$previousLabel, $archivedLabel] = $this->releaseLabels(previousProduction: $previousProduction, archived: $archived);
 		$this->logger->info(
@@ -517,65 +487,6 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			'testRun' => $testRun,
 		];
 	}//end releaseVersion()
-
-	/**
-	 * Archive the previous production version when it is published and not the released one.
-	 *
-	 * Only a `published` version can transition to `archived`, so a draft
-	 * ex-production is left as a draft.
-	 *
-	 * @param string $previousProduction The previous production version uuid, or ''.
-	 * @param string $versionUuid        The version being released.
-	 *
-	 * @return string|null The archived version uuid, or null when none was archived.
-	 *
-	 * @spec openspec/specs/application-versions/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function archivePreviousProduction(string $previousProduction, string $versionUuid): ?string {
-		if ($previousProduction === '' || $previousProduction === $versionUuid) {
-			return null;
-		}
-
-		return $this->archiveIfPublished(versionUuid: $previousProduction);
-	}//end archivePreviousProduction()
-
-	/**
-	 * Archive a version when it is published.
-	 *
-	 * @param string $versionUuid The version to archive.
-	 *
-	 * @return string|null The archived version uuid, or null when it was not archived.
-	 *
-	 * @spec openspec/specs/application-versions/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function archiveIfPublished(string $versionUuid): ?string {
-		$previous = $this->objectService->find(
-			id: $versionUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA)
-		);
-		if ($previous === null) {
-			return null;
-		}
-
-		$previousData = ObjectRecord::toArray(object: $previous);
-		if ((string)($previousData['status'] ?? '') !== 'published') {
-			return null;
-		}
-
-		unset($previousData['@self']);
-		$previousData['status'] = 'archived';
-		$this->objectService->saveObject(
-			object: $previousData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $versionUuid
-			)
-		);
-
-		return $versionUuid;
-	}//end archiveIfPublished()
 
 	/**
 	 * The log labels of a release: the previous production and whether it was archived.
@@ -804,29 +715,9 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return false;
 		}
 
-		$applicationData = ObjectRecord::toArray(object: $application);
-		$productionVersion = ($applicationData['productionVersion'] ?? null);
-
-		$productionRegister = '';
-		if (is_array($productionVersion) === true) {
-			$productionRegister = (string)($productionVersion['register'] ?? '');
-		}
-
-		if (is_array($productionVersion) === false) {
-			$productionUuid = (string)($productionVersion ?? '');
-			if ($productionUuid !== '') {
-				$prod = $this->objectService->find(
-					id: $productionUuid,
-					options: new ObjectFindOptions(
-						register: self::REGISTER_SLUG,
-						schema: self::APPLICATION_VERSION_SCHEMA
-					)
-				);
-				if ($prod !== null) {
-					$productionRegister = (string)(ObjectRecord::toArray(object: $prod)['register'] ?? '');
-				}
-			}
-		}
+		$productionRegister = $this->productionRegisterOf(
+			productionVersion: (ObjectRecord::toArray(object: $application)['productionVersion'] ?? null)
+		);
 
 		return ($productionRegister !== '' && $productionRegister === $registerSlug);
 	}//end registerSharedWithProduction()
@@ -1151,4 +1042,31 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 
 		return (string)$register->getSlug();
 	}//end describeRegister()
+
+	/**
+	 * The register slug of an application's production version, inline or referenced.
+	 *
+	 * @param mixed $productionVersion The application's `productionVersion` value.
+	 *
+	 * @return string The register slug, '' when none can be read.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function productionRegisterOf(mixed $productionVersion): string {
+		if (is_array($productionVersion) === true) {
+			return (string)($productionVersion['register'] ?? '');
+		}
+
+		$productionUuid = (string)($productionVersion ?? '');
+		if ($productionUuid === '') {
+			return '';
+		}
+
+		$options = new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA);
+		$prod = $this->objectService->find(id: $productionUuid, options: $options);
+		if ($prod === null) {
+			return '';
+		}
+
+		return (string)(ObjectRecord::toArray(object: $prod)['register'] ?? '');
+	}//end productionRegisterOf()
 }//end class

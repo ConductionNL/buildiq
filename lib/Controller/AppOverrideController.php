@@ -369,29 +369,11 @@ class AppOverrideController extends Controller {
 	 * @spec openspec/specs/application-delta-layers-ui/spec.md
 	 */
 	private function requireAppMaintainer(string $appId): ?JSONResponse {
-		$caller = $this->userSession->getUser();
-		if ($caller === null) {
+		if ($this->userSession->getUser() === null) {
 			return $this->error(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
-		$permissions = ($application['permissions'] ?? []);
-
-		// With a permissions block: owners/editors (or an admin) may view. Without
-		// one: only the audited NC-admin escape hatch.
-		if (is_array($permissions) === true && $permissions !== []) {
-			$userGroups = $this->permissionResolver->resolveUserGroups(user: $caller);
-			$allowed = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $caller,
-				userGroups: $userGroups,
-				allowAdminBypass: true,
-				roles: ['owners', 'editors']
-			);
-			if ($allowed === true) {
-				return null;
-			}
-		} elseif ($this->permissionResolver->isAdmin(caller: $caller) === true) {
+		if ($this->maintains(appId: $appId) === true) {
 			return null;
 		}
 
@@ -402,6 +384,50 @@ class AppOverrideController extends Controller {
 		);
 
 	}//end requireAppMaintainer()
+
+	/**
+	 * Whether the caller may view all user overrides of the app: with a
+	 * `permissions` block an owner/editor (or an admin), without one only the
+	 * audited NC-admin escape hatch.
+	 *
+	 * Fail-closed: false without a signed-in user.
+	 *
+	 * @param string $appId The fleet app id.
+	 *
+	 * @return bool
+	 */
+	private function maintains(string $appId): bool {
+		$caller = $this->userSession->getUser();
+		$permissions = $this->permissionsBlock(appId: $appId);
+		if ($caller === null || $permissions === []) {
+			return $caller !== null && $this->permissionResolver->isAdmin(caller: $caller);
+		}
+
+		return $this->permissionResolver->matchesCaller(
+			permissions: $permissions,
+			caller: $caller,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $caller),
+			allowAdminBypass: true,
+			roles: ['owners', 'editors']
+		);
+	}//end maintains()
+
+	/**
+	 * The app's `permissions` block, or [] when it has none.
+	 *
+	 * @param string $appId The fleet app id.
+	 *
+	 * @return array<array-key, mixed>
+	 */
+	private function permissionsBlock(string $appId): array {
+		$application = $this->appOverrideService->findHybridApplication(appId: $appId);
+		$permissions = ($application['permissions'] ?? []);
+		if (is_array($permissions) === false) {
+			return [];
+		}
+
+		return $permissions;
+	}//end permissionsBlock()
 
 	/**
 	 * Upsert the manifest delta for a fleet app (the write endpoint).
@@ -430,9 +456,7 @@ class AppOverrideController extends Controller {
 
 		try {
 			$saved = $this->appOverrideService->upsert(
-				appId: $appId,
-				delta: $delta,
-				baseRef: $this->readBaseRef(),
+				override: ['appId' => $appId, 'delta' => $delta, 'baseRef' => $this->readBaseRef()],
 				updatedBy: $uid
 			);
 		} catch (NotAuthorizedException $e) {

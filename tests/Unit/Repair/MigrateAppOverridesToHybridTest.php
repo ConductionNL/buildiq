@@ -144,7 +144,7 @@ class MigrateAppOverridesToHybridTest extends TestCase {
 
 		$this->appOverrideService->expects(self::once())
 			->method('upsert')
-			->with('opencatalogi', self::anything(), self::anything(), 'alice')
+			->with(self::callback(static fn (array $o): bool => $o['appId'] === 'opencatalogi'), 'alice', true)
 			->willReturn(['appId' => 'opencatalogi', 'applicationUuid' => 'app-1']);
 
 		$this->objectService->expects(self::once())

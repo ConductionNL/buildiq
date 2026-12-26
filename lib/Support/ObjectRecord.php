@@ -51,11 +51,7 @@ final class ObjectRecord {
 			return $object;
 		}
 
-		$serialised = null;
-		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-			$serialised = $object->jsonSerialize();
-		}
-
+		$serialised = self::jsonOf(object: $object);
 		if (is_array($serialised) === false) {
 			return null;
 		}
@@ -156,14 +152,7 @@ final class ObjectRecord {
 	 * @spec exclude shared coercion helper for OpenRegister result entries, no behaviour of its own
 	 */
 	public static function uuid(array $record): ?string {
-		$self = ($record['@self'] ?? []);
-		$candidates = [];
-		if (is_array($self) === true) {
-			$candidates[] = ($self['id'] ?? ($self['uuid'] ?? null));
-		}
-
-		$candidates[] = ($record['uuid'] ?? null);
-		foreach ($candidates as $candidate) {
+		foreach ([self::selfId(record: $record), ($record['uuid'] ?? null)] as $candidate) {
 			if (is_string($candidate) === true && $candidate !== '') {
 				return $candidate;
 			}
@@ -171,4 +160,35 @@ final class ObjectRecord {
 
 		return null;
 	}//end uuid()
+
+	/**
+	 * The id (or else uuid) in a record's @self block, or null without one.
+	 *
+	 * @param array<string,mixed> $record The record.
+	 *
+	 * @return mixed
+	 */
+	private static function selfId(array $record): mixed {
+		$self = ($record['@self'] ?? []);
+		if (is_array($self) === false) {
+			return null;
+		}
+
+		return ($self['id'] ?? ($self['uuid'] ?? null));
+	}//end selfId()
+
+	/**
+	 * What an object's jsonSerialize returns, or null for a value that has none.
+	 *
+	 * @param mixed $object The value.
+	 *
+	 * @return mixed
+	 */
+	private static function jsonOf(mixed $object): mixed {
+		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
+			return $object->jsonSerialize();
+		}
+
+		return null;
+	}//end jsonOf()
 }//end class

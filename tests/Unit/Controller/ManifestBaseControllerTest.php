@@ -107,18 +107,16 @@ final class ManifestBaseControllerTest extends TestCase {
 	public function testRefusalsAndFailures(): void {
 		$bases = $this->createMock(originalClassName: EditorBaseService::class);
 		$bases->expects($this->never())->method('authorizeBase');
-		$this->assertSame(
-			expected: Http::STATUS_UNAUTHORIZED,
-			actual: $this->controller(caller: null, version: '', bases: $bases)->base(slug: 'crm')->getStatus()
-		);
+		$anonymous = $this->controller(caller: null, version: '', bases: $bases)->base(slug: 'crm');
+		$this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $anonymous->getStatus());
+		$this->assertSame(expected: ['error' => 'unauthenticated'], actual: $anonymous->getData());
 
 		$caller = $this->createMock(originalClassName: IUser::class);
 		$refusing = $this->createMock(originalClassName: EditorBaseService::class);
 		$refusing->method('authorizeBase')->willReturn(null);
-		$this->assertSame(
-			expected: Http::STATUS_NOT_FOUND,
-			actual: $this->controller(caller: $caller, version: '', bases: $refusing)->base(slug: 'crm')->getStatus()
-		);
+		$refused = $this->controller(caller: $caller, version: '', bases: $refusing)->base(slug: 'crm');
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $refused->getStatus());
+		$this->assertSame(expected: ['error' => 'not_found'], actual: $refused->getData());
 
 		$failing = $this->createMock(originalClassName: EditorBaseService::class);
 		$failing->method('authorizeBase')->willThrowException(new \RuntimeException('register down'));

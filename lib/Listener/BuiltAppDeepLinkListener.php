@@ -131,17 +131,25 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			return [];
 		}
 
+		return $this->pageLinks(appSlug: $appSlug, version: $version);
+	}//end applicationLinks()
+
+	/**
+	 * The deep links of the production version's pages.
+	 *
+	 * @param string $appSlug The Application slug.
+	 * @param array{manifest: array<string, mixed>, slug: string, register: string} $version The production version.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function pageLinks(string $appSlug, array $version): array {
 		$pages = ($version['manifest']['pages'] ?? null);
 		if (is_array($pages) === false) {
 			return [];
 		}
 
 		$links = [];
-		foreach ($pages as $page) {
-			if (is_array($page) === false) {
-				continue;
-			}
-
+		foreach (array_filter($pages, 'is_array') as $page) {
 			$link = $this->pageLink(page: $page, appSlug: $appSlug, version: $version);
 			if ($link !== null) {
 				$links[] = $link;
@@ -149,7 +157,7 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 		}
 
 		return $links;
-	}//end applicationLinks()
+	}//end pageLinks()
 
 	/**
 	 * The production version of an Application: its manifest, slug and stored register.
@@ -168,22 +176,24 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 		$productionVersion = ($application['productionVersion'] ?? null);
 
 		if (is_array($productionVersion) === true) {
-			$manifest = ($productionVersion['manifest'] ?? null);
-			if (is_array($manifest) === false) {
-				return null;
-			}
-
-			return [
-				'manifest' => $manifest,
-				'slug' => self::stringOrEmpty(value: ($productionVersion['slug'] ?? null)),
-				'register' => self::stringOrEmpty(value: ($productionVersion['register'] ?? null)),
-			];
+			return self::embeddedVersion(productionVersion: $productionVersion);
 		}
 
 		if (is_string($productionVersion) === false || $productionVersion === '') {
 			return null;
 		}
 
+		return $this->bareVersion(appSlug: $appSlug);
+	}//end productionVersion()
+
+	/**
+	 * The production version behind a bare UUID pointer, resolved without caller filtering.
+	 *
+	 * @param string $appSlug The Application slug.
+	 *
+	 * @return array{manifest: array<string, mixed>, slug: string, register: string}|null
+	 */
+	private function bareVersion(string $appSlug): ?array {
 		try {
 			$manifest = $this->manifestResolver->resolve(appSlug: $appSlug, versionSlug: null, caller: null);
 		} catch (Throwable $e) {
@@ -199,7 +209,28 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 		}
 
 		return ['manifest' => $manifest, 'slug' => '', 'register' => ''];
-	}//end productionVersion()
+	}//end bareVersion()
+
+	/**
+	 * The production version as the Application record carries it embedded,
+	 * or null when it has no manifest.
+	 *
+	 * @param array<string, mixed> $productionVersion The embedded production version.
+	 *
+	 * @return array{manifest: array<string, mixed>, slug: string, register: string}|null
+	 */
+	private static function embeddedVersion(array $productionVersion): ?array {
+		$manifest = ($productionVersion['manifest'] ?? null);
+		if (is_array($manifest) === false) {
+			return null;
+		}
+
+		return [
+			'manifest' => $manifest,
+			'slug' => self::stringOrEmpty(value: ($productionVersion['slug'] ?? null)),
+			'register' => self::stringOrEmpty(value: ($productionVersion['register'] ?? null)),
+		];
+	}//end embeddedVersion()
 
 	/**
 	 * The deep link of one manifest page, or null when the page does not get one.
@@ -216,12 +247,8 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 	 * @spec openspec/changes/apps-unified-search-deep-links/specs/deep-link-registration/spec.md#requirement-records-of-a-built-app-open-on-their-page-in-the-app-req-obdl-003
 	 */
 	private function pageLink(array $page, string $appSlug, array $version): ?array {
-		if (($page['type'] ?? null) !== 'detail') {
-			return null;
-		}
-
-		$config = ($page['config'] ?? null);
-		if (is_array($config) === false) {
+		$config = self::detailConfig(page: $page);
+		if ($config === null) {
 			return null;
 		}
 
@@ -242,13 +269,41 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			'urlTemplate' => self::BUILDER_PATH . $appSlug . $path,
 		];
 
+		return self::withTitle(link: $link, page: $page);
+	}//end pageLink()
+
+	/**
+	 * The config of a detail page, or null for any other page or a page without one.
+	 *
+	 * @param array<string, mixed> $page One manifest page.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function detailConfig(array $page): ?array {
+		$config = ($page['config'] ?? null);
+		if (($page['type'] ?? null) !== 'detail' || is_array($config) === false) {
+			return null;
+		}
+
+		return $config;
+	}//end detailConfig()
+
+	/**
+	 * The link with the page title as its display name, when the page has one.
+	 *
+	 * @param array<string, string> $link The deep link.
+	 * @param array<string, mixed>  $page The manifest page.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function withTitle(array $link, array $page): array {
 		$title = ($page['title'] ?? null);
 		if (is_string($title) === true && $title !== '') {
 			$link['displayName'] = $title;
 		}
 
 		return $link;
-	}//end pageLink()
+	}//end withTitle()
 
 	/**
 	 * The register a page's records live in.
@@ -276,7 +331,7 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 			return $pageRegister;
 		}
 
-		if ($version['register'] !== '' && ctype_digit($version['register']) === false) {
+		if ($this->isSlug(register: $version['register']) === true) {
 			return $version['register'];
 		}
 
@@ -286,6 +341,17 @@ class BuiltAppDeepLinkListener extends GenericDeepLinkRegistrationListener {
 
 		return VersionRegisterSlug::forVersion(appSlug: $appSlug, versionSlug: $version['slug']);
 	}//end registerOf()
+
+	/**
+	 * Whether a stored register value is a slug (non-empty and not a bare numeric id).
+	 *
+	 * @param string $register The stored register value.
+	 *
+	 * @return bool
+	 */
+	private function isSlug(string $register): bool {
+		return $register !== '' && ctype_digit($register) === false;
+	}//end isSlug()
 
 	/**
 	 * The page route with its single parameter replaced by `{uuid}`.

@@ -90,7 +90,7 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 	 */
 	private function declaredPart(array $layout, ?array $schemaWide, string $key): ?array {
 		$own = ($layout[$key] ?? null);
-		if (is_array($own) === true && ($key !== 'uploadFields' || $own !== [])) {
+		if ($this->isDeclared(own: $own, key: $key) === true) {
 			return $own;
 		}
 
@@ -101,6 +101,18 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 
 		return null;
 	}//end declaredPart()
+
+	/**
+	 * Whether a layout declares a part itself: an array, and for `uploadFields` a non-empty one.
+	 *
+	 * @param mixed  $own The layout's own value for the part.
+	 * @param string $key The part.
+	 *
+	 * @return bool
+	 */
+	private function isDeclared(mixed $own, string $key): bool {
+		return is_array($own) === true && ($key !== 'uploadFields' || $own !== []);
+	}//end isDeclared()
 
 	/**
 	 * The tabs in their stored order, each carrying only the widgets that hold.
@@ -177,40 +189,54 @@ final class PageLayoutPresenter implements PageLayoutPresenterInterface {
 	 * @return bool True when they all hold.
 	 */
 	private function conditionsHold(mixed $conditions, array $object): bool {
-		if (is_array($conditions) === false || $conditions === []) {
+		if (is_array($conditions) === false) {
 			return true;
 		}
 
 		foreach ($conditions as $condition) {
-			if (is_array($condition) === false) {
-				continue;
-			}
-
-			$field = (string)($condition['field'] ?? '');
-			$operator = (string)($condition['operator'] ?? '');
-			$expected = (string)($condition['value'] ?? '');
-			$actual = ($object[$field] ?? null);
-			$actualText = '';
-			if (is_scalar($actual) === true) {
-				$actualText = (string)$actual;
-			}
-
-			$holds = match ($operator) {
-				'equals' => ($actualText === $expected),
-				'notEquals' => ($actualText !== $expected),
-				'isEmpty' => ($actualText === ''),
-				'isNotEmpty' => ($actualText !== ''),
-				'contains' => ($expected !== '' && str_contains($actualText, $expected)),
-				// An operator nothing evaluates must not silently pass: a widget
-				// shown on every case because of a typo is worse than one missing.
-				default => false,
-			};
-
-			if ($holds === false) {
+			if (is_array($condition) === true && self::conditionHolds(condition: $condition, object: $object) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end conditionsHold()
+
+	/**
+	 * Whether one condition holds against the host object, comparing as text.
+	 *
+	 * @param array<string, mixed> $condition The condition: field, operator, value.
+	 * @param array<string, mixed> $object    The host object.
+	 *
+	 * @return bool
+	 */
+	private static function conditionHolds(array $condition, array $object): bool {
+		$actualText = self::textOf(value: ($object[(string)($condition['field'] ?? '')] ?? null));
+		$expected = (string)($condition['value'] ?? '');
+		return match ((string)($condition['operator'] ?? '')) {
+			'equals' => ($actualText === $expected),
+			'notEquals' => ($actualText !== $expected),
+			'isEmpty' => ($actualText === ''),
+			'isNotEmpty' => ($actualText !== ''),
+			'contains' => ($expected !== '' && str_contains($actualText, $expected)),
+			// An operator nothing evaluates must not silently pass: a widget
+			// shown on every case because of a typo is worse than one missing.
+			default => false,
+		};
+	}//end conditionHolds()
+
+	/**
+	 * A scalar as text; anything else as the empty text.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string
+	 */
+	private static function textOf(mixed $value): string {
+		if (is_scalar($value) === true) {
+			return (string)$value;
+		}
+
+		return '';
+	}//end textOf()
 }//end class

@@ -514,25 +514,37 @@ class ExportService implements ExportServiceInterface {
 		$map = $this->placeholderResolver->buildMap(context: $stringContext);
 
 		foreach ($this->treeFiles->filePaths(dir: $rootDir) as $path) {
-			if ($this->isBinary(path: $path) === true) {
-				continue;
-			}
-
-			$original = file_get_contents($path);
-			if ($original === false) {
-				continue;
-			}
-
-			$resolved = $this->placeholderResolver->resolve(content: $original, map: $map);
-			if ($resolved !== $original) {
-				file_put_contents($path, $resolved);
-				touch($path, $this->zipTimestamp);
-			}
-		}//end foreach
+			$this->resolveFilePlaceholders(path: $path, map: $map);
+		}
 
 		// File names carry the template's names too; the resolved code reads the renamed ones.
 		$this->treeFiles->renamePaths(dir: $rootDir, map: $map, timestamp: $this->zipTimestamp);
 	}//end resolvePlaceholders()
+
+	/**
+	 * Rewrite one text file in place when resolving its placeholders changes it.
+	 *
+	 * @param string               $path The file.
+	 * @param array<string,string> $map  The placeholder map.
+	 *
+	 * @return void
+	 */
+	private function resolveFilePlaceholders(string $path, array $map): void {
+		if ($this->isBinary(path: $path) === true) {
+			return;
+		}
+
+		$original = file_get_contents($path);
+		if ($original === false) {
+			return;
+		}
+
+		$resolved = $this->placeholderResolver->resolve(content: $original, map: $map);
+		if ($resolved !== $original) {
+			file_put_contents($path, $resolved);
+			touch($path, $this->zipTimestamp);
+		}
+	}//end resolveFilePlaceholders()
 
 	/**
 	 * Conservative binary-file check by extension.

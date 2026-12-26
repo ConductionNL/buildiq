@@ -90,13 +90,34 @@ class DecisionTableEvaluator {
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
 	 */
 	public function evaluate(array $table, array $payload): array {
-		$inputs = ($table['inputColumns'] ?? []);
-		$outputs = ($table['outputColumns'] ?? []);
-		$rules = array_values(($table['rules'] ?? []));
-		$hitPolicy = $this->sharedHitPolicy(hitPolicy: (string)($table['hitPolicy'] ?? 'first'));
+		$normal = [
+			'inputs' => ($table['inputColumns'] ?? []),
+			'outputs' => ($table['outputColumns'] ?? []),
+			'rules' => array_values(($table['rules'] ?? [])),
+			'hitPolicy' => $this->sharedHitPolicy(hitPolicy: (string)($table['hitPolicy'] ?? 'first')),
+		];
 
+		try {
+			$outcome = $this->evaluateShared(table: $normal, payload: $payload);
+		} catch (DecisionEvaluationException $e) {
+			return $this->evaluationFailure(exception: $e, hitPolicy: $normal['hitPolicy'], outputs: $normal['outputs']);
+		}
+
+		$matched = array_map(static fn (string $id): int => (int)$id, $outcome['matchedRuleIds']);
+		return $this->matchedResult(matched: $matched, table: $normal);
+	}//end evaluate()
+
+	/**
+	 * Run the normalised table through OpenRegister's shared evaluator.
+	 *
+	 * @param array<string,mixed> $table   The normalised table (inputs, outputs, rules, hitPolicy).
+	 * @param array<string,mixed> $payload The input payload.
+	 *
+	 * @return array<string,mixed> The shared evaluator's outcome.
+	 */
+	private function evaluateShared(array $table, array $payload): array {
 		// Resolve each input column's value from the payload once.
-		$columnValues = $this->resolveColumnValues(inputs: $inputs, payload: $payload);
+		$columnValues = $this->resolveColumnValues(inputs: $table['inputs'], payload: $payload);
 
 		// A path that does not resolve in the payload yields null, and the shared
 		// evaluator coerces every declared input up front, so a single null
@@ -108,34 +129,35 @@ class DecisionTableEvaluator {
 		$unresolved = array_keys(array_filter($columnValues, static fn (mixed $value): bool => $value === null));
 		$columnValues = array_diff_key($columnValues, array_flip($unresolved));
 
-		try {
-			$outcome = $this->sharedEvaluator->evaluate(
-				decisionTable: $this->toSharedTable(
-					table: ['inputs' => $inputs, 'outputs' => $outputs, 'rules' => $rules, 'hitPolicy' => $hitPolicy],
-					unresolved: $unresolved,
-				),
-				inputs: $columnValues,
-			);
-		} catch (DecisionEvaluationException $e) {
-			return $this->evaluationFailure(exception: $e, hitPolicy: $hitPolicy, outputs: $outputs);
-		}//end try
+		return $this->sharedEvaluator->evaluate(
+			decisionTable: $this->toSharedTable(table: $table, unresolved: $unresolved),
+			inputs: $columnValues,
+		);
+	}//end evaluateShared()
 
-		$matched = array_map(static fn (string $id): int => (int)$id, $outcome['matchedRuleIds']);
+	/**
+	 * The result for the matched rule indexes under the table's hit policy.
+	 *
+	 * @param array<int,int>      $matched The matched rule indexes.
+	 * @param array<string,mixed> $table   The normalised table (inputs, outputs, rules, hitPolicy).
+	 *
+	 * @return array{outputColumns:array<string,mixed>,triggeredRuleId:string|null,matches:array<int,int>,overlap_warnings:array<int,string>,unreachable_rules:array<int,int>}
+	 */
+	private function matchedResult(array $matched, array $table): array {
 		if ($matched === []) {
-			return $this->noMatchResult(outputs: $outputs);
+			return $this->noMatchResult(outputs: $table['outputs']);
 		}
 
-		if ($hitPolicy === 'COLLECT') {
-			return $this->collectedResult(matched: $matched, rules: $rules);
+		if ($table['hitPolicy'] === 'COLLECT') {
+			return $this->collectedResult(matched: $matched, rules: $table['rules']);
 		}
 
 		return $this->result(
-			output: ($rules[$matched[0]]['values'] ?? []),
-			ruleId: $this->ruleLabel(index: $matched[0], rules: $rules),
+			output: ($table['rules'][$matched[0]]['values'] ?? []),
+			ruleId: $this->ruleLabel(index: $matched[0], rules: $table['rules']),
 			matched: $matched,
 		);
-
-	}//end evaluate()
+	}//end matchedResult()
 
 	/**
 	 * Each named input column's value, resolved from the payload.
@@ -216,13 +238,25 @@ class DecisionTableEvaluator {
 	 * @return array<string,mixed> The shared evaluator's table shape.
 	 */
 	private function toSharedTable(array $table, array $unresolved): array {
-		$inputColumns = [];
-		foreach ($this->columnNames(columns: $table['inputs']) as $name) {
-			$inputColumns[] = [$name, in_array($name, $unresolved, true)];
-		}
+		return [
+			'hitPolicy' => $table['hitPolicy'],
+			'inputs' => $this->sharedColumns(columns: $table['inputs'], exclude: $unresolved),
+			'outputs' => $this->sharedColumns(columns: $table['outputs']),
+			'rules' => $this->sharedRules(table: $table, unresolved: $unresolved),
+		];
+	}//end toSharedTable()
 
+	/**
+	 * The rules in the shared evaluator's shape; a rule with unusable input entries is left out.
+	 *
+	 * @param array<string,mixed> $table      buildiq's `inputs`, `outputs` and `rules`.
+	 * @param array<int,string>   $unresolved Columns whose payload path yielded null.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function sharedRules(array $table, array $unresolved): array {
+		$inputColumns = $this->inputColumnFlags(table: $table, unresolved: $unresolved);
 		$outputNames = $this->columnNames(columns: $table['outputs']);
-
 		$sharedRules = [];
 		foreach ($table['rules'] as $index => $rule) {
 			$inputEntries = $this->sharedInputEntries(rule: $rule, inputColumns: $inputColumns);
@@ -230,27 +264,45 @@ class DecisionTableEvaluator {
 				continue;
 			}
 
-			$outputEntries = [];
-			foreach ($outputNames as $name) {
-				$outputEntries[] = ($rule['values'][$name] ?? null);
-			}
+			$sharedRules[] = ['id' => (string)$index, 'inputEntries' => $inputEntries] + self::outputPart(rule: $rule, outputNames: $outputNames);
+		}
 
-			$sharedRules[] = [
-				'id' => (string)$index,
-				'inputEntries' => $inputEntries,
-				'outputEntries' => $outputEntries,
-				'priority' => (int)($rule['priority'] ?? 0),
-			];
-		}//end foreach
+		return $sharedRules;
+	}//end sharedRules()
 
-		return [
-			'hitPolicy' => $table['hitPolicy'],
-			'inputs' => $this->sharedColumns(columns: $table['inputs'], exclude: $unresolved),
-			'outputs' => $this->sharedColumns(columns: $table['outputs']),
-			'rules' => $sharedRules,
-		];
+	/**
+	 * Each input column name paired with whether its payload path yielded null.
+	 *
+	 * @param array<string,mixed> $table      buildiq's `inputs`.
+	 * @param array<int,string>   $unresolved Columns whose payload path yielded null.
+	 *
+	 * @return array<int,array{0:string,1:bool}>
+	 */
+	private function inputColumnFlags(array $table, array $unresolved): array {
+		$flags = [];
+		foreach ($this->columnNames(columns: $table['inputs']) as $name) {
+			$flags[] = [$name, in_array($name, $unresolved, true)];
+		}
 
-	}//end toSharedTable()
+		return $flags;
+	}//end inputColumnFlags()
+
+	/**
+	 * The rule's value for each output column (null where it has none) and its priority.
+	 *
+	 * @param array<string,mixed> $rule        The rule.
+	 * @param array<int,string>   $outputNames The output column names.
+	 *
+	 * @return array{outputEntries: array<int,mixed>, priority: int}
+	 */
+	private static function outputPart(array $rule, array $outputNames): array {
+		$entries = [];
+		foreach ($outputNames as $name) {
+			$entries[] = ($rule['values'][$name] ?? null);
+		}
+
+		return ['outputEntries' => $entries, 'priority' => (int)($rule['priority'] ?? 0)];
+	}//end outputPart()
 
 	/**
 	 * The names of the columns that have one, in column order.

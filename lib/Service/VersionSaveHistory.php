@@ -104,7 +104,7 @@ class VersionSaveHistory {
 
 		$folder = $this->folder(versionUuid: $versionUuid, create: true);
 		$files  = $this->newestFirst(folder: $folder);
-		if ($files !== [] && ($this->decode(file: $files[0])['manifest'] ?? null) === $manifest) {
+		if ($this->isLatest(files: $files, manifest: $manifest) === true) {
 			return null;
 		}
 
@@ -123,6 +123,18 @@ class VersionSaveHistory {
 	}//end record()
 
 	/**
+	 * Whether the newest save already holds exactly this manifest.
+	 *
+	 * @param list<ISimpleFile> $files    The saves, newest first.
+	 * @param array<mixed>      $manifest The manifest.
+	 *
+	 * @return bool
+	 */
+	private function isLatest(array $files, array $manifest): bool {
+		return $files !== [] && ($this->decode(file: $files[0])['manifest'] ?? null) === $manifest;
+	}//end isLatest()
+
+	/**
 	 * The saves of a version, newest first: id, time, who, and the ids of its pages.
 	 *
 	 * @param string $versionUuid The version.
@@ -138,17 +150,28 @@ class VersionSaveHistory {
 
 		$saves = [];
 		foreach ($this->newestFirst(folder: $this->folder(versionUuid: $versionUuid, create: false)) as $file) {
-			$save    = $this->decode(file: $file);
-			$saves[] = [
-				'id'      => substr($file->getName(), 0, -5),
-				'savedAt' => (string)($save['savedAt'] ?? ''),
-				'user'    => (string)($save['user'] ?? ''),
-				'pages'   => self::pageIds(manifest: ($save['manifest'] ?? null)),
-			];
+			$saves[] = $this->summary(file: $file);
 		}
 
 		return $saves;
 	}//end saves()
+
+	/**
+	 * One save as the history lists it: id, time, user and the pages it holds.
+	 *
+	 * @param ISimpleFile $file The save file.
+	 *
+	 * @return array{id: string, savedAt: string, user: string, pages: array<int,string>}
+	 */
+	private function summary(ISimpleFile $file): array {
+		$save = $this->decode(file: $file);
+		return [
+			'id'      => substr($file->getName(), 0, -5),
+			'savedAt' => (string)($save['savedAt'] ?? ''),
+			'user'    => (string)($save['user'] ?? ''),
+			'pages'   => self::pageIds(manifest: ($save['manifest'] ?? null)),
+		];
+	}//end summary()
 
 	/**
 	 * The manifest of one save of a version.
@@ -161,22 +184,51 @@ class VersionSaveHistory {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
 	 */
 	public function manifest(string $versionUuid, string $saveId): ?array {
-		if (preg_match(self::ID_PATTERN, $versionUuid) !== 1 || preg_match(self::ID_PATTERN, $saveId) !== 1) {
+		if (self::areIds(versionUuid: $versionUuid, saveId: $saveId) === false) {
 			return null;
 		}
 
-		$folder = $this->folder(versionUuid: $versionUuid, create: false);
-		if ($folder === null || $folder->fileExists($saveId . '.json') === false) {
+		$file = $this->saveFile(versionUuid: $versionUuid, saveId: $saveId);
+		if ($file === null) {
 			return null;
 		}
 
-		$manifest = ($this->decode(file: $folder->getFile($saveId . '.json'))['manifest'] ?? null);
+		$manifest = ($this->decode(file: $file)['manifest'] ?? null);
 		if (is_array($manifest) === false) {
 			return null;
 		}
 
 		return $manifest;
 	}//end manifest()
+
+	/**
+	 * The stored file of one save, or null when the version has no such save.
+	 *
+	 * @param string $versionUuid The version uuid.
+	 * @param string $saveId      The save id.
+	 *
+	 * @return ISimpleFile|null
+	 */
+	private function saveFile(string $versionUuid, string $saveId): ?ISimpleFile {
+		$folder = $this->folder(versionUuid: $versionUuid, create: false);
+		if ($folder === null || $folder->fileExists($saveId . '.json') === false) {
+			return null;
+		}
+
+		return $folder->getFile($saveId . '.json');
+	}//end saveFile()
+
+	/**
+	 * Whether both the version uuid and the save id have the shape of an id.
+	 *
+	 * @param string $versionUuid The version uuid.
+	 * @param string $saveId      The save id.
+	 *
+	 * @return bool
+	 */
+	private static function areIds(string $versionUuid, string $saveId): bool {
+		return preg_match(self::ID_PATTERN, $versionUuid) === 1 && preg_match(self::ID_PATTERN, $saveId) === 1;
+	}//end areIds()
 
 	/**
 	 * The ids of a manifest's pages, in order.
@@ -205,14 +257,9 @@ class VersionSaveHistory {
 	 * @return ISimpleFolder|null
 	 */
 	private function folder(string $versionUuid, bool $create): ?ISimpleFolder {
-		try {
-			$root = $this->appData->getFolder(self::FOLDER);
-		} catch (NotFoundException $e) {
-			if ($create === false) {
-				return null;
-			}
-
-			$root = $this->appData->newFolder(self::FOLDER);
+		$root = $this->rootFolder(create: $create);
+		if ($root === null) {
+			return null;
 		}
 
 		try {
@@ -225,6 +272,25 @@ class VersionSaveHistory {
 			return $root->newFolder($versionUuid);
 		}
 	}//end folder()
+
+	/**
+	 * The app-data folder that holds every version's saves; made when asked to, else null when missing.
+	 *
+	 * @param bool $create Whether to make the folder when it does not exist.
+	 *
+	 * @return ISimpleFolder|null
+	 */
+	private function rootFolder(bool $create): ?ISimpleFolder {
+		try {
+			return $this->appData->getFolder(self::FOLDER);
+		} catch (NotFoundException $e) {
+			if ($create === false) {
+				return null;
+			}
+
+			return $this->appData->newFolder(self::FOLDER);
+		}
+	}//end rootFolder()
 
 	/**
 	 * The save files of a folder, newest first (ids start with the time they were saved).

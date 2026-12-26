@@ -81,6 +81,7 @@ class DutchFormatValidatorTest extends TestCase {
 			'iban with a wrong check digit' => ['iban', 'NL91ABNA0417164301'],
 			'dutch iban too long' => ['iban', 'NL91ABNA04171643000'],
 			'plate of a new side code with a vowel' => ['nl-licence-plate', 'GA-482-K'],
+			'plate of the first vowel-free side code with a vowel' => ['nl-licence-plate', '12-AB-F3'],
 			'plate of no side code' => ['nl-licence-plate', 'GZ4K82'],
 			'dutch phone too short' => ['phone-nl', '061234567'],
 			'international without plus' => ['phone-international', '442079460958'],

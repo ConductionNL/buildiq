@@ -70,10 +70,7 @@ class PublishedApplicationCacheListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatedEvent) === false
-			&& ($event instanceof ObjectUpdatedEvent) === false
-			&& ($event instanceof ObjectDeletedEvent) === false
-		) {
+		if ($this->isObjectWrite(event: $event) === false) {
 			return;
 		}
 
@@ -87,4 +84,21 @@ class PublishedApplicationCacheListener implements IEventListener {
 
 		$this->applications->invalidate();
 	}//end handle()
+
+	/**
+	 * Whether the event reports a created, updated or deleted OpenRegister object.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true ObjectCreatedEvent|ObjectUpdatedEvent|ObjectDeletedEvent $event
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-published-applications-are-read-once-per-request
+	 */
+	private function isObjectWrite(Event $event): bool {
+		return $event instanceof ObjectCreatedEvent
+			|| $event instanceof ObjectUpdatedEvent
+			|| $event instanceof ObjectDeletedEvent;
+	}//end isObjectWrite()
 }//end class

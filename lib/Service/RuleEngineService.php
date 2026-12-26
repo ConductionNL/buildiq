@@ -38,6 +38,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -156,12 +157,10 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 *
 	 * @param string $ruleSetSlug The RuleSet slug.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param string|null $version Optional pinned version (default: active).
-	 * @param bool $dryRun When true, side-effecting actions are suppressed.
-	 * @param bool $maskPii When true, mask PII fields in the audit log.
-	 * @param bool $preview When true, a live preview for a form being filled
-	 *                      in: no execution log entry is written and no side-effecting action runs
-	 *                      (REQ-BQLV-004). A preview answer is never trusted for a save.
+	 * @param RuleEvaluationOptions|null $options Optional pinned `version` (default: active), `dryRun` (side-effecting
+	 *                      actions are suppressed), `maskPii` (mask PII fields in the audit log) and `preview` (a live
+	 *                      preview for a form being filled in: no execution log entry is written and no side-effecting
+	 *                      action runs, REQ-BQLV-004; a preview answer is never trusted for a save).
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 *
@@ -173,12 +172,15 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	public function evaluate(
 		string $ruleSetSlug,
 		array $payload,
-		?string $version = null,
-		bool $dryRun = false,
-		bool $maskPii = true,
-		bool $preview = false,
+		?RuleEvaluationOptions $options = null,
 	): array {
-		$options = new RuleEvaluationOptions(version: $version, dryRun: ($dryRun === true || $preview === true), maskPii: $maskPii, preview: $preview);
+		$given = ($options ?? new RuleEvaluationOptions());
+		$options = new RuleEvaluationOptions(
+			version: $given->version,
+			dryRun: ($given->dryRun === true || $given->preview === true),
+			maskPii: $given->maskPii,
+			preview: $given->preview
+		);
 		return $this->evaluateGuarded(evaluation: new RuleSetEvaluation(ruleSetSlug: $ruleSetSlug, payload: $payload, options: $options));
 
 	}//end evaluate()
@@ -205,28 +207,57 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
 		}
 
+		$ruleSet = $this->activeRuleSet(slug: $slug);
+		if ($ruleSet === null) {
+			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
+		}
+
+		if (self::isCallableBy(app: $app, ruleSet: $ruleSet) === false) {
+			return ['status' => 'not-allowed', 'ruleSet' => null];
+		}
+
+		return ['status' => 'ok', 'ruleSet' => $ruleSet];
+
+	}//end resolveForApp()
+
+	/**
+	 * The one active rule set with the slug, or null when there is none or more than one.
+	 *
+	 * @param string $slug The rule set slug.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function activeRuleSet(string $slug): ?array {
 		$active = array_values(
 			array_filter(
 				$this->reader->findAsSystem(schema: self::RULE_SET_SCHEMA, filters: ['slug' => $slug]),
 				static fn (array $row): bool => ($row['slug'] ?? null) === $slug && ($row['status'] ?? '') === 'active'
 			)
 		);
+		if (count($active) > 1) {
+			$this->logger->warning('Buildiq: more than one active rule set has slug "' . $slug . '"; another app is not given either');
+		}
+
 		if (count($active) !== 1) {
-			if (count($active) > 1) {
-				$this->logger->warning('Buildiq: more than one active rule set has slug "' . $slug . '"; another app is not given either');
-			}
-
-			return ['status' => 'unknown-rule-set', 'ruleSet' => null];
+			return null;
 		}
 
-		$callableBy = $active[0]['callableBy'] ?? [];
-		if (trim($app) === '' || is_array($callableBy) === false || in_array($app, $callableBy, true) === false) {
-			return ['status' => 'not-allowed', 'ruleSet' => null];
-		}
+		return $active[0];
+	}//end activeRuleSet()
 
-		return ['status' => 'ok', 'ruleSet' => $active[0]];
+	/**
+	 * Whether the rule set lists the app among those that may call it.
+	 *
+	 * @param string              $app     The calling app id.
+	 * @param array<string,mixed> $ruleSet The rule set.
+	 *
+	 * @return bool
+	 */
+	private static function isCallableBy(string $app, array $ruleSet): bool {
+		$callableBy = ($ruleSet['callableBy'] ?? []);
 
-	}//end resolveForApp()
+		return trim($app) !== '' && is_array($callableBy) === true && in_array($app, $callableBy, true) === true;
+	}//end isCallableBy()
 
 	/**
 	 * Evaluate a rule set that {@see resolveForApp()} gave another app.
@@ -389,8 +420,38 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 *
 	 * @throws RuntimeException When the RuleSet is not found / not owned, or on timeout.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function evaluateChain(RuleSetEvaluation $evaluation, ?array $resolved = null): array {
+		$bundle = $this->bundleFor(evaluation: $evaluation, resolved: $resolved);
+		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation);
+		$outcome = EvaluationTimeBudget::outcome(answer: $answer, startedAt: $evaluation->startedAt);
+
+		if ($evaluation->options->preview === false) {
+			$this->persistLog(run: $this->runRecord(evaluation: $evaluation, bundle: $bundle), outcome: $outcome);
+		}
+
+		if ($evaluation->options->dryRun === false) {
+			$context = ['rules' => $bundle['conditionRules'], 'actor' => (string)($this->userSession->getUser()?->getUID() ?? '')];
+			$this->runLog?->ruleSetRan(ruleSetSlug: $evaluation->ruleSetSlug, payload: $evaluation->payload, outcome: $outcome, context: $context);
+		}
+
+		return $outcome;
+	}//end evaluateChain()
+
+	/**
+	 * The bundle an evaluation runs: the resolved rule set when given, else the stored one by slug and version.
+	 *
+	 * @param RuleSetEvaluation        $evaluation The rule set, payload and options.
+	 * @param array<string,mixed>|null $resolved   A rule set resolved for a calling app, or null.
+	 *
+	 * @return array<string,mixed> The bundle.
+	 *
+	 * @throws RuntimeException When the RuleSet is not found.
+	 */
+	private function bundleFor(RuleSetEvaluation $evaluation, ?array $resolved): array {
+		$bundle = null;
 		if ($resolved !== null) {
 			$bundle = $this->resolvedBundle(ruleSet: $resolved);
 		}
@@ -398,29 +459,13 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		if ($resolved === null) {
 			$bundle = $this->loadBundle(slug: $evaluation->ruleSetSlug, version: $evaluation->options->version);
 		}
+
 		if ($bundle === null) {
 			throw new RuntimeException('RuleSet "' . $evaluation->ruleSetSlug . '" not found.', 404);
 		}
 
-		$answer = $this->runBundle(bundle: $bundle, evaluation: $evaluation);
-		$outcome = $this->timedOutcome(answer: $answer, startedAt: $evaluation->startedAt);
-
-		if ($evaluation->options->preview === false) {
-			$this->persistLog(run: $this->runRecord(evaluation: $evaluation, bundle: $bundle), outcome: $outcome);
-		}
-
-		if ($evaluation->options->dryRun === false) {
-			$this->runLog?->ruleSetRan(
-				ruleSetSlug: $evaluation->ruleSetSlug,
-				payload: $evaluation->payload,
-				outcome: $outcome,
-				rules: $bundle['conditionRules'],
-				actor: (string)($this->userSession->getUser()?->getUID() ?? '')
-			);
-		}
-
-		return $outcome;
-	}//end evaluateChain()
+		return $bundle;
+	}//end bundleFor()
 
 	/**
 	 * Evaluate a loaded bundle by its rule type; a throwing evaluator becomes an error.
@@ -478,13 +523,15 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @param RuleSetEvaluation $evaluation The rule set, payload, options and start time.
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>}
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
 		$outcome = $this->conditionExecutor->execute(
 			$rules,
 			$evaluation->payload,
 			$evaluation->options->dryRun,
-			$this->budgetedDispatcher(startedAt: $evaluation->startedAt)
+			EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt)
 		);
 
 		return [
@@ -493,64 +540,6 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			'errors' => $outcome['errors'],
 		];
 	}//end runConditionRules()
-
-	/**
-	 * The action dispatcher behind the evaluation's time budget.
-	 *
-	 * Once the evaluation has used its budget, no further side-effecting action is
-	 * run: the dispatch throws instead, which the executor records as that action's
-	 * error (spec REQ-BRE-006 'Evaluation timeout error': no action is executed).
-	 *
-	 * @param float $startedAt When the evaluation started.
-	 *
-	 * @return callable(string, array<string,mixed>, array<string,mixed>): mixed
-	 */
-	private function budgetedDispatcher(float $startedAt): callable {
-		$dispatcher = $this->actionDispatcher;
-
-		return static function (string $type, array $params, array $payload) use ($dispatcher, $startedAt): mixed {
-			if (self::elapsedMs(startedAt: $startedAt) > self::TIMEOUT_MS) {
-				throw new RuntimeException(self::TIMED_OUT . ': the ' . $type . ' action was not run.', 408);
-			}
-
-			return $dispatcher($type, $params, $payload);
-		};
-	}//end budgetedDispatcher()
-
-	/**
-	 * Milliseconds since the evaluation started.
-	 *
-	 * @param float $startedAt When the evaluation started.
-	 *
-	 * @return int
-	 */
-	private static function elapsedMs(float $startedAt): int {
-		return (int)round((microtime(true) - $startedAt) * 1000.0);
-	}//end elapsedMs()
-
-	/**
-	 * The evaluation answer with its duration, flagging a run over the time budget.
-	 *
-	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,errors:array<int,string>} $answer    What the evaluators answered.
-	 * @param float                                                                                       $startedAt When the evaluation started.
-	 *
-	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
-	 */
-	private function timedOutcome(array $answer, float $startedAt): array {
-		$durationMs = self::elapsedMs(startedAt: $startedAt);
-
-		$errors = $answer['errors'];
-		if ($durationMs > self::TIMEOUT_MS) {
-			$errors[] = self::TIMED_OUT . ' after ' . $durationMs . 'ms (budget ' . self::TIMEOUT_MS . 'ms).';
-		}
-
-		return [
-			'result' => $answer['result'],
-			'triggeredRules' => $answer['triggeredRules'],
-			'executionTime' => $durationMs,
-			'errors' => $errors,
-		];
-	}//end timedOutcome()
 
 	/**
 	 * What the execution log records about the run itself.
@@ -660,32 +649,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @return void
 	 */
 	private function persistLog(array $run, array $outcome): void {
-		$userId = ($this->userSession->getUser()?->getUID() ?? '');
-
-		$loggedInput = $run['payload'];
-		if ($run['maskPii'] === true) {
-			$loggedInput = $this->maskPii(payload: $run['payload']);
-		}
-
-		$log = [
-			'ruleSetId' => $run['ruleSetSlug'],
-			'ruleSetVersion' => $run['version'],
-			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
-			'triggerContext' => 'api',
-			'inputPayload' => $loggedInput,
-			'outputResult' => $outcome['result'],
-			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
-			'executionDurationMs' => $outcome['executionTime'],
-			'errors' => $outcome['errors'],
-			'userId' => $userId,
-			'dryRun' => $run['dryRun'],
-			'archived' => false,
-		];
-		if ($run['callerApp'] !== '') {
-			// REQ-BQRX-002: an auditor sees which app used which rule set version.
-			$log['triggerContext'] = 'app';
-			$log['callerApp'] = $run['callerApp'];
-		}
+		$log = $this->logRecord(run: $run, outcome: $outcome);
 
 		try {
 			$this->objectService->saveObject(
@@ -702,6 +666,80 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		}
 
 	}//end persistLog()
+
+	/**
+	 * The RuleExecutionLog record of a run.
+	 *
+	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool} $run     The run.
+	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function logRecord(array $run, array $outcome): array {
+		$log = [
+			'ruleSetId' => $run['ruleSetSlug'],
+			'ruleSetVersion' => $run['version'],
+			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+			'triggerContext' => 'api',
+			'inputPayload' => $this->loggedInput(run: $run),
+			...self::outcomeFields(outcome: $outcome),
+			'userId' => ($this->userSession->getUser()?->getUID() ?? ''),
+			'dryRun' => $run['dryRun'],
+			'archived' => false,
+		];
+
+		return $this->withCallerApp(log: $log, callerApp: $run['callerApp']);
+	}//end logRecord()
+
+	/**
+	 * The log fields that come from the evaluation outcome.
+	 *
+	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function outcomeFields(array $outcome): array {
+		return [
+			'outputResult' => $outcome['result'],
+			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
+			'executionDurationMs' => $outcome['executionTime'],
+			'errors' => $outcome['errors'],
+		];
+	}//end outcomeFields()
+
+	/**
+	 * The input payload as logged: masked when the run asks for it.
+	 *
+	 * @param array{payload:array<string,mixed>,maskPii:bool} $run The run.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function loggedInput(array $run): array {
+		if ($run['maskPii'] === true) {
+			return $this->maskPii(payload: $run['payload']);
+		}
+
+		return $run['payload'];
+	}//end loggedInput()
+
+	/**
+	 * Tag the log with the app that asked, so an auditor sees which app used which rule set version (REQ-BQRX-002).
+	 *
+	 * @param array<string,mixed> $log       The log record.
+	 * @param string              $callerApp The asking app, empty for the API.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withCallerApp(array $log, string $callerApp): array {
+		if ($callerApp === '') {
+			return $log;
+		}
+
+		$log['triggerContext'] = 'app';
+		$log['callerApp'] = $callerApp;
+
+		return $log;
+	}//end withCallerApp()
 
 	/**
 	 * Recursively mask configured PII fields in a payload.

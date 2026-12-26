@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\FormDestinationController;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\ManifestFormDestinations;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -40,6 +41,7 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(FormDestinationController::class)]
 #[UsesClass(CallerContext::class)]
+#[UsesClass(LiveVersionWriteGuard::class)]
 final class FormDestinationControllerGapsTest extends TestCase {
 
 	/**
@@ -143,6 +145,22 @@ final class FormDestinationControllerGapsTest extends TestCase {
 
 		self::assertSame(expected: 403, actual: $this->controller(appSlug: 'demo', signedIn: true)->check()->getStatus());
 	}//end testAMalformedPermissionsBlockIsMatchedAsEmpty()
+
+	/**
+	 * A well-formed permissions block is matched as the app declares it.
+	 *
+	 * @return void
+	 */
+	public function testAPermissionsListIsMatchedAsDeclared(): void {
+		$declared = [['principal' => 'group:staff', 'role' => 'editors']];
+		$this->applications->method('findApplication')->willReturn(['slug' => 'demo', 'permissions' => $declared]);
+		$this->permissions->method('resolveUserGroups')->willReturn(['staff']);
+		$this->permissions->expects($this->once())->method('matchesCaller')
+			->with($declared, $this->isInstanceOf(className: IUser::class), ['staff'], true, ['owners', 'editors'])
+			->willReturn(false);
+
+		self::assertSame(expected: 403, actual: $this->controller(appSlug: 'demo', signedIn: true)->check()->getStatus());
+	}//end testAPermissionsListIsMatchedAsDeclared()
 
 	/**
 	 * The controller over a request for this app slug.

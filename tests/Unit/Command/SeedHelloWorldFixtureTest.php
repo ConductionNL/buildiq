@@ -337,6 +337,28 @@ class SeedHelloWorldFixtureTest extends TestCase {
 	}//end testHybridAppIsWrittenAsASingleCreateCarryingItsProductionPointer()
 
 	/**
+	 * The hybrid example's delta version is published, layers over the fleet app
+	 * it customizes and carries the one-page delta.
+	 *
+	 * @return void
+	 */
+	public function testTheHybridVersionIsAPublishedDeltaOverTheFleetApp(): void {
+		$tester = new CommandTester($this->command);
+		$this->assertSame(Command::SUCCESS, $tester->execute([]));
+
+		$writes = array_values(array_filter($this->saved, static fn (array $call): bool => $call['schema'] === 'applicationVersion'));
+		$applications = array_values(array_filter($this->saved, static fn (array $call): bool => $call['schema'] === 'built-app'));
+		$version = $writes[0]['data'];
+		$baseRef = ['kind' => 'fleet-app', 'id' => 'opencatalogi'];
+
+		$this->assertSame('published', $version['status']);
+		$this->assertSame($baseRef, $version['baseRef']);
+		$this->assertSame($baseRef, $applications[0]['data']['baseRef']);
+		$this->assertSame(['pages' => ['Publications' => ['title' => 'Open Data']]], $version['manifestDelta']);
+
+	}//end testTheHybridVersionIsAPublishedDeltaOverTheFleetApp()
+
+	/**
 	 * The forward reference between the two writes is consistent, and the
 	 * Application UUID is a real RFC-4122 v4.
 	 *

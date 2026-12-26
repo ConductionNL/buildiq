@@ -99,17 +99,27 @@ class FormLibraryController extends Controller {
 			);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq shop: GitHub form search failed: ' . $e->getMessage());
-			return new JSONResponse(
-				data: ['outcome' => GitHubCatalogServiceInterface::OUTCOME_UNREACHABLE, 'cards' => [], 'rateLimited' => false],
-				statusCode: Http::STATUS_OK
+			return $this->searchAnswer(
+				answer: ['outcome' => GitHubCatalogServiceInterface::OUTCOME_UNREACHABLE, 'cards' => [], 'rateLimited' => false]
 			);
 		}
 
+		return $this->searchAnswer(answer: $result);
+	}//end githubSearch()
+
+	/**
+	 * The form catalogue search answer: its outcome, cards and rate-limit flag.
+	 *
+	 * @param array<string, mixed> $answer The search outcome, cards and rateLimited flag.
+	 *
+	 * @return JSONResponse
+	 */
+	private function searchAnswer(array $answer): JSONResponse {
 		return new JSONResponse(
-			data: ['outcome' => $result['outcome'], 'cards' => $result['cards'], 'rateLimited' => $result['rateLimited']],
+			data: ['outcome' => $answer['outcome'], 'cards' => $answer['cards'], 'rateLimited' => $answer['rateLimited']],
 			statusCode: Http::STATUS_OK
 		);
-	}//end githubSearch()
+	}//end searchAnswer()
 
 	/**
 	 * A JSON error body.

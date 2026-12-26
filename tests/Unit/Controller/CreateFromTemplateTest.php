@@ -38,6 +38,7 @@ use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Kernel\Values\RepoSource;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -1155,9 +1156,7 @@ class CreateFromTemplateTest extends TestCase {
 	 */
 	private function installFromRepo(string $owner, string $repo, ?string $credentialId): array {
 		return $this->controller->installFromTemplateArray(
-			template: $this->templateRecord(self::TEMPLATE_SLUG),
-			name: 'Repo app',
-			newSlug: 'repo-app',
+			install: new TemplateInstall(template: $this->templateRecord(self::TEMPLATE_SLUG), name: 'Repo app', newSlug: 'repo-app'),
 			ownerUid: 'dora',
 			source: new RepoSource(owner: $owner, repo: $repo, ref: null, credentialId: $credentialId)
 		);

@@ -85,7 +85,7 @@ class CopilotPlanValidator {
 			return [];
 		}
 
-		if (is_array($stories) === false || ($stories !== [] && array_is_list($stories) === false)) {
+		if ($this->isList(value: $stories) === false) {
 			return [['stepIndex' => -1, 'message' => 'Plan "stories" must be a list.']];
 		}
 
@@ -126,12 +126,12 @@ class CopilotPlanValidator {
 	 * @return string[]
 	 */
 	private function storyTextProblems(array $story): array {
-		$problems = [];
-		foreach (['role', 'goal'] as $key) {
-			if (is_string($story[$key] ?? null) === false || trim($story[$key]) === '') {
-				$problems[] = "has no {$key}.";
-			}
-		}
+		$blank    = static function (string $key) use ($story): bool {
+			$value = ($story[$key] ?? null);
+
+			return is_string($value) === false || trim($value) === '';
+		};
+		$problems = array_map(static fn(string $key): string => "has no {$key}.", array_values(array_filter(['role', 'goal'], $blank)));
 
 		if (isset($story['benefit']) === true && is_string($story['benefit']) === false) {
 			$problems[] = 'benefit must be a string.';
@@ -150,17 +150,13 @@ class CopilotPlanValidator {
 	 * @return string[]
 	 */
 	private function servedByProblems(mixed $servedBy, array $steps): array {
-		if (is_array($servedBy) === false || ($servedBy !== [] && array_is_list($servedBy) === false)) {
+		if ($this->isList(value: $servedBy) === false) {
 			return ['servedBy must be a list of step indexes.'];
 		}
 
 		$problems = [];
 		foreach ($servedBy as $stepIndex) {
-			$tool = '';
-			if (is_int($stepIndex) === true && is_array($steps[$stepIndex] ?? null) === true) {
-				$tool = (string)($steps[$stepIndex]['tool'] ?? '');
-			}
-
+			$tool = $this->toolAt(steps: $steps, index: $stepIndex);
 			if (in_array($tool, ['buildiq.upsertSchema', 'buildiq.upsertPage'], true) === false) {
 				$problems[] = 'servedBy ' . json_encode($stepIndex) . ' does not point at a schema or page step.';
 			}
@@ -168,6 +164,33 @@ class CopilotPlanValidator {
 
 		return $problems;
 	}//end servedByProblems()
+
+	/**
+	 * Whether a value is an array whose keys run 0..n-1 (an empty array counts).
+	 *
+	 * @param mixed $value The value to test.
+	 *
+	 * @return bool
+	 */
+	private function isList(mixed $value): bool {
+		return is_array($value) === true && array_is_list($value) === true;
+	}//end isList()
+
+	/**
+	 * The tool name of the step at an index, or an empty string when there is none.
+	 *
+	 * @param array<int, mixed> $steps The plan's steps, in order.
+	 * @param mixed             $index The step index a story points at.
+	 *
+	 * @return string
+	 */
+	private function toolAt(array $steps, mixed $index): string {
+		if (is_int($index) === false || is_array($steps[$index] ?? null) === false) {
+			return '';
+		}
+
+		return (string)($steps[$index]['tool'] ?? '');
+	}//end toolAt()
 
 	/**
 	 * The violations of every step, in step order.

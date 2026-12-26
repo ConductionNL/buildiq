@@ -832,38 +832,13 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
 	 */
 	private function validatePayload(array $payload): ?array {
-		$appSlug = (string)($payload['slug'] ?? '');
-		$appName = (string)($payload['name'] ?? '');
-
-		if ($appName === '') {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: 'Application name must not be empty.',
-				rollbackStatus: 'none'
-			);
-		}
-
-		$slugError = $this->slugValidator->validateAppSlug(slug: $appSlug);
-		if ($slugError !== []) {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: (string)($slugError['message'] ?? 'Invalid application slug.'),
-				rollbackStatus: 'none'
-			);
-		}
+		$appSlug = $this->assertNameAndSlug(payload: $payload);
 
 		// Validate preset or custom versions.
 		$versions = $this->resolveVersionChain(payload: $payload);
 
 		if ($versions === []) {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: 'At least one version is required.',
-				rollbackStatus: 'none'
-			);
+			throw self::validationFailure(message: 'At least one version is required.');
 		}
 
 		// Validate each version slug.
@@ -879,6 +854,45 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 
 		return $this->validateDatabase(payload: $payload);
 	}//end validatePayload()
+
+	/**
+	 * Check the wizard payload's name and slug and answer the slug.
+	 *
+	 * @param array<string,mixed> $payload The wizard POST payload
+	 *
+	 * @return string The application slug
+	 *
+	 * @throws WizardCreationException With failedAtStep=validate when the name is empty or the slug is invalid
+	 */
+	private function assertNameAndSlug(array $payload): string {
+		$appSlug = (string)($payload['slug'] ?? '');
+		if ((string)($payload['name'] ?? '') === '') {
+			throw self::validationFailure(message: 'Application name must not be empty.');
+		}
+
+		$slugError = $this->slugValidator->validateAppSlug(slug: $appSlug);
+		if ($slugError !== []) {
+			throw self::validationFailure(message: (string)($slugError['message'] ?? 'Invalid application slug.'));
+		}
+
+		return $appSlug;
+	}//end assertNameAndSlug()
+
+	/**
+	 * The validation failure of the wizard's validate step.
+	 *
+	 * @param string $message The reason shown to the caller
+	 *
+	 * @return WizardCreationException
+	 */
+	private static function validationFailure(string $message): WizardCreationException {
+		return new WizardCreationException(
+			errorCode: 'validation_error',
+			failedAtStep: 'validate',
+			message: $message,
+			rollbackStatus: 'none'
+		);
+	}//end validationFailure()
 
 	/**
 	 * Check a `fromFile` block (`{name, mime?, content}`) before anything is created.

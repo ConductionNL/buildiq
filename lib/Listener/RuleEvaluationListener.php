@@ -125,23 +125,32 @@ class RuleEvaluationListener implements IEventListener {
 		}
 
 		$outcome = $this->engine->evaluateForApp(app: $command->getApp(), ruleSet: $resolved['ruleSet'], payload: $inputs);
-		if ($outcome['executionTime'] > RuleEngineServiceInterface::TIMEOUT_MS) {
-			$command->refuse(reason: RuleEvaluationRequestedEvent::TIMEOUT);
-			return;
-		}
-
-		if ($outcome['errors'] !== []) {
-			$command->refuse(reason: RuleEvaluationRequestedEvent::EVALUATION_FAILED);
-			return;
-		}
-
-		$command->answer(
-			result: $outcome['result'],
-			triggeredRules: array_map('strval', $outcome['triggeredRules']),
-			version: $outcome['version']
-		);
+		$this->answerOrRefuse(command: $command, outcome: $outcome);
 
 	}//end evaluate()
+
+	/**
+	 * Answer the command with the evaluation outcome, or refuse it when the
+	 * evaluation ran out of time or failed.
+	 *
+	 * @param RuleEvaluationRequestedEvent $command The command being answered.
+	 * @param array{result:array<string,mixed>,triggeredRules:array,executionTime:int,errors:array,version:string} $outcome The outcome.
+	 *
+	 * @return void
+	 */
+	private function answerOrRefuse(RuleEvaluationRequestedEvent $command, array $outcome): void {
+		$reason = match (true) {
+			$outcome['executionTime'] > RuleEngineServiceInterface::TIMEOUT_MS => RuleEvaluationRequestedEvent::TIMEOUT,
+			$outcome['errors'] !== [] => RuleEvaluationRequestedEvent::EVALUATION_FAILED,
+			default => null,
+		};
+		if ($reason !== null) {
+			$command->refuse(reason: $reason);
+			return;
+		}
+
+		$command->answer(result: $outcome['result'], triggeredRules: array_map('strval', $outcome['triggeredRules']), version: $outcome['version']);
+	}//end answerOrRefuse()
 
 	/**
 	 * The inputs checked against the rule set's declared inputs, or null when they are refused.

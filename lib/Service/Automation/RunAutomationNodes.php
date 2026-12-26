@@ -103,11 +103,7 @@ final class RunAutomationNodes {
 	public static function targetUuids(array $actions): array {
 		$uuids = [];
 		foreach ($actions as $action) {
-			if (is_array($action) === false || ($action['type'] ?? null) !== self::ACTION) {
-				continue;
-			}
-
-			$uuid = trim((string)($action['automation'] ?? ''));
+			$uuid = self::targetOf(action: $action);
 			if ($uuid !== '' && in_array($uuid, $uuids, true) === false) {
 				$uuids[] = $uuid;
 			}
@@ -134,6 +130,25 @@ final class RunAutomationNodes {
 			throw new UnsupportedAutomationCombinationException(message: self::MISSING_REFUSAL);
 		}
 
+		$target = $this->callableTarget(uuid: $uuid);
+		return [
+			'id' => 'step-' . ($index + 1),
+			'type' => self::NODE,
+			'config' => ['flowId' => $this->compiledFlow(target: $target, uuid: $uuid), 'wait' => true],
+		];
+	}//end build()
+
+	/**
+	 * The automation to run, when this automation may call it: not itself,
+	 * known, and of the same app or shared.
+	 *
+	 * @param string $uuid The called automation's uuid.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws UnsupportedAutomationCombinationException For a self, unknown or unshared automation.
+	 */
+	private function callableTarget(string $uuid): array {
 		if (in_array($uuid, self::identities(automation: $this->automation), true) === true) {
 			throw new UnsupportedAutomationCombinationException(message: self::SELF_REFUSAL);
 		}
@@ -143,10 +158,36 @@ final class RunAutomationNodes {
 			throw new UnsupportedAutomationCombinationException(message: self::UNKNOWN_REFUSAL);
 		}
 
+		$this->assertReachable(target: $target);
+		return $target;
+	}//end callableTarget()
+
+	/**
+	 * Refuse a target in another app that is not shared.
+	 *
+	 * @param array<string,mixed> $target The target automation.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException When it cannot be called from here.
+	 */
+	private function assertReachable(array $target): void {
 		if ($this->sameApp(target: $target) === false && ($target['shared'] ?? false) !== true) {
 			throw new UnsupportedAutomationCombinationException(message: self::NOT_SHARED_REFUSAL);
 		}
+	}//end assertReachable()
 
+	/**
+	 * The flow of the called automation.
+	 *
+	 * @param array<string, mixed> $target The called automation.
+	 * @param string               $uuid   Its uuid, named when it has no name or slug.
+	 *
+	 * @return string
+	 *
+	 * @throws UnsupportedAutomationCombinationException When the automation has not been compiled yet.
+	 */
+	private function compiledFlow(array $target, string $uuid): string {
 		$flowUuid = self::flowUuidOf(target: $target);
 		if ($flowUuid === '') {
 			$name = (string)($target['name'] ?? ($target['slug'] ?? $uuid));
@@ -155,12 +196,8 @@ final class RunAutomationNodes {
 			);
 		}
 
-		return [
-			'id' => 'step-' . ($index + 1),
-			'type' => self::NODE,
-			'config' => ['flowId' => $flowUuid, 'wait' => true],
-		];
-	}//end build()
+		return $flowUuid;
+	}//end compiledFlow()
 
 	/**
 	 * Whether a named automation belongs to the same app as the one that runs it.
@@ -209,4 +246,19 @@ final class RunAutomationNodes {
 
 		return trim((string)($provenance['flowUuid'] ?? ''));
 	}//end flowUuidOf()
+
+	/**
+	 * The automation a run-automation action points at, or '' for any other action.
+	 *
+	 * @param mixed $action One action row.
+	 *
+	 * @return string
+	 */
+	private static function targetOf(mixed $action): string {
+		if (is_array($action) === false || ($action['type'] ?? null) !== self::ACTION) {
+			return '';
+		}
+
+		return trim((string)($action['automation'] ?? ''));
+	}//end targetOf()
 }//end class

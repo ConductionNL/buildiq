@@ -63,6 +63,13 @@ use Throwable;
  */
 class ManifestResolverService implements ManifestResolverServiceInterface {
 	/**
+	 * Hides menu items and pages by `permission`.
+	 *
+	 * @var ManifestEntryFilter
+	 */
+	private readonly ManifestEntryFilter $entryFilter;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object service (ADR-022)
@@ -89,6 +96,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		private readonly ?AppOrganisationGuard $organisationGuard = null,
 		private readonly ?ManifestBaseResolver $baseResolver = null,
 	) {
+		$this->entryFilter = new ManifestEntryFilter();
 	}//end __construct()
 
 	/**
@@ -243,8 +251,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			application: $application,
 			version: $version,
 			caller: $caller,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug
+			slugs: ['appSlug' => $appSlug, 'versionSlug' => $versionSlug]
 		);
 		if ($denied === true) {
 			return null;
@@ -319,8 +326,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 * @param array<string, mixed> $application The normalised Application data.
 	 * @param array<string, mixed> $version The normalised ApplicationVersion data.
 	 * @param IUser|null $caller The authenticated user.
-	 * @param string $appSlug The app slug (for logging).
-	 * @param string $versionSlug The version slug (for logging).
+	 * @param array{appSlug: string, versionSlug: string} $slugs The app and version slugs (for logging).
 	 *
 	 * @return bool True when access is denied; false when access is allowed.
 	 *
@@ -330,8 +336,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		array $application,
 		array $version,
 		?IUser $caller,
-		string $appSlug,
-		string $versionSlug,
+		array $slugs,
 	): bool {
 		$prodUuid = $this->extractProductionVersionUuid(application: $application);
 		$resolvedUuid = (string)($version['uuid'] ?? $version['id'] ?? '');
@@ -358,8 +363,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			[
 				'event' => 'version_access_denied',
 				'callerUid' => $callerUid,
-				'appSlug' => $appSlug,
-				'versionSlug' => $versionSlug,
+				'appSlug' => $slugs['appSlug'],
+				'versionSlug' => $slugs['versionSlug'],
 			]
 		);
 		return true;
@@ -405,34 +410,54 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}
 
-		$applicationUuid = (string)($application['uuid'] ?? $application['id'] ?? '');
 		if ($versionSlug === null || $versionSlug === '') {
-			$versionUuid = $this->extractProductionVersionUuid(application: $application);
-			if ($applicationUuid === '' || $versionUuid === '') {
-				return null;
-			}
-
-			return ['applicationUuid' => $applicationUuid, 'versionUuid' => $versionUuid];
+			return $this->productionVersionRef(application: $application);
 		}
 
-		$version = $this->findVersionBySlug(application: $application, versionSlug: $versionSlug);
+		return $this->namedVersionRef(application: $application, ask: ['appSlug' => $appSlug, 'versionSlug' => $versionSlug, 'caller' => $caller]);
+	}//end resolveVersionForCaller()
+
+	/**
+	 * Reference the production version of an application.
+	 *
+	 * @param array<string,mixed> $application The visible application.
+	 *
+	 * @return array{applicationUuid: string, versionUuid: string}|null Null when either uuid is missing.
+	 */
+	private function productionVersionRef(array $application): ?array {
+		$applicationUuid = (string)($application['uuid'] ?? $application['id'] ?? '');
+		$versionUuid     = $this->extractProductionVersionUuid(application: $application);
+		if ($applicationUuid === '' || $versionUuid === '') {
+			return null;
+		}
+
+		return ['applicationUuid' => $applicationUuid, 'versionUuid' => $versionUuid];
+	}//end productionVersionRef()
+
+	/**
+	 * Reference a named version of an application when the caller may open it.
+	 *
+	 * @param array<string,mixed> $application The visible application.
+	 * @param array{appSlug: string, versionSlug: string, caller: IUser} $ask The application and version slugs, and the caller.
+	 *
+	 * @return array{applicationUuid: string, versionUuid: string}|null Null for an unknown version or a refused caller.
+	 */
+	private function namedVersionRef(array $application, array $ask): ?array {
+		$version = $this->findVersionBySlug(application: $application, versionSlug: $ask['versionSlug']);
 		if ($version === null) {
 			return null;
 		}
 
-		$denied = $this->checkNonProductionAccess(
-			application: $application,
-			version: $version,
-			caller: $caller,
-			appSlug: $appSlug,
-			versionSlug: $versionSlug
-		);
-		if ($denied === true) {
+		$slugs = ['appSlug' => $ask['appSlug'], 'versionSlug' => $ask['versionSlug']];
+		if ($this->checkNonProductionAccess(application: $application, version: $version, caller: $ask['caller'], slugs: $slugs) === true) {
 			return null;
 		}
 
-		return ['applicationUuid' => $applicationUuid, 'versionUuid' => (string)($version['uuid'] ?? $version['id'] ?? '')];
-	}//end resolveVersionForCaller()
+		return [
+			'applicationUuid' => (string)($application['uuid'] ?? $application['id'] ?? ''),
+			'versionUuid'     => (string)($version['uuid'] ?? $version['id'] ?? ''),
+		];
+	}//end namedVersionRef()
 
 	/**
 	 * Look up the Application object by slug via OR's ObjectService.
@@ -577,12 +602,9 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				_multitenancy: false
 			);
 
-			if (empty($results) === false) {
-				$version = ObjectRecord::toArray(object: $results[0]);
-				// Verify application relation ownership (IDOR guard).
-				if ($this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true) {
-					return $version;
-				}
+			$found = $this->ownedVersions(entries: array_slice($results, 0, 1), applicationUuid: $applicationUuid);
+			if ($found !== []) {
+				return $found[0];
 			}
 
 			// Fallback: fetch this app's versions and match the slug in PHP, for when
@@ -626,11 +648,8 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 				_multitenancy: false
 			);
 
-			foreach ($allVersions as $entry) {
-				$version = ObjectRecord::toArray(object: $entry);
-				if (($version['slug'] ?? '') === $versionSlug
-					&& $this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true
-				) {
+			foreach ($this->ownedVersions(entries: $allVersions, applicationUuid: $applicationUuid) as $version) {
+				if (($version['slug'] ?? '') === $versionSlug) {
 					return $version;
 				}
 			}
@@ -644,6 +663,29 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}//end try
 	}//end findVersionBySlugFallback()
+
+	/**
+	 * The entries that belong to the Application, as arrays (IDOR guard on the application relation).
+	 *
+	 * @param array<int, mixed> $entries Version rows OpenRegister returned.
+	 * @param string $applicationUuid Parent Application UUID.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-70
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function ownedVersions(array $entries, string $applicationUuid): array {
+		$owned = [];
+		foreach ($entries as $entry) {
+			$version = ObjectRecord::toArray(object: $entry);
+			if ($this->versionBelongsToApplication(version: $version, applicationUuid: $applicationUuid) === true) {
+				$owned[] = $version;
+			}
+		}
+
+		return $owned;
+	}//end ownedVersions()
 
 	/**
 	 * Fetch an ApplicationVersion by its UUID.
@@ -812,14 +854,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			$callerPermissions = $this->buildCallerPermissionSet(caller: $caller);
 		}
 
-		if (isset($manifest['menu']) === true && is_array($manifest['menu']) === true) {
-			$manifest['menu'] = $this->filterMenuEntries(entries: $manifest['menu'], callerPermissions: $callerPermissions);
-		}
-
-		if (isset($manifest['pages']) === true && is_array($manifest['pages']) === true) {
-			$pages = $this->filterEntriesByPermission(entries: $manifest['pages'], callerPermissions: $callerPermissions);
-			$manifest['pages'] = $this->promoteLandingDashboard(pages: $pages);
-		}
+		$manifest = $this->entryFilter->filter(manifest: $manifest, callerPermissions: $callerPermissions);
 
 		return $this->widgetRoleFilter->filterManifest(manifest: $manifest, caller: $caller);
 	}//end filterManifestForCaller()
@@ -926,134 +961,4 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 		return $permissions;
 	}//end buildCallerPermissionSet()
 
-	/**
-	 * Filter a `menu[]` array by `permission`, recursing one level into each
-	 * entry's `children[]` (mirrors `CnAppNav`'s own one-level nesting
-	 * support).
-	 *
-	 * @param array<int, mixed> $entries The manifest `menu[]` array.
-	 * @param array<int, string> $callerPermissions The caller's permission strings.
-	 *
-	 * @return array<int, array<string, mixed>> The filtered menu array.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-menu-items-and-pages-must-be-filterable-by-permission
-	 */
-	private function filterMenuEntries(array $entries, array $callerPermissions): array {
-		$filtered = [];
-		foreach ($entries as $entry) {
-			if (is_array($entry) === false) {
-				continue;
-			}
-
-			if ($this->entryPasses(entry: $entry, callerPermissions: $callerPermissions) === false) {
-				continue;
-			}
-
-			if (isset($entry['children']) === true && is_array($entry['children']) === true) {
-				$entry['children'] = $this->filterEntriesByPermission(entries: $entry['children'], callerPermissions: $callerPermissions);
-			}
-
-			$filtered[] = $entry;
-		}//end foreach
-
-		return $filtered;
-	}//end filterMenuEntries()
-
-	/**
-	 * Filter an array of entries (menu children or pages) by `permission`,
-	 * without recursing further.
-	 *
-	 * @param array<int, mixed> $entries The entries to filter.
-	 * @param array<int, string> $callerPermissions The caller's permission strings.
-	 *
-	 * @return array<int, array<string, mixed>> The filtered entries, reindexed.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-menu-items-and-pages-must-be-filterable-by-permission
-	 */
-	private function filterEntriesByPermission(array $entries, array $callerPermissions): array {
-		$filtered = [];
-		foreach ($entries as $entry) {
-			if (is_array($entry) === false) {
-				continue;
-			}
-
-			if ($this->entryPasses(entry: $entry, callerPermissions: $callerPermissions) === true) {
-				$filtered[] = $entry;
-			}
-		}
-
-		return $filtered;
-	}//end filterEntriesByPermission()
-
-	/**
-	 * Whether a single menu/page entry's `permission` (string, list, or
-	 * absent) is satisfied by the caller's permission set. Multiple
-	 * permissions on an item = visible if the caller holds ANY of them (OR
-	 * semantics), matching `CnAppNav.passesPermission`. An absent/empty
-	 * `permission` always passes (back-compat default-open).
-	 *
-	 * @param array<string, mixed> $entry The menu item or page entry.
-	 * @param array<int, string> $callerPermissions The caller's permission strings.
-	 *
-	 * @return bool True when the entry is visible to the caller.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-menu-items-and-pages-must-be-filterable-by-permission
-	 */
-	private function entryPasses(array $entry, array $callerPermissions): bool {
-		$required = ($entry['permission'] ?? null);
-		if ($required === null || $required === '' || $required === []) {
-			return true;
-		}
-
-		$requiredList = $required;
-		if (is_array($requiredList) === false) {
-			$requiredList = [$requiredList];
-		}
-
-		return array_intersect($requiredList, $callerPermissions) !== [];
-	}//end entryPasses()
-
-	/**
-	 * Promote the landing dashboard: the FIRST already-filtered `pages[]`
-	 * entry with `type === 'dashboard'` AND a non-empty `permission` (i.e. a
-	 * group-scoped dashboard the caller satisfies — it would not have
-	 * survived {@see filterEntriesByPermission()} otherwise) is moved to
-	 * index 0, ahead of the default dashboard. `src/builder.js`'s
-	 * `routesFromManifest()` treats `pages[0]` as the app's home route, so
-	 * this is what actually lands the caller on their group dashboard.
-	 *
-	 * A caller who does not satisfy any group-scoped dashboard's permission
-	 * never has one in the filtered array, so this is a no-op for them — they
-	 * keep the manifest author's original page order (default dashboard
-	 * first, per REQ "falling back to the default dashboard when none
-	 * match").
-	 *
-	 * @param array<int, array<string, mixed>> $pages The already permission-filtered pages array.
-	 *
-	 * @return array<int, array<string, mixed>> The pages array, reordered if needed.
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-a-group-scoped-dashboard-may-be-the-landing-page-for-its-group
-	 */
-	private function promoteLandingDashboard(array $pages): array {
-		$landingIndex = null;
-		foreach ($pages as $index => $page) {
-			$isDashboard = (($page['type'] ?? null) === 'dashboard');
-			$permission = ($page['permission'] ?? null);
-			$isScoped = ($permission !== null && $permission !== '' && $permission !== []);
-			if ($isDashboard === true && $isScoped === true) {
-				$landingIndex = $index;
-				break;
-			}
-		}
-
-		if ($landingIndex === null || $landingIndex === 0) {
-			return $pages;
-		}
-
-		$landing = $pages[$landingIndex];
-		unset($pages[$landingIndex]);
-		array_unshift($pages, $landing);
-
-		return array_values($pages);
-	}//end promoteLandingDashboard()
 }//end class

@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCA\Buildiq\Service\GitHubCatalogService;
@@ -42,6 +43,8 @@ use RuntimeException;
 #[CoversClass(GitHubCatalogService::class)]
 #[UsesClass(ShortLivedCache::class)]
 #[UsesClass(RepoSource::class)]
+#[UsesClass(GitHubCaller::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoFile::class)]
 final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 
 	/**

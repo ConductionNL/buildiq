@@ -125,7 +125,7 @@ class AgentChannelProvisioner {
 			return;
 		}
 
-		if ($applicationSlug === null || $applicationSlug === '') {
+		if (in_array($applicationSlug, [null, ''], true) === true) {
 			$report->skipChannel(channel: self::CHANNEL, reason: 'no-local-application-context');
 			return;
 		}
@@ -145,7 +145,7 @@ class AgentChannelProvisioner {
 			}
 
 			$applied++;
-			$this->applyOne(uuid: $uuid, item: $item, blob: (array)$blob, applicationSlug: $applicationSlug, report: $report);
+			$this->applyOne(uuid: $uuid, blob: (array)$blob, applicationSlug: $applicationSlug, report: $report);
 		}
 	}//end apply()
 
@@ -154,28 +154,18 @@ class AgentChannelProvisioner {
 	 * application's slug.
 	 *
 	 * @param string $uuid The published agent uuid.
-	 * @param string $item The report item identity.
 	 * @param array<string,mixed> $blob The published agent body.
 	 * @param string $applicationSlug The LOCAL application's own slug.
 	 * @param ChannelApplyReport $report The report to write into.
 	 *
 	 * @return void
 	 */
-	private function applyOne(string $uuid, string $item, array $blob, string $applicationSlug, ChannelApplyReport $report): void {
+	private function applyOne(string $uuid, array $blob, string $applicationSlug, ChannelApplyReport $report): void {
+		$item = self::CHANNEL . '/' . $uuid;
 		$blob['applicationSlug'] = $applicationSlug;
 
 		try {
-			$this->objectService->saveObject(
-				object: $blob,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::AGENT_REGISTER, schema: self::AGENT_SCHEMA),
-					uuid: $uuid,
-					policy: new SavePolicy(failIfExists: true)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-
+			$this->createAgent(uuid: $uuid, blob: $blob);
 			$report->recordCreated(channel: self::CHANNEL, item: $item);
 		} catch (ObjectExistsException) {
 			$report->recordSkipped(channel: self::CHANNEL, item: $item, reason: ChannelApplyReport::REASON_EXISTS);
@@ -184,4 +174,29 @@ class AgentChannelProvisioner {
 			$report->recordFailed(channel: self::CHANNEL, item: $item, reason: $e->getMessage());
 		}//end try
 	}//end applyOne()
+
+	/**
+	 * Create the agent at its published uuid; refuses when it already exists.
+	 *
+	 * @param string              $uuid The published agent uuid.
+	 * @param array<string,mixed> $blob The agent body, tagged with the local application's slug.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When OpenRegister fails the write, including when the uuid already exists.
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-published-agents-are-tagged-with-the-local-applications-slug
+	 */
+	private function createAgent(string $uuid, array $blob): void {
+		$this->objectService->saveObject(
+			object: $blob,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::AGENT_REGISTER, schema: self::AGENT_SCHEMA),
+				uuid: $uuid,
+				policy: new SavePolicy(failIfExists: true)
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end createAgent()
 }//end class

@@ -165,6 +165,29 @@ final class RegistrationFormValidatorTest extends TestCase {
 	}//end testTwoFormsOnOneTypeCannotShareAName()
 
 	/**
+	 * A form saved without an id still clashes with a stored form of the same name that has none.
+	 *
+	 * @return void
+	 */
+	public function testAnIdlessFormClashesWithAnIdlessStoredFormOfTheSameName(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('already exists');
+
+		$this->validator->validate($this->form(['id' => '']), [$this->form(['id' => ''])]);
+	}//end testAnIdlessFormClashesWithAnIdlessStoredFormOfTheSameName()
+
+	/**
+	 * A consumer that declares an empty channel list refuses nothing.
+	 *
+	 * @return void
+	 */
+	public function testAConsumerWithAnEmptyChannelListRefusesNothing(): void {
+		$this->validator->validate($this->form(['channel' => 'fax']), [], []);
+
+		self::assertTrue(true);
+	}//end testAConsumerWithAnEmptyChannelListRefusesNothing()
+
+	/**
 	 * The same name on ANOTHER type is free: names are scoped to their type.
 	 *
 	 * @return void

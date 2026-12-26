@@ -57,6 +57,30 @@ final class PageLayoutLayerStackEdgeCoverageTest extends TestCase {
 		$this->assertSame([$base, $override], $this->stack()->orderLayers([$base, $override], []));
 	}//end testNarrowestOverridesBaseRefIsLaidFirstEvenWhenTheBaseIsNotForTheCaller()
 
+	public function testABaseThatIsAlsoTheSchemaWideLayerIsLaidOnce(): void {
+		$base     = ['id' => 'base-1'];
+		$override = ['id' => 'mine', 'audience' => ['kind' => 'user', 'ref' => 'anne'], 'baseRef' => 'base-1'];
+
+		$this->assertSame([$base, $override], $this->stack()->orderLayers([$base, $override], []));
+	}//end testABaseThatIsAlsoTheSchemaWideLayerIsLaidOnce()
+
+	public function testTheUserLayerIsTheNarrowestAndItsBaseOpensTheStack(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('anne');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('isInGroup')->willReturn(true);
+		$stack = new PageLayoutLayerStack($session, $groups, null);
+		$base1 = ['id' => 'base-1'];
+		$base2 = ['id' => 'base-2'];
+		$mine  = ['id' => 'mine', 'audience' => ['kind' => 'user', 'ref' => 'anne'], 'baseRef' => 'base-1'];
+		$staff = ['id' => 'staff', 'audience' => ['kind' => 'group', 'ref' => 'staff'], 'baseRef' => 'base-2'];
+
+		// The user layer is the narrowest, so its base opens the stack.
+		$this->assertSame([$base1, $staff, $mine], $stack->orderLayers([$base1, $base2, $staff, $mine], []));
+	}//end testTheUserLayerIsTheNarrowestAndItsBaseOpensTheStack()
+
 	public function testEveryoneAudienceAlwaysIncludesTheCaller(): void {
 		$this->assertTrue($this->stack()->callerIsIn(['kind' => 'everyone']));
 	}//end testEveryoneAudienceAlwaysIncludesTheCaller()

@@ -421,32 +421,67 @@ final class RegistrationFormLeafProvider extends AppLocalLeafProvider implements
 		$uid = $user->getUID();
 		$formIds = array_map(static fn (array $form): string => (string)$form['id'], $forms);
 
-		$rows = $this->objectService
+		return self::draftsForForms(rows: self::rowsOwnedBy(rows: $this->draftRowsOf(uid: $uid), uid: $uid), formIds: $formIds);
+	}//end draftsOfCaller()
+
+	/**
+	 * The stored drafts filtered on this user.
+	 *
+	 * @param string $uid The user id.
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function draftRowsOf(string $uid): iterable {
+		return $this->objectService
 			->setRegister($this->registerSlug())
 			->setSchema(self::SCHEMA_DRAFT)
 			->findAll(['filters' => ['userId' => $uid], 'limit' => 100]);
+	}//end draftRowsOf()
 
+	/**
+	 * The draft rows that answer one of these forms.
+	 *
+	 * @param array<int,array<string,mixed>> $rows    The draft rows.
+	 * @param array<int,string>              $formIds The form ids.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function draftsForForms(array $rows, array $formIds): array {
 		$mine = [];
 		foreach ($rows as $row) {
-			$row = ObjectRecord::toArray(object: $row);
-			if ($row === []) {
-				continue;
-			}
-
-			// The owner check is repeated here rather than trusted to the filter.
-			// A filter the store quietly ignores would hand one person's
-			// half-written answers to the next caller, and nothing would say so.
-			if ((string)($row['userId'] ?? '') !== $uid) {
-				continue;
-			}
-
 			if (in_array((string)($row['registrationFormId'] ?? ''), $formIds, true) === true) {
 				$mine[] = $row;
 			}
 		}
 
 		return $mine;
-	}//end draftsOfCaller()
+	}//end draftsForForms()
+
+	/**
+	 * The draft rows, as arrays, that belong to this user.
+	 *
+	 * The owner check is repeated here rather than trusted to the filter.
+	 * A filter the store quietly ignores would hand one person's
+	 * half-written answers to the next caller, and nothing would say so.
+	 *
+	 * @param iterable<mixed> $rows The rows the store returned.
+	 * @param string          $uid  The caller's user id.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private static function rowsOwnedBy(iterable $rows, string $uid): array {
+		$owned = [];
+		foreach ($rows as $row) {
+			$row = ObjectRecord::toArray(object: $row);
+			if ($row !== [] && (string)($row['userId'] ?? '') === $uid) {
+				$owned[] = $row;
+			}
+		}
+
+		return $owned;
+	}//end rowsOwnedBy()
 
 	/**
 	 * Every published form bound to the type this host object represents.

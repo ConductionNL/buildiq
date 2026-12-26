@@ -94,39 +94,24 @@ final class RegistrationFormTargetSchemaReader {
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-005, REQ-OBRF-007)
 	 */
 	public function read(string $registerSlug, string $schemaSlug, string $channelProperty = ''): array {
-		$unread = ['properties' => null, 'channels' => null, 'note' => null];
-
 		if ($registerSlug === '' || $schemaSlug === '') {
-			return $unread;
+			return ['properties' => null, 'channels' => null, 'note' => null];
 		}
 
 		try {
 			$properties = $this->propertiesOf(registerSlug: $registerSlug, schemaSlug: $schemaSlug);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: could not read target schema "' . $schemaSlug . '" in register "'
-				. $registerSlug . '": ' . $e->getMessage(),
-				['exception' => $e]
-			);
-
-			$unread['note'] = sprintf(
-				'The schema "%s" could not be read, so the field and channel checks did not run on this save.',
-				$schemaSlug
-			);
-
-			return $unread;
+			return $this->unreadBecause(error: $e, target: ['register' => $registerSlug, 'schema' => $schemaSlug]);
 		}
 
 		if ($properties === null) {
-			return [
-				'properties' => null,
-				'channels' => null,
-				'note' => sprintf(
+			return $this->unreadWithNote(
+				note: sprintf(
 					'The register "%s" holds no schema called "%s", so the field and channel checks did not run on this save.',
 					$registerSlug,
 					$schemaSlug
-				),
-			];
+				)
+			);
 		}
 
 		return [
@@ -135,6 +120,41 @@ final class RegistrationFormTargetSchemaReader {
 			'note' => null,
 		];
 	}//end read()
+
+	/**
+	 * The unread answer for a schema that threw while it was read, with the note shown to the author.
+	 *
+	 * @param Throwable                               $error  What went wrong.
+	 * @param array{register: string, schema: string} $target The register and schema slugs.
+	 *
+	 * @return array{properties: null, channels: null, note: string}
+	 */
+	private function unreadBecause(Throwable $error, array $target): array {
+		$schemaSlug = $target['schema'];
+		$this->logger->warning(
+			'Buildiq: could not read target schema "' . $schemaSlug . '" in register "'
+			. $target['register'] . '": ' . $error->getMessage(),
+			['exception' => $error]
+		);
+
+		return $this->unreadWithNote(
+			note: sprintf(
+				'The schema "%s" could not be read, so the field and channel checks did not run on this save.',
+				$schemaSlug
+			)
+		);
+	}//end unreadBecause()
+
+	/**
+	 * The unread answer: no properties, no channels, a note for the author.
+	 *
+	 * @param string $note The sentence to show.
+	 *
+	 * @return array{properties: null, channels: null, note: string}
+	 */
+	private function unreadWithNote(string $note): array {
+		return ['properties' => null, 'channels' => null, 'note' => $note];
+	}//end unreadWithNote()
 
 	/**
 	 * The property map of one schema in one register, matched by slug.
@@ -197,28 +217,44 @@ final class RegistrationFormTargetSchemaReader {
 	 * @return array<int, string>|null The accepted channels, or null when none are declared.
 	 */
 	private function channelsOf(array $properties, string $channelProperty): ?array {
-		if ($channelProperty === '' || isset($properties[$channelProperty]) === false) {
-			return null;
-		}
-
-		$definition = $properties[$channelProperty];
-		if (is_array($definition) === false || is_array(($definition['enum'] ?? null)) === false) {
+		$enum = self::enumOf(definition: ($properties[$channelProperty] ?? null));
+		if ($channelProperty === '' || $enum === null) {
 			// A channel property without an enum accepts anything the consumer
 			// cares to write, so there is nothing to refuse against.
 			return null;
 		}
 
-		$channels = [];
-		foreach ($definition['enum'] as $value) {
-			if (is_string($value) === true && $value !== '') {
-				$channels[] = $value;
-			}
-		}
+		return self::nonEmptyStrings(values: $enum);
+	}//end channelsOf()
 
-		if ($channels === []) {
+	/**
+	 * The non-empty strings of an enum, or null when it has none.
+	 *
+	 * @param array<mixed> $values The enum values.
+	 *
+	 * @return list<string>|null
+	 */
+	private static function nonEmptyStrings(array $values): ?array {
+		$strings = array_values(array_filter($values, static fn (mixed $value): bool => is_string($value) === true && $value !== ''));
+		if ($strings === []) {
 			return null;
 		}
 
-		return $channels;
-	}//end channelsOf()
+		return $strings;
+	}//end nonEmptyStrings()
+
+	/**
+	 * The `enum` of a property definition, or null when it declares none.
+	 *
+	 * @param mixed $definition The property definition.
+	 *
+	 * @return array<int|string, mixed>|null
+	 */
+	private static function enumOf(mixed $definition): ?array {
+		if (is_array($definition) === false || is_array(($definition['enum'] ?? null)) === false) {
+			return null;
+		}
+
+		return $definition['enum'];
+	}//end enumOf()
 }//end class

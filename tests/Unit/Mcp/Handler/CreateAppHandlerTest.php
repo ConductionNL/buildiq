@@ -214,6 +214,20 @@ class CreateAppHandlerTest extends TestCase {
 	}//end testANameOfEightyCharactersIsAccepted()
 
 	/**
+	 * A name of exactly two characters is still accepted.
+	 *
+	 * @return void
+	 */
+	public function testANameOfTwoCharactersIsAccepted(): void {
+		$this->groupManager->method('isAdmin')->willReturn(true);
+		$this->creation->expects($this->once())->method('createApplication')->willReturn('uuid-4');
+
+		$result = $this->handler->handle(['slug' => 'demo', 'name' => 'Ab']);
+
+		$this->assertTrue(condition: $result['success']);
+	}//end testANameOfTwoCharactersIsAccepted()
+
+	/**
 	 * A caller who is not an NC admin cannot create an app.
 	 *
 	 * @return void

@@ -48,6 +48,7 @@ use RuntimeException;
  *
  * @covers \OCA\Buildiq\Service\AppRepoSerializer
  * @covers \OCA\Buildiq\Service\AppRepoParser
+ * @uses \OCA\Buildiq\Support\SchemaBlob
  * @uses   \OCA\Buildiq\Service\CompanionSchemaCollector
  * @uses   \OCA\Buildiq\Service\RepoDescriptor
  * @uses   \OCA\Buildiq\Service\TemplateRepoSerializer

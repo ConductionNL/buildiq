@@ -120,6 +120,28 @@ final class KnowledgePassagesTest extends TestCase {
 	}//end testRanksPassagesOfTheNamedFilesWithinTheBudget()
 
 	/**
+	 * A passage that exactly fills the budget is kept, and a blank passage is skipped.
+	 *
+	 * @return void
+	 */
+	public function testAPassageThatExactlyFillsTheBudgetIsKeptAndABlankOneSkipped(): void {
+		$passages = $this->passages(
+			facade: self::facade(
+				rows: [
+					['entity_type' => 'file', 'entity_id' => '5', 'chunk_text' => 'abc'],
+					['entity_type' => 'file', 'entity_id' => '5', 'chunk_text' => '   '],
+					['entity_type' => 'file', 'entity_id' => '5', 'chunk_text' => 'de'],
+				]
+			)
+		);
+
+		self::assertSame(
+			[['fileName' => 'a.md', 'text' => "abc\n\n[...]\n\nde"]],
+			$passages->rank(query: 'q', files: [['fileName' => 'a.md', 'fileId' => '5']], budget: 5)
+		);
+	}//end testAPassageThatExactlyFillsTheBudgetIsKeptAndABlankOneSkipped()
+
+	/**
 	 * No facade, a failing search, no match, no request or no files all answer null.
 	 *
 	 * @return void
@@ -137,4 +159,18 @@ final class KnowledgePassagesTest extends TestCase {
 		self::assertNull($this->passages(facade: self::facade(rows: []))->rank(query: ' ', files: $files, budget: 100));
 		self::assertNull($this->passages(facade: self::facade(rows: []))->rank(query: 'q', files: [], budget: 100));
 	}//end testFallsBackWhenRetrievalCannotAnswer()
+
+	/**
+	 * An agent without knowledge files never reaches the search.
+	 *
+	 * @return void
+	 */
+	public function testNoFilesNeverReachesTheSearch(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::never())->method('get');
+
+		$passages = new KnowledgePassages(container: $container, logger: $this->createMock(LoggerInterface::class));
+
+		self::assertNull($passages->rank(query: 'q', files: [], budget: 100));
+	}//end testNoFilesNeverReachesTheSearch()
 }//end class

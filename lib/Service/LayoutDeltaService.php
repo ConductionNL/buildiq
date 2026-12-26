@@ -104,36 +104,62 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 	public function merge(array $base, array $delta): array {
 		$result = $base;
 
-		foreach ($delta as $key => $value) {
-			if ($key === self::ORDER_KEY) {
-				continue;
-			}
-
-			if ($this->isKeyedListPatch(key: $key, value: $value) === true) {
-				$baseList = [];
-				if (is_array($base[$key] ?? null) === true) {
-					$baseList = $base[$key];
-				}
-
-				$result[$key] = $this->keyedLists->apply(
-					baseList: $baseList,
-					patch: $value,
-					order: $this->keyedLists->orderFor(patch: $value),
-					deltas: $this
-				);
-				continue;
-			}
-
-			if (is_array($value) === true && ($value['$op'] ?? null) === self::REMOVE_MARKER) {
-				unset($result[$key]);
-				continue;
-			}
-
-			$result[$key] = $this->mergedValue(baseValue: ($base[$key] ?? null), value: $value);
+		foreach (array_diff_key($delta, [self::ORDER_KEY => true]) as $key => $value) {
+			$result = $this->withEntry(result: $result, entry: [$key => $value]);
 		}
 
 		return $result;
 	}//end merge()
+
+	/**
+	 * The result with one delta entry applied: a keyed-list patch, a removal, or a merged value.
+	 *
+	 * @param array<string, mixed> $result The layout so far, which still holds the base value of the entry's key.
+	 * @param array<int|string, mixed> $entry The delta entry, as a one-element map of key to value.
+	 *
+	 * @return array<string, mixed> The layout with the entry applied.
+	 */
+	private function withEntry(array $result, array $entry): array {
+		$key = array_key_first($entry);
+		$value = $entry[$key];
+
+		if ($this->isKeyedListPatch(key: $key, value: $value) === true) {
+			return $this->withKeyedList(result: $result, entry: $entry);
+		}
+
+		if (is_array($value) === true && ($value['$op'] ?? null) === self::REMOVE_MARKER) {
+			unset($result[$key]);
+			return $result;
+		}
+
+		$result[$key] = $this->mergedValue(baseValue: ($result[$key] ?? null), value: $value);
+		return $result;
+	}//end withEntry()
+
+	/**
+	 * The result with one keyed-list patch applied to the list the base holds under its key.
+	 *
+	 * @param array<string, mixed> $result The layout so far.
+	 * @param array<int|string, mixed> $entry The keyed-list patch, as a one-element map of key to patch.
+	 *
+	 * @return array<string, mixed> The layout with the list patched.
+	 */
+	private function withKeyedList(array $result, array $entry): array {
+		$key = array_key_first($entry);
+		$baseList = [];
+		if (is_array($result[$key] ?? null) === true) {
+			$baseList = $result[$key];
+		}
+
+		$result[$key] = $this->keyedLists->apply(
+			baseList: $baseList,
+			patch: $entry[$key],
+			order: $this->keyedLists->orderFor(patch: $entry[$key]),
+			deltas: $this
+		);
+
+		return $result;
+	}//end withKeyedList()
 
 	/**
 	 * Whether this key and value are a patch OF a keyed list rather than a
@@ -193,26 +219,48 @@ final class LayoutDeltaService implements LayoutDeltaServiceInterface {
 		$orphans = [];
 
 		foreach ($delta as $key => $value) {
-			if ($key === self::ORDER_KEY || in_array($key, self::KEYED_LISTS, true) === false) {
+			if (self::patchesKeyedList(key: $key, value: $value) === false) {
 				continue;
 			}
 
-			if (is_array($value) === false) {
-				continue;
-			}
-
-			$baseEntries = [];
-			if (is_array($base[$key] ?? null) === true) {
-				$baseEntries = $base[$key];
-			}
-
-			foreach ($this->orphansUnder(existing: $this->idsIn(entries: $baseEntries), patch: $value) as $id) {
+			$existing = $this->idsIn(entries: self::entriesAt(base: $base, key: $key));
+			foreach ($this->orphansUnder(existing: $existing, patch: $value) as $id) {
 				$orphans[] = $key . '.' . $id;
 			}
 		}
 
 		return $orphans;
 	}//end orphanedPaths()
+
+	/**
+	 * The base layout's entries under a key, or [] when it has none.
+	 *
+	 * @param array<string,mixed> $base The base layout.
+	 * @param int|string          $key  The keyed list's key.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function entriesAt(array $base, int|string $key): array {
+		if (is_array($base[$key] ?? null) === true) {
+			return $base[$key];
+		}
+
+		return [];
+	}//end entriesAt()
+
+	/**
+	 * Whether a delta entry patches one of the keyed lists (not the order key), in any shape.
+	 *
+	 * @param int|string $key   The delta key.
+	 * @param mixed      $value The delta value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $value
+	 */
+	private static function patchesKeyedList(int|string $key, mixed $value): bool {
+		return $key !== self::ORDER_KEY && in_array($key, self::KEYED_LISTS, true) === true && is_array($value) === true;
+	}//end patchesKeyedList()
 
 	/**
 	 * The ids the base list carries.

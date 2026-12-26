@@ -123,37 +123,82 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 	 */
 	#[\Override]
 	public function run(IOutput $output): void {
-		$current = $this->schemaIds(slug: self::OLD_SLUG);
-		$retired = $this->schemaIds(slug: self::RETIRED_SLUG);
-		if ($current === null || $retired === null) {
-			$output->info('MoveDecisionTablesToOpenRegister: schema table unreadable; nothing moved.');
+		$ids = $this->schemaIdsToMove(output: $output);
+		if ($ids === null) {
 			return;
 		}
 
-		$schemaIds = array_values(array_unique(array_merge($current, $retired)));
-		if ($schemaIds === []) {
-			$output->info('MoveDecisionTablesToOpenRegister: no buildiq decision-table schema on this install; nothing to do.');
-			return;
-		}
-
-		try {
-			// Probe OpenRegister's register before reading anything: an
-			// OpenRegister that has not imported it yet answers a throw here.
-			$this->tables->exists(key: StoredDecisionTablesInterface::KEY_PREFIX . 'probe');
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'MoveDecisionTablesToOpenRegister: OpenRegister\'s decision-tables register is not readable; tables stay where they are until the next upgrade.',
-				['exception' => $e->getMessage()]
-			);
+		if ($this->targetReady() === false) {
 			$output->warning('MoveDecisionTablesToOpenRegister: OpenRegister\'s decision-tables register is not there yet; nothing moved.');
 			return;
 		}
 
 		$counts = ['moved' => 0, 'kept' => 0, 'failed' => 0];
-		foreach ($this->oldRows(schemaIds: $schemaIds) as $row) {
+		foreach ($this->oldRows(schemaIds: $ids['all']) as $row) {
 			++$counts[$this->moveOne(row: $row)];
 		}
 
+		if ($this->reportedRefusals(output: $output, counts: $counts) === false) {
+			$this->retire(schemaIds: $ids['current'], output: $output);
+		}
+	}//end run()
+
+	/**
+	 * The decision-table schema ids to move rows from: the current slug's, and
+	 * those under both the current and the retired slug. Null, with a note on
+	 * the output, when the schema table is unreadable or holds none.
+	 *
+	 * @param IOutput $output Repair output.
+	 *
+	 * @return array{current: list<int>, all: list<int>}|null
+	 */
+	private function schemaIdsToMove(IOutput $output): ?array {
+		$current = $this->schemaIds(slug: self::OLD_SLUG);
+		$retired = $this->schemaIds(slug: self::RETIRED_SLUG);
+		if ($current === null || $retired === null) {
+			$output->info('MoveDecisionTablesToOpenRegister: schema table unreadable; nothing moved.');
+			return null;
+		}
+
+		$all = array_values(array_unique(array_merge($current, $retired)));
+		if ($all === []) {
+			$output->info('MoveDecisionTablesToOpenRegister: no buildiq decision-table schema on this install; nothing to do.');
+			return null;
+		}
+
+		return ['current' => $current, 'all' => $all];
+	}//end schemaIdsToMove()
+
+	/**
+	 * Whether OpenRegister's decision-tables register can be read.
+	 *
+	 * Probed before reading anything: an OpenRegister that has not imported it
+	 * yet answers a throw here.
+	 *
+	 * @return bool
+	 */
+	private function targetReady(): bool {
+		try {
+			$this->tables->exists(key: StoredDecisionTablesInterface::KEY_PREFIX . 'probe');
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'MoveDecisionTablesToOpenRegister: OpenRegister\'s decision-tables register is not readable; tables stay where they are until the next upgrade.',
+				['exception' => $e->getMessage()]
+			);
+			return false;
+		}
+	}//end targetReady()
+
+	/**
+	 * Report the counts; true, with a warning, when tables were refused.
+	 *
+	 * @param IOutput                                   $output Repair output.
+	 * @param array{moved: int, kept: int, failed: int} $counts The counts.
+	 *
+	 * @return bool
+	 */
+	private function reportedRefusals(IOutput $output, array $counts): bool {
 		$failed = $counts['failed'];
 		$output->info(
 			'MoveDecisionTablesToOpenRegister: ' . $counts['moved'] . ' moved, ' . $counts['kept'] . ' already in OpenRegister, ' . $failed . ' refused.'
@@ -163,12 +208,11 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 			$output->warning(
 				'MoveDecisionTablesToOpenRegister: ' . $failed . ' table(s) were refused (see the log); the old schema keeps its slug until they move.'
 			);
-			return;
+			return true;
 		}
 
-		$this->retire(schemaIds: $current, output: $output);
-
-	}//end run()
+		return false;
+	}//end reportedRefusals()
 
 	/**
 	 * Write one old row into OpenRegister's register.
@@ -184,37 +228,59 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 			return 'failed';
 		}
 
+		$ruleSet = $this->ruleSetOf(row: $row, slug: $ruleSetSlug);
+
+		try {
+			return $this->storeTable(ruleSet: $ruleSet, row: $row);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'MoveDecisionTablesToOpenRegister: OpenRegister refused the table of rule set "' . $ruleSetSlug . '"; left in place.',
+				['key' => $this->tables->keyOfRuleSet(ruleSet: $ruleSet), 'exception' => $e->getMessage()]
+			);
+			return 'failed';
+		}
+	}//end moveOne()
+
+	/**
+	 * The rule set an old row belongs to, keyed by its slug and organisation.
+	 *
+	 * @param array<string,mixed> $row  The old row, as the object service serialises it.
+	 * @param string              $slug The row's rule set slug.
+	 *
+	 * @return array<string,mixed> The rule set (slug, name, @self.organisation).
+	 */
+	private function ruleSetOf(array $row, string $slug): array {
 		$self = [];
 		if (is_array($row['@self'] ?? null) === true) {
 			$self = $row['@self'];
 		}
 
-		$ruleSet = [
-			'slug' => $ruleSetSlug,
-			'name' => $ruleSetSlug,
+		return [
+			'slug' => $slug,
+			'name' => $slug,
 			'@self' => ['organisation' => (string)($self['organisation'] ?? '')],
 		];
-		$key = $this->tables->keyOfRuleSet(ruleSet: $ruleSet);
+	}//end ruleSetOf()
 
-		try {
-			if ($this->tables->exists(key: $key) === true) {
-				// Either an earlier run moved it, or a rule set had two tables:
-				// the engine only ever evaluated the first, so the second stays.
-				return 'kept';
-			}
-
-			$this->tables->save(ruleSet: $ruleSet, table: $row);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'MoveDecisionTablesToOpenRegister: OpenRegister refused the table of rule set "' . $ruleSetSlug . '"; left in place.',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
-			return 'failed';
+	/**
+	 * Save the row unless OpenRegister already holds its key.
+	 *
+	 * @param array<string,mixed> $ruleSet The row's rule set.
+	 * @param array<string,mixed> $row     The old row.
+	 *
+	 * @return string `moved` or `kept` (the key is already held).
+	 */
+	private function storeTable(array $ruleSet, array $row): string {
+		if ($this->tables->exists(key: $this->tables->keyOfRuleSet(ruleSet: $ruleSet)) === true) {
+			// Either an earlier run moved it, or a rule set had two tables:
+			// the engine only ever evaluated the first, so the second stays.
+			return 'kept';
 		}
 
-		return 'moved';
+		$this->tables->save(ruleSet: $ruleSet, table: $row);
 
-	}//end moveOne()
+		return 'moved';
+	}//end storeTable()
 
 	/**
 	 * Every row of the old schema(s), across organisations.
@@ -226,7 +292,7 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 	 */
 	private function oldRows(array $schemaIds): array {
 		try {
-			$register = $this->registerMapper->find(RuleEngineServiceInterface::REGISTER_SLUG, _multitenancy: false);
+			$registerId = (int)$this->registerMapper->find(RuleEngineServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'MoveDecisionTablesToOpenRegister: the buildiq register is not resolvable; nothing moved.',
@@ -237,31 +303,53 @@ class MoveDecisionTablesToOpenRegister implements IRepairStep {
 
 		$rows = [];
 		foreach ($schemaIds as $schemaId) {
-			try {
-				$found = $this->objects->searchObjects(
-					query: ['@self' => ['register' => (int)$register->getId(), 'schema' => $schemaId]],
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'MoveDecisionTablesToOpenRegister: the old decision tables could not be read.',
-					['schema' => $schemaId, 'exception' => $e->getMessage()]
-				);
-				continue;
-			}
-
-			foreach ((array)$found as $object) {
-				$data = ObjectRecord::serialised(object: $object);
-				if ($data !== []) {
-					$rows[] = $data;
-				}
-			}
-		}//end foreach
+			array_push($rows, ...$this->schemaRows(registerId: $registerId, schemaId: $schemaId));
+		}
 
 		return $rows;
 
 	}//end oldRows()
+
+	/**
+	 * The non-empty rows of one old schema, or none when they cannot be read.
+	 *
+	 * @param int $registerId The buildiq register id.
+	 * @param int $schemaId   The old schema id.
+	 *
+	 * @return list<array<string,mixed>>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function schemaRows(int $registerId, int $schemaId): array {
+		$found = $this->searchSchema(registerId: $registerId, schemaId: $schemaId);
+		$rows = array_map(static fn ($object): array => ObjectRecord::serialised(object: $object), $found);
+
+		return array_values(array_filter($rows, static fn (array $data): bool => $data !== []));
+	}//end schemaRows()
+
+	/**
+	 * The objects of one old schema, or none when they cannot be read.
+	 *
+	 * @param int $registerId The buildiq register id.
+	 * @param int $schemaId   The old schema id.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private function searchSchema(int $registerId, int $schemaId): array {
+		try {
+			return (array)$this->objects->searchObjects(
+				query: ['@self' => ['register' => $registerId, 'schema' => $schemaId]],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'MoveDecisionTablesToOpenRegister: the old decision tables could not be read.',
+				['schema' => $schemaId, 'exception' => $e->getMessage()]
+			);
+			return [];
+		}
+	}//end searchSchema()
 
 	/**
 	 * Rename the old schema's slug so `decision-table` names only OpenRegister's schema.

@@ -59,17 +59,41 @@ final class ServedManifestShape {
 			return 'the manifest has no string `version`';
 		}
 
-		if (array_key_exists('menu', $manifest) === true && is_array($manifest['menu']) === false) {
+		if (self::hasNonArrayMenu(manifest: $manifest) === true) {
 			return '`menu` is not an array';
 		}
 
 		$pages = ($manifest['pages'] ?? null);
-		if (is_array($pages) === false || array_is_list($pages) === false) {
+		if (self::isList(value: $pages) === false) {
 			return 'the manifest has no `pages` array';
 		}
 
 		return $this->pagesProblem(pages: $pages);
 	}//end problem()
+
+	/**
+	 * Whether the manifest has a menu key that is not an array.
+	 *
+	 * @param array<string,mixed> $manifest The manifest.
+	 *
+	 * @return bool
+	 */
+	private static function hasNonArrayMenu(array $manifest): bool {
+		return array_key_exists('menu', $manifest) === true && is_array($manifest['menu']) === false;
+	}//end hasNonArrayMenu()
+
+	/**
+	 * Whether the value is a list array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true list<mixed> $value
+	 */
+	private static function isList(mixed $value): bool {
+		return is_array($value) === true && array_is_list($value) === true;
+	}//end isList()
 
 	/**
 	 * Throw when a manifest has a problem; the manifest endpoint answers it with its correlation-id error.
@@ -101,27 +125,67 @@ final class ServedManifestShape {
 	private function pagesProblem(array $pages): ?string {
 		$seen = [];
 		foreach ($pages as $index => $page) {
-			if (is_array($page) === false) {
-				return '`pages[' . $index . ']` is not an object';
+			$problem = self::pageProblem(page: $page, seen: $seen);
+			if ($problem !== null) {
+				return '`pages[' . $index . ']' . $problem;
 			}
 
-			$id = ($page['id'] ?? null);
-			if (is_string($id) === false || trim($id) === '') {
-				return '`pages[' . $index . '].id` is not a non-empty string';
-			}
-
-			if (isset($seen[$id]) === true) {
-				return '`pages[' . $index . '].id` repeats the id "' . $id . '"';
-			}
-
-			$seen[$id] = true;
-			foreach (self::PAGE_STRING_KEYS as $key) {
-				if (is_string($page[$key] ?? null) === false) {
-					return '`pages[' . $index . '].' . $key . '` is not a string';
-				}
-			}
+			$seen[$page['id']] = true;
 		}
 
 		return null;
 	}//end pagesProblem()
+
+	/**
+	 * What is wrong with one page, from just after its `pages[n]` prefix, or null.
+	 *
+	 * @param mixed               $page The page.
+	 * @param array<string, true> $seen The ids of the pages before it.
+	 *
+	 * @return string|null
+	 */
+	private static function pageProblem(mixed $page, array $seen): ?string {
+		if (is_array($page) === false) {
+			return '` is not an object';
+		}
+
+		return (self::idProblem(id: ($page['id'] ?? null), seen: $seen) ?? self::stringKeyProblem(page: $page));
+	}//end pageProblem()
+
+	/**
+	 * What is wrong with a page id: missing, empty or a repeat; or null.
+	 *
+	 * @param mixed               $id   The page's id.
+	 * @param array<string, true> $seen The ids of the pages before it.
+	 *
+	 * @return string|null
+	 */
+	private static function idProblem(mixed $id, array $seen): ?string {
+		if (is_string($id) === false || trim($id) === '') {
+			return '.id` is not a non-empty string';
+		}
+
+		if (isset($seen[$id]) === true) {
+			return '.id` repeats the id "' . $id . '"';
+		}
+
+		return null;
+	}//end idProblem()
+
+	/**
+	 * The first renderer key of a page that is not a string, or null.
+	 *
+	 * @param array<string, mixed> $page The page.
+	 *
+	 * @return string|null
+	 */
+	private static function stringKeyProblem(array $page): ?string {
+		foreach (self::PAGE_STRING_KEYS as $key) {
+			if (is_string($page[$key] ?? null) === false) {
+				return '.' . $key . '` is not a string';
+			}
+		}
+
+		return null;
+	}//end stringKeyProblem()
 }//end class

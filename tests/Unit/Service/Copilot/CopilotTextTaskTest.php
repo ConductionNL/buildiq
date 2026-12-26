@@ -145,7 +145,7 @@ final class CopilotTextTaskTest extends TestCase {
 		);
 		$this->manager->expects($this->never())->method('scheduleTask');
 
-		$this->assertSame('answer', $this->textTask->run(manager: $this->manager, prompt: 'a prompt', userId: 'alice', appSlug: 'permits'));
+		$this->assertSame('answer', $this->textTask->run(manager: $this->manager, prompt: 'a prompt', userId: 'alice', options: ['appSlug' => 'permits']));
 	}//end testASynchronousProviderRunsInline()
 
 	/**
@@ -164,6 +164,24 @@ final class CopilotTextTaskTest extends TestCase {
 	}//end testAScheduledTaskIsWaitedFor()
 
 	/**
+	 * A task still queued on the first poll is polled again and read once it finishes.
+	 *
+	 * @return void
+	 */
+	public function testAQueuedTaskIsPolledUntilItFinishes(): void {
+		$this->manager->method('scheduleTask')->willReturnCallback(static function (Task $task): void {
+			$task->setId(42);
+		});
+		$this->manager->method('getTask')->with(42)->willReturnOnConsecutiveCalls(
+			self::task(status: Task::STATUS_SCHEDULED),
+			self::task(status: Task::STATUS_SUCCESSFUL, output: 'late answer')
+		);
+		$this->manager->expects($this->never())->method('cancelTask');
+
+		$this->assertSame(expected: 'late answer', actual: $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 5]));
+	}//end testAQueuedTaskIsPolledUntilItFinishes()
+
+	/**
 	 * A failed task carries the provider's own message.
 	 *
 	 * @return void
@@ -179,6 +197,21 @@ final class CopilotTextTaskTest extends TestCase {
 	}//end testAFailedTaskCarriesTheProvidersMessage()
 
 	/**
+	 * A cancelled task is final: it is reported at once, not waited for.
+	 *
+	 * @return void
+	 */
+	public function testACancelledTaskIsReportedAtOnce(): void {
+		$this->manager->method('scheduleTask')->willReturnCallback(static function (Task $task): void {
+			$task->setId(42);
+		});
+		$this->manager->method('getTask')->willReturn(self::task(status: Task::STATUS_CANCELLED, error: 'Cancelled by the user'));
+		$this->manager->expects($this->never())->method('cancelTask');
+
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 0.05]), 'Cancelled by the user');
+	}//end testACancelledTaskIsReportedAtOnce()
+
+	/**
 	 * A task nobody picks up is given up on after the budget and cancelled.
 	 *
 	 * @return void
@@ -190,7 +223,7 @@ final class CopilotTextTaskTest extends TestCase {
 		$this->manager->method('getTask')->willReturn(self::task(status: Task::STATUS_SCHEDULED));
 		$this->manager->expects($this->once())->method('cancelTask')->with(42)->willThrowException(new RuntimeException('cannot cancel'));
 
-		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'still waiting');
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 0.05]), 'still waiting');
 	}//end testAnUnpickedTaskIsCancelled()
 
 	/**
@@ -202,7 +235,7 @@ final class CopilotTextTaskTest extends TestCase {
 		$this->manager->method('scheduleTask');
 		$this->manager->expects($this->never())->method('getTask');
 
-		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', timeoutSeconds: 0.05), 'did not assign a task id');
+		self::assertProviderError(fn () => $this->textTask->run(manager: $this->manager, prompt: 'p', userId: 'alice', options: ['timeoutSeconds' => 0.05]), 'did not assign a task id');
 	}//end testATaskWithoutAnIdIsAProviderError()
 
 	protected function tearDown(): void {

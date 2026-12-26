@@ -152,6 +152,21 @@ class VersionState {
 			return [];
 		}
 
+		$own = $this->schemasUnder(registerSlug: $registerSlug, stem: $stem);
+		ksort($own);
+
+		return $own;
+	}//end ownSchemas()
+
+	/**
+	 * The register's schemas whose slug starts with the stem, keyed by the rest of the slug.
+	 *
+	 * @param string $registerSlug The register slug.
+	 * @param string $stem         The slug stem of the version.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function schemasUnder(string $registerSlug, string $stem): array {
 		$own = [];
 		foreach ($this->schemaIdsOf(registerSlug: $registerSlug) as $schemaId) {
 			$schema = $this->schemaMapper->find($schemaId, _rbac: false, _multitenancy: false);
@@ -161,10 +176,8 @@ class VersionState {
 			}
 		}
 
-		ksort($own);
-
 		return $own;
-	}//end ownSchemas()
+	}//end schemasUnder()
 
 	/**
 	 * The schema ids a register lists; none when the register is missing.
@@ -226,7 +239,7 @@ class VersionState {
 		}
 
 		foreach ($node as $key => $value) {
-			if (($key === 'register' || $key === 'schema') && (is_string($value) === true || is_int($value) === true)) {
+			if (self::isReference(key: $key, value: $value) === true) {
 				$node[$key] = self::swap(value: $value, map: $map[$key]);
 				continue;
 			}
@@ -236,6 +249,20 @@ class VersionState {
 
 		return $node;
 	}//end rewire()
+
+	/**
+	 * Whether a key/value pair is a register or schema reference by slug or id.
+	 *
+	 * @param int|string $key   The key.
+	 * @param mixed      $value The value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true int|string $value
+	 */
+	private static function isReference(int|string $key, mixed $value): bool {
+		return ($key === 'register' || $key === 'schema') && (is_string($value) === true || is_int($value) === true);
+	}//end isReference()
 
 	/**
 	 * One value through the map.

@@ -136,10 +136,22 @@ class RegistrationFormController extends Controller {
 			return $scope;
 		}
 
+		return $this->targetOf(register: $scope->register, schema: $scope->schema);
+	}//end target()
+
+	/**
+	 * The target schema of one register and schema, or the failure answer.
+	 *
+	 * @param string $register The register the admin works on.
+	 * @param string $schema   The schema the admin works on.
+	 *
+	 * @return JSONResponse
+	 */
+	private function targetOf(string $register, string $schema): JSONResponse {
 		try {
 			$target = $this->authoring->targetFor(
-				$scope->register,
-				$scope->schema,
+				$register,
+				$schema,
 				(string)$this->request->getParam('channelProperty', '')
 			);
 		} catch (Throwable $e) {
@@ -147,7 +159,7 @@ class RegistrationFormController extends Controller {
 		}
 
 		return new JSONResponse($target, Http::STATUS_OK);
-	}//end target()
+	}//end targetOf()
 
 	/**
 	 * Store one form.
@@ -169,6 +181,18 @@ class RegistrationFormController extends Controller {
 			return $this->error(code: 'invalid_form', status: Http::STATUS_UNPROCESSABLE_ENTITY, detail: 'The body has to be one form object.');
 		}
 
+		return $this->saved(form: $form);
+	}//end save()
+
+	/**
+	 * Save the form and answer the result, or the refusal: every destination
+	 * finding, a rule's refusal, or a generic failure.
+	 *
+	 * @param array<string, mixed> $form The form object from the request body.
+	 *
+	 * @return JSONResponse
+	 */
+	private function saved(array $form): JSONResponse {
 		try {
 			$result = $this->authoring->save($form);
 		} catch (FormDestinationRefusedException $e) {
@@ -184,7 +208,7 @@ class RegistrationFormController extends Controller {
 		}
 
 		return new JSONResponse($result, Http::STATUS_OK);
-	}//end save()
+	}//end saved()
 
 
 	/**

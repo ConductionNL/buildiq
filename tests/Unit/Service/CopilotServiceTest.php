@@ -584,7 +584,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', null, 0.05);
+			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', ['timeoutSeconds' => 0.05]);
 		} catch (CopilotException $e) {
 			self::assertSame('provider_error', $e->getErrorCode());
 			self::assertStringContainsString('still waiting', (string)($e->getContext()['providerMessage'] ?? ''));
@@ -605,7 +605,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', null, 0.05);
+			$method->invoke($this->makeService(), $this->taskManager, 'a prompt', 'alice', ['timeoutSeconds' => 0.05]);
 		} catch (CopilotException $e) {
 			self::assertSame('provider_error', $e->getErrorCode());
 			throw $e;
@@ -681,8 +681,7 @@ class CopilotServiceTest extends TestCase {
 			brief: 'Add a repairs page',
 			appSlug: 'bike-repairs',
 			userId: 'alice',
-			agentId: null,
-			versionSlug: 'production'
+			options: ['agentId' => null, 'versionSlug' => 'production']
 		);
 
 		self::assertSame('production', $result['steps'][0]['arguments']['versionSlug']);
@@ -729,8 +728,7 @@ class CopilotServiceTest extends TestCase {
 			brief: 'Add a repairs page to development',
 			appSlug: 'bike-repairs',
 			userId: 'alice',
-			agentId: null,
-			versionSlug: 'production'
+			options: ['agentId' => null, 'versionSlug' => 'production']
 		);
 
 		self::assertSame('development', $result['steps'][0]['arguments']['versionSlug']);
@@ -913,15 +911,12 @@ class CopilotServiceTest extends TestCase {
 			->with(
 				agent: self::callback(static fn (array $agent): bool => $agent['id'] === 'agent-1'),
 				userId: 'alice',
-				prompt: 'x',
-				plan: [],
-				toolCalls: [],
-				outcome: 'plan-rejected'
+				run: self::runLike(['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'plan-rejected'])
 			);
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
 			throw $e;
@@ -958,17 +953,48 @@ class CopilotServiceTest extends TestCase {
 		);
 
 		$this->agentRunLogger->expects(self::once())->method('log')
-			->with(self::anything(), 'alice', 'x', [], [], 'plan-rejected');
+			->with(self::anything(), 'alice', self::runLike(['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'plan-rejected']));
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
 			self::assertStringContainsString('max_actions_per_run', $e->getMessage());
 			throw $e;
 		}
 	}//end testPlanRejectsWhenMaxActionsPerRunExceeded()
+
+	/**
+	 * Execute re-checks the agent's `maxActionsPerRun` cap on the posted plan:
+	 * a plan over the cap is refused before any step runs, and the agent's
+	 * run log records the rejected plan with the original prompt.
+	 *
+	 * @return void
+	 */
+	public function testExecuteRejectsAPlanOverTheAgentsActionCap(): void {
+		$this->wireAgent(agentId: 'agent-1', agent: ['enabledTools' => ['buildiq.upsertPage'], 'maxActionsPerRun' => 1]);
+		$this->wireCaller(uid: 'alice');
+		$plan = [
+			'summary' => 'x',
+			'steps' => [
+				['tool' => 'buildiq.upsertPage', 'arguments' => ['appSlug' => 'tool-library', 'pageId' => 'a', 'title' => 'A', 'type' => 'index', 'route' => '/a']],
+				['tool' => 'buildiq.upsertPage', 'arguments' => ['appSlug' => 'tool-library', 'pageId' => 'b', 'title' => 'B', 'type' => 'index', 'route' => '/b']],
+			],
+		];
+
+		$this->objectService->expects(self::never())->method('saveObject');
+		$this->agentRunLogger->expects(self::once())->method('log')
+			->with(self::anything(), 'alice', self::runLike(['prompt' => 'the brief', 'plan' => 'is_array', 'toolCalls' => [], 'outcome' => 'plan-rejected']));
+
+		try {
+			$this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'the brief']);
+			self::fail('A plan over the cap must be refused.');
+		} catch (CopilotException $e) {
+			self::assertSame('plan_invalid', $e->getErrorCode());
+			self::assertStringContainsString('max_actions_per_run', $e->getMessage());
+		}
+	}//end testExecuteRejectsAPlanOverTheAgentsActionCap()
 
 	/**
 	 * plan() throws 404 for an unknown agentId, before any LLM call is made.
@@ -983,7 +1009,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'does-not-exist');
+			$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'does-not-exist']);
 		} catch (CopilotException $e) {
 			self::assertSame('not_found', $e->getErrorCode());
 			self::assertSame(404, $e->getHttpStatus());
@@ -1048,13 +1074,17 @@ class CopilotServiceTest extends TestCase {
 			->with(
 				self::callback(static fn (array $agent): bool => $agent['id'] === 'agent-1'),
 				'alice',
-				'Add a home page',
-				$plan,
-				self::callback(static fn (array $calls): bool => count($calls) === 1 && $calls[0]['tool'] === 'buildiq.upsertPage'),
-				'applied'
+				self::runLike(
+					[
+						'prompt' => 'Add a home page',
+						'plan' => $plan,
+						'toolCalls' => static fn (array $calls): bool => count($calls) === 1 && $calls[0]['tool'] === 'buildiq.upsertPage',
+						'outcome' => 'applied',
+					]
+				)
 			);
 
-		$result = $this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'Add a home page');
+		$result = $this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'Add a home page']);
 		self::assertCount(1, $result['results']);
 	}//end testExecuteLogsAppliedOutcomeForAgentScopedRun()
 
@@ -1084,11 +1114,11 @@ class CopilotServiceTest extends TestCase {
 		$this->toolProvider->method('invokeApprovedTool')->willReturn(['isError' => true, 'error' => 'upsert_failed', 'message' => 'boom']);
 
 		$this->agentRunLogger->expects(self::once())->method('log')
-			->with(self::anything(), 'alice', 'x', $plan, self::anything(), 'rolled-back');
+			->with(self::anything(), 'alice', self::runLike(['prompt' => 'x', 'plan' => $plan, 'outcome' => 'rolled-back']));
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'x');
+			$this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'x']);
 		} catch (CopilotException $e) {
 			self::assertSame('execution_failed', $e->getErrorCode());
 			throw $e;
@@ -1112,11 +1142,11 @@ class CopilotServiceTest extends TestCase {
 
 		$this->toolProvider->expects(self::never())->method('invokeApprovedTool');
 		$this->agentRunLogger->expects(self::once())->method('log')
-			->with(self::anything(), 'alice', 'x', $plan, [], 'plan-rejected');
+			->with(self::anything(), 'alice', self::runLike(['prompt' => 'x', 'plan' => $plan, 'toolCalls' => [], 'outcome' => 'plan-rejected']));
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->execute(plan: $plan, userId: 'alice', agentId: 'agent-1', prompt: 'x');
+			$this->makeService()->execute(plan: $plan, userId: 'alice', options: ['agentId' => 'agent-1', 'prompt' => 'x']);
 		} catch (CopilotException $e) {
 			self::assertSame('plan_invalid', $e->getErrorCode());
 			throw $e;
@@ -1173,14 +1203,11 @@ class CopilotServiceTest extends TestCase {
 			->with(
 				self::callback(static fn (array $agent): bool => $agent['id'] === 'agent-1'),
 				'alice',
-				'Add a page',
-				$plan,
-				[],
-				'discarded'
+				self::runLike(['prompt' => 'Add a page', 'plan' => $plan, 'toolCalls' => [], 'outcome' => 'discarded'])
 			)
 			->willReturn(['id' => 'run-1', 'outcome' => 'discarded']);
 
-		$result = $this->makeService()->discard(agentId: 'agent-1', userId: 'alice', prompt: 'Add a page', plan: $plan);
+		$result = $this->makeService()->discard(agentId: 'agent-1', userId: 'alice', turn: ['prompt' => 'Add a page', 'plan' => $plan]);
 		self::assertSame('discarded', $result['outcome']);
 	}//end testDiscardLogsDiscardedOutcome()
 
@@ -1204,7 +1231,7 @@ class CopilotServiceTest extends TestCase {
 
 		$this->expectException(CopilotException::class);
 		try {
-			$this->makeService()->discard(agentId: 'agent-1', userId: 'bob', prompt: 'x', plan: []);
+			$this->makeService()->discard(agentId: 'agent-1', userId: 'bob', turn: ['prompt' => 'x', 'plan' => []]);
 		} catch (CopilotException $e) {
 			self::assertSame('forbidden', $e->getErrorCode());
 			throw $e;
@@ -1962,7 +1989,7 @@ class CopilotServiceTest extends TestCase {
 			);
 		$this->agentRunLogger->expects(self::never())->method('log');
 
-		$result = $this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+		$result = $this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 
 		self::assertSame('trace-1', $result['traceId']);
 		self::assertSame(['plan', 'repair'], array_column($kept['modelSteps'], 'kind'));
@@ -2001,16 +2028,19 @@ class CopilotServiceTest extends TestCase {
 			->with(
 				self::anything(),
 				'alice',
-				'x',
-				[],
-				[],
-				'plan-rejected',
-				null,
-				self::callback(static fn (array $trace): bool => array_column($trace['modelSteps'], 'status') === ['successful'])
+				self::runLike(
+					[
+						'prompt' => 'x',
+						'plan' => [],
+						'toolCalls' => [],
+						'outcome' => 'plan-rejected',
+						'trace' => static fn (array $trace): bool => array_column($trace['modelSteps'], 'status') === ['successful'],
+					]
+				)
 			);
 
 		$this->expectException(CopilotException::class);
-		$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', agentId: 'agent-1');
+		$this->makeService()->plan(brief: 'x', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 	}//end testARejectedAgentPlanLogsTheStepsInHand()
 
 	/**
@@ -2111,7 +2141,7 @@ class CopilotServiceTest extends TestCase {
 			}
 		);
 
-		$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'Add a contact form', appSlug: null, userId: 'alice', agentId: 'agent-1');
+		$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'Add a contact form', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-1']);
 
 		self::assertCount(1, $prompts);
 		$prompt = $prompts[0];
@@ -2147,7 +2177,7 @@ class CopilotServiceTest extends TestCase {
 		$reader->expects(self::never())->method('read');
 
 		try {
-			$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'x', appSlug: null, userId: 'bob', agentId: 'agent-1');
+			$this->makeServiceWithKnowledge(reader: $reader)->plan(brief: 'x', appSlug: null, userId: 'bob', options: ['agentId' => 'agent-1']);
 			self::fail('A viewer must get no plan.');
 		} catch (CopilotException $e) {
 			self::assertSame('forbidden', $e->getErrorCode());
@@ -2232,7 +2262,7 @@ class CopilotServiceTest extends TestCase {
 		$this->taskManager->method('getTask')->willReturn($done);
 
 		$service = $this->makeServiceWithDocuments([42 => $this->documentFile('Eisen tuinvergunning.md', 'application/octet-stream', "# Eisen\nAanvragers volgen hun aanvraag.")]);
-		$result = $service->plan(brief: '', appSlug: null, userId: 'alice', documentFileId: 42);
+		$result = $service->plan(brief: '', appSlug: null, userId: 'alice', options: ['documentFileId' => 42]);
 
 		self::assertSame(['fileId' => 42, 'name' => 'Eisen tuinvergunning.md'], $result['document']);
 		self::assertCount(1, $prompts);
@@ -2253,7 +2283,7 @@ class CopilotServiceTest extends TestCase {
 		$this->taskManager->expects(self::never())->method('scheduleTask');
 
 		try {
-			$this->makeServiceWithDocuments([])->plan(brief: 'An app', appSlug: null, userId: 'alice', documentFileId: 999);
+			$this->makeServiceWithDocuments([])->plan(brief: 'An app', appSlug: null, userId: 'alice', options: ['documentFileId' => 999]);
 			self::fail('An unreadable document must be refused.');
 		} catch (CopilotException $e) {
 			self::assertSame(404, $e->getHttpStatus());
@@ -2276,7 +2306,7 @@ class CopilotServiceTest extends TestCase {
 
 		try {
 			$this->makeServiceWithDocuments([7 => $this->documentFile('Eisen.pdf', 'application/pdf', '%PDF')])
-				->plan(brief: 'An app', appSlug: null, userId: 'alice', documentFileId: 7);
+				->plan(brief: 'An app', appSlug: null, userId: 'alice', options: ['documentFileId' => 7]);
 			self::fail('A PDF must be refused until OpenRegister serves its text.');
 		} catch (CopilotException $e) {
 			self::assertSame(422, $e->getHttpStatus());
@@ -2299,7 +2329,7 @@ class CopilotServiceTest extends TestCase {
 
 		try {
 			$this->makeServiceWithDocuments([8 => $this->documentFile('Eisen.txt', 'text/plain', str_repeat('é', 60001))])
-				->plan(brief: 'An app', appSlug: null, userId: 'alice', documentFileId: 8);
+				->plan(brief: 'An app', appSlug: null, userId: 'alice', options: ['documentFileId' => 8]);
 			self::fail('An oversized document must be refused.');
 		} catch (CopilotException $e) {
 			self::assertSame(422, $e->getHttpStatus());
@@ -2395,4 +2425,28 @@ class CopilotServiceTest extends TestCase {
 		);
 		self::assertArrayNotHasKey('stories', $result['steps'][1]['arguments']);
 	}//end testTheCreateAppStepCarriesTheNamedStories()
+	/**
+	 * A matcher for the `run` array handed to AgentRunLogger::log(): every given key must hold
+	 * (a callable value is called with the key's value, anything else must be identical).
+	 *
+	 * @param array<string, mixed> $expected The keys the run must carry.
+	 *
+	 * @return \PHPUnit\Framework\Constraint\Callback
+	 */
+	private static function runLike(array $expected): \PHPUnit\Framework\Constraint\Callback {
+		return self::callback(
+			static function (array $run) use ($expected): bool {
+				foreach ($expected as $key => $want) {
+					$have = ($run[$key] ?? null);
+					$ok = (is_callable($want) === true) ? (bool)$want($have) : $have === $want;
+					if ($ok === false) {
+						return false;
+					}
+				}
+
+				return true;
+			}
+		);
+	}//end runLike()
+
 }//end class

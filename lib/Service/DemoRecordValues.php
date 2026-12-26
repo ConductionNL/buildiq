@@ -71,7 +71,7 @@ final class DemoRecordValues {
 		foreach ($properties as $name => $property) {
 			$name = (string)$name;
 			$isRequired = in_array($name, $required, true);
-			if (is_array($property) === false || ($isRequired === false && self::isOptionalScalar(property: $property) === false)) {
+			if (self::isSkipped(property: $property, isRequired: $isRequired) === true) {
 				continue;
 			}
 
@@ -108,10 +108,32 @@ final class DemoRecordValues {
 
 		$enum = ($property['enum'] ?? null);
 		if (is_array($enum) === true && $enum !== []) {
-			$choices = array_values($enum);
-			return [true, $choices[(($this->n - 1) % count($choices))]];
+			return [true, $this->enumChoice(choices: array_values($enum))];
 		}
 
+		return $this->byType(property: $property, name: $name);
+	}//end value()
+
+	/**
+	 * The enum value for this record, cycling through the choices by record number.
+	 *
+	 * @param array<int, mixed> $choices The enum choices.
+	 *
+	 * @return mixed The choice for this record.
+	 */
+	private function enumChoice(array $choices): mixed {
+		return $choices[(($this->n - 1) % count($choices))];
+	}//end enumChoice()
+
+	/**
+	 * The demo value for a property, chosen by its JSON type.
+	 *
+	 * @param array<string, mixed> $property The schema property.
+	 * @param string               $name     The property name.
+	 *
+	 * @return array{0: bool, 1: mixed} Whether a value was made, and the value.
+	 */
+	private function byType(array $property, string $name): array {
 		return match ((string)($property['type'] ?? 'string')) {
 			'string' => [true, $this->text(property: $property, name: $name)],
 			'integer' => [true, (int)$this->bounded(property: $property)],
@@ -121,7 +143,7 @@ final class DemoRecordValues {
 			'object' => $this->nested(property: $property),
 			default => [false, null],
 		};
-	}//end value()
+	}//end byType()
 
 	/**
 	 * Whether a property is one no demo value is made for.
@@ -176,6 +198,18 @@ final class DemoRecordValues {
 			default => 'Demo ' . (string)($property['title'] ?? $name) . ' ' . $n,
 		};
 
+		return $this->fitted(text: $text, property: $property);
+	}//end text()
+
+	/**
+	 * A text cut to the property's maximum length and padded to its minimum length.
+	 *
+	 * @param string               $text     The text.
+	 * @param array<string, mixed> $property The property.
+	 *
+	 * @return string
+	 */
+	private function fitted(string $text, array $property): string {
 		$maxLength = ($property['maxLength'] ?? null);
 		if (is_int($maxLength) === true && $maxLength >= 0) {
 			$text = substr($text, 0, $maxLength);
@@ -187,7 +221,7 @@ final class DemoRecordValues {
 		}
 
 		return $text;
-	}//end text()
+	}//end fitted()
 
 	/**
 	 * A number within the property's bounds, near the record's number.
@@ -197,7 +231,24 @@ final class DemoRecordValues {
 	 * @return int|float
 	 */
 	private function bounded(array $property): int|float {
-		$value = $this->n;
+		$value = $this->aboveMinimums(value: $this->n, property: $property);
+		$maximum = ($property['maximum'] ?? null);
+		if (is_numeric($maximum) === true && $value > $maximum) {
+			$value = $maximum;
+		}
+
+		return $value;
+	}//end bounded()
+
+	/**
+	 * A number raised to the property's minimum, and above its exclusive minimum.
+	 *
+	 * @param int|float            $value    The number.
+	 * @param array<string, mixed> $property The property.
+	 *
+	 * @return int|float
+	 */
+	private function aboveMinimums(int|float $value, array $property): int|float {
 		$minimum = ($property['minimum'] ?? null);
 		if (is_numeric($minimum) === true && $value < $minimum) {
 			$value = $minimum;
@@ -208,13 +259,8 @@ final class DemoRecordValues {
 			$value = $this->justAbove(number: (+$exclusiveMinimum));
 		}
 
-		$maximum = ($property['maximum'] ?? null);
-		if (is_numeric($maximum) === true && $value > $maximum) {
-			$value = $maximum;
-		}
-
 		return $value;
-	}//end bounded()
+	}//end aboveMinimums()
 
 	/**
 	 * The smallest step above an exclusive minimum, keeping an int an int.
@@ -245,12 +291,7 @@ final class DemoRecordValues {
 			return [true, []];
 		}
 
-		$items = ($property['items'] ?? []);
-		if (is_array($items) === false) {
-			$items = [];
-		}
-
-		[$filled, $item] = $this->value(property: $items, name: $name);
+		[$filled, $item] = $this->value(property: self::arrayField(property: $property, key: 'items'), name: $name);
 		if ($filled === false) {
 			return [false, null];
 		}
@@ -266,12 +307,10 @@ final class DemoRecordValues {
 	 * @return array{0: bool, 1: mixed}
 	 */
 	private function nested(array $property): array {
-		$properties = ($property['properties'] ?? []);
-		if (is_array($properties) === false) {
-			$properties = [];
-		}
-
-		$record = $this->record(properties: $properties, required: array_values(array_map('strval', (array)($property['required'] ?? []))));
+		$record = $this->record(
+			properties: self::arrayField(property: $property, key: 'properties'),
+			required: array_values(array_map('strval', (array)($property['required'] ?? [])))
+		);
 		if ($record === null) {
 			return [false, null];
 		}
@@ -282,4 +321,33 @@ final class DemoRecordValues {
 
 		return [true, $record];
 	}//end nested()
+
+	/**
+	 * One array-valued keyword of a property; anything but an array counts as empty.
+	 *
+	 * @param array<string, mixed> $property The property.
+	 * @param string               $key      The keyword, such as items or properties.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function arrayField(array $property, string $key): array {
+		$value = ($property[$key] ?? []);
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		return $value;
+	}//end arrayField()
+
+	/**
+	 * Whether a property gets no value: it is not an object, or it is optional and not a plain scalar.
+	 *
+	 * @param mixed $property   The property.
+	 * @param bool  $isRequired Whether the schema requires it.
+	 *
+	 * @return bool
+	 */
+	private static function isSkipped(mixed $property, bool $isRequired): bool {
+		return is_array($property) === false || ($isRequired === false && self::isOptionalScalar(property: $property) === false);
+	}//end isSkipped()
 }//end class

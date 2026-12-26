@@ -106,22 +106,13 @@ class ExportAppSchemaReader {
 
 		$out = [];
 		foreach ((array)$register->getSchemas() as $schemaId) {
-			try {
-				$schema = $this->schemaMapper->find($schemaId, _multitenancy: false);
-			} catch (Throwable $e) {
-				$this->logger->info('Buildiq export: schema ' . ((string)$schemaId) . ' not found: ' . $e->getMessage());
+			$schema = $this->findSchema(schemaId: $schemaId);
+			if ($schema === null || (string)$schema->getSlug() === '') {
 				continue;
 			}
 
 			$sourceSlug = (string)$schema->getSlug();
-			if ($sourceSlug === '') {
-				continue;
-			}
-
-			$slug = $sourceSlug;
-			if ($prefix !== '' && str_starts_with($sourceSlug, $prefix) === true && strlen($sourceSlug) > strlen($prefix)) {
-				$slug = substr($sourceSlug, strlen($prefix));
-			}
+			$slug       = self::withoutPrefix(slug: $sourceSlug, prefix: $prefix);
 
 			$out[] = [
 				'sourceSlug' => $sourceSlug,
@@ -134,6 +125,38 @@ class ExportAppSchemaReader {
 
 		return $out;
 	}//end collectSchemas()
+
+	/**
+	 * The schema with this id, or null (logged) when it cannot be read.
+	 *
+	 * @param mixed $schemaId The schema id.
+	 *
+	 * @return object|null
+	 */
+	private function findSchema(mixed $schemaId): ?object {
+		try {
+			return $this->schemaMapper->find($schemaId, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->info('Buildiq export: schema ' . ((string)$schemaId) . ' not found: ' . $e->getMessage());
+			return null;
+		}
+	}//end findSchema()
+
+	/**
+	 * The slug without the app prefix, unchanged when it does not carry one.
+	 *
+	 * @param string $slug   The source slug.
+	 * @param string $prefix The app prefix.
+	 *
+	 * @return string
+	 */
+	private static function withoutPrefix(string $slug, string $prefix): string {
+		if ($prefix !== '' && str_starts_with($slug, $prefix) === true && strlen($slug) > strlen($prefix)) {
+			return substr($slug, strlen($prefix));
+		}
+
+		return $slug;
+	}//end withoutPrefix()
 
 	/**
 	 * Reduce a serialised schema to the portable definition.
@@ -149,17 +172,10 @@ class ExportAppSchemaReader {
 	private function schemaDefinition(object $schema, string $slug): array {
 		$definition = ['slug' => $slug, 'type' => 'object'];
 		foreach (self::SCHEMA_FIELDS as $field => $getter) {
-			try {
-				$value = $schema->$getter();
-			} catch (Throwable $e) {
-				continue;
+			$value = self::fieldValue(schema: $schema, getter: $getter);
+			if ($value !== null) {
+				$definition[$field] = $value;
 			}
-
-			if ($value === null || $value === '' || $value === []) {
-				continue;
-			}
-
-			$definition[$field] = $value;
 		}
 
 		if (isset($definition['version']) === false) {
@@ -171,6 +187,28 @@ class ExportAppSchemaReader {
 
 		return $definition;
 	}//end schemaDefinition()
+
+	/**
+	 * One field of the schema, or null when it is empty or cannot be read.
+	 *
+	 * @param object $schema The schema entity.
+	 * @param string $getter The getter that reads the field.
+	 *
+	 * @return mixed
+	 */
+	private static function fieldValue(object $schema, string $getter): mixed {
+		try {
+			$value = $schema->$getter();
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if ($value === '' || $value === []) {
+			return null;
+		}
+
+		return $value;
+	}//end fieldValue()
 
 	/**
 	 * Read a schema's records, stripped of their source identity.
@@ -185,31 +223,16 @@ class ExportAppSchemaReader {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	public function collectRecords(int $registerId, int $schemaId, array $renames): array {
-		try {
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => ['register' => $registerId, 'schema' => $schemaId],
-					'_limit' => self::MAX_RECORDS_PER_SCHEMA,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq export: could not read records of schema ' . $schemaId . ': ' . $e->getMessage());
-			return [];
-		}
+		$results = $this->searchRecords(registerId: $registerId, schemaId: $schemaId);
 
 		$records = [];
-		foreach ((array)$results as $result) {
+		foreach ($results as $result) {
 			$row = ObjectRecord::serialised(object: $result);
 			if ($row === []) {
 				continue;
 			}
 
-			$key = (string)($row['slug'] ?? '');
-			if ($key === '') {
-				$key = $this->uuidOf(object: $row);
-			}
+			$key = $this->keyOf(row: $row);
 
 			foreach (self::INSTANCE_KEYS as $instanceKey) {
 				unset($row[$instanceKey]);
@@ -241,23 +264,35 @@ class ExportAppSchemaReader {
 				continue;
 			}
 
-			if (is_string($value) === false) {
-				continue;
+			if (is_string($value) === true) {
+				$node[$key] = $this->renamedSlug(value: $value, renames: $renames);
 			}
-
-			if (isset($renames[$value]) === true) {
-				$node[$key] = $renames[$value];
-				continue;
-			}
-
-			$slash = strrpos($value, '/');
-			if ($slash !== false && isset($renames[substr($value, $slash + 1)]) === true) {
-				$node[$key] = substr($value, 0, $slash + 1) . $renames[substr($value, $slash + 1)];
-			}
-		}//end foreach
+		}
 
 		return $node;
 	}//end renameSlugs()
+
+	/**
+	 * The value with a renamed slug: the slug itself, or the last segment of a
+	 * path-like reference; unchanged when it names no renamed slug.
+	 *
+	 * @param string                $value   A string value of the structure.
+	 * @param array<string, string> $renames Old slug to new slug.
+	 *
+	 * @return string
+	 */
+	private function renamedSlug(string $value, array $renames): string {
+		if (isset($renames[$value]) === true) {
+			return $renames[$value];
+		}
+
+		$slash = strrpos($value, '/');
+		if ($slash !== false && isset($renames[substr($value, $slash + 1)]) === true) {
+			return substr($value, 0, $slash + 1) . $renames[substr($value, $slash + 1)];
+		}
+
+		return $value;
+	}//end renamedSlug()
 
 	/**
 	 * The UUID of a serialised object.
@@ -274,4 +309,44 @@ class ExportAppSchemaReader {
 
 		return (string)($object['id'] ?? ($object['uuid'] ?? ''));
 	}//end uuidOf()
+
+	/**
+	 * The records of one schema, or none when they cannot be read.
+	 *
+	 * @param int $registerId The register id.
+	 * @param int $schemaId   The schema id.
+	 *
+	 * @return array<mixed>
+	 */
+	private function searchRecords(int $registerId, int $schemaId): array {
+		try {
+			return (array)$this->objectService->searchObjects(
+				query: [
+					'@self' => ['register' => $registerId, 'schema' => $schemaId],
+					'_limit' => self::MAX_RECORDS_PER_SCHEMA,
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('Buildiq export: could not read records of schema ' . $schemaId . ': ' . $e->getMessage());
+			return [];
+		}
+	}//end searchRecords()
+
+	/**
+	 * A record's stable key: its slug, else its uuid.
+	 *
+	 * @param array<string,mixed> $row The serialised record.
+	 *
+	 * @return string
+	 */
+	private function keyOf(array $row): string {
+		$key = (string)($row['slug'] ?? '');
+		if ($key !== '') {
+			return $key;
+		}
+
+		return $this->uuidOf(object: $row);
+	}//end keyOf()
 }//end class

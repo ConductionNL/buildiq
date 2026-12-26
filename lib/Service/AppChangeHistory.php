@@ -197,17 +197,28 @@ final class AppChangeHistory {
 				continue;
 			}
 
-			$slug = (string)($version['slug'] ?? '');
-			$name = (string)($version['name'] ?? '');
-			if ($name === '') {
-				$name = $slug;
-			}
-
-			$subjects[$uuid] = ['object' => 'version', 'version' => $slug, 'versionName' => $name];
+			$subjects[$uuid] = $this->versionSubject(version: $version);
 		}
 
 		return $subjects;
 	}//end subjects()
+
+	/**
+	 * The history subject of a version: its slug, and its name (the slug when it has none).
+	 *
+	 * @param array<string,mixed> $version An ApplicationVersion record.
+	 *
+	 * @return array<string,string|null>
+	 */
+	private function versionSubject(array $version): array {
+		$slug = (string)($version['slug'] ?? '');
+		$name = (string)($version['name'] ?? '');
+		if ($name === '') {
+			$name = $slug;
+		}
+
+		return ['object' => 'version', 'version' => $slug, 'versionName' => $name];
+	}//end versionSubject()
 
 	/**
 	 * One history entry for an audit row, or null when the row is no save.
@@ -221,32 +232,63 @@ final class AppChangeHistory {
 	 */
 	private function entry(object $row, array $subject): ?array {
 		$action = (string)$row->getAction();
-		if ($action === '' || in_array($action, self::NOT_SAVES, true) === true || str_contains($action, '.') === true) {
+		if (self::isSave(action: $action) === false) {
 			return null;
 		}
 
-		$created = $row->getCreated();
-		$moment  = null;
-		if ($created instanceof DateTimeInterface) {
-			$moment = $created->format(DateTimeInterface::ATOM);
-		}
-
-		$user     = $row->getUser();
-		$userName = $row->getUserName();
-		if ($userName === null || $userName === '') {
-			$userName = $user;
-		}
-
 		return [
-			'at'          => $moment,
-			'user'        => $user,
-			'userName'    => $userName,
+			'at'          => self::momentOf(created: $row->getCreated()),
+			'user'        => $row->getUser(),
+			'userName'    => self::userNameOf(row: $row),
 			'action'      => $action,
 			'object'      => $subject['object'],
 			'version'     => $subject['version'],
 			'versionName' => $subject['versionName'],
 		];
 	}//end entry()
+
+	/**
+	 * Whether an audit action is a save: not empty, not a read-like action and
+	 * not a dotted (system) action.
+	 *
+	 * @param string $action The audit action.
+	 *
+	 * @return bool True for a save.
+	 */
+	private static function isSave(string $action): bool {
+		return $action !== '' && in_array($action, self::NOT_SAVES, true) === false && str_contains($action, '.') === false;
+	}//end isSave()
+
+	/**
+	 * The moment of an audit row as ATOM, or null when it has none.
+	 *
+	 * @param mixed $created The row's created value.
+	 *
+	 * @return string|null The moment.
+	 */
+	private static function momentOf(mixed $created): ?string {
+		if ($created instanceof DateTimeInterface) {
+			return $created->format(DateTimeInterface::ATOM);
+		}
+
+		return null;
+	}//end momentOf()
+
+	/**
+	 * The display name of the row's user, falling back to the user id.
+	 *
+	 * @param object $row An OpenRegister AuditTrail entity.
+	 *
+	 * @return string|null The name.
+	 */
+	private static function userNameOf(object $row): ?string {
+		$userName = $row->getUserName();
+		if ($userName === null || $userName === '') {
+			return $row->getUser();
+		}
+
+		return $userName;
+	}//end userNameOf()
 
 	/**
 	 * The objects of one of buildiq's schemas matching the filters, or null

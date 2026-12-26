@@ -224,5 +224,10 @@ class PromoteVersionHandlerTest extends TestCase {
 
 		self::assertSame(expected: "Invalid sourceVersionSlug ''.", actual: $noSource['message']);
 		self::assertSame(expected: "Invalid strategy 'overwrite'.", actual: $badStrategy['message']);
+
+		$badApp = $this->handler->handle(args: ['appSlug' => 'Demo App!', 'sourceVersionSlug' => 'development']);
+		$badSource = $this->handler->handle(args: ['appSlug' => 'demo', 'sourceVersionSlug' => '../main']);
+		self::assertSame(expected: "Invalid appSlug 'Demo App!'.", actual: $badApp['message']);
+		self::assertSame(expected: "Invalid sourceVersionSlug '../main'.", actual: $badSource['message']);
 	}//end testRejectsMalformedArguments()
 }//end class
