@@ -229,7 +229,7 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 	 * Shape one card from the repository item and the form export its form.json held.
 	 *
 	 * @param array<string, mixed>                                      $item A search API repository item.
-	 * @param array{export: array<string, mixed>|null, ref: string} $read The decoded form export (null when there was none) and the ref the file was read at.
+	 * @param array{export: array<string, mixed>|null, ref: string} $read The decoded form export (null when none) and the ref read at.
 	 *
 	 * @return array<string, mixed>
 	 */

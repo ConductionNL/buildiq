@@ -447,8 +447,8 @@ class AppOverrideService implements AppOverrideServiceInterface {
 		$appId = $override['appId'];
 		$delta = $override['delta'];
 		$baseRef = ($override['baseRef'] ?? null);
-		$now = date(DATE_ATOM);
 		$application = $this->findHybridApplication(appId: $appId);
+		$applicationUuid = '';
 
 		// Both paths write, so exactly one must run.
 		if ($application === null) {
@@ -456,10 +456,15 @@ class AppOverrideService implements AppOverrideServiceInterface {
 		}
 
 		if ($application !== null) {
-			$applicationUuid = $this->updateHybridVersionDelta(application: $application, delta: $delta, baseRef: $baseRef, systemContext: $systemContext);
+			$applicationUuid = $this->updateHybridVersionDelta(
+				application: $application,
+				delta: $delta,
+				baseRef: $baseRef,
+				systemContext: $systemContext
+			);
 		}
 
-		return ['appId' => $appId, 'updatedBy' => $updatedBy, 'updatedAt' => $now, 'applicationUuid' => $applicationUuid];
+		return ['appId' => $appId, 'updatedBy' => $updatedBy, 'updatedAt' => date(DATE_ATOM), 'applicationUuid' => $applicationUuid];
 
 	}//end upsert()
 
