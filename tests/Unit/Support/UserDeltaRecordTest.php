@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Support;
 
+use OCA\Buildiq\Support\UserDeltaLayer;
 use OCA\Buildiq\Support\UserDeltaRecord;
 use PHPUnit\Framework\TestCase;
 
@@ -37,7 +38,10 @@ class UserDeltaRecordTest extends TestCase {
 	 */
 	public function testCreateBuildsDraftUserVersion(): void {
 		$base = ['kind' => 'application-version', 'id' => 'admin'];
-		$out = UserDeltaRecord::forCreate(appUuid: 'u1', uid: 'Al.ice', delta: ['a' => 1], baseRef: $base, versionRegister: 'reg-app');
+		$out = UserDeltaRecord::forCreate(
+			layer: new UserDeltaLayer(appUuid: 'u1', uid: 'Al.ice', delta: ['a' => 1], baseRef: $base),
+			versionRegister: 'reg-app'
+		);
 
 		self::assertSame(expected: 'user-al-ice', actual: $out['slug']);
 		self::assertSame(expected: 'user', actual: $out['scope']);
@@ -57,9 +61,7 @@ class UserDeltaRecordTest extends TestCase {
 	public function testUpdateReplacesDeltaAndDropsSelf(): void {
 		$out = UserDeltaRecord::forUpdate(
 			existing: ['name' => 'x', 'manifest' => ['k' => 1], '@self' => ['id' => 'z'], 'owner' => 'bob'],
-			uid: 'alice',
-			delta: ['d' => 2],
-			baseRef: ['id' => 'b']
+			layer: new UserDeltaLayer(appUuid: 'u1', uid: 'alice', delta: ['d' => 2], baseRef: ['id' => 'b'])
 		);
 
 		self::assertSame(expected: 'x', actual: $out['name']);

@@ -34,35 +34,26 @@ final class UserDeltaRecord {
 	/**
 	 * Payload for a brand-new user-scoped version.
 	 *
-	 * @param string $appUuid The hybrid Application uuid.
-	 * @param string $uid The owning user UID.
-	 * @param array<string, mixed> $delta The keyed manifest delta.
-	 * @param array<string, string> $baseRef The base the delta layers on.
+	 * @param UserDeltaLayer $layer The application, owner, delta and base.
 	 * @param string $versionRegister The per-version register slug.
 	 *
 	 * @return array<string, mixed> The object to save.
 	 *
 	 * @spec openspec/specs/layered-app-deltas/spec.md
 	 */
-	public static function forCreate(
-		string $appUuid,
-		string $uid,
-		array $delta,
-		array $baseRef,
-		string $versionRegister
-	): array {
+	public static function forCreate(UserDeltaLayer $layer, string $versionRegister): array {
 		return [
 			'name' => 'Mijn weergave',
-			'slug' => self::slugFor(uid: $uid),
+			'slug' => self::slugFor(uid: $layer->uid),
 			'scope' => 'user',
-			'owner' => $uid,
+			'owner' => $layer->uid,
 			'manifest' => (object)[],
-			'manifestDelta' => $delta,
-			'baseRef' => $baseRef,
+			'manifestDelta' => $layer->delta,
+			'baseRef' => $layer->baseRef,
 			'register' => $versionRegister,
 			'semver' => '0.1.0',
 			'status' => 'draft',
-			'application' => $appUuid,
+			'application' => $layer->appUuid,
 		];
 	}//end forCreate()
 
@@ -70,20 +61,18 @@ final class UserDeltaRecord {
 	 * Payload that replaces the delta on an existing user-scoped version.
 	 *
 	 * @param array<string, mixed> $existing The stored version.
-	 * @param string $uid The owning user UID.
-	 * @param array<string, mixed> $delta The keyed manifest delta.
-	 * @param array<string, string> $baseRef The base the delta layers on.
+	 * @param UserDeltaLayer $layer The owner, delta and base to write (its application is the stored one's).
 	 *
 	 * @return array<string, mixed> The object to save.
 	 *
 	 * @spec openspec/specs/layered-app-deltas/spec.md
 	 */
-	public static function forUpdate(array $existing, string $uid, array $delta, array $baseRef): array {
-		$existing['manifestDelta'] = $delta;
+	public static function forUpdate(array $existing, UserDeltaLayer $layer): array {
+		$existing['manifestDelta'] = $layer->delta;
 		$existing['manifest'] = (object)($existing['manifest'] ?? []);
 		$existing['scope'] = 'user';
-		$existing['owner'] = $uid;
-		$existing['baseRef'] = $baseRef;
+		$existing['owner'] = $layer->uid;
+		$existing['baseRef'] = $layer->baseRef;
 		unset($existing['@self']);
 
 		return $existing;
@@ -95,35 +84,26 @@ final class UserDeltaRecord {
 	 * Never carries the delta body: a maintainer manages presence, not other users' customizations.
 	 *
 	 * @param array<string, mixed> $row The stored version.
-	 * @param string $appUuid The hybrid Application uuid the row must belong to.
-	 * @param string $versionUuid The row's own uuid.
+	 * @param array{application: string, version: string} $ids The hybrid Application uuid the row must belong to, and the row's own uuid.
 	 *
 	 * @return array<string, mixed>|null `{ owner, versionUuid, semver, status, updatedAt }`.
 	 *
 	 * @spec openspec/specs/application-delta-layers-ui/spec.md
 	 */
-	public static function summary(array $row, string $appUuid, string $versionUuid): ?array {
-		if ((string)($row['application'] ?? '') !== $appUuid) {
-			return null;
-		}
-
+	public static function summary(array $row, array $ids): ?array {
 		$owner = (string)($row['owner'] ?? '');
-		if ($owner === '') {
+		if ((string)($row['application'] ?? '') !== $ids['application'] || $owner === '') {
 			return null;
 		}
 
 		$self = ($row['@self'] ?? []);
-		$updatedAt = null;
-		if (is_array($self) === true) {
-			$updatedAt = ($self['updated'] ?? null);
-		}
 
 		return [
 			'owner' => $owner,
-			'versionUuid' => $versionUuid,
+			'versionUuid' => $ids['version'],
 			'semver' => ($row['semver'] ?? null),
 			'status' => ($row['status'] ?? null),
-			'updatedAt' => $updatedAt,
+			'updatedAt' => is_array($self) === true ? ($self['updated'] ?? null) : null,
 		];
 	}//end summary()
 
