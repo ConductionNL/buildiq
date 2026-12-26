@@ -1269,6 +1269,26 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			return null;
 		}
 
+		$versionArray = $this->ownedVersion(token: $token, applicationUuid: $applicationUuid);
+		if ($versionArray === null) {
+			return null;
+		}
+
+		return $this->versionBlob(versionArray: $versionArray);
+	}//end resolveVersionBlob()
+
+	/**
+	 * The ApplicationVersion a non-empty token names, when it belongs to this Application.
+	 *
+	 * @param string $token           The version UUID.
+	 * @param string $applicationUuid Parent Application UUID for scoping.
+	 *
+	 * @return array<string, mixed>|null The version, or null when it is missing or another Application's.
+	 *
+	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function ownedVersion(string $token, string $applicationUuid): ?array {
 		// `ObjectService::find()` THROWS when the object is absent — it does not
 		// return null. This method's own docblock says "Returns null on miss so
 		// the caller can surface 404", and diffVersions() duly has two
@@ -1310,6 +1330,19 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			return null;
 		}
 
+		return $versionArray;
+	}//end ownedVersion()
+
+	/**
+	 * One stored version as a diff side.
+	 *
+	 * @param array<string, mixed> $versionArray The ApplicationVersion.
+	 *
+	 * @return array<string, mixed> The blob.
+	 *
+	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
+	 */
+	private function versionBlob(array $versionArray): array {
 		// A delta-mode version is diffed as the manifest it serves, merged over
 		// its base; its baseRef and manifestDelta never leave the server.
 		$semver = ($versionArray['semver'] ?? ($versionArray['version'] ?? null));
@@ -1321,7 +1354,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			'name' => ($versionArray['name'] ?? ($versionArray['slug'] ?? null)),
 			'publishedAt' => ($versionArray['publishedAt'] ?? null),
 		];
-	}//end resolveVersionBlob()
+	}//end versionBlob()
 
 	/**
 	 * The `draft` diff side: the legacy application-level manifest, or else
