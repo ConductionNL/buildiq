@@ -86,6 +86,8 @@ newly-selected version on the same render cycle.
 
 #### Scenario: Pill strip renders chain order
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'renders pill tabs for each version in chain order, with production starred' (vitest)
+
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersion records whose
   `promotesTo` chain is `development → staging → production`
@@ -95,6 +97,8 @@ newly-selected version on the same render cycle.
   `* production`
 
 #### Scenario: Non-authorised version is hidden from the strip
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'hides non-production pills from a viewer (REQ-OBADO-002 hidden)' (vitest)
 
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersions:
@@ -197,6 +201,8 @@ than an empty chart frame.
 
 #### Scenario: Empty activity renders an empty-state message
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailDashboard.spec.js > 'shows no activity chart frame when the activity is empty' (vitest)
+
 
 - **GIVEN** the insights endpoint returns `"activity":[]`
 - **WHEN** the page renders
@@ -246,6 +252,8 @@ spec) and take no action.
 
 #### Scenario: Row click deep-links to the schema designer with the active version
 
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'SchemasWidget click on a row pushes a versioned route' (vitest)
+
 - **GIVEN** the user is viewing `hello-world` with `?_version=staging`
 - **AND** the Schemas card lists a schema with UUID `<nil>` named "Customer"
 - **WHEN** the user clicks the "Customer" row
@@ -254,11 +262,15 @@ spec) and take no action.
 
 #### Scenario: "+ Add schema" opens the existing dialog when present
 
+@e2e exclude covered by tests/components/applicationDetail/SchemasWidget.addSchema.spec.js > 'opens the registered dialog and emits nothing' (vitest)
+
 - **GIVEN** a global create-schema dialog component is registered
 - **WHEN** the user clicks "+ Add schema"
 - **THEN** the dialog opens
 
 #### Scenario: "+ Add schema" no-ops with a logged notice when no dialog is registered
+
+@e2e exclude covered by tests/components/applicationDetail/SchemasWidget.addSchema.spec.js > 'logs and emits when the dialog is not registered (%j)' (vitest)
 
 - **GIVEN** no create-schema dialog is registered
 - **WHEN** the user clicks "+ Add schema"
@@ -280,6 +292,8 @@ apply time and recorded in the apply-time task notes.
 
 #### Scenario: Groups card lists permissions entries with role badges
 
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'GroupsWidget flattens permissions buckets into role-tagged rows' (vitest)
+
 - **GIVEN** an Application with `permissions.owners=["g:admins"]`,
   `permissions.editors=["u:alice", "g:devs"]`, `permissions.viewers=["g:everyone"]`
 - **WHEN** the page renders
@@ -298,6 +312,8 @@ type, and title. Row click SHALL navigate to
 **ID:** REQ-OBADO-009
 
 #### Scenario: Row click deep-links to the page designer focused on the page
+
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'PagesWidget row click pushes a versioned route with pageId' (vitest)
 
 
 - **GIVEN** the user is viewing `hello-world` with `?_version=development`
@@ -369,6 +385,8 @@ applied), the button SHALL render but click SHALL log a deferred notice and no-o
 
 #### Scenario: Promote button renders on non-terminal pills
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'renders pill tabs for each version in chain order, with production starred' (vitest)
+
 - **GIVEN** an Application with chain `development → staging → production`
 - **AND** the user is in `permissions.editors`
 - **WHEN** the page renders
@@ -377,6 +395,8 @@ applied), the button SHALL render but click SHALL log a deferred notice and no-o
   _(production is the terminal node — no `promotesTo` target)_
 
 #### Scenario: Promote click invokes the registered dialog
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.promote.spec.js > 'opens the promotion dialog from the pill, aimed at the next version' (vitest)
 
 
 - **GIVEN** the promotion dialog from `buildiq-version-promotion` is registered
