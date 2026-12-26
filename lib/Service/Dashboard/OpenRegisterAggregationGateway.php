@@ -90,7 +90,7 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 		}
 
 		try {
-			$envelope = $this->runQuery(register: $register, schema: $schema, requestParams: $requestParams);
+			$envelope = $this->runQuery(refs: ['register' => $register, 'schema' => $schema], requestParams: $requestParams);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq: aggregation for a promoted dashboard widget failed: ' . $e->getMessage(),
@@ -105,32 +105,32 @@ class OpenRegisterAggregationGateway implements AggregationGateway {
 	/**
 	 * Build the aggregation query from the request params and run it ad hoc.
 	 *
-	 * @param string               $register      Register reference.
-	 * @param string               $schema        Schema reference.
-	 * @param array<string, mixed> $requestParams `{metric?, field?, filter?}` from the widget.
+	 * The widget's params map one to one onto the query:
+	 * - `metric` is the aggregation to compute, `count` when the widget names none;
+	 * - `field` is the property the metric reads, absent for a plain count;
+	 * - `filter` narrows the rows first, and anything that is not a list of
+	 *   conditions counts as no filter at all.
+	 * The query and the runner are looked up by class name, so this gateway still
+	 * loads on an OpenRegister without the aggregation runner; the caller checks
+	 * that both classes exist before it gets here.
+	 *
+	 * @param array{register: string, schema: string} $refs          Register and schema reference.
+	 * @param array<string, mixed>                    $requestParams `{metric?, field?, filter?}` from the widget.
 	 *
 	 * @return mixed The runner's envelope.
 	 *
 	 * @throws \Throwable When the container, the query or the runner fails.
 	 */
-	private function runQuery(string $register, string $schema, array $requestParams): mixed {
+	private function runQuery(array $refs, array $requestParams): mixed {
 		$queryClass = self::QUERY_CLASS;
 		$filter = ($requestParams['filter'] ?? []);
 		if (is_array($filter) === false) {
 			$filter = [];
 		}
 
-		$query = $queryClass::create(
-			metric: (string)($requestParams['metric'] ?? 'count'),
-			field: ($requestParams['field'] ?? null),
-			filter: $filter
-		);
+		$query = $queryClass::create(metric: (string)($requestParams['metric'] ?? 'count'), field: ($requestParams['field'] ?? null), filter: $filter);
 
-		return $this->container->get(self::RUNNER_CLASS)->runAdhocByRef(
-			registerRef: $register,
-			schemaRef: $schema,
-			query: $query
-		);
+		return $this->container->get(self::RUNNER_CLASS)->runAdhocByRef(registerRef: $refs['register'], schemaRef: $refs['schema'], query: $query);
 	}//end runQuery()
 
 	/**
