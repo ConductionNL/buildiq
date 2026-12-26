@@ -222,7 +222,16 @@ class AppExport extends Command {
 	 */
 	private function writeArchive(string $jobUuid, string $target): bool {
 		$download = $this->exports->resolveDownload(uuid: $jobUuid);
-		return ($download !== null && @copy($download['path'], $target) === true);
+		if ($download === null || is_file($download['path']) === false) {
+			return false;
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			return copy($download['path'], $target);
+		} finally {
+			restore_error_handler();
+		}
 	}//end writeArchive()
 
 	/**
