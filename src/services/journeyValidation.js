@@ -179,12 +179,30 @@ function listEntry(field) {
 	if (key === '' || !isListField(field)) {
 		return null
 	}
-	const columns = Array.isArray(field.columns)
-		? field.columns
-				.map((col) => String((col && (col.key || col.name)) || ''))
-				.filter((col) => col !== '')
-		: Object.keys((field.items && field.items.properties) || {})
-	return { key, columns }
+	return { key, columns: listColumns(field) }
+}
+
+/**
+ * The keys of a list field's item fields: its columns, or else its item properties.
+ *
+ * @param {object} field - the list field.
+ * @return {Array<string>} The column keys.
+ */
+function listColumns(field) {
+	if (!Array.isArray(field.columns)) {
+		return Object.keys((field.items && field.items.properties) || {})
+	}
+	return field.columns.map(columnKey).filter((col) => col !== '')
+}
+
+/**
+ * The key of one list column, empty when it has none.
+ *
+ * @param {object|null} col - the column.
+ * @return {string} The key.
+ */
+function columnKey(col) {
+	return String((col && (col.key || col.name)) || '')
 }
 
 /**
@@ -216,7 +234,7 @@ export function stepFindings(journey, forms) {
 				type: String(step.type),
 			})
 		} else if (step.type === 'form') {
-			findings.push(...formStepFindings(step, id, forms))
+			findings.push(...formStepFindings(step, forms))
 		}
 	}
 	return findings
@@ -226,22 +244,47 @@ export function stepFindings(journey, forms) {
  * Findings on one form step: copied fields, a missing form, a form that is gone.
  *
  * @param {object} step - the form step.
- * @param {string} id - the step id.
  * @param {{[id: string]: object}} forms - the form objects by id.
  * @return {Array<object>} The findings.
  */
-function formStepFindings(step, id, forms) {
+function formStepFindings(step, forms) {
+	const id = String(step.id || '')
 	const findings = []
-	if (step.form || step.fields) {
+	if (copiesFields(step)) {
 		findings.push({ step: id, code: 'step-copies-fields' })
 	}
-	const formId = String(step.formId || '')
-	if (formId === '') {
-		findings.push({ step: id, code: 'step-form-missing' })
-	} else if (!forms || !forms[formId]) {
-		findings.push({ step: id, code: 'step-form-gone', form: formId })
+	const missing = formReferenceFinding(String(step.formId || ''), forms)
+	if (missing !== null) {
+		findings.push({ step: id, ...missing })
 	}
 	return findings
+}
+
+/**
+ * Whether a form step carries its own field definitions instead of a reference.
+ *
+ * @param {object} step - the form step.
+ * @return {boolean} True when it copies fields.
+ */
+function copiesFields(step) {
+	return Boolean(step.form || step.fields)
+}
+
+/**
+ * The finding on a form step's reference: no form named, or a form that no longer exists.
+ *
+ * @param {string} formId - the referenced form id.
+ * @param {{[id: string]: object}} forms - the form objects by id.
+ * @return {object|null} The finding without its step, or null when the form exists.
+ */
+function formReferenceFinding(formId, forms) {
+	if (formId === '') {
+		return { code: 'step-form-missing' }
+	}
+	if (!forms || !forms[formId]) {
+		return { code: 'step-form-gone', form: formId }
+	}
+	return null
 }
 
 /**
