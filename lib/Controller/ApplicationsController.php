@@ -1289,6 +1289,35 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function ownedVersion(string $token, string $applicationUuid): ?array {
+		$version = $this->resolvedVersion(token: $token, applicationUuid: $applicationUuid);
+
+		if ($version === null) {
+			return null;
+		}
+
+		$versionArray = ObjectRecord::toArray(object: $version);
+
+		// Scope enforcement: a version of another Application is a miss. The
+		// old check read `applicationUuid`, a field no ApplicationVersion has,
+		// so every real version was a miss.
+		if ($this->versionParentUuid(version: $versionArray) !== $applicationUuid) {
+			return null;
+		}
+
+		return $versionArray;
+	}//end ownedVersion()
+
+	/**
+	 * The ApplicationVersion a token resolves to, or null when the lookup fails (logged).
+	 *
+	 * @param string $token           The version UUID.
+	 * @param string $applicationUuid Parent Application UUID for scoping.
+	 *
+	 * @return mixed The version, or null.
+	 *
+	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
+	 */
+	private function resolvedVersion(string $token, string $applicationUuid): mixed {
 		// `ObjectService::find()` THROWS when the object is absent — it does not
 		// return null. This method's own docblock says "Returns null on miss so
 		// the caller can surface 404", and diffVersions() duly has two
@@ -1317,21 +1346,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			return null;
 		}//end try
 
-		if ($version === null) {
-			return null;
-		}
-
-		$versionArray = ObjectRecord::toArray(object: $version);
-
-		// Scope enforcement: a version of another Application is a miss. The
-		// old check read `applicationUuid`, a field no ApplicationVersion has,
-		// so every real version was a miss.
-		if ($this->versionParentUuid(version: $versionArray) !== $applicationUuid) {
-			return null;
-		}
-
-		return $versionArray;
-	}//end ownedVersion()
+		return $version;
+	}//end resolvedVersion()
 
 	/**
 	 * One stored version as a diff side.
