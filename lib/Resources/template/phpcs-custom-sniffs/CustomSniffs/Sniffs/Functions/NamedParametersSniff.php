@@ -326,7 +326,7 @@ class NamedParametersSniff implements Sniff {
 			}
 
 			$atArgumentStart = false;
-			if ($this->startsNamedArgument(phpcsFile: $phpcsFile, position: $i, closeParen: $closeParen) === false) {
+			if ($this->startsNamedArgument(phpcsFile: $phpcsFile, position: $i) === false) {
 				return true;
 			}
 		}//end for
@@ -344,7 +344,21 @@ class NamedParametersSniff implements Sniff {
 	 * @return array<string, int> The depths after it.
 	 */
 	private static function nestedDepth(array $depth, int|string $code): array {
-		$changes = [
+		$changes = self::depthChanges();
+		if (isset($changes[$code]) === true) {
+			$depth[$changes[$code][0]] += $changes[$code][1];
+		}
+
+		return $depth;
+	}//end nestedDepth()
+
+	/**
+	 * Per token that opens or closes a nesting: which depth it moves, and by how much.
+	 *
+	 * @return array<int|string, array{0: string, 1: int}> The changes.
+	 */
+	private static function depthChanges(): array {
+		return [
 			T_OPEN_PARENTHESIS => ['paren', 1],
 			T_CLOSE_PARENTHESIS => ['paren', -1],
 			T_OPEN_SHORT_ARRAY => ['bracket', 1],
@@ -354,24 +368,22 @@ class NamedParametersSniff implements Sniff {
 			T_OPEN_CURLY_BRACKET => ['brace', 1],
 			T_CLOSE_CURLY_BRACKET => ['brace', -1],
 		];
-		if (isset($changes[$code]) === true) {
-			$depth[$changes[$code][0]] += $changes[$code][1];
-		}
-
-		return $depth;
-	}//end nestedDepth()
+	}//end depthChanges()
 
 	/**
 	 * Whether the argument that starts at a token is named (`name: value`) or
 	 * a spread (`...$args`), which needs no name.
 	 *
-	 * @param File $phpcsFile  The file being scanned.
-	 * @param int  $position   The argument's first token.
-	 * @param int  $closeParen Position of the closing parenthesis.
+	 * The next non-whitespace token after the argument's first one is at the
+	 * latest the call's closing parenthesis or the next comma, so the search
+	 * needs no end bound.
+	 *
+	 * @param File $phpcsFile The file being scanned.
+	 * @param int  $position  The argument's first token.
 	 *
 	 * @return bool True when the argument is named or spread.
 	 */
-	private function startsNamedArgument(File $phpcsFile, int $position, int $closeParen): bool {
+	private function startsNamedArgument(File $phpcsFile, int $position): bool {
 		$tokens = $phpcsFile->getTokens();
 		if ($tokens[$position]['code'] === T_ELLIPSIS) {
 			return true;
@@ -380,7 +392,7 @@ class NamedParametersSniff implements Sniff {
 		$nextNonWs = $phpcsFile->findNext(
 			types: [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT],
 			start: ($position + 1),
-			end: $closeParen,
+			end: null,
 			exclude: true
 		);
 
