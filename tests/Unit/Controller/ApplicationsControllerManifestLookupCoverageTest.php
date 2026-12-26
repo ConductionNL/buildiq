@@ -356,6 +356,31 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
     }
 
     /**
+     * A signed-in user the Application's permissions do not admit is refused 403 before either
+     * resolution branch runs, and the answer carries no manifest.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#the-permissions-gate-answers-before-any-manifest-is-emitted
+     */
+    public function testAUserTheApplicationDoesNotAdmitGetsNoManifest(): void
+    {
+        $this->searches(routes: [['applicationUuid' => 'a1']], apps: []);
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['manifest' => ['version' => '1', 'pages' => [['id' => 'secret']]]])]);
+        $this->resolver->expects($this->never())->method('resolveServed');
+        $stranger = $this->createMock(IUser::class);
+        $stranger->method('getUID')->willReturn('eve');
+        $session = $this->createMock(IUserSession::class);
+        $session->method('getUser')->willReturn($stranger);
+
+        $response = $this->controller(session: $session)->getManifest(slug: 'permits');
+
+        self::assertSame(403, $response->getStatus());
+        self::assertStringNotContainsString('secret', (string)json_encode($response->getData()));
+        self::assertArrayNotHasKey('pages', (array)$response->getData());
+    }
+
+    /**
      * A diff token that does not resolve (lookup throws) is a 404 naming it.
      *
      * @return void

@@ -69,6 +69,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: The permissions gate answers before any manifest is emitted
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAUserTheApplicationDoesNotAdmitGetsNoManifest (phpunit; the legacy blob branch; 403, the resolver is never asked and no manifest is in the answer)
+
 - **WHEN** an authenticated user whom the Application's `permissions` do not admit requests its manifest
 - **THEN** the per-Application `permissions` gate refuses the call before either resolution branch runs, unchanged from prior behaviour
 - **AND** the response carries no manifest payload, for a legacy blob app and a delta-mode app alike
