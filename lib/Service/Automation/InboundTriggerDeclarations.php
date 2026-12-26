@@ -225,27 +225,27 @@ class InboundTriggerDeclarations {
 			return ['event_subscription' => $uuid];
 		}
 
-		return $this->applyWebhook(automation: $automation, flowUuid: $flowUuid, prior: $prior);
+		return $this->applyWebhook(automation: $automation, applied: ['flowUuid' => $flowUuid, 'prior' => $prior]);
 	}//end apply()
 
 	/**
 	 * Write the consumer, rule and endpoint of a webhook-triggered automation.
 	 *
 	 * @param array<string, mixed> $automation The automation.
-	 * @param string               $flowUuid   The compiled flow.
-	 * @param array<string, mixed> $prior      The `inbound` provenance of the last apply.
+	 * @param array<string, mixed> $applied    The compiled `flowUuid` and the `prior` `inbound` provenance of the last apply.
 	 *
 	 * @return array<string, string> Schema slug => uuid.
 	 *
 	 * @throws UnsupportedAutomationCombinationException When integriq refuses a write (fail closed).
 	 */
-	private function applyWebhook(array $automation, string $flowUuid, array $prior): array {
+	private function applyWebhook(array $automation, array $applied): array {
+		$prior = (array)$applied['prior'];
 		$this->removeExcept(prior: $prior, keep: ['endpoint', 'rule', 'consumer']);
 		$reference = 'aut-' . (string)($automation['slug'] ?? '');
 		$path = self::endpointPath(appSlug: (string)($automation['applicationSlug'] ?? ''), automationSlug: (string)($automation['slug'] ?? ''));
 		$objects = [
 			'consumer' => $this->consumer(automation: $automation, reference: $reference),
-			'rule' => self::rule(reference: $reference, flowUuid: $flowUuid),
+			'rule' => self::rule(reference: $reference, flowUuid: (string)$applied['flowUuid']),
 			'endpoint' => self::endpoint(automation: $automation, reference: $reference, path: $path),
 		];
 		$written = [];
