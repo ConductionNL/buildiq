@@ -86,6 +86,23 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 	}//end testANewAppStartsWithTheGuardsDefaultScope()
 
 	/**
+	 * Creating an app needs only a signed-in user: the caller ends up as the sole
+	 * owner, and nobody else holds an editors or viewers role.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
+	 *
+	 * @return void
+	 */
+	public function testTheCallerBecomesTheSoleOwnerOfANewApp(): void {
+		$this->service(guard: null, existing: [])->createApplication(['name' => 'Toezicht', 'slug' => 'toezicht', 'preset' => 'single']);
+
+		self::assertSame(
+			['owners' => ['user:maker'], 'editors' => [], 'viewers' => []],
+			$this->saved[0]['permissions']
+		);
+	}//end testTheCallerBecomesTheSoleOwnerOfANewApp()
+
+	/**
 	 * The wizard saves the Application a second time to set its production
 	 * version; that full save keeps the scope, so a new app does not end up
 	 * shared with every organisation (found live 5 Dec).
