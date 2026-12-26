@@ -22,6 +22,7 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(DemoDataService::class)]
 #[UsesClass(\OCA\Buildiq\Service\OpenRegisterAppImport::class)]
+#[UsesClass(\OCA\Buildiq\Service\DemoImportTally::class)]
 final class DemoDataServiceNoObjectsCoverageTest extends TestCase {
 
 	/**
