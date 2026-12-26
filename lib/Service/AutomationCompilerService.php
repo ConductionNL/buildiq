@@ -456,12 +456,67 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			'flow' => [],
 		];
 
-		$ruleSets = [];
 		$slugs = $this->flowBuilder()->ruleSetSlugs(input: $input);
-		if ($slugs !== []) {
-			$ruleSets = ($this->ruleSets ?? $this->container->get(AutomationRuleSets::class))->ruleSets(slugs: $slugs);
+		$ruleSets = $this->ruleSetsNamed(slugs: $slugs);
+
+		$plan['flow'] = $this->flowBuilder()->withLookups(lookups: $this->flowLookups(input: $input))->build(
+			input: $input,
+			register: $scope['register'],
+			schemas: $scope['schemas'],
+			ruleSets: $ruleSets
+		);
+		$plan['hash'] = $this->hashPlan(plan: $plan);
+
+		// D7: which version of each rule set the flow runs, for provenance. Not
+		// hashed: the table is referenced, not copied, so a new version changes
+		// what runs without changing the flow.
+		$plan['ruleSetVersions'] = $this->ruleSetVersions(slugs: $slugs, ruleSets: $ruleSets);
+
+		return $plan;
+	}//end compileFlowBackend()
+
+	/**
+	 * The rule sets a flow's rule-decision steps name, by slug.
+	 *
+	 * @param array<int, string> $slugs The rule set slugs.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function ruleSetsNamed(array $slugs): array {
+		if ($slugs === []) {
+			return [];
 		}
 
+		return ($this->ruleSets ?? $this->container->get(AutomationRuleSets::class))->ruleSets(slugs: $slugs);
+	}//end ruleSetsNamed()
+
+	/**
+	 * Which version of each named rule set the flow runs.
+	 *
+	 * @param array<int, string>                  $slugs    The rule set slugs.
+	 * @param array<string, array<string, mixed>> $ruleSets The rule sets, by slug.
+	 *
+	 * @return list<array{slug: string, version: string}>
+	 */
+	private function ruleSetVersions(array $slugs, array $ruleSets): array {
+		$versions = [];
+		foreach ($slugs as $slug) {
+			$versions[] = ['slug' => $slug, 'version' => (string)($ruleSets[$slug]['version'] ?? '')];
+		}
+
+		return $versions;
+	}//end ruleSetVersions()
+
+	/**
+	 * What the flow builder needs looked up: AI schema properties, sub-flow targets and the code step.
+	 *
+	 * @param CompileInput $input The automation.
+	 *
+	 * @return FlowLookups
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The holds* and targetUuids checks are pure checks of the actions.
+	 */
+	private function flowLookups(CompileInput $input): FlowLookups {
 		// Ai-llm-steps-and-computed-fields D4: a classify step checks its labels
 		// against the trigger schema's choice list.
 		$properties = null;
@@ -484,26 +539,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			$codeNodeEntry = (new FlowNodeAvailability(container: $this->container))->catalogueEntry(type: ScriptStepNodes::CODE_NODE);
 		}
 
-		$plan['flow'] = $this->flowBuilder()->withLookups(
-			lookups: new FlowLookups(subFlowTargets: $subFlowTargets, codeNodeEntry: $codeNodeEntry, schemaProperties: $properties)
-		)->build(
-			input: $input,
-			register: $scope['register'],
-			schemas: $scope['schemas'],
-			ruleSets: $ruleSets
-		);
-		$plan['hash'] = $this->hashPlan(plan: $plan);
-
-		// D7: which version of each rule set the flow runs, for provenance. Not
-		// hashed: the table is referenced, not copied, so a new version changes
-		// what runs without changing the flow.
-		$plan['ruleSetVersions'] = [];
-		foreach ($slugs as $slug) {
-			$plan['ruleSetVersions'][] = ['slug' => $slug, 'version' => (string)($ruleSets[$slug]['version'] ?? '')];
-		}
-
-		return $plan;
-	}//end compileFlowBackend()
+		return new FlowLookups(subFlowTargets: $subFlowTargets, codeNodeEntry: $codeNodeEntry, schemaProperties: $properties);
+	}//end flowLookups()
 
 	/**
 	 * Whether the flow names the app's register: an object trigger or a record step.

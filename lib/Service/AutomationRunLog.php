@@ -95,8 +95,6 @@ final class AutomationRunLog {
 	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-false-condition-is-a-skipped-run-with-its-reason
 	 */
 	public function ruleSetRan(string $ruleSetSlug, array $payload, array $outcome, array $context): void {
-		$rules = (array)($context['rules'] ?? []);
-		$actor = (string)($context['actor'] ?? '');
 		if (str_starts_with($ruleSetSlug, self::RULE_SET_PREFIX) === false) {
 			return;
 		}
@@ -107,33 +105,46 @@ final class AutomationRunLog {
 				return;
 			}
 
-			$run    = $this->recorder->start(
+			$run = $this->recorder->start(
 				automation: $automation,
 				trigger: 'manual',
 				subject: self::subjectOf(automation: $automation, payload: $payload),
-				actor: $actor
+				actor: (string)($context['actor'] ?? '')
 			);
-			$errors = array_values(array_map('strval', (array)($outcome['errors'] ?? [])));
-
-			if ((array)($outcome['triggeredRules'] ?? []) === [] && $errors === []) {
-				$this->recorder->finish(run: $run, outcome: 'skipped', reason: $this->steps->falseConditionReason(rules: $rules));
-				return;
-			}
-
-			foreach ($this->steps->stepsOf(rules: $rules, errors: $errors) as $step) {
-				$run = $this->recorder->step(run: $run, action: $step['action'], outcome: $step['outcome'], message: $step['message']);
-			}
-
-			if ($errors !== []) {
-				$this->recorder->finish(run: $run, outcome: 'failed', reason: $errors[0]);
-				return;
-			}
-
-			$this->recorder->finish(run: $run, outcome: 'succeeded');
+			$this->recordRuleSetOutcome(run: $run, answer: ['outcome' => $outcome, 'rules' => (array)($context['rules'] ?? [])]);
 		} catch (Throwable $e) {
 			$this->failed(automation: $ruleSetSlug, error: $e);
 		}//end try
 	}//end ruleSetRan()
+
+	/**
+	 * Record the steps and the end state of a manual rule set run.
+	 *
+	 * @param array<string, mixed> $run    The started run.
+	 * @param array<string, mixed> $answer The engine's `outcome` (triggeredRules and errors) and the rule set's `rules`.
+	 *
+	 * @return void
+	 */
+	private function recordRuleSetOutcome(array $run, array $answer): void {
+		$rules = (array)$answer['rules'];
+		$errors = array_values(array_map('strval', (array)($answer['outcome']['errors'] ?? [])));
+
+		if ((array)($answer['outcome']['triggeredRules'] ?? []) === [] && $errors === []) {
+			$this->recorder->finish(run: $run, outcome: 'skipped', reason: $this->steps->falseConditionReason(rules: $rules));
+			return;
+		}
+
+		foreach ($this->steps->stepsOf(rules: $rules, errors: $errors) as $step) {
+			$run = $this->recorder->step(run: $run, action: $step['action'], outcome: $step['outcome'], message: $step['message']);
+		}
+
+		if ($errors !== []) {
+			$this->recorder->finish(run: $run, outcome: 'failed', reason: $errors[0]);
+			return;
+		}
+
+		$this->recorder->finish(run: $run, outcome: 'succeeded');
+	}//end recordRuleSetOutcome()
 
 	/**
 	 * Record that an automation asked for approval on an object: a `waiting`
