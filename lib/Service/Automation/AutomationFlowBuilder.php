@@ -153,21 +153,20 @@ final class AutomationFlowBuilder {
 	 * A builder with what the compiler looked up: the automations the
 	 * run-automation steps name, and the catalogue's code step.
 	 *
-	 * @param array<string, array<string, mixed>> $subFlowTargets The named automations, by uuid.
-	 * @param array<string, mixed>|null           $codeNodeEntry  The catalogue's entry for the code step, or null when it has none.
-	 * @param array<string, mixed>|null           $schemaProperties The trigger schema's properties, which an AI
-	 *                                                              classify step checks its labels against.
+	 * @param FlowLookups $lookups The automations the run-automation steps name, the catalogue's code step
+	 *                             entry and the trigger schema's properties (which an AI classify step checks
+	 *                             its labels against).
 	 *
 	 * @return self A copy; this builder is unchanged.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
-	public function withLookups(array $subFlowTargets, ?array $codeNodeEntry = null, ?array $schemaProperties = null): self {
+	public function withLookups(FlowLookups $lookups): self {
 		$copy = clone $this;
-		$copy->subFlowTargets = $subFlowTargets;
-		$copy->codeNodeEntry = $codeNodeEntry;
-		$copy->schemaProperties = $schemaProperties;
+		$copy->subFlowTargets = $lookups->subFlowTargets;
+		$copy->codeNodeEntry = $lookups->codeNodeEntry;
+		$copy->schemaProperties = $lookups->schemaProperties;
 
 		return $copy;
 	}//end withLookups()
@@ -220,7 +219,7 @@ final class AutomationFlowBuilder {
 
 		array_push($nodes, ...$this->conditionNodes(condition: $input->condition, ruleSets: $ruleSets));
 
-		array_push($nodes, ...$this->actionNodes(input: $input, register: $register, schemas: $schemas, ruleSets: $ruleSets, aiSteps: $aiSteps));
+		array_push($nodes, ...$this->actionNodes(scope: new FlowBuildScope($input, $register, $schemas, $ruleSets, $aiSteps)));
 
 		$count = count($nodes);
 		$edges = $this->chainEdges(nodes: $nodes);
@@ -247,20 +246,16 @@ final class AutomationFlowBuilder {
 	/**
 	 * The nodes of the automation's action steps, in order.
 	 *
-	 * @param CompileInput                        $input    The automation.
-	 * @param string                              $register The app version's register slug.
-	 * @param array<int, string>                  $schemas  The app version's schema slugs.
-	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name.
-	 * @param AiStepNodes                         $aiSteps  The AI step node builder.
+	 * @param FlowBuildScope $scope The automation, its app version and the AI step node builder.
 	 *
 	 * @return list<array<string, mixed>>
 	 *
 	 * @throws UnsupportedAutomationCombinationException When an action cannot run in a flow.
 	 */
-	private function actionNodes(CompileInput $input, string $register, array $schemas, array $ruleSets, AiStepNodes $aiSteps): array {
-		$stepBuilders = $this->stepBuilders(input: $input, register: $register, ruleSets: $ruleSets, aiSteps: $aiSteps);
+	private function actionNodes(FlowBuildScope $scope): array {
+		$stepBuilders = $this->stepBuilders(scope: $scope);
 		$nodes = [];
-		foreach ($input->actions as $index => $action) {
+		foreach ($scope->input->actions as $index => $action) {
 			$action = (array)$action;
 			$stepBuilder = ($stepBuilders[(string)($action['type'] ?? '')] ?? null);
 			if ($stepBuilder !== null) {
@@ -268,7 +263,7 @@ final class AutomationFlowBuilder {
 				continue;
 			}
 
-			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $register, schemas: $schemas);
+			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $scope->register, schemas: $scope->schemas);
 		}
 
 		return $nodes;
@@ -277,29 +272,57 @@ final class AutomationFlowBuilder {
 	/**
 	 * The builders of the steps that make more than one node, or need more than the action, by kind.
 	 *
-	 * @param CompileInput                        $input    The automation.
-	 * @param string                              $register The app version's register slug.
-	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name.
-	 * @param AiStepNodes                         $aiSteps  The AI step node builder.
+	 * @param FlowBuildScope $scope The automation, its app version and the AI step node builder.
 	 *
 	 * @return array<string, callable(array<string, mixed>, int): list<array<string, mixed>>>
 	 */
-	private function stepBuilders(CompileInput $input, string $register, array $ruleSets, AiStepNodes $aiSteps): array {
+	private function stepBuilders(FlowBuildScope $scope): array {
+		$input = $scope->input;
 		$schema = (string)($input->trigger['schema'] ?? '');
-		$decisions = new RuleDecisionNodes(register: $register, schema: $schema, ruleSets: $ruleSets);
+		$decisions = new RuleDecisionNodes(register: $scope->register, schema: $schema, ruleSets: $scope->ruleSets);
 		$subFlows = new RunAutomationNodes(automation: $input->automation, targets: $this->subFlowTargets);
 		$scripts = new ScriptStepNodes(catalogueEntry: $this->codeNodeEntry);
 		return [
-			'rule-decision' => static fn (array $action, int $index): array => $decisions->build(action: $action, index: $index),
-			AiStepNodes::ACTION => static fn (array $action, int $index): array => $aiSteps->stepNodes(
-				action: $action,
-				index: $index,
-				triggerType: $input->triggerType
-			),
-			RunAutomationNodes::ACTION => static fn (array $action, int $index): array => [$subFlows->build(action: $action, index: $index)],
-			ScriptStepNodes::ACTION => static fn (array $action, int $index): array => [$scripts->build(action: $action, index: $index)],
+			'rule-decision' => $this->nodesOf(builder: $decisions),
+			AiStepNodes::ACTION => $this->aiStepBuilder(scope: $scope),
+			RunAutomationNodes::ACTION => $this->nodesOf(builder: $subFlows, single: true),
+			ScriptStepNodes::ACTION => $this->nodesOf(builder: $scripts, single: true),
 		];
 	}//end stepBuilders()
+
+	/**
+	 * A step builder that calls the node builder's `build()`, wrapping its node when it makes just one.
+	 *
+	 * @param object $builder The node builder.
+	 * @param bool   $single  Whether `build()` returns one node instead of a list.
+	 *
+	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
+	 */
+	private function nodesOf(object $builder, bool $single=false): callable {
+		return static function (array $action, int $index) use ($builder, $single): array {
+			$built = $builder->build(action: $action, index: $index);
+			if ($single === true) {
+				return [$built];
+			}
+
+			return $built;
+		};
+	}//end nodesOf()
+
+	/**
+	 * The step builder of an AI step: its nodes depend on the trigger type.
+	 *
+	 * @param FlowBuildScope $scope The automation, its app version and the AI step node builder.
+	 *
+	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
+	 */
+	private function aiStepBuilder(FlowBuildScope $scope): callable {
+		return static fn (array $action, int $index): array => $scope->aiSteps->stepNodes(
+			action: $action,
+			index: $index,
+			triggerType: $scope->input->triggerType
+		);
+	}//end aiStepBuilder()
 
 	/**
 	 * Add the edit trigger, when there is one, feeding the first step after the trigger.

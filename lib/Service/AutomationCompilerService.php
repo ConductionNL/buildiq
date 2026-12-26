@@ -121,6 +121,7 @@ use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\AutomationRuleSets;
 use OCA\Buildiq\Service\Automation\AutomationSubFlowTargets;
 use OCA\Buildiq\Service\Automation\CompileInput;
+use OCA\Buildiq\Service\Automation\FlowLookups;
 use OCA\Buildiq\Service\Automation\FlowNodeAvailability;
 use OCA\Buildiq\Service\Automation\InboundTriggerDeclarations;
 use OCA\Buildiq\Service\Automation\RunAutomationNodes;
@@ -484,9 +485,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}
 
 		$plan['flow'] = $this->flowBuilder()->withLookups(
-			subFlowTargets: $subFlowTargets,
-			codeNodeEntry: $codeNodeEntry,
-			schemaProperties: $properties
+			lookups: new FlowLookups(subFlowTargets: $subFlowTargets, codeNodeEntry: $codeNodeEntry, schemaProperties: $properties)
 		)->build(
 			input: $input,
 			register: $scope['register'],
