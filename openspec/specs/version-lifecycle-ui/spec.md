@@ -29,16 +29,12 @@ SHALL NOT rely on `applicationUuid` alone to populate the version list.
 
 #### Scenario: Slug is passed to the version list
 
-@e2e exclude covered by tests/vitest/views/VersionHistory.spec.js > 'loads rows from the slug endpoint only and never filters on applicationUuid' (vitest)
-
 - **WHEN** `ManifestLayersDetail.vue` has loaded its `Application` object with
   `slug: "<slug>"`
 - **THEN** it renders `VersionHistory` with that slug available
 - **AND** the version list calls `GET /apps/buildiq/api/applications/<slug>/versions`
 
 #### Scenario: Versions render for an app with at least one version
-
-@e2e exclude covered by tests/vitest/views/VersionHistory.spec.js > 'lists versions newest-first and renders one row per ApplicationVersion' (vitest)
 
 - **GIVEN** an Application `<slug>` with one or more `ApplicationVersion` rows
 - **WHEN** the Manifest detail page loads
@@ -55,16 +51,12 @@ param (canonical production URL).
 
 #### Scenario: Click a non-production version opens it scoped
 
-@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
-
 
 - **GIVEN** a version list with a non-production version whose slug is `draft-2`
 - **WHEN** the user activates that row
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`
 
 #### Scenario: Click the production version opens the canonical URL
-
-@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
 
 
 - **GIVEN** the production version row
@@ -82,16 +74,12 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 
 #### Scenario: Edit a version opens the designer with the version param
 
-@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'Edit on draft-2 opens the designer with the version param' (vitest)
-
 - **GIVEN** a version row whose slug is `draft-2` and a caller with editor role
 - **WHEN** the user activates Edit on that row
 - **THEN** the app navigates to the designer route with
   `query: { _version: "draft-2" }` for `params: { slug: "<slug>" }`
 
 #### Scenario: Edit is hidden for viewers
-
-@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'shows no Edit link to a viewer' (vitest)
 
 - **GIVEN** a caller whose role on the app is viewer only
 - **WHEN** the version list renders
@@ -106,8 +94,6 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 **ID:** REQ-OBV-VLU-004
 
 #### Scenario: Production version is marked
-
-@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'marks only the production row as Production' (vitest)
 
 - **GIVEN** an Application whose `productionVersion` points at the version with slug
   `production`
@@ -127,8 +113,6 @@ mint a per-version register — see `application-versions` delta and design.md D
 **ID:** REQ-OBV-VLU-005
 
 #### Scenario: New draft clones production manifest and shares its register
-
-@e2e exclude covered by tests/views/ManifestLayersDetail.spec.js > 'clones the prod manifest, auto-names draft-N, POSTs and toasts' (vitest)
 
 - **GIVEN** an Application `<slug>` whose production version has manifest M and register
   `buildiq-<slug>-production`
@@ -159,8 +143,6 @@ the production role. After a successful release exactly one version is productio
 
 #### Scenario: Release promotes a draft to production
 
-@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an owner releases 1.3.0 through the release endpoint' (vitest)
-
 - **GIVEN** an Application with production version `V_old` (status `published`) and a draft
   `V_new`
 - **WHEN** an owner activates Release on `V_new`
@@ -171,15 +153,11 @@ the production role. After a successful release exactly one version is productio
 
 #### Scenario: Release is owner-only in the UI
 
-@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an editor sees no release action on the draft' (vitest)
-
 
 - **WHEN** the surface renders for a caller whose role is editor (not owner)
 - **THEN** the Release action is not shown
 
 #### Scenario: Release failure surfaces an error and does not silently double-produce
-
-@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'a failed release shows an error and leaves the production marker' (vitest)
 
 - **GIVEN** the release endpoint returns an error
 - **WHEN** an owner activates Release
@@ -200,14 +178,10 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Primary Open app opens production
 
-@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'opens production at the canonical URL with no version param' (vitest) — mutation-checked
-
 - **WHEN** the user clicks the primary Open app button
 - **THEN** the runtime opens at `/apps/buildiq/builder/<slug>` with no `?_version=` param
 
 #### Scenario: Chevron lists versions with View and Edit
-
-@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'lists production first, marked, and the draft with View and Edit for an editor' (vitest) — mutation-checked
 
 - **GIVEN** an Application with versions `production` and `draft-2`
 - **WHEN** an editor opens the Open-app chevron
@@ -217,15 +191,11 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Chevron View opens the version in the builder
 
-@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'opens a version in the builder with its _version param' (vitest) — mutation-checked
-
 - **GIVEN** the chevron lists version `draft-2`
 - **WHEN** the user activates its View/Use entry
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`
 
 #### Scenario: Archived versions are hidden by default
-
-@e2e exclude covered by tests/vitest/ApplicationDetailActionsChevron.spec.js > 'does not list an archived version' (vitest) — mutation-checked
 
 - **GIVEN** an Application with a version whose status is `archived`
 - **WHEN** the chevron opens with no "show archived" toggle engaged

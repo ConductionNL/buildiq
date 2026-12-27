@@ -146,8 +146,6 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Unsupported action for an event trigger is blocked in the editor
 
-@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'blocks run-synchronization on an object-created trigger with the not-expressible message' (vitest)
-
 
 - **WHEN** the editor selects trigger "object created" and then attempts to
   add a `run-flow` action (a `webhook` action on an object event runs as an
@@ -159,16 +157,12 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Condition on a schedule trigger is blocked
 
-@e2e exclude covered by tests/Unit/Service/AutomationCompilerServiceTest.php::testConditionOnScheduleTriggerIsBlocked (phpunit; the compiler refuses the combination)
-
 
 - **WHEN** the editor selects trigger "schedule" and enters a FEEL condition
 - **THEN** validation reports that conditions are only supported on manual
   triggers in v1 and the automation cannot be saved with the condition
 
 #### Scenario: Approval action on a schedule trigger is blocked
-
-@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'blocks an approval on a schedule trigger and names the supported triggers' (vitest)
 
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add an
@@ -179,16 +173,12 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on an event trigger is accepted
 
-@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'accepts an approval on an object-created trigger with no reason given' (vitest)
-
 
 - **WHEN** the editor selects trigger "object created" and adds an `approval`
   action with an assignee group
 - **THEN** the editor accepts the combination and the automation can be saved
 
 #### Scenario: generateDocument action on a schedule trigger is blocked
-
-@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'blocks generateDocument on a schedule trigger and names the supported triggers' (vitest)
 
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add a
@@ -324,8 +314,6 @@ security boundary.
 - **THEN** the automation is saved, compiled and enabled
 
 #### Scenario: Editor cannot enable on the production version
-
-@e2e exclude covered by tests/Unit/Controller/AutomationsControllerTest.php::testEditorCannotEnableOnProductionVersion (phpunit; 403 and nothing compiled) and ::testOwnerCanEnableOnProductionVersion (the owner succeeds)
 
 - **WHEN** the same editor attempts to enable an automation on the
   Application's production version
