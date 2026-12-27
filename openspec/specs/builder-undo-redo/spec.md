@@ -25,8 +25,6 @@ the explicit save action.
 
 #### Scenario: Undo restores the previous draft state
 
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'undo re-emits the previous manifest and enables redo' (vitest)
-
 - **WHEN** the user adds a page in the page designer
 - **AND** activates undo
 - **THEN** the draft manifest SHALL return to its state before the page
@@ -35,16 +33,12 @@ the explicit save action.
 
 #### Scenario: Redo re-applies an undone edit
 
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'redo replays the undone manifest' (vitest)
-
 - **WHEN** the user has undone the page-add edit
 - **AND** activates redo
 - **THEN** the added page SHALL reappear in the draft exactly as before
   the undo
 
 #### Scenario: A new edit after undo truncates the redo tail
-
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'a new edit after an undo truncates the redo tail' (vitest)
 
 - **WHEN** the user undoes an edit and then makes a different new edit
 - **THEN** redo SHALL no longer be available (the undone branch is
@@ -63,15 +57,11 @@ their keyboard shortcuts.
 
 #### Scenario: Both buttons disabled in a fresh session
 
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'starts with undo/redo disabled' (vitest)
-
 - **WHEN** the page designer opens on a loaded app with no edits made
 - **THEN** the Undo button SHALL be disabled
 - **AND** the Redo button SHALL be disabled
 
 #### Scenario: Buttons enable and disable as the stack moves
-
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'an edit enables undo' (vitest)
 
 - **WHEN** the user makes one edit
 - **THEN** Undo SHALL become enabled while Redo stays disabled
@@ -141,8 +131,6 @@ undo-bleed present at HEAD, where `reset()` had no callers).
 
 #### Scenario: History survives a sub-editor switch
 
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'history survives a selectPage sub-editor switch' (vitest)
-
 - **WHEN** the user edits page A, then selects page B (mounting a
   different sub-editor), then activates undo
 - **THEN** the edit to page A SHALL be undone
@@ -158,8 +146,6 @@ undo-bleed present at HEAD, where `reset()` had no callers).
   via version history)
 
 #### Scenario: Version switch resets the session history
-
-@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'a sessionKey change resets the history to the current manifest (both buttons disabled)' (vitest)
 
 - **WHEN** the user edits version X's draft and then switches to
   version Y via `?_version=`

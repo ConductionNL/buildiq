@@ -106,7 +106,6 @@ row.
 **ID:** REQ-OBWIZ-004
 
 #### Scenario: Admin composes a 3-version chain by adding rows
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.scenarios.spec.js > 'a maker composes Development, Staging, Production by adding rows and moving rows' (vitest)
 
 - **WHEN** the admin starts on step 3 (one default row `Production`)
 - **AND** clicks `+ Add version` to append a second row, types `Staging` as the name
@@ -152,7 +151,6 @@ above, not a gap in it, and nothing depends on it.
 - **THEN** the slug chip displays `my-cool-app`
 
 #### Scenario: Leading-underscore slug is rejected
-@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.scenarios.spec.js > 'a version slug starting with an underscore is refused with the reserved-name message' (vitest)
 
 - **WHEN** the admin opens the Advanced toggle and types `_internal` as a version slug
 - **THEN** an inline error appears: "Version slugs cannot start with `_` (reserved for
