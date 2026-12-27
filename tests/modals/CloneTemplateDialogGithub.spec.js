@@ -11,6 +11,8 @@
  *   - a strict-parse failure returned by the endpoint is surfaced in the dialog
  *     naming the offending file, creating nothing (no installed emission)
  *   - submission stays gated on a valid target (canSubmit)
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-malformed-repo-install-error-is-surfaced-in-the-dialog
  */
 
 import { mount } from '@vue/test-utils'
