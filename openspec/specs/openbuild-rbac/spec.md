@@ -85,6 +85,8 @@ manifest payload — deny-by-default per ADR-005.
 
 #### Scenario: Non-member cannot read the manifest
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAUserTheApplicationDoesNotAdmitGetsNoManifest (phpunit): the answer is 403 and carries no part of the manifest
+
 - **WHEN** user `eve` whose groups do not intersect with any of the
   Application's `permissions.owners`, `permissions.editors`, or
   `permissions.viewers` requests its manifest
@@ -127,6 +129,8 @@ Applications do not appear in the list.
 **ID:** REQ-OBRBAC-003
 
 #### Scenario: List omits Applications without any role
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerListMineTest.php::testListsOnlyTheCallersApplicationsAndStripsViewerRosters (phpunit): of three Applications only the two the caller holds a role on are listed
 
 - **WHEN** user `bob` opens the Buildiq Application list
 - **AND** the organisation contains 10 Applications, of which 3 grant
