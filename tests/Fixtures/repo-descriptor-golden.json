@@ -31,5 +31,14 @@
         "neither": "general",
         "numeric": "5",
         "nullRecord": "general"
+    },
+    "OCA\\Buildiq\\Service\\AppRepoSerializer::resolveCategory": {
+        "record": "Forms",
+        "paddedRecord": "Forms",
+        "blankRecord": "Case",
+        "manifestOnly": "Case",
+        "neither": "general",
+        "numeric": "5",
+        "nullRecord": "general"
     }
 }
