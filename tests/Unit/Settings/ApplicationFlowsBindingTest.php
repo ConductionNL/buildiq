@@ -90,6 +90,25 @@ class ApplicationFlowsBindingTest extends TestCase {
 	}//end testAnApplicationDeclaresItsFlows()
 
 	/**
+	 * An application stored before flows existed, with no `flows` property, still validates, and the
+	 * schema neither requires `flows` nor supplies anything but an empty list as its default.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md
+	 */
+	public function testAnApplicationWithoutFlowsStaysValidAndGetsNone(): void {
+		$application = self::application();
+		$object      = ['slug' => 'older-app', 'name' => 'Older app'];
+
+		$this->assertTrue(self::valid($object));
+		$this->assertNotContains('flows', $application['required'] ?? []);
+		// The only default is the empty list: no binding is invented.
+		$this->assertSame([], $application['properties']['flows']['default'] ?? []);
+		$this->assertArrayNotHasKey('flows', $object);
+	}//end testAnApplicationWithoutFlowsStaysValidAndGetsNone()
+
+	/**
 	 * A flow is bound by UUID: a numeric id and a value that is not UUID-shaped are refused.
 	 *
 	 * @return void
