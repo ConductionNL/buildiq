@@ -387,6 +387,10 @@ export default {
 				unregister: (configKey) => this.unregisterConfigField(configKey),
 				errorFor: (configKey) => this.configErrorFor(configKey),
 			},
+
+			// The app's own register, which every register picker below lists
+			// first and preselects (CnRegisterSchemaSelect, openspec/changes/own-register-first).
+			cnPreferredRegister: () => this.appRegister,
 		}
 	},
 
