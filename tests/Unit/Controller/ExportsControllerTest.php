@@ -816,6 +816,22 @@ final class ExportsControllerTest extends TestCase {
 		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'queued'], $response->getData());
 	}//end testDownloadOfAQueuedJobSaysItIsNotReady()
 
+	/**
+	 * A running job that has no archive yet answers 409 'not ready' too.
+	 *
+	 * @return void
+	 */
+	public function testDownloadOfARunningJobSaysItIsNotReady(): void {
+		$this->stubJobRecord(job: ['uuid' => 'r-uuid', 'requestedBy' => 'alice', 'status' => 'running'], admin: false);
+		$this->exportJobService->method('resolveDownload')->willReturn(null);
+
+		$response = $this->buildController()->download('r-uuid');
+
+		self::assertInstanceOf(JSONResponse::class, $response);
+		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'running'], $response->getData());
+	}//end testDownloadOfARunningJobSaysItIsNotReady()
+
 	protected function tearDown(): void {
 		FunctionShadow::reset();
 		parent::tearDown();
