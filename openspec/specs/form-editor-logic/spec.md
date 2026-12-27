@@ -24,6 +24,8 @@ entirely rather than writing `steps: []`.
 
 #### Scenario: Adding a step groups fields by reference
 
+@e2e exclude covered by tests/components/page-editor/FormStepsManager.spec.js > 'adding a step emits an array with a derived kebab-case id' and 'assigns an unassigned field key to a step' (vitest)
+
 - **WHEN** the developer adds a step, titles it "Contact", and assigns
   the existing fields `wantsContact` and `email` to it
 - **THEN** `config.steps` gains one entry with a kebab-case `id`
@@ -34,11 +36,15 @@ entirely rather than writing `steps: []`.
 
 #### Scenario: Reordering steps reorders the wizard
 
+@e2e exclude covered by tests/components/page-editor/FormStepsManager.spec.js > 'reorders steps up and down' (vitest)
+
 - **WHEN** the developer moves the second of three steps up
 - **THEN** `config.steps` is rewritten with that step first-swapped into
   position one and all step contents unchanged
 
 #### Scenario: Deleting a step returns its fields to the unassigned pool
+
+@e2e exclude covered by tests/components/page-editor/FormStepsManager.spec.js > 'deleting a step returns its fields to the pool without touching field definitions' (vitest)
 
 - **WHEN** the developer deletes a step whose `fields` lists `email`
 - **THEN** the step entry is removed from `config.steps`
@@ -52,6 +58,8 @@ entirely rather than writing `steps: []`.
   complete-partition rule (every declared field in exactly one step)
 
 #### Scenario: Absent steps renders the single-step state
+
+@e2e exclude covered by tests/components/page-editor/FormStepsManager.spec.js > 'renders the single-step state when steps is absent/empty' (vitest)
 
 - **WHEN** the developer opens a form page whose `config` has no `steps`
   key
@@ -80,6 +88,8 @@ by the builder.
 
 #### Scenario: Authoring a condition with the field, op and value pickers
 
+@e2e exclude covered by tests/components/page-editor/VisibleWhenBuilder.spec.js > 'writes field + boolean value, omitting the default eq op' (vitest)
+
 
 - **WHEN** the developer opens the Conditions section on the `email`
   field, picks the sibling field `wantsContact`, keeps op `eq`, and
@@ -90,6 +100,8 @@ by the builder.
 
 #### Scenario: Ordering op coerces the value to a number
 
+@e2e exclude covered by tests/components/page-editor/VisibleWhenBuilder.spec.js > 'coerces a numeric value to a Number for an ordering op' (vitest)
+
 - **WHEN** the developer authors a condition with op `gt` and value `3`
 - **THEN** the written predicate is
   `visibleWhen: { "field": "<picked>", "op": "gt", "value": 3 }` with a
@@ -97,12 +109,16 @@ by the builder.
 
 #### Scenario: Clearing the condition removes the key
 
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'emitting null from VisibleWhenBuilder deletes the visibleWhen key' (vitest)
+
 
 - **WHEN** the developer clears an existing condition on a field
 - **THEN** the field object no longer carries a `visibleWhen` key
 - **AND** all other keys on that field are unchanged
 
 #### Scenario: Advanced endpoint or source conditions pass through untouched
+
+@e2e exclude covered by tests/components/page-editor/VisibleWhenBuilder.spec.js > 'renders a read-only summary for an advanced endpoint condition and never rewrites it' and 'renders a read-only summary for an advanced source condition' (vitest)
 
 - **WHEN** a field's `visibleWhen` was authored in raw JSON with an
   `endpoint` or `source` key
@@ -132,6 +148,8 @@ SHALL be marked invalid inline and not written.
 
 #### Scenario: Authoring validation writes the structured object
 
+@e2e exclude covered by tests/components/page-editor/FieldValidationBuilder.spec.js > 'writes the structured validation object' (vitest)
+
 - **WHEN** the developer sets required on, min `5`, max `254`, pattern
   `^[^@]+@[^@]+$`, and message `i18n.email-invalid` on the `email` field
 - **THEN** the field is written with `validation: { "required": true,
@@ -139,6 +157,8 @@ SHALL be marked invalid inline and not written.
   "i18n.email-invalid" }`
 
 #### Scenario: Legacy flat keys prefill and normalise on first edit
+
+@e2e exclude covered by tests/components/page-editor/FieldValidationBuilder.spec.js > 'prefills from legacy flat keys when no validation object exists yet' (vitest) and tests/components/page-editor/FormFieldBuilder.logic.spec.js > "writing validation migrates only the edited field's legacy flat keys" (vitest)
 
 
 - **WHEN** the developer opens the Validation section on a field that
@@ -151,6 +171,8 @@ SHALL be marked invalid inline and not written.
   its flat keys byte-for-byte
 
 #### Scenario: A non-compiling pattern is rejected inline
+
+@e2e exclude covered by tests/components/page-editor/FieldValidationBuilder.spec.js > 'a non-compiling pattern is marked invalid and never emitted' (vitest)
 
 - **WHEN** the developer enters the pattern `[a-` (an unterminated
   character class)
@@ -172,6 +194,8 @@ resolves it.
 **ID:** REQ-OBFEL-004
 
 #### Scenario: Deleting a field warns on the condition that references it
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'shows a live dangling-condition warning when the referenced field is removed, without deleting the stale visibleWhen' (vitest)
 
 
 - **WHEN** the `email` field's condition references `wantsContact` and
