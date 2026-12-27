@@ -591,10 +591,14 @@ The export submission endpoint (`POST /apps/buildiq/api/applications/{slug}/expo
 
 #### Scenario: SPA submission with the request token succeeds unchanged
 
+@e2e exclude covered by tests/Unit/Controller/ExportsControllerTest.php::testSubmitDoesNotCarryNoCsrfRequiredWhileDownloadDoes and tests/Unit/Controller/ExportsControllerTest.php::testSubmitQueuesJobAndReturns202 (phpunit)
+
 - **WHEN** `ExportDialog.vue` submits the same POST through `@nextcloud/axios` (which sends the `requesttoken`)
 - **THEN** the request SHALL pass the CSRF check and behave exactly as before this change (202 Accepted with `{ uuid }`)
 
 #### Scenario: Download stays reachable by navigation
+
+@e2e exclude covered by tests/Unit/Controller/ExportsControllerTest.php::testSubmitDoesNotCarryNoCsrfRequiredWhileDownloadDoes, testDownloadReturnsZipForOwner and testDownloadReturns404ForUnauthorizedCaller (phpunit)
 
 - **WHEN** an authorised user opens `/apps/buildiq/api/exports/{uuid}/download` as a plain browser navigation (no `requesttoken`)
 - **THEN** the ZIP SHALL stream successfully for an authorised, unexpired job

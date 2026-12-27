@@ -26,6 +26,7 @@ namespace OCA\Buildiq\Tests\Unit\Mcp\Handler;
 
 use OCA\Buildiq\Mcp\Handler\AbstractToolHandler;
 use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -46,6 +47,7 @@ use RuntimeException;
  */
 #[CoversClass(AbstractToolHandler::class)]
 #[UsesClass(AppOrganisationGuard::class)]
+#[UsesClass(LiveVersionWriteGuard::class)]
 final class AbstractToolHandlerGuardsTest extends TestCase {
 
 	/**
@@ -148,6 +150,8 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * With an audit trail and the app entity the bypass is recorded, then mirrored at info.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-mcp-admin-bypass-appears-in-the-audit-trail
 	 */
 	public function testABypassIsWrittenToTheAuditTrail(): void {
 		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
@@ -163,6 +167,8 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * A failed audit write is reported at critical with the reason, and nothing else is logged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCritical(): void {
 		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);

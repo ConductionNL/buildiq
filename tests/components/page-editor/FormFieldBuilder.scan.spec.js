@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/specs/page-codes/spec.md#requirement-forms-can-fill-a-field-from-a-scan-req-bqqr-002
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../../src/components/page-editor/fields/FormFieldBuilder.vue'
@@ -35,13 +36,24 @@ function last(wrapper) {
 
 describe('FormFieldBuilder scan field', () => {
 	it('offers scan as a type and, once picked, accepts every code format', async () => {
-		const wrapper = mountBuilder([{ key: 'trackingcode', label: 'Trackingcode', type: 'string' }])
-		const types = wrapper.findAll('select option').map((o) => o.attributes('value'))
+		const wrapper = mountBuilder([
+			{ key: 'trackingcode', label: 'Trackingcode', type: 'string' },
+		])
+		const types = wrapper
+			.findAll('select option')
+			.map((o) => o.attributes('value'))
 		expect(types).toContain('scan')
 
 		await wrapper.find('select').setValue('scan')
 
-		expect(last(wrapper)).toEqual([{ key: 'trackingcode', label: 'Trackingcode', type: 'scan', formats: ['qr', 'code128', 'ean13'] }])
+		expect(last(wrapper)).toEqual([
+			{
+				key: 'trackingcode',
+				label: 'Trackingcode',
+				type: 'scan',
+				formats: ['qr', 'code128', 'ean13'],
+			},
+		])
 	})
 
 	it('shows the formats only on a scan field and narrows them in listed order', async () => {
@@ -52,7 +64,13 @@ describe('FormFieldBuilder scan field', () => {
 		const groups = wrapper.findAll('[data-testid="form-field-scan-formats"]')
 		expect(groups).toHaveLength(1)
 		const boxes = groups[0].findAll('input[type="checkbox"]')
-		expect(boxes.map((b) => [b.attributes('value'), b.element.checked])).toEqual([['qr', true], ['code128', false], ['ean13', true]])
+		expect(boxes.map((b) => [b.attributes('value'), b.element.checked])).toEqual(
+			[
+				['qr', true],
+				['code128', false],
+				['ean13', true],
+			],
+		)
 
 		await boxes[1].setValue(true)
 		expect(last(wrapper)[1].formats).toEqual(['qr', 'code128', 'ean13'])
@@ -62,12 +80,16 @@ describe('FormFieldBuilder scan field', () => {
 	})
 
 	it('keeps formats chosen before when the type returns to scan, and drops them for another type', async () => {
-		const wrapper = mountBuilder([{ key: 'code', type: 'scan', formats: ['code128'] }])
+		const wrapper = mountBuilder([
+			{ key: 'code', type: 'scan', formats: ['code128'] },
+		])
 
 		await wrapper.find('select').setValue('string')
 		expect(last(wrapper)).toEqual([{ key: 'code', type: 'string' }])
 
-		const again = mountBuilder([{ key: 'code', type: 'string', formats: ['code128'] }])
+		const again = mountBuilder([
+			{ key: 'code', type: 'string', formats: ['code128'] },
+		])
 		await again.find('select').setValue('scan')
 		expect(last(again)[0].formats).toEqual(['code128'])
 	})

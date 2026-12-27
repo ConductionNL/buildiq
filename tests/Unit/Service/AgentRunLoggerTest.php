@@ -96,7 +96,7 @@ class AgentRunLoggerTest extends TestCase {
 			->willReturn($this->objectEntity(['id' => 'run-1', 'outcome' => 'applied']));
 
 		$logger = new AgentRunLogger(objectService: $this->objectService, logger: $this->logger);
-		$result = $logger->log(agent: $agent, userId: 'alice', prompt: 'Add a page', plan: $plan, toolCalls: $calls, outcome: 'applied');
+		$result = $logger->log(agent: $agent, userId: 'alice', run: ['prompt' => 'Add a page', 'plan' => $plan, 'toolCalls' => $calls, 'outcome' => 'applied']);
 
 		self::assertSame('run-1', $result['id']);
 		self::assertSame('applied', $result['outcome']);
@@ -135,7 +135,7 @@ class AgentRunLoggerTest extends TestCase {
 			->willReturn($this->objectEntity([]));
 
 		$logger = new AgentRunLogger(objectService: $this->objectService, logger: $this->logger);
-		$logger->log(agent: $agent, userId: 'alice', prompt: 'x', plan: [], toolCalls: [], outcome: 'discarded');
+		$logger->log(agent: $agent, userId: 'alice', run: ['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'discarded']);
 	}//end testLogResolvesAgentIdFromUuidFallback()
 
 	/**
@@ -150,7 +150,7 @@ class AgentRunLoggerTest extends TestCase {
 		$this->logger->expects(self::once())->method('error');
 
 		$logger = new AgentRunLogger(objectService: $this->objectService, logger: $this->logger);
-		$result = $logger->log(agent: ['id' => 'agent-1'], userId: 'alice', prompt: 'x', plan: [], toolCalls: [], outcome: 'plan-rejected');
+		$result = $logger->log(agent: ['id' => 'agent-1'], userId: 'alice', run: ['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'plan-rejected']);
 
 		self::assertSame([], $result);
 	}//end testLogSwallowsPersistenceFailure()
@@ -165,7 +165,7 @@ class AgentRunLoggerTest extends TestCase {
 		$this->objectService->method('saveObject')->willReturn($this->objectEntity(['id' => 'run-9', 'outcome' => 'rolled-back']));
 
 		$logger = new AgentRunLogger(objectService: $this->objectService, logger: $this->logger);
-		$result = $logger->log(agent: ['id' => 'agent-1'], userId: 'alice', prompt: 'x', plan: [], toolCalls: [], outcome: 'rolled-back');
+		$result = $logger->log(agent: ['id' => 'agent-1'], userId: 'alice', run: ['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'rolled-back']);
 
 		self::assertSame('run-9', $result['id']);
 		self::assertSame('rolled-back', $result['outcome']);

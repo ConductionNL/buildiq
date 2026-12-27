@@ -17,7 +17,15 @@
 		@closing="$emit('update:open', false)">
 		<div class="release-test-report">
 			<p>
-				{{ n('buildiq', '{count} check failed, so production is unchanged.', '{count} checks failed, so production is unchanged.', failedChecks.length, { count: failedChecks.length }) }}
+				{{
+					n(
+						'buildiq',
+						'{count} check failed, so production is unchanged.',
+						'{count} checks failed, so production is unchanged.',
+						failedChecks.length,
+						{ count: failedChecks.length },
+					)
+				}}
 			</p>
 			<ul class="release-test-report__checks">
 				<li v-for="(check, index) in failedChecks" :key="index">
@@ -29,7 +37,12 @@
 				<NcTextField
 					v-model="reason"
 					:label="t('buildiq', 'Reason to release anyway')"
-					:helperText="t('buildiq', 'The reason, your name and the failures are kept with the test run.')" />
+					:helperText="
+						t(
+							'buildiq',
+							'The reason, your name and the failures are kept with the test run.',
+						)
+					" />
 			</template>
 		</div>
 		<template #actions>

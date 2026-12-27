@@ -31,11 +31,15 @@ SHALL mark the "Fill from pasted text" fieldset inline.
 
 #### Scenario: A public form cannot use smart paste
 
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.smartPaste.spec.js > 'keeps the switch off on a public form and says why' (vitest)
+
 - **GIVEN** a form page in `public` mode
 - **WHEN** the maker tries to switch on "Fill from pasted text"
 - **THEN** the switch stays off and says "Only signed-in forms can use AI."
 
 #### Scenario: A removed field is caught
+
+@e2e exclude covered by tests/services/formLogicValidation.spec.js > 'names a field key the form does not have, so a removed field is caught' (vitest)
 
 - **GIVEN** a form with smart paste allowed on `telefoon`
 - **WHEN** the maker deletes the `telefoon` field and saves

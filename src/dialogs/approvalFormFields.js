@@ -38,7 +38,11 @@ function hasAskableShape(property) {
 	if (types.includes('array') || types.includes('object')) {
 		return false
 	}
-	return !('$ref' in property || 'inversedBy' in property || 'objectConfiguration' in property)
+	return !(
+		'$ref' in property
+		|| 'inversedBy' in property
+		|| 'objectConfiguration' in property
+	)
 }
 
 /**
@@ -73,7 +77,13 @@ export function formFieldsOf(action) {
 		return []
 	}
 	return fields
-		.filter((entry) => entry && typeof entry === 'object' && typeof entry.field === 'string' && entry.field !== '')
+		.filter(
+			(entry) =>
+				entry
+				&& typeof entry === 'object'
+				&& typeof entry.field === 'string'
+				&& entry.field !== '',
+		)
 		.map((entry) => ({ field: entry.field, required: entry.required === true }))
 }
 
@@ -90,7 +100,10 @@ export function storedForm(fields) {
 		return null
 	}
 	return {
-		fields: fields.map((entry) => ({ field: entry.field, required: entry.required === true })),
+		fields: fields.map((entry) => ({
+			field: entry.field,
+			required: entry.required === true,
+		})),
 	}
 }
 

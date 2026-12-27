@@ -89,12 +89,7 @@ class AppDelete extends Command {
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$slug = (string)$input->getArgument('slug');
-		$app = $this->catalogue->app(slug: $slug);
-		$uuid = null;
-		if ($app !== null) {
-			$uuid = ObjectRecord::uuid(record: $app);
-		}
-
+		$uuid = $this->uuidOf(slug: $slug);
 		if ($uuid === null) {
 			$output->writeln('<error>No app with the slug "' . $slug . '".</error>');
 			return Command::INVALID;
@@ -102,51 +97,120 @@ class AppDelete extends Command {
 
 		$deleteData = (bool)$input->getOption('delete-data');
 		$forced = (bool)$input->getOption('force');
-		if ($forced === false && $this->confirmed(input: $input, output: $output, slug: $slug, deleteData: $deleteData) === false) {
+		if ($forced === false && $this->confirmed(io: [$input, $output], prompt: $this->deletePrompt(slug: $slug, deleteData: $deleteData)) === false) {
 			$output->writeln('Nothing was deleted.');
 			return Command::SUCCESS;
 		}
 
-		$orphaned = $this->deletion->deleteApplication(appUuid: $uuid, appSlug: $slug, deleteData: $deleteData);
-		if ($orphaned !== []) {
-			$output->writeln('<error>Deleted "' . $slug . '", but these could not be removed:</error>');
-			foreach ($orphaned as $resource) {
-				$output->writeln('  - ' . $resource);
-			}
+		return $this->deleteAndReport(app: ['uuid' => $uuid, 'slug' => $slug, 'deleteData' => $deleteData], output: $output);
+	}//end execute()
 
+	/**
+	 * Delete the app and say what went, or which registers were left behind.
+	 *
+	 * @param array{uuid: string, slug: string, deleteData: bool} $app    The app and whether its data goes too.
+	 * @param OutputInterface                                     $output The command output.
+	 *
+	 * @return int The command exit code.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-delete-an-app-from-the-command-line-req-bqic-007
+	 */
+	private function deleteAndReport(array $app, OutputInterface $output): int {
+		$orphaned = $this->deletion->deleteApplication(appUuid: $app['uuid'], appSlug: $app['slug'], deleteData: $app['deleteData']);
+		if ($orphaned !== []) {
+			$output->writeln($this->orphanLines(slug: $app['slug'], orphaned: $orphaned));
 			return Command::FAILURE;
 		}
 
+		$output->writeln($this->deletedLine(slug: $app['slug'], deleteData: $app['deleteData']));
+		return Command::SUCCESS;
+	}//end deleteAndReport()
+
+	/**
+	 * The uuid of the app with this slug, or null when there is none.
+	 *
+	 * @param string $slug The app slug.
+	 *
+	 * @return string|null The uuid.
+	 */
+	private function uuidOf(string $slug): ?string {
+		$app = $this->catalogue->app(slug: $slug);
+		if ($app === null) {
+			return null;
+		}
+
+		return ObjectRecord::uuid(record: $app);
+	}//end uuidOf()
+
+	/**
+	 * The error lines naming what could not be removed.
+	 *
+	 * @param string       $slug     The app slug.
+	 * @param array<mixed> $orphaned The resources left behind.
+	 *
+	 * @return array<int,string> One line each.
+	 */
+	private function orphanLines(string $slug, array $orphaned): array {
+		$lines = ['<error>Deleted "' . $slug . '", but these could not be removed:</error>'];
+		foreach ($orphaned as $resource) {
+			$lines[] = '  - ' . $resource;
+		}
+
+		return $lines;
+	}//end orphanLines()
+
+	/**
+	 * The success line, saying whether the data went too.
+	 *
+	 * @param string $slug       The app slug.
+	 * @param bool   $deleteData Whether the data was deleted too.
+	 *
+	 * @return string The line.
+	 */
+	private function deletedLine(string $slug, bool $deleteData): string {
 		$kept = ' Its registers and records were kept.';
 		if ($deleteData === true) {
 			$kept = ' Its registers and records were deleted too.';
 		}
 
-		$output->writeln('<info>Deleted the app "' . $slug . '" and its versions.' . $kept . '</info>');
-		return Command::SUCCESS;
-	}//end execute()
+		return '<info>Deleted the app "' . $slug . '" and its versions.' . $kept . '</info>';
+	}//end deletedLine()
 
 	/**
 	 * Ask whether to go on; no answer (a non-interactive run) is no.
 	 *
-	 * @param InputInterface  $input      The command input.
-	 * @param OutputInterface $output     The command output.
-	 * @param string          $slug       The app slug.
-	 * @param bool            $deleteData Whether the data goes too.
+	 * @param array{0: InputInterface, 1: OutputInterface} $io     The command input and output.
+	 * @param string                                       $prompt The question to confirm.
 	 *
 	 * @return bool True when confirmed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-delete-an-app-from-the-command-line-req-bqic-007
 	 */
-	private function confirmed(InputInterface $input, OutputInterface $output, string $slug, bool $deleteData): bool {
-		$what = 'Delete the app "' . $slug . '" and its versions';
-		if ($deleteData === true) {
-			$what .= ', AND its registers and records';
-		}
-
+	private function confirmed(array $io, string $prompt): bool {
 		$helper = $this->getHelper(name: 'question');
 		if (($helper instanceof QuestionHelper) === false) {
 			return false;
 		}
 
-		return (bool)$helper->ask($input, $output, new ConfirmationQuestion($what . '? [y/N] ', false));
+		return (bool)$helper->ask($io[0], $io[1], new ConfirmationQuestion($prompt . '? [y/N] ', false));
 	}//end confirmed()
+
+	/**
+	 * What the delete asks the operator to confirm.
+	 *
+	 * @param string $slug       The app slug.
+	 * @param bool   $deleteData Whether the data goes too.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-delete-an-app-from-the-command-line-req-bqic-007
+	 */
+	private function deletePrompt(string $slug, bool $deleteData): string {
+		$what = 'Delete the app "' . $slug . '" and its versions';
+		if ($deleteData === true) {
+			$what .= ', AND its registers and records';
+		}
+
+		return $what;
+	}//end deletePrompt()
 }//end class

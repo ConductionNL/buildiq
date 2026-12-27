@@ -15,9 +15,9 @@
  * earlier run.
  *
  * @spec openspec/specs/page-layout-per-type/spec.md
- * @e2e page-layout-per-type/requirement-a-tab-declares-its-kind-and-an-admin-orders-tabs-per-case-type-req-obpl-004/a-case-type-gets-its-own-three-tabs
- * @e2e page-layout-per-type/requirement-a-widget-tab-holds-a-grid-each-widget-with-a-width-and-an-order-req-obpl-005/two-widgets-sit-side-by-side-and-a-third-fills-the-row
- * @e2e page-layout-per-type/requirement-the-header-is-its-own-slot-with-fields-and-chips-per-case-type-req-obpl-007/the-building-permit-header-shows-the-address-and-the-term
+ * @e2e page-layout-per-type::a-case-type-gets-its-own-three-tabs
+ * @e2e page-layout-per-type::two-widgets-sit-side-by-side-and-a-third-fills-the-row
+ * @e2e page-layout-per-type::the-building-permit-header-shows-the-address-and-the-term
  */
 import { expect, test } from '@playwright/test'
 

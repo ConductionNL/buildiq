@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
  */
+
 import { describe, expect, it } from 'vitest'
 import { captureBlock, collectSchemaRefs } from '../../src/services/blockCapture.js'
 import { rewriteSchemaRefs } from '../../src/services/templateCapture.js'

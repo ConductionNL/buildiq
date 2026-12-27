@@ -40,6 +40,7 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * Parent loading of ApplicationVersionOwnerGuard.
  *
  * @covers \OCA\Buildiq\Lifecycle\ApplicationVersionOwnerGuard
+ * @uses \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\PermissionResolver
  */
 final class ApplicationVersionOwnerGuardParentTest extends TestCase {

@@ -258,7 +258,7 @@ class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 			]
 		);
 		$this->appOverrideService->expects($this->once())->method('upsert')
-			->with('docudesk', [], null, '', true)
+			->with(['appId' => 'docudesk', 'delta' => [], 'baseRef' => null], '', true)
 			->willReturn([]);
 		$this->objectService->expects($this->once())->method('deleteObject')
 			->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [
@@ -279,6 +279,24 @@ class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 		);
 
 	}//end testMalformedFieldsAreNormalisedAndSelfIdIsUsed()
+
+	/**
+	 * A failed upsert says which override failed and that its source row is kept.
+	 *
+	 * @return void
+	 */
+	public function testAFailedUpsertIsReportedAndTheSourceRowKept(): void {
+		$this->rows(rows: [['appId' => 'docudesk', 'manifestDelta' => []]]);
+		$this->appOverrideService->method('upsert')->willThrowException(new RuntimeException('create denied'));
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$this->step()->run($this->output);
+
+		$this->assertContains(
+			"warning: Migrate-app-overrides-to-hybrid: FAILED to migrate override 'docudesk' (create denied); source row preserved.",
+			$this->said
+		);
+	}//end testAFailedUpsertIsReportedAndTheSourceRowKept()
 
 	/**
 	 * A row with no identifier is migrated without a delete attempt.

@@ -103,15 +103,15 @@
 
 		<!-- Mounted as a sibling of CnDashboardPage (which has no default slot),
 		     so the wizard modal actually renders when showWizard flips true. -->
-		<CreateApplicationWizard v-if="showWizard" v-model:show="showWizard" @created="onAppCreated" />
+		<CreateApplicationWizard
+			v-if="showWizard"
+			v-model:show="showWizard"
+			@created="onAppCreated" />
 	</div>
 </template>
 
 <script>
-import {
-	CnDashboardPage,
-	CnDataTable,
-} from '@conduction/nextcloud-vue'
+import { CnDashboardPage, CnDataTable } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent } from '@nextcloud/vue'
@@ -125,7 +125,9 @@ import KpiLinkTile from '../components/dashboard/KpiLinkTile.vue'
 // The wizard (and the icon catalogues it builds) loads the first time it
 // opens, not with the page.
 // @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
-const CreateApplicationWizard = defineAsyncComponent(() => import('../dialogs/CreateApplicationWizard.vue'))
+const CreateApplicationWizard = defineAsyncComponent(
+	() => import('../dialogs/CreateApplicationWizard.vue'),
+)
 
 export default {
 	name: 'DashboardIndex',

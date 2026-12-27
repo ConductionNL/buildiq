@@ -90,19 +90,30 @@ final class FiredAutomationTrigger {
 			return self::forEntity(type: 'object-deleted', entity: $event->getObject());
 		}
 
-		if ($event instanceof ObjectTransitionedEvent) {
-			return new self(
-				fired: [
-					'lifecycle-transition',
-					$event->getSchema(),
-					self::stringOf(entity: $event->getObject(), getter: 'getUuid'),
-					$event->getAction(),
-				]
-			);
+		return self::fromTransition(event: $event);
+	}//end fromEvent()
+
+	/**
+	 * The lifecycle-transition trigger of a transitioned event, or null for any other event.
+	 *
+	 * @param Event $event Dispatched event.
+	 *
+	 * @return self|null
+	 */
+	private static function fromTransition(Event $event): ?self {
+		if (($event instanceof ObjectTransitionedEvent) === false) {
+			return null;
 		}
 
-		return null;
-	}//end fromEvent()
+		return new self(
+			fired: [
+				'lifecycle-transition',
+				$event->getSchema(),
+				self::stringOf(entity: $event->getObject(), getter: 'getUuid'),
+				$event->getAction(),
+			]
+		);
+	}//end fromTransition()
 
 	/**
 	 * The trigger of a create, update or delete event on the entity.
@@ -197,13 +208,24 @@ final class FiredAutomationTrigger {
 			return false;
 		}
 
+		return $this->triggerMatches(trigger: $trigger);
+	}//end fires()
+
+	/**
+	 * Whether a trigger block names the trigger type, schema and (for a lifecycle transition) action that fired.
+	 *
+	 * @param array<string,mixed> $trigger The automation's `trigger` block.
+	 *
+	 * @return bool
+	 */
+	private function triggerMatches(array $trigger): bool {
 		[$triggerType, $schemaSlug, , $transitionAction] = $this->fired;
 		if ((string)($trigger['type'] ?? '') !== $triggerType || (string)($trigger['schema'] ?? '') !== $schemaSlug) {
 			return false;
 		}
 
 		return $triggerType !== 'lifecycle-transition' || (string)($trigger['transition'] ?? '') === (string)$transitionAction;
-	}//end fires()
+	}//end triggerMatches()
 
 	/**
 	 * Whether the automation carries at least one action of the given type.
@@ -214,12 +236,7 @@ final class FiredAutomationTrigger {
 	 * @return bool
 	 */
 	private static function hasAction(array $automation, string $actionType): bool {
-		$actions = $automation['actions'] ?? [];
-		if (is_array($actions) === false) {
-			return false;
-		}
-
-		foreach ($actions as $action) {
+		foreach (self::actionsOf(automation: $automation) as $action) {
 			if (is_array($action) === true && ($action['type'] ?? '') === $actionType) {
 				return true;
 			}
@@ -227,6 +244,22 @@ final class FiredAutomationTrigger {
 
 		return false;
 	}//end hasAction()
+
+	/**
+	 * The automation's action list; anything but an array counts as none.
+	 *
+	 * @param array<string, mixed> $automation The automation record.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function actionsOf(array $automation): array {
+		$actions = ($automation['actions'] ?? []);
+		if (is_array($actions) === false) {
+			return [];
+		}
+
+		return $actions;
+	}//end actionsOf()
 
 	/**
 	 * A string read off an `ObjectEntity` getter, or '' when absent or not a string.

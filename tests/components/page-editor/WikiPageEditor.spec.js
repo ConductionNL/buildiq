@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,9 @@
  *    offer schema properties once bound").
  *  - An unsurfaced key survives a titleField edit.
  *  - validatedConfigKeys matches the thirteen pinned keys.
+ *
+ * @spec openspec/specs/page-editor-coverage/spec.md#wiki-register-and-schema-are-marked-invalid-when-empty
+ * @spec openspec/specs/page-editor-coverage/spec.md#wiki-field-mappings-offer-schema-properties-once-bound
  */
 
 import { mount } from '@vue/test-utils'

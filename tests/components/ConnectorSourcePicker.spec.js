@@ -6,6 +6,9 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for ConnectorSourcePicker.vue.
  *
  * Spec: openconnector-api-sources (REQ-OCAS-002, REQ-OCAS-004, REQ-OCAS-005).
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#designer-never-displays-credentials
+ * @spec openspec/specs/openconnector-api-sources/spec.md#designer-degrades-when-openconnector-is-missing
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -236,18 +239,29 @@ describe('ConnectorSourcePicker', () => {
 		})
 
 		it('keeps an endpoint without a target as unbound to any source', async () => {
-			const wrapper = await fetchWith({ sources: [], endpoints: [{ endpoint: 'x' }] })
-			expect(wrapper.vm.endpoints).toEqual([{ path: 'x', sourceId: '', sourceName: '' }])
+			const wrapper = await fetchWith({
+				sources: [],
+				endpoints: [{ endpoint: 'x' }],
+			})
+			expect(wrapper.vm.endpoints).toEqual([
+				{ path: 'x', sourceId: '', sourceName: '' },
+			])
 		})
 
-		it.each([[null], [{ results: 'nope' }], [{}], ['text']])('reads the response %j as no rows', async (body) => {
-			const wrapper = await fetchWith({ sources: body, endpoints: body })
-			expect(wrapper.vm.sources).toEqual([])
-			expect(wrapper.vm.endpoints).toEqual([])
-		})
+		it.each([[null], [{ results: 'nope' }], [{}], ['text']])(
+			'reads the response %j as no rows',
+			async (body) => {
+				const wrapper = await fetchWith({ sources: body, endpoints: body })
+				expect(wrapper.vm.sources).toEqual([])
+				expect(wrapper.vm.endpoints).toEqual([])
+			},
+		)
 
 		it('clears both lists and flags an error when a request fails', async () => {
-			const wrapper = await fetchWith({ sources: [{ id: 'a' }], endpoints: [] })
+			const wrapper = await fetchWith({
+				sources: [{ id: 'a' }],
+				endpoints: [],
+			})
 			axios.get.mockRejectedValue(new Error('down'))
 			await wrapper.vm.fetchEndpoints()
 			expect(wrapper.vm.error).toBe(true)
@@ -261,18 +275,21 @@ describe('ConnectorSourcePicker', () => {
 			[{ id: 'src-kvk' }, 'kvk/companies'],
 			[{ id: 'src-bag' }, ''],
 			[{ id: 'src-bag' }, 'unknown/path'],
-		])('keeps the binding when picking %j with %j bound', async (option, endpointPath) => {
-			wireObjects({ sources: [KVK, BAG], endpoints: ENDPOINTS })
-			const wrapper = mount(ConnectorSourcePicker, {
-				propsData: { binding: { endpointPath } },
-				stubs: { NcSelect: NcSelectStub },
-			})
-			await flush()
-			await flush()
-			wrapper.vm.onSelectSource(option)
-			expect(wrapper.vm.pickedSourceId).toBe(option ? option.id : '')
-			expect(wrapper.emitted('update:endpointPath')).toBeUndefined()
-		})
+		])(
+			'keeps the binding when picking %j with %j bound',
+			async (option, endpointPath) => {
+				wireObjects({ sources: [KVK, BAG], endpoints: ENDPOINTS })
+				const wrapper = mount(ConnectorSourcePicker, {
+					propsData: { binding: { endpointPath } },
+					stubs: { NcSelect: NcSelectStub },
+				})
+				await flush()
+				await flush()
+				wrapper.vm.onSelectSource(option)
+				expect(wrapper.vm.pickedSourceId).toBe(option ? option.id : '')
+				expect(wrapper.emitted('update:endpointPath')).toBeUndefined()
+			},
+		)
 
 		it('unbinds an endpoint bound with a leading slash on a source switch', async () => {
 			wireObjects({ sources: [KVK, BAG], endpoints: ENDPOINTS })

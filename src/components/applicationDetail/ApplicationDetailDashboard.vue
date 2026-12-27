@@ -208,7 +208,9 @@
 		     SchemasWidget were implemented for REQ-OBADO-009 and mounted
 		     nowhere; FlowsWidget completes the set. -->
 		<section class="ob-detail-dashboard__structure">
-			<StoriesWidget v-if="activeStories.length > 0" :stories="activeStories" />
+			<StoriesWidget
+				v-if="activeStories.length > 0"
+				:stories="activeStories" />
 			<PagesWidget
 				:appSlug="appSlug"
 				:versionSlug="activeVersionSlug"

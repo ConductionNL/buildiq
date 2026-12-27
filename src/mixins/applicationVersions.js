@@ -101,7 +101,9 @@ export const applicationVersionsMixin = {
 		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-application-detail-ui/tasks.md#task-1
 		 */
 		productionVersionUuid() {
-			return versionUuidOf(this.application && this.application.productionVersion)
+			return versionUuidOf(
+				this.application && this.application.productionVersion,
+			)
 		},
 
 		/**

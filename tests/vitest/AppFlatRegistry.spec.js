@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * unwrapped to its component (bare components kept, empty entries dropped),
  * with the connection header-action handlers merged on top.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -47,7 +48,9 @@ describe('App flatRegistry', () => {
 	})
 
 	it('lets the connection handlers win over a same-named entry', () => {
-		const out = flatRegistryOf({ openIntegriqConnections: { component: { name: 'X' } } })
+		const out = flatRegistryOf({
+			openIntegriqConnections: { component: { name: 'X' } },
+		})
 		expect(typeof out.openIntegriqConnections).toBe('function')
 	})
 

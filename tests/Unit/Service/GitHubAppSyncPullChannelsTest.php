@@ -90,6 +90,8 @@ class GitHubAppSyncPullChannelsTest extends TestCase {
 	 * The applier receives the pulled template, the linked repo, the ref,
 	 * the credential, the acting user and this instance's application.
 	 *
+	 * @spec app-channel-application#pulling-a-v2-repo-applies-its-channels
+	 *
 	 * @return void
 	 */
 	public function testPullHandsTheLinkedRepoAndLocalApplicationToTheApplier(): void {

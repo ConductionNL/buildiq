@@ -1,0 +1,650 @@
+{
+	"info": {
+		"name": "buildiq-api-shell-routes",
+		"description": "The sandbox, builder and runtime shell routes and the OpenAPI document that no collection reached: anonymous callers are refused with 401, a signed-in admin gets the shell (or the empty 404 for an unknown sandbox code).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin"
+		}
+	],
+	"item": [
+		{
+			"name": "sandbox evaluator: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/sandbox/evaluator"
+			}
+		},
+		{
+			"name": "sandbox evaluator: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));",
+							"pm.test('body contains the expected marker', () => pm.expect(pm.response.text()).to.include(\"window.addEventListener('message'\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/sandbox/evaluator"
+			}
+		},
+		{
+			"name": "sandbox preview: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/sandbox/preview"
+			}
+		},
+		{
+			"name": "sandbox preview: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/sandbox/preview"
+			}
+		},
+		{
+			"name": "sandbox code, unknown slug: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/sandbox/doesnotexist/1.0.0/abc"
+			}
+		},
+		{
+			"name": "sandbox code, unknown slug: signed in gets an empty 404",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.expect(pm.response.code).to.eql(404));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));",
+							"pm.test('body is an empty document', () => pm.expect(pm.response.text()).to.not.include('<script'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/sandbox/doesnotexist/1.0.0/abc"
+			}
+		},
+		{
+			"name": "builder shell: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist"
+			}
+		},
+		{
+			"name": "builder shell: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist"
+			}
+		},
+		{
+			"name": "builder shell, trailing slash: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist/"
+			}
+		},
+		{
+			"name": "builder shell, trailing slash: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist/"
+			}
+		},
+		{
+			"name": "runtime shell: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/run/doesnotexist/"
+			}
+		},
+		{
+			"name": "runtime shell: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/run/doesnotexist/"
+			}
+		},
+		{
+			"name": "builder designer sub-path: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist/designer"
+			}
+		},
+		{
+			"name": "builder designer sub-path: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist/designer"
+			}
+		},
+		{
+			"name": "builder page sub-path: anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.expect(pm.response.code).to.eql(401));",
+							"pm.test('body message is Current user is not logged in', () => pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist/some/page"
+			}
+		},
+		{
+			"name": "builder page sub-path: signed in as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('content-type text/html', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/builder/doesnotexist/some/page"
+			}
+		},
+		{
+			"name": "openapi: shape",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.expect(pm.response.code).to.eql(200));",
+							"pm.test('body openapi is 3.0.3', () => pm.expect(pm.response.json().openapi).to.eql(\"3.0.3\"));",
+							"pm.test('body info.title is Buildiq', () => pm.expect(pm.response.json().info.title).to.eql(\"Buildiq\"));",
+							"pm.test('lists paths', () => pm.expect(Object.keys(pm.response.json().paths).length).to.be.above(10));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"auth": {
+					"type": "noauth"
+				},
+				"url": "{{base_url}}/index.php/apps/buildiq/api/openapi.json"
+			}
+		}
+	]
+}

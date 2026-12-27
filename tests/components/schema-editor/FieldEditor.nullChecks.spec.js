@@ -49,7 +49,9 @@ describe('FieldEditor null and undefined checks', () => {
 	it('saves no default for a null, undefined or empty one', () => {
 		const field = fieldOf({ type: 'string' })
 		for (const value of [null, undefined, '']) {
-			expect(propertyOf({ ...field, default: value })).not.toHaveProperty('default')
+			expect(propertyOf({ ...field, default: value })).not.toHaveProperty(
+				'default',
+			)
 		}
 	})
 
@@ -68,13 +70,20 @@ describe('FieldEditor null and undefined checks', () => {
 	it('drops a validation rule set to empty, null or undefined, and keeps 0', () => {
 		const { updateValidation } = FieldEditor.methods
 		for (const value of ['', null, undefined]) {
-			const host = { fields: [{ validation: { minLength: 2, maxLength: 9 } }], emitFields: vi.fn() }
+			const host = {
+				fields: [{ validation: { minLength: 2, maxLength: 9 } }],
+				emitFields: vi.fn(),
+			}
 			updateValidation.call(host, 0, 'minLength', value)
-			expect(host.emitFields.mock.calls[0][0][0].validation).toEqual({ maxLength: 9 })
+			expect(host.emitFields.mock.calls[0][0][0].validation).toEqual({
+				maxLength: 9,
+			})
 		}
 		const host = { fields: [{ validation: {} }], emitFields: vi.fn() }
 		updateValidation.call(host, 0, 'minLength', 0)
-		expect(host.emitFields.mock.calls[0][0][0].validation).toEqual({ minLength: 0 })
+		expect(host.emitFields.mock.calls[0][0][0].validation).toEqual({
+			minLength: 0,
+		})
 	})
 
 	it('coerces an empty, null or undefined input to null', () => {

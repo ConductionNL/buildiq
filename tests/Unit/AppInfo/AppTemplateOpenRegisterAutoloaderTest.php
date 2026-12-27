@@ -29,6 +29,7 @@ require_once __DIR__ . '/../../../lib/Resources/template/lib/AppInfo/OpenRegiste
 use OCA\AppTemplate\AppInfo\OpenRegisterAutoloader;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -37,6 +38,7 @@ use RuntimeException;
  * Tests for the template's OpenRegisterAutoloader.
  */
 #[CoversClass(OpenRegisterAutoloader::class)]
+#[UsesClass(\OCA\Buildiq\AppInfo\OpenRegisterAutoloader::class)]
 final class AppTemplateOpenRegisterAutoloaderTest extends TestCase {
 	/**
 	 * Temporary fake openregister app directory.

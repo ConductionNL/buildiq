@@ -34,11 +34,11 @@ optional). The editor MUST enforce the canonical schema rule that
 `action`, when set, makes `route` and `href` ignored, by surfacing a
 disabled-with-tooltip state on those fields.
 
-@e2e exclude visual-editor component spec — drag-reorder, third-level nesting block, and `action` field disabling `route`/`href` are MenuTreeEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface for the menu tree editor in isolation
 
 **ID:** REQ-OBPD-001
 
 #### Scenario: Drag-reorder updates the manifest in order
+
 
 - **WHEN** the editor lists three menu entries and the user drags the
   third entry to the first position
@@ -69,7 +69,6 @@ authors the manifest's `pages[]` array. The editor SHALL support
 adding, removing, and drag-reordering pages, and MUST enforce the
 following invariants before allowing a save:
 
-@e2e exclude visual-editor component spec — duplicate-id inline error marks, disabled Save button on duplication, and page-type-pick-then-sub-editor-mount are PageListEditor.vue component contracts verified by Vitest unit tests; the route to the page designer is covered by the buildiq-runtime Playwright tests
 
 - Every `pages[].id` SHALL be unique within the manifest.
 - Every `pages[].route` SHALL match the vue-router pattern grammar
@@ -91,6 +90,7 @@ following invariants before allowing a save:
 
 #### Scenario: Page-type pick mounts the matching sub-editor
 
+
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
 - **AND** the new page is appended to `pages[]` with `type: 'form'`
@@ -111,11 +111,12 @@ config sub-shape declared in the canonical schema's `pages[].config`
 description block. The page-list editor SHALL mount the sub-editor
 whose name matches the selected page's `type` field.
 
-@e2e exclude visual-editor component spec — type-swap unmounts `IndexPageEditor` and mounts `DashboardPageEditor`, resets config block, and side-panel validator — are sub-editor component-swap contracts verified by Vitest unit tests; no independent Playwright-testable URL surface for sub-editor type changes in isolation
 
 **ID:** REQ-OBPD-003
 
 #### Scenario: Switching page type swaps the sub-editor
+
+@e2e exclude covered by tests/views/PageDesigner.spec.js > 'switching selectedIndex updates the rendered sub-editor' (vitest)
 
 - **WHEN** the user edits an existing `type: index` page and changes
   its type to `dashboard`
@@ -131,7 +132,6 @@ whose name matches the selected page's `type` field.
 `IndexPageEditor.vue` SHALL author the index-type `config` block per
 the canonical schema. It SHALL expose:
 
-@e2e exclude visual-editor component spec — `@self.*` metadata column picker, `ActionBuilder.vue` action list, sidebar/cardComponent sub-blocks, and string-shorthand vs typed-column lossless round-trip are IndexPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 - A **register picker** populated from the user's accessible
   OpenRegister registers (via OR REST).
@@ -164,7 +164,6 @@ the canonical schema. It SHALL expose:
 `DetailPageEditor.vue` SHALL author the detail-type `config` block. It
 SHALL expose:
 
-@e2e exclude visual-editor component spec — `SidebarTabBuilder.vue` tab list overriding built-in sidebar tabs, exactly-one-of `widgets[]`/`component` validator, and route-param-schema auto-derive from route string are DetailPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 - **Register + schema picker** mirroring the index sub-editor.
 - A **route-param schema** that auto-derives expected `$route.params`
@@ -194,7 +193,6 @@ SHALL expose:
 `FormPageEditor.vue` SHALL author the form-type `config` block. It
 SHALL expose:
 
-@e2e exclude visual-editor component spec — `submitHandler`/`submitEndpoint` exactly-one-of mutual-clear, `submitMethod` closed-enum validation from raw JSON, `FormFieldBuilder.vue` field list are FormPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 - A **field list** built from `FormFieldBuilder.vue` matching the
   canonical `formField` `$def`, including validation rules
@@ -246,11 +244,12 @@ enabled. The sub-editor SHALL also expose a free-form JSON editor for the
 `type: custom` configs to be "any shape the custom component
 expects".
 
-@e2e exclude visual-editor component spec — registry-backed picker from live-preview `customComponents` prop keys, free-text fallback warning when in-memory loader is absent, and free-form JSON config editor are CustomPageEditor.vue component contracts verified by Vitest unit tests; no independent Playwright-testable URL surface
 
 **ID:** REQ-OBPD-007
 
 #### Scenario: Registry-backed picker lists known components
+
+@e2e exclude covered by tests/components/page-editor/CustomPageEditor.registry.spec.js > 'offers the keys PageDesigner passes from its live preview' (vitest)
 
 - **WHEN** the live-preview pane is active and the registry exposes
   three custom-component keys
@@ -259,6 +258,8 @@ expects".
 - **AND** the free-form JSON editor opens with an empty `config: {}`
 
 #### Scenario: Free-text fallback when preview is unavailable
+
+@e2e exclude covered by tests/components/page-editor/CustomPageEditor.registry.spec.js > 'offers no suggestions and shows the free-form hint without a registry' (vitest)
 
 - **WHEN** the live-preview pane is unavailable (in-memory manifest
   loader from chain spec #2 not detected)
@@ -281,7 +282,6 @@ is absent, the pane SHALL collapse to a "save & reload" affordance that
 opens `/builder/:slug` in a new browser tab against the last saved
 manifest, with an inline i18n note explaining the limitation.
 
-@e2e exclude mixed spec — sandboxed `CnAppRoot` re-mount on in-flight manifest change (in-memory `useAppManifest` overload from chain spec #2, now shipped) is verified by Vitest component tests mocking `useLivePreview`; the fallback "Save & open preview" button remains covered by the buildiq-page-designer Playwright tests
 
 **ID:** REQ-OBPD-008
 
@@ -301,6 +301,8 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Preview pane renders the in-flight manifest
 
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'keys the sandbox mount by the manifest content hash for clean re-mounts' (vitest) and tests/views/PageDesigner.preview.spec.js > 'rendering the preview never emits a manifest write (no PUT/save path)' (vitest)
+
 - **WHEN** chain spec #2's in-memory manifest loader is available
 - **AND** the user edits a page's `title` field
 - **THEN** the right-hand pane re-renders the preview with the new
@@ -309,11 +311,15 @@ The sandboxed `CnAppRoot` SHALL:
 
 #### Scenario: Fallback when in-memory loader is unavailable
 
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'renders the degraded fallback when preview is unavailable' (vitest)
+
 - **WHEN** chain spec #2's in-memory manifest loader is NOT detected
 - **THEN** the right-hand pane displays a "Save & open preview" button
   and no sandboxed `CnAppRoot` is mounted
 
 #### Scenario: Preview pane is not left blank when the loader IS detected
+
+@e2e exclude covered by tests/views/PageDesigner.preview.spec.js > 'mounts the preview sandbox when preview is available' (vitest)
 
 - **WHEN** chain spec #2's in-memory manifest loader IS detected
   (`previewAvailable` is `true`)
@@ -332,7 +338,6 @@ updated `Application` object via OpenRegister's existing REST API at
 designer MUST NOT introduce a new buildiq-side controller for
 manifest writes (ADR-022).
 
-@e2e exclude mixed spec — Save PUT to OR REST and dirty-indicator clear require editing manifest content and intercepting network requests; the OR REST write contract is verified by Newman; the Save-blocked-by-validator scenario requires injecting a validation error which is a Vitest unit test contract
 
 **ID:** REQ-OBPD-009
 
@@ -346,6 +351,7 @@ manifest writes (ADR-022).
 - **AND** the editor's "dirty" indicator clears
 
 #### Scenario: Save is blocked when validator reports errors
+
 
 - **WHEN** the validator has at least one open error in the
   side-panel error list
@@ -363,7 +369,6 @@ tabs SHALL share the same in-flight manifest state, so edits made in
 one tab are visible in the other when the user switches tabs without
 saving.
 
-@e2e exclude mixed spec — tab-switch shared in-flight manifest state and dirty-indicator persistence across tabs are controlled-component state contracts verified by Vitest unit tests; the Design/Raw JSON tab UI is covered by the buildiq-runtime Playwright tests (REQ-OBR-005)
 
 **ID:** REQ-OBPD-010
 
@@ -396,7 +401,6 @@ specific editor field whose JSON path matches the error path. The
 composable MUST NOT block the editor on validation — the UI stays
 responsive and the validator output catches up asynchronously.
 
-@e2e exclude visual-editor component spec — JSON-path-to-inline-field-mark mapping (`pages[1].config.columns[0]` → second page row + column-selector highlight), click-to-focus link, and 300ms debounce coalescing are `useManifestValidator.js` composable contracts verified by Vitest unit tests; no independent Playwright-testable URL surface for inline error path injection
 
 **ID:** REQ-OBPD-011
 
@@ -548,7 +552,6 @@ leaving the author to meet the rule as a rejected save.
 
 #### Scenario: A widened slot allows a wider placement
 
-@e2e exclude same pure-function vitest spec as above, parameterised on a page declaring config.slotColumns
 
 - **WHEN** a page declares a larger `slotColumns` value for a slot
 - **THEN** the editor allows a placement in that slot to span up to the declared count
@@ -725,12 +728,14 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 **ID:** REQ-OBPD-012
 
 #### Scenario: A maker moves and widens a widget
+
 - **GIVEN** a published app with a dashboard page holding three widgets
 - **WHEN** the maker switches to Edit with Buildiq, drags the first widget one column to the right, widens it by one column and saves
 - **THEN** the manifest stores the widget's new `x` and `w`
 - **AND** after a reload the dashboard shows the widget in its new place and size
 
 #### Scenario: A keyboard user moves a widget
+
 - **GIVEN** the same dashboard in edit mode
 - **WHEN** the maker focuses the second widget's handle, presses the right arrow key and saves
 - **THEN** the widget moves one column to the right and the manifest stores the new position
@@ -756,6 +761,8 @@ A list page in a built app SHALL offer an Export action in its actions menu, on 
 - **THEN** the browser downloads a CSV file with one row per permit
 
 #### Scenario: A maker switches export off
+
+@e2e exclude covered by tests/vitest/IndexPageEditorExport.spec.js > 'a maker switches export off: the saved page carries allowExport false and keeps its other keys' (vitest)
 
 - **GIVEN** the same list page
 - **WHEN** a maker turns the export action off and saves
@@ -783,6 +790,8 @@ A maker SHALL be able to add a list page, bind it to a register and schema and p
 
 #### Scenario: A maker adds a list of permits
 
+@e2e exclude covered by tests/vitest/IndexPageListTable.spec.js > 'a maker adds a list of permits with the columns title, status and created' (vitest)
+
 - **GIVEN** an app with the schema permit holding 60 records
 - **WHEN** a maker adds a list page bound to permit with the columns title, status and created, and saves
 - **THEN** the built app shows a table with those three columns and the first page of permits
@@ -800,6 +809,8 @@ The page designer SHALL let a maker add a page of type dashboard and, in its edi
 
 #### Scenario: A maker adds a dashboard page
 
+@e2e exclude covered by tests/vitest/DashboardPageCountAndChart.spec.js > 'a maker adds a dashboard page' (vitest)
+
 - **GIVEN** an app with the schema permit
 - **WHEN** a maker adds a dashboard page with a count widget of open permits and a chart widget, places both on the layout and saves
 - **THEN** the built app's dashboard page shows the count tile and the chart in the placed positions
@@ -810,6 +821,8 @@ The page designer SHALL let a maker add a page of type files and set in its edit
 
 #### Scenario: A maker adds a files page
 
+@e2e exclude covered by tests/vitest/FilesPageEditorFolder.spec.js > 'a maker adds a files page, sets the app folder, and the saved page browses it' (vitest)
+
 - **GIVEN** an app with documents stored for it in Files
 - **WHEN** a maker adds a files page, picks the app's folder and saves
 - **THEN** the built app shows a files page that lists the files and folders in that folder
@@ -819,6 +832,8 @@ The page designer SHALL let a maker add a page of type files and set in its edit
 The page designer SHALL let a maker add a page of type chat and set in its editor where the conversation comes from and where new messages go. The built app SHALL render the page as a conversation that shows the messages and lets the user post one.
 
 #### Scenario: A maker adds a chat page
+
+@e2e exclude covered by tests/vitest/ChatPageScenarios.spec.js > 'adds a page of type chat with an empty conversation source' (vitest) and tests/vitest/ChatPageScenarios.spec.js > 'writes the conversation source the maker sets into config.conversationSource' (vitest)
 
 - **GIVEN** an app with a messages source
 - **WHEN** a maker adds a chat page, sets its conversation source and saves
@@ -831,6 +846,8 @@ The page designer SHALL let a maker add a page of type logs and set in its edito
 
 #### Scenario: A maker adds a log page
 
+@e2e exclude covered by tests/vitest/LogsPageScenarios.spec.js > 'binds the page to the register and the schema permit' (vitest)
+
 - **GIVEN** an app with the schema permit and recent changes to permits
 - **WHEN** a maker adds a logs page bound to permit and saves
 - **THEN** the built app shows a list of the recent changes to permits, newest first
@@ -840,6 +857,8 @@ The page designer SHALL let a maker add a page of type logs and set in its edito
 The page designer SHALL let a maker add a page of type settings and define its sections and options in its editor. The built app SHALL render the page so its users can change those options, and a saved change SHALL be kept for the next visit.
 
 #### Scenario: A maker adds a settings page
+
+@e2e exclude covered by tests/vitest/SettingsPageScenarios.spec.js > 'writes a section holding the option reply period into config.sections' (vitest)
 
 - **GIVEN** an app that needs a default reply period option
 - **WHEN** a maker adds a settings page with a section holding the option reply period and saves
@@ -852,12 +871,16 @@ The form-page sub-editor and the registration form editor SHALL let a maker ente
 
 #### Scenario: A visitor sees the confirmation after submitting
 
+@e2e exclude covered by tests/vitest/FormConfirmationScenarios.spec.js > 'hands the success message and the public mode on to CnFormPage' (vitest)
+
 - **GIVEN** a public form page whose success message is "Thank you, we received your request."
 - **WHEN** a visitor fills in the required fields and submits
 - **THEN** the page shows "Thank you, we received your request."
 - **AND** the form is no longer shown
 
 #### Scenario: A registration form carries its own confirmation
+
+@e2e exclude covered by tests/Unit/Integration/RegistrationFormConfirmationTextTest.php::testTheFormServedByIdCarriesItsConfirmationText (phpunit)
 
 - **GIVEN** a registration form with confirmation text "Your application is in."
 - **WHEN** the form is served to a portal
@@ -885,6 +908,8 @@ A built app's detail page SHALL show the record's data widget as editable unless
 The form page editor SHALL let a maker choose which properties of the bound schema appear on the form, add a property as a field, remove a field, and change the order of the fields. The saved form page SHALL render its fields in that order.
 
 #### Scenario: A maker builds a form from chosen fields
+
+@e2e exclude covered by tests/components/page-editor/FormPageEditor.fieldOrder.spec.js > 'adds name, email and note, moves note above email, and saves them in that order without phone' (vitest)
 
 - **GIVEN** a form page bound to a schema with the properties name, email, phone and note
 - **WHEN** the maker adds name, email and note, moves note above email, and saves

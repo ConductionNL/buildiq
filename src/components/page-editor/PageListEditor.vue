@@ -453,7 +453,8 @@ export default {
 		newPageId(pages) {
 			const takenIds = new Set(pages.map((p) => p && p.id))
 			return uniqueValue(
-				slugify(this.addingId) || `${this.addingType}-page-${pages.length + 1}`,
+				slugify(this.addingId)
+					|| `${this.addingType}-page-${pages.length + 1}`,
 				takenIds,
 			)
 		},

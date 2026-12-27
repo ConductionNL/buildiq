@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec exclude test of the gate-24 parity script, which has no spec of its own
  */
+
 import { spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'

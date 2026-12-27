@@ -94,45 +94,50 @@ class RegisterRowReader {
 		bool $_rbac=true,
 		bool $_multitenancy=true
 	): array {
-		$registerId = $register->getId();
-		$rows       = [];
+		$rows = [];
 
 		foreach ((array)$register->getSchemas() as $schemaId) {
 			if ($schemaId === null || $schemaId === '') {
 				continue;
 			}
 
-			try {
-				$found = $this->objectService->searchObjects(
-					query: [
-						'@self' => [
-							'register' => $registerId,
-							'schema'   => $schemaId,
-						],
-					],
-					_rbac: $_rbac,
-					_multitenancy: $_multitenancy
-				);
-			} catch (Throwable $e) {
-				// RAISE. A caller that reads a failed search as an empty
-				// register deletes nothing, copies nothing and exports
-				// nothing, and calls each of those a success.
-				throw new RegisterRowReadFailedException(
-					registerSlug: (string)$register->getSlug(),
-					schemaId: (string)$schemaId,
-					previous: $e
-				);
-			}//end try
-
-			if (is_array($found) === false) {
-				continue;
-			}
-
-			foreach ($found as $row) {
+			$search = ['schema' => $schemaId, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+			foreach ($this->rowsInSchema(register: $register, search: $search) as $row) {
 				$rows[] = $row;
 			}
-		}//end foreach
+		}
 
 		return $rows;
 	}//end rowsInRegister()
+
+	/**
+	 * Every row one schema holds in `$register`.
+	 *
+	 * @param Register                                          $register The register to read.
+	 * @param array{schema: mixed, rbac: bool, multitenancy: bool} $search   The schema to ask about, and whether RBAC and multi-tenancy apply.
+	 *
+	 * @return array<int, mixed> The rows, or none when the search answered with a non-list.
+	 *
+	 * @throws RegisterRowReadFailedException When the schema's rows cannot be read.
+	 */
+	private function rowsInSchema(Register $register, array $search): array {
+		try {
+			$found = $this->objectService->searchObjects(
+				query: ['@self' => ['register' => $register->getId(), 'schema' => $search['schema']]],
+				_rbac: $search['rbac'],
+				_multitenancy: $search['multitenancy']
+			);
+		} catch (Throwable $e) {
+			// RAISE. A caller that reads a failed search as an empty
+			// register deletes nothing, copies nothing and exports
+			// nothing, and calls each of those a success.
+			throw new RegisterRowReadFailedException(registerSlug: (string)$register->getSlug(), schemaId: (string)$search['schema'], previous: $e);
+		}
+
+		if (is_array($found) === false) {
+			return [];
+		}
+
+		return array_values($found);
+	}//end rowsInSchema()
 }//end class

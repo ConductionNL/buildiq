@@ -60,6 +60,21 @@ final class RuleSetColumns {
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
 	 */
 	public static function fromTable(array $table): array {
+		return [
+			'inputs'  => self::inputColumnsOf(table: $table),
+			'outputs' => self::outputColumnsOf(table: $table),
+		];
+
+	}//end fromTable()
+
+	/**
+	 * The named input columns of a decision table.
+	 *
+	 * @param array<string,mixed> $table The decision table object.
+	 *
+	 * @return array<int,array{name:string,path:string,type:string}>
+	 */
+	private static function inputColumnsOf(array $table): array {
 		$inputs = [];
 		foreach ((array)($table['inputColumns'] ?? []) as $column) {
 			if (is_array($column) === true && is_string($column['name'] ?? null) === true) {
@@ -71,6 +86,17 @@ final class RuleSetColumns {
 			}
 		}
 
+		return $inputs;
+	}//end inputColumnsOf()
+
+	/**
+	 * The named output columns of a decision table.
+	 *
+	 * @param array<string,mixed> $table The decision table object.
+	 *
+	 * @return array<int,array{name:string,type:string}>
+	 */
+	private static function outputColumnsOf(array $table): array {
 		$outputs = [];
 		foreach ((array)($table['outputColumns'] ?? []) as $column) {
 			if (is_array($column) === true && is_string($column['name'] ?? null) === true) {
@@ -78,9 +104,8 @@ final class RuleSetColumns {
 			}
 		}
 
-		return ['inputs' => $inputs, 'outputs' => $outputs];
-
-	}//end fromTable()
+		return $outputs;
+	}//end outputColumnsOf()
 
 	/**
 	 * Another app's inputs, checked against the declared input columns.
@@ -101,28 +126,51 @@ final class RuleSetColumns {
 			return $inputs;
 		}
 
+		return self::checkColumns(columns: $columns, inputs: $inputs);
+	}//end checkInputs()
+
+	/**
+	 * The inputs keyed by each column's root segment, or null when one has the wrong type.
+	 *
+	 * @param list<array{name:string,path:string,type:string}> $columns The declared input columns.
+	 * @param array<string,mixed>                              $inputs  What the caller sent.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private static function checkColumns(array $columns, array $inputs): ?array {
 		$checked = [];
 		foreach ($columns as $column) {
-			$segments = self::segments(path: $column['path']);
-			$root = $segments[0];
+			$root = self::segments(path: $column['path'])[0];
 			if ($root === '') {
 				continue;
 			}
 
-			if (array_key_exists($root, $inputs) === false) {
-				$checked[$root] = ($checked[$root] ?? null);
-				continue;
-			}
-
-			$checked[$root] = $inputs[$root];
-			if (self::fits(value: self::valueAt(inputs: $inputs, segments: $segments), type: $column['type']) === false) {
+			if (self::misfits(column: $column, inputs: $inputs) === true) {
 				return null;
 			}
+
+			$checked[$root] = ($inputs[$root] ?? null);
 		}
 
 		return $checked;
+	}//end checkColumns()
 
-	}//end checkInputs()
+	/**
+	 * Whether the caller sent the column's root input with a value of the wrong type.
+	 *
+	 * @param array{name:string,path:string,type:string} $column The declared input column.
+	 * @param array<string,mixed>                        $inputs What the caller sent.
+	 *
+	 * @return bool
+	 */
+	private static function misfits(array $column, array $inputs): bool {
+		$segments = self::segments(path: $column['path']);
+		if (array_key_exists($segments[0], $inputs) === false) {
+			return false;
+		}
+
+		return self::fits(value: self::valueAt(inputs: $inputs, segments: $segments), type: $column['type']) === false;
+	}//end misfits()
 
 	/**
 	 * The dot-separated segments of a column path.
@@ -172,9 +220,21 @@ final class RuleSetColumns {
 			return true;
 		}
 
-		$type = strtolower($type);
+		return self::fitsType(value: $value, type: strtolower($type));
+
+	}//end fits()
+
+	/**
+	 * Whether a non-null value fits a lower-case column type; an unknown type takes anything.
+	 *
+	 * @param mixed  $value The value.
+	 * @param string $type  The column's type, lower case.
+	 *
+	 * @return bool
+	 */
+	private static function fitsType(mixed $value, string $type): bool {
 		if (in_array($type, self::NUMBER_TYPES, true) === true) {
-			return is_int($value) === true || is_float($value) === true;
+			return self::isNumber(value: $value);
 		}
 
 		if ($type === 'boolean') {
@@ -186,6 +246,16 @@ final class RuleSetColumns {
 		}
 
 		return true;
+	}//end fitsType()
 
-	}//end fits()
+	/**
+	 * Whether the value is an int or a float.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function isNumber(mixed $value): bool {
+		return is_int($value) === true || is_float($value) === true;
+	}//end isNumber()
 }//end class

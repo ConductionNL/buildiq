@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -27,7 +27,9 @@ describe('RollbackConfirmModal', () => {
 
 	it('formats the published date for the reader', () => {
 		const wrapper = mountModal()
-		expect(wrapper.vm.formattedPublishedAt).toBe(new Date(VERSION.publishedAt).toLocaleString())
+		expect(wrapper.vm.formattedPublishedAt).toBe(
+			new Date(VERSION.publishedAt).toLocaleString(),
+		)
 	})
 
 	it('shows no date for an unpublished or missing version', () => {

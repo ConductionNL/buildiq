@@ -27,13 +27,89 @@ export const LANGUAGE_CODE = /^[a-z]{2,3}(_[A-Za-z0-9]{2,8})?$/
  * catalogues a server ships), the list a maker picks from.
  */
 export const NEXTCLOUD_LANGUAGES = Object.freeze([
-	'af', 'ar', 'ast', 'az', 'be', 'bg', 'bn_BD', 'br', 'bs', 'ca', 'cs', 'cy_GB',
-	'da', 'de', 'de_DE', 'el', 'en', 'en_GB', 'eo', 'es', 'es_AR', 'es_CL', 'es_MX',
-	'et_EE', 'eu', 'fa', 'fi', 'fr', 'ga', 'gd', 'gl', 'he', 'hi_IN', 'hr', 'hu', 'hy',
-	'ia', 'id', 'is', 'it', 'ja', 'ka', 'kab', 'km', 'kn', 'ko', 'lb', 'lo', 'lt_LT',
-	'lv', 'mk', 'mn', 'ms_MY', 'nb', 'nl', 'nn_NO', 'oc', 'pl', 'pt_BR', 'pt_PT',
-	'ro', 'ru', 'sc', 'si', 'sk', 'sl', 'sq', 'sr', 'sr@latin', 'sv', 'sw', 'ta',
-	'th', 'tk', 'tr', 'ug', 'uk', 'ur_PK', 'uz', 'vi', 'zh_CN', 'zh_HK', 'zh_TW',
+	'af',
+	'ar',
+	'ast',
+	'az',
+	'be',
+	'bg',
+	'bn_BD',
+	'br',
+	'bs',
+	'ca',
+	'cs',
+	'cy_GB',
+	'da',
+	'de',
+	'de_DE',
+	'el',
+	'en',
+	'en_GB',
+	'eo',
+	'es',
+	'es_AR',
+	'es_CL',
+	'es_MX',
+	'et_EE',
+	'eu',
+	'fa',
+	'fi',
+	'fr',
+	'ga',
+	'gd',
+	'gl',
+	'he',
+	'hi_IN',
+	'hr',
+	'hu',
+	'hy',
+	'ia',
+	'id',
+	'is',
+	'it',
+	'ja',
+	'ka',
+	'kab',
+	'km',
+	'kn',
+	'ko',
+	'lb',
+	'lo',
+	'lt_LT',
+	'lv',
+	'mk',
+	'mn',
+	'ms_MY',
+	'nb',
+	'nl',
+	'nn_NO',
+	'oc',
+	'pl',
+	'pt_BR',
+	'pt_PT',
+	'ro',
+	'ru',
+	'sc',
+	'si',
+	'sk',
+	'sl',
+	'sq',
+	'sr',
+	'sr@latin',
+	'sv',
+	'sw',
+	'ta',
+	'th',
+	'tk',
+	'tr',
+	'ug',
+	'uk',
+	'ur_PK',
+	'uz',
+	'vi',
+	'zh_CN',
+	'zh_HK',
+	'zh_TW',
 ])
 
 /**
@@ -44,8 +120,10 @@ export const NEXTCLOUD_LANGUAGES = Object.freeze([
  * @spec openspec/changes/archive/2026-11-24-experience-multilingual-apps/specs/app-interface-languages/spec.md#requirement-a-maker-sets-the-app-s-languages-req-bqml-001
  */
 export function isLanguageCode(code) {
-	return typeof code === 'string'
+	return (
+		typeof code === 'string'
 		&& (LANGUAGE_CODE.test(code) || NEXTCLOUD_LANGUAGES.includes(code))
+	)
 }
 
 /**
@@ -62,7 +140,9 @@ export function languageName(code, displayLanguage = 'en') {
 			[String(displayLanguage || 'en').replace('_', '-')],
 			{ type: 'language' },
 		)
-		const name = names.of(String(code).replace('@latin', '-Latn').replace('_', '-'))
+		const name = names.of(
+			String(code).replace('@latin', '-Latn').replace('_', '-'),
+		)
 		return name && name !== code ? name : code
 	} catch {
 		return code
@@ -78,13 +158,15 @@ export function languageName(code, displayLanguage = 'en') {
  * @spec openspec/changes/archive/2026-11-24-experience-multilingual-apps/specs/app-interface-languages/spec.md#requirement-a-maker-sets-the-app-s-languages-req-bqml-001
  */
 export function appI18n(manifest, fallbackSource = '') {
-	const block = (manifest && manifest.i18n && typeof manifest.i18n === 'object')
-		? manifest.i18n
-		: {}
+	const block =
+		manifest && manifest.i18n && typeof manifest.i18n === 'object'
+			? manifest.i18n
+			: {}
 	return {
-		sourceLanguage: typeof block.sourceLanguage === 'string' && block.sourceLanguage
-			? block.sourceLanguage
-			: fallbackSource,
+		sourceLanguage:
+			typeof block.sourceLanguage === 'string' && block.sourceLanguage
+				? block.sourceLanguage
+				: fallbackSource,
 		languages: Array.isArray(block.languages)
 			? block.languages.filter((code) => typeof code === 'string')
 			: [],
@@ -107,9 +189,13 @@ export function appI18n(manifest, fallbackSource = '') {
 export function withLanguages(manifest, { sourceLanguage, languages }) {
 	const current = appI18n(manifest)
 	const source = typeof sourceLanguage === 'string' ? sourceLanguage : ''
-	const offered = Array.from(new Set((languages || []).filter(
-		(code) => isLanguageCode(code) && code !== source,
-	)))
+	const offered = Array.from(
+		new Set(
+			(languages || []).filter(
+				(code) => isLanguageCode(code) && code !== source,
+			),
+		),
+	)
 	const next = { ...(manifest || {}) }
 	if (!source && offered.length === 0) {
 		delete next.i18n
@@ -155,7 +241,11 @@ export function languagesLosingTranslations(manifest, languages) {
  */
 export function withTranslation(manifest, language, text, value) {
 	const i18n = appI18n(manifest)
-	if (!i18n.languages.includes(language) || typeof text !== 'string' || text === '') {
+	if (
+		!i18n.languages.includes(language)
+		|| typeof text !== 'string'
+		|| text === ''
+	) {
 		return manifest
 	}
 	const table = { ...(i18n.labels[language] || {}) }

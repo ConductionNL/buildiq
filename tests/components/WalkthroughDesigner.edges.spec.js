@@ -37,7 +37,10 @@ describe('WalkthroughDesigner — edges', () => {
 	})
 
 	it('a walkthrough whose tours are not a list gets one on the first tour', () => {
-		const w = factory({ version: '2.0.0', walkthrough: { enabled: true, tours: 'broken' } })
+		const w = factory({
+			version: '2.0.0',
+			walkthrough: { enabled: true, tours: 'broken' },
+		})
 
 		w.vm.addTour()
 
@@ -46,16 +49,29 @@ describe('WalkthroughDesigner — edges', () => {
 	})
 
 	it('setTour edits a field on the active tour only', () => {
-		const w = factory({ walkthrough: { tours: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] } })
+		const w = factory({
+			walkthrough: {
+				tours: [
+					{ id: 'a', title: 'A' },
+					{ id: 'b', title: 'B' },
+				],
+			},
+		})
 		w.vm.activeTourIndex = 1
 
 		w.vm.setTour('title', 'Renamed')
 
-		expect(lastManifest(w).walkthrough.tours.map((tour) => tour.title)).toEqual(['A', 'Renamed'])
+		expect(lastManifest(w).walkthrough.tours.map((tour) => tour.title)).toEqual([
+			'A',
+			'Renamed',
+		])
 	})
 
 	it('a tour without a step list gets one on the first step, from a step or a pick', () => {
-		const w = factory({ version: '3.1.0', walkthrough: { tours: [{ id: 'a' }] } })
+		const w = factory({
+			version: '3.1.0',
+			walkthrough: { tours: [{ id: 'a' }] },
+		})
 
 		w.vm.addStep()
 		expect(lastManifest(w).walkthrough.tours[0].steps).toHaveLength(1)
@@ -83,7 +99,11 @@ describe('WalkthroughDesigner — edges', () => {
 	})
 
 	it('a step moved past either end stays where it is', () => {
-		const w = factory({ walkthrough: { tours: [{ id: 'a', steps: [{ id: 's1' }, { id: 's2' }] }] } })
+		const w = factory({
+			walkthrough: {
+				tours: [{ id: 'a', steps: [{ id: 's1' }, { id: 's2' }] }],
+			},
+		})
 
 		w.vm.moveStep(0, -1)
 		w.vm.moveStep(1, 1)
@@ -95,7 +115,9 @@ describe('WalkthroughDesigner — edges', () => {
 		const w = factory({ setup: { enabled: true } })
 
 		w.vm.addSetupStep()
-		expect(lastManifest(w).setup.steps).toEqual([{ id: 'step-1', type: 'info', required: false }])
+		expect(lastManifest(w).setup.steps).toEqual([
+			{ id: 'step-1', type: 'info', required: false },
+		])
 
 		const moved = factory({ setup: { steps: [{ id: 's1' }, { id: 's2' }] } })
 		moved.vm.moveSetupStep(0, -1)
@@ -121,6 +143,8 @@ describe('WalkthroughDesigner — edges', () => {
 
 		w.vm.deleteSetupOption(0, 0)
 
-		expect(lastManifest(w).setup.steps[0].options).toEqual([{ value: 'b', label: 'B' }])
+		expect(lastManifest(w).setup.steps[0].options).toEqual([
+			{ value: 'b', label: 'B' },
+		])
 	})
 })

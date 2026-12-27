@@ -97,11 +97,11 @@ test('REQ-OBTC-003 — applications page renders a gallery CTA for admin', async
 	// If no CTA, there are applications on this install — that is also valid
 })
 
-// @e2e buildiq-template-catalogue::clone-redirects-into-the-page-editor
+// @e2e openbuild-template-catalogue::clone-redirects-into-the-page-editor
 test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app and leaves the gallery', async ({
 	page,
 }) => {
-	// @e2e buildiq-template-catalogue::clone-redirects-into-the-page-editor
+	// @e2e openbuild-template-catalogue::clone-redirects-into-the-page-editor
 	test.skip(
 		!LIVE,
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',
@@ -143,7 +143,8 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 	let createdUuid = ''
 	try {
 		const cloned = page.waitForResponse(
-			(r) => r.url().includes('/api/applications/from-template/permit-tracker')
+			(r) =>
+				r.url().includes('/api/applications/from-template/permit-tracker')
 				&& r.request().method() === 'POST',
 			{ timeout: 30_000 },
 		)
@@ -152,31 +153,39 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 		const body = await response.json().catch(() => ({}))
 		createdUuid = idOf(body)
 		expect(response.ok(), 'cloning permit-tracker must succeed').toBeTruthy()
-		expect(body.slug, 'the clone is created under the slug the user chose').toBe(slug)
+		expect(body.slug, 'the clone is created under the slug the user chose').toBe(
+			slug,
+		)
 
 		// THEN the browser leaves the gallery for the new app. No page editor
 		// route is registered in this build, so the app falls back to the Apps
 		// manager (TemplateGallery.redirectAfterClone), as the requirement's
 		// fallback clause allows.
-		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), { timeout: 20_000 })
+		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), {
+			timeout: 20_000,
+		})
 
 		// AND the clone carries the template's pages.
-		const manifest = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${slug}/manifest`)
+		const manifest = await api(
+			page,
+			'GET',
+			`/index.php/apps/buildiq/api/applications/${slug}/manifest`,
+		)
 		expect(manifest.status, 'the cloned app has a manifest').toBe(200)
 		expect(
 			(manifest.json?.pages ?? []).length,
-			'the cloned manifest carries the template\'s pages',
+			"the cloned manifest carries the template's pages",
 		).toBeGreaterThan(0)
 	} finally {
 		await deleteApp(page, createdUuid)
 	}
 })
 
-// @e2e buildiq-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
+// @e2e openbuild-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
 test('REQ-OBTC-008 — seeded template cards do not show Edit or Delete controls', async ({
 	page,
 }) => {
-	// @e2e buildiq-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
+	// @e2e openbuild-template-catalogue::gallery-hides-edit-controls-on-a-seeded-template
 	test.skip(
 		!LIVE,
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',

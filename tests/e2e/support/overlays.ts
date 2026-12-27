@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Shared e2e helpers for dismissing nc-vue's first-visit overlays.
  *
  * Both overlays below render a full-viewport backdrop that intercepts pointer

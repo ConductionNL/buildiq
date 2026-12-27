@@ -137,6 +137,8 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-slugs-stay-unique-without-leaking-req-bqos-004
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-scoped-apps/spec.md#a-taken-slug-says-nothing-about-who-took-it
 	 */
 	public function testATakenSlugSaysNothingAboutWhoTookIt(): void {
 		$taken = [['slug' => 'toezicht', 'organisationScope' => 'holder', '@self' => ['organisation' => 'Omgevingsdienst Noord']]];

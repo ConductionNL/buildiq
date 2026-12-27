@@ -38,6 +38,7 @@ use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -235,7 +236,10 @@ class CopyApplicationTest extends TestCase {
 		$this->controller->expects($this->once())
 			->method('installFromTemplateArray')
 			->willReturnCallback(
-				static function (array $template, string $name, string $newSlug, string $ownerUid): array {
+				static function (TemplateInstall $install, string $ownerUid): array {
+					$template = $install->template;
+					$name     = $install->name;
+					$newSlug  = $install->newSlug;
 					self::assertSame('Event permits', $name);
 					self::assertSame('event-permits', $newSlug);
 					self::assertSame('ed', $ownerUid);

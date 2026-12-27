@@ -172,26 +172,13 @@ class DataRegisterProvisioner {
 			return null;
 		}
 
-		try {
-			$existing = $this->schemaMapper->find($slug, _multitenancy: false);
-			return $existing->getId();
-		} catch (Throwable) {
-			// Absent — create it below.
+		$existingId = $this->existingSchemaId(slug: $slug);
+		if ($existingId !== null) {
+			return $existingId;
 		}
 
 		try {
-			$created = $this->schemaMapper->createFromArray(
-				[
-					'slug' => $slug,
-					'title' => (string)($definition['title'] ?? $slug),
-					'description' => (string)($definition['description'] ?? ''),
-					'version' => (string)($definition['version'] ?? '0.1.0'),
-					'required' => array_values((array)($definition['required'] ?? [])),
-					'properties' => (array)($definition['properties'] ?? []),
-				]
-			);
-
-			return $created->getId();
+			return $this->schemaMapper->createFromArray($this->schemaRow(slug: $slug, definition: $definition))->getId();
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'Buildiq channel apply: schema "' . $slug . '" could not be created: ' . $e->getMessage()
@@ -200,4 +187,39 @@ class DataRegisterProvisioner {
 		}
 
 	}//end findOrCreateSchema()
+
+	/**
+	 * The id of the schema with this slug, or null when there is none.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return int|null
+	 */
+	private function existingSchemaId(string $slug): ?int {
+		try {
+			return $this->schemaMapper->find($slug, _multitenancy: false)->getId();
+		} catch (Throwable) {
+			// Absent: the caller creates it.
+			return null;
+		}
+	}//end existingSchemaId()
+
+	/**
+	 * The schema row to create from a published definition.
+	 *
+	 * @param string $slug The schema slug.
+	 * @param array<string,mixed> $definition The published schema definition.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function schemaRow(string $slug, array $definition): array {
+		return [
+			'slug' => $slug,
+			'title' => (string)($definition['title'] ?? $slug),
+			'description' => (string)($definition['description'] ?? ''),
+			'version' => (string)($definition['version'] ?? '0.1.0'),
+			'required' => array_values((array)($definition['required'] ?? [])),
+			'properties' => (array)($definition['properties'] ?? []),
+		];
+	}//end schemaRow()
 }//end class

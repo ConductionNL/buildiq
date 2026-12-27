@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * 403 and the service never acts; the same admin listed as an owner passes.
  *
  * @covers \OCA\Buildiq\Controller\GitHubSyncController
+ * @uses \OCA\Buildiq\Service\LiveVersionWriteGuard
  * @uses   \OCA\Buildiq\Service\PermissionResolver
  * @uses   \OCA\Buildiq\Service\HelperFactory
  * @uses   \OCA\Buildiq\Service\GitHub\SyncRequestParams
@@ -106,6 +107,8 @@ class GitHubSyncControllerAdminTest extends TestCase {
 	 * An admin who is not an owner is refused every write and nothing acts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#nextcloud-admin-without-owner-role-is-rejected
 	 */
 	public function testAnAdminWhoIsNotAnOwnerIsRefusedEveryWrite(): void {
 		$permissionSets = [

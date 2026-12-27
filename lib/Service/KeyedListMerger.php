@@ -157,7 +157,7 @@ final class KeyedListMerger {
 	 */
 	private function applyPatch(array $byId, array $sequence, array $patch, LayoutDeltaService $deltas): array {
 		foreach ($patch as $id => $entryPatch) {
-			if ($id === LayoutDeltaService::ORDER_KEY || is_string($id) === false || is_array($entryPatch) === false) {
+			if ($this->isEntryPatch(id: $id, entryPatch: $entryPatch) === false) {
 				continue;
 			}
 
@@ -180,6 +180,18 @@ final class KeyedListMerger {
 	}//end applyPatch()
 
 	/**
+	 * Whether a patch member is an entry patch: a string id other than the order key, with an array patch.
+	 *
+	 * @param mixed $id         The member key.
+	 * @param mixed $entryPatch The member value.
+	 *
+	 * @return bool
+	 */
+	private function isEntryPatch(mixed $id, mixed $entryPatch): bool {
+		return $id !== LayoutDeltaService::ORDER_KEY && is_string($id) === true && is_array($entryPatch) === true;
+	}//end isEntryPatch()
+
+	/**
 	 * Put the ids the patch asked for first, then whatever it did not name.
 	 *
 	 * An order that names an id nothing answers to is ignored rather than
@@ -196,18 +208,8 @@ final class KeyedListMerger {
 			return $sequence;
 		}
 
-		$ordered = [];
-		foreach ($order as $id) {
-			if (array_key_exists($id, $byId) === true) {
-				$ordered[] = $id;
-			}
-		}
-
-		foreach ($sequence as $item) {
-			if (is_string($item) === false || array_key_exists($item, $byId) === false) {
-				continue;
-			}
-
+		$ordered = self::knownIds(ids: $order, byId: $byId);
+		foreach (self::knownIds(ids: array_filter($sequence, 'is_string'), byId: $byId) as $item) {
 			if (in_array($item, $ordered, true) === false) {
 				$ordered[] = $item;
 			}
@@ -215,6 +217,25 @@ final class KeyedListMerger {
 
 		return $ordered;
 	}//end requestedOrder()
+
+	/**
+	 * The ids that an entry answers to, in the given order.
+	 *
+	 * @param array<array-key, string> $ids  The ids.
+	 * @param array<string, mixed>     $byId The entries by id.
+	 *
+	 * @return list<string> The known ids.
+	 */
+	private static function knownIds(array $ids, array $byId): array {
+		$known = [];
+		foreach ($ids as $id) {
+			if (array_key_exists($id, $byId) === true) {
+				$known[] = $id;
+			}
+		}
+
+		return $known;
+	}//end knownIds()
 
 	/**
 	 * Turn the sequence back into a list, with anything the patch added and the

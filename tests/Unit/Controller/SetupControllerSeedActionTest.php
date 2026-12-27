@@ -141,6 +141,8 @@ class SetupControllerSeedActionTest extends TestCase {
 	 * A signed-in non-admin is refused 403 on every endpoint.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#non-admin-is-rejected
 	 */
 	public function testNonAdminsAre403(): void {
 		$this->seedService->expects($this->never())->method('seed');
@@ -175,6 +177,8 @@ class SetupControllerSeedActionTest extends TestCase {
 	 * A clean seed reports its counts and passes the detail through.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#first-run-seeds-second-run-skips
 	 */
 	public function testACleanSeedReportsItsCounts(): void {
 		$result = ['seeded' => 2, 'updated' => 1, 'skipped' => 4, 'errors' => []];

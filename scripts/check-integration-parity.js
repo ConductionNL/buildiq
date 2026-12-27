@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -350,7 +350,10 @@ function splitTopLevel(body) {
 function leafDescriptorArgs(src, open) {
 	const out = []
 	for (const arg of splitTopLevel(balanced(src, open))) {
-		const group = /^\s*(?:identity|availability|rendering)\s*:\s*new\s+Leaf(?:Identity|Availability|Rendering)\s*\(/.exec(arg)
+		const group =
+			/^\s*(?:identity|availability|rendering)\s*:\s*new\s+Leaf(?:Identity|Availability|Rendering)\s*\(/.exec(
+				arg,
+			)
 		if (group === null) {
 			out.push(arg)
 			continue

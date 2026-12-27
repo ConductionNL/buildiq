@@ -58,7 +58,16 @@ export function deepClone(value) {
  *
  * @type {Array<string>}
  */
-export const INSTANCE_SCHEMA_FIELDS = ['id', 'uuid', 'uri', 'owner', 'organisation', 'application', 'created', 'updated']
+export const INSTANCE_SCHEMA_FIELDS = [
+	'id',
+	'uuid',
+	'uri',
+	'owner',
+	'organisation',
+	'application',
+	'created',
+	'updated',
+]
 
 /**
  * Copy a stored schema as a portable definition: a deep copy without the

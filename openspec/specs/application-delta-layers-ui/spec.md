@@ -25,11 +25,11 @@ Clicking the widget (or a layer row) SHALL open the Manifest detail page
 (REQ-ADLU-003) for the selected layer. User-facing strings SHALL be provided in
 Dutch and English via `t()` (ADR-007).
 
-@e2e exclude component-contract — the layer rows, counts, and create-override affordance are Vitest component contracts; end-to-end navigation to the detail page is covered by the dashboard Playwright validation task
-
 **ID:** REQ-ADLU-001
 
 #### Scenario: Widget shows admin and user layers
+
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'renders the three customization layers' (vitest)
 
 - **WHEN** a caller opens the app detail of an app with `allowUserOverrides: true`,
   an admin delta, and their own user delta
@@ -38,11 +38,15 @@ Dutch and English via `t()` (ADR-007).
 
 #### Scenario: Create-override affordance when none exists
 
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'shows "Create override" only when allowed and no user delta exists' (vitest)
+
 - **WHEN** `allowUserOverrides` is `true` and the caller has no user delta
 - **THEN** the "Your delta" row shows a "create override" affordance instead of a
   version state
 
 #### Scenario: User layer hidden when overrides disabled
+
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'shows a Disabled badge when the app does not allow user overrides' (vitest)
 
 - **WHEN** `allowUserOverrides` is `false`
 - **THEN** the Manifest widget does not offer a create-override affordance
@@ -55,8 +59,6 @@ OpenRegister" deep-link into the OpenRegister app for any register-data version 
 rollback / time-travel. The widget SHALL NOT model a register-delta and SHALL NOT
 reimplement register versioning in Buildiq — it is a read + deep-link surface
 only, consistent with the existing `RegisterWidget.vue` pattern.
-
-@e2e exclude deep-link contract — the deep-link target and count formatting are Vitest component contracts; OpenRegister-side version/rollback is OR's own verified surface
 
 **ID:** REQ-ADLU-002
 
@@ -112,11 +114,11 @@ the dashboard or detail page. The create flow SHALL write a new
 `allowUserOverrides` is `true`. NcSelect controls SHALL carry an `inputLabel`
 (ADR-004). User-facing strings SHALL be Dutch + English via `t()`.
 
-@e2e exclude modal-contract — modal open/close, create-payload shape, and label props are Vitest component contracts; the persisted user-delta row is verified by the layered-app-deltas PHPUnit suite
-
 **ID:** REQ-ADLU-004
 
 #### Scenario: Create override modal writes an empty user delta
+
+@e2e exclude covered by tests/components/applicationDetail/ManifestWidget.spec.js > 'PUTs an empty delta and refetches on "Create override"' (vitest)
 
 - **WHEN** the caller confirms "create override" with `allowUserOverrides: true`
   and no existing user delta
@@ -124,6 +126,8 @@ the dashboard or detail page. The create flow SHALL write a new
   `owner`, an empty `manifestDelta`, and `baseRef` pointing at the admin delta
 
 #### Scenario: Modals are isolated files
+
+@e2e exclude covered by tests/scripts/modalIsolation.spec.js > 'renders no modal or dialog markup outside src/modals and src/dialogs' (vitest)
 
 - **WHEN** the dashboard or detail page renders its create/edit/rollback affordances
 - **THEN** each modal/dialog lives in its own `src/modals/` or `src/dialogs/` file

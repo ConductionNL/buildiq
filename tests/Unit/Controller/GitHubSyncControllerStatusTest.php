@@ -150,6 +150,7 @@ class GitHubSyncControllerStatusTest extends TestCase {
 			'githubDefaultBranch' => 'main',
 			'productionVersion' => 'v-prod',
 			'lastPushedSha' => 'abc123',
+			'lastPulledSha' => 'def456',
 			'permissions' => ['viewers' => ['user:vera-viewer']],
 		]);
 		$this->syncService->method('isBrokerAvailable')->willReturn(true);
@@ -164,7 +165,7 @@ class GitHubSyncControllerStatusTest extends TestCase {
 		self::assertSame('abc123', $body['lastPushedSha']);
 		self::assertTrue($body['brokerCredentialAvailable']);
 		self::assertTrue($body['publishAvailable']);
-		self::assertNull($body['lastPulledSha'], 'Pull provenance is not reported yet.');
+		self::assertSame('def456', $body['lastPulledSha']);
 	}//end testStatusIsReadableByAViewerAndReportsTheLinkage()
 
 	/**
@@ -172,6 +173,8 @@ class GitHubSyncControllerStatusTest extends TestCase {
 	 * an unavailable broker turns publishing off.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#status-reports-publish-unavailable-when-the-broker-rules-are-missing
 	 */
 	public function testStatusReportsNullsForAnUnlinkedAppAndNoBroker(): void {
 		$this->authenticate(uid: 'alice');

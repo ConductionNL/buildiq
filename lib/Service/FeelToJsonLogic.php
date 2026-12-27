@@ -227,10 +227,22 @@ class FeelToJsonLogic {
 			throw new InvalidArgumentException(sprintf('Cannot translate the operator "%s".', $operator));
 		}
 
+		return [$operator => $this->operandsOf(node: $node, operator: $operator)];
+	}//end logical()
+
+	/**
+	 * The translated operands of a logical node; a side with the same operator is flattened in.
+	 *
+	 * @param array<string,mixed> $node     The logical node.
+	 * @param string              $operator The operator, and or or.
+	 *
+	 * @return array<int,mixed>
+	 */
+	private function operandsOf(array $node, string $operator): array {
 		$operands = [];
 		foreach ([(array) $node['left'], (array) $node['right']] as $side) {
 			$translated = $this->translateNode(node: $side);
-			if (($side['type'] ?? null) === 'logical' && ($side['op'] ?? null) === $operator) {
+			if (self::isSameLogical(side: $side, operator: $operator) === true) {
 				$operands = array_merge($operands, $translated[$operator]);
 				continue;
 			}
@@ -238,8 +250,20 @@ class FeelToJsonLogic {
 			$operands[] = $translated;
 		}
 
-		return [$operator => $operands];
-	}//end logical()
+		return $operands;
+	}//end operandsOf()
+
+	/**
+	 * Whether one side of a logical node is itself a logical node with the same operator.
+	 *
+	 * @param array<string,mixed> $side     The side.
+	 * @param string              $operator The operator, and or or.
+	 *
+	 * @return bool
+	 */
+	private static function isSameLogical(array $side, string $operator): bool {
+		return ($side['type'] ?? null) === 'logical' && ($side['op'] ?? null) === $operator;
+	}//end isSameLogical()
 
 	/**
 	 * `is null` / `is not null`, strict as ExpressionEvaluator's check is.

@@ -58,6 +58,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Repair;
 
 use OCP\DB\Exception;
+use OCP\DB\IPreparedStatement;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -161,52 +162,93 @@ class RenameDutchRuleColumns implements IRepairStep {
 			return;
 		}
 
-		$renamed = 0;
-		$copied = 0;
-
-		foreach ($tables as $table) {
-			$columns = $this->columnsOf(table: $table);
-			$qTable = $this->quote(identifier: $table);
-
-			foreach (self::COLUMN_MAP as $old => $new) {
-				$hasOld = in_array($old, $columns, true);
-				$hasNew = in_array($new, $columns, true);
-
-				if ($hasOld === false) {
-					// Either already migrated, or this schema never had the property.
-					continue;
-				}
-
-				$qOld = $this->quote(identifier: $old);
-				$qNew = $this->quote(identifier: $new);
-
-				if ($hasNew === false) {
-					// Clean case: the mapper has not yet added the English column.
-					$sql = 'ALTER TABLE ' . $qTable . ' RENAME COLUMN ' . $qOld . ' TO ' . $qNew;
-					if ($this->exec(sql: $sql) === true) {
-						$renamed++;
-					}
-
-					continue;
-				}
-
-				// The mapper already added an empty English column. Copy the data
-				// across and LEAVE the Dutch column in place — dropping it here
-				// would make the step irreversible for no benefit.
-				$sql = 'UPDATE ' . $qTable . ' SET ' . $qNew . ' = ' . $qOld
-					. ' WHERE ' . $qNew . ' IS NULL AND ' . $qOld . ' IS NOT NULL';
-				if ($this->exec(sql: $sql) === true) {
-					$copied++;
-				}
-			}//end foreach
-		}//end foreach
-
-		$output->info(
-			'RenameDutchRuleColumns: ' . $renamed . ' column(s) renamed, '
-			. $copied . ' column(s) back-filled, across ' . count($tables) . ' shard table(s).'
-		);
-
+		$output->info(self::summary(done: $this->migrate(tables: $tables), tableCount: count($tables)));
 	}//end run()
+
+	/**
+	 * Run the migration statements of every table and count what each kind achieved.
+	 *
+	 * @param array<int, string> $tables The shard tables.
+	 *
+	 * @return array<string, int> The `renamed` and `copied` column counts.
+	 */
+	private function migrate(array $tables): array {
+		$done = ['renamed' => 0, 'copied' => 0];
+		foreach ($tables as $table) {
+			foreach ($this->migrationSteps(table: $table) as $step) {
+				if ($this->exec(sql: $step['sql']) === true) {
+					$done[$step['kind']]++;
+				}
+			}
+		}
+
+		return $done;
+	}//end migrate()
+
+	/**
+	 * The closing line of the repair run.
+	 *
+	 * @param array<string, int> $done       The `renamed` and `copied` column counts.
+	 * @param int                $tableCount How many shard tables were visited.
+	 *
+	 * @return string
+	 */
+	private static function summary(array $done, int $tableCount): string {
+		return 'RenameDutchRuleColumns: ' . $done['renamed'] . ' column(s) renamed, '
+			. $done['copied'] . ' column(s) back-filled, across ' . $tableCount . ' shard table(s).';
+	}//end summary()
+
+	/**
+	 * The statements that migrate one shard table, one per Dutch column it still has.
+	 *
+	 * A table that no longer has the Dutch column was already migrated (or never
+	 * had the property), so it yields nothing for it.
+	 *
+	 * @param string $table The shard table.
+	 *
+	 * @return array<int, array{kind: string, sql: string}>
+	 */
+	private function migrationSteps(string $table): array {
+		$columns = $this->columnsOf(table: $table);
+		$steps = [];
+		foreach (self::COLUMN_MAP as $old => $new) {
+			if (in_array($old, $columns, true) === true) {
+				$names = [
+					'table' => $this->quote(identifier: $table),
+					'old' => $this->quote(identifier: $old),
+					'new' => $this->quote(identifier: $new),
+				];
+				$steps[] = self::stepFor(names: $names, hasNew: in_array($new, $columns, true));
+			}
+		}
+
+		return $steps;
+	}//end migrationSteps()
+
+	/**
+	 * The statement for one column: rename it, or copy its data across.
+	 *
+	 * When the mapper already added an empty English column the data is copied
+	 * and the Dutch column is LEFT in place: dropping it here would make the
+	 * step irreversible for no benefit.
+	 *
+	 * @param array<string, string> $names  The quoted `table`, `old` and `new` identifiers.
+	 * @param bool                  $hasNew Whether the English column already exists.
+	 *
+	 * @return array{kind: string, sql: string}
+	 */
+	private static function stepFor(array $names, bool $hasNew): array {
+		if ($hasNew === false) {
+			$sql = 'ALTER TABLE ' . $names['table'] . ' RENAME COLUMN ' . $names['old'] . ' TO ' . $names['new'];
+
+			return ['kind' => 'renamed', 'sql' => $sql];
+		}
+
+		$sql = 'UPDATE ' . $names['table'] . ' SET ' . $names['new'] . ' = ' . $names['old']
+			. ' WHERE ' . $names['new'] . ' IS NULL AND ' . $names['old'] . ' IS NOT NULL';
+
+		return ['kind' => 'copied', 'sql' => $sql];
+	}//end stepFor()
 
 	/**
 	 * Resolve the shard tables for the affected schemas, across every register.
@@ -214,10 +256,31 @@ class RenameDutchRuleColumns implements IRepairStep {
 	 * @return array<int, string>
 	 */
 	private function shardTables(): array {
+		$ids = $this->schemaIds();
+		if ($ids === []) {
+			return [];
+		}
+
+		// Suffix match on the schema id, so every register's shard is found.
+		$suffixes = array_map(static fn (mixed $id): string => '_' . ((int)$id), $ids);
+		$tables = array_filter(
+			$this->shardCandidates(),
+			fn (string $name): bool => $this->isShardOfSchema(table: $name, suffixes: $suffixes)
+		);
+
+		return array_values(array_unique($tables));
+	}//end shardTables()
+
+	/**
+	 * The ids of the affected schemas, empty when they cannot be resolved.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function schemaIds(): array {
 		$placeholders = implode(',', array_fill(0, count(self::SCHEMA_TITLES), '?'));
 
 		try {
-			$ids = $this->db->executeQuery(
+			return $this->db->executeQuery(
 				'SELECT id FROM `*PREFIX*openregister_schemas` WHERE title IN (' . $placeholders . ')',
 				self::SCHEMA_TITLES
 			)->fetchAll(\PDO::FETCH_COLUMN);
@@ -228,21 +291,23 @@ class RenameDutchRuleColumns implements IRepairStep {
 			);
 			return [];
 		}
+	}//end schemaIds()
 
-		if ($ids === []) {
-			return [];
-		}
-
-		// Table discovery goes through information_schema, NOT IDBConnection.
-		// OCP\IDBConnection exposes neither getSchema() nor getPrefix(); both
-		// exist only on the concrete OC\DB\Connection. Calling them is a runtime
-		// fatal that `php -l` and phpcs both report as clean — only phpstan
-		// catches it. Pattern follows openregister's own RegisterService: anchor
-		// on the `openregister_table_` MARKER, never on a computed prefix.
+	/**
+	 * Every table name that carries the openregister shard marker, empty when they cannot be listed.
+	 *
+	 * Table discovery goes through information_schema, NOT IDBConnection.
+	 * OCP\IDBConnection exposes neither getSchema() nor getPrefix(); both
+	 * exist only on the concrete OC\DB\Connection. Calling them is a runtime
+	 * fatal that `php -l` and phpcs both report as clean, and only phpstan
+	 * catches it. Pattern follows openregister's own RegisterService: anchor
+	 * on the `openregister_table_` MARKER, never on a computed prefix.
+	 *
+	 * @return array<int, string>
+	 */
+	private function shardCandidates(): array {
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-			);
+			$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 			$stmt->bindValue('pattern', '%openregister\_table\_%');
 			$stmt->execute();
 		} catch (\Throwable $e) {
@@ -253,22 +318,8 @@ class RenameDutchRuleColumns implements IRepairStep {
 			return [];
 		}
 
-		// Suffix match on the schema id, so every register's shard is found.
-		$suffixes = [];
-		foreach ($ids as $id) {
-			$suffixes[] = '_' . ((int)$id);
-		}
-
-		$tables = [];
-		while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-			$name = (string)($row['table_name'] ?? '');
-			if ($this->isShardOfSchema(table: $name, suffixes: $suffixes) === true) {
-				$tables[] = $name;
-			}
-		}
-
-		return array_values(array_unique($tables));
-	}//end shardTables()
+		return self::valuesOf(stmt: $stmt, column: 'table_name');
+	}//end shardCandidates()
 
 	/**
 	 * Whether a table name is an openregister shard ending in one of the ids.
@@ -302,9 +353,7 @@ class RenameDutchRuleColumns implements IRepairStep {
 	private function columnsOf(string $table): array {
 		// Queried from information_schema — IDBConnection has no getSchema().
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT column_name FROM information_schema.columns WHERE table_name = :table'
-			);
+			$stmt = $this->db->prepare('SELECT column_name FROM information_schema.columns WHERE table_name = :table');
 			$stmt->bindValue('table', $table);
 			$stmt->execute();
 		} catch (\Throwable $e) {
@@ -315,16 +364,28 @@ class RenameDutchRuleColumns implements IRepairStep {
 			return [];
 		}
 
-		$columns = [];
+		return self::valuesOf(stmt: $stmt, column: 'column_name');
+	}//end columnsOf()
+
+	/**
+	 * The non-empty values of one column of a statement's rows.
+	 *
+	 * @param IPreparedStatement $stmt   The executed statement.
+	 * @param string             $column The column to read.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function valuesOf(IPreparedStatement $stmt, string $column): array {
+		$values = [];
 		while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
-			$name = (string)($row['column_name'] ?? '');
-			if ($name !== '') {
-				$columns[] = $name;
+			$value = (string)($row[$column] ?? '');
+			if ($value !== '') {
+				$values[] = $value;
 			}
 		}
 
-		return $columns;
-	}//end columnsOf()
+		return $values;
+	}//end valuesOf()
 
 	/**
 	 * Execute one DDL/DML statement, logging and swallowing failure.

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,7 +9,10 @@
  * itself is the library's and is not tested again here.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-files-page-req-bqcv-008
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-files-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import FilesPageEditor from '../../src/components/page-editor/FilesPageEditor.vue'
@@ -57,17 +60,26 @@ describe('REQ-BQCV-008 files page', () => {
 		const input = wrapper.find('.files-page-editor__group-row input')
 		expect(input.element.value).toBe('')
 		await input.setValue('/Vergunningen/Documenten')
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ folder: '/Vergunningen/Documenten' })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			folder: '/Vergunningen/Documenten',
+		})
 	})
 
 	it('shows the folder a saved page browses', () => {
 		const wrapper = editor({ folder: '/Vergunningen/Documenten' })
-		expect(wrapper.find('.files-page-editor__group-row input').element.value).toBe('/Vergunningen/Documenten')
+		expect(
+			wrapper.find('.files-page-editor__group-row input').element.value,
+		).toBe('/Vergunningen/Documenten')
 	})
 
 	it('changing the folder keeps the allowed types', async () => {
 		const wrapper = editor({ folder: '/Old', allowedTypes: ['.pdf'] })
-		await wrapper.find('.files-page-editor__group-row input').setValue('/Vergunningen')
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ folder: '/Vergunningen', allowedTypes: ['.pdf'] })
+		await wrapper
+			.find('.files-page-editor__group-row input')
+			.setValue('/Vergunningen')
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			folder: '/Vergunningen',
+			allowedTypes: ['.pdf'],
+		})
 	})
 })

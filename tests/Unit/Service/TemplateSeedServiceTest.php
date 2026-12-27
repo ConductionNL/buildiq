@@ -181,6 +181,8 @@ class TemplateSeedServiceTest extends TestCase {
 	 * seed-on-empty creates all four fixtures and reports seeded=4, skipped=0.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#first-run-seeds-second-run-skips
 	 */
 	public function testSeedOnEmptyCreatesAll(): void {
 		$fixtures = [];
@@ -203,6 +205,8 @@ class TemplateSeedServiceTest extends TestCase {
 	 * A re-run when all slugs exist skips all and writes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#first-run-seeds-second-run-skips
 	 */
 	public function testReRunSkipsAll(): void {
 		$fixtures = [];
@@ -392,6 +396,8 @@ class TemplateSeedServiceTest extends TestCase {
 	 * A fixture at the same version as the stored seeded row is left untouched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#existing-templates-are-never-overwritten
 	 */
 	public function testSameVersionSkipsUpdate(): void {
 		$this->seedAllFixturesAtVersion('1.0.0');

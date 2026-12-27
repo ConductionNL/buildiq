@@ -150,6 +150,7 @@ final class RegistrationFormTargetSchemaReaderTest extends TestCase {
 		$this->assertNull($target['properties']);
 		$this->assertNull($target['channels']);
 		$this->assertStringContainsString('did not run', (string)$target['note']);
+		$this->assertStringContainsString('The register "dossiq" holds no schema called "Zaak"', (string)$target['note']);
 	}//end testAMissingSchemaIsReportedRatherThanReadAsEmpty()
 
 	/**
@@ -173,6 +174,7 @@ final class RegistrationFormTargetSchemaReaderTest extends TestCase {
 
 		$this->assertNull($target['properties']);
 		$this->assertStringContainsString('could not be read', (string)$target['note']);
+		$this->assertStringContainsString('The schema "Zaak" could not be read', (string)$target['note']);
 	}//end testAFailedReadIsSaidOutLoudRatherThanSwallowed()
 
 	/**

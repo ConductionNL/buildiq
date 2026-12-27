@@ -1,8 +1,9 @@
 <?php
 
 /**
- * A stand-in for PhpSpreadsheet's XLS reader, loaded only inside a separate
- * test process so the rest of the suite keeps seeing an instance without it.
+ * A stand-in for PhpSpreadsheet's XLS reader, handed to SpreadsheetHeaderReader
+ * by class name. It lives in the test namespace, never under PhpOffice, so it
+ * cannot collide with the real class where the library is installed.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
@@ -19,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace PhpOffice\PhpSpreadsheet\Reader;
+namespace OCA\Buildiq\Tests\Fixtures\PhpSpreadsheet;
 
 use RuntimeException;
 
@@ -27,9 +28,8 @@ use RuntimeException;
  * Loads a "workbook" whose first row is `['Name', 7, null]`, or fails for a
  * path containing `broken`.
  *
- * phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses
  */
-final class Xls {
+final class XlsReaderFake {
 
 	/**
 	 * The range the last sheet was asked for.
@@ -82,7 +82,7 @@ final class Xls {
 					 * @return array<int, array<int, mixed>>
 					 */
 					public function rangeToArray(string $range, mixed $nullValue, bool $calculate, bool $format): array {
-						Xls::$lastRange = $range;
+						XlsReaderFake::$lastRange = $range;
 						return [['Name', 7, $nullValue]];
 					}
 				};

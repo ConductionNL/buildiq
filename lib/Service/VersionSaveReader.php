@@ -124,6 +124,46 @@ class VersionSaveReader {
 	 * @return string|int
 	 */
 	private function versionUuid(string $appSlug, string $versionSlug): string|int {
+		$application = $this->readableApplication(appSlug: $appSlug);
+		if (is_int($application) === true) {
+			return $application;
+		}
+
+		$versions = $this->apps->versions(application: $application);
+		if ($versions === null) {
+			return Http::STATUS_SERVICE_UNAVAILABLE;
+		}
+
+		return self::uuidOfSlug(versions: $versions, versionSlug: $versionSlug);
+	}//end versionUuid()
+
+	/**
+	 * The uuid of the version with this slug, or 404 when none has it.
+	 *
+	 * @param array<int, array<string, mixed>> $versions    The application's versions.
+	 * @param string                           $versionSlug The version slug.
+	 *
+	 * @return string|int
+	 */
+	private static function uuidOfSlug(array $versions, string $versionSlug): string|int {
+		$match = array_values(array_filter($versions, static fn (array $version): bool => (string)($version['slug'] ?? '') === $versionSlug));
+		if ($match === []) {
+			return Http::STATUS_NOT_FOUND;
+		}
+
+		return (string)($match[0]['id'] ?? $match[0]['uuid'] ?? '');
+	}//end uuidOfSlug()
+
+	/**
+	 * The app when the caller may read it, else the refusal status: 401 when
+	 * signed out, 404 for an unknown app or one of another organisation, 403
+	 * without a read role.
+	 *
+	 * @param string $appSlug The app.
+	 *
+	 * @return array<string, mixed>|int
+	 */
+	private function readableApplication(string $appSlug): array|int {
 		$caller = $this->userSession->getUser();
 		if ($caller === null) {
 			return Http::STATUS_UNAUTHORIZED;
@@ -138,18 +178,8 @@ class VersionSaveReader {
 			return Http::STATUS_FORBIDDEN;
 		}
 
-		$versions = $this->apps->versions(application: $application);
-		if ($versions === null) {
-			return Http::STATUS_SERVICE_UNAVAILABLE;
-		}
-
-		$match = array_values(array_filter($versions, static fn (array $version): bool => (string)($version['slug'] ?? '') === $versionSlug));
-		if ($match === []) {
-			return Http::STATUS_NOT_FOUND;
-		}
-
-		return (string)($match[0]['id'] ?? $match[0]['uuid'] ?? '');
-	}//end versionUuid()
+		return $application;
+	}//end readableApplication()
 
 	/**
 	 * Whether the caller is an owner, editor or viewer of the app; an admin gets no bypass.

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,10 @@
  *   - REQ-SAT-003: invalid captured manifest disables Save.
  *   - REQ-SAT-004: update-in-place against an own slug PUTs + bumps version.
  *   - REQ-SAT-004: seeded slug disables Save with the seeded-slug error.
+ *
+ * @spec openspec/specs/save-as-template/spec.md#saving-captures-the-app-as-an-org-local-template
+ * @spec openspec/specs/save-as-template/spec.md#invalid-manifest-blocks-publication
+ * @spec openspec/specs/save-as-template/spec.md#update-in-place-bumps-the-version
  */
 
 import { mount } from '@vue/test-utils'
@@ -30,7 +34,10 @@ const { validateMock } = vi.hoisted(() => ({
 	validateMock: vi.fn(() => ({ valid: true, errors: [] })),
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({
-	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: {
+		name: 'CnDialog',
+		template: '<div><slot /><slot name="actions" /></div>',
+	},
 	validateManifest: validateMock,
 }))
 
@@ -201,7 +208,14 @@ describe('SaveAsTemplateDialog.vue', () => {
 	})
 
 	it('falls back to the record uuid for the update-in-place url', async () => {
-		const existing = [{ slug: 'my-permits', isSeeded: false, version: '1.0.0', uuid: 'tpl uuid' }]
+		const existing = [
+			{
+				slug: 'my-permits',
+				isSeeded: false,
+				version: '1.0.0',
+				uuid: 'tpl uuid',
+			},
+		]
 		const wrapper = mountDialog({ existingTemplates: existing })
 		await wrapper.vm.$nextTick()
 		axiosMock.put.mockResolvedValueOnce({ data: {} })

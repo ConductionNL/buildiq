@@ -169,34 +169,74 @@ class FormLiveBindingIndex implements FormLiveBindingIndexInterface {
 	private function extract(array $manifest, string $versionRegister): array {
 		$bindings = [];
 		foreach ((array)($manifest['pages'] ?? []) as $page) {
-			if (is_array($page) === false || ($page['type'] ?? '') !== 'form') {
+			if ($this->isFormPage(page: $page) === false) {
 				continue;
 			}
 
-			$config = (array)($page['config'] ?? []);
-			$target = $this->target(endpoint: (string)($config['submitEndpoint'] ?? ''), versionRegister: $versionRegister);
-			if ($target === null) {
-				continue;
+			$binding = $this->bindingOfPage(page: $page, versionRegister: $versionRegister);
+			if ($binding !== null) {
+				$bindings[] = $binding;
 			}
-
-			$calculate = $this->calculations(fields: (array)($config['fields'] ?? []));
-			$eligibility = $this->blockingCheck(check: ($config['eligibility'] ?? null));
-			$formats = self::formats(fields: (array)($config['fields'] ?? []));
-			if ($calculate === [] && $eligibility === null && $formats === []) {
-				continue;
-			}
-
-			$bindings[] = [
-				'register' => $target[0],
-				'schema' => $target[1],
-				'calculate' => $calculate,
-				'eligibility' => $eligibility,
-				'formats' => $formats,
-			];
-		}//end foreach
+		}
 
 		return $bindings;
 	}//end extract()
+
+	/**
+	 * Whether a manifest page entry is a form page.
+	 *
+	 * @param mixed $page One entry of the manifest's pages
+	 *
+	 * @return bool True for a form page
+	 */
+	private function isFormPage(mixed $page): bool {
+		return is_array($page) === true && ($page['type'] ?? '') === 'form';
+	}//end isFormPage()
+
+	/**
+	 * The live binding of one form page, or null when it submits outside the
+	 * version's register or has nothing live (no calculation, eligibility or format).
+	 *
+	 * @param array<string,mixed> $page            One form page
+	 * @param string              $versionRegister The version's register slug
+	 *
+	 * @return LiveBinding|null
+	 */
+	private function bindingOfPage(array $page, string $versionRegister): ?array {
+		$config = (array)($page['config'] ?? []);
+		$target = $this->target(endpoint: (string)($config['submitEndpoint'] ?? ''), versionRegister: $versionRegister);
+		if ($target === null) {
+			return null;
+		}
+
+		$live = $this->liveParts(config: $config);
+		if ($live === null) {
+			return null;
+		}
+
+		return ['register' => $target[0], 'schema' => $target[1]] + $live;
+	}//end bindingOfPage()
+
+	/**
+	 * A form's calculations, eligibility check and formats; null when it has none of them.
+	 *
+	 * @param array<array-key,mixed> $config The form page's config
+	 *
+	 * @return array{calculate: list<LiveCalc>, eligibility: array<string,mixed>|null, formats: array<string,string>}|null
+	 */
+	private function liveParts(array $config): ?array {
+		$fields = (array)($config['fields'] ?? []);
+		$live   = [
+			'calculate' => $this->calculations(fields: $fields),
+			'eligibility' => $this->blockingCheck(check: ($config['eligibility'] ?? null)),
+			'formats' => self::formats(fields: $fields),
+		];
+		if ($live['calculate'] === [] && $live['eligibility'] === null && $live['formats'] === []) {
+			return null;
+		}
+
+		return $live;
+	}//end liveParts()
 
 	/**
 	 * The register and schema a submit endpoint writes to.

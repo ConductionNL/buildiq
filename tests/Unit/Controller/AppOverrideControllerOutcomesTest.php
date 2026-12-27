@@ -231,6 +231,8 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	 * @param string $persist  The service method that must not run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#a-keyed-delta-has-the-contracts-ids-and-markers
 	 */
 	#[DataProvider('deltaWrites')]
 	public function testShapeViolationIsUnprocessable(string $endpoint, string $persist): void {
@@ -271,6 +273,8 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	 * A refused per-user override surfaces as 403 with the service's message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#user-delta-write-rejected-when-overrides-disabled
 	 */
 	public function testUserOverridesNotAllowedIsForbidden(): void {
 		$this->signIn(enabled: true);

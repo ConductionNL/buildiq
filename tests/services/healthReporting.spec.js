@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * router navigation, posts the samples of the current version every five
  * minutes and when the tab is hidden, and never lets a failed post throw.
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: vi.fn(() => 'tok') }))
@@ -20,7 +21,8 @@ vi.mock('../../src/services/healthReporter.js', () => ({
 }))
 
 const { getRequestToken } = await import('@nextcloud/auth')
-const { startHealthReporting } = await import('../../src/services/healthReporting.js')
+const { startHealthReporting } =
+	await import('../../src/services/healthReporting.js')
 
 function start(opts = {}) {
 	const router = { afterEach: vi.fn() }
@@ -29,7 +31,10 @@ function start(opts = {}) {
 }
 
 function setVisibility(state) {
-	Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+	Object.defineProperty(document, 'visibilityState', {
+		configurable: true,
+		get: () => state,
+	})
 }
 
 describe('startHealthReporting', () => {
@@ -53,19 +58,24 @@ describe('startHealthReporting', () => {
 		const { post } = start()
 		await post({ home: { loads: 1 } })
 
-		expect(fetch).toHaveBeenCalledWith('/apps/buildiq/api/applications/my%20app/health-samples', {
-			method: 'POST',
-			keepalive: true,
-			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', requesttoken: 'tok' },
-			body: JSON.stringify({ pages: { home: { loads: 1 } } }),
-		})
+		expect(fetch).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/my%20app/health-samples',
+			{
+				method: 'POST',
+				keepalive: true,
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', requesttoken: 'tok' },
+				body: JSON.stringify({ pages: { home: { loads: 1 } } }),
+			},
+		)
 	})
 
 	it('addresses the version being viewed', async () => {
 		const { post } = start({ versionSlug: 'staging 2' })
 		await post({})
-		expect(fetch.mock.calls[0][0]).toBe('/apps/buildiq/api/applications/my%20app/health-samples?_version=staging%202')
+		expect(fetch.mock.calls[0][0]).toBe(
+			'/apps/buildiq/api/applications/my%20app/health-samples?_version=staging%202',
+		)
 	})
 
 	it('sends an empty token when there is none', async () => {

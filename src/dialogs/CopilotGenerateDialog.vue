@@ -41,7 +41,9 @@
 					:rows="4" />
 				<div class="copilot-generate__document">
 					<template v-if="document">
-						<span data-testid="copilot-document-name" class="copilot-generate__document-name">
+						<span
+							data-testid="copilot-document-name"
+							class="copilot-generate__document-name">
 							{{ document.name }}
 						</span>
 						<NcButton
@@ -60,7 +62,12 @@
 						{{ t('buildiq', 'Add a document') }}
 					</NcButton>
 					<p class="copilot-generate__hint">
-						{{ t('buildiq', 'Plain text (.txt) and Markdown (.md) documents of up to 60,000 characters can be read.') }}
+						{{
+							t(
+								'buildiq',
+								'Plain text (.txt) and Markdown (.md) documents of up to 60,000 characters can be read.',
+							)
+						}}
 					</p>
 				</div>
 				<p v-if="state === 'planning'" class="copilot-generate__waiting">
@@ -97,9 +104,15 @@
 								v-for="(story, idx) in stories"
 								:key="'story-' + idx"
 								data-testid="copilot-plan-story">
-								<span class="copilot-generate__story">{{ story.text }}</span>
-								<ul v-if="story.servedBy.length" class="copilot-generate__served-by">
-									<li v-for="(name, sIdx) in story.servedBy" :key="'served-' + idx + '-' + sIdx">
+								<span class="copilot-generate__story">{{
+									story.text
+								}}</span>
+								<ul
+									v-if="story.servedBy.length"
+									class="copilot-generate__served-by">
+									<li
+										v-for="(name, sIdx) in story.servedBy"
+										:key="'served-' + idx + '-' + sIdx">
 										{{ name }}
 									</li>
 								</ul>
@@ -196,9 +209,7 @@
 				{{ t('buildiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
-				v-if="
-					state === 'idle' || state === 'planning' || state === 'error'
-				"
+				v-if="state === 'idle' || state === 'planning' || state === 'error'"
 				variant="primary"
 				:disabled="!canGenerate || state === 'planning'"
 				@click="onGenerate">
@@ -377,7 +388,10 @@ export default {
 		 * @spec openspec/specs/ai-copilot/spec.md#requirement-the-plan-carries-user-stories-req-bqch-006
 		 */
 		stories() {
-			const stories = (this.plan && Array.isArray(this.plan.stories)) ? this.plan.stories : []
+			const stories =
+				this.plan && Array.isArray(this.plan.stories)
+					? this.plan.stories
+					: []
 			const steps = (this.plan && this.plan.steps) || []
 			return stories
 				.filter((story) => story && story.role && story.goal)
@@ -460,9 +474,16 @@ export default {
 		 */
 		storySentence(story) {
 			if (story.benefit) {
-				return t('buildiq', 'As {role} I want to {goal}, so that {benefit}', { role: story.role, goal: story.goal, benefit: story.benefit })
+				return t(
+					'buildiq',
+					'As {role} I want to {goal}, so that {benefit}',
+					{ role: story.role, goal: story.goal, benefit: story.benefit },
+				)
 			}
-			return t('buildiq', 'As {role} I want to {goal}', { role: story.role, goal: story.goal })
+			return t('buildiq', 'As {role} I want to {goal}', {
+				role: story.role,
+				goal: story.goal,
+			})
 		},
 
 		/**
@@ -500,7 +521,13 @@ export default {
 				await this.copilot.generatePlan(this.brief.trim())
 				return
 			}
-			await this.copilot.generatePlan(this.brief.trim(), undefined, undefined, undefined, this.document.id)
+			await this.copilot.generatePlan(
+				this.brief.trim(),
+				undefined,
+				undefined,
+				undefined,
+				this.document.id,
+			)
 		},
 
 		/**

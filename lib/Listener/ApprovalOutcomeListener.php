@@ -272,16 +272,7 @@ class ApprovalOutcomeListener implements IEventListener {
 
 		$followUps = [];
 		foreach ($actions as $action) {
-			if (is_array($action) === false || ($action['type'] ?? '') !== 'approval') {
-				continue;
-			}
-
-			$entries = $action[$outcomeKey] ?? [];
-			if (is_array($entries) === false) {
-				continue;
-			}
-
-			foreach ($entries as $entry) {
+			foreach (self::outcomeEntries(action: $action, outcomeKey: $outcomeKey) as $entry) {
 				if (is_array($entry) === true) {
 					$followUps[] = $entry;
 				}
@@ -290,6 +281,27 @@ class ApprovalOutcomeListener implements IEventListener {
 
 		return $followUps;
 	}//end collectFollowUps()
+
+	/**
+	 * The follow-up entries an approval action lists under this outcome; [] for any other action.
+	 *
+	 * @param mixed  $action     One action of the automation.
+	 * @param string $outcomeKey The outcome's key, onApprove or onReject.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function outcomeEntries(mixed $action, string $outcomeKey): array {
+		if (is_array($action) === false || ($action['type'] ?? '') !== 'approval') {
+			return [];
+		}
+
+		$entries = $action[$outcomeKey] ?? [];
+		if (is_array($entries) === false) {
+			return [];
+		}
+
+		return $entries;
+	}//end outcomeEntries()
 
 	/**
 	 * Dispatch one mapped follow-up action through the shared dispatcher.
@@ -314,14 +326,7 @@ class ApprovalOutcomeListener implements IEventListener {
 		}
 
 		$type = (string)($mapped['type'] ?? '');
-		$params = $mapped['parameters'] ?? [];
-		if (is_array($params) === false) {
-			$params = [];
-		}
-
-		if ($type === 'object-op' && ($params['operation'] ?? '') === 'update' && empty($params['id']) === true) {
-			$params['id'] = $objectUuid;
-		}
+		$params = self::paramsFor(mapped: $mapped, objectUuid: $objectUuid);
 
 		try {
 			($this->actionDispatcher)($type, $params, []);
@@ -333,6 +338,28 @@ class ApprovalOutcomeListener implements IEventListener {
 		return ['action' => (string)($action['type'] ?? $type), 'outcome' => 'succeeded', 'message' => ''];
 
 	}//end dispatchOne()
+
+	/**
+	 * The parameters of a mapped follow-up action; an update without an id
+	 * updates the approved object itself.
+	 *
+	 * @param array<string,mixed> $mapped     The mapped rule action.
+	 * @param string              $objectUuid The approved object's uuid.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function paramsFor(array $mapped, string $objectUuid): array {
+		$params = $mapped['parameters'] ?? [];
+		if (is_array($params) === false) {
+			return [];
+		}
+
+		if (($mapped['type'] ?? '') === 'object-op' && ($params['operation'] ?? '') === 'update' && empty($params['id']) === true) {
+			$params['id'] = $objectUuid;
+		}
+
+		return $params;
+	}//end paramsFor()
 
 	/**
 	 * Find the `automation` object whose `slug` equals the given slug (single

@@ -36,6 +36,7 @@ use RuntimeException;
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
  * @covers \OCA\Buildiq\Service\CompanionSchemaCollector
+ * @uses \OCA\Buildiq\Support\SchemaBlob
  */
 class CompanionSchemaCollectorTest extends TestCase {
 

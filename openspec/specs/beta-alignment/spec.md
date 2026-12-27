@@ -47,6 +47,8 @@ it either.
 
 #### Scenario: License mismatch is corrected
 
+@e2e exclude covered by tests/scripts/infoXmlAlignment.spec.js > 'declares the licence composer.json and every lib/ SPDX header carry' (vitest)
+
 - **GIVEN** `composer.json` declares `"license": "EUPL-1.2"` and every `lib/`
   file's SPDX header reads `EUPL-1.2`
 - **WHEN** `appinfo/info.xml` is reviewed
@@ -60,6 +62,8 @@ it either.
 - **THEN** its `version` prop MUST read `vX.Y` (`v0.7`), not a stale or a later value
 
 #### Scenario: A hard runtime dependency is declared
+
+@e2e exclude covered by tests/scripts/infoXmlAlignment.spec.js > 'names the hard OpenRegister dependency in a comment, not as an app element' (vitest)
 
 - **GIVEN** `src/manifest.json` declares `"dependencies": ["openregister"]`
   as a hard requirement

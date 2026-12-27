@@ -353,5 +353,7 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 		]);
 
 		self::assertTrue(($result['isError'] ?? false));
+		self::assertSame('invalid_arguments', ($result['error'] ?? null));
+		self::assertStringStartsWith("Unknown widgetType 'not-a-widget'. Allowed types: ", (string)($result['message'] ?? ''));
 	}//end testAddWidgetStillRefusesAnUnknownTypeWithAMalformedConfig()
 }//end class

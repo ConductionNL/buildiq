@@ -39,11 +39,17 @@
 					{{ errorMessage }}
 				</NcNoteCard>
 
-				<p v-else-if="runs.length === 0" class="automation-runs__empty" data-testid="runs-empty">
+				<p
+					v-else-if="runs.length === 0"
+					class="automation-runs__empty"
+					data-testid="runs-empty">
 					{{ t('buildiq', 'No run in the last 90 days') }}
 				</p>
 
-				<table v-else class="automation-runs__table" data-testid="runs-table">
+				<table
+					v-else
+					class="automation-runs__table"
+					data-testid="runs-table">
 					<thead>
 						<tr>
 							<th scope="col">{{ t('buildiq', 'Time') }}</th>
@@ -57,10 +63,14 @@
 						<template v-for="run in runs" :key="run.id">
 							<tr
 								class="automation-runs__run"
-								:class="{ 'automation-runs__run--open': openRun === run.id }"
+								:class="{
+									'automation-runs__run--open': openRun === run.id,
+								}"
 								data-testid="run-row"
 								tabindex="0"
-								:aria-expanded="openRun === run.id ? 'true' : 'false'"
+								:aria-expanded="
+									openRun === run.id ? 'true' : 'false'
+								"
 								@click="toggle(run.id)"
 								@keydown.enter="toggle(run.id)">
 								<td>{{ runTime(run.startedAt) }}</td>
@@ -69,23 +79,35 @@
 									<a
 										v-if="objectLink(run)"
 										:href="objectLink(run)"
-										@click.stop>{{ run.subject.uuid }}</a>
+										@click.stop
+										>{{ run.subject.uuid }}</a
+									>
 								</td>
-								<td :class="`automation-runs__outcome--${run.outcome}`">
+								<td
+									:class="`automation-runs__outcome--${run.outcome}`">
 									{{ outcomeLabel(run.outcome) }}
 								</td>
 								<td>{{ durationText(run) }}</td>
 							</tr>
-							<tr v-if="openRun === run.id" class="automation-runs__detail" data-testid="run-detail">
+							<tr
+								v-if="openRun === run.id"
+								class="automation-runs__detail"
+								data-testid="run-detail">
 								<td colspan="5">
-									<p v-if="run.reason" class="automation-runs__reason">
+									<p
+										v-if="run.reason"
+										class="automation-runs__reason">
 										{{ run.reason }}
 									</p>
 									<table class="automation-runs__steps">
 										<thead>
 											<tr>
-												<th scope="col">{{ t('buildiq', 'Action') }}</th>
-												<th scope="col">{{ t('buildiq', 'Outcome') }}</th>
+												<th scope="col">
+													{{ t('buildiq', 'Action') }}
+												</th>
+												<th scope="col">
+													{{ t('buildiq', 'Outcome') }}
+												</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -94,14 +116,22 @@
 												:key="index"
 												data-testid="run-step">
 												<td>{{ step.action }}</td>
-												<td :class="`automation-runs__outcome--${step.outcome}`">
-													{{ outcomeLabel(step.outcome) }}<span v-if="stepDetail(step)">: {{ stepDetail(step) }}</span>
+												<td
+													:class="`automation-runs__outcome--${step.outcome}`">
+													{{ outcomeLabel(step.outcome)
+													}}<span v-if="stepDetail(step)"
+														>:
+														{{ stepDetail(step) }}</span
+													>
 												</td>
 											</tr>
 										</tbody>
 									</table>
-									<p v-if="durationText(run)" class="automation-runs__duration">
-										{{ t('buildiq', 'Duration') }} {{ durationText(run) }}
+									<p
+										v-if="durationText(run)"
+										class="automation-runs__duration">
+										{{ t('buildiq', 'Duration') }}
+										{{ durationText(run) }}
 									</p>
 								</td>
 							</tr>
@@ -119,7 +149,15 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
-import { durationText, OPENREGISTER_SOURCE, openRegisterSteps, outcomeLabel, runsEntirelyInOpenRegister, runTime, stepDetail } from '../utils/automationRuns.js'
+import {
+	durationText,
+	OPENREGISTER_SOURCE,
+	openRegisterSteps,
+	outcomeLabel,
+	runsEntirelyInOpenRegister,
+	runTime,
+	stepDetail,
+} from '../utils/automationRuns.js'
 
 export default {
 	name: 'AutomationRunsModal',
@@ -156,7 +194,10 @@ export default {
 		outcomeOptions() {
 			return [
 				{ id: '', label: t('buildiq', 'All') },
-				...['succeeded', 'failed', 'skipped', 'waiting'].map((id) => ({ id, label: outcomeLabel(id) })),
+				...['succeeded', 'failed', 'skipped', 'waiting'].map((id) => ({
+					id,
+					label: outcomeLabel(id),
+				})),
 			]
 		},
 
@@ -204,7 +245,9 @@ export default {
 				if (this.outcomeFilter?.id) {
 					params.outcome = this.outcomeFilter.id
 				}
-				const url = generateUrl(`/apps/buildiq/api/automations/${this.automation.id}/runs`)
+				const url = generateUrl(
+					`/apps/buildiq/api/automations/${this.automation.id}/runs`,
+				)
 				const { data } = await axios.get(url, { params })
 				this.runs = Array.isArray(data?.results) ? data.results : []
 			} catch {
@@ -241,7 +284,12 @@ export default {
 				return recorded
 			}
 			const named = new Set(recorded.map((step) => step.action))
-			return [...recorded, ...openRegisterSteps(this.automation).filter((step) => !named.has(step.action))]
+			return [
+				...recorded,
+				...openRegisterSteps(this.automation).filter(
+					(step) => !named.has(step.action),
+				),
+			]
 		},
 
 		/**
@@ -256,7 +304,9 @@ export default {
 			if (!subject?.uuid) {
 				return ''
 			}
-			return generateUrl(`/apps/openregister/objects/${encodeURIComponent(subject.uuid)}`)
+			return generateUrl(
+				`/apps/openregister/objects/${encodeURIComponent(subject.uuid)}`,
+			)
 		},
 	},
 }

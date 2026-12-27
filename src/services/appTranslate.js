@@ -30,9 +30,9 @@ function fill(text, vars) {
 	if (!vars || typeof vars !== 'object') {
 		return text
 	}
-	return text.replace(/\{(\w+)\}/g, (match, name) => (
-		Object.hasOwn(vars, name) ? String(vars[name]) : match
-	))
+	return text.replace(/\{(\w+)\}/g, (match, name) =>
+		Object.hasOwn(vars, name) ? String(vars[name]) : match,
+	)
 }
 
 /**
@@ -50,7 +50,11 @@ function fill(text, vars) {
  * @return {(key: string, vars?: object) => string} The host translate.
  * @spec openspec/changes/archive/2026-11-24-experience-multilingual-apps/specs/app-interface-languages/spec.md#requirement-an-app-user-sees-the-app-in-their-language-req-bqml-003
  */
-export function createAppTranslate(getManifest, translate, { maxAgeMs = 500, now = Date.now } = {}) {
+export function createAppTranslate(
+	getManifest,
+	translate,
+	{ maxAgeMs = 500, now = Date.now } = {},
+) {
 	let cache = { menu: null, pages: null, at: -Infinity, texts: new Set() }
 
 	const ownLabels = (manifest) => {

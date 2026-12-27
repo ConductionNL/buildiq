@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,9 @@
  *
  * The `useRegisterPicker` composable is mocked at the module boundary so
  * the spec doesn't hit fetch().
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#edit-a-config-field
+ * @spec openspec/specs/page-designer-ui/spec.md#populate-register-schema-pickers
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -219,32 +222,66 @@ describe('IndexPageEditor', () => {
 	// pages-qr-and-barcodes REQ-BQQR-001: the Scan section writes config.scan.
 	it('scan toggle writes config.scan opening the match, and untoggle deletes it', async () => {
 		const wrapper = mountEditor({ register: 'r', schema: 's' })
-		await wrapper.find('[data-testid="index-page-scan"] input[type="checkbox"]').setValue(true)
-		expect(wrapper.emitted('update:config')[0][0].scan).toEqual({ enabled: true, field: '', onMatch: 'open' })
+		await wrapper
+			.find('[data-testid="index-page-scan"] input[type="checkbox"]')
+			.setValue(true)
+		expect(wrapper.emitted('update:config')[0][0].scan).toEqual({
+			enabled: true,
+			field: '',
+			onMatch: 'open',
+		})
 
-		const on = mountEditor({ register: 'r', schema: 's', scan: { enabled: true, field: 'serienummer', onMatch: 'filter' } })
-		await on.find('[data-testid="index-page-scan"] input[type="checkbox"]').setValue(false)
+		const on = mountEditor({
+			register: 'r',
+			schema: 's',
+			scan: { enabled: true, field: 'serienummer', onMatch: 'filter' },
+		})
+		await on
+			.find('[data-testid="index-page-scan"] input[type="checkbox"]')
+			.setValue(false)
 		expect(on.emitted('update:config')[0][0]).not.toHaveProperty('scan')
 	})
 
-	it('scan offers the schema\'s fields and writes the chosen field and match action', async () => {
-		const wrapper = mountEditor({ register: 'r', schema: 's', scan: { enabled: true, field: '', onMatch: 'open' } })
+	it("scan offers the schema's fields and writes the chosen field and match action", async () => {
+		const wrapper = mountEditor({
+			register: 'r',
+			schema: 's',
+			scan: { enabled: true, field: '', onMatch: 'open' },
+		})
 		await flushPromises()
 		// The schema's properties come from the mocked picker: title and route.
-		const options = wrapper.findAll('[data-testid="index-page-scan-field"] option').map((o) => o.attributes('value'))
+		const options = wrapper
+			.findAll('[data-testid="index-page-scan-field"] option')
+			.map((o) => o.attributes('value'))
 		expect(options).toEqual(['', 'route', 'title'])
 
 		await wrapper.find('[data-testid="index-page-scan-field"]').setValue('route')
-		expect(wrapper.emitted('update:config')[0][0].scan).toEqual({ enabled: true, field: 'route', onMatch: 'open' })
-		await wrapper.find('[data-testid="index-page-scan-match"]').setValue('filter')
-		expect(wrapper.emitted('update:config')[1][0].scan).toEqual({ enabled: true, field: '', onMatch: 'filter' })
+		expect(wrapper.emitted('update:config')[0][0].scan).toEqual({
+			enabled: true,
+			field: 'route',
+			onMatch: 'open',
+		})
+		await wrapper
+			.find('[data-testid="index-page-scan-match"]')
+			.setValue('filter')
+		expect(wrapper.emitted('update:config')[1][0].scan).toEqual({
+			enabled: true,
+			field: '',
+			onMatch: 'filter',
+		})
 	})
 
 	it('scan keeps a chosen field listed before the schema loads, and hides its pickers when off', () => {
-		const on = mountEditor({ register: 'r', schema: 's', scan: { enabled: true, field: 'serienummer', onMatch: 'open' } })
+		const on = mountEditor({
+			register: 'r',
+			schema: 's',
+			scan: { enabled: true, field: 'serienummer', onMatch: 'open' },
+		})
 		expect(on.vm.scanFieldOptions).toContain('serienummer')
 		const off = mountEditor({ register: 'r', schema: 's' })
-		expect(off.find('[data-testid="index-page-scan-field"]').exists()).toBe(false)
+		expect(off.find('[data-testid="index-page-scan-field"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('updates `cardComponent` via the optional input', async () => {
@@ -321,7 +358,11 @@ describe('IndexPageEditor', () => {
 
 	it('the drag order switch emits manualOrder for the page, not a config key (REQ-PEC-009)', async () => {
 		const wrapper = mount(IndexPageEditor, {
-			propsData: { config: { columns: ['title'] }, appSlug: 'hello-world', manualOrder: false },
+			propsData: {
+				config: { columns: ['title'] },
+				appSlug: 'hello-world',
+				manualOrder: false,
+			},
 		})
 		const toggle = wrapper.find('input[data-manual-order]')
 		expect(toggle.element.checked).toBe(false)
@@ -338,6 +379,9 @@ describe('IndexPageEditor', () => {
 	it('a view change from the Views section reaches update:config (REQ-PEC-008)', async () => {
 		const wrapper = mountEditor({ columns: ['title'] })
 		await wrapper.find('input[data-mode="calendar"]').setValue(true)
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ columns: ['title'], viewModes: ['table', 'calendar'] })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			columns: ['title'],
+			viewModes: ['table', 'calendar'],
+		})
 	})
 })

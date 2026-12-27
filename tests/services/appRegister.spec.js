@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for services/appRegister.js: the app's register is read off
  * its ApplicationVersion, never rebuilt from the slug.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getMock = vi.fn()
@@ -102,8 +103,12 @@ describe('appRegister', () => {
 			{ '@self': { id: 'by-self' }, uuid: 'other', register: 'r-self' },
 		]
 		route({ '/apps/buildiq/api/applications/shop/versions': { results: list } })
-		await expect(fetchProductionRegister('shop', { uuid: 'by-uuid' })).resolves.toBe('r-uuid')
-		await expect(fetchProductionRegister('shop', { id: 7 })).resolves.toBe('r-id')
+		await expect(
+			fetchProductionRegister('shop', { uuid: 'by-uuid' }),
+		).resolves.toBe('r-uuid')
+		await expect(fetchProductionRegister('shop', { id: 7 })).resolves.toBe(
+			'r-id',
+		)
 		await expect(
 			fetchProductionRegister('shop', { '@self': { id: 'by-self' } }),
 		).resolves.toBe('r-self')
@@ -119,7 +124,9 @@ describe('appRegister', () => {
 	})
 
 	it('treats a versions answer that is neither a list nor results as empty', async () => {
-		route({ '/apps/buildiq/api/applications/shop/versions': { other: VERSIONS } })
+		route({
+			'/apps/buildiq/api/applications/shop/versions': { other: VERSIONS },
+		})
 		await expect(fetchProductionRegister('shop', 'ver-prod')).resolves.toBe('')
 		route({ '/apps/buildiq/api/applications/shop/versions': null })
 		await expect(fetchProductionRegister('shop', 'ver-prod')).resolves.toBe('')
@@ -129,7 +136,9 @@ describe('appRegister', () => {
 
 	it('encodes the slugs and answers empty when the app is not listed', async () => {
 		route({
-			'/apps/buildiq/api/applications/a%20b/versions/v%2F1': { register: 'r-v1' },
+			'/apps/buildiq/api/applications/a%20b/versions/v%2F1': {
+				register: 'r-v1',
+			},
 			'/apps/openregister/api/objects/buildiq/built-app?slug': {
 				results: [null, { slug: 'other', productionVersion: 'ver-prod' }],
 			},
@@ -147,7 +156,9 @@ describe('appRegister', () => {
 	it('uses an embedded production version from the built-app record', async () => {
 		route({
 			'/apps/openregister/api/objects/buildiq/built-app?slug': {
-				results: [{ slug: 'shop', productionVersion: { register: 'r-embedded' } }],
+				results: [
+					{ slug: 'shop', productionVersion: { register: 'r-embedded' } },
+				],
 			},
 		})
 		await expect(fetchAppRegister('shop')).resolves.toBe('r-embedded')

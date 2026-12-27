@@ -110,40 +110,56 @@ class DocumentGenerationListener implements IEventListener {
 			return;
 		}
 
-		$schemaSlug = $fired->schemaSlug();
-		$objectUuid = $fired->objectUuid();
-		$automations = $this->findMatchingAutomations(fired: $fired);
-
-		foreach ($automations as $automation) {
+		foreach ($this->findMatchingAutomations(fired: $fired) as $automation) {
 			foreach ($this->generateDocumentActions(automation: $automation) as $action) {
-				$error = null;
-				try {
-					$this->documentGenerator->generate(
-						automation: $automation,
-						action: $action,
-						schemaSlug: $schemaSlug,
-						objectUuid: $objectUuid
-					);
-				} catch (Throwable $e) {
-					$error = $e->getMessage();
-					$this->logger->error(
-						'Buildiq: DocumentGenerationListener failed for automation "' . ($automation['slug'] ?? '')
-						. '" / object "' . $objectUuid . '": ' . $e->getMessage(),
-						['exception' => $e]
-					);
-				}
-
-				$this->runLog()?->documentGenerated(
-					automation: $automation,
-					trigger: $fired->triggerType(),
-					schemaSlug: $schemaSlug,
-					objectUuid: $objectUuid,
-					error: $error
-				);
+				$this->generateAndRecord(fired: $fired, job: ['automation' => $automation, 'action' => $action]);
 			}
 		}
-
 	}//end handle()
+
+	/**
+	 * Generate the document of one action and record it in the automation's
+	 * run log, with the error when it failed.
+	 *
+	 * @param FiredAutomationTrigger $fired The fired trigger.
+	 * @param array{automation: array<string, mixed>, action: array<string, mixed>} $job The automation and its action.
+	 *
+	 * @return void
+	 */
+	private function generateAndRecord(FiredAutomationTrigger $fired, array $job): void {
+		// Generate first: a null-safe call does not evaluate its arguments
+		// when there is no run log, and the document must be made regardless.
+		$error = $this->generationError(fired: $fired, job: $job);
+		$this->runLog()?->documentGenerated(
+			automation: $job['automation'],
+			trigger: $fired->triggerType(),
+			subject: ['schema' => $fired->schemaSlug(), 'uuid' => $fired->objectUuid()],
+			error: $error
+		);
+	}//end generateAndRecord()
+
+	/**
+	 * Generate the document of one action; the error message when it failed (logged), else null.
+	 *
+	 * @param FiredAutomationTrigger $fired The fired trigger.
+	 * @param array{automation: array<string, mixed>, action: array<string, mixed>} $job The automation and its action.
+	 *
+	 * @return string|null The error.
+	 */
+	private function generationError(FiredAutomationTrigger $fired, array $job): ?string {
+		[$automation, $objectUuid] = [$job['automation'], $fired->objectUuid()];
+		try {
+			$this->documentGenerator->generate(automation: $automation, action: $job['action'], schemaSlug: $fired->schemaSlug(), objectUuid: $objectUuid);
+			return null;
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Buildiq: DocumentGenerationListener failed for automation "' . ($automation['slug'] ?? '')
+				. '" / object "' . $objectUuid . '": ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return $e->getMessage();
+		}
+	}//end generationError()
 
 	/**
 	 * Scan the shared `buildiq` register's `automation` objects for every

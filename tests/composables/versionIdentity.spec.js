@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * `versionUuidOf`, the built-app host's `applicationUuid`, the fallbacks of
  * `defaultEditableVersion`, and the inputs `withVersion` leaves alone.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn() } }))
@@ -13,9 +14,8 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 
 const { versionUuidOf } = await import('../../src/composables/usePromoteDialog.js')
 const builtAppHost = (await import('../../src/mixins/builtAppHost.js')).default
-const { defaultEditableVersion } = await import(
-	'../../src/composables/useApplicationVersion.js'
-)
+const { defaultEditableVersion } =
+	await import('../../src/composables/useApplicationVersion.js')
 const { withVersion } = await import('../../src/services/versionQuery.js')
 
 describe('version identity', () => {
@@ -53,6 +53,9 @@ describe('version identity', () => {
 		expect(withVersion(null, 'v')).toBeNull()
 		expect(withVersion(undefined, 'v')).toBeUndefined()
 		expect(withVersion(5, 'v')).toBe(5)
-		expect(withVersion({ path: '/x' }, 'v')).toEqual({ path: '/x', query: { _version: 'v' } })
+		expect(withVersion({ path: '/x' }, 'v')).toEqual({
+			path: '/x',
+			query: { _version: 'v' },
+		})
 	})
 })

@@ -32,6 +32,7 @@ use OCA\OpenRegister\Db\FlowRunMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -226,4 +227,48 @@ final class ManualRunReconcilerTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $reconciler->reconcile(automationUuid: 'aut-1'));
 		$this->assertSame(expected: 0, actual: $reconciler->reconcile(automationUuid: 'aut-1'));
 	}//end testNothingWaitingOrUnreadableCompletesNothing()
+
+	/**
+	 * The stored conditions and the skipped reason each must give.
+	 *
+	 * @return array<string, array{0: mixed, 1: string}>
+	 */
+	public static function conditions(): array {
+		return [
+			'a FEEL expression, trimmed' => [['type' => 'feel', 'expression' => "  payload.title == 'hoog' "], "The condition was false: payload.title == 'hoog'."],
+			'an expression without a type' => [['expression' => 'x > 1'], 'The condition was false: x > 1.'],
+			'a rule set names its slug' => [['type' => 'rule-set', 'ruleSetSlug' => ' triage '], 'The condition was false: rule set triage.'],
+			'a rule set without a slug' => [['type' => 'rule-set', 'ruleSetSlug' => '  '], 'The condition was false.'],
+			'no condition' => [null, 'The condition was false.'],
+		];
+	}//end conditions()
+
+	/**
+	 * A flow run whose condition let no record through is a skipped run whose
+	 * reason names the automation's stored condition as written.
+	 *
+	 * @param mixed  $condition The stored condition.
+	 * @param string $reason    The expected reason.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('conditions')]
+	public function testASkippedRunNamesTheStoredCondition(mixed $condition, string $reason): void {
+		$this->runs->method('waitingOnFlowRuns')->willReturn([['id' => 'run-1', 'flowRun' => 'fr-1']]);
+		$this->flowRuns->method('findByUuid')->willReturn(
+			self::flowRun(status: 'completed', log: [['transition' => 'condition', 'status' => 'completed', 'itemsIn' => 1, 'itemsOut' => 0]])
+		);
+		$automation = $this->automation();
+		$automation->payload['condition'] = $condition;
+		$this->objects->method('find')->willReturn($automation);
+		$completed = [];
+		$this->runs->method('completeFromFlowRun')->willReturnCallback(function (string $runUuid, array $result) use (&$completed): bool {
+			$completed[$runUuid] = $result;
+			return true;
+		});
+
+		$this->assertSame(expected: 1, actual: $this->reconciler()->reconcile(automationUuid: 'aut-1'));
+		$this->assertSame(expected: 'skipped', actual: $completed['run-1']['outcome']);
+		$this->assertSame(expected: $reason, actual: $completed['run-1']['reason']);
+	}//end testASkippedRunNamesTheStoredCondition()
 }//end class

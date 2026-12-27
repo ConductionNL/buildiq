@@ -30,6 +30,8 @@ unchanged.
 
 #### Scenario: A calculation from the register file is not editable
 
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'REQ-BQCF-001: lists a register file calculation read-only, without edit controls' and 'REQ-BQCF-001: a save never writes the register file block' (vitest)
+
 - **GIVEN** a schema whose `x-openregister-calculations` block declares `age`
 - **WHEN** a maker opens its Calculations section
 - **THEN** `age` is listed without edit or remove controls, with the note that it comes from the register file, and a save leaves the block unchanged
@@ -42,6 +44,8 @@ free-text formula.
 
 #### Scenario: Only catalogue operators are offered
 
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'REQ-BQCF-002: passes the published operators to the expression builder' (vitest)
+
 - **GIVEN** OpenRegister publishes an operator catalogue
 - **WHEN** a maker adds a node to an expression
 - **THEN** the operator list holds exactly the catalogue's operators and the field list holds exactly the schema's properties
@@ -52,6 +56,8 @@ The editor SHALL evaluate an unsaved calculation against a sample record through
 OpenRegister's evaluate endpoint and show the result or the refusal.
 
 #### Scenario: Trying a total
+
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'REQ-BQCF-003: tries a calculation with the sample values and shows the result' (vitest)
 
 - **GIVEN** the unsaved calculation `total` from the first scenario
 - **WHEN** the maker enters quantity 2 and unit price 4 and chooses "Try"

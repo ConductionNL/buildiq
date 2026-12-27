@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * documentPicker (ai-copilot-documents-and-code-help REQ-BQCH-005): one file,
  * no folders, and only its id and name come back; a closed picker is null.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const builder = {
@@ -18,9 +19,12 @@ const builder = {
 	pick: vi.fn(),
 }
 const getFilePickerBuilder = vi.fn(() => builder)
-vi.mock('@nextcloud/dialogs', () => ({ getFilePickerBuilder: (...a) => getFilePickerBuilder(...a) }))
+vi.mock('@nextcloud/dialogs', () => ({
+	getFilePickerBuilder: (...a) => getFilePickerBuilder(...a),
+}))
 
-const { pickRequirementsDocument } = await import('../../src/services/documentPicker.js')
+const { pickRequirementsDocument } =
+	await import('../../src/services/documentPicker.js')
 
 describe('pickRequirementsDocument', () => {
 	beforeEach(() => {
@@ -29,15 +33,29 @@ describe('pickRequirementsDocument', () => {
 
 	it('returns the picked file id and name, for one file and no folders', async () => {
 		builder.pick.mockImplementation(async () => {
-			await builder.button.callback([{ fileid: '42', basename: 'Eisen tuinvergunning.md', path: '/Eisen tuinvergunning.md' }])
+			await builder.button.callback([
+				{
+					fileid: '42',
+					basename: 'Eisen tuinvergunning.md',
+					path: '/Eisen tuinvergunning.md',
+				},
+			])
 			return '/Eisen tuinvergunning.md'
 		})
 
-		await expect(pickRequirementsDocument()).resolves.toEqual({ id: 42, name: 'Eisen tuinvergunning.md' })
-		expect(getFilePickerBuilder).toHaveBeenCalledWith('Pick a requirements document')
+		await expect(pickRequirementsDocument()).resolves.toEqual({
+			id: 42,
+			name: 'Eisen tuinvergunning.md',
+		})
+		expect(getFilePickerBuilder).toHaveBeenCalledWith(
+			'Pick a requirements document',
+		)
 		expect(builder.setMultiSelect).toHaveBeenCalledWith(false)
 		expect(builder.allowDirectories).toHaveBeenCalledWith(false)
-		expect(builder.button).toMatchObject({ label: 'Add document', variant: 'primary' })
+		expect(builder.button).toMatchObject({
+			label: 'Add document',
+			variant: 'primary',
+		})
 	})
 
 	it('returns null when the picker is closed', async () => {

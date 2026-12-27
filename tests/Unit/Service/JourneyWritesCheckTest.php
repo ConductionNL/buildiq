@@ -54,6 +54,8 @@ final class JourneyWritesCheckTest extends TestCase {
 	 * An unknown target property is refused, naming the property, the step and the write.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#an-unknown-target-property-is-caught-before-publish
 	 */
 	public function testAnUnknownTargetPropertyIsRefusedByName(): void {
 		$findings = $this->check()->findings(journey: $this->journey(property: 'naam'));
@@ -77,6 +79,8 @@ final class JourneyWritesCheckTest extends TestCase {
 	 * The designer and the submit path reject one invalid mapping identically: both ask the same validator.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#author-time-and-submit-time-validation-cannot-diverge
 	 */
 	public function testAuthorTimeAndSubmitTimeRejectAMappingIdentically(): void {
 		$journey  = $this->journey(property: 'naam');

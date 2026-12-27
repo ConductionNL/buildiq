@@ -52,6 +52,7 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  *
  * @covers \OCA\Buildiq\Service\AppChannelApplier
  * @covers \OCA\Buildiq\Service\SkillChannelDelegate
+ * @uses \OCA\Buildiq\Service\ConnectorCredentialRefs
  * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
  * @uses   \OCA\Buildiq\Service\AgentChannelProvisioner
  * @uses   \OCA\Buildiq\Service\ChannelApplyReport

@@ -25,6 +25,13 @@
         <exclude>
             <directory>lib/Migration/</directory>
             <file>lib/AppInfo/Application.php</file>
+            <!--
+                lib/Resources/template/ is the shipped nextcloud-app-template scaffold
+                (its own tests, bootstrap, routes and sniffs), not buildiq runtime code.
+                PHPStan, Psalm, PHPMD and the composer classmap already leave it out;
+                measuring it counted template TEST files as uncovered buildiq source.
+            -->
+            <directory>lib/Resources/template/</directory>
         </exclude>
     </source>
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,7 +10,10 @@
  *
  * The running app's half, the changes to the bound schema's records newest
  * first, is BuildiqLogsPage's: see tests/components/runtime/BuildiqLogsPage.spec.js.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-log-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import PageListEditor from '../../src/components/page-editor/PageListEditor.vue'
@@ -26,7 +29,9 @@ vi.mock('../../src/composables/useEditorRegisterPicker.js', () => ({
 	}),
 }))
 
-const LogsPageEditor = (await import('../../src/components/page-editor/LogsPageEditor.vue')).default
+const LogsPageEditor = (
+	await import('../../src/components/page-editor/LogsPageEditor.vue')
+).default
 
 /**
  * The config the editor emitted last.
@@ -55,19 +60,27 @@ describe('a maker adds a log page (REQ-BQCV-010)', () => {
 	})
 
 	it('binds the page to the register and the schema permit', async () => {
-		const wrapper = mount(LogsPageEditor, { props: { config: { register: '', schema: '', columns: [] } } })
+		const wrapper = mount(LogsPageEditor, {
+			props: { config: { register: '', schema: '', columns: [] } },
+		})
 		const fields = wrapper.findComponent({ name: 'RegisterSchemaFields' })
 
 		fields.vm.$emit('register', 'vergunningen')
 		await wrapper.setProps({ config: lastConfig(wrapper) })
 		fields.vm.$emit('schema', 'permit')
 
-		expect(lastConfig(wrapper)).toEqual({ register: 'vergunningen', schema: 'permit', columns: [] })
+		expect(lastConfig(wrapper)).toEqual({
+			register: 'vergunningen',
+			schema: 'permit',
+			columns: [],
+		})
 		expect(wrapper.vm.sourceShape).toBe('register')
 	})
 
 	it('drops a free-text source when the maker switches to register and schema', async () => {
-		const wrapper = mount(LogsPageEditor, { props: { config: { source: '/api/x/audit', columns: ['action'] } } })
+		const wrapper = mount(LogsPageEditor, {
+			props: { config: { source: '/api/x/audit', columns: ['action'] } },
+		})
 		await wrapper.find('input[type="radio"][value="register"]').trigger('change')
 
 		expect(lastConfig(wrapper)).toEqual({ columns: ['action'] })

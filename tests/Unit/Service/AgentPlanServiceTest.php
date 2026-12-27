@@ -268,6 +268,8 @@ class AgentPlanServiceTest extends TestCase {
 	 * A call that differs from the approved step, or uses another tool, is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-step-that-differs-from-the-plan-is-refused
 	 */
 	public function testACallThatDiffersFromTheStepIsRefused(): void {
 		$this->stored = $this->approvedPlan();

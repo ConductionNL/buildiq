@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * row to `{ key, label }`, clearing it drops the label and collapses a
  * key-only object back to the string shorthand.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ColumnBuilder from '../../../src/components/page-editor/fields/ColumnBuilder.vue'

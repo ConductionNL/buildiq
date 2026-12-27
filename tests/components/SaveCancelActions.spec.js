@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for SaveCancelActions.vue: Cancel emits `cancel`, Save emits
  * `save`, and while `saving` the Save button is disabled and reads "Saving…".
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SaveCancelActions from '../../src/components/SaveCancelActions.vue'
@@ -13,11 +14,15 @@ const NcButtonStub = {
 	name: 'NcButton',
 	props: ['variant', 'disabled'],
 	emits: ['click'],
-	template: '<button :disabled="disabled || false" :data-variant="variant" @click="$emit(\'click\')"><slot /></button>',
+	template:
+		'<button :disabled="disabled || false" :data-variant="variant" @click="$emit(\'click\')"><slot /></button>',
 }
 
 function mountWith(props = {}) {
-	return mount(SaveCancelActions, { props, global: { stubs: { NcButton: NcButtonStub } } })
+	return mount(SaveCancelActions, {
+		props,
+		global: { stubs: { NcButton: NcButtonStub } },
+	})
 }
 
 describe('SaveCancelActions', () => {

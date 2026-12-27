@@ -1,0 +1,544 @@
+{
+	"info": {
+		"_postman_id": "buildiq-copilot-no-provider",
+		"name": "Buildiq Copilot (no AI provider)",
+		"description": "Newman coverage for buildiq's own copilot routes (copilot#health / #plan / #execute / #assist / #discard) on an instance with no AI provider, so no model is called: health 503 no_provider, plan 503 no_provider, execute's plan validation (no steps, unknown tool with the allow-list), a read-only plan (buildiq.listApps) executed for real, a tool step refused for a user with no role (execution_failed, nothing rolled back), assist and discard argument checks, an unknown agent 404 and anonymous 401. Seeds and removes its own no-role user.\n\nNot asserted: buildiq.getAppManifest as the owner. GetAppManifestHandler reads the legacy application-level `manifest` and answers no_manifest for apps whose manifest lives on the ApplicationVersion (ADR-002), hello-world included; that is a product bug to fix first.\n\nNon-admin probes use {{noAuthBase}} plus the jar-clear pre-request.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "plain_user", "value": "newman-co-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-CO-Plain-2026!", "type": "string" }
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup — a user with no role on hello-world",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
+		{
+			"name": "1. GET copilot/health with no AI provider — 503 unavailable/no_provider",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('503', function () { pm.response.to.have.status(503); });",
+							"pm.test('unavailable because there is no provider', function () {",
+							"    pm.expect(pm.response.json()).to.eql({ status: 'unavailable', reason: 'no_provider', knowledgeRetrieval: false });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/health",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "health"]
+				}
+			}
+		},
+		{
+			"name": "2. GET copilot/health anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no status leaks', function () { pm.expect(pm.response.json()).to.not.have.property('status'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/copilot/health",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "health"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "3. POST plan with no AI provider — 503 no_provider",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('503', function () { pm.response.to.have.status(503); });",
+							"pm.test('no_provider with a readable message', function () {",
+							"    pm.expect(pm.response.json()).to.eql({ error: 'no_provider', message: 'The AI copilot is not available on this server.' });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/plan",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "plan"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"prompt\": \"Add a page\", \"appSlug\": \"hello-world\"}"
+				}
+			}
+		},
+		{
+			"name": "4. POST execute an empty plan — 422 plan_invalid",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422', function () { pm.response.to.have.status(422); });",
+							"pm.test('plan_invalid: no steps, as a plan-level violation', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.error).to.eql('plan_invalid');",
+							"    pm.expect(b.violations).to.eql([{ stepIndex: -1, message: 'Plan has no steps.' }]);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/execute",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "execute"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "5. POST execute a plan with an unknown tool — 422 names the step and the allowed tools",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422', function () { pm.response.to.have.status(422); });",
+							"pm.test('plan_invalid on step 0, listing the allow-list', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.error).to.eql('plan_invalid');",
+							"    pm.expect(b.violations[0].stepIndex).to.eql(0);",
+							"    pm.expect(b.message).to.include(\"unknown tool 'newman_no_such_tool'\");",
+							"    pm.expect(b.message).to.include('buildiq.listApps');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/execute",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "execute"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"steps\": [{\"tool\": \"newman_no_such_tool\", \"arguments\": {}}]}"
+				}
+			}
+		},
+		{
+			"name": "6. POST execute a read-only plan (buildiq.listApps) — 200, the caller's apps",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('one successful result listing hello-world', function () {",
+							"    const r = pm.response.json().results;",
+							"    pm.expect(r).to.have.lengthOf(1);",
+							"    pm.expect(r[0].success).to.eql(true);",
+							"    const hw = r[0].apps.find(function (a) { return a.slug === 'hello-world'; });",
+							"    pm.expect(hw, 'hello-world').to.be.an('object');",
+							"    pm.expect(hw.uuid).to.match(/^[0-9a-f-]{36}$/);",
+							"    pm.expect(hw.name).to.eql('Hello World');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/execute",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "execute"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"steps\": [{\"tool\": \"buildiq.listApps\", \"arguments\": {}}]}"
+				}
+			}
+		},
+		{
+			"name": "7. POST execute getAppManifest as a user with no role — 422, the step is refused and rolled back",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422', function () { pm.response.to.have.status(422); });",
+							"pm.test('execution_failed with the handler\\'s forbidden, nothing to roll back', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.error).to.eql('execution_failed');",
+							"    pm.expect(b.stepIndex).to.eql(0);",
+							"    pm.expect(b.handler.error).to.eql('forbidden');",
+							"    pm.expect(b).to.not.have.property('results');",
+							"    pm.expect(b.rollback).to.eql({ deletedApp: '', restoreFailures: [], orphaned: [] });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/copilot/execute",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "execute"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"steps\": [{\"tool\": \"buildiq.getAppManifest\", \"arguments\": {\"slug\": \"hello-world\"}}]}"
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "8. POST assist without a target — 422 invalid_arguments names the targets",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422', function () { pm.response.to.have.status(422); });",
+							"pm.test('invalid_arguments', function () {",
+							"    pm.expect(pm.response.json()).to.eql({ error: 'invalid_arguments', message: 'target must be one of: feel-condition, decision-rule, field-mapping, payload-template.' });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/assist",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "assist"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "9. POST assist with a target but no mode — 422 invalid_arguments",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422', function () { pm.response.to.have.status(422); });",
+							"pm.test('invalid_arguments: mode', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_arguments', message: 'mode must be write or explain.' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/assist",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "assist"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"target\": \"decision-rule\", \"prompt\": \"x\"}"
+				}
+			}
+		},
+		{
+			"name": "10. POST discard without an agentId — 422 invalid_arguments",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422', function () { pm.response.to.have.status(422); });",
+							"pm.test('invalid_arguments: agentId', function () { pm.expect(pm.response.json()).to.eql({ error: 'invalid_arguments', message: 'agentId is required.' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/discard",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "discard"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "11. POST discard an unknown agent — 404 not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found names the id', function () {",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.error).to.eql('not_found');",
+							"    pm.expect(b.message).to.include('00000000-0000-4000-8000-0000000000c1');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/copilot/discard",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "discard"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"agentId\": \"00000000-0000-4000-8000-0000000000c1\"}"
+				}
+			}
+		},
+		{
+			"name": "12. POST execute anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no results', function () { pm.expect(pm.response.json()).to.not.have.property('results'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/copilot/execute",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "copilot", "execute"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"steps\": [{\"tool\": \"buildiq.listApps\", \"arguments\": {}}]}"
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "13. Teardown — delete the no-role user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });",
+							"pm.test('OCS reports success', function () { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		}
+	]
+}

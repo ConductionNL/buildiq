@@ -40,6 +40,8 @@ use ReflectionNamedType;
  * Set BUILDIQ_GOLDEN_RECORD=1 to rewrite the fixture.
  *
  * @covers \OCA\Buildiq\AppInfo\Application
+ * @uses \OCA\Buildiq\Service\AppNavigationBinding
+ * @uses \OCA\Buildiq\Service\DashboardServiceBindings
  * @uses   \OCA\Buildiq\AppInfo\OpenRegisterAutoloader
  * @uses   \OCA\Buildiq\Controller\ControllerRegistrar
  * @uses   \OCA\Buildiq\Integration\IntegrationRegistrar

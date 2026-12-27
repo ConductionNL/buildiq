@@ -44,7 +44,9 @@ export function idOf(object) {
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-the-designer-must-author-steps-over-existing-form-objects
  */
 export async function fetchJourney(id, client = defaultAxios) {
-	const { data } = await client.get(generateUrl(`${JOURNEY_PATH}/${encodeURIComponent(id)}`))
+	const { data } = await client.get(
+		generateUrl(`${JOURNEY_PATH}/${encodeURIComponent(id)}`),
+	)
 	const journey = data || {}
 	return {
 		id: idOf(journey) || String(id),
@@ -97,7 +99,9 @@ export async function fetchJourneyForms(client = defaultAxios) {
  */
 export async function saveJourney(journey, client = defaultAxios) {
 	try {
-		const { data } = await client.post(generateUrl(JOURNEY_SAVE_PATH), { journey })
+		const { data } = await client.post(generateUrl(JOURNEY_SAVE_PATH), {
+			journey,
+		})
 		return { saved: true, id: String((data && data.id) || ''), findings: [] }
 	} catch (error) {
 		const response = error && error.response

@@ -77,8 +77,19 @@ final class ApprovalHoldDeclaration {
 			return null;
 		}
 
+		return self::uniqueNames(properties: (array)($hold['properties'] ?? []));
+	}//end heldFields()
+
+	/**
+	 * The trimmed, non-empty property names, each once, in their order.
+	 *
+	 * @param array<int|string,mixed> $properties The declared property names.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function uniqueNames(array $properties): array {
 		$fields = [];
-		foreach ((array)($hold['properties'] ?? []) as $field) {
+		foreach ($properties as $field) {
 			$name = trim((string)$field);
 			if ($name !== '' && in_array($name, $fields, true) === false) {
 				$fields[] = $name;
@@ -86,7 +97,7 @@ final class ApprovalHoldDeclaration {
 		}
 
 		return $fields;
-	}//end heldFields()
+	}//end uniqueNames()
 
 	/**
 	 * The `gate` block a held approval compiles to, or null without a hold.
@@ -133,13 +144,7 @@ final class ApprovalHoldDeclaration {
 	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
 	 */
 	public function check(array $actions): void {
-		$holds = [];
-		foreach ($actions as $action) {
-			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::heldFields(action: $action) !== null) {
-				$holds[] = $action;
-			}
-		}
-
+		$holds = self::holdsOf(actions: $actions);
 		if ($holds === []) {
 			return;
 		}
@@ -161,6 +166,24 @@ final class ApprovalHoldDeclaration {
 	}//end check()
 
 	/**
+	 * The approval actions that hold a field.
+	 *
+	 * @param array<int,mixed> $actions The automation's actions.
+	 *
+	 * @return array<int,array<string,mixed>> The held approval actions.
+	 */
+	private static function holdsOf(array $actions): array {
+		$holds = [];
+		foreach ($actions as $action) {
+			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::heldFields(action: $action) !== null) {
+				$holds[] = $action;
+			}
+		}
+
+		return $holds;
+	}//end holdsOf()
+
+	/**
 	 * Refuse one held approval: no fields, an unknown field, or follow-up action lists.
 	 *
 	 * @param array<string,mixed>      $action   The approval action.
@@ -176,20 +199,46 @@ final class ApprovalHoldDeclaration {
 			throw new UnsupportedAutomationCombinationException(message: 'Choose the fields the hold guards.');
 		}
 
+		self::assertNoFollowUps(action: $action);
+		if (is_array($declared) === false) {
+			throw new UnsupportedAutomationCombinationException(message: 'The held fields cannot be checked: the trigger schema could not be read.');
+		}
+
+		self::assertDeclared(fields: $fields, declared: $declared);
+	}//end checkOne()
+
+	/**
+	 * Refuse a held approval that also lists follow-up actions.
+	 *
+	 * @param array<string,mixed> $action The approval action.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException When it does.
+	 */
+	private static function assertNoFollowUps(array $action): void {
 		if (($action['onApprove'] ?? []) !== [] || ($action['onReject'] ?? []) !== []) {
 			throw new UnsupportedAutomationCombinationException(
 				message: 'A held change cannot run other actions on approve or reject yet; remove them or turn the hold off.'
 			);
 		}
+	}//end assertNoFollowUps()
 
-		if (is_array($declared) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'The held fields cannot be checked: the trigger schema could not be read.');
-		}
-
+	/**
+	 * Refuse a held field the trigger schema does not have.
+	 *
+	 * @param array<int,string>   $fields   The held fields.
+	 * @param array<string,mixed> $declared The trigger schema's properties.
+	 *
+	 * @return void
+	 *
+	 * @throws UnsupportedAutomationCombinationException Naming the first unknown field.
+	 */
+	private static function assertDeclared(array $fields, array $declared): void {
 		foreach ($fields as $field) {
 			if (array_key_exists($field, $declared) === false) {
 				throw new UnsupportedAutomationCombinationException(message: 'The held field "' . $field . '" is not a field of the trigger schema.');
 			}
 		}
-	}//end checkOne()
+	}//end assertDeclared()
 }//end class

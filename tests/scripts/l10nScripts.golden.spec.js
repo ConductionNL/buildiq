@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec exclude build tooling, not product behaviour
  */
+
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -74,12 +75,15 @@ const L10N = {
 }
 
 // What build-l10n-js.js writes before every catalogue.
-const SPDX_JS = '/**\n * SPDX-FileCopyrightText: 2026 Conduction B.V.\n * SPDX-License-Identifier: EUPL-1.2\n */\n'
+const SPDX_JS =
+	'/**\n * SPDX-FileCopyrightText: 2026 Conduction B.V.\n * SPDX-License-Identifier: EUPL-1.2\n */\n'
 
 const NL_JS =
-	SPDX_JS + 'OC.L10N.register(\n    "buildiq",\n    {\n        "Hello": "Hallo"\n    },\n    "nplurals=2; plural=(n > 1);"\n)\n'
+	SPDX_JS
+	+ 'OC.L10N.register(\n    "buildiq",\n    {\n        "Hello": "Hallo"\n    },\n    "nplurals=2; plural=(n > 1);"\n)\n'
 const EN_JS =
-	SPDX_JS + 'OC.L10N.register(\n    "buildiq",\n    {\n    },\n    "nplurals=2; plural=(n != 1);"\n)\n'
+	SPDX_JS
+	+ 'OC.L10N.register(\n    "buildiq",\n    {\n    },\n    "nplurals=2; plural=(n != 1);"\n)\n'
 
 /**
  * Write every file of a fixture under a root directory.
@@ -119,6 +123,13 @@ function readTree(root) {
 	)
 }
 
+// The library's strings per locale (nextcloud-vue#3664), stubbed so every run is
+// independent of the installed library: only the made-up locale xx has any.
+const LIBRARY_STUB_PATH =
+	'node_modules/@conduction/nextcloud-vue/scripts/library-l10n-entries.js'
+const LIBRARY_STUB =
+	"module.exports.libraryEntries = (locale) => (locale === 'xx' ? { Hello: 'Library hello', Cancel: 'Library cancel' } : {})\n"
+
 /**
  * Run one script in a fresh repository built from a case description.
  *
@@ -133,6 +144,7 @@ function runCase(spec) {
 				path.join(REPO, 'scripts', spec.script),
 				'utf8',
 			),
+			[LIBRARY_STUB_PATH]: LIBRARY_STUB,
 		})
 		writeFiles(root, spec.files)
 		const run = spawnSync(
@@ -261,10 +273,25 @@ const CASES = {
 	},
 
 	'l10n-js: writes every catalogue': { script: 'build-l10n-js.js', files: L10N },
+	"l10n-js: the library's strings ride along and the app wins on a shared key": {
+		script: 'build-l10n-js.js',
+		files: {
+			'appinfo/info.xml': '<info><id>buildiq</id></info>',
+			'l10n/xx.json': JSON.stringify({ translations: { Hello: 'App hello' } }),
+		},
+	},
 	// English keeps only the entries that differ from their key: a renamed message id stays, Hello goes.
 	'l10n-js: English keeps only what changes a string': {
 		script: 'build-l10n-js.js',
-		files: { ...L10N, 'l10n/en.json': json({ translations: { Hello: 'Hello', share_expired: 'This share has expired' } }) },
+		files: {
+			...L10N,
+			'l10n/en.json': json({
+				translations: {
+					Hello: 'Hello',
+					share_expired: 'This share has expired',
+				},
+			}),
+		},
 	},
 	'l10n-js: --check when current': {
 		script: 'build-l10n-js.js',

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * (response shapes and an unreachable GitHub) and every outcome of importing
  * a form export (refusals, a duplicate slug, success and a failed create).
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -69,7 +70,11 @@ describe('searchGithub', () => {
 	})
 
 	it.each([
-		[{ cards: [{ id: 1 }], outcome: 'rate_limited' }, [{ id: 1 }], 'rate_limited'],
+		[
+			{ cards: [{ id: 1 }], outcome: 'rate_limited' },
+			[{ id: 1 }],
+			'rate_limited',
+		],
 		[{ cards: 'nope' }, [], 'ok'],
 		[null, [], 'ok'],
 	])('reads %j', async (data, cards, outcome) => {
@@ -94,7 +99,10 @@ describe('searchGithub', () => {
 
 describe('importText', () => {
 	it.each([
-		[new FormImportError('invalid-form'), 'This file is a form export, but the form in it is not complete.'],
+		[
+			new FormImportError('invalid-form'),
+			'This file is a form export, but the form in it is not complete.',
+		],
 		[new FormImportError('not-a-form'), 'This file is not a form export.'],
 		[new SyntaxError('bad json'), 'This file is not a form export.'],
 	])('refuses with %s', async (refusal, message) => {

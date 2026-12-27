@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for "Copy app" (change apps-copy-app-and-page, T03,
  * REQ-BQCP-001): the dialog and its entry in the app detail actions.
  */
+
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -166,9 +167,18 @@ describe('CopyAppDialog submit branches', () => {
 	})
 
 	it.each([
-		[{ response: { status: 403 } }, 'Only an administrator who owns or edits this app can copy it.'],
-		[{ response: { status: 429 } }, 'You copied or cloned several apps in a short time. Try again later.'],
-		[{ response: { status: 500 } }, 'The app could not be copied. Try again later.'],
+		[
+			{ response: { status: 403 } },
+			'Only an administrator who owns or edits this app can copy it.',
+		],
+		[
+			{ response: { status: 429 } },
+			'You copied or cloned several apps in a short time. Try again later.',
+		],
+		[
+			{ response: { status: 500 } },
+			'The app could not be copied. Try again later.',
+		],
 		[new Error('network'), 'The app could not be copied. Try again later.'],
 		[null, 'The app could not be copied. Try again later.'],
 	])('explains the refusal %j', async (err, message) => {

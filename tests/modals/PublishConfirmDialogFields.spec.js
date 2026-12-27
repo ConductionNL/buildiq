@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -33,13 +33,13 @@ vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 
 import PublishConfirmDialog from '../../src/modals/PublishConfirmDialog.vue'
 
-function field (name) {
-  return {
-	name,
-	props: ['modelValue', 'label', 'placeholder', 'options'],
-	emits: ['update:modelValue'],
-	render: () => h('div'),
-}
+function field(name) {
+	return {
+		name,
+		props: ['modelValue', 'label', 'placeholder', 'options'],
+		emits: ['update:modelValue'],
+		render: () => h('div'),
+	}
 }
 const stubs = {
 	CnDialog: {

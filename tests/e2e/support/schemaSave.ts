@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Shared e2e helper: click the schema designer's Save and wait for the write.
  *
  * Every caller here used to do `click()` + `waitForLoadState('networkidle')`.
@@ -62,7 +62,7 @@ function isSchemaWrite(url: string, method: string): boolean {
  */
 export async function saveSchemaAndAwait(
 	page: Page,
-	options: { timeout?: number, confirmBreaking?: boolean } = {},
+	options: { timeout?: number; confirmBreaking?: boolean } = {},
 ): Promise<void> {
 	const timeout = options.timeout ?? 30_000
 	const saved = page.waitForResponse(
@@ -72,7 +72,10 @@ export async function saveSchemaAndAwait(
 	await page.getByRole('button', { name: /^save$/i }).click()
 	let res = await saved
 	if (options.confirmBreaking === true) {
-		expect(res.status(), 'a breaking change is first refused until the author confirms it').toBe(409)
+		expect(
+			res.status(),
+			'a breaking change is first refused until the author confirms it',
+		).toBe(409)
 		const acknowledged = page.waitForResponse(
 			(r) => isSchemaWrite(r.url(), r.request().method()),
 			{ timeout },

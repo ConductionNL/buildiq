@@ -48,7 +48,9 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Buildiq\Service\Automation\AiStepNodes
  * @uses \OCA\Buildiq\Service\Automation\RunAutomationNodes
  * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
+ * @uses \OCA\Buildiq\Service\Automation\ActionStepConfig
  * @uses \OCA\Buildiq\Service\FeelLexer
+ * @uses \OCA\Buildiq\Service\Automation\FlowBuildScope
  */
 final class AutomationFlowBuilderTest extends TestCase {
 
@@ -103,6 +105,8 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * register, then the record step, linked in order, named aut-<slug>.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-new-permit-creates-an-inspection-record
 	 */
 	public function testANewPermitCreatesAnInspectionRecord(): void {
 		$flow = $this->builder()->build(self::input(['type' => 'object-created', 'schema' => 'permit'], [self::createStep()]), 'buildiq-permits-v1', ['permit', 'inspectie']);
@@ -212,6 +216,8 @@ final class AutomationFlowBuilderTest extends TestCase {
 	/**
 	 * A webhook posts through a source; a bare URL is refused.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-maker-posts-new-requests-to-the-planning-system
+	 *
 	 * @return void
 	 */
 	public function testAWebhookCallsAConfiguredSource(): void {
@@ -236,6 +242,8 @@ final class AutomationFlowBuilderTest extends TestCase {
 	/**
 	 * Only large claims start the step: the FEEL condition becomes a filter
 	 * between the trigger and the step; an untranslatable one is refused.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#only-large-claims-start-the-step
 	 *
 	 * @return void
 	 */

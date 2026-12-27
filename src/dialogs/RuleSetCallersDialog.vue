@@ -11,7 +11,11 @@
 <template>
 	<CnDialog
 		:open="open"
-		:name="t('buildiq', 'Who may call {name}', { name: ruleSet?.name || ruleSet?.slug || '' })"
+		:name="
+			t('buildiq', 'Who may call {name}', {
+				name: ruleSet?.name || ruleSet?.slug || '',
+			})
+		"
 		size="normal"
 		@update:open="$emit('update:open', $event)"
 		@closing="onClose">
@@ -24,7 +28,12 @@
 				:taggable="true"
 				:placeholder="t('buildiq', 'App id')" />
 			<p class="rule-set-callers__hint">
-				{{ t('buildiq', 'These apps may evaluate the rule set from their own server, for example a portal form step. They get the outcome, never the table. Leave it empty to keep the rule set to buildiq.') }}
+				{{
+					t(
+						'buildiq',
+						'These apps may evaluate the rule set from their own server, for example a portal form step. They get the outcome, never the table. Leave it empty to keep the rule set to buildiq.',
+					)
+				}}
 			</p>
 			<p v-if="saveError" class="rule-set-callers__error" role="alert">
 				{{ saveError }}
@@ -127,7 +136,9 @@ export default {
 		 */
 		async loadApps() {
 			try {
-				const { data } = await axios.get(generateOcsUrl('cloud/apps?filter=enabled'))
+				const { data } = await axios.get(
+					generateOcsUrl('cloud/apps?filter=enabled'),
+				)
 				const apps = data?.ocs?.data?.apps
 				this.installedApps = Array.isArray(apps) ? apps.map(String) : []
 			} catch {
@@ -163,7 +174,10 @@ export default {
 				this.$emit('saved', { slug: this.ruleSet.slug })
 				this.$emit('update:open', false)
 			} catch {
-				this.saveError = t('buildiq', 'Could not save who may call this rule set.')
+				this.saveError = t(
+					'buildiq',
+					'Could not save who may call this rule set.',
+				)
 			} finally {
 				this.saving = false
 			}

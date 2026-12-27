@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\RulesController;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\DecisionTableEvaluator;
 use OCA\Buildiq\Service\DecisionTableShape;
@@ -212,7 +213,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'mode' => 'preview']);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], null, false, true, true)
+			->with('fee', ['x' => 1], new RuleEvaluationOptions(preview: true))
 			->willReturn(['result' => ['fee' => 40], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$response = $this->controller()->evaluate('fee');
@@ -232,7 +233,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'mode' => 'anything']);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], null, false, true, false)
+			->with('fee', ['x' => 1], new RuleEvaluationOptions())
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$this->controller()->evaluate('fee');
@@ -275,7 +276,7 @@ final class RulesControllerTest extends TestCase {
 		$this->authenticate();
 		$this->request->method('getParams')->willReturn(['payload' => []]);
 		$this->ruleEngine->method('evaluate')->willReturn(
-			['result' => [], 'triggeredRules' => [], 'executionTime' => 999, 'errors' => ['Evaluation exceeded the 500ms soft timeout (999ms).']]
+			['result' => [], 'triggeredRules' => [], 'executionTime' => 999, 'errors' => ['Rule evaluation timed out after 999ms (budget 500ms).']]
 		);
 
 		$response = $this->controller()->evaluate('slow');
@@ -300,6 +301,8 @@ final class RulesControllerTest extends TestCase {
 	 * with 413 before it reaches the engine or the audit log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#oversized-payload-is-rejected-before-logging
 	 */
 	public function testEvaluateRejectsOversizedPayload(): void {
 		$this->authenticate();
@@ -358,7 +361,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'dryRun' => 1, 'version' => 3]);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], '3', true, true, false)
+			->with('fee', ['x' => 1], new RuleEvaluationOptions(version: '3', dryRun: true))
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => ['a rule did not match']]);
 
 		$response = $this->controller()->evaluate('fee');
@@ -376,7 +379,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn([]);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', [], null, false, true, false)
+			->with('fee', [], new RuleEvaluationOptions())
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$this->controller()->evaluate('fee');
@@ -441,7 +444,7 @@ final class RulesControllerTest extends TestCase {
 	 */
 	public function testTestAllRejectsAnonymous(): void {
 		$this->userSession->method('getUser')->willReturn(null);
-		$this->versioningService->expects($this->never())->method('runTestGate');
+		$this->versioningService->expects($this->never())->method('runTestCases');
 
 		$response = $this->controller()->testAll('loan-eligibility');
 
@@ -457,7 +460,7 @@ final class RulesControllerTest extends TestCase {
 	public function testTestAllReturns404WhenRuleSetMissing(): void {
 		$this->authenticate();
 		$this->objectService->method('searchObjects')->willReturn([]);
-		$this->versioningService->expects($this->never())->method('runTestGate');
+		$this->versioningService->expects($this->never())->method('runTestCases');
 
 		$response = $this->controller()->testAll('does-not-exist');
 
@@ -476,12 +479,17 @@ final class RulesControllerTest extends TestCase {
 			[['id' => 'rs-1', 'slug' => 'loan-eligibility']]
 		);
 		$this->versioningService->expects($this->once())
-			->method('runTestGate')
-			->willReturn([]);
+			->method('runTestCases')
+			->willReturn([['name' => 'Minor is approved', 'expected' => ['decision' => 'approve'], 'actual' => ['decision' => 'deny']]]);
 
 		$response = $this->controller()->testAll('loan-eligibility');
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$data = $response->getData();
+		$this->assertSame(expected: 1, actual: $data['failed']);
+		$this->assertSame(expected: ['Minor is approved'], actual: $data['failures']);
+		$this->assertSame(expected: ['decision' => 'approve'], actual: $data['details'][0]['expected']);
+		$this->assertSame(expected: ['decision' => 'deny'], actual: $data['details'][0]['actual']);
 
 	}//end testTestAllRunsTheGateAndReportsTotals()
 
@@ -495,7 +503,7 @@ final class RulesControllerTest extends TestCase {
 		$this->objectService->method('searchObjects')->willReturn(
 			[['id' => 'rs-1', 'slug' => 'loan-eligibility']]
 		);
-		$this->versioningService->method('runTestGate')
+		$this->versioningService->method('runTestCases')
 			->willThrowException(new \RuntimeException('engine exploded'));
 
 		$response = $this->controller()->testAll('loan-eligibility');
@@ -555,6 +563,10 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
+	 *
+	 * @spec openspec/specs/rules-evaluation-for-other-apps/spec.md#a-maker-lets-the-portal-use-the-parking-rule
+	 *
+	 * @spec openspec/specs/rules-evaluation-for-other-apps/spec.md#an-existing-rule-set-stays-private
 	 */
 	public function testTheCallableListHoldsOnlyTheRuleSetsThatListTheApp(): void {
 		$this->authenticate();
@@ -640,6 +652,7 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#schema-and-test-all-resolution-are-equally-scoped
 	 */
 	public function testSchemaOfAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();
@@ -658,11 +671,12 @@ final class RulesControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#schema-and-test-all-resolution-are-equally-scoped
 	 */
 	public function testTestAllOnAnotherOrganisationsRuleSetIsNotFound(): void {
 		$this->authenticate();
 		$this->modelOrganisationB();
-		$this->versioningService->expects($this->never())->method('runTestGate');
+		$this->versioningService->expects($this->never())->method('runTestCases');
 
 		$response = $this->controller()->testAll('loan-eligibility');
 

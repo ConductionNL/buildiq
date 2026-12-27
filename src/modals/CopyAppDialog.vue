@@ -45,9 +45,7 @@
 				:disabled="!canSubmit || submitting"
 				@click="submit">
 				{{
-					submitting
-						? t('buildiq', 'Copying…')
-						: t('buildiq', 'Copy app')
+					submitting ? t('buildiq', 'Copying…') : t('buildiq', 'Copy app')
 				}}
 			</NcButton>
 		</template>

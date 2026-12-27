@@ -77,6 +77,8 @@ final class ApplicationHistoryControllerTest extends TestCase {
 	 * An owner sees sanne's save of the development version at 10:15.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-owner-reads-the-design-history
 	 */
 	public function testAnOwnerReadsTheDesignHistory(): void {
 		$save = new AuditTrail();
@@ -107,6 +109,8 @@ final class ApplicationHistoryControllerTest extends TestCase {
 	 * A user without a role is refused and the audit trail is never read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#a-user-without-a-role-sees-nothing
 	 */
 	public function testAUserWithoutARoleIsRefused(): void {
 		$this->trails->expects($this->never())->method('findAll');

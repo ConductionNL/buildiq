@@ -119,6 +119,8 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-6.1
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#both-delta-fields-are-optional
 	 */
 	public function testALegacyBlobIsServedUnchanged(): void {
 		$blob = self::manifest(pages: [['id' => 'home', 'title' => 'Home']]);
@@ -197,6 +199,10 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-3.1
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-adds-a-page-after-the-built-app-was-saved
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#pinned-baseref-does-not-auto-upgrade
 	 */
 	public function testAnAppBaseFollowsItsProductionVersion(): void {
 		$this->rows['built-app'] = [['uuid' => 'app-1', 'slug' => 'base-app', 'productionVersion' => 'v-2']];
@@ -312,6 +318,8 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-7.2
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-deletes-a-page-a-delta-patched
 	 */
 	public function testAnOrphanedDeltaPathIsSkippedAndReported(): void {
 		$this->rows['application-template'] = [[

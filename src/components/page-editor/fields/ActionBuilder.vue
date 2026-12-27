@@ -16,9 +16,21 @@
 <template>
 	<div class="action-builder">
 		<p v-if="migration.migrated > 0" class="action-builder__note">
-			{{ t('buildiq', 'Older actions are shown in their new form and are saved that way when you save the page.') }}
+			{{
+				t(
+					'buildiq',
+					'Older actions are shown in their new form and are saved that way when you save the page.',
+				)
+			}}
 			<template v-if="migration.dropped > 0">
-				{{ n('buildiq', '%n action that did nothing was removed.', '%n actions that did nothing were removed.', migration.dropped) }}
+				{{
+					n(
+						'buildiq',
+						'%n action that did nothing was removed.',
+						'%n actions that did nothing were removed.',
+						migration.dropped,
+					)
+				}}
 			</template>
 		</p>
 		<div
@@ -32,21 +44,21 @@
 					class="action-builder__field"
 					:placeholder="t('buildiq', 'Action id (e.g. edit)')"
 					:aria-label="t('buildiq', 'Action id (e.g. edit)')"
-					@input="updateField(index, 'id', $event.target.value)">
+					@input="updateField(index, 'id', $event.target.value)" />
 				<input
 					:value="act.label || ''"
 					type="text"
 					class="action-builder__field"
 					:placeholder="t('buildiq', 'Label (i18n key)')"
 					:aria-label="t('buildiq', 'Label (i18n key)')"
-					@input="updateField(index, 'label', $event.target.value)">
+					@input="updateField(index, 'label', $event.target.value)" />
 				<input
 					:value="act.icon || ''"
 					type="text"
 					class="action-builder__field action-builder__field--narrow"
 					:placeholder="t('buildiq', 'Icon')"
 					:aria-label="t('buildiq', 'Icon')"
-					@input="updateField(index, 'icon', $event.target.value)">
+					@input="updateField(index, 'icon', $event.target.value)" />
 				<select
 					v-if="editable(act)"
 					:value="act.type || ''"
@@ -56,12 +68,19 @@
 					<option value="">
 						{{ t('buildiq', 'Select what the button does') }}
 					</option>
-					<option v-for="option in typeOptions" :key="option.value" :value="option.value">
+					<option
+						v-for="option in typeOptions"
+						:key="option.value"
+						:value="option.value">
 						{{ option.label }}
 					</option>
 				</select>
 				<span v-else class="action-builder__readonly">
-					{{ t('buildiq', 'Runs {type}; edit in Raw JSON', { type: act.type }) }}
+					{{
+						t('buildiq', 'Runs {type}; edit in Raw JSON', {
+							type: act.type,
+						})
+					}}
 				</span>
 				<button
 					type="button"
@@ -83,8 +102,10 @@
 						:value="String(value)"
 						type="text"
 						class="action-builder__field"
-						:aria-label="t('buildiq', 'Value for {field}', { field: key })"
-						@input="setValue(index, key, $event.target.value)">
+						:aria-label="
+							t('buildiq', 'Value for {field}', { field: key })
+						"
+						@input="setValue(index, key, $event.target.value)" />
 					<button
 						type="button"
 						class="action-builder__remove"
@@ -100,8 +121,11 @@
 						type="text"
 						class="action-builder__field action-builder__new-key"
 						:placeholder="t('buildiq', 'Field to set')"
-						:aria-label="t('buildiq', 'Field to set')">
-					<button type="button" class="action-builder__add action-builder__add-field" @click="addValue(index)">
+						:aria-label="t('buildiq', 'Field to set')" />
+					<button
+						type="button"
+						class="action-builder__add action-builder__add-field"
+						@click="addValue(index)">
 						+ {{ t('buildiq', 'Add field') }}
 					</button>
 				</div>
@@ -110,7 +134,9 @@
 				</p>
 			</div>
 
-			<div v-if="act.type === 'run-node'" class="action-builder__detail action-builder__row">
+			<div
+				v-if="act.type === 'run-node'"
+				class="action-builder__detail action-builder__row">
 				<select
 					v-if="flowOptions.length > 0"
 					:value="act.flowId || ''"
@@ -120,7 +146,10 @@
 					<option value="">
 						{{ t('buildiq', 'Select a flow') }}
 					</option>
-					<option v-for="flow in flowOptions" :key="flow.value" :value="flow.value">
+					<option
+						v-for="flow in flowOptions"
+						:key="flow.value"
+						:value="flow.value">
 						{{ flow.label }}
 					</option>
 				</select>
@@ -131,37 +160,44 @@
 					class="action-builder__field action-builder__flow"
 					:placeholder="t('buildiq', 'Flow id')"
 					:aria-label="t('buildiq', 'Flow id')"
-					@input="updateField(index, 'flowId', $event.target.value)">
+					@input="updateField(index, 'flowId', $event.target.value)" />
 				<input
 					:value="act.nodeId || ''"
 					type="text"
 					class="action-builder__field action-builder__node"
 					:placeholder="t('buildiq', 'Node id')"
 					:aria-label="t('buildiq', 'Node id')"
-					@input="updateField(index, 'nodeId', $event.target.value)">
-				<span v-if="flowMissing(act)" class="action-builder__error" role="alert">
+					@input="updateField(index, 'nodeId', $event.target.value)" />
+				<span
+					v-if="flowMissing(act)"
+					class="action-builder__error"
+					role="alert">
 					{{ t('buildiq', 'This flow is no longer part of the app.') }}
 				</span>
 			</div>
 
-			<div v-if="act.type === 'open-form'" class="action-builder__detail action-builder__row">
+			<div
+				v-if="act.type === 'open-form'"
+				class="action-builder__detail action-builder__row">
 				<input
 					:value="act.register || ''"
 					type="text"
 					class="action-builder__field"
 					:placeholder="t('buildiq', 'Register')"
 					:aria-label="t('buildiq', 'Register')"
-					@input="updateField(index, 'register', $event.target.value)">
+					@input="updateField(index, 'register', $event.target.value)" />
 				<input
 					:value="act.schema || ''"
 					type="text"
 					class="action-builder__field action-builder__schema"
 					:placeholder="t('buildiq', 'Schema')"
 					:aria-label="t('buildiq', 'Schema')"
-					@input="updateField(index, 'schema', $event.target.value)">
+					@input="updateField(index, 'schema', $event.target.value)" />
 			</div>
 
-			<div v-if="act.type === 'open-page'" class="action-builder__detail action-builder__row">
+			<div
+				v-if="act.type === 'open-page'"
+				class="action-builder__detail action-builder__row">
 				<select
 					:value="act.target || ''"
 					class="action-builder__field action-builder__page"
@@ -170,39 +206,59 @@
 					<option value="">
 						{{ t('buildiq', 'Select a page') }}
 					</option>
-					<option v-for="page in pageOptions" :key="page.value" :value="page.value">
+					<option
+						v-for="page in pageOptions"
+						:key="page.value"
+						:value="page.value">
 						{{ page.label }}
 					</option>
 				</select>
 			</div>
 
-			<div v-if="act.type === 'navigate'" class="action-builder__detail action-builder__row">
+			<div
+				v-if="act.type === 'navigate'"
+				class="action-builder__detail action-builder__row">
 				<input
 					:value="act.target || ''"
 					type="url"
 					class="action-builder__field action-builder__link"
 					:placeholder="t('buildiq', 'Link (https://…)')"
 					:aria-label="t('buildiq', 'Link (https://…)')"
-					@input="updateField(index, 'target', $event.target.value)">
+					@input="updateField(index, 'target', $event.target.value)" />
 			</div>
 
-			<div v-if="act.type === 'export'" class="action-builder__detail action-builder__row">
-				<label v-for="format in exportFormats" :key="format" class="action-builder__inline">
+			<div
+				v-if="act.type === 'export'"
+				class="action-builder__detail action-builder__row">
+				<label
+					v-for="format in exportFormats"
+					:key="format"
+					class="action-builder__inline">
 					<input
 						type="checkbox"
 						:checked="(act.formats || []).includes(format)"
-						@change="toggleFormat(index, format, $event.target.checked)">
+						@change="
+							toggleFormat(index, format, $event.target.checked)
+						" />
 					{{ format }}
 				</label>
 			</div>
 
-			<div v-if="act.type === 'object-op' || act.type === 'run-node'" class="action-builder__detail action-builder__row">
+			<div
+				v-if="act.type === 'object-op' || act.type === 'run-node'"
+				class="action-builder__detail action-builder__row">
 				<label class="action-builder__inline">
 					<input
 						type="checkbox"
 						class="action-builder__confirm"
 						:checked="act.confirm === true"
-						@change="updateField(index, 'confirm', $event.target.checked ? true : '')">
+						@change="
+							updateField(
+								index,
+								'confirm',
+								$event.target.checked ? true : '',
+							)
+						" />
 					{{ t('buildiq', 'Ask to confirm') }}
 				</label>
 				<input
@@ -212,18 +268,30 @@
 					class="action-builder__field"
 					:placeholder="t('buildiq', 'Confirm question')"
 					:aria-label="t('buildiq', 'Confirm question')"
-					@input="updateField(index, 'confirmMessage', $event.target.value)">
+					@input="
+						updateField(index, 'confirmMessage', $event.target.value)
+					" />
 			</div>
 
 			<div v-if="editable(act) && act.type" class="action-builder__detail">
-				<span class="action-builder__caption">{{ t('buildiq', 'Show only when') }}</span>
+				<span class="action-builder__caption">{{
+					t('buildiq', 'Show only when')
+				}}</span>
 				<VisibleWhenBuilder
 					:modelValue="act.visibleWhen || null"
 					:fieldOptions="fieldOptions"
-					@update:modelValue="updateField(index, 'visibleWhen', $event === null ? '' : $event)" />
+					@update:modelValue="
+						updateField(
+							index,
+							'visibleWhen',
+							$event === null ? '' : $event,
+						)
+					" />
 			</div>
 
-			<p v-if="editable(act) && act.type && missing(act)" class="action-builder__warn">
+			<p
+				v-if="editable(act) && act.type && missing(act)"
+				class="action-builder__warn">
 				{{ missing(act) }}
 			</p>
 		</div>
@@ -291,7 +359,10 @@ export default {
 		 * @spec openspec/specs/page-action-authoring/spec.md#requirement-old-actions-keep-working-req-bqab-004
 		 */
 		migration() {
-			return migrateActions(this.modelValue, this.pageOptions.map((page) => page.value))
+			return migrateActions(
+				this.modelValue,
+				this.pageOptions.map((page) => page.value),
+			)
 		},
 
 		/**
@@ -310,7 +381,10 @@ export default {
 		 */
 		typeOptions() {
 			return [
-				{ value: 'object-op', label: t('buildiq', 'Change fields on this record') },
+				{
+					value: 'object-op',
+					label: t('buildiq', 'Change fields on this record'),
+				},
 				{ value: 'run-node', label: t('buildiq', 'Start a flow') },
 				{ value: 'open-form', label: t('buildiq', 'Open a form') },
 				{ value: 'open-page', label: t('buildiq', 'Go to a page') },
@@ -327,7 +401,10 @@ export default {
 		pageOptions() {
 			return (Array.isArray(this.pages) ? this.pages : [])
 				.filter((page) => page && page.id)
-				.map((page) => ({ value: page.id, label: page.title ? `${page.title} (${page.id})` : page.id }))
+				.map((page) => ({
+					value: page.id,
+					label: page.title ? `${page.title} (${page.id})` : page.id,
+				}))
 		},
 
 		/**
@@ -338,7 +415,10 @@ export default {
 		flowOptions() {
 			return (Array.isArray(this.flows) ? this.flows : [])
 				.filter((flow) => flow && flow.flow)
-				.map((flow) => ({ value: flow.flow, label: flow.label || flow.flow }))
+				.map((flow) => ({
+					value: flow.flow,
+					label: flow.label || flow.flow,
+				}))
 		},
 	},
 
@@ -371,8 +451,11 @@ export default {
 		 * @return {boolean}
 		 */
 		flowMissing(act) {
-			return Boolean(act.flowId) && this.flowOptions.length > 0
+			return (
+				Boolean(act.flowId)
+				&& this.flowOptions.length > 0
 				&& !this.flowOptions.some((flow) => flow.value === act.flowId)
+			)
 		},
 
 		/**
@@ -438,7 +521,11 @@ export default {
 			if (field !== null) {
 				this.refusals = {
 					...this.refusals,
-					[index]: t('buildiq', '{field} moves through the lifecycle. Use a status button instead.', { field }),
+					[index]: t(
+						'buildiq',
+						'{field} moves through the lifecycle. Use a status button instead.',
+						{ field },
+					),
 				}
 				return false
 			}
@@ -459,7 +546,12 @@ export default {
 			if (key === '') {
 				return
 			}
-			if (this.writeValues(index, { ...(this.localActions[index].values || {}), [key]: '' })) {
+			if (
+				this.writeValues(index, {
+					...(this.localActions[index].values || {}),
+					[key]: '',
+				})
+			) {
 				this.newKeys = { ...this.newKeys, [index]: '' }
 			}
 		},
@@ -478,7 +570,10 @@ export default {
 			} else if (raw.trim() !== '' && !Number.isNaN(Number(raw))) {
 				value = Number(raw)
 			}
-			this.writeValues(index, { ...(this.localActions[index].values || {}), [key]: value })
+			this.writeValues(index, {
+				...(this.localActions[index].values || {}),
+				[key]: value,
+			})
 		},
 
 		/**
@@ -500,7 +595,9 @@ export default {
 		 * @param {boolean} on - Whether it is offered.
 		 */
 		toggleFormat(index, format, on) {
-			const current = (this.localActions[index].formats || []).filter((f) => f !== format)
+			const current = (this.localActions[index].formats || []).filter(
+				(f) => f !== format,
+			)
 			const formats = on ? [...current, format] : current
 			this.updateField(index, 'formats', formats.length > 0 ? formats : '')
 		},
@@ -509,7 +606,10 @@ export default {
 		 * Append an empty action.
 		 */
 		addAction() {
-			this.$emit('update:modelValue', [...this.localActions, { id: '', label: '' }])
+			this.$emit('update:modelValue', [
+				...this.localActions,
+				{ id: '', label: '' },
+			])
 		},
 
 		/**

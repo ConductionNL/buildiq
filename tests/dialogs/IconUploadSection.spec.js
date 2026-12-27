@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * uploading and removing the light and dark icons (requests, local state,
  * emitted events, input reset and error messages).
  */
+
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -70,23 +71,35 @@ describe('uploadIcon', () => {
 
 	it.each([
 		['light', 'app-icon.svg', 'icon', 'lightRef', 'lightNonce', 'lightInput'],
-		['dark', 'app-icon-dark.svg', 'iconDark', 'darkRef', 'darkNonce', 'darkInput'],
+		[
+			'dark',
+			'app-icon-dark.svg',
+			'iconDark',
+			'darkRef',
+			'darkNonce',
+			'darkInput',
+		],
 		['other', 'app-icon.svg', 'icon', 'lightRef', 'lightNonce', 'lightInput'],
-	])('uploads the %s icon', async (variant, filename, field, refKey, nonceKey, input) => {
-		const wrapper = mountSection()
-		wrapper.vm.$refs[input].value = ''
-		await wrapper.vm.uploadIcon(svg('<svg id="x"/>'), variant)
-		expect(axios.post).toHaveBeenCalledWith(`${BASE}/files`, {
-			name: filename,
-			content: '<svg id="x"/>',
-		})
-		expect(axios.patch).toHaveBeenCalledWith(BASE, { [field]: { ref: filename } })
-		expect(wrapper.vm[refKey]).toBe(filename)
-		expect(wrapper.vm[nonceKey]).toBe(NOW)
-		expect(wrapper.emitted('updated')).toEqual([[{ field, ref: filename }]])
-		expect(wrapper.vm.uploading).toBe(false)
-		expect(wrapper.vm.uploadError).toBe('')
-	})
+	])(
+		'uploads the %s icon',
+		async (variant, filename, field, refKey, nonceKey, input) => {
+			const wrapper = mountSection()
+			wrapper.vm.$refs[input].value = ''
+			await wrapper.vm.uploadIcon(svg('<svg id="x"/>'), variant)
+			expect(axios.post).toHaveBeenCalledWith(`${BASE}/files`, {
+				name: filename,
+				content: '<svg id="x"/>',
+			})
+			expect(axios.patch).toHaveBeenCalledWith(BASE, {
+				[field]: { ref: filename },
+			})
+			expect(wrapper.vm[refKey]).toBe(filename)
+			expect(wrapper.vm[nonceKey]).toBe(NOW)
+			expect(wrapper.emitted('updated')).toEqual([[{ field, ref: filename }]])
+			expect(wrapper.vm.uploading).toBe(false)
+			expect(wrapper.vm.uploadError).toBe('')
+		},
+	)
 
 	it.each([
 		[{ response: { data: { message: 'Too big' } } }, 'Too big'],
@@ -125,24 +138,32 @@ describe('removeIcon', () => {
 	it.each([
 		['light', 'app-icon.svg', 'icon', 'lightRef', 'lightNonce'],
 		['dark', 'app-icon-dark.svg', 'iconDark', 'darkRef', 'darkNonce'],
-	])('deletes the %s attachment by its numeric id and clears the ref', async (variant, filename, field, refKey, nonceKey) => {
-		axios.get.mockResolvedValueOnce({
-			data: { results: [{ id: 3, title: 'other.svg' }, { id: 9, title: filename }] },
-		})
-		const wrapper = mountSection({
-			'@self': { id: 'app-uuid' },
-			icon: { ref: 'app-icon.svg' },
-			iconDark: { ref: 'app-icon-dark.svg' },
-		})
-		await wrapper.vm.removeIcon(variant)
-		expect(axios.get).toHaveBeenCalledWith(`${BASE}/files`)
-		expect(axios.delete).toHaveBeenCalledWith(`${BASE}/files/9`)
-		expect(axios.patch).toHaveBeenCalledWith(BASE, { [field]: null })
-		expect(wrapper.vm[refKey]).toBeNull()
-		expect(wrapper.vm[nonceKey]).toBe(NOW)
-		expect(wrapper.emitted('updated')).toEqual([[{ field, ref: null }]])
-		expect(wrapper.vm.uploading).toBe(false)
-	})
+	])(
+		'deletes the %s attachment by its numeric id and clears the ref',
+		async (variant, filename, field, refKey, nonceKey) => {
+			axios.get.mockResolvedValueOnce({
+				data: {
+					results: [
+						{ id: 3, title: 'other.svg' },
+						{ id: 9, title: filename },
+					],
+				},
+			})
+			const wrapper = mountSection({
+				'@self': { id: 'app-uuid' },
+				icon: { ref: 'app-icon.svg' },
+				iconDark: { ref: 'app-icon-dark.svg' },
+			})
+			await wrapper.vm.removeIcon(variant)
+			expect(axios.get).toHaveBeenCalledWith(`${BASE}/files`)
+			expect(axios.delete).toHaveBeenCalledWith(`${BASE}/files/9`)
+			expect(axios.patch).toHaveBeenCalledWith(BASE, { [field]: null })
+			expect(wrapper.vm[refKey]).toBeNull()
+			expect(wrapper.vm[nonceKey]).toBe(NOW)
+			expect(wrapper.emitted('updated')).toEqual([[{ field, ref: null }]])
+			expect(wrapper.vm.uploading).toBe(false)
+		},
+	)
 
 	it.each([
 		[{ data: { results: [{ id: 0, title: 'app-icon.svg' }] } }],
@@ -167,7 +188,10 @@ describe('removeIcon', () => {
 		[new Error('down'), 'Remove failed. Please try again'],
 	])('reports a failed removal %j', async (err, message) => {
 		axios.get.mockRejectedValueOnce(err)
-		const wrapper = mountSection({ '@self': { id: 'app-uuid' }, icon: { ref: 'app-icon.svg' } })
+		const wrapper = mountSection({
+			'@self': { id: 'app-uuid' },
+			icon: { ref: 'app-icon.svg' },
+		})
 		await wrapper.vm.removeIcon('light')
 		expect(wrapper.vm.uploadError).toBe(message)
 		expect(wrapper.vm.lightRef).toBe('app-icon.svg')

@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
 use OCA\Buildiq\Service\Automation\AiStepNodes;
+use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(AiStepNodes::class)]
 #[UsesClass(UnsupportedAutomationCombinationException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepPrompt::class)]
+#[UsesClass(AutomationFlowBuilder::class)]
 final class AiStepNodesTest extends TestCase {
 
 	/**
@@ -202,6 +204,8 @@ final class AiStepNodesTest extends TestCase {
 
 	/**
 	 * An incomplete or unsafe step is refused with a message that names the gap.
+	 *
+	 * @spec openspec/specs/automation-ai-steps/spec.md#a-free-text-target-is-refused
 	 *
 	 * @param array<string, mixed> $change  What differs from the classify step.
 	 * @param string               $message The refusal.

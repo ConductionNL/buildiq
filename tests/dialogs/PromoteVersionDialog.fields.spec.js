@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * selects its strategy, the destructive empty start asks for the typed slug,
  * and closing the dialog cancels.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PromoteVersionDialog from '../../src/dialogs/PromoteVersionDialog.vue'
@@ -13,31 +14,47 @@ import PromoteVersionDialog from '../../src/dialogs/PromoteVersionDialog.vue'
 const stubs = {
 	CnDialog: {
 		emits: ['closing'],
-		template: '<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
+		template:
+			'<div><button class="dialog-close" @click="$emit(\'closing\')" /><slot /><slot name="actions" /></div>',
 	},
 	NcCheckboxRadioSwitch: {
 		props: ['modelValue', 'value', 'name', 'type'],
 		emits: ['update:modelValue'],
-		template: '<label class="radio"><input type="radio" :name="name" :value="value" :checked="modelValue === value" @change="$emit(\'update:modelValue\', value)" /><slot /></label>',
+		template:
+			'<label class="radio"><input type="radio" :name="name" :value="value" :checked="modelValue === value" @change="$emit(\'update:modelValue\', value)" /><slot /></label>',
 	},
 	NcTextField: {
 		props: ['modelValue', 'label'],
 		emits: ['update:modelValue'],
-		template: '<input class="typed-slug" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template:
+			'<input class="typed-slug" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
-	NcButton: { props: ['disabled'], template: '<button :disabled="disabled"><slot /></button>' },
+	NcButton: {
+		props: ['disabled'],
+		template: '<button :disabled="disabled"><slot /></button>',
+	},
 	NcNoteCard: { template: '<div><slot /></div>' },
 }
 
-function mountDialog () {
-  return mount(PromoteVersionDialog, {
-	props: {
-		sourceVersion: { id: 'src', uuid: 'src', name: 'Development', slug: 'development' },
-		targetVersion: { id: 'prod', uuid: 'prod', name: 'Production', slug: 'production' },
-		application: { slug: 'hello-world', productionVersion: 'prod' },
-	},
-	global: { stubs },
-})
+function mountDialog() {
+	return mount(PromoteVersionDialog, {
+		props: {
+			sourceVersion: {
+				id: 'src',
+				uuid: 'src',
+				name: 'Development',
+				slug: 'development',
+			},
+			targetVersion: {
+				id: 'prod',
+				uuid: 'prod',
+				name: 'Production',
+				slug: 'production',
+			},
+			application: { slug: 'hello-world', productionVersion: 'prod' },
+		},
+		global: { stubs },
+	})
 }
 
 describe('PromoteVersionDialog — fields', () => {

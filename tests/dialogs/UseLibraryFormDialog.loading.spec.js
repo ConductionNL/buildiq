@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/changes/reuse-gallery-categories-and-form-library/specs/form-library/spec.md#requirement-a-library-form-can-be-added-to-an-app-req-bqgl-004
  */
+
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -103,7 +104,9 @@ describe('UseLibraryFormDialog loading', () => {
 	beforeEach(() => {
 		axiosMock.get.mockReset().mockImplementation((url) => {
 			if (url.includes('built-app')) {
-				return Promise.resolve({ data: { results: [{ slug: 'subsidies', name: 'Subsidies' }] } })
+				return Promise.resolve({
+					data: { results: [{ slug: 'subsidies', name: 'Subsidies' }] },
+				})
 			}
 			if (url.endsWith('/versions')) {
 				return Promise.resolve({ data: [{ slug: 'v1', name: 'v1' }] })
@@ -121,7 +124,9 @@ describe('UseLibraryFormDialog loading', () => {
 		await wrapper.setProps({ open: true })
 		await flush()
 
-		const appCalls = axiosMock.get.mock.calls.slice(before).filter(([url]) => url.includes('built-app'))
+		const appCalls = axiosMock.get.mock.calls
+			.slice(before)
+			.filter(([url]) => url.includes('built-app'))
 		expect(appCalls).toHaveLength(1)
 		expect(appCalls[0][1]).toEqual({ params: { _limit: 200 } })
 		expect(wrapper.vm.appSlug).toBe('')
@@ -136,7 +141,9 @@ describe('UseLibraryFormDialog loading', () => {
 		expect(wrapper.vm.apps).toEqual([])
 		expect(wrapper.vm.error).toBe('The apps could not be read.')
 		expect(wrapper.vm.loadingApps).toBe(false)
-		expect(wrapper.find('[role="alert"]').text()).toBe('The apps could not be read.')
+		expect(wrapper.find('[role="alert"]').text()).toBe(
+			'The apps could not be read.',
+		)
 	})
 
 	it('clearing the app clears the versions and reads nothing', async () => {
@@ -172,7 +179,9 @@ describe('UseLibraryFormDialog loading', () => {
 		expect(axiosMock.get.mock.calls.length).toBe(before)
 
 		await wrapper.vm.onVersion({ id: 'v9' })
-		expect(axiosMock.get).toHaveBeenLastCalledWith('/apps/buildiq/api/applications/subsidies/versions/v9')
+		expect(axiosMock.get).toHaveBeenLastCalledWith(
+			'/apps/buildiq/api/applications/subsidies/versions/v9',
+		)
 		expect(wrapper.vm.version).toBeNull()
 		expect(wrapper.vm.error).toBe('This version could not be read.')
 	})

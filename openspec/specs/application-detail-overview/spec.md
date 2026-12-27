@@ -53,6 +53,8 @@ spec. The redundant Overview sidebar tab entry SHALL be removed from
 
 #### Scenario: Hero icon comes from the Application record
 
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailHeader.spec.js > 'shows the Application's own icon, the same for every selected version' (vitest)
+
 - **GIVEN** an Application with an icon file attached via OR's file relation
 - **WHEN** the page renders
 - **THEN** the hero strip displays that icon (not a per-version icon)
@@ -79,11 +81,11 @@ the `buildVersionedRoute` helper from `buildiq-version-routing`. The hero strip,
 KPI grid, activity-graph card, and structural-widget grid SHALL re-scope to the
 newly-selected version on the same render cycle.
 
-@e2e exclude mixed spec — chain-order pill rendering (`development → staging → production`) and viewer-hidden pills require a multi-version app seeded with specific `promotesTo` wiring, which is not available in the hello-world single-version dev fixture; these are verified by Newman REST + Vitest component tests; `pill click updates ?_version=` URL param is covered by version-routing-ui composable tests
 
 **ID:** REQ-OBADO-002
 
 #### Scenario: Pill strip renders chain order
+
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersion records whose
   `promotesTo` chain is `development → staging → production`
@@ -93,6 +95,7 @@ newly-selected version on the same render cycle.
   `* production`
 
 #### Scenario: Non-authorised version is hidden from the strip
+
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersions:
   `development`, `staging`, `production`
@@ -118,8 +121,6 @@ default. The selected window SHALL be passed to the insights endpoint as
 `?window=7d|30d|90d` (REQ-OBAI-001). The Active-users KPI, the Audit-events KPI, and
 the activity-graph card SHALL scope to the selected window. The Object-count KPI
 and Files-count KPI SHALL NOT scope to the window — they are point-in-time totals.
-
-@e2e exclude data-dependent spec — verifying that the insights request carries `?window=7d` and that KPI/activity values change on toggle requires live insights endpoint data and network interception not feasible without a dedicated stub server; these contracts are verified by Vitest + Newman tests
 
 **ID:** REQ-OBADO-003
 
@@ -155,11 +156,10 @@ The Files-count card SHALL be labelled "Files" (not "Storage") and SHALL carry a
 tooltip explaining it is a count of OR-attached files across all objects in the
 selected version's register.
 
-@e2e exclude data-dependent spec — asserting exact KPI values (`activeUsers: 12`, `objectCount: 487`) requires a controlled insights endpoint stub; no Playwright-testable UI surface for specific KPI values without network mocking; structural rendering is covered by the application-detail-ui Playwright tests
-
 **ID:** REQ-OBADO-004
 
 #### Scenario: KPI grid renders four cards with values from the insights response
+
 
 - **GIVEN** the insights endpoint returns
   `{"kpis":{"activeUsers":12,"objectCount":487,"filesCount":89,"auditEventCount":1043}}`
@@ -168,6 +168,8 @@ selected version's register.
   (487), "Files" (89), and "Audit events" (1043)
 
 #### Scenario: Files card carries the "not storage" tooltip
+
+@e2e exclude spec drift: the card renders a Storage tile in bytes with no tooltip, so this cannot be asserted until the spec or the card changes
 
 - **WHEN** the user hovers the Files card
 - **THEN** a tooltip appears explaining "count of OR-attached files across all
@@ -182,11 +184,10 @@ selected window's range on the X axis and event counts on the Y axis. Empty arra
 SHALL render an empty-state message ("No activity in the selected window") rather
 than an empty chart frame.
 
-@e2e exclude data-dependent spec — asserting chart data points from `activity[]` and empty-state text requires a controlled insights endpoint stub; no Playwright-testable UI surface for specific activity values without network mocking; structural rendering covered by the buildiq-runtime Playwright tests
-
 **ID:** REQ-OBADO-005
 
 #### Scenario: Activity graph renders the timeline
+
 
 - **GIVEN** the insights endpoint returns
   `"activity":[{"timestamp":"2026-05-08T00:00:00Z","eventCount":142},
@@ -195,6 +196,7 @@ than an empty chart frame.
 - **THEN** the activity-graph card renders a chart with two data points
 
 #### Scenario: Empty activity renders an empty-state message
+
 
 - **GIVEN** the insights endpoint returns `"activity":[]`
 - **WHEN** the page renders
@@ -273,7 +275,6 @@ the entry name (group name or user UID), a role badge (`owner` / `editor` /
 the existing permissions editor for the Application; the exact path is verified at
 apply time and recorded in the apply-time task notes.
 
-@e2e exclude data-dependent spec — asserting specific group/user rows with `owner`/`editor`/`viewer` role badges requires a pre-seeded Application with specific `permissions.{owners,editors,viewers}` group entries not available in the hello-world dev fixture; covered by Vitest component + Newman tests
 
 **ID:** REQ-OBADO-008
 
@@ -293,11 +294,11 @@ type, and title. Row click SHALL navigate to
 `/builder/{slug}/pages?_version={versionSlug}&pageId={id}` via the
 `buildVersionedRoute` helper.
 
-@e2e exclude data-dependent spec — row-click deep-link requires a specific `pageId` in the manifest and `?_version=development` query state; URL-construction is covered by the `buildVersionedRoute` Vitest composable tests
 
 **ID:** REQ-OBADO-009
 
 #### Scenario: Row click deep-links to the page designer focused on the page
+
 
 - **GIVEN** the user is viewing `hello-world` with `?_version=development`
 - **AND** the Pages card lists a page with `id: "customers-list"` and
@@ -314,7 +315,6 @@ order, and section. Row click SHALL navigate to
 `/builder/{slug}/pages?_version={versionSlug}&focus=menu` via the
 `buildVersionedRoute` helper.
 
-@e2e exclude data-dependent spec — row-click deep-link with `?focus=menu` requires specific manifest menu entries in `hello-world`; URL-construction is covered by the `buildVersionedRoute` Vitest composable tests
 
 **ID:** REQ-OBADO-010
 
@@ -364,7 +364,6 @@ defines only the trigger surface.
 If no promotion dialog is registered (e.g. `buildiq-version-promotion` not yet
 applied), the button SHALL render but click SHALL log a deferred notice and no-op.
 
-@e2e exclude mixed spec — Promote button on non-terminal pills requires a multi-version app with `promotesTo` wiring, which is not in the hello-world single-version dev fixture; promote-click dialog invocation requires the `buildiq-version-promotion` chain spec to be applied; covered by version-routing-ui Vitest + Newman tests
 
 **ID:** REQ-OBADO-012
 
@@ -378,6 +377,7 @@ applied), the button SHALL render but click SHALL log a deferred notice and no-o
   _(production is the terminal node — no `promotesTo` target)_
 
 #### Scenario: Promote click invokes the registered dialog
+
 
 - **GIVEN** the promotion dialog from `buildiq-version-promotion` is registered
 - **WHEN** the user clicks Promote on the `staging` pill

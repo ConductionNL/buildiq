@@ -56,6 +56,8 @@ write a rule execution log entry.
 
 #### Scenario: Typing in a form writes no execution log
 
+@e2e exclude covered by tests/services/formLiveValues.spec.js > 'evaluates in preview mode so typing writes no execution log (REQ-BQLV-004)' (vitest)
+
 - **GIVEN** a form with a calculated fee
 - **WHEN** an app user changes the attendees field five times
 - **THEN** no rule execution log entry is written for those five evaluations
@@ -68,6 +70,8 @@ record's values and store the server's result. A blocking eligibility check
 that fails on the server SHALL refuse the save with its explanation.
 
 #### Scenario: A fee changed in the browser is corrected
+
+@e2e exclude covered by tests/Unit/Listener/FormLiveValuesListenerTest.php::testAFeeChangedInTheBrowserIsCorrected (phpunit)
 
 - **GIVEN** a submitted permit whose `fee` was altered in the browser to 0
 - **WHEN** the record is saved

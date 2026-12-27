@@ -1,10 +1,13 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Unit tests for src/services/pageCopy.js and "Copy page" in the page list
  * (change apps-copy-app-and-page, T04, REQ-BQCP-003).
+ *
+ * @spec openspec/specs/copy-app-page-and-form/spec.md#a-maker-copies-an-intake-form-page
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PageListEditor from '../../src/components/page-editor/PageListEditor.vue'

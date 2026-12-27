@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,8 @@
  * `src/modals/AppSettingsModal.vue` (data-external-database-sources T02).
  *
  * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-an-app-binds-a-connected-database-req-bqdb-001
+ *
+ * @spec openspec/specs/external-database-sources/spec.md#a-maker-binds-the-permit-database-to-an-app
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -16,14 +18,39 @@ vi.mock('../../src/composables/useConnectedDatabases.js', () => ({
 	fetchConnectedDatabases: (...args) => fetchConnectedDatabases(...args),
 }))
 
-const { default: AppSettingsModal } = await import('../../src/modals/AppSettingsModal.vue')
+const { default: AppSettingsModal } =
+	await import('../../src/modals/AppSettingsModal.vue')
 
 const stubs = {
 	CnDialog: { name: 'CnDialog', template: '<div><slot /></div>' },
-	NcButton: { name: 'NcButton', props: ['disabled'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
-	NcCheckboxRadioSwitch: { name: 'NcCheckboxRadioSwitch', template: '<input type="checkbox" />' },
-	NcTextField: { name: 'NcTextField', props: ['modelValue', 'label'], template: '<input class="nc-textfield-stub" :value="modelValue" />' },
-	NcSelect: { name: 'NcSelect', props: ['modelValue', 'options', 'inputLabel', 'disabled', 'loading', 'multiple'], emits: ['update:modelValue'], template: '<div class="nc-select-stub" />' },
+	NcButton: {
+		name: 'NcButton',
+		props: ['disabled'],
+		emits: ['click'],
+		template: '<button @click="$emit(\'click\')"><slot /></button>',
+	},
+	NcCheckboxRadioSwitch: {
+		name: 'NcCheckboxRadioSwitch',
+		template: '<input type="checkbox" />',
+	},
+	NcTextField: {
+		name: 'NcTextField',
+		props: ['modelValue', 'label'],
+		template: '<input class="nc-textfield-stub" :value="modelValue" />',
+	},
+	NcSelect: {
+		name: 'NcSelect',
+		props: [
+			'modelValue',
+			'options',
+			'inputLabel',
+			'disabled',
+			'loading',
+			'multiple',
+		],
+		emits: ['update:modelValue'],
+		template: '<div class="nc-select-stub" />',
+	},
 }
 
 const DATABASES = [
@@ -36,7 +63,9 @@ function mountModal(props = {}) {
 }
 
 function databasePicker(wrapper) {
-	return wrapper.findAllComponents({ name: 'NcSelect' }).find((select) => select.props('inputLabel') === 'Connect a database')
+	return wrapper
+		.findAllComponents({ name: 'NcSelect' })
+		.find((select) => select.props('inputLabel') === 'Connect a database')
 }
 
 describe('AppSettingsModal — Connect a database (REQ-BQDB-001)', () => {
@@ -74,7 +103,10 @@ describe('AppSettingsModal — Connect a database (REQ-BQDB-001)', () => {
 		const wrapper = mountModal({ dataRegisters: [{ register: 'bag-adressen' }] })
 		await flushPromises()
 
-		databasePicker(wrapper).vm.$emit('update:modelValue', { label: 'permits-db', value: 'permits-db' })
+		databasePicker(wrapper).vm.$emit('update:modelValue', {
+			label: 'permits-db',
+			value: 'permits-db',
+		})
 		await flushPromises()
 
 		const emitted = wrapper.emitted('update:data-registers')
@@ -86,10 +118,14 @@ describe('AppSettingsModal — Connect a database (REQ-BQDB-001)', () => {
 	})
 
 	it('does not offer a database that is already bound', async () => {
-		const wrapper = mountModal({ dataRegisters: [{ register: 'crm-db', label: 'CRM' }] })
+		const wrapper = mountModal({
+			dataRegisters: [{ register: 'crm-db', label: 'CRM' }],
+		})
 		await flushPromises()
 
-		expect(databasePicker(wrapper).props('options')).toEqual([{ label: 'permits-db', value: 'permits-db' }])
+		expect(databasePicker(wrapper).props('options')).toEqual([
+			{ label: 'permits-db', value: 'permits-db' },
+		])
 	})
 
 	it('clearing the picker emits nothing', async () => {

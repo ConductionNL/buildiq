@@ -1,15 +1,10 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <template>
-	<CnDialog
-		v-if="open"
-		:name="dialogHeading"
-		size="normal"
-		@closing="onClose">
+	<CnDialog v-if="open" :name="dialogHeading" size="normal" @closing="onClose">
 		<div class="clone-dialog">
 			<p v-if="template" class="clone-dialog__summary">
 				{{ dialogSummaryLead }}
-				<strong>{{ resolvedTitle }}</strong
-				>.
+				<strong>{{ resolvedTitle }}</strong>.
 				{{ t('buildiq', 'You can edit everything after cloning.') }}
 			</p>
 			<NcTextField
@@ -104,10 +99,7 @@ function githubInstallBody(repo, payload) {
 function installFailureMessage(e) {
 	const data = e?.response?.data
 	return (
-		data?.detail
-		|| data?.error
-		|| e?.message
-		|| t('buildiq', 'Install failed.')
+		data?.detail || data?.error || e?.message || t('buildiq', 'Install failed.')
 	)
 }
 
@@ -432,9 +424,15 @@ export default {
 				this.$emit('installed', resp.data)
 				this.$emit('close')
 			} catch (e) {
-				if (e?.response?.status === 404 && e?.response?.data?.error === 'template_not_found') {
+				if (
+					e?.response?.status === 404
+					&& e?.response?.data?.error === 'template_not_found'
+				) {
 					// The template left the catalogue since the section was read.
-					this.error = t('buildiq', 'This template is no longer in the catalogue.')
+					this.error = t(
+						'buildiq',
+						'This template is no longer in the catalogue.',
+					)
 					this.submitting = false
 					this.$emit('stale')
 					return

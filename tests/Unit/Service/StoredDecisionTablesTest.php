@@ -185,7 +185,7 @@ final class StoredDecisionTablesTest extends TestCase {
 		$this->assertSame('first', $back['hitPolicy']);
 		$this->assertSame($this->loanTable()['inputColumns'], $back['inputColumns']);
 		$this->assertSame('deny', $back['outputColumns'][0]['defaultValue']);
-		$this->assertSame(['applicantAge' => '[18..65]', 'monthlyIncome' => '=2000'], $back['rules'][0]['conditions']);
+		$this->assertSame(['applicantAge' => '[18..65]', 'monthlyIncome' => '==2000'], $back['rules'][0]['conditions']);
 		$this->assertSame(['decision' => 'approve', 'reason' => 'All criteria met'], $back['rules'][0]['values']);
 		$this->assertSame('Standard approval', $back['rules'][0]['label']);
 		$this->assertSame([], $back['rules'][1]['conditions']);
@@ -301,6 +301,27 @@ final class StoredDecisionTablesTest extends TestCase {
 		);
 
 	}//end testAWriteReplacesTheRowTheKeyNames()
+
+	/**
+	 * A rule set without a (non-blank) name is stored under its slug.
+	 *
+	 * @return void
+	 */
+	public function testABlankRuleSetNameFallsBackToTheSlug(): void {
+		$this->objects->method('searchObjectsBySlug')->willReturn([]);
+
+		$this->objects->expects($this->once())->method('saveObject')->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => $this->callback(static fn (array $row): bool => $row['name'] === 'loan-eligibility'),
+				'extend' => $this->anything(),
+				'register' => 'decision-tables',
+				'schema' => 'decision-table',
+				'uuid' => null,
+				'_rbac' => false,
+				'_multitenancy' => false,
+			]));
+
+		$this->tables->save(['slug' => 'loan-eligibility', 'name' => '  '], $this->loanTable());
+	}//end testABlankRuleSetNameFallsBackToTheSlug()
 
 	/**
 	 * OpenRegister's refusal (its validator runs on save) surfaces as a RuntimeException.

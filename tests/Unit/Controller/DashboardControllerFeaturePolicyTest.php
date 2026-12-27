@@ -47,6 +47,8 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 	 * An app whose forms use a location field and no audio field allows the position and still refuses the microphone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/form-device-fields/spec.md#an-app-without-audio-does-not-get-the-microphone
 	 */
 	public function testAnAppWithoutAudioDoesNotGetTheMicrophone(): void {
 		$apps = [
@@ -98,6 +100,8 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 
 	/**
 	 * An app that uses no device, an unknown slug and an unreadable app list keep Nextcloud's default policy.
+	 *
+	 * @spec openspec/specs/page-codes/spec.md#an-app-without-scanning-keeps-the-camera-closed
 	 *
 	 * @return void
 	 */
