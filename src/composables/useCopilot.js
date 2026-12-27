@@ -150,25 +150,21 @@ export function useCopilot() {
 	 * Request a plan for a brief, moving to the `review` state on success.
 	 *
 	 * @param {string} brief - natural-language brief.
-	 * @param {string} [appSlug] - optional existing target app slug. Ignored
+	 * @param {object} [options] - what narrows the plan.
+	 * @param {string} [options.appSlug] - existing target app slug. Ignored
 	 *   server-side when `agentId` is given.
-	 * @param {string} [agentId] - optional Agent id narrowing the effective tool
+	 * @param {string} [options.agentId] - Agent id narrowing the effective tool
 	 *   allow-list and prefixing its instructions onto the system prompt
 	 *   (spec `agent-workspace`).
-	 * @param {string} [versionSlug] - the version the caller is editing; steps that
+	 * @param {string} [options.versionSlug] - the version the caller is editing; steps that
 	 *   omit a version are settled on it server-side.
-	 * @param {number} [documentFileId] - Files id of a requirements document read server-side.
+	 * @param {number} [options.documentFileId] - Files id of a requirements document read server-side.
 	 * @return {Promise<void>}
 	 * @spec openspec/specs/ai-copilot/spec.md
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/ai-copilot/spec.md
 	 */
-	async function generatePlan(
-		brief,
-		appSlug,
-		agentId,
-		versionSlug,
-		documentFileId,
-	) {
+	async function generatePlan(brief, options = {}) {
+		const { appSlug, agentId, versionSlug, documentFileId } = options
 		const thisTurn = ++turn
 		state.value = 'planning'
 		errorMessage.value = ''
