@@ -161,6 +161,25 @@ class ApplicationFlowsBindingTest extends TestCase {
 		$this->assertArrayNotHasKey('$ref', $flow['items']['properties']['flow']);
 
 	}//end testADanglingFlowUuidStillValidates()
+
+	/**
+	 * An application that predates `flows` validates without it: the property is optional, and the only default
+	 * it declares is the empty list, never a binding. Whether even an empty list counts as "inventing a value" is
+	 * not decided by this test.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-an-application-that-binds-no-flows-stays-valid
+	 */
+	public function testAnApplicationWithoutFlowsStaysValid(): void {
+		$schema = self::application();
+
+		$this->assertTrue(self::valid(['slug' => 'old-app', 'name' => 'Old app']));
+		$this->assertNotContains('flows', $schema['required'] ?? []);
+		$this->assertSame([], $schema['properties']['flows']['default'] ?? []);
+
+	}//end testAnApplicationWithoutFlowsStaysValid()
+
 	/**
 	 * `flows` has the shape of `dataRegisters`: an array of objects with a `label` and exactly one
 	 * required reference field (`register` there, `flow` here).
