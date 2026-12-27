@@ -18,6 +18,7 @@ The detail page editor SHALL offer a "Record history" section with the switch
 other.
 
 #### Scenario: A maker adds the history tab to the permit page
+@e2e tests/e2e/record-restore.spec.ts
 
 - **GIVEN** a maker editing the detail page `permit-detail` of the app `vergunningen`, with no sidebar set
 - **WHEN** they turn on "Show record history" and save
@@ -31,6 +32,7 @@ while the history is shown and off by default. Turning it on SHALL set
 requirement, or with the switch off, SHALL give app users no restore button.
 
 #### Scenario: A maker lets users restore permits
+@e2e tests/e2e/record-restore.spec.ts
 
 - **GIVEN** the `permit-detail` page with the history tab on and restore off
 - **WHEN** the maker turns on "Let users restore an earlier version" and publishes
@@ -45,6 +47,7 @@ version, the record SHALL show the restored values, and the history SHALL show t
 restore as its newest entry without removing the entries after the chosen one.
 
 #### Scenario: A case handler undoes a wrong status change
+@e2e tests/e2e/record-restore.spec.ts
 
 - **GIVEN** a permit whose status went from "in review" to "rejected" by mistake, on a page that allows restore
 - **WHEN** a case handler with edit rights opens the "History" tab, expands the entry that set "in review", chooses "Restore this version" and confirms
@@ -58,12 +61,14 @@ refuse a restore of a record locked by someone else; the app SHALL show the
 refusal as a message and change nothing.
 
 #### Scenario: A reader sees the history without the button
+@e2e tests/e2e/record-restore.spec.ts
 
 - **GIVEN** a user who may read permits but not edit them, on a page that allows restore
 - **WHEN** they open a permit's "History" tab and expand an entry
 - **THEN** the entry shows its changes and no "Restore this version" button
 
 #### Scenario: A locked record refuses the restore
+@e2e tests/e2e/record-restore.spec.ts
 
 - **GIVEN** a permit locked by colleague Sanne, on a page that allows restore
 - **WHEN** a case handler with edit rights confirms a restore
