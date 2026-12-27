@@ -726,28 +726,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 	 * @return array{owner:string,name:string,branch:string}|array{outcome:string}
 	 */
 	private function createRepoViaBroker(BrokeredRepo $repo, bool $reuseExisting): array {
-		$org = trim($repo->target->org);
-		$createPath = '/user/repos';
-		if ($org !== '') {
-			$createPath = '/orgs/' . rawurlencode($org) . '/repos';
-		}
-
-		// The caller picks the visibility; only a PUBLIC repo can be discovered by
-		// the shop's anonymous catalogue search.
-		$created = $this->brokerJson(
-			request: [
-				'method' => 'POST',
-				'path' => $createPath,
-				'body' => [
-					'name' => $repo->target->repo,
-					'private' => ($repo->target->visibility === 'private'),
-					'visibility' => $repo->target->visibility,
-					'auto_init' => true,
-					'description' => 'Published from Buildiq',
-				],
-			],
-			access: $repo->access
-		);
+		$created = $this->brokerJson(request: self::createRequest(repo: $repo), access: $repo->access);
 		if ($created['denied'] === true) {
 			return ['outcome' => self::OUTCOME_BROKER_DENIED];
 		}
@@ -756,12 +735,67 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		// re-publish, reuse it: resolve the owner + default branch and push
 		// an additive commit onto the existing repo.
 		if ($created['ok'] === false && $reuseExisting === true && $created['status'] === 422) {
-			return $this->reuseExistingRepo(repo: $repo->ownedBy(owner: $org));
+			return $this->reuseExistingRepo(repo: $repo->ownedBy(owner: trim($repo->target->org)));
 		}
 
+		return $this->createdRepo(repo: $repo, created: $created);
+	}//end createRepoViaBroker()
+
+	/**
+	 * The broker request that creates the repo, under the org or else the credential user's account.
+	 *
+	 * @param BrokeredRepo $repo The org, repo name and visibility.
+	 *
+	 * @return array{method:string,path:string,body:array<string,mixed>}
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private static function createRequest(BrokeredRepo $repo): array {
+		$org = trim($repo->target->org);
+		$createPath = '/user/repos';
+		if ($org !== '') {
+			$createPath = '/orgs/' . rawurlencode($org) . '/repos';
+		}
+
+		return ['method' => 'POST', 'path' => $createPath, 'body' => self::createBody(repo: $repo)];
+	}//end createRequest()
+
+	/**
+	 * The body of the create request: the repo's name and the visibility the caller picked.
+	 *
+	 * The caller picks the visibility; only a PUBLIC repo can be discovered by
+	 * the shop's anonymous catalogue search.
+	 *
+	 * @param BrokeredRepo $repo The repo name and visibility.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private static function createBody(BrokeredRepo $repo): array {
+		return [
+			'name' => $repo->target->repo,
+			'private' => ($repo->target->visibility === 'private'),
+			'visibility' => $repo->target->visibility,
+			'auto_init' => true,
+			'description' => 'Published from Buildiq',
+		];
+	}//end createBody()
+
+	/**
+	 * The created repo's owner and default branch, tagged with the discovery topic, or unreachable.
+	 *
+	 * @param BrokeredRepo        $repo    The repo that was asked for.
+	 * @param array<string,mixed> $created The broker's answer to the create request.
+	 *
+	 * @return array{owner:string,name:string,branch:string}|array{outcome:string}
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private function createdRepo(BrokeredRepo $repo, array $created): array {
 		$owner = (string)($created['data']['owner']['login'] ?? '');
 		if ($owner === '') {
-			$owner = $org;
+			$owner = trim($repo->target->org);
 		}
 
 		if ($created['ok'] === false || $owner === '') {
@@ -771,7 +805,7 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		$this->setDiscoveryTopic(repo: $repo->ownedBy(owner: $owner));
 
 		return ['owner' => $owner, 'name' => $repo->target->repo, 'branch' => (string)($created['data']['default_branch'] ?? 'main')];
-	}//end createRepoViaBroker()
+	}//end createdRepo()
 
 	/**
 	 * Resolve an existing repo's owner + default branch for an idempotent
