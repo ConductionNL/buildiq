@@ -217,18 +217,19 @@ class AgentPlanServiceTest extends TestCase {
 	}//end testOnlyAnOwnerOrEditorDecides()
 
 	/**
-	 * A plan that creates its app is decided by an admin only.
+	 * A plan that creates its app is decided by any signed-in user, admin or not.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
-	public function testAPlanForAMissingAppNeedsAnAdmin(): void {
+	public function testAPlanForAMissingAppIsDecidedByAnySignedInUser(): void {
 		$this->apps = [];
 		$this->stored = $this->plan(status: 'pending');
 		$service = $this->service();
 
-		self::assertSame('forbidden', $service->decide(planId: self::PLAN_ID, approve: true, caller: $this->user(uid: 'alice'))['error']);
-		self::assertSame('approved', $service->decide(planId: self::PLAN_ID, approve: true, caller: $this->user(uid: 'root'))['status']);
-	}//end testAPlanForAMissingAppNeedsAnAdmin()
+		self::assertSame('approved', $service->decide(planId: self::PLAN_ID, approve: true, caller: $this->user(uid: 'alice'))['status']);
+	}//end testAPlanForAMissingAppIsDecidedByAnySignedInUser()
 
 	/**
 	 * show() returns the plan without its signature.
