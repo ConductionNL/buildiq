@@ -65,6 +65,7 @@ class RepoDescriptorTest extends TestCase {
 	public static function categoryCopies(): array {
 		return [
 			'TemplateRepoSerializer' => ['OCA\Buildiq\Service\TemplateRepoSerializer::resolveCategory'],
+			'AppRepoSerializer' => ['OCA\Buildiq\Service\AppRepoSerializer::resolveCategory'],
 		];
 	}//end categoryCopies()
 
@@ -99,6 +100,19 @@ class RepoDescriptorTest extends TestCase {
 			$this->assertSame(expected: $golden[$name], actual: RepoDescriptor::category(record: $record, manifest: $manifest), message: $name);
 		}
 	}//end testCategoryAnswersAsTheFormerCopy()
+
+	/**
+	 * whenNotEmpty() carries a non-empty value under its key and leaves an empty one out.
+	 *
+	 * @return void
+	 */
+	public function testWhenNotEmptyLeavesAnEmptyValueOut(): void {
+		$this->assertSame(expected: [], actual: RepoDescriptor::whenNotEmpty(key: 'channels', value: []));
+		$this->assertSame(
+			expected: ['channels' => ['schemas' => 0]],
+			actual: RepoDescriptor::whenNotEmpty(key: 'channels', value: ['schemas' => 0])
+		);
+	}//end testWhenNotEmptyLeavesAnEmptyValueOut()
 
 	/**
 	 * credentials() derives every recorded manifest's list as before.
