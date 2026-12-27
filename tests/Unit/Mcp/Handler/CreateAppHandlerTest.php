@@ -228,19 +228,47 @@ class CreateAppHandlerTest extends TestCase {
 	}//end testANameOfTwoCharactersIsAccepted()
 
 	/**
-	 * A caller who is not an NC admin cannot create an app.
+	 * A signed-in caller who is not an NC admin creates the app: the service is asked once, no admin check runs.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
-	public function testANonAdminIsRefused(): void {
-		$this->groupManager->method('isAdmin')->with('alice')->willReturn(false);
+	public function testANonAdminCreatesTheApp(): void {
+		$this->groupManager->method('isAdmin')->willReturn(false);
+		$this->creation->expects($this->once())->method('createApplication')->willReturn('uuid-2');
+
+		$result = $this->handler->handle(['slug' => 'demo', 'name' => 'Demo']);
+
+		$this->assertTrue(condition: $result['success']);
+		$this->assertSame(expected: 'uuid-2', actual: $result['app']['uuid']);
+	}//end testANonAdminCreatesTheApp()
+
+	/**
+	 * A caller who is not signed in cannot create an app.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 *
+	 * @return void
+	 */
+	public function testASignedOutCallerIsRefused(): void {
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$handler = new CreateAppHandler(
+			userSession: $session,
+			container: $container,
+			logger: $this->logger,
+			groupManager: $this->groupManager,
+			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class)
+		);
 		$this->creation->expects($this->never())->method('createApplication');
 
 		$this->assertSame(
-			expected: ['isError' => true, 'error' => 'forbidden', 'message' => 'This operation requires Nextcloud admin privileges.'],
-			actual: $this->handler->handle(['slug' => 'demo', 'name' => 'Demo'])
+			expected: ['isError' => true, 'error' => 'forbidden', 'message' => 'You must be signed in.'],
+			actual: $handler->handle(['slug' => 'demo', 'name' => 'Demo'])
 		);
-	}//end testANonAdminIsRefused()
+	}//end testASignedOutCallerIsRefused()
 
 	/**
 	 * A failing creation is logged and reported without the exception text.

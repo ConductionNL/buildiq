@@ -8,7 +8,7 @@
  *   - Argument validation rejects bad slugs, missing required fields, and
  *     unsafe route values.
  *   - RBAC gate blocks unauthenticated callers before hitting any service.
- *   - Admin-only gate for createApp and upsertSchema.
+ *   - Admin-only gate for upsertSchema; createApp needs only a signed-in caller.
  *   - widgetType allow-list in addWidget (#167).
  *   - route pattern guard in upsertPage and upsertMenuItem (#167).
  *
@@ -220,21 +220,26 @@ class WriteHandlerValidationTest extends TestCase {
 	}//end testCreateAppForbiddenWhenUnauthenticated()
 
 	/**
-	 * createApp returns forbidden for non-admin.
+	 * createApp is allowed for any signed-in caller, admin or not.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
-	public function testCreateAppForbiddenForNonAdmin(): void {
+	public function testCreateAppAllowedForNonAdmin(): void {
 		$this->userSession->method('getUser')->willReturn($this->ownerUser);
-		$this->groupManager->method('isAdmin')->with('alice')->willReturn(false);
-		$this->container->expects($this->never())->method('get');
+		$this->groupManager->method('isAdmin')->willReturn(false);
+		$creation = $this->createMock(\OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface::class);
+		$creation->expects($this->once())->method('createApplication')->willReturn('uuid-9');
+		$this->container->expects($this->once())->method('get')
+			->with(\OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface::class)
+			->willReturn($creation);
 
 		$result = $this->provider->invokeApprovedTool('buildiq.createApp', ['slug' => 'my-app', 'name' => 'My App']);
 
-		$this->assertTrue($result['isError']);
-		$this->assertSame('forbidden', $result['error']);
-
-	}//end testCreateAppForbiddenForNonAdmin()
+		$this->assertTrue($result['success']);
+		$this->assertSame('uuid-9', $result['app']['uuid']);
+	}//end testCreateAppAllowedForNonAdmin()
 
 	// =========================================================================
 	// upsertSchema
