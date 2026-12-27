@@ -146,6 +146,8 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Unsupported action for an event trigger is blocked in the editor
 
+@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'blocks run-synchronization on an object-created trigger with the not-expressible message' (vitest)
+
 
 - **WHEN** the editor selects trigger "object created" and then attempts to
   add a `run-flow` action (a `webhook` action on an object event runs as an
@@ -166,6 +168,8 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on a schedule trigger is blocked
 
+@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'blocks an approval on a schedule trigger and names the supported triggers' (vitest)
+
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add an
   `approval` action
@@ -175,12 +179,16 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on an event trigger is accepted
 
+@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'accepts an approval on an object-created trigger with no reason given' (vitest)
+
 
 - **WHEN** the editor selects trigger "object created" and adds an `approval`
   action with an assignee group
 - **THEN** the editor accepts the combination and the automation can be saved
 
 #### Scenario: generateDocument action on a schedule trigger is blocked
+
+@e2e exclude covered by tests/services/automationMatrix.messages.spec.js > 'blocks generateDocument on a schedule trigger and names the supported triggers' (vitest)
 
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add a
