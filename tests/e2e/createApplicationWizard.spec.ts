@@ -39,6 +39,7 @@ import { expect, test } from '@playwright/test'
 // guard sits. This was a private `process.env.PLAYWRIGHT_BASE_URL ??
 // 'http://localhost:8080'` constant, so a run with nothing set wrote to the
 // shared dev instance. See tests/e2e/shared-instance.ts.
+import { ensureApp } from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 // ---------------------------------------------------------------------------
@@ -659,7 +660,10 @@ test.describe('Wizard — validation errors (task 8.6)', () => {
 	}) => {
 		test.skip(!LIVE, 'Requires live dev environment — set BUILDIQ_E2E_LIVE=1')
 
-		// This test requires `hello-world` to already exist (seeded by SeedHelloWorld).
+		// `hello-world` must already exist. SeedHelloWorld creates it on a full
+		// install, but a sandbox that only enabled the app has none, so the
+		// wizard would succeed instead of conflicting. Provision it here.
+		await ensureApp(page, 'hello-world', 'Hello World')
 		await goToApps(page)
 		await openWizard(page)
 
