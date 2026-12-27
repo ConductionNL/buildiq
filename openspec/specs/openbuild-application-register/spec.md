@@ -6,13 +6,13 @@
 
 Declares the OR-backed registry that stores every virtual app's `Application`
 record (logical half of the ADR-002 two-object versioning model — `productionVersion`
-pointer, no manifest, no status), plus the `BuiltAppRoute` slug index that powers
+pointer, no manifest, a plain publication status), plus the `BuiltAppRoute` slug index that powers
 runtime slug-to-Application lookup. Adds the optional top-level `icon`/`iconDark`
 ref fields (per ADR-001, sibling to manifest), the `permissions` RBAC block
 (populated for legacy seeds via an idempotent migration), and multi-tenant
 scoping via OR's standard `organisation` field (ADR-022). Lifecycle relocates to
-`ApplicationVersion` under the versioned model — Application carries no
-`status` enum and no state machine.
+`ApplicationVersion` under the versioned model — Application keeps a plain
+`status` enum (`draft`, `published`, `archived`) but no state machine.
 
 **OpenSpec changes**: [unify-apps-with-app-type](../../changes/archive/2026-06-20-unify-apps-with-app-type/) _(archived 2026-06-20)_
 [data-registers-schema-declaration](../../changes/data-registers-schema-declaration/)
