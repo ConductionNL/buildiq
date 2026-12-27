@@ -32,6 +32,7 @@ import {
 	dismissOverlays,
 	ensureApp,
 	suppressSupportDialog,
+	suppressWalkthrough,
 } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
@@ -121,6 +122,7 @@ async function openFormPage(
 	config: Record<string, unknown>,
 ): Promise<void> {
 	const index = await seedFormPage(page, config)
+	await suppressWalkthrough(page)
 	await page.goto(
 		`${BASE_URL}/apps/buildiq/builder/${APP_SLUG}/pages?_version=production`,
 		{ waitUntil: 'domcontentloaded' },
