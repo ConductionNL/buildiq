@@ -366,6 +366,8 @@ table reaches today MUST be the decision it reaches after delegation.
 
 #### Scenario: A decision is unchanged by delegation
 
+@e2e exclude covered in part by tests/Unit/Service/DecisionTableEvaluatorTest.php::testReturnsTheWinningRulesValues, ::testReturnsTheSecondRuleWhenItIsTheWinner, ::testCollectReturnsEveryMatchingRulesValues and ::testUniqueViolationBecomesARuntimeException (the output columns and the triggered rule for each hit policy, with the shared evaluator answering; mutation-checked on `triggeredRuleId`); a service result with no page of its own. No test evaluates the shipped loan-eligibility table before and after delegation (phpunit)
+
 - **GIVEN** the shipped loan-eligibility table under each hit policy
 - **WHEN** the same payload is evaluated before and after delegation
 - **THEN** the output columns and the triggered rule MUST be identical
