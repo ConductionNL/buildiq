@@ -596,6 +596,29 @@ function smartPasteErrors(config, ctx) {
 	if (!isPlainObject(smartPaste)) {
 		return [`${path}: buildiq.formLogic.error.smart-paste-invalid-shape`]
 	}
+	const shapeErrors = smartPasteShapeErrors(smartPaste, path)
+	if (smartPaste.fields !== undefined && !Array.isArray(smartPaste.fields)) {
+		return shapeErrors
+	}
+	const keys = Array.isArray(smartPaste.fields) ? smartPaste.fields : []
+	return [
+		...shapeErrors,
+		...smartPasteEnabledErrors(config, keys, path),
+		...keys.flatMap((key, index) => smartPasteFieldErrors(key, {
+			path: `${path}/fields/${index}`,
+			fieldList: ctx.fieldList,
+		})),
+	]
+}
+
+/**
+ * The type errors of `smartPaste.hint` and `smartPaste.fields`.
+ *
+ * @param {object} smartPaste - the form's `config.smartPaste` object.
+ * @param {string} path - the `<pathBase>/smartPaste` pointer.
+ * @return {string[]}
+ */
+function smartPasteShapeErrors(smartPaste, path) {
 	const errors = []
 	if (smartPaste.hint !== undefined && typeof smartPaste.hint !== 'string') {
 		errors.push(
@@ -606,29 +629,34 @@ function smartPasteErrors(config, ctx) {
 		errors.push(
 			`${path}/fields: buildiq.formLogic.error.smart-paste-fields-not-array`,
 		)
-		return errors
 	}
-	const keys = Array.isArray(smartPaste.fields) ? smartPaste.fields : []
-	if (smartPaste.enabled === true) {
-		if (formMode(config) === 'public') {
-			errors.push(
-				`${path}/enabled: buildiq.formLogic.error.smart-paste-public-form`,
-			)
-		}
-		if (keys.length === 0) {
-			errors.push(
-				`${path}/fields: buildiq.formLogic.error.smart-paste-no-fields`,
-			)
-		}
+	return errors
+}
+
+/**
+ * The errors of an enabled smart paste: enabled on a `public` form, or
+ * enabled with no fields.
+ *
+ * @param {object} config - the form page config.
+ * @param {Array} keys - the listed field keys.
+ * @param {string} path - the `<pathBase>/smartPaste` pointer.
+ * @return {string[]}
+ */
+function smartPasteEnabledErrors(config, keys, path) {
+	if (config.smartPaste.enabled !== true) {
+		return []
 	}
-	keys.forEach((key, index) => {
+	const errors = []
+	if (formMode(config) === 'public') {
 		errors.push(
-			...smartPasteFieldErrors(key, {
-				path: `${path}/fields/${index}`,
-				fieldList: ctx.fieldList,
-			}),
+			`${path}/enabled: buildiq.formLogic.error.smart-paste-public-form`,
 		)
-	})
+	}
+	if (keys.length === 0) {
+		errors.push(
+			`${path}/fields: buildiq.formLogic.error.smart-paste-no-fields`,
+		)
+	}
 	return errors
 }
 
