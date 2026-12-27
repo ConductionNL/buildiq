@@ -146,12 +146,13 @@ in v1 of this change. No `ApplicationLifecycleService` SHALL be written.
 
 **ID:** REQ-OBA-003
 
-#### Scenario: Application has no status state machine
+#### Scenario: Application status is a plain enum without a state machine
 
 - **WHEN** the Buildiq repair step runs and imports the Application schema
-- **THEN** the imported schema does not expose a `status` enum
-- **AND** the imported schema's `x-openregister-lifecycle` carries no `states` or
-  `transitions` block
+- **THEN** the imported schema declares `status` as an enum of `draft`, `published`
+  and `archived`, defaulting to `draft`
+- **AND** the schema's `x-openregister-lifecycle`, if present, carries no `states` or
+  `transitions` block: the Publish and Unpublish actions set `status` directly
 
 ### Requirement: BuiltAppRoute index for slug lookup
 
