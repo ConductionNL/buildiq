@@ -21,6 +21,8 @@ app's owners, editors and viewers.
 
 #### Scenario: An integrator reads the permit API
 
+@e2e tests/e2e/app-api-docs.spec.ts (the owner's test reads the list call, its fields and the instance's base address; the viewer's test opens the same tab as a viewer)
+
 - **GIVEN** the app `vergunningen`, production version, whose pages use the schemas `permit` and `applicant`
 - **WHEN** a viewer of the app opens the "API" tab
 - **THEN** the tab lists `permit` and `applicant` with their calls and fields, and the base address of this instance
@@ -47,6 +49,8 @@ from outside the instance, and "Download OpenAPI file" SHALL save the same cut
 document as OpenAPI 3 JSON, titled after the app and carrying the version.
 
 #### Scenario: A maker downloads the file for a supplier
+
+@e2e tests/e2e/app-api-docs.spec.ts (the downloaded file is OpenAPI 3, titled after the app, carries the version, and no request left the instance); the exact title and version are also pinned by tests/services/appOpenApi.spec.js > "titles the document after the app and carries the version and this instance's base" (vitest)
 
 - **GIVEN** the "API" tab of `vergunningen`, production version 1.4.0
 - **WHEN** the maker clicks "Download OpenAPI file"
