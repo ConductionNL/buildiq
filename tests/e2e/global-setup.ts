@@ -375,7 +375,10 @@ async function seedDocudeskTemplateFixtures(
  * shorter ones and the user is then simply absent.
  */
 export const ROLE_USERS = [
-	{ id: 'rbac-owner', pass: 'RbacOwner-1!', groups: [] as string[] },
+	// rbac-owners exists only so a test can grant the owner an OpenRegister
+	// action right (they go to groups, not users); no Application's
+	// permissions name it.
+	{ id: 'rbac-owner', pass: 'RbacOwner-1!', groups: ['rbac-owners'] },
 	{ id: 'rbac-editor', pass: 'RbacEditor-1!', groups: ['rbac-editors'] },
 	{ id: 'rbac-viewer', pass: 'RbacViewer-1!', groups: ['rbac-viewers'] },
 	// Deliberately in NO group referenced by any Application's permissions.
