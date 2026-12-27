@@ -43,11 +43,15 @@ harness.
 
 #### Scenario: Health reports 200 with a configured provider
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testHealthReportsAvailableWhenProviderConfigured and tests/Unit/Controller/CopilotControllerTest.php::testHealthReturns200WhenAvailable (phpunit)
+
 - **WHEN** the server runs NC 30+ and a `TextToText` TaskProcessing provider
   is configured
 - **THEN** `GET /api/copilot/health` returns 200 with `{ "status": "ok" }`
 
 #### Scenario: Health reports 503 without a provider
+
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testHealthReportsNoProviderWhenTextToTextMissing, ::testHealthReportsUnsupportedServerWhenManagerUnresolvable and tests/Unit/Controller/CopilotControllerTest.php::testHealthReturns503WithReason (phpunit)
 
 - **WHEN** no `TextToText` provider is configured (or the server predates
   `OCP\TaskProcessing`)
@@ -101,6 +105,8 @@ REQ-OBAIC-006/007.
 
 #### Scenario: A brief yields an allow-listed, schema-valid plan
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanHappyPathPerformsZeroWrites and tests/Unit/Service/CopilotPlanValidatorTest.php::testValidMultiStepPlanPasses (phpunit)
+
 - **WHEN** a user posts `{ "brief": "A tool library: members borrow tools" }`
   and the mocked LLM returns a plan containing `createApp`, two
   `upsertSchema`, two `upsertPage` and one `upsertMenuItem` step
@@ -110,6 +116,8 @@ REQ-OBAIC-006/007.
 
 #### Scenario: A step outside the allow-list is rejected
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRejectsStepOutsideAllowList and tests/Unit/Service/CopilotPlanValidatorTest.php::testRejectsToolOutsideAllowList and ::testRejectsMissingRequiredArgument (phpunit)
+
 - **WHEN** the LLM output contains a step `{ "tool": "buildiq.deleteApp" }`
   (not in the catalogue) or `upsertPage` arguments missing the required
   `route`
@@ -118,11 +126,15 @@ REQ-OBAIC-006/007.
 
 #### Scenario: Unparsable output gets exactly one repair retry
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRetriesExactlyOnceThenFails (phpunit): two LLM calls, then 422 plan_invalid
+
 - **WHEN** the LLM returns non-JSON prose twice in a row
 - **THEN** the service issues exactly one repair re-prompt, then returns 422
   `plan_invalid` — never a third LLM call
 
 #### Scenario: An agent-scoped plan step outside that agent's narrower list is rejected
+
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRejectsStepOutsideAgentsNarrowerAllowList and ::testExecuteRejectsStepOutsideAgentsAllowList (phpunit)
 
 - **GIVEN** an `Agent` with `enabledTools: ["buildiq.upsertPage"]`
 - **WHEN** a plan request carries that agent's `agentId` and the LLM output
@@ -225,12 +237,16 @@ Playwright specs under REQ-OBAIC-006/007, which create and mutate real apps.
 
 #### Scenario: A successful plan applies every step and reports per-step results
 
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testExecuteDispatchesInOrderAndReturnsResults (phpunit)
+
 - **WHEN** an approved 5-step plan executes and every handler succeeds
 - **THEN** the response lists 5 ordered step results (each the handler's
   success payload) and the target app's manifest contains the new pages,
   menu items and schemas
 
 #### Scenario: A mid-plan failure rolls everything back
+
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testExecuteRollsBackOnMidPlanFailure and ::testRollbackReportsWhatItRemovedAndWhatItCouldNot (phpunit)
 
 - **WHEN** step 4 of a 5-step plan returns `isError` from its handler
 - **THEN** the manifests of all touched versions are restored to their
@@ -283,6 +299,8 @@ path is implicitly covered by the REQ-OBAIC-006/007 e2e specs.
 
 #### Scenario: A viewer cannot execute against someone else's app
 
+@e2e exclude covered by tests/Unit/Controller/CopilotControllerTest.php::testExecuteReturns403ForViewerRole and tests/Unit/Service/CopilotServiceTest.php::testExecuteDeniesViewerOnlyCaller (phpunit)
+
 - **WHEN** a user holding only a viewers role on app `tool-library` posts an
   execute request targeting it
 - **THEN** the response is 403 and no step runs
@@ -297,6 +315,8 @@ path is implicitly covered by the REQ-OBAIC-006/007 e2e specs.
 @e2e exclude covered by tests/Unit/Service/ApplicationCreationOrganisationScopeTest.php::testTheCallerBecomesTheSoleOwnerOfANewApp (phpunit) and tests/Unit/Service/CopilotServiceTest.php::testExecuteCreateAppOnlyRequiresNoExistingAppRole (phpunit)
 
 #### Scenario: A hybrid app is not a valid target
+
+@e2e exclude covered by tests/Unit/Service/CopilotServiceTest.php::testPlanRejectsHybridTargetBeforeLlmCall (phpunit): 422 unsupported_target and no task is scheduled
 
 - **WHEN** a plan request names a hybrid application as `appSlug`
 - **THEN** the response is 422 `unsupported_target` and no LLM call is made
