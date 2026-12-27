@@ -231,14 +231,25 @@ function dashboardWithoutWidget(page, widgetId) {
 	if (Array.isArray(config.layout)) {
 		config.layout = layout
 			.filter((item) => item !== cell)
-			.map((item) =>
-				isPlainObject(item) && (Number(item.gridY) || 0) >= below
-					? { ...item, gridY: (Number(item.gridY) || 0) - height }
-					: item,
-			)
+			.map((item) => movedUp(item, below, height))
 	}
 	restored.config = config
 	return restored
+}
+
+/**
+ * A layout cell moved up by `height` when it sits at or below `below`.
+ *
+ * @param {object} item The layout cell.
+ * @param {number} below The row the removed cell ended at.
+ * @param {number} height The removed cell's height.
+ * @return {object} The cell, moved up or as it was.
+ */
+function movedUp(item, below, height) {
+	const row = isPlainObject(item) ? Number(item.gridY) || 0 : 0
+	return isPlainObject(item) && row >= below
+		? { ...item, gridY: row - height }
+		: item
 }
 
 /**
