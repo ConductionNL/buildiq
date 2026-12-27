@@ -43,19 +43,25 @@ final class PublishedApplicationCacheListenerTest extends TestCase {
 	/**
 	 * Build the listener over a provider that expects $invalidations calls.
 	 *
-	 * @param bool $isApplication Whether the written object is a Buildiq Application.
-	 * @param int  $invalidations How often invalidate() must be called.
+	 * @param bool   $isApplication Whether the written object is of the matching Buildiq schema.
+	 * @param int    $invalidations How often invalidate() must be called.
+	 * @param string $matches       The schema slug the written object belongs to.
 	 *
 	 * @return PublishedApplicationCacheListener The listener.
 	 */
-	private function listener(bool $isApplication, int $invalidations): PublishedApplicationCacheListener {
+	private function listener(
+		bool $isApplication,
+		int $invalidations,
+		string $matches = PublishedApplicationProvider::APPLICATION_SCHEMA,
+	): PublishedApplicationCacheListener {
 		$applications = $this->createMock(originalClassName: PublishedApplicationProviderInterface::class);
 		$applications->expects($this->exactly(count: $invalidations))->method('invalidate');
 
 		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('isBuildiqSchema')
-			->with($this->isInstanceOf(className: ObjectEntity::class), PublishedApplicationProvider::APPLICATION_SCHEMA)
-			->willReturn($isApplication);
+			->willReturnCallback(
+				static fn (ObjectEntity $entity, string $schemaSlug): bool => $isApplication === true && $schemaSlug === $matches
+			);
 
 		return new PublishedApplicationCacheListener(applications: $applications, slugs: $slugs);
 	}//end listener()
@@ -72,6 +78,19 @@ final class PublishedApplicationCacheListenerTest extends TestCase {
 		$listener->handle(new ObjectUpdatedEvent(new ObjectEntity()));
 		$listener->handle(new ObjectDeletedEvent(new ObjectEntity()));
 	}//end testAWriteToAnApplicationDropsTheCache()
+
+	/**
+	 * A write to an application version, which holds the manifest, drops the cache too.
+	 *
+	 * @return void
+	 */
+	public function testAWriteToAnApplicationVersionDropsTheCache(): void {
+		$listener = $this->listener(isApplication: true, invalidations: 3, matches: 'applicationVersion');
+
+		$listener->handle(new ObjectCreatedEvent(new ObjectEntity()));
+		$listener->handle(new ObjectUpdatedEvent(new ObjectEntity()));
+		$listener->handle(new ObjectDeletedEvent(new ObjectEntity()));
+	}//end testAWriteToAnApplicationVersionDropsTheCache()
 
 	/**
 	 * A write to another schema, or another event, keeps the cache.

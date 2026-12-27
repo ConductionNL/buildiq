@@ -38,13 +38,18 @@ use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 
 /**
- * Invalidates the published-Application cache on a write to an Application.
+ * Invalidates the published-Application cache on a write to an Application or its version.
  *
  * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-published-applications-are-read-once-per-request
  *
  * @template-implements IEventListener<Event>
  */
 class PublishedApplicationCacheListener implements IEventListener {
+	/**
+	 * Schema slug of an application version, which holds the manifest the dashboard widgets come from.
+	 */
+	private const VERSION_SCHEMA = 'applicationVersion';
+
 	/**
 	 * Constructor.
 	 *
@@ -60,7 +65,7 @@ class PublishedApplicationCacheListener implements IEventListener {
 	}//end __construct()
 
 	/**
-	 * Drop the cache when the written object is a Buildiq Application.
+	 * Drop the cache when the written object is a Buildiq Application or one of its versions.
 	 *
 	 * @param Event $event The OpenRegister object event.
 	 *
@@ -74,16 +79,34 @@ class PublishedApplicationCacheListener implements IEventListener {
 			return;
 		}
 
-		if ($this->slugs->isBuildiqSchema(
-			entity: $event->getObject(),
-			schemaSlug: PublishedApplicationProvider::APPLICATION_SCHEMA
-		) === false
-		) {
+		if ($this->isApplicationOrVersion(event: $event) === false) {
 			return;
 		}
 
 		$this->applications->invalidate();
 	}//end handle()
+
+	/**
+	 * Whether the written object is a Buildiq Application or one of its versions.
+	 *
+	 * The cached read carries each application's production version, so a manifest saved on a
+	 * version changes what the dashboard registers just as a write to the application does.
+	 *
+	 * @param ObjectCreatedEvent|ObjectUpdatedEvent|ObjectDeletedEvent $event The object event.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-published-applications-are-read-once-per-request
+	 */
+	private function isApplicationOrVersion(ObjectCreatedEvent|ObjectUpdatedEvent|ObjectDeletedEvent $event): bool {
+		foreach ([PublishedApplicationProvider::APPLICATION_SCHEMA, self::VERSION_SCHEMA] as $schemaSlug) {
+			if ($this->slugs->isBuildiqSchema(entity: $event->getObject(), schemaSlug: $schemaSlug) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end isApplicationOrVersion()
 
 	/**
 	 * Whether the event reports a created, updated or deleted OpenRegister object.
