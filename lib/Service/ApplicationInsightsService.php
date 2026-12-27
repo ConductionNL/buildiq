@@ -797,24 +797,37 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 		// Fallback (no resolver injected): user-principal match only.
 		$callerUid = $caller->getUID();
 		foreach ($roles as $role) {
-			$bucket = ($permissions[$role] ?? []);
-			if (is_array($bucket) === false) {
-				continue;
-			}
-
-			foreach ($bucket as $principal) {
-				if (is_string($principal) === false || $principal === '') {
-					continue;
-				}
-
-				if ($principal === 'user:' . $callerUid || $principal === $callerUid) {
-					return true;
-				}
+			if (self::bucketNamesUser(bucket: ($permissions[$role] ?? []), uid: $callerUid) === true) {
+				return true;
 			}
 		}
 
 		return false;
 	}//end callerInAnyRole()
+
+	/**
+	 * Whether a role bucket names the user, as `user:<uid>` or as the bare uid.
+	 *
+	 * @param mixed  $bucket The role bucket: a list of principals, or anything else for none.
+	 * @param string $uid    The caller's uid.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/application-insights/spec.md
+	 */
+	private static function bucketNamesUser(mixed $bucket, string $uid): bool {
+		if (is_array($bucket) === false) {
+			return false;
+		}
+
+		foreach ($bucket as $principal) {
+			if ($principal !== '' && in_array($principal, ['user:' . $uid, $uid], true) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end bucketNamesUser()
 
 	/**
 	 * Load the Application record by UUID via OR's ObjectService.
