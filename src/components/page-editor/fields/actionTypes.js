@@ -196,6 +196,16 @@ export function missingFor(action) {
 	if (!action || !action.id || !action.label) {
 		return 'An action needs an id and a label.'
 	}
+	return missingForType(action)
+}
+
+/**
+ * What the action's own type still needs, as a short message, or ''.
+ *
+ * @param {object} action - The action.
+ * @return {string}
+ */
+function missingForType(action) {
 	if (action.type === 'run-node' && (!action.flowId || !action.nodeId)) {
 		return 'Pick the flow and the node to start.'
 	}
