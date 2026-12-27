@@ -184,6 +184,17 @@ export function aiStepIncomplete(action) {
 			? t('buildiq', 'Pick the fields the AI step extracts.')
 			: ''
 	}
+	return targetIncomplete(action, sources) || presetIncomplete(action, preset)
+}
+
+/**
+ * What the AI step's target field still needs, or ''.
+ *
+ * @param {object} action The editor AI step.
+ * @param {string[]} sources The names of the fields it reads.
+ * @return {string} The message.
+ */
+function targetIncomplete(action, sources) {
 	const target = String(action.targetField || '').trim()
 	if (target === '') {
 		return t('buildiq', 'Pick the field the AI answer is written to.')
@@ -195,7 +206,7 @@ export function aiStepIncomplete(action) {
 			{ field: target },
 		)
 	}
-	return presetIncomplete(action, preset)
+	return ''
 }
 
 /**
