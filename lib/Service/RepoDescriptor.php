@@ -86,6 +86,24 @@ final class RepoDescriptor {
 	}//end category()
 
 	/**
+	 * One descriptor entry, left out when its value is empty.
+	 *
+	 * @param string              $key   The descriptor key.
+	 * @param array<string,mixed> $value The value.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 *
+	 * @spec exclude shared descriptor field derivation for the repo serialisers, no behaviour of its own
+	 */
+	public static function whenNotEmpty(string $key, array $value): array {
+		if ($value === []) {
+			return [];
+		}
+
+		return [$key => $value];
+	}//end whenNotEmpty()
+
+	/**
 	 * The descriptor `credentials[]`: one `{provider, reason, scopes}` entry per
 	 * manifest credential that names a provider (REQ-GARF-009).
 	 *
