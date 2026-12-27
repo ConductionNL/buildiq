@@ -1,11 +1,12 @@
 <?php
 
 /**
- * Psalm stubs for two OpenRegister refusal types buildiq catches.
+ * Psalm stubs for three OpenRegister refusal types buildiq catches.
  *
  * Analysis-only, referenced from psalm.xml `stubs`; never loaded at runtime.
  * Mirrors openregister/lib/Exception/NotAuthorizedException.php and
- * lib/Service/Flow/FlowLifecycleRefusedInterface.php, so the app can be
+ * lib/Service/Flow/FlowLifecycleRefusedInterface.php and
+ * lib/Service/Flow/FlowNodeRightRefused.php, so the app can be
  * analysed when the openregister sibling app is absent from the analysis path.
  *
  * @category Stub
@@ -51,4 +52,17 @@ namespace OCA\OpenRegister\Service\Flow {
 
 		public function getState(): ?string;
 	}//end interface
+
+	/**
+	 * A flow step the author lacks the action right for.
+	 */
+	class FlowNodeRightRefused extends \RuntimeException {
+		public function __construct(
+			public readonly string $nodeType,
+			public readonly string $step,
+			public readonly string $right,
+		) {
+			parent::__construct(message: $right);
+		}
+	}//end class
 }

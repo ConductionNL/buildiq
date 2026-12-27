@@ -87,6 +87,7 @@ use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\Automation\ScriptSteps;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
+use OCA\OpenRegister\Service\Flow\FlowNodeRightRefused;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -699,6 +700,12 @@ class AutomationsController extends Controller {
 			// a delete while one of its runs has not finished: a conflict the
 			// caller can resolve by waiting, not a server failure.
 			return $this->error(code: 'flow_busy', detail: $e->getMessage(), status: Http::STATUS_CONFLICT);
+		} catch (FlowNodeRightRefused $e) {
+			// OpenRegister refused a step the caller may not put in a flow (a
+			// notification without `flow.node.send-notification`, say). The
+			// caller lacks a right an administrator grants: a 403 naming it, not
+			// a server failure.
+			return $this->error(code: 'node_right_missing', detail: $e->getMessage(), status: Http::STATUS_FORBIDDEN);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationsController failed for ' . $uuid . ': ' . $e->getMessage(), ['exception' => $e]);
 			return $this->error(code: 'internal_error', detail: $e->getMessage(), status: Http::STATUS_INTERNAL_SERVER_ERROR);
