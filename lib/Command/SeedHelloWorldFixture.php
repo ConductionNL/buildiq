@@ -214,11 +214,16 @@ class SeedHelloWorldFixture extends Command {
 			$output->writeln('<info>hello-world fixture already present — skipping the virtual app.</info>');
 		}
 
+		// The register comes first: the version names it, and on a fresh
+		// instance writing the version before its register exists failed and
+		// left a half-made app (no version, no route) that every later run
+		// then skipped as present.
+		$this->ensureVersionRegister(output: $output);
+
 		if ($present === false) {
 			$applicationUuid = $this->createVirtualApp(register: $register);
 		}
 
-		$this->ensureVersionRegister(output: $output);
 		if ($applicationUuid !== null) {
 			$output->writeln('<info>Seeded hello-world fixture (application ' . $applicationUuid . ').</info>');
 		}
