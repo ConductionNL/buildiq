@@ -78,31 +78,8 @@ class DecisionTableShape {
 
 		$storedRules = [];
 		foreach ($rules as $index => $rule) {
-			$inputEntries = [];
-			foreach ($inputs as $column) {
-				$inputEntries[] = $this->evaluator->sharedCell(
-					cell: (string)($rule['conditions'][$column['name']] ?? '')
-				);
-			}
-
-			$outputEntries = [];
-			foreach ($outputs as $column) {
-				$outputEntries[] = ($rule['values'][$column['name']] ?? null);
-			}
-
-			$storedRule = [
-				'id' => 'rule-' . $index,
-				'inputEntries' => $inputEntries,
-				'outputEntries' => $outputEntries,
-				'priority' => (int)($rule['priority'] ?? 0),
-			];
-			$label = trim((string)($rule['label'] ?? ''));
-			if ($label !== '') {
-				$storedRule['label'] = $label;
-			}
-
-			$storedRules[] = $storedRule;
-		}//end foreach
+			$storedRules[] = $this->storedRule(id: 'rule-' . $index, rule: $rule, columns: ['inputs' => $inputs, 'outputs' => $outputs]);
+		}
 
 		return [
 			'key' => $key,
@@ -115,6 +92,44 @@ class DecisionTableShape {
 		];
 
 	}//end toStored()
+
+	/**
+	 * One authoring rule in the stored shape: an input entry per input column
+	 * in the stored cell dialect, an output entry per output column, its
+	 * priority, and its label when it has one.
+	 *
+	 * @param string                                                    $id      The stored rule id.
+	 * @param array<string,mixed>                                       $rule    The rule in authoring shape.
+	 * @param array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>} $columns The table's input and output columns.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function storedRule(string $id, array $rule, array $columns): array {
+		$inputEntries = [];
+		foreach ($columns['inputs'] as $column) {
+			$inputEntries[] = $this->evaluator->sharedCell(
+				cell: (string)($rule['conditions'][$column['name']] ?? '')
+			);
+		}
+
+		$outputEntries = [];
+		foreach ($columns['outputs'] as $column) {
+			$outputEntries[] = ($rule['values'][$column['name']] ?? null);
+		}
+
+		$storedRule = [
+			'id' => $id,
+			'inputEntries' => $inputEntries,
+			'outputEntries' => $outputEntries,
+			'priority' => (int)($rule['priority'] ?? 0),
+		];
+		$label = trim((string)($rule['label'] ?? ''));
+		if ($label !== '') {
+			$storedRule['label'] = $label;
+		}
+
+		return $storedRule;
+	}//end storedRule()
 
 	/**
 	 * Map a stored table back onto buildiq's authoring shape.
