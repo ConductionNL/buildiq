@@ -173,6 +173,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `geraaktRegels` (array of triggered rule IDs), `executieDuur` (milliseconds), and `fouten` (if any).
 
 #### Scenario: Synchronous evaluation with output
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testEvaluateOk and tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit) — the route answers 200 with the decision, and the engine returns the approve result with the triggered rules and writes one execution log -->
 
 - **GIVEN** an active RuleSet `loan-eligibility` v1.0.0
 - **WHEN** an integrator POSTs to `/api/rules/loan-eligibility/evaluate` with payload `{ applicant: { age: 25, income: 3000, creditScore: 650 } }`
@@ -545,6 +546,7 @@ buildiq row.
 - THEN the result is the table's `approve` row, as before the move
 
 #### Scenario: Two organisations do not share a table
+<!-- @e2e exclude covered by tests/Unit/Service/StoredDecisionTablesTest.php::testTheKeyCarriesTheOrganisation (phpunit) — the same slug in two organisations gives two different table keys; goes red when the organisation drops out of the key -->
 
 - GIVEN rule sets called `loan-eligibility` in organisations A and B
 - THEN their tables are held under two different keys
@@ -559,12 +561,14 @@ OpenRegister refuses the table, and SHALL otherwise replace the row the key name
 @e2e exclude the editor's save is covered by RulesControllerTest; a journey needs an instance with openregister#4572 installed
 
 #### Scenario: An administrator saves a table
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testAnAdministratorsTableIsStoredInOpenRegister (phpunit) — the table is written once to the decision-tables register under the rule set's key in the stored shape; goes red when the key or shape changes -->
 
 - GIVEN an administrator editing rule set `event-fee`
 - WHEN the table is saved
 - THEN OpenRegister holds it under the rule set's key in the stored shape
 
 #### Scenario: A non-administrator cannot save a table
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testANonAdministratorCannotWriteATable (phpunit) — a non-administrator gets 403 and saveObject is never called -->
 
 - GIVEN a signed-in user who is not an administrator
 - WHEN they save a table
