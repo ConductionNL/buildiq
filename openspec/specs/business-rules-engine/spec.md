@@ -157,6 +157,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 - **WHEN** the analyst modifies a DecisionTable row and transitions from `test` to `active`
 - **THEN** the system increments `versie: "1.0.1"` and sets `geactiveerdOp: "2026-05-22T10:15:00Z"`
 - **AND** the previous version `1.0.0` is archived (still queryable by consumers, but no longer the default active version)
+- @e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation (the bump to the next patch and the activation stamp; PHPUnit, run green locally)
 
 #### Scenario: Minor-version increment on column addition
 
