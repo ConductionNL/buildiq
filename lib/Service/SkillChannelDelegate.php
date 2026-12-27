@@ -116,15 +116,27 @@ class SkillChannelDelegate {
 			return;
 		}
 
-		$installer = $this->installer();
+		$installer = $this->installerOrSkip(declared: count($skills), report: $report);
 		if ($installer === null) {
-			$this->logger->info(
-				'Buildiq channel apply: hermiq is not available — skipping ' . count($skills) . ' declared skills.'
-			);
-			$report->skipChannel(channel: self::CHANNEL, reason: self::REASON_NO_HERMIQ);
 			return;
 		}
 
+		$this->install(installer: $installer, source: $source, actingUserId: $actingUserId, report: $report);
+
+	}//end apply()
+
+	/**
+	 * Ask hermiq to install the skills from the repository, and adopt its
+	 * counts; a failed install is logged and reported as a skipped channel.
+	 *
+	 * @param object             $installer    Hermiq's skill installer.
+	 * @param RepoSource         $source       Repo coordinates, git ref and broker credential.
+	 * @param string|null        $actingUserId The session UID.
+	 * @param ChannelApplyReport $report       The report to write into.
+	 *
+	 * @return void
+	 */
+	private function install(object $installer, RepoSource $source, ?string $actingUserId, ChannelApplyReport $report): void {
 		try {
 			$result = $installer->installFromRepo(
 				owner: $source->owner,
@@ -139,8 +151,28 @@ class SkillChannelDelegate {
 			$this->logger->warning('Buildiq channel apply: hermiq skill install failed: ' . $e->getMessage());
 			$report->skipChannel(channel: self::CHANNEL, reason: 'hermiq-install-failed');
 		}//end try
+	}//end install()
 
-	}//end apply()
+	/**
+	 * Hermiq's skill installer, or null after logging and reporting the
+	 * channel as skipped because hermiq is not available.
+	 *
+	 * @param int                $declared How many skills the channel declares.
+	 * @param ChannelApplyReport $report   The report to write into.
+	 *
+	 * @return object|null
+	 */
+	private function installerOrSkip(int $declared, ChannelApplyReport $report): ?object {
+		$installer = $this->installer();
+		if ($installer === null) {
+			$this->logger->info(
+				'Buildiq channel apply: hermiq is not available — skipping ' . $declared . ' declared skills.'
+			);
+			$report->skipChannel(channel: self::CHANNEL, reason: self::REASON_NO_HERMIQ);
+		}
+
+		return $installer;
+	}//end installerOrSkip()
 
 	/**
 	 * Resolve hermiq's bundle installer, or null when hermiq is not available.
