@@ -138,28 +138,13 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 */
 	public function journeyOf(array $form, string $formId, array $destination = []): array {
 		$target = $this->targetOf(form: $form, destination: $destination);
-		$write  = [
-			'as'       => 'submission',
-			'register' => $target['register'],
-			'schema'   => $target['schema'],
-			'mapping'  => $this->mappingOf(form: $form, target: $target),
-		];
-
 		$name    = trim((string)($form['name'] ?? ''));
 		$journey = [
 			'title'       => $this->titleOf(name: $name),
 			'description' => 'Authored from the registration form ' . $name . ', so a filer can save part-way and continue later.',
 			'status'      => $this->statusOf(form: $form),
 			'access'      => self::accessOf(form: $form),
-			'steps'       => [
-				[
-					'id'     => self::STEP_ID,
-					'type'   => 'form',
-					'title'  => $this->titleOf(name: $name),
-					'formId' => $formId,
-					'writes' => [$write],
-				],
-			],
+			'steps'       => [$this->formStep(form: $form, formId: $formId, target: $target)],
 			'sourceForm'  => $formId,
 			'sourceKey'   => self::keyOf(formId: $formId, target: $target),
 		];
@@ -171,6 +156,33 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 
 		return $journey;
 	}//end journeyOf()
+
+	/**
+	 * The journey's one step: it asks the form's fields and writes them to
+	 * the destination as the submission.
+	 *
+	 * @param array<string, mixed>                                                                     $form   The registration form.
+	 * @param string                                                                                   $formId Its uuid.
+	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The resolved destination, from targetOf().
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function formStep(array $form, string $formId, array $target): array {
+		return [
+			'id'     => self::STEP_ID,
+			'type'   => 'form',
+			'title'  => $this->titleOf(name: trim((string)($form['name'] ?? ''))),
+			'formId' => $formId,
+			'writes' => [
+				[
+					'as'       => 'submission',
+					'register' => $target['register'],
+					'schema'   => $target['schema'],
+					'mapping'  => $this->mappingOf(form: $form, target: $target),
+				],
+			],
+		];
+	}//end formStep()
 
 	/**
 	 * Who may run the form's journey, from its sign-in settings.

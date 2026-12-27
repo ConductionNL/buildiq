@@ -432,12 +432,7 @@ final class ListenerRegistrar {
 			// (`buildiq-pet-store-production`, `buildiq-library-desk-development`,
 			// …), so a static register list could never cover a register that does
 			// not exist yet. Schema-only is exactly the handler's own guard.
-			[
-				'event' => ObjectCreatingEvent::class,
-				'listener' => ProductionVersionGuardListener::class,
-				'registers' => null,
-				'schemas' => ['built-app'],
-			],
+			self::schemaOnly(event: ObjectCreatingEvent::class, listener: ProductionVersionGuardListener::class, schema: 'built-app'),
 			// Automation-designer artifact cleanup (spec REQ-AUTD-005). Automation
 			// CRUD (including delete) stays on OR REST per ADR-022 — no delete
 			// route on AutomationsController — so removing exactly the
@@ -451,32 +446,32 @@ final class ListenerRegistrar {
 			// `getSchemaSlug()`. Schema-only, no register — see the
 			// ProductionVersionGuardListener note above on Buildiq's dynamically
 			// created per-app registers.
-			[
-				'event' => ObjectDeletedEvent::class,
-				'listener' => AutomationCleanupListener::class,
-				'registers' => null,
-				'schemas' => ['automation'],
-			],
+			self::schemaOnly(event: ObjectDeletedEvent::class, listener: AutomationCleanupListener::class, schema: 'automation'),
 			// The published-Application read is cached across requests; a write
 			// to an Application drops it. Schema-only, like the guard above.
-			[
-				'event' => ObjectCreatedEvent::class,
-				'listener' => PublishedApplicationCacheListener::class,
-				'registers' => null,
-				'schemas' => [PublishedApplicationProvider::APPLICATION_SCHEMA],
-			],
-			[
-				'event' => ObjectUpdatedEvent::class,
-				'listener' => PublishedApplicationCacheListener::class,
-				'registers' => null,
-				'schemas' => [PublishedApplicationProvider::APPLICATION_SCHEMA],
-			],
-			[
-				'event' => ObjectDeletedEvent::class,
-				'listener' => PublishedApplicationCacheListener::class,
-				'registers' => null,
-				'schemas' => [PublishedApplicationProvider::APPLICATION_SCHEMA],
-			],
+			self::schemaOnly(event: ObjectCreatedEvent::class, listener: PublishedApplicationCacheListener::class, schema: PublishedApplicationProvider::APPLICATION_SCHEMA),
+			self::schemaOnly(event: ObjectUpdatedEvent::class, listener: PublishedApplicationCacheListener::class, schema: PublishedApplicationProvider::APPLICATION_SCHEMA),
+			self::schemaOnly(event: ObjectDeletedEvent::class, listener: PublishedApplicationCacheListener::class, schema: PublishedApplicationProvider::APPLICATION_SCHEMA),
 		];
 	}//end filteredObjectListeners()
+
+	/**
+	 * One filtered listener that declares a schema and no register: Buildiq
+	 * creates its registers per built app and environment, so a register list
+	 * could never cover one that does not exist yet.
+	 *
+	 * @param string $event    The event class.
+	 * @param string $listener The listener class.
+	 * @param string $schema   The schema slug the listener's first guard checks.
+	 *
+	 * @return array{event:string,listener:string,registers:null,schemas:array<int,string>}
+	 */
+	private static function schemaOnly(string $event, string $listener, string $schema): array {
+		return [
+			'event' => $event,
+			'listener' => $listener,
+			'registers' => null,
+			'schemas' => [$schema],
+		];
+	}//end schemaOnly()
 }//end class
