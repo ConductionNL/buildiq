@@ -82,12 +82,16 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 
 #### Scenario: Edit a version opens the designer with the version param
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'Edit on draft-2 opens the designer with the version param' (vitest)
+
 - **GIVEN** a version row whose slug is `draft-2` and a caller with editor role
 - **WHEN** the user activates Edit on that row
 - **THEN** the app navigates to the designer route with
   `query: { _version: "draft-2" }` for `params: { slug: "<slug>" }`
 
 #### Scenario: Edit is hidden for viewers
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'shows no Edit link to a viewer' (vitest)
 
 - **GIVEN** a caller whose role on the app is viewer only
 - **WHEN** the version list renders
@@ -102,6 +106,8 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 **ID:** REQ-OBV-VLU-004
 
 #### Scenario: Production version is marked
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'marks only the production row as Production' (vitest)
 
 - **GIVEN** an Application whose `productionVersion` points at the version with slug
   `production`
@@ -172,6 +178,8 @@ the production role. After a successful release exactly one version is productio
 - **THEN** the Release action is not shown
 
 #### Scenario: Release failure surfaces an error and does not silently double-produce
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'a failed release shows an error and leaves the production marker' (vitest)
 
 - **GIVEN** the release endpoint returns an error
 - **WHEN** an owner activates Release
