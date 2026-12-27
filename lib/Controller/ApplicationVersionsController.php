@@ -237,7 +237,6 @@ class ApplicationVersionsController extends Controller {
 	 * @return JSONResponse 201 with the created version, or error envelope
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 20, period: 60)]
@@ -258,18 +257,7 @@ class ApplicationVersionsController extends Controller {
 				return $payload;
 			}
 
-			$created = $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
-			);
-
-			return new JSONResponse(
-				data: ObjectRecord::toArray(object: $created),
-				statusCode: Http::STATUS_CREATED
-			);
+			return $this->savedVersionResponse(payload: $payload);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: ApplicationVersionsController::create failed for slug ' . $appSlug . ': ' . $e->getMessage(),
@@ -282,6 +270,32 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end create()
+
+	/**
+	 * Save a prepared ApplicationVersion payload and answer 201 with the stored row.
+	 *
+	 * @param array<string,mixed> $payload The prepared create payload.
+	 *
+	 * @return JSONResponse 201 with the created version
+	 *
+	 * @throws Throwable When the save fails; create() turns it into the error envelope.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function savedVersionResponse(array $payload): JSONResponse {
+		$created = $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(
+					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+				))
+		);
+
+		return new JSONResponse(
+			data: ObjectRecord::toArray(object: $created),
+			statusCode: Http::STATUS_CREATED
+		);
+	}//end savedVersionResponse()
 
 	/**
 	 * The version payload a create saves, or the refusal that stops it.
