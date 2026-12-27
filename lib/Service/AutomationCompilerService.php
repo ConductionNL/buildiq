@@ -610,32 +610,10 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	#[\Override]
 	public function apply(array $automation, array $plan, array $priorProvenance = []): array {
 		$this->assertFlowNodesPresent(plan: $plan);
+		$this->assertInboundReady(automation: $automation);
 
-		$slug = (string)($automation['slug'] ?? '');
-		$versionUuid = (string)($automation['versionUuid'] ?? '');
-
-		// Logic-email-and-webhook-triggers D6: refuse before anything is written
-		// when integriq cannot take the trigger's declarations.
-		if (in_array((string)($automation['trigger']['type'] ?? ''), InboundTriggerDeclarations::TRIGGERS, true) === true) {
-			$this->inbound()->assertReady(trigger: (array)$automation['trigger']);
-		}
-
-		$notificationKeys = $this->applyNotifications(
-			planned: $plan['notifications'],
-			priorKeys: $this->orArray(value: $priorProvenance['notificationKeys'] ?? null)
-		);
-
-		$lifecycleActions = $this->applyLifecycleActions(
-			slug: $slug,
-			planned: $plan['lifecycleActions'],
-			priorActions: $this->orArray(value: $priorProvenance['lifecycleActions'] ?? null)
-		);
-
-		$scheduleIds = $this->applySchedules(
-			versionUuid: $versionUuid,
-			plannedEntries: $plan['schedules'],
-			priorScheduleIds: $this->orArray(value: $priorProvenance['scheduleIds'] ?? null)
-		);
+		$run = ['automation' => $automation, 'plan' => $plan, 'prior' => $priorProvenance];
+		$provenance = $this->appliedArtifacts(run: $run);
 
 		$ruleSetSlug = $this->applyRuleSet(
 			ruleSet: $plan['ruleSet'],
@@ -649,33 +627,127 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			fallbackSchemaSlug: (string)($automation['trigger']['schema'] ?? '')
 		);
 
-		$provenance = [
-			'notificationKeys' => $notificationKeys,
-			'lifecycleActions' => $lifecycleActions,
-			'scheduleIds' => $scheduleIds,
-			'openconnectorObjects' => [],
-			'compiledHash' => (string)$plan['hash'],
-		];
+		$provenance = $this->withFlow(provenance: $provenance, run: $run);
 
+		return self::withNames(provenance: $provenance, ruleSetSlug: $ruleSetSlug, approvalChainName: $approvalChainName);
+	}//end apply()
+
+	/**
+	 * Refuse an inbound automation before anything is written when integriq
+	 * cannot take the trigger's declarations (logic-email-and-webhook-triggers D6).
+	 *
+	 * @param array<string,mixed> $automation The Automation object.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-a-webhook-starts-the-automations-flow-req-bqtr-003
+	 */
+	private function assertInboundReady(array $automation): void {
+		if (in_array((string)($automation['trigger']['type'] ?? ''), InboundTriggerDeclarations::TRIGGERS, true) === true) {
+			$this->inbound()->assertReady(trigger: (array)$automation['trigger']);
+		}
+	}//end assertInboundReady()
+
+	/**
+	 * Upsert the plan's notifications, lifecycle actions and schedules, in
+	 * that order, and start the provenance block with what they produced.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance (`automation`, `plan`, `prior`).
+	 *
+	 * @return array<string,mixed> The provenance so far.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedArtifacts(array $run): array {
+		return [
+			'notificationKeys' => $this->appliedNotifications(run: $run),
+			'lifecycleActions' => $this->appliedLifecycleActions(run: $run),
+			'scheduleIds' => $this->appliedSchedules(run: $run),
+			'openconnectorObjects' => [],
+			'compiledHash' => (string)$run['plan']['hash'],
+		];
+	}//end appliedArtifacts()
+
+	/**
+	 * Upsert the plan's notifications.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance.
+	 *
+	 * @return array<int,mixed> The notification keys.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedNotifications(array $run): array {
+		return $this->applyNotifications(
+			planned: $run['plan']['notifications'],
+			priorKeys: $this->orArray(value: $run['prior']['notificationKeys'] ?? null)
+		);
+	}//end appliedNotifications()
+
+	/**
+	 * Upsert the plan's lifecycle actions.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance.
+	 *
+	 * @return array<int,mixed> The lifecycle actions.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedLifecycleActions(array $run): array {
+		return $this->applyLifecycleActions(
+			slug: (string)($run['automation']['slug'] ?? ''),
+			planned: $run['plan']['lifecycleActions'],
+			priorActions: $this->orArray(value: $run['prior']['lifecycleActions'] ?? null)
+		);
+	}//end appliedLifecycleActions()
+
+	/**
+	 * Upsert the plan's schedules.
+	 *
+	 * @param array<string,mixed> $run The automation, its plan and the prior provenance.
+	 *
+	 * @return array<int,mixed> The schedule ids.
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function appliedSchedules(array $run): array {
+		return $this->applySchedules(
+			versionUuid: (string)($run['automation']['versionUuid'] ?? ''),
+			plannedEntries: $run['plan']['schedules'],
+			priorScheduleIds: $this->orArray(value: $run['prior']['scheduleIds'] ?? null)
+		);
+	}//end appliedSchedules()
+
+	/**
+	 * The provenance with the applied flow, the integriq objects that start it
+	 * from a mailbox or a webhook call (logic-email-and-webhook-triggers D2/D3),
+	 * and the rule set versions the plan pinned.
+	 *
+	 * @param array<string,mixed> $provenance The provenance so far.
+	 * @param array<string,mixed> $run        The automation, its plan and the prior provenance.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
+	 */
+	private function withFlow(array $provenance, array $run): array {
 		$flowUuid = $this->applyFlow(
-			automation: $automation,
-			planned: $this->orNullArray(value: $plan['flow'] ?? null),
-			priorUuid: $this->orNullString(value: $priorProvenance['flowUuid'] ?? null)
+			automation: $run['automation'],
+			planned: $this->orNullArray(value: $run['plan']['flow'] ?? null),
+			priorUuid: $this->orNullString(value: $run['prior']['flowUuid'] ?? null)
 		);
 		if ($flowUuid !== null) {
 			$provenance['flowUuid'] = $flowUuid;
 		}
 
-		// Logic-email-and-webhook-triggers D2/D3: the integriq objects that start
-		// the flow from a mailbox or a webhook call, and removal of the prior ones.
-		$provenance = $this->withInbound(provenance: $provenance, automation: $automation, flowUuid: $flowUuid, priorProvenance: $priorProvenance);
+		$provenance = $this->withInbound(provenance: $provenance, automation: $run['automation'], flowUuid: $flowUuid, priorProvenance: $run['prior']);
 
-		if (($plan['ruleSetVersions'] ?? []) !== []) {
-			$provenance['ruleSetVersions'] = $plan['ruleSetVersions'];
+		if (($run['plan']['ruleSetVersions'] ?? []) !== []) {
+			$provenance['ruleSetVersions'] = $run['plan']['ruleSetVersions'];
 		}
 
-		return self::withNames(provenance: $provenance, ruleSetSlug: $ruleSetSlug, approvalChainName: $approvalChainName);
-	}//end apply()
+		return $provenance;
+	}//end withFlow()
 
 	/**
 	 * Refuse a plan whose flow runs a node the engine does not offer: Hermiq's
