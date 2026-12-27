@@ -1,4 +1,4 @@
-/**
+/*!
  * The RuleSet record the rule editors write through OpenRegister's object
  * REST API before they store the rule or the decision table it owns.
  *
@@ -32,7 +32,9 @@ export function ruleSetRecordUrl(ruleSet) {
 	if (!id) {
 		return null
 	}
-	return generateUrl('/apps/openregister/api/objects/buildiq/rule-set/{id}', { id })
+	return generateUrl('/apps/openregister/api/objects/buildiq/rule-set/{id}', {
+		id,
+	})
 }
 
 /**
@@ -49,6 +51,26 @@ export function saveRuleSetCallers(ruleSet, appIds) {
 	if (url === null) {
 		return Promise.reject(new Error('The rule set has no id.'))
 	}
-	const callableBy = [...new Set(appIds.map((id) => String(id).trim()).filter((id) => id !== ''))]
+	const callableBy = [
+		...new Set(appIds.map((id) => String(id).trim()).filter((id) => id !== '')),
+	]
 	return axios.patch(url, { callableBy })
+}
+
+/**
+ * The slug a new rule set gets from its name: lower case, words joined by
+ * hyphens, only a-z and 0-9, as the rules routes require. '' when the name
+ * holds no letter or digit.
+ *
+ * @param {string} name - the rule set name.
+ * @return {string}
+ * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-002-decisiontable-schema-for-dmn-based-multi-condition-rules
+ */
+export function slugFromName(name) {
+	return String(name || '')
+		.normalize('NFKD')
+		.replace(/[̀-ͯ]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '')
 }

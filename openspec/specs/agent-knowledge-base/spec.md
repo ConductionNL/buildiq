@@ -27,11 +27,15 @@ knowledge SHALL be refused with a message that names the room left.
 
 #### Scenario: A maker adds a style guide to an agent
 
+@e2e exclude covered by tests/dialogs/AgentEditDialog.spec.js > 'adds a Markdown file and uploads it to the agent object on save' (vitest)
+
 - **GIVEN** a maker editing the agent `Formulierbouwer` of app `permits`
 - **WHEN** they add `huisstijl-formulieren.md` under Knowledge and save
 - **THEN** the agent lists the file under Knowledge, and the file is stored on the agent object
 
 #### Scenario: Knowledge over the budget is refused
+
+@e2e exclude covered by tests/dialogs/AgentEditDialog.spec.js > 'refuses a file over the budget and names the room left' (vitest)
 
 - **GIVEN** an agent with 38,000 characters of knowledge
 - **WHEN** the maker adds a 5,000 character file

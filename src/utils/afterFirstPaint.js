@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -16,7 +16,10 @@
  */
 export function afterFirstPaint(callback, env = globalThis) {
 	const later = () => env.setTimeout(callback, 0)
-	if (env.document?.hidden === true || typeof env.requestAnimationFrame !== 'function') {
+	if (
+		env.document?.hidden === true
+		|| typeof env.requestAnimationFrame !== 'function'
+	) {
 		later()
 		return
 	}

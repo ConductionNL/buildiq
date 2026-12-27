@@ -200,43 +200,79 @@ class ApplicationTestsService {
 	 * @throws InvalidArgumentException When a field is missing or of the wrong shape.
 	 */
 	private static function recordTestFrom(array $input, string $appId): array {
+		self::assertRecordTest(input: $input);
+		$expect = (string)$input['expect'];
+
+		return [
+			'application' => $appId,
+			'schema' => trim((string)$input['schema']),
+			'name' => trim((string)$input['name']),
+			'record' => (object)$input['record'],
+			'expect' => $expect,
+			'expectedFields' => self::refusedOn(fields: ($input['expectedFields'] ?? []), expect: $expect),
+		];
+	}//end recordTestFrom()
+
+	/**
+	 * Refuse a record test without a name and schema, with an expectation other
+	 * than accept or refuse, or with a sample record that is not an object.
+	 *
+	 * @param array<string, mixed> $input The input.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a field is missing or of the wrong shape.
+	 */
+	private static function assertRecordTest(array $input): void {
 		$name = trim((string)($input['name'] ?? ''));
 		$schema = trim((string)($input['schema'] ?? ''));
-		$expect = (string)($input['expect'] ?? '');
-		$record = $input['record'] ?? null;
-		$fields = $input['expectedFields'] ?? [];
-
 		if ($name === '' || $schema === '') {
 			throw new InvalidArgumentException(message: 'A record test needs a name and a schema.');
 		}
 
-		if (in_array($expect, ['accept', 'refuse'], true) === false) {
+		if (in_array((string)($input['expect'] ?? ''), ['accept', 'refuse'], true) === false) {
 			throw new InvalidArgumentException(message: 'A record test expects "accept" or "refuse".');
 		}
 
-		if (is_array($record) === false || ($record !== [] && array_is_list($record) === true)) {
+		if (self::isObjectRecord(record: ($input['record'] ?? null)) === false) {
 			throw new InvalidArgumentException(message: 'The sample record must be an object.');
 		}
+	}//end assertRecordTest()
 
+	/**
+	 * Whether the sample record is an object: an array that is empty or keyed.
+	 *
+	 * @param mixed $record The sample record.
+	 *
+	 * @return bool
+	 */
+	private static function isObjectRecord(mixed $record): bool {
+		return is_array($record) === true && ($record === [] || array_is_list($record) === false);
+	}//end isObjectRecord()
+
+	/**
+	 * The fields a record is expected to be refused on, trimmed, without
+	 * blanks; none for a test that expects the record to be accepted.
+	 *
+	 * @param mixed  $fields The input's `expectedFields`.
+	 * @param string $expect `accept` or `refuse`.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @throws InvalidArgumentException When the fields are not a list.
+	 */
+	private static function refusedOn(mixed $fields, string $expect): array {
 		if (is_array($fields) === false) {
 			throw new InvalidArgumentException(message: 'The fields a record is refused on must be a list.');
 		}
 
-		$fields = array_map(static fn (mixed $field): string => trim((string)$field), $fields);
-		$fields = array_values(array_filter($fields, static fn (string $field): bool => $field !== ''));
 		if ($expect === 'accept') {
-			$fields = [];
+			return [];
 		}
 
-		return [
-			'application' => $appId,
-			'schema' => $schema,
-			'name' => $name,
-			'record' => (object)$record,
-			'expect' => $expect,
-			'expectedFields' => $fields,
-		];
-	}//end recordTestFrom()
+		$fields = array_map(static fn (mixed $field): string => trim((string)$field), $fields);
+		return array_values(array_filter($fields, static fn (string $field): bool => $field !== ''));
+	}//end refusedOn()
 
 	/**
 	 * The app's record tests.

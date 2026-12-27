@@ -232,6 +232,8 @@ class UpsertPageHandlerTest extends TestCase {
 	/**
 	 * The copilot never writes code: a page config with code and an expression is stored without them, and the result says so (pages-custom-code D6).
 	 *
+	 * @spec openspec/specs/page-custom-code/spec.md#the-copilot-does-not-write-code
+	 *
 	 * @return void
 	 */
 	public function testCodeIsLeftOutOfACopilotPage(): void {

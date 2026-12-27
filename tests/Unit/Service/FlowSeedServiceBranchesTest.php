@@ -300,6 +300,8 @@ final class FlowSeedServiceBranchesTest extends TestCase {
 	 * An existing flow unchanged since it was last seeded is overwritten with the shipped version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-happens-on-update-not-only-on-first-install
 	 */
 	public function testUnchangedExistingFlowIsUpdated(): void {
 		$existing = new Flow();

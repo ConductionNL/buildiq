@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The form half of WorkflowAttachmentDialog: case-type options, which schemas
  * and link properties are offered, hydration and the saved entry.
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,7 +16,8 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 	generateUrl: (p) => p,
 }))
 
-const Dialog = (await import('../../src/dialogs/WorkflowAttachmentDialog.vue')).default
+const Dialog = (await import('../../src/dialogs/WorkflowAttachmentDialog.vue'))
+	.default
 
 const SCHEMAS = [
 	{
@@ -76,7 +78,9 @@ describe('WorkflowAttachmentDialog — form', () => {
 		await flushPromises()
 
 		expect(axiosGet).toHaveBeenCalledTimes(1)
-		expect(axiosGet.mock.calls[0][0]).toMatch(/^\/apps\/[^/]+\/api\/zgw\/catalogi\/v1\/zaaktypen$/)
+		expect(axiosGet.mock.calls[0][0]).toMatch(
+			/^\/apps\/[^/]+\/api\/zgw\/catalogi\/v1\/zaaktypen$/,
+		)
 		expect(wrapper.vm.caseTypeOptions).toEqual([
 			{ label: 'Licence (LIC)', uuid: 'u1', name: 'Licence' },
 			{ label: 'Permit', uuid: 'https://x/2', name: 'Permit' },
@@ -113,8 +117,13 @@ describe('WorkflowAttachmentDialog — form', () => {
 	})
 
 	it('hides already attached schemas when adding, but not when editing', () => {
-		expect(mountDialog({ attachedSchemas: ['pet'] }).vm.schemaOptions).toEqual([{ label: 'owner', slug: 'owner' }])
-		expect(mountDialog({ attachedSchemas: ['pet'], attachment: EXISTING }).vm.schemaOptions).toEqual([
+		expect(mountDialog({ attachedSchemas: ['pet'] }).vm.schemaOptions).toEqual([
+			{ label: 'owner', slug: 'owner' },
+		])
+		expect(
+			mountDialog({ attachedSchemas: ['pet'], attachment: EXISTING }).vm
+				.schemaOptions,
+		).toEqual([
 			{ label: 'Pet', slug: 'pet' },
 			{ label: 'owner', slug: 'owner' },
 		])
@@ -125,7 +134,11 @@ describe('WorkflowAttachmentDialog — form', () => {
 		expect(wrapper.vm.linkPropertyOptions).toEqual([])
 
 		await wrapper.setData({ schemaOption: { slug: 'pet', label: 'Pet' } })
-		expect(wrapper.vm.linkPropertyOptions.map((o) => o.name)).toEqual(['name', 'homepage', 'link'])
+		expect(wrapper.vm.linkPropertyOptions.map((o) => o.name)).toEqual([
+			'name',
+			'homepage',
+			'link',
+		])
 
 		await wrapper.setData({ schemaOption: { slug: 'owner', label: 'owner' } })
 		expect(wrapper.vm.linkPropertyOptions).toEqual([])
@@ -134,7 +147,15 @@ describe('WorkflowAttachmentDialog — form', () => {
 	it('has no link route without an app slug', async () => {
 		const wrapper = mount(Dialog, {
 			props: { schemas: SCHEMAS },
-			global: { mocks: { $route: { params: {} } }, stubs: { NcDialog: true, NcButton: true, NcSelect: true, NcTextField: true } },
+			global: {
+				mocks: { $route: { params: {} } },
+				stubs: {
+					NcDialog: true,
+					NcButton: true,
+					NcSelect: true,
+					NcTextField: true,
+				},
+			},
 		})
 		await wrapper.setData({ schemaOption: { slug: 'pet' } })
 		expect(wrapper.vm.createLinkPropertyRoute).toBeNull()
@@ -147,9 +168,16 @@ describe('WorkflowAttachmentDialog — form', () => {
 		await wrapper.setProps({ open: true })
 
 		expect(wrapper.vm.error).toBe('')
-		expect(wrapper.vm.caseTypeOption).toEqual({ label: 'Licence', uuid: 'ct-1', name: 'Licence' })
+		expect(wrapper.vm.caseTypeOption).toEqual({
+			label: 'Licence',
+			uuid: 'ct-1',
+			name: 'Licence',
+		})
 		expect(wrapper.vm.schemaOption).toEqual({ label: 'pet', slug: 'pet' })
-		expect(wrapper.vm.linkPropertyOption).toEqual({ label: 'name', name: 'name' })
+		expect(wrapper.vm.linkPropertyOption).toEqual({
+			label: 'name',
+			name: 'name',
+		})
 		expect(wrapper.vm.descriptionTemplate).toBe('Pet {name}')
 		expect(wrapper.vm.canSave).toBe(true)
 	})
@@ -157,7 +185,11 @@ describe('WorkflowAttachmentDialog — form', () => {
 	it('clears the form when opened to add', async () => {
 		axiosGet.mockResolvedValue({ data: { results: [] } })
 		const wrapper = mountDialog()
-		await wrapper.setData({ schemaOption: { slug: 'pet' }, descriptionTemplate: 'x', addStatusTab: true })
+		await wrapper.setData({
+			schemaOption: { slug: 'pet' },
+			descriptionTemplate: 'x',
+			addStatusTab: true,
+		})
 		await wrapper.setProps({ open: true })
 
 		expect(wrapper.vm.schemaOption).toBeNull()
@@ -168,7 +200,10 @@ describe('WorkflowAttachmentDialog — form', () => {
 
 	it('does not save until a case type, schema and link property are picked', async () => {
 		const wrapper = mountDialog()
-		await wrapper.setData({ caseTypeOption: { uuid: 'u' }, schemaOption: { slug: 'pet' } })
+		await wrapper.setData({
+			caseTypeOption: { uuid: 'u' },
+			schemaOption: { slug: 'pet' },
+		})
 		expect(wrapper.vm.canSave).toBe(false)
 		wrapper.vm.onSave()
 		expect(wrapper.emitted('save')).toBeUndefined()
@@ -186,10 +221,21 @@ describe('WorkflowAttachmentDialog — form', () => {
 		wrapper.vm.onSave()
 		vi.restoreAllMocks()
 
-		expect(wrapper.emitted('save')).toEqual([[{
-			entry: { id: 'wf-pet-99', schema: 'pet', caseTypeUuid: 'u1', caseTypeName: 'Licence', trigger: 'on-create', linkProperty: 'homepage' },
-			addStatusTab: true,
-		}]])
+		expect(wrapper.emitted('save')).toEqual([
+			[
+				{
+					entry: {
+						id: 'wf-pet-99',
+						schema: 'pet',
+						caseTypeUuid: 'u1',
+						caseTypeName: 'Licence',
+						trigger: 'on-create',
+						linkProperty: 'homepage',
+					},
+					addStatusTab: true,
+				},
+			],
+		])
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
 
@@ -200,7 +246,15 @@ describe('WorkflowAttachmentDialog — form', () => {
 		wrapper.vm.onSave()
 
 		expect(wrapper.emitted('save')[0][0]).toEqual({
-			entry: { id: 'wf-pet-1', schema: 'pet', caseTypeUuid: 'ct-1', caseTypeName: 'Licence', trigger: 'on-create', linkProperty: 'name', descriptionTemplate: 'Pet {name}' },
+			entry: {
+				id: 'wf-pet-1',
+				schema: 'pet',
+				caseTypeUuid: 'ct-1',
+				caseTypeName: 'Licence',
+				trigger: 'on-create',
+				linkProperty: 'name',
+				descriptionTemplate: 'Pet {name}',
+			},
 			addStatusTab: false,
 		})
 	})

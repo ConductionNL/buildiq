@@ -266,7 +266,7 @@ class AddWidgetHandlerTest extends TestCase {
 		];
 		$this->wireVersion(manifest: $manifest);
 
-		$this->provider->invokeApprovedTool('buildiq.addWidget', [
+		$result = $this->provider->invokeApprovedTool('buildiq.addWidget', [
 			'appSlug' => 'my-app',
 			'pageId' => 'home',
 			'widgetType' => 'stat',
@@ -276,6 +276,7 @@ class AddWidgetHandlerTest extends TestCase {
 		$ids = array_column($this->savedManifest['pages'][0]['config']['widgets'], 'id');
 
 		$this->assertSame(['loans', 'loans-2'], $ids);
+		$this->assertStringContainsString('"widgetCount":2', json_encode($result));
 
 	}//end testASecondWidgetDoesNotReuseTheFirstId()
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/unified-app-model/spec.md#requirement-customised-installed-apps-are-listed-beside-built-apps-and-marked-hybrid-req-bqcv-016
  */
+
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -28,8 +29,18 @@ import axios from '@nextcloud/axios'
 import ApplicationCard from '../../src/components/ApplicationCard.vue'
 import DashboardIndex from '../../src/views/DashboardIndex.vue'
 
-const VIRTUAL = { slug: 'permits', name: 'Permits', appType: 'virtual', '@self': { id: 'uuid-v' } }
-const HYBRID = { slug: 'zaken', name: 'Zaken (customised)', appType: 'hybrid', '@self': { id: 'uuid-h' } }
+const VIRTUAL = {
+	slug: 'permits',
+	name: 'Permits',
+	appType: 'virtual',
+	'@self': { id: 'uuid-v' },
+}
+const HYBRID = {
+	slug: 'zaken',
+	name: 'Zaken (customised)',
+	appType: 'hybrid',
+	'@self': { id: 'uuid-h' },
+}
 
 /**
  * Answer the dashboard's reads from a register holding the given apps.
@@ -42,7 +53,9 @@ function registerHolding(apps) {
 		if (url.endsWith('/applicationVersion')) {
 			return Promise.resolve({ data: { total: 0 } })
 		}
-		const rows = params.appType ? apps.filter((a) => a.appType === params.appType) : apps
+		const rows = params.appType
+			? apps.filter((a) => a.appType === params.appType)
+			: apps
 		if (params._limit === 1) {
 			return Promise.resolve({ data: { total: rows.length } })
 		}
@@ -52,7 +65,8 @@ function registerHolding(apps) {
 
 const dashboardStubs = {
 	CnDashboardPage: {
-		template: '<div><slot name="widget-apps" /><slot name="widget-hybrid" /><slot name="widget-recent-apps" /></div>',
+		template:
+			'<div><slot name="widget-apps" /><slot name="widget-hybrid" /><slot name="widget-recent-apps" /></div>',
 	},
 	KpiLinkTile: {
 		props: ['title', 'count'],
@@ -60,7 +74,8 @@ const dashboardStubs = {
 	},
 	CnDataTable: {
 		props: ['rows'],
-		template: '<div><div v-for="row in rows" :key="row.slug" class="row" :data-slug="row.slug">{{ row.name }}|{{ row.typeLabel }}</div></div>',
+		template:
+			'<div><div v-for="row in rows" :key="row.slug" class="row" :data-slug="row.slug">{{ row.name }}|{{ row.typeLabel }}</div></div>',
 	},
 	NcButton: true,
 	NcEmptyContent: true,
@@ -76,22 +91,33 @@ beforeEach(() => {
 describe('REQ-BQCV-016 a customised installed app shows in the overview', () => {
 	it('lists both apps, labels only the hybrid one Hybrid, and the hybrid count reads 1', async () => {
 		registerHolding([VIRTUAL, HYBRID])
-		const wrapper = mount(DashboardIndex, { global: { stubs: dashboardStubs, mocks: { $router: { push: vi.fn() } } } })
+		const wrapper = mount(DashboardIndex, {
+			global: { stubs: dashboardStubs, mocks: { $router: { push: vi.fn() } } },
+		})
 		await flushPromises()
 
 		const rows = wrapper.findAll('.row')
-		expect(rows.map((r) => r.attributes('data-slug'))).toEqual(['permits', 'zaken'])
-		expect(rows.map((r) => r.text())).toEqual(['Permits|Virtual', 'Zaken (customised)|Hybrid'])
+		expect(rows.map((r) => r.attributes('data-slug'))).toEqual([
+			'permits',
+			'zaken',
+		])
+		expect(rows.map((r) => r.text())).toEqual([
+			'Permits|Virtual',
+			'Zaken (customised)|Hybrid',
+		])
 
 		expect(wrapper.find('.tile[data-title="Hybrid apps"]').text()).toBe('1')
 		expect(wrapper.find('.tile[data-title="Apps"]').text()).toBe('2')
 	})
 
 	it('on the Apps index, only the hybrid card carries the hybrid label', () => {
-		const card = (object) => shallowMount(ApplicationCard, {
-			props: { object },
-			global: { mocks: { $router: { push: vi.fn() }, $route: { query: {} } } },
-		})
+		const card = (object) =>
+			shallowMount(ApplicationCard, {
+				props: { object },
+				global: {
+					mocks: { $router: { push: vi.fn() }, $route: { query: {} } },
+				},
+			})
 
 		const virtualPill = card(VIRTUAL).find('.ob-app-card__type')
 		const hybridPill = card(HYBRID).find('.ob-app-card__type')
@@ -103,7 +129,12 @@ describe('REQ-BQCV-016 a customised installed app shows in the overview', () => 
 	})
 
 	it('the Apps index lists every built-app row, with no filter that would leave hybrid apps out', () => {
-		const { pages } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../src/manifest.json'), 'utf8'))
+		const { pages } = JSON.parse(
+			fs.readFileSync(
+				path.resolve(__dirname, '../../src/manifest.json'),
+				'utf8',
+			),
+		)
 		const apps = pages.find((page) => page.id === 'VirtualApps')
 
 		expect(apps.config.schema).toBe('built-app')

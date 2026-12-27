@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Ask a running page which Vue 3 components are mounted, and read their props.
  *
  * WHY THIS EXISTS

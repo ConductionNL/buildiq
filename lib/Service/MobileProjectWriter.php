@@ -47,6 +47,32 @@ class MobileProjectWriter {
 	private const CAPACITOR_VERSION = '^6.1.2';
 
 	/**
+	 * The npm scripts of the generated package.json.
+	 */
+	private const PACKAGE_SCRIPTS = [
+		'assets' => 'capacitor-assets generate',
+		'android' => 'cap add android && cap sync android',
+		'ios' => 'cap add ios && cap sync ios',
+	];
+
+	/**
+	 * The runtime dependencies of the generated package.json.
+	 */
+	private const PACKAGE_DEPENDENCIES = [
+		'@capacitor/android' => self::CAPACITOR_VERSION,
+		'@capacitor/core' => self::CAPACITOR_VERSION,
+		'@capacitor/ios' => self::CAPACITOR_VERSION,
+	];
+
+	/**
+	 * The build-time dependencies of the generated package.json.
+	 */
+	private const PACKAGE_DEV_DEPENDENCIES = [
+		'@capacitor/assets' => '^3.0.5',
+		'@capacitor/cli' => self::CAPACITOR_VERSION,
+	];
+
+	/**
 	 * Icon size in pixels, the size the store tooling asks for.
 	 */
 	private const ICON_SIZE = 1024;
@@ -242,20 +268,9 @@ class MobileProjectWriter {
 			'name' => $slug . '-mobile',
 			'version' => '1.0.0',
 			'private' => true,
-			'scripts' => [
-				'assets' => 'capacitor-assets generate',
-				'android' => 'cap add android && cap sync android',
-				'ios' => 'cap add ios && cap sync ios',
-			],
-			'dependencies' => [
-				'@capacitor/android' => self::CAPACITOR_VERSION,
-				'@capacitor/core' => self::CAPACITOR_VERSION,
-				'@capacitor/ios' => self::CAPACITOR_VERSION,
-			],
-			'devDependencies' => [
-				'@capacitor/assets' => '^3.0.5',
-				'@capacitor/cli' => self::CAPACITOR_VERSION,
-			],
+			'scripts' => self::PACKAGE_SCRIPTS,
+			'dependencies' => self::PACKAGE_DEPENDENCIES,
+			'devDependencies' => self::PACKAGE_DEV_DEPENDENCIES,
 		];
 	}//end package()
 

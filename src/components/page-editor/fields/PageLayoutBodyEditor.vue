@@ -784,7 +784,10 @@ export default {
 		 */
 		panelPlacements() {
 			return [
-				{ value: '', label: this.t('buildiq', 'As the schema-wide layout does') },
+				{
+					value: '',
+					label: this.t('buildiq', 'As the schema-wide layout does'),
+				},
 				{ value: 'side', label: this.t('buildiq', 'Beside the tabs') },
 				{ value: 'tab', label: this.t('buildiq', 'As a tab of its own') },
 				{ value: 'none', label: this.t('buildiq', 'Not at all') },
@@ -1227,7 +1230,9 @@ export default {
 			} else {
 				current.delete(tabId)
 			}
-			const tabs = this.tabs.map((tab) => tab.id).filter((id) => current.has(id))
+			const tabs = this.tabs
+				.map((tab) => tab.id)
+				.filter((id) => current.has(id))
 			this.emitPanel({ ...this.taskPanel, tabs })
 		},
 

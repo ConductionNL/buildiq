@@ -50,10 +50,10 @@ Vrij en open source onder de EUPL-1.2-licentie.
         anything at install time. src/manifest.json is where the requirement is
         declared machine-readably.
         -->
-        <php min-version="8.3"/>
+        <php min-version="8.4"/>
         <!--
         min-version is 32 by product decision: the fleet standardises on
-        Nextcloud 32 so it can require PHP 8.3, which `<php min-version>` above
+        Nextcloud 32 so it can require PHP 8.4, which `<php min-version>` above
         already declares. opencatalogi, openconnector and docudesk are already
         at 32; this brings Buildiq in line.
 
@@ -94,7 +94,7 @@ Vrij en open source onder de EUPL-1.2-licentie.
         frontend-checks matrix) enforces the value; only the prose can drift.
 
         The floor is enforced at INSTALL time, so it must not exceed what this
-        repo's own CI installs on. `.github/workflows/code-quality.yml` runs
+        repo's own CI installs on. `.github/workflow-sync.yml` runs
         `nextcloud-test-refs: ["stable32", "stable33"]` — stable31 was already
         removed — so no CI leg targets NC < 32.
 

@@ -93,6 +93,34 @@ class ManifestResolverOrganisationScopeTest extends TestCase {
 	}//end testWithoutAGuardOnlySharedAppsOpen()
 
 	/**
+	 * An app created before organisation scoping carries no `organisationScope`:
+	 * a user of another organisation (a guard that would refuse them) still gets
+	 * the manifest, through the manifest endpoint and the runtime alike, and the
+	 * guard is never asked.
+	 *
+	 * @return void
+	 */
+	public function testAnAppFromBeforeTheChangeStaysShared(): void {
+		$app = $this->app(scope: null);
+		$this->assertArrayNotHasKey('organisationScope', $app);
+		$app['uuid'] = 'app-uuid';
+
+		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard->expects($this->never())->method('canSee');
+		$guard->method('canSee')->willReturn(false);
+		$service = $this->service(app: $app, guard: $guard);
+
+		$this->assertSame(self::MANIFEST, $service->resolve(appSlug: 'toezicht', versionSlug: null, caller: $this->user()));
+
+		$app['productionVersion'] = 'version-uuid';
+		$runtime = $this->service(app: $app, guard: $guard);
+		$this->assertSame(
+			['applicationUuid' => 'app-uuid', 'versionUuid' => 'version-uuid'],
+			$runtime->resolveVersionForCaller(appSlug: 'toezicht', versionSlug: null, caller: $this->user())
+		);
+	}//end testAnAppFromBeforeTheChangeStaysShared()
+
+	/**
 	 * A shared app never asks the guard.
 	 *
 	 * @return void

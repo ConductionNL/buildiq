@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * snapshot's manifest onto the active version and leaves the app at draft,
  * and the reload after a release.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -35,7 +36,11 @@ const APP = {
 	'@self': { id: 'uuid-1' },
 	slug: 'my app',
 	status: 'published',
-	permissions: { owners: ['owners-group'], editors: ['editors-group'], viewers: ['viewers-group'] },
+	permissions: {
+		owners: ['owners-group'],
+		editors: ['editors-group'],
+		viewers: ['viewers-group'],
+	},
 }
 
 function mountTab(object = APP) {
@@ -52,12 +57,15 @@ describe('ApplicationVersionsTab permissions', () => {
 		['editors-group', true, false],
 		['viewers-group', false, false],
 		['stranger', false, false],
-	])('a member of %s gets canEdit=%s and canRelease=%s', (group, canEdit, canRelease) => {
-		loadState.mockReturnValue([group])
-		const vm = mountTab().vm
-		expect(vm.canEdit).toBe(canEdit)
-		expect(vm.canRelease).toBe(canRelease)
-	})
+	])(
+		'a member of %s gets canEdit=%s and canRelease=%s',
+		(group, canEdit, canRelease) => {
+			loadState.mockReturnValue([group])
+			const vm = mountTab().vm
+			expect(vm.canEdit).toBe(canEdit)
+			expect(vm.canRelease).toBe(canRelease)
+		},
+	)
 })
 
 describe('ApplicationVersionsTab onRollback', () => {
@@ -85,9 +93,9 @@ describe('ApplicationVersionsTab onRollback', () => {
 	})
 
 	it('PUTs the manifest wrapped to the slug route, then patches the app to draft', async () => {
-		axiosMock.put
-			.mockResolvedValueOnce({ data: {} })
-			.mockResolvedValueOnce({ data: { results: { ...APP, status: 'draft' } } })
+		axiosMock.put.mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({
+			data: { results: { ...APP, status: 'draft' } },
+		})
 		const vm = mountTab().vm
 		await vm.onRollback({ version: '1.0.0', manifest: { pages: ['a'] } })
 
@@ -96,8 +104,13 @@ describe('ApplicationVersionsTab onRollback', () => {
 			'/apps/buildiq/api/applications/my%20app/manifest',
 			{ manifest: { pages: ['a'] } },
 		])
-		expect(axiosMock.put.mock.calls[1][0]).toBe('/apps/openregister/api/objects/buildiq/built-app/uuid-1')
-		expect(axiosMock.put.mock.calls[1][1]).toMatchObject({ slug: 'my app', status: 'draft' })
+		expect(axiosMock.put.mock.calls[1][0]).toBe(
+			'/apps/openregister/api/objects/buildiq/built-app/uuid-1',
+		)
+		expect(axiosMock.put.mock.calls[1][1]).toMatchObject({
+			slug: 'my app',
+			status: 'draft',
+		})
 		expect(vm.obApp.status).toBe('draft')
 		expect(vm.rollbackError).toBe('')
 	})
@@ -146,12 +159,18 @@ describe('ApplicationVersionsTab template', () => {
 		const wrapper = mountTab()
 		wrapper.vm.rollbackError = 'Rollback failed: x'
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.ob-versions-tab__error').text()).toBe('Rollback failed: x')
+		expect(wrapper.find('.ob-versions-tab__error').text()).toBe(
+			'Rollback failed: x',
+		)
 	})
 
 	it('passes the production version over the current one to the history', () => {
 		loadState.mockReturnValue([])
-		const wrapper = mountTab({ ...APP, productionVersion: 'v-prod', currentVersion: 'v-cur' })
+		const wrapper = mountTab({
+			...APP,
+			productionVersion: 'v-prod',
+			currentVersion: 'v-cur',
+		})
 		const history = wrapper.findComponent({ name: 'VersionHistory' })
 		expect(history.props('currentVersionUuid')).toBe('v-prod')
 		expect(history.props('applicationUuid')).toBe('uuid-1')

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  *
  * Spec: openconnector-api-sources (REQ-OCAS-003, REQ-OCAS-006).
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	extractItems,

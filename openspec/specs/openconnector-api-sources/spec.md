@@ -20,6 +20,8 @@ Buildiq's manifest validation layer (`useManifestValidator` pipeline) SHALL stri
 
 #### Scenario: Valid connector binding passes validation
 
+@e2e exclude covered by tests/services/connectorDataSourceValidation.spec.js > 'passes a valid connector block' (vitest)
+
 - **GIVEN** an in-flight manifest where a dashboard widget declares `dataSource: { connector: { endpointPath: "kvk/companies", query: { city: "Utrecht" }, itemsPath: "resultaten", fields: { name: "naam", kvk: "kvkNummer" } } }`
 - **WHEN** the validator pass runs
 - **THEN** no error is reported for the binding
@@ -27,11 +29,15 @@ Buildiq's manifest validation layer (`useManifestValidator` pipeline) SHALL stri
 
 #### Scenario: Credential-bearing key is rejected
 
+@e2e exclude covered by tests/services/connectorDataSourceValidation.spec.js > 'rejects a credential-bearing key' (vitest)
+
 - **WHEN** a connector binding (authored via the Raw JSON tab) carries `headers: { Authorization: "Bearer x" }`
 - **THEN** the validator marks the binding with the error `buildiq.connector.error.credentials-forbidden`
 - **AND** the Save button is disabled until the key is removed
 
 #### Scenario: Mixed-form dataSource is rejected
+
+@e2e exclude covered by tests/services/connectorDataSourceValidation.spec.js > 'rejects a mixed register+connector form' (vitest)
 
 - **WHEN** a `dataSource` declares both `connector.endpointPath` and the `register`/`schema` shorthand
 - **THEN** the validator reports an exclusivity error naming both forms
@@ -51,6 +57,8 @@ The page designer SHALL extend the index-page and dashboard-widget data-binding 
 
 #### Scenario: Toggling back to OpenRegister clears the binding after confirmation
 
+@e2e exclude covered by tests/components/DataSourceOriginToggle.spec.js > 'switching back to OpenRegister with a mapping asks first and clears on accept' (vitest)
+
 - **GIVEN** an index page with a complete connector binding including three mapped fields
 - **WHEN** the builder flips the origin toggle to `OpenRegister`
 - **THEN** a confirm dialog warns that the connector mapping will be discarded
@@ -62,12 +70,16 @@ The system SHALL provide `ConnectorFieldMapper.vue`, mounted under the picker, w
 
 #### Scenario: Click-to-map builds itemsPath and fields
 
+@e2e exclude covered by tests/components/ConnectorFieldMapper.spec.js > 'emits itemsPath when an array node is clicked' (vitest) and tests/components/ConnectorFieldMapper.spec.js > 'asks for the display name before emitting a field mapping' (vitest)
+
 - **GIVEN** a sample response `{ "resultaten": [ { "naam": "Acme", "kvkNummer": "123" } ], "totaal": 1 }`
 - **WHEN** the builder clicks the `resultaten` array node and then the `naam` and `kvkNummer` leaves, accepting the suggested names
 - **THEN** the manifest binding contains `itemsPath: "resultaten"` and `fields: { naam: "naam", kvkNummer: "kvkNummer" }`
 - **AND** the preview list shows one row with `Acme` / `123`
 
 #### Scenario: Re-fetch flags a dead selector
+
+@e2e exclude covered by tests/components/ConnectorFieldMapper.spec.js > 'flags a dead selector after a sample mutation without changing the mapping' (vitest)
 
 - **GIVEN** a saved mapping with `fields.kvk: "kvkNummer"` and an upstream API that renamed the property to `kvk_nummer`
 - **WHEN** the builder clicks "Re-fetch sample"
@@ -87,6 +99,8 @@ Buildiq SHALL NOT store, render, request, or transmit any external-API credentia
 
 #### Scenario: Designer never displays credentials
 
+@e2e exclude covered by tests/components/ConnectorSourcePicker.spec.js > 'lists endpoints with path + source name only, never credentials' (vitest)
+
 - **WHEN** the ConnectorSourcePicker lists endpoints
 - **THEN** each row shows the endpoint path and Source display name only
 - **AND** no credential, header, or token value appears in the DOM or in the component's persisted state
@@ -97,10 +111,14 @@ When a virtual app contains at least one connector binding, the system SHALL ens
 
 #### Scenario: Dependency auto-added on save
 
+@e2e exclude covered by tests/views/PageDesignerHost.spec.js > 'save() adds procest and openconnector to the dependencies once, also on a second save' (vitest)
+
 - **WHEN** the builder saves a manifest whose only connector binding was just added
 - **THEN** the persisted manifest's `dependencies` array contains `"openconnector"` exactly once
 
 #### Scenario: Designer degrades when OpenConnector is missing
+
+@e2e exclude covered by tests/components/ConnectorSourcePicker.spec.js > 'degrades to a manual escape hatch when OpenConnector is absent' (vitest)
 
 - **GIVEN** OpenConnector is not installed on the instance
 - **WHEN** the builder opens the data-binding step
@@ -120,12 +138,14 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Index page renders external rows
 
+
 - **GIVEN** a published app whose index page binds `kvk/companies` with `itemsPath: "resultaten"` and two mapped fields
 - **WHEN** an end user opens the page and OpenConnector returns 200 with three items
 - **THEN** the index table renders three rows with the two mapped columns
 - **AND** the response is cached under the binding key
 
 #### Scenario: Cache hit suppresses duplicate calls
+
 
 - **GIVEN** a dashboard with three widgets bound to the same endpoint and query
 - **WHEN** the dashboard mounts
@@ -134,12 +154,14 @@ The system SHALL provide `useConnectorDataSource.js`, used by the virtual-app re
 
 #### Scenario: Stale-on-error fallback
 
+
 - **GIVEN** a cache entry 90 seconds old (TTL 60 s) and an upstream API now returning 502 through OpenConnector
 - **WHEN** the page re-renders and the refresh fails
 - **THEN** the cached rows render with a visible "showing cached data" badge (`isStale: true`)
 - **AND** a retry affordance is offered
 
 #### Scenario: Error state without cache
+
 
 - **GIVEN** no cache entry for the binding
 - **WHEN** the fetch fails with a 5xx

@@ -100,6 +100,8 @@ final class RenameAgentSchemaSlugTest extends TestCase {
 	 * new schema would leave every bound agent behind a slug nothing reads.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#the-slug-is-renamed-in-place
 	 */
 	public function testRenamesTheSlugInPlace(): void {
 		$this->lookups(['agent' => [418]]);
@@ -131,6 +133,8 @@ final class RenameAgentSchemaSlugTest extends TestCase {
 	 * application id, which is precisely the install that still needs it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#hermiqs-row-is-not-touched
 	 */
 	public function testTheLookupIsScopedToThisAppsRows(): void {
 		$this->lookups(['agent' => [418]]);
@@ -163,6 +167,8 @@ final class RenameAgentSchemaSlugTest extends TestCase {
 	 * Both slugs present is a refusal, not a merge.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#an-ambiguous-install-is-refused
 	 */
 	public function testRefusesWhenBothSlugsExist(): void {
 		$this->lookups(['agent' => [418], 'buildAgent' => [520]]);

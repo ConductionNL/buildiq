@@ -113,7 +113,9 @@
 				@change="onCanvasChange"
 				@add="onCanvasAdd">
 				<template #widget="{ item }">
-					<span class="widget-placement-panel__canvas-label">{{ canvasLabel(item) }}</span>
+					<span class="widget-placement-panel__canvas-label">{{
+						canvasLabel(item)
+					}}</span>
 				</template>
 			</CnPageEditor>
 
@@ -235,13 +237,18 @@
 					     Promoting gives the placement an id when it has none;
 					     demoting keeps it, so promoting again restores the same
 					     dashboard widget id. -->
-					<label class="widget-placement-panel__field widget-placement-panel__field--promote">
+					<label
+						class="widget-placement-panel__field widget-placement-panel__field--promote">
 						<input
 							type="checkbox"
 							:checked="isPromoted(row.entry)"
 							data-testid="placement-promote"
-							@change="setPromoted(row.index, $event.target.checked)" />
-						<span>{{ t('buildiq', 'Show on the Nextcloud dashboard') }}</span>
+							@change="
+								setPromoted(row.index, $event.target.checked)
+							" />
+						<span>{{
+							t('buildiq', 'Show on the Nextcloud dashboard')
+						}}</span>
 					</label>
 					<template v-if="isPromoted(row.entry)">
 						<label class="widget-placement-panel__field">
@@ -251,7 +258,13 @@
 								class="widget-placement-panel__note"
 								:value="row.entry.ncDashboard.title || ''"
 								data-testid="placement-panel-title"
-								@input="updatePanel(row.index, 'title', $event.target.value)" />
+								@input="
+									updatePanel(
+										row.index,
+										'title',
+										$event.target.value,
+									)
+								" />
 						</label>
 						<label class="widget-placement-panel__field">
 							<span>{{ t('buildiq', 'Panel icon') }}</span>
@@ -259,7 +272,13 @@
 								class="widget-placement-panel__select"
 								:value="row.entry.ncDashboard.icon || ''"
 								data-testid="placement-panel-icon"
-								@change="updatePanel(row.index, 'icon', $event.target.value)">
+								@change="
+									updatePanel(
+										row.index,
+										'icon',
+										$event.target.value,
+									)
+								">
 								<option value="">
 									{{ t('buildiq', 'The app icon') }}
 								</option>
@@ -391,7 +410,9 @@
 		<CnAddWidgetModal
 			:show="modalOpen"
 			:kicker="pageName"
-			:preselectedType="editingIndex < 0 && preselectedType !== '' ? preselectedType : null"
+			:preselectedType="
+				editingIndex < 0 && preselectedType !== '' ? preselectedType : null
+			"
 			:surface="widgetSurface"
 			:userAddableOnly="false"
 			:pageConfig="page && page.config ? page.config : null"
@@ -480,10 +501,10 @@ function declaredIdSlots(entries, prefix) {
 	if (!Array.isArray(entries)) {
 		return []
 	}
-	return entries.map((entry) => (entry && entry.id ? `${prefix}:${entry.id}` : null))
+	return entries.map((entry) =>
+		entry && entry.id ? `${prefix}:${entry.id}` : null,
+	)
 }
-
-
 
 /**
  * One object part (`content` or `chrome`) of the modal's payload, or `{}`.
@@ -497,7 +518,6 @@ function payloadObject(payload, key) {
 		? payload[key]
 		: {}
 }
-
 
 /**
  * Write the chrome's background colour into the props' style config, keeping
@@ -516,12 +536,16 @@ function applyChromeBackground(props, chrome) {
 	}
 }
 
-
-
-
 export default {
 	name: 'WidgetPlacementPanel',
-	components: { CnPageEditor, CnAddWidgetModal, CnWidgetPicker, CnWidgetSettingsModal, BlockRemapDialog },
+	components: {
+		CnPageEditor,
+		CnAddWidgetModal,
+		CnWidgetPicker,
+		CnWidgetSettingsModal,
+		BlockRemapDialog,
+	},
+
 	props: {
 		/**
 		 * The selected page. `widgets[]`, `type` and `config` are read; nothing
@@ -671,7 +695,10 @@ export default {
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		pickerCards() {
-			return [...widgetCatalogue({ surface: this.widgetSurface }), ...this.blockItems]
+			return [
+				...widgetCatalogue({ surface: this.widgetSurface }),
+				...this.blockItems,
+			]
 		},
 
 		/**
@@ -681,11 +708,17 @@ export default {
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		pickerKinds() {
-			const labels = { content: t('buildiq', 'Widgets'), blocks: t('buildiq', 'Blocks') }
+			const labels = {
+				content: t('buildiq', 'Widgets'),
+				blocks: t('buildiq', 'Blocks'),
+			}
 			const kinds = []
 			for (const card of this.pickerCards) {
 				if (!kinds.some((kind) => kind.id === card.kind)) {
-					kinds.push({ id: card.kind, label: labels[card.kind] || card.kind })
+					kinds.push({
+						id: card.kind,
+						label: labels[card.kind] || card.kind,
+					})
 				}
 			}
 			return kinds
@@ -702,16 +735,24 @@ export default {
 				.filter((block) => block && block.slug)
 				.map((block) => {
 					const fragment = block.fragment
-					const count = isSectionFragment(fragment) && Array.isArray(fragment.widgets)
-						? fragment.widgets.length
-						: 1
+					const count =
+						isSectionFragment(fragment)
+						&& Array.isArray(fragment.widgets)
+							? fragment.widgets.length
+							: 1
 					return {
 						type: `block:${block.slug}`,
 						title: String(block.name || block.slug),
 						line: String(block.description || ''),
 						icon: 'ViewGridPlusOutline',
 						kind: 'blocks',
-						badge: n('buildiq', '{count} widget', '{count} widgets', count, { count }),
+						badge: n(
+							'buildiq',
+							'{count} widget',
+							'{count} widgets',
+							count,
+							{ count },
+						),
 						synonyms: block.category ? [String(block.category)] : [],
 						testid: `placement-picker-block-${block.slug}`,
 						block,
@@ -938,7 +979,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/openbuild-page-designer/spec.md#requirement-promote-a-widget-to-the-nextcloud-dashboard-from-the-page-designer
 		 */
 		isPromoted(entry) {
-			return Boolean(entry && entry.ncDashboard && typeof entry.ncDashboard === 'object' && !Array.isArray(entry.ncDashboard))
+			return Boolean(
+				entry
+				&& entry.ncDashboard
+				&& typeof entry.ncDashboard === 'object'
+				&& !Array.isArray(entry.ncDashboard),
+			)
 		},
 
 		/**
@@ -960,7 +1006,11 @@ export default {
 			const entry = { ...current }
 			if (on) {
 				if (typeof entry.id !== 'string' || entry.id === '') {
-					const existingIds = new Set(this.placements.map((placement) => placement && placement.id).filter(Boolean))
+					const existingIds = new Set(
+						this.placements
+							.map((placement) => placement && placement.id)
+							.filter(Boolean),
+					)
 					entry.id = mintWidgetId(entry.widgetKey, existingIds)
 				}
 				entry.ncDashboard = {}
@@ -984,7 +1034,12 @@ export default {
 		 */
 		updatePanel(index, key, value) {
 			const current = this.placements[index]
-			if (!this.isPromoted(current) || (key === 'icon' && value !== '' && !this.panelIcons.includes(value))) {
+			if (
+				!this.isPromoted(current)
+				|| (key === 'icon'
+					&& value !== ''
+					&& !this.panelIcons.includes(value))
+			) {
 				return
 			}
 			const panel = { ...current.ncDashboard }
@@ -1140,7 +1195,10 @@ export default {
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		insertChosenBlock(block) {
-			const mismatches = computeSchemaMismatches(block.schemaDependencies, this.targetSchemaSlugs)
+			const mismatches = computeSchemaMismatches(
+				block.schemaDependencies,
+				this.targetSchemaSlugs,
+			)
 			if (mismatches.length === 0) {
 				this.emitBlockWidgets(block, {})
 				return

@@ -70,6 +70,7 @@ class PageBootReadsTest extends TestCase {
 				return $prefs[$key] ?? $default;
 			}
 		);
+		$config->method('getUserKeys')->willReturn(array_keys($prefs));
 		if ($container === null) {
 			$container = $this->createMock(originalClassName: ContainerInterface::class);
 			$container->expects($this->never())->method('get');
@@ -127,4 +128,39 @@ class PageBootReadsTest extends TestCase {
 
 		$this->assertSame(expected: ['seen' => '3', 'progress' => null], actual: $reads->walkthroughPreferences(user: $this->user(uid: 'jan')));
 	}//end testWalkthroughPreferencesUseThePreferenceEndpointKeys()
+
+	/**
+	 * Every stored `pref_` value travels under its stored key; empty values
+	 * and other user values stay home.
+	 *
+	 * @return void
+	 */
+	public function testUserPreferencesCarryEveryStoredPreference(): void {
+		$reads = $this->reads(
+			isAdmin: false,
+			prefs: [
+				'pref_cnsavedviewmenu' => '[{"id":"a"}]',
+				'pref_columnsapps'     => '["name"]',
+				'pref_emptyone'        => '',
+				'unrelated'            => 'x',
+			]
+		);
+
+		$this->assertEquals(
+			expected: ['values' => (object) ['cnsavedviewmenu' => '[{"id":"a"}]', 'columnsapps' => '["name"]']],
+			actual: $reads->userPreferences(user: $this->user(uid: 'jan'))
+		);
+	}//end testUserPreferencesCarryEveryStoredPreference()
+
+	/**
+	 * Nothing stored still carries a JSON object, since the library answers
+	 * only from an object.
+	 *
+	 * @return void
+	 */
+	public function testNothingStoredCarriesAnEmptyObject(): void {
+		$carried = $this->reads(isAdmin: false)->userPreferences(user: $this->user(uid: 'jan'));
+
+		$this->assertSame(expected: '{}', actual: json_encode($carried['values']));
+	}//end testNothingStoredCarriesAnEmptyObject()
 }//end class

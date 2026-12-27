@@ -63,6 +63,8 @@ The response SHALL carry the header `Cache-Control: public, max-age=60`.
 
 #### Scenario: Valid call returns kpis + activity payload
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testInsightsPayloadGolden and tests/Unit/Controller/ApplicationInsightsControllerTest.php::testSuccessfulResponseCarriesCacheHeader (phpunit)
+
 - **GIVEN** an Application `<nil>` with an ApplicationVersion `<nil>` whose register
   is `buildiq-hello-world-production`
 - **AND** the caller is in `permissions.viewers` on the Application
@@ -75,6 +77,8 @@ The response SHALL carry the header `Cache-Control: public, max-age=60`.
 
 #### Scenario: Missing window parameter returns 400
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationInsightsControllerTest.php::testMissingWindowReturns400 (phpunit)
+
 - **WHEN** any caller GETs `/api/applications/<nil>/versions/<nil>/insights`
   (no `window`)
 - **THEN** the response is `400 Bad Request`
@@ -83,17 +87,23 @@ The response SHALL carry the header `Cache-Control: public, max-age=60`.
 
 #### Scenario: Invalid window value returns 400
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationInsightsControllerTest.php::testInvalidWindowReturns400 (phpunit)
+
 - **WHEN** any caller GETs
   `/api/applications/<nil>/versions/<nil>/insights?window=24h`
 - **THEN** the response is `400 Bad Request`
 
 #### Scenario: Unknown appUuid returns 404
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testUnknownAppReturnsNull and tests/Unit/Controller/ApplicationInsightsControllerTest.php::testServiceNullMapsToNotFoundWithoutCacheHeader (phpunit)
+
 - **WHEN** any caller GETs `/api/applications/<nil>/versions/<nil>/insights?window=7d`
   where the appUuid does not resolve to an Application
 - **THEN** the response is `404 Not Found`
 
 #### Scenario: versionUuid that belongs to a different appUuid returns 404
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testVersionFromDifferentAppReturnsNull and tests/Unit/Controller/ApplicationInsightsControllerTest.php::testServiceNullMapsToNotFoundWithoutCacheHeader (phpunit)
 
 - **GIVEN** an ApplicationVersion `<nil>` whose `application` relation points at a
   different Application than the path's `appUuid`
@@ -123,12 +133,16 @@ testable in isolation and mirrors the shape of `ManifestResolverService`.
 
 #### Scenario: Viewer can read production insights
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testViewerCanReadProductionVersion (phpunit)
+
 - **GIVEN** the caller is in `permissions.viewers` on the Application
 - **AND** the requested version is the production version
 - **WHEN** the caller GETs the insights endpoint with `window=7d`
 - **THEN** the response is `200`
 
 #### Scenario: Viewer cannot read non-production insights (404)
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testViewerCannotReadNonProductionVersion and tests/Unit/Controller/ApplicationInsightsControllerTest.php::testServiceNullMapsToNotFoundWithoutCacheHeader (phpunit)
 
 - **GIVEN** the caller is in `permissions.viewers` on the Application
 - **AND** the requested version is `staging` (non-production)
@@ -137,12 +151,16 @@ testable in isolation and mirrors the shape of `ManifestResolverService`.
 
 #### Scenario: Editor can read non-production insights
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testEditorCanReadNonProductionVersion (phpunit)
+
 - **GIVEN** the caller is in `permissions.editors` on the Application
 - **AND** the requested version is `staging`
 - **WHEN** the caller GETs the insights endpoint with `window=7d`
 - **THEN** the response is `200`
 
 #### Scenario: Nextcloud admin without listed permission cannot read non-production (404)
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testAdminWithoutRoleCannotReadNonProduction and tests/Unit/Controller/ApplicationInsightsControllerTest.php::testServiceNullMapsToNotFoundWithoutCacheHeader (phpunit)
 
 - **GIVEN** the caller is a Nextcloud admin
 - **AND** the caller is NOT in `permissions.editors` or `permissions.owners`
@@ -179,12 +197,16 @@ by schema ID and by schema slug. No pairs is a valid input: all four KPIs return
 
 #### Scenario: Walk derives unique schema IDs from manifest.pages
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testSchemaSetWalkDedupesAndFilters (phpunit)
+
 - **GIVEN** a manifest whose pages name the same schema twice and a second one,
   all in the version's register
 - **WHEN** the service walks the manifest
 - **THEN** the resulting schema-set contains two unique schema IDs
 
 #### Scenario: Tuples referencing other registers are ignored
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testSchemaSetWalkDedupesAndFilters (phpunit)
 
 - **GIVEN** the version's register exists
 - **AND** a manifest page entry with
@@ -194,12 +216,16 @@ by schema ID and by schema slug. No pairs is a valid input: all four KPIs return
 
 #### Scenario: A schema without a page still counts
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testVersionRegisterSchemasCountEvenWithoutAPage (phpunit)
+
 - **GIVEN** the version's register lists a schema that no page names
 - **AND** that schema holds 2 objects in the version's register
 - **WHEN** the caller GETs the insights endpoint
 - **THEN** `objectCount` is `2`
 
 #### Scenario: A version without a register counts where its pages point
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testVersionWithoutOwnRegisterCountsWherePagesPoint (phpunit)
 
 - **GIVEN** the version's register does not exist
 - **AND** its pages read schema `hello-message` in register `buildiq`, which
@@ -209,6 +235,8 @@ by schema ID and by schema slug. No pairs is a valid input: all four KPIs return
 - **AND** `schemaCounts["hello-message"]` is `3`
 
 #### Scenario: Empty manifest pages yields zero KPIs and empty activity
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testEmptyManifestPagesYieldsZeros (phpunit)
 
 - **GIVEN** a manifest with `pages: []` and a version register without schemas
 - **WHEN** the caller GETs the insights endpoint
@@ -281,11 +309,15 @@ tuning is out of scope.
 
 #### Scenario: 200 carries the cache header
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationInsightsControllerTest.php::testSuccessfulResponseCarriesCacheHeader (phpunit)
+
 - **GIVEN** a valid authorised request
 - **WHEN** the endpoint responds `200`
 - **THEN** the response carries `Cache-Control: public, max-age=60`
 
 #### Scenario: 404 does not carry the cache header
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationInsightsControllerTest.php::testServiceNullMapsToNotFoundWithoutCacheHeader (phpunit)
 
 - **WHEN** the endpoint responds `404` (unknown appUuid)
 - **THEN** the response does NOT carry the `Cache-Control` header from this spec
@@ -305,6 +337,8 @@ service; the controller itself is authenticated-only).
 
 #### Scenario: routes.php declares the insights route
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationInsightsControllerTest.php::testTheRoutesFileDeclaresTheInsightsRoute (phpunit)
+
 - **GIVEN** the change is applied
 - **WHEN** `appinfo/routes.php` is loaded
 - **THEN** an entry exists with verb `GET`, URL
@@ -312,6 +346,8 @@ service; the controller itself is authenticated-only).
   `getInsights` method on the insights controller
 
 #### Scenario: Controller method carries #[NoAdminRequired]
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationInsightsControllerTest.php::testGetInsightsCarriesNoAdminRequired (phpunit)
 
 - **WHEN** static-analysis reads `ApplicationInsightsController`
 - **THEN** the `getInsights` method is annotated with `#[NoAdminRequired]`
@@ -325,10 +361,14 @@ every other Buildiq guard. A caller authorized solely through group membership
 MUST NOT be wrongly denied.
 
 #### Scenario: A group-only-authorized caller gets insights
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testCallerInAnyRoleHonoursGroupPrincipal (phpunit)
 - **WHEN** a caller is authorized for a version only via a `group:` principal
 - **THEN** the insights endpoint grants access
 
 #### Scenario: An unauthorized caller is still denied
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testCallerInAnyRoleDeniesUnmatchedCaller (phpunit)
 - **WHEN** a caller matches neither a user nor a group principal (and is not an
   admin)
 - **THEN** the insights endpoint denies access (fail-closed)

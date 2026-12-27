@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,7 +7,12 @@
  * summaries for an unusual interval, another action and a missing sync.
  *
  * Spec: buildiq-schedules-authoring (REQ-OBSA-001, REQ-OBSA-005).
+ *
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#add-opens-the-edit-dialog
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#edit-updates-the-same-entry-in-place
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#remove-deletes-the-entry
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SchedulesSection from '../../src/components/SchedulesSection.vue'
@@ -81,7 +86,9 @@ describe('SchedulesSection actions', () => {
 		expect(items.at(0).text()).toContain('Every {seconds}s')
 		expect(items.at(0).text()).toContain('custom:job')
 		expect(items.at(0).text()).toContain('No flow')
-		expect(items.at(0).find('.ob-schedules-section__enabled--off').text()).toBe('Disabled')
+		expect(items.at(0).find('.ob-schedules-section__enabled--off').text()).toBe(
+			'Disabled',
+		)
 		expect(wrapper.vm.cadenceSummary(odd)).toBe('Every {seconds}s')
 		expect(items.at(1).text()).toContain('No cadence')
 		expect(items.at(1).text()).toContain('No action')
@@ -97,7 +104,10 @@ describe('SchedulesSection actions', () => {
 		expect(dialog.props('existingIds')).toEqual(['nightly'])
 
 		dialog.vm.$emit('save', odd)
-		expect(wrapper.emitted('update:manifest')[0][0]).toEqual({ schedules: [nightly, odd], pages: [] })
+		expect(wrapper.emitted('update:manifest')[0][0]).toEqual({
+			schedules: [nightly, odd],
+			pages: [],
+		})
 	})
 
 	it('Edit opens the dialog on that task, and its save replaces it in place', async () => {
@@ -110,7 +120,10 @@ describe('SchedulesSection actions', () => {
 
 		const changed = { ...odd, interval: 3600 }
 		dialog.vm.$emit('save', changed)
-		expect(wrapper.emitted('update:manifest')[0][0].schedules).toEqual([nightly, changed])
+		expect(wrapper.emitted('update:manifest')[0][0].schedules).toEqual([
+			nightly,
+			changed,
+		])
 	})
 
 	it('Remove asks first; confirming drops only that task', async () => {

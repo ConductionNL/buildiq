@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,6 +20,10 @@
  *  - Required toggle propagates as a field-level boolean.
  *  - `nameError()` flags missing names, invalid patterns, duplicates.
  *  - `schemaToFields` / `fieldsToSchema` round-trip preserves shape.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#guarded-delete
+ * @spec openspec/specs/schema-designer-ui/spec.md#add-and-edit-a-field
+ * @spec openspec/specs/schema-designer-ui/spec.md#reorder-fields
  */
 
 import { mount } from '@vue/test-utils'
@@ -367,9 +371,13 @@ describe('FieldEditor file properties (forms-signature-audio-and-location, REQ-B
 			propsData: { fields: [], schemaSlugs: [] },
 			stubs,
 		})
-		expect(wrapper.vm.typeOptions.map((option) => option.value)).toContain('file')
+		expect(wrapper.vm.typeOptions.map((option) => option.value)).toContain(
+			'file',
+		)
 
-		const fields = schemaToFields({ properties: { handtekening: { type: 'file', description: 'Signature' } } })
+		const fields = schemaToFields({
+			properties: { handtekening: { type: 'file', description: 'Signature' } },
+		})
 		expect(fields[0].type).toBe('file')
 		const { properties } = fieldsToSchema(fields)
 		expect(properties.handtekening.type).toBe('file')

@@ -137,6 +137,8 @@ final class MoveStuckAutomationsToFlowsTest extends TestCase {
 	 * provenance; a transition webhook is disabled with the refusal; a healthy
 	 * automation is not touched.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-transition-webhook-is-disabled-and-says-why
+	 *
 	 * @return void
 	 */
 	public function testMovesDisablesAndLeavesAlone(): void {

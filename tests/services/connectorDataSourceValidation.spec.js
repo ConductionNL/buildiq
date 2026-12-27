@@ -1,11 +1,16 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for app-side connector dataSource validation.
  *
  * Spec: openconnector-api-sources (REQ-OCAS-001, REQ-OCAS-004).
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#valid-connector-binding-passes-validation
+ * @spec openspec/specs/openconnector-api-sources/spec.md#credential-bearing-key-is-rejected
+ * @spec openspec/specs/openconnector-api-sources/spec.md#mixed-form-datasource-is-rejected
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	validateConnectorDataSource,

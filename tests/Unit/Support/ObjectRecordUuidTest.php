@@ -42,4 +42,42 @@ class ObjectRecordUuidTest extends TestCase {
 			$this->assertSame(expected: $golden['IconService::extractUuid'][$name], actual: ObjectRecord::uuid(record: $record), message: $name);
 		}
 	}//end testUuidAnswersAsTheFormerCopy()
+	/**
+	 * The uuid comes from @self.id, else @self.uuid, else the top-level uuid;
+	 * an empty candidate is skipped and a record without one answers null.
+	 *
+	 * @param array<string,mixed> $record   The record.
+	 * @param string|null         $expected The uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#uuid-lifted-from-selfid
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#uuid-lifted-from-selfuuid-when-selfid-is-missing
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#uuid-lifted-from-top-level-uuid-when-self-is-absent
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#empty-string-candidates-are-skipped
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#no-usable-uuid-returns-null
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('records')]
+	public function testTheUuidFallsBackInOrder(array $record, ?string $expected): void {
+		$this->assertSame(expected: $expected, actual: ObjectRecord::uuid(record: $record));
+	}//end testTheUuidFallsBackInOrder()
+
+	/**
+	 * The records of the spec's scenarios.
+	 *
+	 * @return array<string, array{0: array<string,mixed>, 1: string|null}>
+	 */
+	public static function records(): array {
+		return [
+			'@self.id' => [['@self' => ['id' => 'abc-123'], 'name' => 'x'], 'abc-123'],
+			'@self.uuid without @self.id' => [['@self' => ['uuid' => 'def-456']], 'def-456'],
+			'top-level uuid without @self' => [['uuid' => 'ghi-789'], 'ghi-789'],
+			'empty @self.id skipped' => [['@self' => ['id' => ''], 'uuid' => 'fallback-uuid'], 'fallback-uuid'],
+			'no uuid anywhere' => [['name' => 'x'], null],
+		];
+	}//end records()
 }//end class

@@ -200,7 +200,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	public function testRequestPlanWithoutManagerIsUnsupported(): void {
 		$this->textTask->method('manager')->willReturn(null);
 
-		$e = self::refusal($this->service(), 'requestPlanFromLlm', brief: 'x', appSlug: null, userId: 'u', targetContext: null);
+		$e = self::refusal($this->service(), 'requestPlanFromLlm', brief: 'x', appSlug: null, userId: 'u', promptContext: ['targetContext' => null]);
 
 		self::assertSame('unsupported_server', $e->getErrorCode());
 		self::assertSame(503, $e->getHttpStatus());
@@ -214,7 +214,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	public function testRunPlanAttemptProviderFailure(): void {
 		$this->textTask->method('run')->willThrowException(new RuntimeException('connection refused'));
 
-		$e = self::refusal($this->service(), 'runPlanAttempt', manager: new \stdClass(), prompt: 'p', userId: 'u');
+		$e = self::refusal($this->service(), 'runPlanAttempt', manager: new \stdClass(), request: ['prompt' => 'p', 'userId' => 'u']);
 
 		self::assertSame('provider_error', $e->getErrorCode());
 		self::assertSame(502, $e->getHttpStatus());
@@ -233,12 +233,26 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		);
 		$service = $this->service();
 
-		self::assertSame([['steps' => []], "```json\n{\"steps\": []}\n```", ''], self::call($service, 'runPlanAttempt', manager: new \stdClass(), prompt: 'p', userId: 'u'));
+		self::assertSame([['steps' => []], "```json\n{\"steps\": []}\n```", ''], self::call($service, 'runPlanAttempt', manager: new \stdClass(), request: ['prompt' => 'p', 'userId' => 'u']));
 		self::assertSame(
 			[null, '{"summary": "x"}', 'Decoded JSON is not a plan object with a "steps" array.'],
-			self::call($service, 'runPlanAttempt', manager: new \stdClass(), prompt: 'p', userId: 'u')
+			self::call($service, 'runPlanAttempt', manager: new \stdClass(), request: ['prompt' => 'p', 'userId' => 'u'])
 		);
 	}//end testRunPlanAttemptParsesFencedJsonAndRefusesAStepless()
+
+	/**
+	 * The prompt, user and app slug of the request reach the text task unchanged.
+	 *
+	 * @return void
+	 */
+	public function testRunPlanAttemptForwardsTheRequestToTheTextTask(): void {
+		$manager = new \stdClass();
+		$this->textTask->expects(self::once())->method('run')
+			->with($manager, 'the prompt', 'alice', ['appSlug' => 'my-app'])
+			->willReturn('{"steps": []}');
+
+		self::call($this->service(), 'runPlanAttempt', manager: $manager, request: ['prompt' => 'the prompt', 'userId' => 'alice', 'appSlug' => 'my-app']);
+	}//end testRunPlanAttemptForwardsTheRequestToTheTextTask()
 
 	/**
 	 * A non-Copilot failure becomes a logged 422 execution_failed with the rollback report.
@@ -344,9 +358,10 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		);
 		$service = $this->service();
 
-		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
-		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
-		self::assertSame(['pages' => [['id' => 'p']]], self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development', isPlanCreated: false));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: null, versionSlug: 'development'));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
+		self::assertSame($empty, self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
+		self::assertSame(['pages' => [['id' => 'p']]], self::call($service, 'loadBaselineManifest', appSlug: 'a', versionSlug: 'development'));
 	}//end testBaselineManifestLookups()
 
 	/**
@@ -405,12 +420,35 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 				['appSlug' => 'a', 'versionSlug' => 'production', 'version' => null, 'manifest' => null],
 				['appSlug' => 'a', 'versionSlug' => 'development', 'version' => ['uuid' => 'v-1', 'id' => 'v-1', 'slug' => 'development'], 'manifest' => ['pages' => []]],
 			],
-			createdAppUuid: 'app-9',
-			createdAppSlug: 'new-app'
+			dispatch: ['createdAppUuid' => 'app-9', 'createdAppSlug' => 'new-app']
 		);
 
 		self::assertSame(['deletedApp' => '', 'restoreFailures' => ['a@development'], 'orphaned' => ['application new-app']], $report);
 	}//end testRollbackReportsWhatResisted()
+
+	/**
+	 * A snapshot of an existing version keeps its manifest for the rollback;
+	 * a version that is not there snapshots no manifest.
+	 *
+	 * @return void
+	 */
+	public function testASnapshotKeepsTheVersionsManifest(): void {
+		$version = ['uuid' => 'v-1', 'id' => 'v-1', 'slug' => 'development', 'manifest' => ['pages' => [['id' => 'home']]]];
+		$this->objectService->method('searchObjectsBySlug')->willReturnOnConsecutiveCalls(
+			[['id' => 'app-1', 'uuid' => 'app-1', 'slug' => 'a']],
+			[$version],
+			[]
+		);
+
+		self::assertSame(
+			['appSlug' => 'a', 'versionSlug' => 'development', 'version' => $version, 'manifest' => ['pages' => [['id' => 'home']]]],
+			self::call($this->service(), 'snapshotOf', appSlug: 'a', versionSlug: 'development')
+		);
+		self::assertSame(
+			['appSlug' => 'b', 'versionSlug' => 'development', 'version' => null, 'manifest' => null],
+			self::call($this->service(), 'snapshotOf', appSlug: 'b', versionSlug: 'development')
+		);
+	}//end testASnapshotKeepsTheVersionsManifest()
 
 	/**
 	 * Stories attach to the createApp step; a plan with stories but no createApp is unchanged.
@@ -519,4 +557,22 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 
 		self::assertSame(['available' => false, 'reason' => 'unsupported_server'], $this->service()->health());
 	}//end testHealthWithoutTheTaskProcessingInterfaceIsUnsupported()
+
+	/**
+	 * An authored schema is keyed by the version its step names, and by `development` when the step names none or an empty one.
+	 *
+	 * @return void
+	 */
+	public function testAuthoredSchemasAreKeyedByTheirStepVersion(): void {
+		$steps = [
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'Case', 'appSlug' => 'crm', 'versionSlug' => 'production']],
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'lead', 'appSlug' => 'crm', 'versionSlug' => '']],
+			['tool' => 'buildiq.upsertSchema', 'arguments' => ['slug' => 'note', 'appSlug' => 'crm']],
+		];
+
+		$slugs = self::call($this->service(), 'authoredSchemaSlugs', $steps);
+
+		self::assertSame(['case'], array_keys($slugs['crm@production']));
+		self::assertSame(['lead', 'note'], array_keys($slugs['crm@development']));
+	}//end testAuthoredSchemasAreKeyedByTheirStepVersion()
 }//end class

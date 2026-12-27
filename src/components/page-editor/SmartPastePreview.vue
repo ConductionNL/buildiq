@@ -40,19 +40,29 @@
 					<dt>{{ proposal.label }}</dt>
 					<dd :data-testid="'smart-paste-proposal-' + proposal.key">
 						{{ proposal.value }}
-						<span class="smart-paste-preview__badge">{{ t('buildiq', 'Suggestion') }}</span>
+						<span class="smart-paste-preview__badge">{{
+							t('buildiq', 'Suggestion')
+						}}</span>
 					</dd>
 				</template>
 			</dl>
 			<p class="smart-paste-preview__note">
-				{{ t('buildiq', 'The other fields stay empty, and nothing is submitted until the user clicks Submit.') }}
+				{{
+					t(
+						'buildiq',
+						'The other fields stay empty, and nothing is submitted until the user clicks Submit.',
+					)
+				}}
 			</p>
 		</div>
 	</div>
 </template>
 
 <script>
-import { formMode, isSmartPasteFillable } from '../../services/manifestValidation/formLogic.js'
+import {
+	formMode,
+	isSmartPasteFillable,
+} from '../../services/manifestValidation/formLogic.js'
 
 /**
  * The first option of a select field, as a display value.
@@ -78,18 +88,18 @@ function firstOption(field) {
  */
 export function sampleValue(field, t) {
 	switch (field.type) {
-	case 'number':
-		return '42'
-	case 'boolean':
-		return t('buildiq', 'Yes')
-	case 'date':
-		return '2026-01-15'
-	case 'select':
-		return firstOption(field) || t('buildiq', 'Sample value')
-	case 'textarea':
-		return t('buildiq', 'Sample text from the pasted message')
-	default:
-		return t('buildiq', 'Sample value')
+		case 'number':
+			return '42'
+		case 'boolean':
+			return t('buildiq', 'Yes')
+		case 'date':
+			return '2026-01-15'
+		case 'select':
+			return firstOption(field) || t('buildiq', 'Sample value')
+		case 'textarea':
+			return t('buildiq', 'Sample text from the pasted message')
+		default:
+			return t('buildiq', 'Sample value')
 	}
 }
 
@@ -160,10 +170,16 @@ export default {
 		 */
 		proposals() {
 			const config = this.page?.config || {}
-			const allowed = new Set(Array.isArray(config.smartPaste?.fields) ? config.smartPaste.fields : [])
+			const allowed = new Set(
+				Array.isArray(config.smartPaste?.fields)
+					? config.smartPaste.fields
+					: [],
+			)
 			const fields = Array.isArray(config.fields) ? config.fields : []
 			return fields
-				.filter((field) => isSmartPasteFillable(field) && allowed.has(field.key))
+				.filter(
+					(field) => isSmartPasteFillable(field) && allowed.has(field.key),
+				)
 				.map((field) => ({
 					key: field.key,
 					label: field.label || field.key,

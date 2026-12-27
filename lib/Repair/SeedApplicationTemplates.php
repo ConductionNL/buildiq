@@ -105,15 +105,7 @@ class SeedApplicationTemplates implements IRepairStep {
 		}
 
 		if (empty($result['errors']) === false) {
-			foreach ($result['errors'] as $error) {
-				$output->warning($error);
-			}
-
-			// Preserve the pre-refactor loud-fail contract: a validation or
-			// write failure must fail the repair step, not pass silently.
-			throw new RuntimeException(
-				'Buildiq template seeding failed: ' . implode('; ', $result['errors'])
-			);
+			$this->failOn(output: $output, errors: $result['errors']);
 		}
 
 		$output->info(
@@ -121,4 +113,27 @@ class SeedApplicationTemplates implements IRepairStep {
 			. ', updated: ' . $result['updated'] . ', skipped: ' . $result['skipped']
 		);
 	}//end run()
+
+	/**
+	 * Report every seeding error, then fail the repair step.
+	 *
+	 * Preserves the pre-refactor loud-fail contract: a validation or write
+	 * failure must fail the repair step, not pass silently.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 * @param array<int, string> $errors The seeding errors.
+	 *
+	 * @return never
+	 *
+	 * @throws RuntimeException Always.
+	 */
+	private function failOn(IOutput $output, array $errors): never {
+		foreach ($errors as $error) {
+			$output->warning($error);
+		}
+
+		throw new RuntimeException(
+			'Buildiq template seeding failed: ' . implode('; ', $errors)
+		);
+	}//end failOn()
 }//end class

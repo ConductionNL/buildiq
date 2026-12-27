@@ -114,10 +114,7 @@ class JourneyStore implements JourneyStoreInterface {
 		try {
 			$entity = $this->objects->saveObject(
 				object: $row,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-					uuid: $uuid
-				),
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA), uuid: $uuid),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -141,22 +138,10 @@ class JourneyStore implements JourneyStoreInterface {
 	 */
 	public function storedShape(array $journey): array {
 		$steps = [];
-		$given = ($journey['steps'] ?? []);
-		if (is_array($given) === false) {
-			$given = [];
-		}
-
-		foreach ($given as $step) {
-			if (is_array($step) === false) {
-				continue;
+		foreach (self::givenSteps(journey: $journey) as $step) {
+			if (is_array($step) === true) {
+				$steps[] = self::storedStep(step: $step);
 			}
-
-			if (($step['type'] ?? '') === 'form') {
-				unset($step['form'], $step['fields']);
-				$step['formId'] = (string)($step['formId'] ?? '');
-			}
-
-			$steps[] = $step;
 		}
 
 		return [
@@ -165,4 +150,36 @@ class JourneyStore implements JourneyStoreInterface {
 			'steps'       => $steps,
 		];
 	}//end storedShape()
+
+	/**
+	 * The steps a journey carries, or none when they are not a list.
+	 *
+	 * @param array<string, mixed> $journey The journey as given.
+	 *
+	 * @return array<mixed> The steps.
+	 */
+	private static function givenSteps(array $journey): array {
+		$given = ($journey['steps'] ?? []);
+		if (is_array($given) === false) {
+			return [];
+		}
+
+		return $given;
+	}//end givenSteps()
+
+	/**
+	 * One step as it is stored: a form step keeps only the id of its form.
+	 *
+	 * @param array<string, mixed> $step The step as given.
+	 *
+	 * @return array<string, mixed> The step as stored.
+	 */
+	private static function storedStep(array $step): array {
+		if (($step['type'] ?? '') === 'form') {
+			unset($step['form'], $step['fields']);
+			$step['formId'] = (string)($step['formId'] ?? '');
+		}
+
+		return $step;
+	}//end storedStep()
 }//end class

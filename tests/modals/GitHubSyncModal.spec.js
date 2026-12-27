@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,13 @@
  *     enabled once a credential is chosen and publish is available
  *   - Pull calls the pull endpoint and surfaces the new draft version; a
  *     strict-parse failure is surfaced as an error naming the offending file
+ *
+ * @spec openspec/specs/application-detail-ui/spec.md#owner-sees-the-github-section-with-actions
+ * @spec openspec/specs/application-detail-ui/spec.md#non-owner-sees-status-but-not-write-controls
+ * @spec openspec/specs/application-detail-ui/spec.md#publish-disabled-with-a-hint-when-unavailable
+ * @spec openspec/specs/application-detail-ui/spec.md#publish-enabled-when-a-credential-and-rules-are-present
+ * @spec openspec/specs/application-detail-ui/spec.md#pull-surfaces-the-new-draft-version
+ * @spec openspec/specs/application-detail-ui/spec.md#pull-parse-failure-is-surfaced-as-an-actionable-error
  */
 
 import { mount } from '@vue/test-utils'
@@ -261,7 +268,9 @@ describe('GitHubSyncModal.vue', () => {
 				status: { ...linkedStatus, githubDefaultBranch: 'trunk' },
 			})
 			wrapper.vm.selectedCredential = { id: 'cred-1', label: 'My GitHub' }
-			axiosMock.post.mockResolvedValueOnce({ data: { outcome: 'ok', versionUuid: 'v' } })
+			axiosMock.post.mockResolvedValueOnce({
+				data: { outcome: 'ok', versionUuid: 'v' },
+			})
 			await wrapper.vm.doPull()
 			expect(axiosMock.post.mock.calls[0][1]).toEqual({
 				ref: 'trunk',
@@ -304,7 +313,10 @@ describe('GitHubSyncModal.vue', () => {
 
 		it.each([
 			[{ response: { data: { detail: 'D', error: 'E' } } }, 'D'],
-			[{ response: { data: { error: 'E', path: 'a.json' } } }, 'E (in a.json)'],
+			[
+				{ response: { data: { error: 'E', path: 'a.json' } } },
+				'E (in a.json)',
+			],
 			[{ message: 'network down' }, 'network down'],
 			[{}, 'Pull failed.'],
 		])('reports a request failure %j as %s', async (err, message) => {

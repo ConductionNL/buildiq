@@ -15,7 +15,10 @@
  */
 export const EDITABLE_TYPES = [
 	{ type: 'object-op', keys: ['op', 'values', 'confirm', 'confirmMessage'] },
-	{ type: 'run-node', keys: ['flowId', 'nodeId', 'confirm', 'confirmMessage', 'successMessage'] },
+	{
+		type: 'run-node',
+		keys: ['flowId', 'nodeId', 'confirm', 'confirmMessage', 'successMessage'],
+	},
 	{ type: 'open-form', keys: ['register', 'schema'] },
 	{ type: 'open-page', keys: ['target'] },
 	{ type: 'navigate', keys: ['target'] },
@@ -168,10 +171,18 @@ export function withType(action, type) {
  * @spec openspec/specs/page-action-authoring/spec.md#requirement-status-buttons-follow-the-lifecycle-req-bqab-003
  */
 export function lifecycleFieldPatched(action, lifecycleFields = ['status']) {
-	if (!action || action.type !== 'object-op' || !action.values || typeof action.values !== 'object') {
+	if (
+		!action
+		|| action.type !== 'object-op'
+		|| !action.values
+		|| typeof action.values !== 'object'
+	) {
 		return null
 	}
-	return Object.keys(action.values).find((key) => lifecycleFields.includes(key)) || null
+	return (
+		Object.keys(action.values).find((key) => lifecycleFields.includes(key))
+		|| null
+	)
 }
 
 /**
@@ -191,7 +202,10 @@ export function missingFor(action) {
 	if (action.type === 'open-form' && !action.schema) {
 		return 'Pick the schema the form creates.'
 	}
-	if ((action.type === 'open-page' || action.type === 'navigate') && !action.target) {
+	if (
+		(action.type === 'open-page' || action.type === 'navigate')
+		&& !action.target
+	) {
 		return 'Pick where the button goes.'
 	}
 	return ''

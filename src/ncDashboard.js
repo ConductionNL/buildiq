@@ -58,7 +58,11 @@ function hasWidgetId(descriptor) {
  * @return {number} How many widgets were registered.
  * @spec openspec/changes/archive/2026-11-30-nc-dashboard-widgets-on-demand/specs/nc-dashboard-widgets/spec.md
  */
-export function registerNcDashboardWidgets(descriptors, dashboard, load = loadWidgets) {
+export function registerNcDashboardWidgets(
+	descriptors,
+	dashboard,
+	load = loadWidgets,
+) {
 	if (!dashboard || typeof dashboard.register !== 'function') {
 		return 0
 	}
@@ -66,12 +70,18 @@ export function registerNcDashboardWidgets(descriptors, dashboard, load = loadWi
 	let registered = 0
 	for (const descriptor of descriptors) {
 		if (hasWidgetId(descriptor)) {
-			dashboard.register(descriptor.id, (el) => load()
-				.then((module) => module.mountNcDashboardWidget(el, descriptor))
-				.catch((error) => {
-					// eslint-disable-next-line no-console
-					console.error('[buildiq:ncDashboard] widget failed to load', descriptor.id, error)
-				}))
+			dashboard.register(descriptor.id, (el) =>
+				load()
+					.then((module) => module.mountNcDashboardWidget(el, descriptor))
+					.catch((error) => {
+						// eslint-disable-next-line no-console
+						console.error(
+							'[buildiq:ncDashboard] widget failed to load',
+							descriptor.id,
+							error,
+						)
+					}),
+			)
 			registered++
 		}
 	}

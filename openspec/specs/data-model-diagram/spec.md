@@ -39,6 +39,8 @@ same line).
 
 #### Scenario: A relation from the relation editor appears
 
+@e2e exclude covered by tests/components/schema-editor/DataModelDiagram.spec.js > 'labels a line with the relation name and its marker' (vitest)
+
 - **GIVEN** a maker added the relation `applicant` from `permit` to `applicant` with cardinality one in the relation editor and saved
 - **WHEN** they open the diagram
 - **THEN** a line labelled `applicant` joins the two boxes, marked `1`
@@ -57,6 +59,8 @@ NOT open.
 - **THEN** the schema designer opens `document` for the development version
 
 #### Scenario: A schema the maker may not read stays nameless
+
+@e2e exclude covered by tests/components/schema-editor/DataModelDiagram.spec.js > 'does nothing when a schema the maker may not read is clicked or entered' and 'runs the canvas read only with one schema box per node' (vitest)
 
 - **GIVEN** `permit` has a relation to a schema in a register the maker may not read
 - **WHEN** the maker opens the diagram
@@ -82,6 +86,8 @@ register and each register in the app's `dataRegisters`, and SHALL draw the
 chosen register's model.
 
 #### Scenario: A maker looks at a bound data register
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'offers the version register and the app data registers, and draws the one picked' (the picked register's model is read) + tests/components/schema-editor/DataModelDiagram.spec.js > 'runs the canvas read only with one schema box per node' + 'labels a line with the relation name and its marker' (vitest)
 
 - **GIVEN** the app `vergunningen` with the data register `permits-db` bound
 - **WHEN** a maker opens the diagram and picks `permits-db` in the register switch

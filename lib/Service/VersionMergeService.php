@@ -89,17 +89,9 @@ class VersionMergeService {
 	public function baseFor(array $source, array $target): array {
 		// The target's base first: a merge moves the target's base, so it is the latest one.
 		foreach ([[$target, $source], [$source, $target]] as [$branch, $origin]) {
-			$base = ($branch['branchBase'] ?? null);
-			if (is_array($base) === true
-				&& ($base['source'] ?? null) === ($origin['slug'] ?? null)
-				&& is_array($base['manifest'] ?? null) === true
-			) {
-				$schemas = [];
-				if (is_array($base['schemas'] ?? null) === true) {
-					$schemas = $base['schemas'];
-				}
-
-				return ['manifest' => $base['manifest'], 'schemas' => $schemas];
+			$base = $this->recordedBase(branch: $branch, origin: $origin);
+			if ($base !== null) {
+				return $base;
 			}
 		}
 
@@ -111,6 +103,41 @@ class VersionMergeService {
 			)
 		);
 	}//end baseFor()
+
+	/**
+	 * The base a branch recorded against the version it was branched from, or null.
+	 *
+	 * @param array<string, mixed> $branch The version that may carry a recorded base.
+	 * @param array<string, mixed> $origin The version it must have been branched from.
+	 *
+	 * @return array{manifest: array<string,mixed>, schemas: array<string,mixed>}|null The base, or null.
+	 */
+	private function recordedBase(array $branch, array $origin): ?array {
+		$base = ($branch['branchBase'] ?? null);
+		if (is_array($base) === false
+			|| ($base['source'] ?? null) !== ($origin['slug'] ?? null)
+			|| is_array($base['manifest'] ?? null) === false
+		) {
+			return null;
+		}
+
+		return ['manifest' => $base['manifest'], 'schemas' => $this->schemasOf(base: $base)];
+	}//end recordedBase()
+
+	/**
+	 * The schemas a recorded base carries, or none.
+	 *
+	 * @param array<string, mixed> $base The recorded base.
+	 *
+	 * @return array<string, mixed> The schemas.
+	 */
+	private function schemasOf(array $base): array {
+		if (is_array($base['schemas'] ?? null) === true) {
+			return $base['schemas'];
+		}
+
+		return [];
+	}//end schemasOf()
 
 	/**
 	 * Merge source into target against base.
@@ -304,6 +331,27 @@ class VersionMergeService {
 	 * @return array<string,mixed>|null The merged schema, or null when its settings were deleted.
 	 */
 	private function mergeSchema(string $slug, array $split): ?array {
+		$sides = $this->schemaSides(slug: $slug, split: $split);
+		$merged = $this->mergeUnit(unit: 'schema:' . $slug, sides: $sides['meta']);
+		if (array_key_exists($slug, $merged) === false) {
+			return null;
+		}
+
+		$schema = $merged[$slug];
+		$schema['properties'] = $this->mergedProperties(slug: $slug, qualified: $sides['qualified']);
+
+		return $schema;
+	}//end mergeSchema()
+
+	/**
+	 * Each side's schema settings, and its properties named `<slug>.<name>`, ready to merge.
+	 *
+	 * @param string                                                           $slug  The schema slug.
+	 * @param array<string,array{meta: array<string,mixed>, properties: array}> $split Each side's settings and properties.
+	 *
+	 * @return array{meta: array<string,array<string,mixed>>, qualified: array<string,array<string,mixed>>}
+	 */
+	private function schemaSides(string $slug, array $split): array {
 		$meta = [];
 		$qualified = [];
 		foreach (self::SIDES as $side) {
@@ -314,21 +362,27 @@ class VersionMergeService {
 			}
 		}
 
-		$merged = $this->mergeUnit(unit: 'schema:' . $slug, sides: $meta);
-		if (array_key_exists($slug, $merged) === false) {
-			return null;
-		}
+		return ['meta' => $meta, 'qualified' => $qualified];
+	}//end schemaSides()
 
-		$schema = $merged[$slug];
-		$schema['properties'] = [];
+	/**
+	 * The merged properties of a schema, by their bare names.
+	 *
+	 * @param string                           $slug      The schema slug.
+	 * @param array<string,array<string,mixed>> $qualified Each side's properties named `<slug>.<name>`.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function mergedProperties(string $slug, array $qualified): array {
+		$properties = [];
 		foreach ($this->orderedKeys(sides: $qualified) as $name) {
 			foreach ($this->mergeUnit(unit: 'property:' . $name, sides: $qualified) as $definition) {
-				$schema['properties'][substr((string)$name, strlen($slug) + 1)] = $definition;
+				$properties[substr((string)$name, strlen($slug) + 1)] = $definition;
 			}
 		}
 
-		return $schema;
-	}//end mergeSchema()
+		return $properties;
+	}//end mergedProperties()
 
 	/**
 	 * One side's schema split into its settings and its properties, or null when absent.
@@ -366,38 +420,91 @@ class VersionMergeService {
 	 * @return array<string,mixed> The merged value under its key, or empty when deleted.
 	 */
 	private function mergeUnit(string $unit, array $sides): array {
-		[$kind, $key] = explode(':', $unit, 2);
-		$forms = [];
-		foreach (self::SIDES as $side) {
-			$forms[$side] = $this->canonical(present: array_key_exists($key, $sides[$side]), value: ($sides[$side][$key] ?? null));
-		}
-
-		// Same on both sides, or only the target changed it: the target. Only the source changed it: the source.
-		$take = 'target';
-		if ($forms['source'] !== $forms['target'] && $forms['source'] !== $forms['base']) {
-			if ($forms['target'] === $forms['base']) {
-				$take = 'source';
-			} else {
-				$this->conflicts[] = [
-					'unit' => $unit,
-					'kind' => $kind,
-					'key' => $key,
-					'base' => ($sides['base'][$key] ?? null),
-					'source' => ($sides['source'][$key] ?? null),
-					'target' => ($sides['target'][$key] ?? null),
-				];
-				if (($this->choices[$unit] ?? null) === self::TAKE_SOURCE) {
-					$take = 'source';
-				}
-			}
-		}
-
+		[, $key] = explode(':', $unit, 2);
+		$take = $this->sideToTake(unit: $unit, sides: $sides);
 		if (array_key_exists($key, $sides[$take]) === false) {
 			return [];
 		}
 
 		return [$key => $sides[$take][$key]];
 	}//end mergeUnit()
+
+	/**
+	 * The side whose form of a unit is merged: the target when both sides agree
+	 * or only the target changed it, the source when only the source changed it,
+	 * and on a conflict (recorded) the side chosen for it.
+	 *
+	 * @param string                            $unit  The unit id.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
+	 *
+	 * @return string `source` or `target`.
+	 */
+	private function sideToTake(string $unit, array $sides): string {
+		[, $key] = explode(':', $unit, 2);
+		$forms = $this->formsOf(key: $key, sides: $sides);
+		if ($forms['source'] === $forms['target'] || $forms['source'] === $forms['base']) {
+			return 'target';
+		}
+
+		if ($forms['target'] === $forms['base']) {
+			return 'source';
+		}
+
+		$this->recordConflict(unit: $unit, sides: $sides);
+		return $this->chosenSide(unit: $unit);
+	}//end sideToTake()
+
+	/**
+	 * A unit's canonical form on each side.
+	 *
+	 * @param string                            $key   The unit's key in the maps.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
+	 *
+	 * @return array<string,string> Side => canonical form.
+	 */
+	private function formsOf(string $key, array $sides): array {
+		$forms = [];
+		foreach (self::SIDES as $side) {
+			$forms[$side] = $this->canonical(present: array_key_exists($key, $sides[$side]), value: ($sides[$side][$key] ?? null));
+		}
+
+		return $forms;
+	}//end formsOf()
+
+	/**
+	 * Record a conflict on a unit with its three values.
+	 *
+	 * @param string                            $unit  The unit id.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
+	 *
+	 * @return void
+	 */
+	private function recordConflict(string $unit, array $sides): void {
+		[$kind, $key] = explode(':', $unit, 2);
+		$this->conflicts[] = [
+			'unit' => $unit,
+			'kind' => $kind,
+			'key' => $key,
+			'base' => ($sides['base'][$key] ?? null),
+			'source' => ($sides['source'][$key] ?? null),
+			'target' => ($sides['target'][$key] ?? null),
+		];
+	}//end recordConflict()
+
+	/**
+	 * The side chosen for a conflicting unit; the target's when there is no choice.
+	 *
+	 * @param string $unit The unit id.
+	 *
+	 * @return string `source` or `target`.
+	 */
+	private function chosenSide(string $unit): string {
+		if (($this->choices[$unit] ?? null) === self::TAKE_SOURCE) {
+			return 'source';
+		}
+
+		return 'target';
+	}//end chosenSide()
 
 	/**
 	 * A value's canonical form, or a marker for "absent".

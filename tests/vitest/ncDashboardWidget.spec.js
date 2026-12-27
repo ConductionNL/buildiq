@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,8 @@
  * widget key the runtime registry does not hold must be visible as UNKNOWN,
  * naming the key. A blank panel reads as "this widget has nothing to show" and
  * sends nobody looking for the key that is missing.
+ *
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#an-unresolvable-widget-key-is-visible-as-unknown
  */
 
 import { registerDashboardWidget } from '@conduction/nextcloud-vue'
@@ -27,7 +29,11 @@ const KnownWidget = {
 	name: 'SpecKnownWidget',
 	props: { content: { type: Object, default: () => ({}) } },
 	render() {
-		return h('p', { class: 'spec-known-widget', 'data-text': this.content.text || '' }, 'rendered by the registry')
+		return h(
+			'p',
+			{ class: 'spec-known-widget', 'data-text': this.content.text || '' },
+			'rendered by the registry',
+		)
 	},
 }
 
@@ -66,16 +72,27 @@ describe('ncDashboard entry', () => {
 		})
 	})
 
-	it('hands a placement\'s props.content to the widget as its content', () => {
-		const wrapper = mount(createNcDashboardWidget(descriptor({ props: { content: { text: 'Text the panel shows' } } }), {}))
+	it("hands a placement's props.content to the widget as its content", () => {
+		const wrapper = mount(
+			createNcDashboardWidget(
+				descriptor({ props: { content: { text: 'Text the panel shows' } } }),
+				{},
+			),
+		)
 
-		expect(wrapper.find('.spec-known-widget').attributes('data-text')).toBe('Text the panel shows')
+		expect(wrapper.find('.spec-known-widget').attributes('data-text')).toBe(
+			'Text the panel shows',
+		)
 	})
 
 	it('reads a flat props bag without content as the content itself', () => {
-		const wrapper = mount(createNcDashboardWidget(descriptor({ props: { text: 'Flat bag' } }), {}))
+		const wrapper = mount(
+			createNcDashboardWidget(descriptor({ props: { text: 'Flat bag' } }), {}),
+		)
 
-		expect(wrapper.find('.spec-known-widget').attributes('data-text')).toBe('Flat bag')
+		expect(wrapper.find('.spec-known-widget').attributes('data-text')).toBe(
+			'Flat bag',
+		)
 	})
 
 	it('renders a promoted widget in the Nextcloud panel chrome', () => {
@@ -142,17 +159,25 @@ describe('ncDashboard entry', () => {
 		expect(resolveWidgetComponent(null, {})).toBeNull()
 		expect(resolveWidgetComponent(descriptor({ widgetKey: '' }), {})).toBeNull()
 		expect(
-			resolveWidgetComponent(descriptor(), { [KNOWN_KEY]: { component: Inner } }),
+			resolveWidgetComponent(descriptor(), {
+				[KNOWN_KEY]: { component: Inner },
+			}),
 		).toBe(Inner)
 		expect(resolveWidgetComponent(descriptor(), null)).toBe(KnownWidget)
-		expect(resolveWidgetComponent(descriptor({ widgetKey: UNKNOWN_KEY }), null)).toBeNull()
-		expect(resolveWidgetComponent(descriptor(), { [KNOWN_KEY]: 0 })).toBe(KnownWidget)
+		expect(
+			resolveWidgetComponent(descriptor({ widgetKey: UNKNOWN_KEY }), null),
+		).toBeNull()
+		expect(resolveWidgetComponent(descriptor(), { [KNOWN_KEY]: 0 })).toBe(
+			KnownWidget,
+		)
 	})
 
 	it('skips empty descriptors, refuses a registry without register(), and mounts on callback', async () => {
 		expect(registerNcDashboardWidgets([descriptor()], { register: 'x' })).toBe(0)
 		const register = vi.fn()
-		expect(registerNcDashboardWidgets([null, descriptor()], { register })).toBe(1)
+		expect(registerNcDashboardWidgets([null, descriptor()], { register })).toBe(
+			1,
+		)
 		const el = document.createElement('div')
 		document.body.appendChild(el)
 		await register.mock.calls[0][1](el)

@@ -18,7 +18,10 @@
 				v-for="(step, index) in localSteps"
 				:key="step.id || index"
 				class="journey-steps__row"
-				:class="{ 'journey-steps__row--selected': step.id === selected, 'journey-steps__row--broken': isBroken(step) }"
+				:class="{
+					'journey-steps__row--selected': step.id === selected,
+					'journey-steps__row--broken': isBroken(step),
+				}"
 				:data-testid="`journey-step-${index}`">
 				<button
 					type="button"
@@ -33,7 +36,7 @@
 					class="journey-steps__title"
 					:aria-label="t('buildiq', 'Step title')"
 					:placeholder="t('buildiq', 'Step title')"
-					@input="update(index, { title: $event.target.value })">
+					@input="update(index, { title: $event.target.value })" />
 				<select
 					v-if="step.type === 'form'"
 					:value="step.formId || ''"
@@ -46,7 +49,10 @@
 					<option v-if="isBroken(step)" :value="step.formId">
 						{{ t('buildiq', 'Missing form {id}', { id: step.formId }) }}
 					</option>
-					<option v-for="form in formOptions" :key="form.id" :value="form.id">
+					<option
+						v-for="form in formOptions"
+						:key="form.id"
+						:value="form.id">
 						{{ form.label }}
 					</option>
 				</select>
@@ -62,7 +68,12 @@
 					class="journey-steps__broken"
 					role="alert"
 					data-testid="journey-step-broken">
-					{{ t('buildiq', 'The form this step uses no longer exists. Pick another form or remove the step.') }}
+					{{
+						t(
+							'buildiq',
+							'The form this step uses no longer exists. Pick another form or remove the step.',
+						)
+					}}
 				</p>
 				<div class="journey-steps__actions">
 					<button
@@ -105,7 +116,11 @@
 </template>
 
 <script>
-import { JOURNEY_STEP_TYPES, moveStep, storedFormStep } from '../../services/journeyValidation.js'
+import {
+	JOURNEY_STEP_TYPES,
+	moveStep,
+	storedFormStep,
+} from '../../services/journeyValidation.js'
 
 export default {
 	name: 'JourneyStepsManager',
@@ -216,7 +231,10 @@ export default {
 		 * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-the-designer-must-author-steps-over-existing-form-objects
 		 */
 		remove(index) {
-			this.$emit('update:modelValue', this.localSteps.filter((_, i) => i !== index))
+			this.$emit(
+				'update:modelValue',
+				this.localSteps.filter((_, i) => i !== index),
+			)
 		},
 
 		/**
@@ -232,7 +250,10 @@ export default {
 				n++
 			}
 			const step = { id: `step-${n}`, type, title: this.typeLabel(type) }
-			this.$emit('update:modelValue', [...this.localSteps, type === 'form' ? storedFormStep(step) : step])
+			this.$emit('update:modelValue', [
+				...this.localSteps,
+				type === 'form' ? storedFormStep(step) : step,
+			])
 			this.$emit('select', step.id)
 		},
 	},

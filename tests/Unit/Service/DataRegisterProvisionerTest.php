@@ -117,6 +117,8 @@ class DataRegisterProvisionerTest extends TestCase {
 	/**
 	 * An existing register is skipped and nothing is created.
 	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#an-existing-register-is-not-reshaped
+	 *
 	 * @return void
 	 */
 	public function testSkipsAnExistingRegister(): void {
@@ -180,7 +182,7 @@ class DataRegisterProvisionerTest extends TestCase {
 					'title' => 'Cases',
 					'schemas' => [
 						'person' => [],
-						'case' => ['title' => 'Case', 'required' => ['title' => 'title'], 'properties' => ['title' => ['type' => 'string']]],
+						'case' => ['title' => 'Case', 'description' => 'A case file', 'required' => ['title' => 'title'], 'properties' => ['title' => ['type' => 'string']]],
 						'broken' => [],
 						'' => [],
 					],
@@ -194,6 +196,7 @@ class DataRegisterProvisionerTest extends TestCase {
 		self::assertSame(expected: 'Case', actual: $created[0]['title']);
 		self::assertSame(expected: ['title'], actual: $created[0]['required']);
 		self::assertSame(expected: '0.1.0', actual: $created[0]['version']);
+		self::assertSame(expected: 'A case file', actual: $created[0]['description']);
 	}//end testCreatesAMissingRegisterWithItsSchemas()
 
 	/**

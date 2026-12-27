@@ -73,6 +73,8 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 * @param array<string,mixed> $arguments The call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
 	 */
 	public function testWithoutAPlanStoreEveryWriteIsRefused(string $tool, array $arguments): void {
 		$objects = $this->createMock(ObjectServiceInterface::class);
@@ -94,6 +96,8 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 * @param string              $appSlug   The app it targets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
 	 */
 	public function testAWriteWithoutPlanIdBecomesAPendingPlan(string $tool, array $arguments, string $appSlug): void {
 		$plans = $this->createMock(AgentPlanService::class);
@@ -138,6 +142,8 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 * An authorised step runs the Copilot's handler: its route guard still refuses a javascript: route.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#an-agents-write-runs-the-copilots-handler
 	 */
 	public function testAnAuthorisedStepRunsTheSameHandler(): void {
 		$arguments = ['appSlug' => 'my-app', 'pageId' => 'p', 'title' => 'P', 'type' => 'dashboard', 'route' => 'javascript:alert(1)'];

@@ -36,6 +36,8 @@ use RuntimeException;
  * Tests for the demo-data choices and the exclusion read.
  *
  * @covers \OCA\Buildiq\Service\DemoDataService
+ * @uses \OCA\Buildiq\Service\DemoImportTally
+ * @uses   \OCA\Buildiq\Service\OpenRegisterAppImport
  */
 final class DemoDataServiceChoicesTest extends TestCase {
 

@@ -119,6 +119,28 @@ final class ApprovalFormDeclarationTest extends TestCase {
 	}//end testAnUnknownFieldIsRefusedBeforeTheCapabilityIsAsked()
 
 	/**
+	 * A read-only property cannot be listed: the save is refused with a message naming it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/automation-approval-action/spec.md#a-read-only-field-is-refused-at-save
+	 */
+	public function testAReadOnlyFieldIsRefusedByName(): void {
+		$declaration = new ApprovalFormDeclaration(
+			schemaSlug: 'klacht',
+			properties: static fn (): array => ['zaaknummer' => ['type' => 'string', 'readOnly' => true]],
+			carried: static fn (): bool => true
+		);
+
+		try {
+			$declaration->check(actions: self::actions(fields: [['field' => 'zaaknummer']]));
+			$this->fail('Expected the read-only field to be refused');
+		} catch (UnsupportedAutomationCombinationException $e) {
+			$this->assertStringContainsString('"zaaknummer"', $e->getMessage());
+		}
+	}//end testAReadOnlyFieldIsRefusedByName()
+
+	/**
 	 * Without a form neither the schema nor the capability is asked.
 	 *
 	 * @return void
@@ -149,6 +171,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
+	 * @spec openspec/specs/automation-approval-action/spec.md#a-maker-asks-the-approver-for-two-fields
 	 */
 	public function testTheChainFormKeepsTheDeclaredOrder(): void {
 		$this->assertSame(

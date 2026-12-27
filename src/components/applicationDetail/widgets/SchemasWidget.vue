@@ -78,10 +78,7 @@ function registeredSchemaDialog() {
  * @return {void}
  */
 function logDeferredSchemaDialog() {
-	if (
-		typeof console !== 'undefined'
-		&& typeof console.debug === 'function'
-	) {
+	if (typeof console !== 'undefined' && typeof console.debug === 'function') {
 		console.debug(
 			'buildiq: schema-create dialog not yet registered — deferred to schema-designer spec',
 		)
@@ -109,7 +106,9 @@ export default {
 		 */
 		formatCount(count) {
 			const total = Number(count || 0)
-			return n('buildiq', '{count} object', '{count} objects', total, { count: total })
+			return n('buildiq', '{count} object', '{count} objects', total, {
+				count: total,
+			})
 		},
 
 		/**

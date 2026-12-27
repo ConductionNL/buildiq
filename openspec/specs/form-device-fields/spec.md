@@ -36,11 +36,15 @@ and an audio length whose clip would pass the inline file cap.
 
 #### Scenario: The builder adds the file property
 
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.deviceFields.spec.js > 'asks for the missing file property of a signature' and tests/components/page-editor/FormPageEditor.deviceProperties.spec.js > 'patches the schema with the addition and keeps what it had' (vitest)
+
 - **GIVEN** schema `oplevering` without a `handtekening` property
 - **WHEN** the maker adds the signature field and chooses "Add the property to oplevering"
 - **THEN** `oplevering` gains a `file` property `handtekening`, and validation passes
 
 #### Scenario: A clip that is too long is refused
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.deviceFields.spec.js > 'an audio field longer than the inline cap names the longest length that fits' (vitest)
 
 - **GIVEN** an audio field
 - **WHEN** the maker sets the maximum length above what fits in the inline file cap
@@ -68,11 +72,14 @@ others. Audio and location fields SHALL be refused on forms in `public` mode.
 
 #### Scenario: An app without audio does not get the microphone
 
+
 - **GIVEN** an app whose forms use a location field and no audio field
 - **WHEN** an app user opens the app
 - **THEN** the page policy allows geolocation for the page itself and still refuses the microphone
 
 #### Scenario: A public form cannot ask for a position
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.deviceFields.spec.js > 'a public form marks a location or audio field, and leaves a signature alone' (vitest)
 
 - **GIVEN** a form page in `public` mode
 - **WHEN** the maker adds a location field

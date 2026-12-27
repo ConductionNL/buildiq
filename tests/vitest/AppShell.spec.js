@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,34 +7,71 @@
  * is required" state with its install button for admins only, the admin
  * check's fallback when the settings store is not ready, and a failing store
  * initialisation that is logged instead of breaking the shell.
+ *
+ * @spec openspec/specs/application-detail-ui/spec.md#resolve-app-context
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 const stores = vi.hoisted(() => ({ initialize: vi.fn(), settings: vi.fn() }))
-vi.mock('../../src/store/store.js', () => ({ initializeStores: (...a) => stores.initialize(...a) }))
-vi.mock('../../src/store/modules/settings.js', () => ({ useSettingsStore: () => stores.settings() }))
+vi.mock('../../src/store/store.js', () => ({
+	initializeStores: (...a) => stores.initialize(...a),
+}))
+vi.mock('../../src/store/modules/settings.js', () => ({
+	useSettingsStore: () => stores.settings(),
+}))
 vi.mock('@nextcloud/router', () => ({
 	generateUrl: (url) => `/index.php${url}`,
 	imagePath: (app, file) => `/apps/${app}/img/${file}`,
 }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => `${app}:${text}` }))
 vi.mock('@nextcloud/vue', () => ({
-	NcAppContent: { render() { return h('main', this.$slots.default?.()) } },
+	NcAppContent: {
+		render() {
+			return h('main', this.$slots.default?.())
+		},
+	},
 	NcEmptyContent: {
 		props: ['name', 'description'],
-		render() { return h('section', { class: 'empty' }, [h('h2', this.name), this.$slots.icon?.(), this.$slots.action?.()]) },
+		render() {
+			return h('section', { class: 'empty' }, [
+				h('h2', this.name),
+				this.$slots.icon?.(),
+				this.$slots.action?.(),
+			])
+		},
 	},
-	NcButton: { props: ['variant', 'href'], render() { return h('a', { class: 'install', href: this.href }, this.$slots.default?.()) } },
+	NcButton: {
+		props: ['variant', 'href'],
+		render() {
+			return h(
+				'a',
+				{ class: 'install', href: this.href },
+				this.$slots.default?.(),
+			)
+		},
+	},
 }))
 
 const { default: App } = await import('../../src/App.vue')
 
 const CnAppRoot = {
 	name: 'CnAppRoot',
-	props: ['appId', 'aiCompanion', 'manifest', 'registry', 'customComponents', 'pageTypes', 'translate', 'permissions'],
-	render() { return h('div', { class: 'root' }, this.$slots['dependency-missing']?.()) },
+	props: [
+		'appId',
+		'aiCompanion',
+		'manifest',
+		'registry',
+		'customComponents',
+		'pageTypes',
+		'translate',
+		'permissions',
+	],
+	render() {
+		return h('div', { class: 'root' }, this.$slots['dependency-missing']?.())
+	},
 }
 
 /**
@@ -67,7 +104,9 @@ describe('App shell', () => {
 		window.OC = { currentUser: { permissions: ['buildiq.publish'] } }
 		const manifest = { pages: [{ id: 'home' }] }
 		const pageTypes = { index: {} }
-		const root = (await mountApp({ manifest, pageTypes })).findComponent({ name: 'CnAppRoot' })
+		const root = (await mountApp({ manifest, pageTypes })).findComponent({
+			name: 'CnAppRoot',
+		})
 
 		expect(root.props('appId')).toBe('buildiq')
 		expect(root.props('aiCompanion')).toBe(true)
@@ -88,8 +127,12 @@ describe('App shell', () => {
 		const wrapper = await mountApp()
 
 		expect(wrapper.find('h2').text()).toBe('OpenRegister is required')
-		expect(wrapper.find('img').attributes('src')).toBe('/apps/buildiq/img/app-dark.svg')
-		expect(wrapper.find('a.install').attributes('href')).toBe('/index.php/settings/apps/integration/openregister')
+		expect(wrapper.find('img').attributes('src')).toBe(
+			'/apps/buildiq/img/app-dark.svg',
+		)
+		expect(wrapper.find('a.install').attributes('href')).toBe(
+			'/index.php/settings/apps/integration/openregister',
+		)
 		expect(wrapper.find('a.install').text()).toBe('Install OpenRegister')
 	})
 
@@ -100,7 +143,9 @@ describe('App shell', () => {
 	})
 
 	it('falls back to Nextcloud for the admin check when the settings store is not ready', async () => {
-		stores.settings.mockImplementation(() => { throw new Error('no active pinia') })
+		stores.settings.mockImplementation(() => {
+			throw new Error('no active pinia')
+		})
 
 		window.OC = { isUserAdmin: () => true }
 		expect((await mountApp()).find('a.install').exists()).toBe(true)
@@ -116,7 +161,10 @@ describe('App shell', () => {
 
 		const wrapper = await mountApp()
 
-		expect(error).toHaveBeenCalledWith('buildiq: initializeStores() failed', failure)
+		expect(error).toHaveBeenCalledWith(
+			'buildiq: initializeStores() failed',
+			failure,
+		)
 		expect(wrapper.find('h2').text()).toBe('OpenRegister is required')
 	})
 })

@@ -40,6 +40,12 @@ use InvalidArgumentException;
 final class FeelLexer {
 
 	/**
+	 * Characters that open and close a string literal: FEEL's double quote,
+	 * plus the single quote existing rules use.
+	 */
+	private const QUOTES = ["'", '"'];
+
+	/**
 	 * Operators spelled with two characters.
 	 */
 	private const TWO_CHAR_OPERATORS = ['==', '!=', '<=', '>='];
@@ -125,8 +131,8 @@ final class FeelLexer {
 			return null;
 		}
 
-		if ($ch === "'") {
-			return $this->lexString();
+		if (in_array($ch, self::QUOTES, true) === true) {
+			return $this->lexString(quote: $ch);
 		}
 
 		if (ctype_digit($ch) === true) {
@@ -138,17 +144,19 @@ final class FeelLexer {
 	}//end nextToken()
 
 	/**
-	 * Read a single-quoted string literal.
+	 * Read a single- or double-quoted string literal.
+	 *
+	 * @param string $quote The opening quote character, which also closes the literal.
 	 *
 	 * @return array{kind:string,value:mixed,pos:int}
 	 *
 	 * @throws InvalidArgumentException When the closing quote is missing.
 	 */
-	private function lexString(): array {
+	private function lexString(string $quote): array {
 		$start = $this->cursor;
 		++$this->cursor;
 		$buf = '';
-		while ($this->cursor < $this->len && $this->src[$this->cursor] !== "'") {
+		while ($this->cursor < $this->len && $this->src[$this->cursor] !== $quote) {
 			$buf .= $this->src[$this->cursor];
 			++$this->cursor;
 		}

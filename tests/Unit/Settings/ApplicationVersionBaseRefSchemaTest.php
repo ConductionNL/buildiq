@@ -73,6 +73,8 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 	 * Every base kind is accepted with an id and an optional pin; another kind or a stray key is not.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#the-stored-pair-has-the-shape-resolution-reads
 	 */
 	public function testTheBaseReferenceNamesItsKind(): void {
 		foreach (['template', 'buildiq-app', 'fleet-app', 'application-version'] as $kind) {
@@ -88,6 +90,8 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 	 * Both new fields are optional, so a legacy version with only a manifest blob is still valid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#both-delta-fields-are-optional
 	 */
 	public function testALegacyBlobVersionNeedsNeitherField(): void {
 		$schema = self::schema();
@@ -103,6 +107,8 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 	 * A keyed delta with a removal marker and an order key is accepted as an object.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#the-stored-pair-has-the-shape-resolution-reads
 	 */
 	public function testTheDeltaIsAKeyedObject(): void {
 		$delta = ['pages' => ['home' => ['title' => 'Start'], 'old' => ['$op' => 'remove']], '__order' => ['home']];

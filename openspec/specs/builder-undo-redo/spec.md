@@ -25,6 +25,7 @@ the explicit save action.
 
 #### Scenario: Undo restores the previous draft state
 
+
 - **WHEN** the user adds a page in the page designer
 - **AND** activates undo
 - **THEN** the draft manifest SHALL return to its state before the page
@@ -33,12 +34,14 @@ the explicit save action.
 
 #### Scenario: Redo re-applies an undone edit
 
+
 - **WHEN** the user has undone the page-add edit
 - **AND** activates redo
 - **THEN** the added page SHALL reappear in the draft exactly as before
   the undo
 
 #### Scenario: A new edit after undo truncates the redo tail
+
 
 - **WHEN** the user undoes an edit and then makes a different new edit
 - **THEN** redo SHALL no longer be available (the undone branch is
@@ -57,11 +60,13 @@ their keyboard shortcuts.
 
 #### Scenario: Both buttons disabled in a fresh session
 
+
 - **WHEN** the page designer opens on a loaded app with no edits made
 - **THEN** the Undo button SHALL be disabled
 - **AND** the Redo button SHALL be disabled
 
 #### Scenario: Buttons enable and disable as the stack moves
+
 
 - **WHEN** the user makes one edit
 - **THEN** Undo SHALL become enabled while Redo stays disabled
@@ -79,11 +84,12 @@ text-field undo wins while typing; draft-level undo/redo SHALL apply
 only when focus is outside editable fields. The handler SHALL call
 `preventDefault()` only when it actually consumes the chord.
 
-@e2e exclude mixed spec — the Ctrl-chord and editable-guard scenarios are covered by the builder-undo-redo Playwright spec; the Cmd (`metaKey`) equivalence cannot be exercised faithfully on the Linux Chromium CI runner and is verified by Vitest unit tests dispatching synthetic `metaKey` keydown events at the handler
 
 **ID:** REQ-BUR-003
 
 #### Scenario: Ctrl+Z / Ctrl+Shift+Z drive undo and redo outside fields
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'Ctrl+Shift+Z and Ctrl+Y trigger redo' (vitest)
 
 - **WHEN** focus is outside any editable control after an edit
 - **AND** the user presses `Ctrl+Z`
@@ -93,6 +99,8 @@ only when focus is outside editable fields. The handler SHALL call
 
 #### Scenario: Ctrl+Z inside a text field leaves draft history untouched
 
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'a Ctrl+Z chord targeting an <input> is ignored (native text-field undo wins)' (vitest)
+
 - **WHEN** the user is typing in a sub-editor text input
 - **AND** presses `Ctrl+Z`
 - **THEN** the draft-level history SHALL NOT move (any earlier
@@ -101,6 +109,8 @@ only when focus is outside editable fields. The handler SHALL call
   default
 
 #### Scenario: Cmd equivalents work on macOS
+
+@e2e exclude covered by tests/views/PageDesigner.undo-redo.spec.js > 'Cmd (metaKey) chords drive undo/redo identically to Ctrl chords' (vitest)
 
 - **WHEN** the platform chord uses `Cmd` instead of `Ctrl`
   (`metaKey` set, `ctrlKey` unset)
@@ -126,12 +136,14 @@ undo-bleed present at HEAD, where `reset()` had no callers).
 
 #### Scenario: History survives a sub-editor switch
 
+
 - **WHEN** the user edits page A, then selects page B (mounting a
   different sub-editor), then activates undo
 - **THEN** the edit to page A SHALL be undone
 - **AND** the history SHALL NOT have been cleared by the page switch
 
 #### Scenario: Save resets the session history
+
 
 - **WHEN** the user makes edits and saves successfully
 - **THEN** Undo and Redo SHALL both be disabled
@@ -140,6 +152,7 @@ undo-bleed present at HEAD, where `reset()` had no callers).
   via version history)
 
 #### Scenario: Version switch resets the session history
+
 
 - **WHEN** the user edits version X's draft and then switches to
   version Y via `?_version=`
@@ -167,6 +180,7 @@ the discarded staged edits.
 
 #### Scenario: Undo restores a staged field edit
 
+
 - **WHEN** the user adds a field to a schema in the schema designer
 - **AND** activates undo
 - **THEN** the staged model SHALL return to its state before the field
@@ -175,12 +189,14 @@ the discarded staged edits.
 
 #### Scenario: Discard staged edits is one undoable entry
 
+
 - **WHEN** the user has staged edits and clicks "Discard staged edits"
 - **THEN** the staged model SHALL revert to the persisted schema
 - **AND WHEN** the user activates undo
 - **THEN** the discarded staged edits SHALL be restored in full
 
 #### Scenario: Schema save resets the schema session history
+
 
 - **WHEN** the user saves the schema successfully
 - **THEN** Undo and Redo SHALL both be disabled
@@ -225,11 +241,12 @@ redo semantics SHALL be unaffected by trimming. The bound SHALL be
 configured at the Buildiq integration seam so both designers share
 it.
 
-@e2e exclude unit-scale contract — driving 101 distinct UI edits through Playwright proves nothing the engine unit tests do not; the bound, oldest-entry trimming, and never-fail push are verified by Vitest against the manifestEditHistory integration seam
 
 **ID:** REQ-BUR-007
 
 #### Scenario: Overflow drops the oldest entry
+
+@e2e exclude covered by tests/composables/manifestEditHistory.seam.spec.js > 'bounds the stack to `limit` (100 by default), dropping the oldest entry (REQ-BUR-007)' (vitest)
 
 - **WHEN** 101 distinct draft states are pushed in one session
 - **THEN** the history SHALL retain the most recent 100
@@ -237,6 +254,8 @@ it.
   error
 
 #### Scenario: Trimming never breaks redo
+
+@e2e exclude covered by tests/composables/manifestEditHistory.seam.spec.js > 'trimming never breaks redo (REQ-BUR-007)' (vitest)
 
 - **WHEN** the stack is at its bound and the user undoes several steps
   and redoes them

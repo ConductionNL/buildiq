@@ -321,6 +321,8 @@ final class VersionMergeControllerTest extends TestCase {
 	/**
 	 * Production cannot take a merge; nothing is written.
 	 *
+	 * @spec app-version-branches#production-cannot-take-a-merge
+	 *
 	 * @return void
 	 */
 	public function testProductionIsRefused(): void {

@@ -117,26 +117,7 @@ class RegistrationFormAuthoringService implements RegistrationFormAuthoringServi
 	 */
 	#[\Override]
 	public function save(array $form): array {
-		$register = (string)($form['register'] ?? '');
-		$schema = (string)($form['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			throw new InvalidArgumentException('A form has to say which register and schema it is for.');
-		}
-
-		$target = $this->targetSchema->read(
-			registerSlug: $register,
-			schemaSlug: $schema,
-			channelProperty: (string)($form['channelProperty'] ?? '')
-		);
-
-		// The validator excludes the form's own id from both uniqueness rules,
-		// so the stored set is handed over whole rather than filtered here: one
-		// place deciding what counts as a collision, not two.
-		$this->validator->validate(
-			$form,
-			$this->storedFor(register: $register, schema: $schema),
-			$target['channels']
-		);
+		$this->assertRules(form: $form);
 
 		// Decision 189: a draft saves with its findings, so an author can save a
 		// half-built form and see on each field what is still wrong. Publishing
@@ -146,24 +127,70 @@ class RegistrationFormAuthoringService implements RegistrationFormAuthoringServi
 			throw new FormDestinationRefusedException(findings: $findings);
 		}
 
+		$uuid = $this->store(form: $form);
+
+		return ['form' => self::withNewId(form: $form, uuid: $uuid), 'warnings' => [], 'findings' => $findings];
+	}//end save()
+
+	/**
+	 * Refuse a form without a register and schema, or one the authoring rules refuse.
+	 *
+	 * @param array<string, mixed> $form The form to store.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a rule or the schema refuses it.
+	 */
+	private function assertRules(array $form): void {
+		$register = (string)($form['register'] ?? '');
+		$schema = (string)($form['schema'] ?? '');
+		if ($register === '' || $schema === '') {
+			throw new InvalidArgumentException('A form has to say which register and schema it is for.');
+		}
+
+		$channelProperty = (string)($form['channelProperty'] ?? '');
+		$target = $this->targetSchema->read(registerSlug: $register, schemaSlug: $schema, channelProperty: $channelProperty);
+
+		// The validator excludes the form's own id from both uniqueness rules,
+		// so the stored set is handed over whole rather than filtered here: one
+		// place deciding what counts as a collision, not two.
+		$this->validator->validate($form, $this->storedFor(register: $register, schema: $schema), $target['channels']);
+	}//end assertRules()
+
+	/**
+	 * Save the form in OpenRegister.
+	 *
+	 * @param array<string, mixed> $form The form to store.
+	 *
+	 * @return mixed The UUID OpenRegister gave the stored form.
+	 *
+	 * @throws InvalidArgumentException When OpenRegister's schema validation refuses it.
+	 */
+	private function store(array $form): mixed {
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->registerSlug(), schema: self::SCHEMA));
 		try {
-			$saved = $this->objectService->saveObject(
-				object: $form,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $this->registerSlug(), schema: self::SCHEMA))
-			);
+			return $this->objectService->saveObject(object: $form, options: $options)->getUuid();
 		} catch (ValidationException $e) {
 			throw new InvalidArgumentException($e->getMessage(), 0, $e);
 		}
+	}//end store()
 
-		// A new form gets its id from OpenRegister: hand it back, or the caller
-		// cannot address the form it just created and a second save makes a second form.
-		$uuid = $saved->getUuid();
+	/**
+	 * A new form gets its id from OpenRegister: hand it back, or the caller
+	 * cannot address the form it just created and a second save makes a second form.
+	 *
+	 * @param array<string, mixed> $form The stored form.
+	 * @param mixed                $uuid The UUID OpenRegister gave it.
+	 *
+	 * @return array<string, mixed> The form, with its id when it had none.
+	 */
+	private static function withNewId(array $form, mixed $uuid): array {
 		if ((string)($form['id'] ?? '') === '' && is_string($uuid) === true && $uuid !== '') {
 			$form['id'] = $uuid;
 		}
 
-		return ['form' => $form, 'warnings' => [], 'findings' => $findings];
-	}//end save()
+		return $form;
+	}//end withNewId()
 
 	/**
 	 * The forms stored for a register and schema, in every status, because a

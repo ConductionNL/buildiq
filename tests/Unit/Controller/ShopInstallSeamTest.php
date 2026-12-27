@@ -43,6 +43,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Buildiq\Controller\ShopController
  * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
  * @uses \OCA\Buildiq\Controller\GitHubRequestParams
+ * @uses \OCA\Buildiq\Service\TemplateInstall
  */
 class ShopInstallSeamTest extends TestCase {
 
@@ -50,6 +51,7 @@ class ShopInstallSeamTest extends TestCase {
 	 * Every case hands the seam the expected arguments.
 	 *
 	 * @return void
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testGithubInstallHandsTheSeamTheTemplateOwnerAndSource(): void {
 		$cases = [
@@ -125,7 +127,10 @@ class ShopInstallSeamTest extends TestCase {
 	 * @return array<string,mixed> The arguments by name.
 	 */
 	private static function seamArguments(array $args): array {
-		[$template, $name, $newSlug, $ownerUid, $source] = array_pad($args, 5, null);
+		[$install, $ownerUid, $source] = array_pad($args, 3, null);
+		$template = $install?->template;
+		$name     = $install?->name;
+		$newSlug  = $install?->newSlug;
 		return [
 			'template' => $template,
 			'name' => $name,

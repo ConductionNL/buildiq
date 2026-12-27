@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * application is resolved, the upload section once it is, and the
  * `updated` payload it re-emits unchanged.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -41,13 +42,19 @@ describe('ApplicationIconTab', () => {
 
 	it('shows the note and no upload section without an application', () => {
 		const wrapper = shallowMount(ApplicationIconTab)
-		expect(wrapper.findComponent({ name: 'IconUploadSection' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'IconUploadSection' }).exists()).toBe(
+			false,
+		)
 		expect(wrapper.vm.obAppError).toBe('No application selected.')
 	})
 
 	it('re-emits the upload section payload as updated', async () => {
 		const wrapper = shallowMount(ApplicationIconTab, { props: { object: APP } })
-		await wrapper.findComponent({ name: 'IconUploadSection' }).vm.$emit('updated', { field: 'iconDark', ref: null })
-		expect(wrapper.emitted('updated')).toEqual([[{ field: 'iconDark', ref: null }]])
+		await wrapper
+			.findComponent({ name: 'IconUploadSection' })
+			.vm.$emit('updated', { field: 'iconDark', ref: null })
+		expect(wrapper.emitted('updated')).toEqual([
+			[{ field: 'iconDark', ref: null }],
+		])
 	})
 })

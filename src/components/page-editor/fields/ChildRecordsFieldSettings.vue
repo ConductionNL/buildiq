@@ -15,7 +15,9 @@
 <template>
 	<div class="child-records-settings">
 		<label class="child-records-settings__row">
-			<span class="child-records-settings__label">{{ t('buildiq', 'Child schema') }}</span>
+			<span class="child-records-settings__label">{{
+				t('buildiq', 'Child schema')
+			}}</span>
 			<select
 				class="child-records-settings__input"
 				data-testid="child-schema"
@@ -37,17 +39,28 @@
 			class="child-records-settings__unusable"
 			role="alert"
 			data-testid="child-schema-unusable">
-			{{ t('buildiq', 'This schema has no field pointing at {schema}, so its records cannot belong to this form.', { schema: parentName }) }}
+			{{
+				t(
+					'buildiq',
+					'This schema has no field pointing at {schema}, so its records cannot belong to this form.',
+					{ schema: parentName },
+				)
+			}}
 		</p>
 		<template v-if="childSchema && !unusable">
 			<label class="child-records-settings__row">
-				<span class="child-records-settings__label">{{ t('buildiq', 'Field pointing at this form') }}</span>
+				<span class="child-records-settings__label">{{
+					t('buildiq', 'Field pointing at this form')
+				}}</span>
 				<select
 					class="child-records-settings__input"
 					data-testid="child-parent-field"
 					:value="field.parentField || ''"
 					@change="write({ parentField: $event.target.value || null })">
-					<option v-for="name in referenceFields" :key="name" :value="name">
+					<option
+						v-for="name in referenceFields"
+						:key="name"
+						:value="name">
 						{{ name }}
 					</option>
 				</select>
@@ -114,7 +127,10 @@ export default {
 		 * @return {string}
 		 */
 		pickedSchema() {
-			return this.rejected || (typeof this.field.schema === 'string' ? this.field.schema : '')
+			return (
+				this.rejected
+				|| (typeof this.field.schema === 'string' ? this.field.schema : '')
+			)
 		},
 
 		/**
@@ -142,7 +158,11 @@ export default {
 		 */
 		parentName() {
 			const p = this.parent
-			return (p && (p.title || p.slug)) || this.parentSchema || t('buildiq', 'this form')
+			return (
+				(p && (p.title || p.slug))
+				|| this.parentSchema
+				|| t('buildiq', 'this form')
+			)
 		},
 
 		/**
@@ -169,7 +189,9 @@ export default {
 		 * @return {string[]}
 		 */
 		columnOptions() {
-			return schemaPropertyNames(this.childSchema).filter((n) => n !== this.field.parentField)
+			return schemaPropertyNames(this.childSchema).filter(
+				(n) => n !== this.field.parentField,
+			)
 		},
 
 		/**
@@ -203,7 +225,16 @@ export default {
 			if (!key) {
 				return null
 			}
-			return this.schemas.find((sc) => [sc.slug, sc.id, sc.uuid].some((v) => v !== undefined && v !== null && String(v) === String(key))) || null
+			return (
+				this.schemas.find((sc) =>
+					[sc.slug, sc.id, sc.uuid].some(
+						(v) =>
+							v !== undefined
+							&& v !== null
+							&& String(v) === String(key),
+					),
+				) || null
+			)
 		},
 
 		/**
@@ -244,7 +275,9 @@ export default {
 			} else {
 				wanted.delete(name)
 			}
-			const ordered = schemaPropertyNames(this.childSchema).filter((n) => wanted.has(n))
+			const ordered = schemaPropertyNames(this.childSchema).filter((n) =>
+				wanted.has(n),
+			)
 			this.write({ columns: ordered.length ? ordered : null })
 		},
 

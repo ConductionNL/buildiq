@@ -22,6 +22,8 @@ the Application, and return the stored linkage.
 
 #### Scenario: Owner links an app to a repo
 
+@e2e exclude covered by tests/modals/LinkRepoDialog.spec.js > 'posts the owner and name it was given' (vitest)
+
 - **WHEN** an owner calls `POST /api/applications/permit-tracker/github/link` with
   `{ owner: "conduction", name: "permit-tracker" }`
 - **THEN** the Application's `githubRepo` is `{ owner: "conduction", name: "permit-tracker" }`
@@ -35,11 +37,15 @@ the Application, and return the stored linkage.
 - **THEN** the response is 403
 - **AND** the Application's `githubRepo` is unchanged
 
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerTest.php::testLinkForbidsAnEditor (phpunit)
+
 #### Scenario: Nextcloud admin without owner role is rejected
 
 - **GIVEN** a Nextcloud admin not in the Application's `permissions.owners`
 - **WHEN** the admin calls the link endpoint
 - **THEN** the response is 403 (admin power does not auto-grant a GitHub write)
+
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerAdminTest.php::testAnAdminWhoIsNotAnOwnerIsRefusedEveryWrite (phpunit)
 
 ### Requirement: Push serializes via the repo format and routes every call through the broker
 
@@ -66,6 +72,8 @@ parented on the current branch head (push adds a commit, never a force overwrite
 
 #### Scenario: Owner pushes a version through the broker
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
+
 - **GIVEN** a linked Application whose owner has an allowed broker `github`
   credential
 - **WHEN** the owner calls the push endpoint with that `credentialId`
@@ -77,6 +85,8 @@ parented on the current branch head (push adds a commit, never a force overwrite
 
 #### Scenario: Push of an unlinked app creates the repo and sets the topic
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
+
 - **GIVEN** an Application with no `githubRepo` and a push request naming a new repo
 - **WHEN** an owner pushes
 - **THEN** a GitHub repository is created via the broker
@@ -86,12 +96,16 @@ parented on the current branch head (push adds a commit, never a force overwrite
 
 #### Scenario: Owner overrides created-repo visibility to private
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden and tests/Unit/Service/GitHub/SyncRequestParamsTest.php::testAnyOtherVisibilityIsPublic (phpunit)
+
 - **GIVEN** an Application with no `githubRepo` and a push request naming a new repo
 - **WHEN** an owner pushes with `visibility: 'private'`
 - **THEN** the repository is created PRIVATE (`"private": true`)
 - **AND** absent an explicit `visibility`, the repository defaults to PUBLIC
 
 #### Scenario: Push is non-destructive
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
 
 - **WHEN** an owner pushes to a linked repo
 - **THEN** the push adds a new commit parented on the current head
@@ -124,6 +138,8 @@ parser code + offending file path and SHALL create nothing.
 - **AND** `Application.productionVersion` is unchanged
 - **AND** no published version is modified
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testPullCreatesOneDraftVersionAndKeepsTheProductionVersion (phpunit)
+
 #### Scenario: Pull of a malformed repo creates nothing
 
 - **WHEN** an owner pulls a ref whose repo fails the strict `AppRepoParser` parse
@@ -131,11 +147,14 @@ parser code + offending file path and SHALL create nothing.
   and offending file path
 - **AND** no ApplicationVersion is created
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testAParseFailurePropagatesAndCreatesNothing (phpunit)
+
 #### Scenario: Public repo pull works without a credential
 
 - **GIVEN** a linked public repo and a pull request with no `credentialId`
 - **WHEN** an owner pulls a ref
 - **THEN** the repo is fetched anonymously and a draft version is created
+- @e2e exclude covered by tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testAPullWithoutACredentialFetchesAnonymouslyAndCreatesTheDraft and tests/Unit/Service/GitHubCatalogServiceTest.php::testFetchRepoFilesIncludesFlowsAndAgentsChannels (no credential: the anonymous client fetches) (phpunit)
 
 ### Requirement: GitHub sync status reports linkage, provenance, and feature availability
 
@@ -156,11 +175,15 @@ remain owner-only.
 - **THEN** the response carries `githubRepo`, `githubDefaultBranch`, the last
   pushed sha, and the last pulled sha
 
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerStatusTest.php::testStatusIsReadableByAViewerAndReportsTheLinkage (phpunit; the shas are stamped in tests/Unit/Service/GitHubAppSyncPullDraftTest.php::testPullCreatesOneDraftVersionAndKeepsTheProductionVersion and the push cases of tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php)
+
 #### Scenario: Status reports publish unavailable when the broker rules are missing
 
 - **WHEN** the broker is absent or its widened `github` write allowRules are not
   present
 - **THEN** the status response has `publishAvailable: false`
+
+@e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerStatusTest.php::testStatusReportsNullsForAnUnlinkedAppAndNoBroker (phpunit)
 
 ### Requirement: Every GitHub write is broker-routed with the token never in Buildiq
 
@@ -179,6 +202,8 @@ falling back to any token-bearing path.
 
 #### Scenario: No token appears in Buildiq during a push
 
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (phpunit)
+
 - **WHEN** an owner pushes through the broker
 - **THEN** no GitHub token is present in Buildiq's process, logs, or response
 - **AND** each GitHub call is performed by the broker with the stored credential
@@ -188,3 +213,4 @@ falling back to any token-bearing path.
 - **WHEN** the broker denies a push (rules missing or credential not allowed)
 - **THEN** the response is a generic hint-bearing failure
 - **AND** Buildiq does not attempt any token-bearing GitHub call
+- @e2e exclude covered by tests/Unit/Controller/GitHubSyncControllerTest.php::testABrokerDenialIsAGenericForbiddenAnswer and tests/Unit/Service/GitHubAppSyncCredentialRoutingGoldenTest.php::testCredentialRoutingMatchesGolden (the 'throws' cases end at the denied broker call with broker_denied; no recorded call carries a token) (phpunit)

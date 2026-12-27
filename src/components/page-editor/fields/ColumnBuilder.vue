@@ -59,7 +59,11 @@
 				class="column-builder__fx"
 				:class="{ 'column-builder__fx--on': isComputed(col) }"
 				:aria-pressed="isComputed(col) ? 'true' : 'false'"
-				:title="isComputed(col) ? t('buildiq', 'Show a property instead') : t('buildiq', 'Compute this column with an expression')"
+				:title="
+					isComputed(col)
+						? t('buildiq', 'Show a property instead')
+						: t('buildiq', 'Compute this column with an expression')
+				"
 				@click="toggleExpression(index)">
 				fx
 			</button>
@@ -105,7 +109,7 @@ const SELF_VIRTUAL_KEYS = [
  */
 function withoutExpression(column) {
 	const { expression, ...rest } = column
-	return rest.label ? rest : (rest.key || '')
+	return rest.label ? rest : rest.key || ''
 }
 
 /**
@@ -231,7 +235,9 @@ export default {
 			// Promote string shorthand to typed object once a label is added.
 			const key = this.rowKey(existing)
 			if (value) {
-				next[index] = this.isComputed(existing) ? { key, label: value, expression: existing.expression } : { key, label: value }
+				next[index] = this.isComputed(existing)
+					? { key, label: value, expression: existing.expression }
+					: { key, label: value }
 			} else if (typeof existing === 'object' && existing) {
 				next[index] = withoutLabel(existing)
 			}
@@ -246,7 +252,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-an-owner-writes-expressions-for-columns-and-form-fields-req-bqcc-002
 		 */
 		isComputed(col) {
-			return !!col && typeof col === 'object' && typeof col.expression === 'string'
+			return (
+				!!col
+				&& typeof col === 'object'
+				&& typeof col.expression === 'string'
+			)
 		},
 
 		/**
@@ -261,7 +271,9 @@ export default {
 		toggleExpression(index) {
 			const next = this.localColumns.slice()
 			const existing = next[index]
-			next[index] = this.isComputed(existing) ? withoutExpression(existing) : this.withExpression(existing)
+			next[index] = this.isComputed(existing)
+				? withoutExpression(existing)
+				: this.withExpression(existing)
 			this.$emit('update:modelValue', next)
 		},
 
@@ -273,7 +285,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-an-owner-writes-expressions-for-columns-and-form-fields-req-bqcc-002
 		 */
 		withExpression(existing) {
-			const column = typeof existing === 'object' && existing ? { ...existing } : { key: this.rowKey(existing) }
+			const column =
+				typeof existing === 'object' && existing
+					? { ...existing }
+					: { key: this.rowKey(existing) }
 			return { ...column, expression: '' }
 		},
 

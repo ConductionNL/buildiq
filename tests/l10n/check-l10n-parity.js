@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * l10n translation-PARITY gate.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
@@ -106,10 +106,14 @@ const sets = [
 		load: loadJs,
 		// en.js carries only the entries whose English differs from the key
 		// (scripts/build-l10n-js.js), so en.json is the frontend's English source.
-		source: () => ({
-			...loadJsonSet(path.join(L10N_DIR, 'en.json')),
-			...loadJs(path.join(L10N_DIR, 'en.js')),
-		}),
+		// en.js also carries the library's strings (nextcloud-vue#3664); those are
+		// the library's to translate, so only keys en.json holds count.
+		source: () => {
+			const full = loadJsonSet(path.join(L10N_DIR, 'en.json'))
+			const served = Object.entries(loadJs(path.join(L10N_DIR, 'en.js')))
+				.filter(([key]) => key in full)
+			return { ...full, ...Object.fromEntries(served) }
+		},
 	},
 	{
 		kind: 'backend (.json)',

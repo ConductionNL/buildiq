@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,7 +11,10 @@
  * not tested again here.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-exports-its-records-to-csv-or-excel-req-bqcv-004
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-switches-export-off
  */
+
 import { mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import stubDraggable from './stubs/vuedraggable.js'
@@ -26,8 +29,12 @@ vi.mock('../../src/composables/useEditorRegisterPicker.js', () => ({
 	}),
 }))
 
-const IndexPageEditor = (await import('../../src/components/page-editor/IndexPageEditor.vue')).default
-const PageListEditor = (await import('../../src/components/page-editor/PageListEditor.vue')).default
+const IndexPageEditor = (
+	await import('../../src/components/page-editor/IndexPageEditor.vue')
+).default
+const PageListEditor = (
+	await import('../../src/components/page-editor/PageListEditor.vue')
+).default
 
 /**
  * Mount the list page editor on a config.
@@ -57,11 +64,18 @@ describe('REQ-BQCV-004 list page export', () => {
 
 	it('shows the switch on for a page that offers Export', () => {
 		const wrapper = editor({ schema: 'permit', allowExport: true })
-		expect(wrapper.find('[data-testid="index-page-allow-export"]').element.checked).toBe(true)
+		expect(
+			wrapper.find('[data-testid="index-page-allow-export"]').element.checked,
+		).toBe(true)
 	})
 
 	it('a maker switches export off: the saved page carries allowExport false and keeps its other keys', async () => {
-		const wrapper = editor({ register: 'vergunningen', schema: 'permit', columns: ['title'], allowExport: true })
+		const wrapper = editor({
+			register: 'vergunningen',
+			schema: 'permit',
+			columns: ['title'],
+			allowExport: true,
+		})
 		await wrapper.find('[data-testid="index-page-allow-export"]').setValue(false)
 		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
 			register: 'vergunningen',
@@ -73,8 +87,13 @@ describe('REQ-BQCV-004 list page export', () => {
 
 	it('a maker switches export back on', async () => {
 		const wrapper = editor({ schema: 'permit', allowExport: false })
-		expect(wrapper.find('[data-testid="index-page-allow-export"]').element.checked).toBe(false)
+		expect(
+			wrapper.find('[data-testid="index-page-allow-export"]').element.checked,
+		).toBe(false)
 		await wrapper.find('[data-testid="index-page-allow-export"]').setValue(true)
-		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({ schema: 'permit', allowExport: true })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toEqual({
+			schema: 'permit',
+			allowExport: true,
+		})
 	})
 })

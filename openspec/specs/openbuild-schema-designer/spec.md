@@ -40,6 +40,7 @@ with direct DB reads.
 
 #### Scenario: Designer lists the schemas of the current virtual app
 
+
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
 - **AND** the virtual app's register namespace contains a
@@ -48,6 +49,7 @@ with direct DB reads.
 - **AND** the row shows the slug, title, version, and property count
 
 #### Scenario: Schemas from other virtual apps are not listed
+
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
@@ -80,6 +82,8 @@ field.
 
 #### Scenario: Valid Add Schema submission persists and routes to the schema
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-002: addSchema POSTs via store.saveObject and routes to the new detail page' (vitest)
+
 - **WHEN** the user submits the Add Schema form with
   `slug: customer`, `title: "Customer"`, `version: 0.1.0`
 - **AND** no `customer` schema exists in the virtual app's register
@@ -88,6 +92,8 @@ field.
   `/builder/{slug}/schemas/customer`
 
 #### Scenario: Duplicate slug is rejected before route change
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-002: addSchema surfaces a duplicate-slug error (409) as a thrown Error' (vitest)
 
 - **WHEN** the user submits the Add Schema form with a slug that
   already exists in the namespace
@@ -101,7 +107,6 @@ The schema detail view SHALL render the schema's `properties` map as
 an ordered list of `FieldRow.vue` rows. For each property the user
 SHALL be able to:
 
-@e2e exclude visual-editor component spec — add/remove/reorder `FieldRow.vue` rows, `FieldTypePicker.vue` type selection, and type-specific validation inputs (`pattern`, `format`, `minLength`, `enum`, etc.) are staged-store + component contracts verified by Vitest unit tests; property order on reload requires the runtime schema CRUD chain spec
 
 - Add a new property (appended; `FieldTypePicker.vue` chooses one of
   `string`, `number`, `integer`, `boolean`, `array`, `object`,
@@ -129,6 +134,8 @@ user activates **Save** (REQ-OBSD-006). Live validation feedback
 
 #### Scenario: Adding a string property with a regex validation
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.rows.spec.js > 'string inputs set format and pattern, parse lengths as integers, and blank removes the rule' (vitest)
+
 - **WHEN** the user adds a new property `email` of type `string`
 - **AND** sets `format: email` and `required: true`
 - **AND** clicks Save
@@ -137,6 +144,8 @@ user activates **Save** (REQ-OBSD-006). Live validation feedback
 - **AND** the schema's top-level `required` array contains `"email"`
 
 #### Scenario: Reordering two properties is reflected on reload
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-003: moving body above title is saved as x-property-order and renders that way on reload' + tests/components/schema-editor/FieldEditor.rows.spec.js > 'move up / down swap neighbours; the first cannot go up and the last cannot go down' (vitest)
 
 - **WHEN** the user drags property `body` above property `title`
 - **AND** clicks Save
@@ -149,7 +158,6 @@ The schema detail view SHALL render a `LifecycleEditor.vue` panel that
 lets the user author the schema's `x-openregister-lifecycle` block in
 full per ADR-031. The editor SHALL support:
 
-@e2e exclude visual-editor component spec — `LifecycleEditor.vue` state/transition/`on_transition` authoring, `initial` radio selection, and exactly-one-initial validation are component contracts verified by Vitest unit tests; persisted `x-openregister-lifecycle` block requires the runtime schema CRUD chain spec; covered by Newman + Vitest
 
 - Adding / removing **states** (each with a kebab-case `name` and a
   human-readable `label`).
@@ -173,6 +181,8 @@ declarative engine on schema reload (chain spec
 
 #### Scenario: Author a draft → published → archived lifecycle
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-004: a draft -> published -> archived lifecycle saves as one declarative x-openregister-lifecycle block' (vitest)
+
 - **WHEN** the user adds three states (`draft`, `published`,
   `archived`) and three transitions (`draft → published`,
   `published → archived`, `archived → draft`)
@@ -189,6 +199,8 @@ declarative engine on schema reload (chain spec
 
 #### Scenario: Removing the only initial-state designation surfaces a validation error
 
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
+
 - **WHEN** the user removes the only state marked `initial`
 - **THEN** the editor surfaces "exactly one initial state is required"
 - **AND** the Save button is disabled until the user designates a new
@@ -199,7 +211,6 @@ declarative engine on schema reload (chain spec
 The schema detail view SHALL render five further declarative
 sub-editors, each surfaced under a collapsible section:
 
-@e2e exclude visual-editor component spec — `AggregationEditor.vue`, `CalculationEditor.vue`, `NotificationEditor.vue`, `RelationEditor.vue`, `WidgetEditor.vue` emit contracts, free-text PHP rejection, and `x-openregister-*` block persistence are component + OR runtime contracts verified by Vitest unit tests + Newman; no independent Playwright-testable URL surface
 
 - `AggregationEditor.vue` — adds entries to
   `x-openregister-aggregations`. Each entry is a typed record:
@@ -246,11 +257,13 @@ accept free-text code in any field that affects runtime behaviour.
 
 #### Scenario: Calculation editor rejects free-text PHP
 
-- **WHEN** the user types `<?php return ... ?>` into a calculation
-  expression field
-- **THEN** the editor surfaces "expression must use the declarative
-  formula DSL"
-- **AND** the Save button is disabled
+- **GIVEN** the calculation editor builds an expression from parts
+  (field, value, operator), with no free-text expression field
+- **WHEN** the user types `<?php return ... ?>` into a value part
+- **THEN** it is kept as a plain text value in the declarative
+  expression, never as code
+
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'keeps typed PHP as a plain text value, never as code' (vitest)
 
 ### Requirement: Live validation and explicit Save persist to OR's runtime schema CRUD
 
@@ -260,7 +273,6 @@ checks, and the typed-record shape of every declarative sub-editor.
 Validation results SHALL surface inline per row / section and SHALL
 disable the **Save** action until the staged change is valid.
 
-@e2e exclude mixed spec — `canSave` gate (`hasStagedChanges`, `fieldNamesUnique`, `hasInitialLifecycleState`), PUT to OR runtime schema CRUD endpoint, success toast, and 4xx error inline are staged-store + OR REST contracts verified by Vitest unit tests + Newman; the runtime schema CRUD chain spec must be applied
 
 The designer SHALL NOT auto-save. The user SHALL persist staged
 changes explicitly via the **Save** action. On Save the designer
@@ -283,11 +295,15 @@ duplicate that work.
 
 #### Scenario: Invalid staged state disables Save until corrected
 
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
+
 - **WHEN** the user removes the only `initial` lifecycle state
 - **THEN** the designer's live validator surfaces the error inline
 - **AND** the **Save** button is disabled
 
 #### Scenario: Successful save round-trips through the runtime endpoint
+
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-006: save() composes a JSON-Schema body and calls store.saveObject with id' (vitest)
 
 - **WHEN** the user clicks Save with a valid staged schema
 - **THEN** the designer PUTs the composed JSON Schema body to OR's
@@ -324,7 +340,6 @@ is declarative.
 The designer SHALL surface a confirmation dialog before performing
 either of the following destructive actions:
 
-@e2e exclude visual-editor component spec — `FieldRow.vue` remove confirmation dialog and `SchemaListPanel.vue` typed-slug confirmation gate are component-dialog contracts verified by Vitest unit tests; the confirmation dialogs require the schema designer to be built with the runtime schema CRUD chain spec applied
 
 - **Delete property** — a `FieldRow.vue` remove action. The dialog
   SHALL warn that existing objects of this schema may have data in the
@@ -395,6 +410,8 @@ Every `NcButton` in the schema designer's sub-editors (`LifecycleEditor.vue`, `W
 The schema designer SHALL let a maker give a field the relation type, pick the target schema and choose one or many. The saved schema SHALL carry the relation on that property, and the Relations section SHALL list it with its target and cardinality. OpenRegister SHALL resolve the relation when the record is read, so a built app shows the linked record.
 
 #### Scenario: A request points at the person who made it
+
+@e2e exclude covered by tests/vitest/SchemaRelationField.spec.js > 'a request points at the person who made it: applicant is a relation to person with cardinality one' (vitest)
 
 - **GIVEN** an app with the schemas request and person
 - **WHEN** a maker adds the field applicant to request with type relation, target person and cardinality one, and saves

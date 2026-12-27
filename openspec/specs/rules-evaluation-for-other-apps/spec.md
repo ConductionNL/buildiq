@@ -13,9 +13,13 @@ A rule set SHALL carry `callableBy`, a list of app ids, empty by default. The ru
 - **WHEN** a maker adds portaliq to "Mag worden aangeroepen door" on rule set `parkeren-soort-vergunning` and activates it
 - **THEN** `GET /api/rules?callableBy=portaliq` lists it with its inputs `woonplaats` and `auto` and its output `soortVergunning`, and no rules
 
+@e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testTheCallableListHoldsOnlyTheRuleSetsThatListTheApp (phpunit)
+
 #### Scenario: an existing rule set stays private
 - **WHEN** a rule set without `callableBy` is listed for portaliq
 - **THEN** it is not returned
+
+@e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testTheCallableListHoldsOnlyTheRuleSetsThatListTheApp (phpunit)
 
 ### Requirement: Another app evaluates a rule set through a typed command (REQ-BQRX-002)
 

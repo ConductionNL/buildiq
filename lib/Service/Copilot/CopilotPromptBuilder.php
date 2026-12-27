@@ -169,11 +169,9 @@ class CopilotPromptBuilder {
 	 * Build the single-repair re-prompt, embedding the previous parse error.
 	 *
 	 * @param string $brief The original user brief.
-	 * @param string $previousOutput The LLM's previous (unparsable) output.
-	 * @param string $parseError The parse error encountered.
-	 * @param array<string, mixed>|null $targetContext Optional target-app context (see {@see build()}).
-	 * @param array<int, array<string, mixed>>|null $toolDescriptors Optional narrowed tool catalogue (see {@see build()}).
-	 * @param string|null $instructionsPrefix Optional agent instructions prefix (see {@see build()}).
+	 * @param array{output: string, error: string} $previous The LLM's previous (unparsable) `output` and the `error` parsing it hit.
+	 * @param array<string, mixed> $context Optional `targetContext` (target-app context), `toolDescriptors` (narrowed tool catalogue)
+	 *                                      and `instructionsPrefix` (agent instructions prefix), each as for {@see build()}.
 	 *
 	 * @return string
 	 *
@@ -183,15 +181,14 @@ class CopilotPromptBuilder {
 	 */
 	public function buildRepairPrompt(
 		string $brief,
-		string $previousOutput,
-		string $parseError,
-		?array $targetContext = null,
-		?array $toolDescriptors = null,
-		?string $instructionsPrefix = null,
+		array $previous,
+		array $context = [],
 	): string {
-		return $this->instructionsSection(instructionsPrefix: $instructionsPrefix)
+		$previousOutput = $previous['output'];
+		$parseError = $previous['error'];
+		return $this->instructionsSection(instructionsPrefix: ($context['instructionsPrefix'] ?? null))
 			. $this->knowledgeSection()
-			. $this->header(toolDescriptors: $toolDescriptors) . $this->targetSection(targetContext: $targetContext)
+			. $this->header(toolDescriptors: ($context['toolDescriptors'] ?? null)) . $this->targetSection(targetContext: ($context['targetContext'] ?? null))
 			. "\nUser brief:\n" . $brief . "\n\n"
 			. "Your previous response could not be parsed as the required JSON object.\n"
 			. 'Previous response:' . "\n" . $previousOutput . "\n\n"

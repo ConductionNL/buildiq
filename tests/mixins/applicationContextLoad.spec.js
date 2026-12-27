@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * object-prop shortcut, the forced refetch, the missing-uuid refusal, each
  * answer shape the shared fetch can return.
  */
+
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }))
@@ -18,7 +19,8 @@ beforeAll(() => {
 	globalThis.t = (_app, key) => key
 })
 
-const applicationContext = (await import('../../src/mixins/applicationContext.js')).default
+const applicationContext = (await import('../../src/mixins/applicationContext.js'))
+	.default
 
 /**
  * A component context for the mixin's method, with obAppUuid computed live.
@@ -27,8 +29,18 @@ const applicationContext = (await import('../../src/mixins/applicationContext.js
  * @return {object} The context.
  */
 function context(props) {
-	const ctx = { obApp: null, obAppError: '', obAppLoading: false, objectId: '', objectUuid: '', object: null, ...props }
-	Object.defineProperty(ctx, 'obAppUuid', { get: () => applicationContext.computed.obAppUuid.call(ctx) })
+	const ctx = {
+		obApp: null,
+		obAppError: '',
+		obAppLoading: false,
+		objectId: '',
+		objectUuid: '',
+		object: null,
+		...props,
+	}
+	Object.defineProperty(ctx, 'obAppUuid', {
+		get: () => applicationContext.computed.obAppUuid.call(ctx),
+	})
 	return ctx
 }
 

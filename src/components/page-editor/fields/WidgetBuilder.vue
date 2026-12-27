@@ -53,7 +53,7 @@
 				<input
 					type="checkbox"
 					:checked="isReadOnly(widget)"
-					@change="setReadOnly(index, $event.target.checked)">
+					@change="setReadOnly(index, $event.target.checked)" />
 				{{ t('buildiq', 'Read-only (users cannot edit fields in place)') }}
 			</label>
 			<!-- A chart is configured with the library's own chart form, the one
@@ -81,7 +81,7 @@
 				<input
 					type="checkbox"
 					:checked="hasCode(widget)"
-					@change="setCodeMode(index, $event.target.checked)">
+					@change="setCodeMode(index, $event.target.checked)" />
 				{{ t('buildiq', 'Write your own') }}
 			</label>
 			<CodeComponentEditor
@@ -258,7 +258,9 @@ export default {
 		setReadOnly(index, readOnly) {
 			const next = this.localWidgets.slice()
 			const widget = { ...(next[index] || {}) }
-			const content = { ...(isObjectValue(widget.content) ? widget.content : {}) }
+			const content = {
+				...(isObjectValue(widget.content) ? widget.content : {}),
+			}
 			if (readOnly) {
 				content.editable = false
 			} else {
@@ -293,7 +295,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-an-owner-writes-a-code-component-req-bqcc-001
 		 */
 		configOf(widget) {
-			return (widget.config && typeof widget.config === 'object') ? widget.config : {}
+			return widget.config && typeof widget.config === 'object'
+				? widget.config
+				: {}
 		},
 
 		/**

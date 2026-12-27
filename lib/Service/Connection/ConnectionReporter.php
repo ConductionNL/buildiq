@@ -373,39 +373,50 @@ class ConnectionReporter implements ConnectionReporterInterface {
 
 		try {
 			$observed = $observe();
-			if ($observed === null) {
-				return false;
-			}
 
-			[$status, $message] = $observed;
-
-			$now = $this->timeFactory->getTime();
-			if ($this->isDue(key: $key, status: $status, now: $now) === false) {
-				return false;
-			}
-
-			$sent = $this->send(
-				key: $key,
-				build: static fn (): object => new $eventClass(
-					app: self::APP_ID,
-					key: $key,
-					status: $status,
-					message: $message,
-				)
-			);
-			if ($sent === true) {
-				$this->appConfig->setValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $key, $status . '|' . $now);
-			}
-
-			return $sent;
+			return $observed !== null && $this->reportStatus(eventClass: $eventClass, observed: [$key, ...$observed]);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: could not report a connection to integriq',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('Buildiq: could not report a connection to integriq', ['key' => $key, 'exception' => $e->getMessage()]);
 			return false;
-		}//end try
+		}
 	}//end reportObserved()
+
+	/**
+	 * Send the observed status when the report memory allows it, and remember it.
+	 *
+	 * @param string                    $eventClass The integriq status event class.
+	 * @param array{0: string, 1: string, 2: string} $observed   The connection key, status and message.
+	 *
+	 * @return bool True when a report was sent.
+	 */
+	private function reportStatus(string $eventClass, array $observed): bool {
+		[$key, $status] = $observed;
+		$now = $this->timeFactory->getTime();
+		if ($this->isDue(key: $key, status: $status, now: $now) === false) {
+			return false;
+		}
+
+		$sent = $this->send(key: $key, build: self::eventBuilder(eventClass: $eventClass, observed: $observed));
+		if ($sent === true) {
+			$this->appConfig->setValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $key, $status . '|' . $now);
+		}
+
+		return $sent;
+	}//end reportStatus()
+
+	/**
+	 * The builder of the status event for the observed connection.
+	 *
+	 * @param string                    $eventClass The integriq status event class.
+	 * @param array{0: string, 1: string, 2: string} $observed   The connection key, status and message.
+	 *
+	 * @return callable(): object
+	 */
+	private static function eventBuilder(string $eventClass, array $observed): callable {
+		[$key, $status, $message] = $observed;
+
+		return static fn (): object => new $eventClass(app: self::APP_ID, key: $key, status: $status, message: $message);
+	}//end eventBuilder()
 
 	/**
 	 * Whether the report memory allows a report with this status now.

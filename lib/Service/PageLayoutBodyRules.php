@@ -80,6 +80,17 @@ final class PageLayoutBodyRules {
 	 */
 	public const PANEL_PLACEMENTS = ['side', 'tab', 'none'];
 
+	/**
+	 * The refusal per tab kind when the tab does not say what it shows.
+	 *
+	 * @var array<string, string>
+	 */
+	private const MISSING_REFERENCE = [
+		'leaf' => '%s is a leaf tab with no leaf id, so it would render an empty panel and no error.',
+		'fieldGroup' => '%s is a field group with no fields in it.',
+		'relatedList' => '%s is a related list that does not say which register and schema to list.',
+	];
+
 
 	/**
 	 * Refuse a tab whose kind is unknown, or that is missing the reference its
@@ -144,24 +155,48 @@ final class PageLayoutBodyRules {
 	 * @spec openspec/specs/page-layout-per-type/spec.md (REQ-OBPL-004)
 	 */
 	private function assertTabReference(array $tab, string $kind, string $label): void {
-		if ($kind === 'leaf' && (string)($tab['ref'] ?? '') === '') {
-			throw new InvalidArgumentException(
-				sprintf('%s is a leaf tab with no leaf id, so it would render an empty panel and no error.', $label)
-			);
-		}
-
-		if ($kind === 'fieldGroup' && (is_array($tab['fields'] ?? null) === false || $tab['fields'] === [])) {
-			throw new InvalidArgumentException(sprintf('%s is a field group with no fields in it.', $label));
-		}
-
-		if ($kind === 'relatedList'
-			&& ((string)($tab['relatedRegister'] ?? '') === '' || (string)($tab['relatedSchema'] ?? '') === '')
-		) {
-			throw new InvalidArgumentException(
-				sprintf('%s is a related list that does not say which register and schema to list.', $label)
-			);
+		$missing = [
+			'leaf' => self::lacksLeaf(tab: $tab),
+			'fieldGroup' => self::lacksFields(tab: $tab),
+			'relatedList' => self::lacksRelatedTarget(tab: $tab),
+		];
+		if (($missing[$kind] ?? false) === true) {
+			throw new InvalidArgumentException(sprintf(self::MISSING_REFERENCE[$kind], $label));
 		}
 	}//end assertTabReference()
+
+	/**
+	 * Whether a leaf tab names no leaf id.
+	 *
+	 * @param array<string, mixed> $tab The tab.
+	 *
+	 * @return bool True when the leaf id is missing.
+	 */
+	private static function lacksLeaf(array $tab): bool {
+		return (string)($tab['ref'] ?? '') === '';
+	}//end lacksLeaf()
+
+	/**
+	 * Whether a field-group tab has no fields.
+	 *
+	 * @param array<string, mixed> $tab The tab.
+	 *
+	 * @return bool True when there are no fields.
+	 */
+	private static function lacksFields(array $tab): bool {
+		return is_array($tab['fields'] ?? null) === false || $tab['fields'] === [];
+	}//end lacksFields()
+
+	/**
+	 * Whether a related-list tab does not say which register and schema to list.
+	 *
+	 * @param array<string, mixed> $tab The tab.
+	 *
+	 * @return bool True when the register or the schema is missing.
+	 */
+	private static function lacksRelatedTarget(array $tab): bool {
+		return (string)($tab['relatedRegister'] ?? '') === '' || (string)($tab['relatedSchema'] ?? '') === '';
+	}//end lacksRelatedTarget()
 
 	/**
 	 * Validate the page-level widget grid.
@@ -197,43 +232,82 @@ final class PageLayoutBodyRules {
 		}
 
 		foreach ($widgets as $widget) {
-			if (is_array($widget) === false) {
-				continue;
-			}
-
-			$id = (string)($widget['id'] ?? '');
-			if ($id === '') {
-				throw new InvalidArgumentException(sprintf('A widget on %s does not say which widget it is.', $where));
-			}
-
-			$width = (string)($widget['width'] ?? 'medium');
-			if (in_array($width, self::WIDGET_WIDTHS, true) === false) {
-				// A width the grid does not know renders at zero, which looks
-				// exactly like a widget that failed to load.
-				throw new InvalidArgumentException(
-					sprintf('"%s" has width "%s"; the grid knows %s.', $id, $width, implode(', ', self::WIDGET_WIDTHS))
-				);
-			}
-
-			foreach (($widget['conditions'] ?? []) as $condition) {
-				if (is_array($condition) === false) {
-					continue;
-				}
-
-				$operator = (string)($condition['operator'] ?? '');
-				if (in_array($operator, self::CONDITION_OPERATORS, true) === false) {
-					throw new InvalidArgumentException(
-						sprintf(
-							'"%s" has a condition with operator "%s", which nothing evaluates; expected one of %s.',
-							$id,
-							$operator,
-							implode(', ', self::CONDITION_OPERATORS)
-						)
-					);
-				}
+			if (is_array($widget) === true) {
+				$this->assertWidget(widget: $widget, where: $where);
 			}
 		}
 	}//end assertWidgetList()
+
+	/**
+	 * Refuse one widget without an id, with an unknown width, or with a
+	 * condition nothing evaluates.
+	 *
+	 * @param array<string, mixed> $widget The widget.
+	 * @param string               $where  Where the widget sits, for the message.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the widget is not renderable.
+	 */
+	private function assertWidget(array $widget, string $where): void {
+		$id = (string)($widget['id'] ?? '');
+		if ($id === '') {
+			throw new InvalidArgumentException(sprintf('A widget on %s does not say which widget it is.', $where));
+		}
+
+		self::assertWidth(widgetId: $id, width: (string)($widget['width'] ?? 'medium'));
+		foreach (($widget['conditions'] ?? []) as $condition) {
+			if (is_array($condition) === true) {
+				self::assertOperator(widgetId: $id, operator: (string)($condition['operator'] ?? ''));
+			}
+		}
+	}//end assertWidget()
+
+	/**
+	 * Refuse a width the grid does not know: it renders at zero, which looks
+	 * exactly like a widget that failed to load.
+	 *
+	 * @param string $widgetId The widget, for the message.
+	 * @param string $width    The widget's width.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the grid does not know the width.
+	 */
+	private static function assertWidth(string $widgetId, string $width): void {
+		if (in_array($width, self::WIDGET_WIDTHS, true) === true) {
+			return;
+		}
+
+		throw new InvalidArgumentException(
+			sprintf('"%s" has width "%s"; the grid knows %s.', $widgetId, $width, implode(', ', self::WIDGET_WIDTHS))
+		);
+	}//end assertWidth()
+
+	/**
+	 * Refuse a condition operator nothing evaluates.
+	 *
+	 * @param string $widgetId The widget the condition is on, for the message.
+	 * @param string $operator The condition's operator.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When nothing evaluates the operator.
+	 */
+	private static function assertOperator(string $widgetId, string $operator): void {
+		if (in_array($operator, self::CONDITION_OPERATORS, true) === true) {
+			return;
+		}
+
+		throw new InvalidArgumentException(
+			sprintf(
+				'"%s" has a condition with operator "%s", which nothing evaluates; expected one of %s.',
+				$widgetId,
+				$operator,
+				implode(', ', self::CONDITION_OPERATORS)
+			)
+		);
+	}//end assertOperator()
 
 	/**
 	 * Refuse a hidden upload field with no default: it can never be filled, so
@@ -288,12 +362,43 @@ final class PageLayoutBodyRules {
 	 * @spec openspec/specs/page-layout-task-panel/spec.md (REQ-BQTP-001, REQ-BQTP-002)
 	 */
 	public function assertTaskPanel(array $layout): void {
-		$taskList = ($layout['taskList'] ?? null);
-		if (is_array($taskList) === false || array_key_exists('panel', $taskList) === false) {
+		$panel = self::checkedPanel(layout: $layout);
+		$delta = ($layout['layoutDelta'] ?? null);
+		if ($panel === null || (is_array($delta) === true && $delta !== [])) {
 			return;
 		}
 
-		$panel = $taskList['panel'];
+		$this->assertPanelTabs(layout: $layout, panel: $panel);
+	}//end assertTaskPanel()
+
+	/**
+	 * The layout's task panel once its shape and placement are checked, or null when it declares none.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @throws InvalidArgumentException When the panel is not one a consumer can place.
+	 */
+	private static function checkedPanel(array $layout): ?array {
+		$taskList = ($layout['taskList'] ?? null);
+		if (is_array($taskList) === false || array_key_exists('panel', $taskList) === false) {
+			return null;
+		}
+
+		return self::placedPanel(panel: $taskList['panel']);
+	}//end checkedPanel()
+
+	/**
+	 * The panel when it is an object with a placement a consumer can place.
+	 *
+	 * @param mixed $panel The declared task panel.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws InvalidArgumentException When it is not an object or names an unknown placement.
+	 */
+	private static function placedPanel(mixed $panel): array {
 		if (is_array($panel) === false) {
 			throw new InvalidArgumentException('The task panel has to be an object with a placement.');
 		}
@@ -305,11 +410,20 @@ final class PageLayoutBodyRules {
 			);
 		}
 
-		$delta = ($layout['layoutDelta'] ?? null);
-		if (is_array($delta) === true && $delta !== []) {
-			return;
-		}
+		return $panel;
+	}//end placedPanel()
 
+	/**
+	 * Refuse a task panel that names a tab the layout no longer declares.
+	 *
+	 * @param array<string,mixed> $layout The page layout.
+	 * @param array<string,mixed> $panel  The task panel.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException Naming the missing tab.
+	 */
+	private function assertPanelTabs(array $layout, array $panel): void {
 		$declared = $this->tabIds(layout: $layout);
 		foreach ((array)($panel['tabs'] ?? []) as $tabId) {
 			if (in_array((string)$tabId, $declared, true) === false) {
@@ -318,7 +432,7 @@ final class PageLayoutBodyRules {
 				);
 			}
 		}
-	}//end assertTaskPanel()
+	}//end assertPanelTabs()
 
 	/**
 	 * The ids of the tabs a layout declares.

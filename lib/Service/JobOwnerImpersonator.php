@@ -128,78 +128,8 @@ class JobOwnerImpersonator {
 	 */
 	private function impersonate(string $objectId): array {
 		try {
-			// ADR-083 rule 1: the availability check spelled in the idiom the
-			// fleet recognises. Not a behaviour change — NC's
-			// `SimpleContainer::has()` IS `isset(...) || class_exists($id)`
-			// (server/lib/private/AppFramework/Utility/SimpleContainer.php:50).
-			if (class_exists('\OCA\OpenRegister\Service\ObjectService') === false) {
-				return [null, false];
-			}
-
-			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-			if (method_exists($service, 'find') === false) {
-				return [null, false];
-			}
-
-			// ⚠️ RBAC IS DELIBERATELY OFF FOR THIS ONE READ, AND ONLY THIS ONE.
-			//
-			// This lookup exists to discover WHO to impersonate, so it
-			// necessarily runs BEFORE the impersonation — the caller is still
-			// the background job's session, which is nobody. An RBAC-checked
-			// read is therefore evaluated as `Anonymous` and refused by any
-			// schema that does not grant anonymous `read`:
-			//
-			//   Buildiq: owner impersonation lookup failed for object <uuid>:
-			//   User 'Anonymous' does not have permission to 'read' objects in
-			//   schema 'Export Job'
-			//
-			// That is a chicken-and-egg, not a permission decision: you cannot
-			// read the object to learn its owner without already being someone.
-			// Observed live and in CI — every export sat at `status: queued`
-			// because the `start` transition could not fire, and the `fail`
-			// transition that should have recorded why was refused for the same
-			// reason, so the job never even reached `failed`.
-			//
-			// Why this is safe rather than a hole:
-			//   * the id is not user input — it is the argument the pipeline
-			//     itself enqueued for a job it created;
-			//   * exactly ONE field is consumed from the result, `getOwner()`;
-			//   * the outcome is strictly MORE restrictive, not less: the work
-			//     then runs AS that owner, and every write inside `$work` is
-			//     RBAC-checked against them. Failing this lookup does not deny
-			//     the write — it runs the job as Anonymous instead, which is
-			//     the weaker identity.
-			//
-			// `_multitenancy` is off for the same structural reason: a
-			// session-less job has no organisation context to scope by.
-			$object = $service->find($objectId, _rbac: false, _multitenancy: false);
-			if ($object === null) {
-				return [null, false];
-			}
-
-			// NOTE: no `method_exists($object, 'getOwner')` guard here —
-			// unlike getObject()/find(), `getOwner()` is NOT a declared
-			// method on ObjectEntity (real OR class or the test stub); it
-			// only resolves via NC Entity's magic __call(), which
-			// method_exists() cannot see (it returns false for magic-only
-			// accessors). Calling it directly is safe: the surrounding
-			// try/catch handles the (unexpected) case where $object isn't
-			// an Entity that supports it.
-			$ownerUid = $object->getOwner();
-			if ($ownerUid === null || $ownerUid === '') {
-				$this->logger->warning(
-					'Buildiq: object ' . $objectId . ' has no recorded owner — '
-					. 'cannot impersonate for this background-job write.'
-				);
-				return [null, false];
-			}
-
-			$user = $this->userManager->get($ownerUid);
+			$user = $this->ownerUser(objectId: $objectId);
 			if ($user === null) {
-				$this->logger->warning(
-					'Buildiq: object ' . $objectId . ' owner "' . $ownerUid . '" '
-					. 'no longer resolves to a Nextcloud user — cannot impersonate.'
-				);
 				return [null, false];
 			}
 
@@ -215,4 +145,118 @@ class JobOwnerImpersonator {
 			return [null, false];
 		}//end try
 	}//end impersonate()
+
+	/**
+	 * The Nextcloud user who owns the object, or null when it has none.
+	 *
+	 * A missing owner or an owner that no longer resolves is logged.
+	 *
+	 * @param string $objectId OR object id/uuid/slug.
+	 *
+	 * @return \OCP\IUser|null The owner, or null.
+	 */
+	private function ownerUser(string $objectId): ?\OCP\IUser {
+		$ownerUid = $this->ownerUid(objectId: $objectId);
+		if ($ownerUid === null) {
+			return null;
+		}
+
+		$user = $this->userManager->get($ownerUid);
+		if ($user === null) {
+			$this->logger->warning(
+				'Buildiq: object ' . $objectId . ' owner "' . $ownerUid . '" '
+				. 'no longer resolves to a Nextcloud user — cannot impersonate.'
+			);
+		}
+
+		return $user;
+	}//end ownerUser()
+
+	/**
+	 * The uid recorded as the object's owner, or null when there is none.
+	 *
+	 * @param string $objectId OR object id/uuid/slug.
+	 *
+	 * @return string|null The owner uid, or null.
+	 */
+	private function ownerUid(string $objectId): ?string {
+		$object = $this->findObject(objectId: $objectId);
+		if ($object === null) {
+			return null;
+		}
+
+		// NOTE: no `method_exists($object, 'getOwner')` guard here —
+		// unlike getObject()/find(), `getOwner()` is NOT a declared
+		// method on ObjectEntity (real OR class or the test stub); it
+		// only resolves via NC Entity's magic __call(), which
+		// method_exists() cannot see (it returns false for magic-only
+		// accessors). Calling it directly is safe: the surrounding
+		// try/catch handles the (unexpected) case where $object isn't
+		// an Entity that supports it.
+		$ownerUid = $object->getOwner();
+		if ($ownerUid === null || $ownerUid === '') {
+			$this->logger->warning(
+				'Buildiq: object ' . $objectId . ' has no recorded owner — '
+				. 'cannot impersonate for this background-job write.'
+			);
+			return null;
+		}
+
+		return $ownerUid;
+	}//end ownerUid()
+
+	/**
+	 * Read the object through OpenRegister without RBAC, or null when OR is absent.
+	 *
+	 * @param string $objectId OR object id/uuid/slug.
+	 *
+	 * @return mixed The object entity, or null.
+	 */
+	private function findObject(string $objectId): mixed {
+		// ADR-083 rule 1: the availability check spelled in the idiom the
+		// fleet recognises. Not a behaviour change — NC's
+		// `SimpleContainer::has()` IS `isset(...) || class_exists($id)`
+		// (server/lib/private/AppFramework/Utility/SimpleContainer.php:50).
+		$service = null;
+		if (class_exists('\OCA\OpenRegister\Service\ObjectService') === true) {
+			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+		}
+
+		if ($service === null || method_exists($service, 'find') === false) {
+			return null;
+		}
+
+		// ⚠️ RBAC IS DELIBERATELY OFF FOR THIS ONE READ, AND ONLY THIS ONE.
+		//
+		// This lookup exists to discover WHO to impersonate, so it
+		// necessarily runs BEFORE the impersonation — the caller is still
+		// the background job's session, which is nobody. An RBAC-checked
+		// read is therefore evaluated as `Anonymous` and refused by any
+		// schema that does not grant anonymous `read`:
+		//
+		//   Buildiq: owner impersonation lookup failed for object <uuid>:
+		//   User 'Anonymous' does not have permission to 'read' objects in
+		//   schema 'Export Job'
+		//
+		// That is a chicken-and-egg, not a permission decision: you cannot
+		// read the object to learn its owner without already being someone.
+		// Observed live and in CI — every export sat at `status: queued`
+		// because the `start` transition could not fire, and the `fail`
+		// transition that should have recorded why was refused for the same
+		// reason, so the job never even reached `failed`.
+		//
+		// Why this is safe rather than a hole:
+		//   * the id is not user input — it is the argument the pipeline
+		//     itself enqueued for a job it created;
+		//   * exactly ONE field is consumed from the result, `getOwner()`;
+		//   * the outcome is strictly MORE restrictive, not less: the work
+		//     then runs AS that owner, and every write inside `$work` is
+		//     RBAC-checked against them. Failing this lookup does not deny
+		//     the write — it runs the job as Anonymous instead, which is
+		//     the weaker identity.
+		//
+		// `_multitenancy` is off for the same structural reason: a
+		// session-less job has no organisation context to scope by.
+		return $service->find($objectId, _rbac: false, _multitenancy: false);
+	}//end findObject()
 }//end class

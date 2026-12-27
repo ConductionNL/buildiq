@@ -148,6 +148,8 @@ class AppRepoParserRejectionTest extends TestCase {
 	 * Two companion schemas cannot claim the same slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#duplicate-schema-slugs-are-rejected
 	 */
 	public function testRefusesTwoSchemasWithOneSlug(): void {
 		$files = self::validFiles() + [
@@ -155,9 +157,14 @@ class AppRepoParserRejectionTest extends TestCase {
 			'schemas/contact.json' => '{"slug": "person", "properties": {}}',
 		];
 
-		$this->expectException(exception: AppRepoParseException::class);
-
-		(new AppRepoParser())->parse(files: $files);
+		try {
+			(new AppRepoParser())->parse(files: $files);
+			$this->fail('two schema files with one slug must refuse the repository');
+		} catch (AppRepoParseException $e) {
+			$this->assertSame('schema_slug_duplicate', $e->getErrorCode());
+			$this->assertStringContainsString('schemas/person.json', $e->getMessage());
+			$this->assertStringContainsString('schemas/contact.json', $e->getMessage());
+		}
 	}//end testRefusesTwoSchemasWithOneSlug()
 
 	/**

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * key, label, type, required, pattern — and the details area's default and
  * calculation writes, plus collapsing a details area again.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../../src/components/page-editor/fields/FormFieldBuilder.vue'
@@ -34,11 +35,15 @@ function last(wrapper) {
 
 describe('FormFieldBuilder rows', () => {
 	it('writes the key, label and type; an emptied key or label stays as an empty string', async () => {
-		const wrapper = mountBuilder([{ key: 'naam', label: 'Naam', type: 'string' }])
+		const wrapper = mountBuilder([
+			{ key: 'naam', label: 'Naam', type: 'string' },
+		])
 		const [key, label] = wrapper.findAll('input[type="text"]')
 
 		await key.setValue('voornaam')
-		expect(last(wrapper)).toEqual([{ key: 'voornaam', label: 'Naam', type: 'string' }])
+		expect(last(wrapper)).toEqual([
+			{ key: 'voornaam', label: 'Naam', type: 'string' },
+		])
 
 		await label.setValue('')
 		expect(last(wrapper)).toEqual([{ key: 'naam', label: '', type: 'string' }])
@@ -48,7 +53,15 @@ describe('FormFieldBuilder rows', () => {
 	})
 
 	it('ticks required and writes a pattern; clearing either drops the key', async () => {
-		const wrapper = mountBuilder([{ key: 'postcode', label: 'Postcode', type: 'string', required: true, pattern: 'x' }])
+		const wrapper = mountBuilder([
+			{
+				key: 'postcode',
+				label: 'Postcode',
+				type: 'string',
+				required: true,
+				pattern: 'x',
+			},
+		])
 		const pattern = wrapper.findAll('input[type="text"]').at(2)
 		const required = wrapper.find('input[type="checkbox"]')
 
@@ -78,7 +91,15 @@ describe('FormFieldBuilder rows', () => {
 
 	it('a default and a calculation are written, and a null one removes the key', async () => {
 		const wrapper = mountBuilder(
-			[{ key: 'total', label: 'Total', type: 'number', calculate: { op: 'sum' }, extra: 'kept' }],
+			[
+				{
+					key: 'total',
+					label: 'Total',
+					type: 'number',
+					calculate: { op: 'sum' },
+					extra: 'kept',
+				},
+			],
 			true,
 		)
 		await wrapper.find('.form-field-builder__disclosure').trigger('click')
@@ -88,13 +109,23 @@ describe('FormFieldBuilder rows', () => {
 		defaults.vm.$emit('update:modelValue', { source: 'today' })
 		expect(last(wrapper)[0].default).toEqual({ source: 'today' })
 
-		const calculation = wrapper.findComponent({ name: 'FieldCalculationBuilder' })
+		const calculation = wrapper.findComponent({
+			name: 'FieldCalculationBuilder',
+		})
 		calculation.vm.$emit('update:modelValue', null)
-		expect(last(wrapper)[0]).toEqual({ key: 'total', label: 'Total', type: 'number', extra: 'kept' })
+		expect(last(wrapper)[0]).toEqual({
+			key: 'total',
+			label: 'Total',
+			type: 'number',
+			extra: 'kept',
+		})
 	})
 
 	it('a second click on the disclosure closes the details again', async () => {
-		const wrapper = mountBuilder([{ key: 'a', label: 'A', type: 'string' }], true)
+		const wrapper = mountBuilder(
+			[{ key: 'a', label: 'A', type: 'string' }],
+			true,
+		)
 		const disclosure = wrapper.find('.form-field-builder__disclosure')
 
 		await disclosure.trigger('click')

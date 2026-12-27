@@ -445,7 +445,9 @@ export default {
 	data() {
 		return {
 			// Whether the instance lets apps work offline (REQ-BQOM-002).
-			offlineAllowed: loadState('buildiq', 'offlineAppsAllowed', false) === true,
+			offlineAllowed:
+				loadState('buildiq', 'offlineAppsAllowed', false) === true,
+
 			// The live preview's error log; it stays in this tab.
 			debugLog: useDebugLog(),
 			selectedIndex: -1,
@@ -503,9 +505,9 @@ export default {
 			if (!i18n.sourceLanguage && i18n.languages.length === 0) {
 				return []
 			}
-			return Array.from(new Set(
-				[i18n.sourceLanguage, ...i18n.languages].filter(Boolean),
-			))
+			return Array.from(
+				new Set([i18n.sourceLanguage, ...i18n.languages].filter(Boolean)),
+			)
 		},
 
 		/**
@@ -1082,7 +1084,10 @@ export default {
 				return {
 					pages: this.actionPages,
 					flows: this.applicationFlows,
-					manualOrder: !!(this.selectedPage && this.selectedPage.manualOrder === true),
+					manualOrder: !!(
+						this.selectedPage && this.selectedPage.manualOrder === true
+					),
+
 					'onUpdate:manualOrder': this.onManualOrderUpdate,
 				}
 			}
@@ -1308,7 +1313,12 @@ export default {
 		 */
 		onOfflineFormsUpdate(forms) {
 			const current = (this.manifest && this.manifest.offline) || {}
-			this.emitManifest(withOffline(this.manifest, { takeAlong: current.takeAlong || [], forms }))
+			this.emitManifest(
+				withOffline(this.manifest, {
+					takeAlong: current.takeAlong || [],
+					forms,
+				}),
+			)
 		},
 
 		onExternalFormsUpdate(list) {

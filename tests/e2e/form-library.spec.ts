@@ -11,11 +11,11 @@
  * stack, which says so instead of failing on a missing fixture.
  *
  * @spec openspec/changes/reuse-gallery-categories-and-form-library/specs/form-library/spec.md
- * @e2e form-library/requirement-a-form-can-be-saved-to-the-library-req-bqgl-002/a-maker-shares-a-subsidy-application-form
- * @e2e form-library/requirement-the-app-store-lists-library-forms-req-bqgl-003/a-maker-finds-a-form-by-name
- * @e2e form-library/requirement-a-library-form-can-be-added-to-an-app-req-bqgl-004/a-second-app-reuses-the-form
- * @e2e form-library/requirement-forms-travel-between-organisations-req-bqgl-005/another-municipality-imports-the-form
- * @e2e form-library/requirement-forms-travel-between-organisations-req-bqgl-005/a-broken-file-is-refused
+ * @e2e form-library::a-maker-shares-a-subsidy-application-form
+ * @e2e form-library::a-maker-finds-a-form-by-name
+ * @e2e form-library::a-second-app-reuses-the-form
+ * @e2e form-library::another-municipality-imports-the-form
+ * @e2e form-library::a-broken-file-is-refused
  */
 import type { Page } from '@playwright/test'
 
@@ -160,9 +160,7 @@ test.describe('form library', () => {
 			page.locator('.bq-form-library__notice[role="status"]'),
 		).toContainText(imported.name, { timeout: 30_000 })
 
-		await page
-			.getByTestId('form-library-search')
-			.fill(`Geimporteerd ${suffix}`)
+		await page.getByTestId('form-library-search').fill(`Geimporteerd ${suffix}`)
 		const card = page.getByTestId('library-form-card').first()
 		await expect(card).toContainText('Gemeente Ander')
 		await expect(card).toContainText('Citizen engagement')

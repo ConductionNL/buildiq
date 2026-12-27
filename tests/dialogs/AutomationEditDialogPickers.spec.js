@@ -152,13 +152,14 @@ describe('AutomationEditDialog live pickers', () => {
 
 	it('lists the register schemas by slug and title, and selects the stored one', async () => {
 		route({
-			'/registers/permits/schemas': () => Promise.resolve({
-				data: [
-					{ id: 1, slug: 'permit', title: 'Permit' },
-					{ id: 2, slug: 'case' },
-					{ id: 3 },
-				],
-			}),
+			'/registers/permits/schemas': () =>
+				Promise.resolve({
+					data: [
+						{ id: 1, slug: 'permit', title: 'Permit' },
+						{ id: 2, slug: 'case' },
+						{ id: 3 },
+					],
+				}),
 		})
 		const automation = baseAutomation()
 		automation.trigger = { type: 'object-created', schema: 'case' }
@@ -180,14 +181,21 @@ describe('AutomationEditDialog live pickers', () => {
 		const noRegister = factory(baseAutomation(), '')
 		await openDialog(noRegister)
 		expect(noRegister.vm.schemaFetchFailed).toBe(true)
-		expect(axios.get.mock.calls.some(([url]) => url.includes('/schemas'))).toBe(false)
+		expect(axios.get.mock.calls.some(([url]) => url.includes('/schemas'))).toBe(
+			false,
+		)
 
-		route({ '/registers/permits/schemas': () => Promise.resolve({ data: { results: [] } }) })
+		route({
+			'/registers/permits/schemas': () =>
+				Promise.resolve({ data: { results: [] } }),
+		})
 		const empty = factory()
 		await openDialog(empty)
 		expect(empty.vm.schemaFetchFailed).toBe(true)
 
-		route({ '/registers/permits/schemas': () => Promise.reject(new Error('404')) })
+		route({
+			'/registers/permits/schemas': () => Promise.reject(new Error('404')),
+		})
 		const failed = factory()
 		await openDialog(failed)
 		expect(failed.vm.schemaFetchFailed).toBe(true)
@@ -195,15 +203,27 @@ describe('AutomationEditDialog live pickers', () => {
 		expect(failed.vm.schemaLoading).toBe(false)
 	})
 
-	it('loads the stored schema\'s lifecycle transitions for a lifecycle trigger', async () => {
+	it("loads the stored schema's lifecycle transitions for a lifecycle trigger", async () => {
 		route({
-			'/registers/permits/schemas': () => Promise.resolve({ data: { results: [{ slug: 'permit', title: 'Permit' }] } }),
-			'/api/schemas/permit': () => Promise.resolve({
-				data: { 'x-openregister-lifecycle': { transitions: { approve: {}, reject: {} } } },
-			}),
+			'/registers/permits/schemas': () =>
+				Promise.resolve({
+					data: { results: [{ slug: 'permit', title: 'Permit' }] },
+				}),
+			'/api/schemas/permit': () =>
+				Promise.resolve({
+					data: {
+						'x-openregister-lifecycle': {
+							transitions: { approve: {}, reject: {} },
+						},
+					},
+				}),
 		})
 		const automation = baseAutomation()
-		automation.trigger = { type: 'lifecycle-transition', schema: 'permit', transition: 'reject' }
+		automation.trigger = {
+			type: 'lifecycle-transition',
+			schema: 'permit',
+			transition: 'reject',
+		}
 
 		const wrapper = factory(automation)
 		await openDialog(wrapper)
@@ -213,7 +233,10 @@ describe('AutomationEditDialog live pickers', () => {
 			{ value: 'approve', label: 'approve' },
 			{ value: 'reject', label: 'reject' },
 		])
-		expect(wrapper.vm.transitionOption).toEqual({ value: 'reject', label: 'reject' })
+		expect(wrapper.vm.transitionOption).toEqual({
+			value: 'reject',
+			label: 'reject',
+		})
 		expect(wrapper.vm.transitionFetchFailed).toBe(false)
 		expect(wrapper.vm.transitionLoading).toBe(false)
 	})
@@ -269,14 +292,20 @@ describe('AutomationEditDialog live pickers', () => {
 		const wrapper = factory(automation)
 		await openDialog(wrapper)
 
-		expect(fetchMock).toHaveBeenCalledWith('/ocs/v1.php/cloud/groups?format=json', {
-			headers: { 'OCS-APIRequest': 'true' },
-		})
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/ocs/v1.php/cloud/groups?format=json',
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+			},
+		)
 		expect(wrapper.vm.groupOptions).toEqual([
 			{ value: 'admin', label: 'admin' },
 			{ value: 'permits', label: 'permits' },
 		])
-		expect(wrapper.vm.groupOption('permits')).toEqual({ value: 'permits', label: 'permits' })
+		expect(wrapper.vm.groupOption('permits')).toEqual({
+			value: 'permits',
+			label: 'permits',
+		})
 		expect(wrapper.vm.groupOption('gone')).toBeNull()
 
 		wrapper.vm.onGroupSelect(0, { value: 'admin', label: 'admin' })
@@ -289,21 +318,37 @@ describe('AutomationEditDialog live pickers', () => {
 		const groups = groupsFetch({ ok: true, groups: ['beheerders'] })
 		const fetchMock = vi.fn(async (url) => {
 			if (String(url).startsWith('/ocs/v2.php/core/autocomplete/get?')) {
-				return { ok: true, json: async () => ({ ocs: { data: [{ id: 'fenna', label: 'Fenna de Vries' }] } }) }
+				return {
+					ok: true,
+					json: async () => ({
+						ocs: { data: [{ id: 'fenna', label: 'Fenna de Vries' }] },
+					}),
+				}
 			}
 			return groups(url)
 		})
 		vi.stubGlobal('fetch', fetchMock)
-		vi.stubGlobal('t', (_app, key, vars = {}) => key.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? ''))
+		vi.stubGlobal('t', (_app, key, vars = {}) =>
+			key.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? ''),
+		)
 		const automation = baseAutomation()
 		automation.name = 'Tell the team'
-		automation.actions = [{ type: 'send-notification', subject: { en: 'Hi', nl: 'Hoi' } }]
+		automation.actions = [
+			{ type: 'send-notification', subject: { en: 'Hi', nl: 'Hoi' } },
+		]
 
 		const wrapper = factory(automation)
 		await openDialog(wrapper)
 
-		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual(['object-acl', 'group:beheerders'])
-		expect(wrapper.vm.recipientSelection(wrapper.vm.actions[0].recipients).map((o) => o.value)).toEqual(['object-acl'])
+		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual([
+			'object-acl',
+			'group:beheerders',
+		])
+		expect(
+			wrapper.vm
+				.recipientSelection(wrapper.vm.actions[0].recipients)
+				.map((o) => o.value),
+		).toEqual(['object-acl'])
 		// A manual automation runs as a flow: the access list alone reaches nobody.
 		expect(wrapper.vm.valid).toBe(false)
 		expect(wrapper.vm.validationMessage).toContain('Pick users or groups')
@@ -312,7 +357,11 @@ describe('AutomationEditDialog live pickers', () => {
 		const searched = String(fetchMock.mock.calls.at(-1)[0])
 		expect(searched).toContain('search=fen')
 		expect(searched).toContain('shareTypes%5B%5D=0')
-		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual(['object-acl', 'group:beheerders', 'user:fenna'])
+		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual([
+			'object-acl',
+			'group:beheerders',
+			'user:fenna',
+		])
 
 		wrapper.vm.onRecipientsSelect(0, [
 			{ value: 'group:beheerders' },
@@ -324,20 +373,32 @@ describe('AutomationEditDialog live pickers', () => {
 			{ kind: 'group', id: 'beheerders' },
 			{ kind: 'user', id: 'fenna' },
 		])
-		expect(wrapper.vm.recipientSelection(wrapper.vm.actions[0].recipients).map((o) => o.label))
-			.toEqual(['Group: beheerders', 'User: Fenna de Vries'])
+		expect(
+			wrapper.vm
+				.recipientSelection(wrapper.vm.actions[0].recipients)
+				.map((o) => o.label),
+		).toEqual(['Group: beheerders', 'User: Fenna de Vries'])
 		expect(wrapper.vm.incompleteStepMessage).toBe('')
 
 		wrapper.vm.onRecipientsSelect(0, [])
 		await wrapper.vm.$nextTick()
-		expect(wrapper.vm.incompleteStepMessage).toBe('Pick who this notification tells.')
+		expect(wrapper.vm.incompleteStepMessage).toBe(
+			'Pick who this notification tells.',
+		)
 
 		await wrapper.vm.onRecipientSearch('  ')
-		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual(['object-acl', 'group:beheerders'])
+		expect(wrapper.vm.recipientOptions.map((o) => o.value)).toEqual([
+			'object-acl',
+			'group:beheerders',
+		])
 	})
 
 	it('falls back to a free-text group on a refused, empty or failed listing', async () => {
-		for (const answer of [{ ok: false, groups: ['x'] }, { ok: true, groups: [] }, { throws: true }]) {
+		for (const answer of [
+			{ ok: false, groups: ['x'] },
+			{ ok: true, groups: [] },
+			{ throws: true },
+		]) {
 			vi.stubGlobal('fetch', groupsFetch(answer))
 			const wrapper = factory()
 			await openDialog(wrapper)
@@ -368,7 +429,12 @@ describe('AutomationEditDialog live pickers', () => {
 	})
 
 	it('lists OpenRegister flows for run-flow, applies a pick, and offers the classic synchronization only where one is used', async () => {
-		route({ '/api/flows': () => Promise.resolve({ data: { results: [{ uuid: 'f-1', name: 'Import' }] } }) })
+		route({
+			'/api/flows': () =>
+				Promise.resolve({
+					data: { results: [{ uuid: 'f-1', name: 'Import' }] },
+				}),
+		})
 		const automation = baseAutomation()
 		automation.actions = [{ type: 'run-flow', flowId: '' }]
 

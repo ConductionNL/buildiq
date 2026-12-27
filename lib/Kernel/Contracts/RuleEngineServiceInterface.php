@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Kernel\Contracts;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use RuntimeException;
 
 /**
@@ -52,21 +53,25 @@ interface RuleEngineServiceInterface {
 	public const EXECUTION_LOG_SCHEMA = 'rule-execution-log';
 
 	/**
-	 * Soft evaluation timeout in milliseconds (design.md Decision 10).
+	 * Evaluation time budget in milliseconds (design.md Decision 10). Past it no
+	 * side-effecting action runs and the evaluation answers TIMED_OUT.
 	 */
 	public const TIMEOUT_MS = 500;
+
+	/**
+	 * The error an evaluation over the time budget answers (REQ-BRE-006 'Evaluation timeout error').
+	 */
+	public const TIMED_OUT = 'Rule evaluation timed out';
 
 	/**
 	 * Evaluate a RuleSet against a payload.
 	 *
 	 * @param string $ruleSetSlug The RuleSet slug.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param string|null $version Optional pinned version (default: active).
-	 * @param bool $dryRun When true, side-effecting actions are suppressed.
-	 * @param bool $maskPii When true, mask PII fields in the audit log.
-	 * @param bool $preview When true, a live preview for a form being filled
-	 *                      in: no execution log entry is written and no side-effecting action runs
-	 *                      (REQ-BQLV-004). A preview answer is never trusted for a save.
+	 * @param RuleEvaluationOptions|null $options Optional pinned `version` (default: active), `dryRun` (side-effecting
+	 *                      actions are suppressed), `maskPii` (mask PII fields in the audit log) and `preview` (a live
+	 *                      preview for a form being filled in: no execution log entry is written and no side-effecting
+	 *                      action runs, REQ-BQLV-004; a preview answer is never trusted for a save).
 	 *
 	 * @return array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>}
 	 *
@@ -77,10 +82,7 @@ interface RuleEngineServiceInterface {
 	public function evaluate(
 		string $ruleSetSlug,
 		array $payload,
-		?string $version = null,
-		bool $dryRun = false,
-		bool $maskPii = true,
-		bool $preview = false,
+		?RuleEvaluationOptions $options = null,
 	): array;
 
 	/**
@@ -109,4 +111,20 @@ interface RuleEngineServiceInterface {
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-another-app-evaluates-a-rule-set-through-a-typed-command-req-bqrx-002
 	 */
 	public function evaluateForApp(string $app, array $ruleSet, array $payload): array;
+
+	/**
+	 * Evaluate a decision table that is not saved yet against a sample payload.
+	 *
+	 * The editor's preview: the same evaluator a saved table runs through, plus
+	 * the overlap and unreachable-rule findings, with no execution log entry and
+	 * no action run.
+	 *
+	 * @param array<string,mixed> $table   The DecisionTable data as the editor holds it.
+	 * @param array<string,mixed> $payload The sample inputs.
+	 *
+	 * @return array{outcome:array<string,mixed>,issues:array{overlaps:array<int,string>,unreachable:array<int,string>}}
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	public function previewTable(array $table, array $payload): array;
 }//end interface

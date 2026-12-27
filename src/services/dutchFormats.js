@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec openspec/changes/archive/2026-11-24-form-dutch-field-formats/specs/form-dutch-field-formats/spec.md#requirement-the-form-designer-offers-dutch-formats-for-a-field-req-bqdf-001
  */
+
 import { translate as t } from '@nextcloud/l10n'
 import rules from '../../lib/Settings/dutch-formats.json'
 
@@ -25,14 +26,46 @@ export const DUTCH_FORMATS = Object.freeze([...rules.formats])
  */
 export function dutchFormatOptions() {
 	return [
-		{ id: 'bsn', label: t('buildiq', 'BSN'), hint: t('buildiq', 'Checks the eleven test') },
-		{ id: 'iban', label: t('buildiq', 'IBAN'), hint: t('buildiq', 'Checks the check digits') },
-		{ id: 'nl-licence-plate', label: t('buildiq', 'Licence plate'), hint: t('buildiq', 'With or without dashes') },
-		{ id: 'phone-nl', label: t('buildiq', 'Phone number (Dutch)'), hint: t('buildiq', 'Ten digits, starting with 0 or +31') },
-		{ id: 'phone-international', label: t('buildiq', 'Phone number (international)'), hint: t('buildiq', '+ and the country code') },
-		{ id: 'postcode', label: t('buildiq', 'Postcode'), hint: t('buildiq', '1234 AB, the space is optional') },
-		{ id: 'kvk', label: t('buildiq', 'KvK number'), hint: t('buildiq', 'Eight digits') },
-		{ id: 'kvk-branch', label: t('buildiq', 'Branch number'), hint: t('buildiq', 'Twelve digits') },
+		{
+			id: 'bsn',
+			label: t('buildiq', 'BSN'),
+			hint: t('buildiq', 'Checks the eleven test'),
+		},
+		{
+			id: 'iban',
+			label: t('buildiq', 'IBAN'),
+			hint: t('buildiq', 'Checks the check digits'),
+		},
+		{
+			id: 'nl-licence-plate',
+			label: t('buildiq', 'Licence plate'),
+			hint: t('buildiq', 'With or without dashes'),
+		},
+		{
+			id: 'phone-nl',
+			label: t('buildiq', 'Phone number (Dutch)'),
+			hint: t('buildiq', 'Ten digits, starting with 0 or +31'),
+		},
+		{
+			id: 'phone-international',
+			label: t('buildiq', 'Phone number (international)'),
+			hint: t('buildiq', '+ and the country code'),
+		},
+		{
+			id: 'postcode',
+			label: t('buildiq', 'Postcode'),
+			hint: t('buildiq', '1234 AB, the space is optional'),
+		},
+		{
+			id: 'kvk',
+			label: t('buildiq', 'KvK number'),
+			hint: t('buildiq', 'Eight digits'),
+		},
+		{
+			id: 'kvk-branch',
+			label: t('buildiq', 'Branch number'),
+			hint: t('buildiq', 'Twelve digits'),
+		},
 	]
 }
 
@@ -62,15 +95,28 @@ export function dutchFormatMessage(format) {
 		iban: t('buildiq', 'This IBAN is not valid. Check the digits.'),
 		'nl-licence-plate': t('buildiq', 'This is not a Dutch licence plate.'),
 		'phone-nl': t('buildiq', 'Enter a Dutch phone number of ten digits.'),
-		'phone-international': t('buildiq', 'Enter the number with + and the country code.'),
+		'phone-international': t(
+			'buildiq',
+			'Enter the number with + and the country code.',
+		),
 		postcode: t('buildiq', 'Enter a postcode like 1234 AB.'),
 		kvk: t('buildiq', 'A KvK number has eight digits.'),
 		'kvk-branch': t('buildiq', 'A branch number has twelve digits.'),
 	}
-	return messages[format] || t('buildiq', 'This value does not have the expected format.')
+	return (
+		messages[format]
+		|| t('buildiq', 'This value does not have the expected format.')
+	)
 }
 
-const digits = (value, length) => (new RegExp(`^\\d{${length}}$`).test(value) ? value : null)
+/**
+ *
+ * @param value
+ * @param length
+ */
+function digits(value, length) {
+	return new RegExp(`^\\d{${length}}$`).test(value) ? value : null
+}
 
 /**
  * A BSN: nine digits, not all zero, passing the elfproef.
@@ -139,7 +185,10 @@ function plate(value) {
 		return null
 	}
 	const forbidden = [...rules.plateForbiddenLetters]
-	if (sideCode >= rules.plateVowelFreeFrom && forbidden.some((letter) => normalised.includes(letter))) {
+	if (
+		sideCode >= rules.plateVowelFreeFrom
+		&& forbidden.some((letter) => normalised.includes(letter))
+	) {
 		return null
 	}
 	return normalised
@@ -169,7 +218,9 @@ function postcode(value) {
 		return null
 	}
 	const letters = match[2].toUpperCase()
-	return rules.postcodeForbiddenLetters.includes(letters) ? null : match[1] + letters
+	return rules.postcodeForbiddenLetters.includes(letters)
+		? null
+		: match[1] + letters
 }
 
 const CHECKS = {

@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: a schema field that takes its value from a registry (change
  * data-registry-backed-field-option, task T07, REQ-BQRF-001 and REQ-BQRF-003).
@@ -34,10 +35,10 @@
  * the app are removed in afterAll.
  *
  * @spec openspec/changes/archive/2026-11-24-data-registry-backed-field-option/specs/schema-designer-ui/spec.md
- * @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/a-kvk-backed-field-is-declared
- * @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/the-section-is-not-offered-for-a-number
- * @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/going-back-to-typed-in-removes-the-declaration
- * @e2e schema-designer-ui/requirement-the-fields-table-shows-the-registry-source-and-a-refusal-lands-on-its-field-req-bqrf-003/the-table-shows-the-source
+ * @e2e schema-designer-ui::a-kvk-backed-field-is-declared
+ * @e2e schema-designer-ui::the-section-is-not-offered-for-a-number
+ * @e2e schema-designer-ui::going-back-to-typed-in-removes-the-declaration
+ * @e2e schema-designer-ui::the-table-shows-the-source
  *
  * NOTE: Playwright binaries are NOT installed by `npm install`. Run
  * `npm run test:e2e:install` once before invoking `npm run test:e2e`.
@@ -47,12 +48,20 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
-import { dismissOverlays, ensureApp, suppressSetupWizard, suppressSupportDialog } from './support/appFixture.ts'
+import {
+	dismissOverlays,
+	ensureApp,
+	suppressSetupWizard,
+	suppressSupportDialog,
+} from './support/appFixture.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 import { saveSchemaAndAwait } from './support/schemaSave.ts'
 
 /** The suite's admin session, written by global-setup. */
-const ADMIN = { baseURL: E2E_BASE_URL, storageState: path.resolve(__dirname, '.auth', 'admin.json') }
+const ADMIN = {
+	baseURL: E2E_BASE_URL,
+	storageState: path.resolve(__dirname, '.auth', 'admin.json'),
+}
 
 const APP_SLUG = 'pw-registry-field'
 const SCHEMA_SLUG = 'organisatie'
@@ -77,15 +86,26 @@ let skipReason = ''
  * @param body   The JSON body, if any.
  * @return The status and the parsed answer.
  */
-async function api(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function api(
+	page: Page,
+	method: string,
+	url: string,
+	body?: unknown,
+): Promise<{ status: number; data: any }> {
 	return page.evaluate(
 		async ({ method, url, body }) => {
-			const token = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken
+			const token =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
 				|| document.querySelector('head')?.getAttribute('data-requesttoken')
 				|| ''
 			const resp = await fetch(url, {
 				method,
-				headers: { requesttoken: token, 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' },
+				headers: {
+					requesttoken: token,
+					'Content-Type': 'application/json',
+					'OCS-APIRequest': 'true',
+				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 			})
 			const text = await resp.text()
@@ -108,7 +128,11 @@ async function api(page: Page, method: string, url: string, body?: unknown): Pro
  * @return The schema, or null.
  */
 async function storedSchema(page: Page): Promise<any> {
-	const { status, data } = await api(page, 'GET', `/index.php/apps/openregister/api/schemas/${NAMESPACED_SLUG}`)
+	const { status, data } = await api(
+		page,
+		'GET',
+		`/index.php/apps/openregister/api/schemas/${NAMESPACED_SLUG}`,
+	)
 	return status === 200 ? data : null
 }
 
@@ -133,8 +157,13 @@ function fieldRow(page: Page, index: number): Locator {
 async function openSchemaList(page: Page): Promise<void> {
 	// `?_version=production` targets the per-version register the wizard creates
 	// (see schema-designer.spec.ts).
-	await page.goto(`/apps/buildiq/builder/${APP_SLUG}/schemas?_version=production`, { waitUntil: 'domcontentloaded' })
-	await expect(page.locator('.buildiq-schema-list')).toBeVisible({ timeout: 45_000 })
+	await page.goto(
+		`/apps/buildiq/builder/${APP_SLUG}/schemas?_version=production`,
+		{ waitUntil: 'domcontentloaded' },
+	)
+	await expect(page.locator('.buildiq-schema-list')).toBeVisible({
+		timeout: 45_000,
+	})
 	await dismissOverlays(page)
 }
 
@@ -146,10 +175,18 @@ async function openSchemaList(page: Page): Promise<void> {
  * @param page A signed-in page.
  */
 async function openSchema(page: Page): Promise<void> {
-	await page.goto(`/apps/buildiq/builder/${APP_SLUG}/schemas/${NAMESPACED_SLUG}?_version=production`, { waitUntil: 'domcontentloaded' })
-	await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+	await page.goto(
+		`/apps/buildiq/builder/${APP_SLUG}/schemas/${NAMESPACED_SLUG}?_version=production`,
+		{ waitUntil: 'domcontentloaded' },
+	)
+	await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible(
+		{ timeout: 45_000 },
+	)
 	await dismissOverlays(page)
-	await expect(page.locator('.buildiq-field-editor__row'), 'both fields load').toHaveCount(2, { timeout: 30_000 })
+	await expect(
+		page.locator('.buildiq-field-editor__row'),
+		'both fields load',
+	).toHaveCount(2, { timeout: 30_000 })
 }
 
 test.describe('data-registry-backed-field-option: a field whose value comes from a registry', () => {
@@ -161,16 +198,25 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Registry field')
 			for (const id of INTEGRIQ_IDS) {
-				const listed = await api(page, 'GET', `/index.php/apps/${id}/api/property-sources`)
-				const results = Array.isArray(listed.data?.results) ? listed.data.results : []
-				const kvk = results.find((entry: { id?: string }) => entry?.id === PROVIDER)
+				const listed = await api(
+					page,
+					'GET',
+					`/index.php/apps/${id}/api/property-sources`,
+				)
+				const results = Array.isArray(listed.data?.results)
+					? listed.data.results
+					: []
+				const kvk = results.find(
+					(entry: { id?: string }) => entry?.id === PROVIDER,
+				)
 				if (listed.status === 200 && kvk) {
 					providerLabel = String(kvk.label ?? PROVIDER)
 					break
 				}
 			}
 			if (providerLabel === '') {
-				skipReason = 'integriq is not installed here, or does not publish the kvk property source'
+				skipReason =
+					'integriq is not installed here, or does not publish the kvk property source'
 			}
 		} finally {
 			await page.close()
@@ -183,14 +229,29 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 			await page.goto('/apps/buildiq/', { waitUntil: 'domcontentloaded' })
 			const schema = await storedSchema(page)
 			if (schema?.id !== undefined) {
-				await api(page, 'DELETE', `/index.php/apps/openregister/api/schemas/${schema.id}`)
+				await api(
+					page,
+					'DELETE',
+					`/index.php/apps/openregister/api/schemas/${schema.id}`,
+				)
 			}
-			const { data } = await api(page, 'GET', '/index.php/apps/buildiq/api/applications')
+			const { data } = await api(
+				page,
+				'GET',
+				'/index.php/apps/buildiq/api/applications',
+			)
 			const rows = Array.isArray(data) ? data : (data?.results ?? [])
-			const app = rows.find((a: any) => (a?.slug ?? a?.['@self']?.slug) === APP_SLUG)
+			const app = rows.find(
+				(a: any) => (a?.slug ?? a?.['@self']?.slug) === APP_SLUG,
+			)
 			const uuid = String(app?.id ?? app?.uuid ?? app?.['@self']?.id ?? '')
 			if (uuid !== '') {
-				await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${uuid}`, { deleteData: true })
+				await api(
+					page,
+					'DELETE',
+					`/index.php/apps/buildiq/api/applications/${uuid}`,
+					{ deleteData: true },
+				)
 			}
 		} finally {
 			await page.close()
@@ -203,20 +264,34 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 		await suppressSetupWizard(page)
 	})
 
-	// @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/a-kvk-backed-field-is-declared
-	// @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/the-section-is-not-offered-for-a-number
-	test('REQ-BQRF-001: a kvk field is declared live, and a whole number gets no value source', async ({ page }) => {
+	// @e2e schema-designer-ui::a-kvk-backed-field-is-declared
+	// @e2e schema-designer-ui::the-section-is-not-offered-for-a-number
+	test('REQ-BQRF-001: a kvk field is declared live, and a whole number gets no value source', async ({
+		page,
+	}) => {
 		await openSchemaList(page)
 
 		// Set-up: a new schema with the two fields. Scoped to the dialog; see
 		// schema-designer.spec.ts for why an unscoped slug field is ambiguous.
-		await page.getByRole('button', { name: /add schema/i }).first().click()
-		const addDialog = page.locator('[role="dialog"]').filter({ hasText: /add schema/i }).first()
+		await page
+			.getByRole('button', { name: /add schema/i })
+			.first()
+			.click()
+		const addDialog = page
+			.locator('[role="dialog"]')
+			.filter({ hasText: /add schema/i })
+			.first()
 		await expect(addDialog).toBeVisible({ timeout: 15_000 })
-		await addDialog.getByRole('textbox', { name: /schema slug/i }).fill(SCHEMA_SLUG)
-		await addDialog.getByRole('textbox', { name: /^title$/i }).fill('Organisatie')
+		await addDialog
+			.getByRole('textbox', { name: /schema slug/i })
+			.fill(SCHEMA_SLUG)
+		await addDialog
+			.getByRole('textbox', { name: /^title$/i })
+			.fill('Organisatie')
 		await addDialog.getByRole('button', { name: /^add schema$/i }).click()
-		await expect(page.getByRole('button', { name: /back to schemas/i })).toBeVisible({ timeout: 45_000 })
+		await expect(
+			page.getByRole('button', { name: /back to schemas/i }),
+		).toBeVisible({ timeout: 45_000 })
 		await dismissOverlays(page)
 
 		const addField = page.getByRole('button', { name: /add field/i })
@@ -227,36 +302,59 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 
 		const numberRow = fieldRow(page, 1)
 		await numberRow.getByLabel('Type', { exact: true }).click()
-		await page.getByRole('option', { name: /^Whole number$/ }).first().click()
-		await expect(page.getByTestId(`field-source-${NUMBER_FIELD}`), 'no "Value source" for a whole number').toHaveCount(0)
+		await page
+			.getByRole('option', { name: /^Whole number$/ })
+			.first()
+			.click()
+		await expect(
+			page.getByTestId(`field-source-${NUMBER_FIELD}`),
+			'no "Value source" for a whole number',
+		).toHaveCount(0)
 
 		const source = page.getByTestId(`field-source-${KVK_FIELD}`)
 		await expect(source, 'a text field offers "Value source"').toBeVisible()
 		await source.getByLabel('From a registry').check()
 		await source.getByLabel('Registry', { exact: true }).click()
-		await page.getByRole('option', { name: new RegExp(providerLabel) }).first().click()
+		await page
+			.getByRole('option', { name: new RegExp(providerLabel) })
+			.first()
+			.click()
 		await source.getByLabel('Look it up every time').check()
 
 		await saveSchemaAndAwait(page)
 
 		await expect
-			.poll(async () => (await storedSchema(page))?.properties?.[KVK_FIELD]?.[SOURCE_KEY] ?? null, {
-				timeout: 20_000,
-				message: 'the property carries the declaration',
-			})
+			.poll(
+				async () =>
+					(await storedSchema(page))?.properties?.[KVK_FIELD]?.[SOURCE_KEY]
+					?? null,
+				{
+					timeout: 20_000,
+					message: 'the property carries the declaration',
+				},
+			)
 			.toEqual({ provider: PROVIDER, mode: 'live', config: {} })
 		const stored = await storedSchema(page)
-		expect(stored?.properties?.[NUMBER_FIELD]?.[SOURCE_KEY], 'the whole number has none').toBeUndefined()
+		expect(
+			stored?.properties?.[NUMBER_FIELD]?.[SOURCE_KEY],
+			'the whole number has none',
+		).toBeUndefined()
 	})
 
-	// @e2e schema-designer-ui/requirement-the-fields-table-shows-the-registry-source-and-a-refusal-lands-on-its-field-req-bqrf-003/the-table-shows-the-source
-	test('REQ-BQRF-003: reopening the schema shows the registry source as the field\'s format', async ({ page }) => {
+	// @e2e schema-designer-ui::the-table-shows-the-source
+	test("REQ-BQRF-003: reopening the schema shows the registry source as the field's format", async ({
+		page,
+	}) => {
 		await openSchema(page)
-		await expect(page.getByTestId(`field-source-summary-${KVK_FIELD}`)).toContainText(`${providerLabel}, live`, { timeout: 30_000 })
+		await expect(
+			page.getByTestId(`field-source-summary-${KVK_FIELD}`),
+		).toContainText(`${providerLabel}, live`, { timeout: 30_000 })
 	})
 
-	// @e2e schema-designer-ui/requirement-a-maker-declares-that-a-field-takes-its-value-from-a-registry-req-bqrf-001/going-back-to-typed-in-removes-the-declaration
-	test('REQ-BQRF-001: choosing "Typed in" and saving removes the declaration', async ({ page }) => {
+	// @e2e schema-designer-ui::going-back-to-typed-in-removes-the-declaration
+	test('REQ-BQRF-001: choosing "Typed in" and saving removes the declaration', async ({
+		page,
+	}) => {
 		await openSchema(page)
 		const source = page.getByTestId(`field-source-${KVK_FIELD}`)
 		await expect(source).toBeVisible({ timeout: 30_000 })
@@ -264,11 +362,21 @@ test.describe('data-registry-backed-field-option: a field whose value comes from
 		await saveSchemaAndAwait(page)
 
 		await expect
-			.poll(async () => {
-				const property = (await storedSchema(page))?.properties?.[KVK_FIELD]
-				return property ? Object.hasOwn(property, SOURCE_KEY) : null
-			}, { timeout: 20_000, message: 'the property no longer carries the declaration' })
+			.poll(
+				async () => {
+					const property = (await storedSchema(page))?.properties?.[
+						KVK_FIELD
+					]
+					return property ? Object.hasOwn(property, SOURCE_KEY) : null
+				},
+				{
+					timeout: 20_000,
+					message: 'the property no longer carries the declaration',
+				},
+			)
 			.toBe(false)
-		await expect(page.getByTestId(`field-source-summary-${KVK_FIELD}`)).toHaveCount(0)
+		await expect(
+			page.getByTestId(`field-source-summary-${KVK_FIELD}`),
+		).toHaveCount(0)
 	})
 })

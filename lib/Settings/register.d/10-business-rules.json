@@ -309,7 +309,7 @@
 				"x-openregister-demo-data": "Written by the rule engine on every evaluation. A generated row is an audit record of an evaluation that never happened, under a schema that exists for GDPR article 22 explainability.",
 				"slug": "rule-execution-log",
 				"icon": "ClipboardText",
-				"version": "1.1.0",
+				"version": "1.2.0",
 				"title": "RuleExecutionLog",
 				"description": "Append-only audit record of a single rule evaluation (GDPR art. 22 explainability). Captures input (optionally PII-masked), output, triggered rules, duration and any errors.",
 				"authorization": {
@@ -392,6 +392,12 @@
 						"title": "Consumer App",
 						"type": "string",
 						"description": "Consuming app identifier, for impact analysis."
+					},
+					"dryRun": {
+						"title": "Dry run",
+						"type": "boolean",
+						"default": false,
+						"description": "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006)."
 					},
 					"callerApp": {
 						"title": "Caller app",

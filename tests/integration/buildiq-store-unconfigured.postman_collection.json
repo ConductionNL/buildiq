@@ -1,0 +1,451 @@
+{
+	"info": {
+		"_postman_id": "buildiq-store-unconfigured",
+		"name": "Buildiq Store (not configured)",
+		"description": "Newman coverage for buildiq's own store routes (store#search, store#install, store#publish) on an instance with no store registry configured, so no outside call is made: search answers not_configured with no cards and no registry host, install refuses a missing or non-kebab slug (400) and an unresolvable template (404 template_not_found), publish refuses a non-admin (403 forbidden), anonymous calls are 401, and no install slug became an app. Seeds and removes its own non-admin user.\n\nThe configured-registry paths need a store registry and are not covered here.\n\nNon-admin probes use {{noAuthBase}} plus the jar-clear pre-request.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "plain_user", "value": "newman-st-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-ST-Plain-2026!", "type": "string" }
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup — a user who is not an administrator",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
+		{
+			"name": "1. GET store/templates with no store configured — not_configured, no cards, no source",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('not_configured and nothing else: no registry host leaks', function () {",
+							"    pm.expect(pm.response.json()).to.eql({ outcome: 'not_configured', cards: [] });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/store/templates?q=hello",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates"],
+					"query": [
+						{ "key": "q", "value": "hello" }
+					]
+				}
+			}
+		},
+		{
+			"name": "2. GET store/templates as a non-admin — the same answer",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('not_configured', function () { pm.expect(pm.response.json()).to.eql({ outcome: 'not_configured', cards: [] }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/store/templates",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates"]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "3. GET store/templates anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no cards', function () { pm.expect(pm.response.json()).to.not.have.property('cards'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/store/templates",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "4. POST install without name and slug — 400 invalid_request",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_request says what is required', function () {",
+							"    pm.expect(pm.response.json()).to.eql({ error: 'invalid_request', detail: 'name and kebab-case slug required' });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/store/templates/newman-template/install",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates", "newman-template", "install"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{}"
+				}
+			}
+		},
+		{
+			"name": "5. POST install with a slug that is not kebab-case — 400 invalid_request",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400', function () { pm.response.to.have.status(400); });",
+							"pm.test('invalid_request', function () { pm.expect(pm.response.json().error).to.eql('invalid_request'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/store/templates/newman-template/install",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates", "newman-template", "install"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"name\": \"Newman store\", \"slug\": \"Not_Kebab\"}"
+				}
+			}
+		},
+		{
+			"name": "6. POST install of a template the unconfigured store cannot resolve — 404 template_not_found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('template_not_found', function () { pm.expect(pm.response.json()).to.eql({ error: 'template_not_found' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/store/templates/newman-template/install",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates", "newman-template", "install"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"name\": \"Newman store\", \"slug\": \"newman-store-{{plain_user}}\"}"
+				}
+			}
+		},
+		{
+			"name": "7. POST install anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no app reported', function () { pm.expect(pm.response.json()).to.not.have.property('uuid'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/store/templates/newman-template/install",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "templates", "newman-template", "install"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"name\": \"Anon\", \"slug\": \"newman-store-anon\"}"
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "8. POST publish as a non-admin — 403 forbidden",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('403', function () { pm.response.to.have.status(403); });",
+							"pm.test('forbidden, nothing published', function () { pm.expect(pm.response.json()).to.eql({ outcome: 'forbidden', slug: '' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/store/publish",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "publish"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"item\": {\"slug\": \"hello-world\"}}"
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "9. POST publish anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no outcome', function () { pm.expect(pm.response.json()).to.not.have.property('outcome'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "requesttoken", "value": "newman-stub" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/api/store/publish",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "store", "publish"]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"item\": {\"slug\": \"hello-world\"}}"
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "10. GET applications — none of the install slugs became an app",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('no newman-store-* app', function () {",
+							"    const slugs = pm.response.json().map(function (a) { return a.slug; });",
+							"    pm.expect(slugs.filter(function (s) { return s.indexOf('newman-store-') === 0; })).to.eql([]);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "api", "applications"]
+				}
+			}
+		},
+		{
+			"name": "11. Teardown — delete the non-admin user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });",
+							"pm.test('OCS reports success', function () { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		}
+	]
+}

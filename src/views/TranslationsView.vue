@@ -26,17 +26,38 @@
 			</button>
 		</header>
 
-		<p v-if="!languages.length" class="translations-view__hint" data-test="translations-no-languages">
-			{{ t('buildiq', 'This app is offered in one language only. Add languages in the app settings to translate its labels.') }}
+		<p
+			v-if="!languages.length"
+			class="translations-view__hint"
+			data-test="translations-no-languages">
+			{{
+				t(
+					'buildiq',
+					'This app is offered in one language only. Add languages in the app settings to translate its labels.',
+				)
+			}}
 		</p>
 
 		<template v-else>
 			<p class="translations-view__hint">
-				{{ t('buildiq', 'Labels are written in {language}. A label without a translation is shown as written.', { language: languageLabel(sourceLanguage) }) }}
+				{{
+					t(
+						'buildiq',
+						'Labels are written in {language}. A label without a translation is shown as written.',
+						{ language: languageLabel(sourceLanguage) },
+					)
+				}}
 			</p>
-			<ul class="translations-view__counts" data-test="translations-missing-counts">
+			<ul
+				class="translations-view__counts"
+				data-test="translations-missing-counts">
 				<li v-for="code in languages" :key="code">
-					{{ t('buildiq', '{language}: {count} missing', { language: languageLabel(code), count: missing[code] }) }}
+					{{
+						t('buildiq', '{language}: {count} missing', {
+							language: languageLabel(code),
+							count: missing[code],
+						})
+					}}
 				</li>
 			</ul>
 
@@ -45,12 +66,14 @@
 					<input
 						v-model="missingOnly"
 						type="checkbox"
-						data-test="translations-missing-only">
+						data-test="translations-missing-only" />
 					{{ t('buildiq', 'Missing only') }}
 				</label>
 				<label class="translations-view__filter">
 					{{ t('buildiq', 'Page') }}
-					<select v-model="pageFilter" data-test="translations-page-filter">
+					<select
+						v-model="pageFilter"
+						data-test="translations-page-filter">
 						<option value="">
 							{{ t('buildiq', 'All pages and the menu') }}
 						</option>
@@ -64,8 +87,15 @@
 				</label>
 			</div>
 
-			<p v-if="!rows.length" class="translations-view__hint" data-test="translations-empty">
-				{{ missingOnly ? t('buildiq', 'Every label is translated.') : t('buildiq', 'This version has no labels yet.') }}
+			<p
+				v-if="!rows.length"
+				class="translations-view__hint"
+				data-test="translations-empty">
+				{{
+					missingOnly
+						? t('buildiq', 'Every label is translated.')
+						: t('buildiq', 'This version has no labels yet.')
+				}}
 			</p>
 
 			<table v-else class="translations-view__table">
@@ -98,7 +128,12 @@
 								:colspan="languages.length"
 								class="translations-view__schema"
 								data-test="translations-from-schema">
-								{{ t('buildiq', 'From the schema: not translatable here') }}
+								{{
+									t(
+										'buildiq',
+										'From the schema: not translatable here',
+									)
+								}}
 							</td>
 						</template>
 						<template v-else>
@@ -108,9 +143,20 @@
 									class="translations-view__input"
 									:lang="code"
 									:value="translationOf(code, row.text)"
-									:aria-label="t('buildiq', '{language} translation of {text}', { language: languageLabel(code), text: row.text })"
+									:aria-label="
+										t(
+											'buildiq',
+											'{language} translation of {text}',
+											{
+												language: languageLabel(code),
+												text: row.text,
+											},
+										)
+									"
 									:data-test="`translation-${code}`"
-									@change="onEdit(code, row.text, $event.target.value)">
+									@change="
+										onEdit(code, row.text, $event.target.value)
+									" />
 							</td>
 						</template>
 					</tr>
@@ -205,11 +251,15 @@ export default {
 		 * @return {Array<{value: string, label: string}>}
 		 */
 		pageOptions() {
-			const pages = Array.isArray(this.manifest && this.manifest.pages) ? this.manifest.pages : []
+			const pages = Array.isArray(this.manifest && this.manifest.pages)
+				? this.manifest.pages
+				: []
 			return [{ value: '/menu', label: t('buildiq', 'Menu') }].concat(
 				pages.map((page, index) => ({
 					value: `/pages/${index}`,
-					label: (page && (page.title || page.id)) || t('buildiq', 'Page {number}', { number: index + 1 }),
+					label:
+						(page && (page.title || page.id))
+						|| t('buildiq', 'Page {number}', { number: index + 1 }),
 				})),
 			)
 		},
@@ -224,14 +274,23 @@ export default {
 		 */
 		rows() {
 			return this.labels.filter((label) => {
-				if (this.pageFilter && !label.places.some(
-					(place) => place === this.pageFilter || place.startsWith(this.pageFilter + '/'),
-				)) {
+				if (
+					this.pageFilter
+					&& !label.places.some(
+						(place) =>
+							place === this.pageFilter
+							|| place.startsWith(this.pageFilter + '/'),
+					)
+				) {
 					return false
 				}
 				if (this.missingOnly) {
-					return !label.fromSchema
-						&& this.languages.some((code) => this.translationOf(code, label.text) === '')
+					return (
+						!label.fromSchema
+						&& this.languages.some(
+							(code) => this.translationOf(code, label.text) === '',
+						)
+					)
 				}
 				return true
 			})

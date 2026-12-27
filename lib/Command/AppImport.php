@@ -128,30 +128,66 @@ class AppImport extends Command {
 		$data = $result['data'];
 		if ($result['status'] === 201) {
 			$output->writeln('<info>Imported the app "' . (string)($data['slug'] ?? '') . '" for ' . $owner . '.</info>');
-			foreach ((array)($data['warnings'] ?? []) as $warning) {
-				if (is_string($warning) === false) {
-					$warning = (string)json_encode($warning);
-				}
-
-				$output->writeln('<comment>Warning: ' . $warning . '</comment>');
-			}
-
+			self::reportWarnings(warnings: (array)($data['warnings'] ?? []), output: $output);
 			self::reportRecords(records: (array)($data['records'] ?? []), output: $output);
 			return Command::SUCCESS;
 		}
 
-		$line = 'Import refused: ' . (string)($data['error'] ?? 'error');
-		if (isset($data['path']) === true && is_string($data['path']) === true && $data['path'] !== '') {
-			$line .= ' in ' . $data['path'];
-		}
-
-		if (isset($data['detail']) === true && is_scalar($data['detail']) === true) {
-			$line .= ': ' . (string)$data['detail'];
-		}
-
-		$output->writeln('<error>' . $line . '</error>');
+		$output->writeln('<error>' . self::refusalLine(data: $data) . '</error>');
 		return Command::FAILURE;
 	}//end report()
+
+	/**
+	 * Print one line per warning of an imported app.
+	 *
+	 * @param array<int, mixed> $warnings The import's warnings.
+	 * @param OutputInterface   $output   The command output.
+	 *
+	 * @return void
+	 */
+	private static function reportWarnings(array $warnings, OutputInterface $output): void {
+		foreach ($warnings as $warning) {
+			if (is_string($warning) === false) {
+				$warning = (string)json_encode($warning);
+			}
+
+			$output->writeln('<comment>Warning: ' . $warning . '</comment>');
+		}
+	}//end reportWarnings()
+
+	/**
+	 * The line of a refused import: the error, where, and the detail.
+	 *
+	 * @param array<string, mixed> $data The refusal.
+	 *
+	 * @return string The line.
+	 */
+	private static function refusalLine(array $data): string {
+		$line = 'Import refused: ' . (string)($data['error'] ?? 'error') . self::pathSuffix(data: $data);
+
+		$detail = ($data['detail'] ?? null);
+		if (is_scalar($detail) === true) {
+			$line .= ': ' . (string)$detail;
+		}
+
+		return $line;
+	}//end refusalLine()
+
+	/**
+	 * ' in <path>' when the refusal names a path, else an empty string.
+	 *
+	 * @param array<string, mixed> $data The refusal.
+	 *
+	 * @return string
+	 */
+	private static function pathSuffix(array $data): string {
+		$path = ($data['path'] ?? null);
+		if (is_string($path) === true && $path !== '') {
+			return ' in ' . $path;
+		}
+
+		return '';
+	}//end pathSuffix()
 
 	/**
 	 * Print one line per schema of an import with records: what arrived, and what did not and why.

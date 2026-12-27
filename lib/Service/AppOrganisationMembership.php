@@ -124,22 +124,29 @@ class AppOrganisationMembership {
 	 * @return string The organisation uuid, or '' when none can be read.
 	 */
 	private function holderOf(array $application): string {
-		$self = ($application['@self'] ?? []);
-		$holder = null;
-		if (is_array($self) === true) {
-			$holder = ($self['organisation'] ?? null);
-		}
-
-		if ($holder === null) {
-			$holder = ($application['organisation'] ?? null);
-		}
-
+		$holder = (self::selfOrganisation(application: $application) ?? ($application['organisation'] ?? null));
 		if (is_string($holder) === false) {
 			return '';
 		}
 
 		return trim($holder);
 	}//end holderOf()
+
+	/**
+	 * The organisation in the application's @self block, or null without one.
+	 *
+	 * @param array<string,mixed> $application The application object.
+	 *
+	 * @return mixed
+	 */
+	private static function selfOrganisation(array $application): mixed {
+		$self = ($application['@self'] ?? []);
+		if (is_array($self) === false) {
+			return null;
+		}
+
+		return ($self['organisation'] ?? null);
+	}//end selfOrganisation()
 
 	/**
 	 * Whether the user is a member of the holder, or of an organisation whose parent chain holds it.
@@ -150,8 +157,8 @@ class AppOrganisationMembership {
 	 * @return bool True when the user belongs to the holder or one of its children.
 	 */
 	private function belongsTo(string $uid, string $holder): bool {
-		$mapper = $this->container->get(OrganisationMapper::class);
-		if (($mapper instanceof OrganisationMapper) === false) {
+		$mapper = $this->organisationMapper();
+		if ($mapper === null) {
 			return false;
 		}
 
@@ -168,4 +175,18 @@ class AppOrganisationMembership {
 
 		return false;
 	}//end belongsTo()
+
+	/**
+	 * The organisation mapper, or null when the container does not serve one.
+	 *
+	 * @return OrganisationMapper|null
+	 */
+	private function organisationMapper(): ?OrganisationMapper {
+		$mapper = $this->container->get(OrganisationMapper::class);
+		if ($mapper instanceof OrganisationMapper) {
+			return $mapper;
+		}
+
+		return null;
+	}//end organisationMapper()
 }//end class

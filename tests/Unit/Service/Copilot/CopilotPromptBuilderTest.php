@@ -123,10 +123,8 @@ class CopilotPromptBuilderTest extends TestCase {
 		$builder = new CopilotPromptBuilder(toolProvider: $this->toolProvider);
 		$prompt = $builder->buildRepairPrompt(
 			brief: 'x',
-			previousOutput: 'not json',
-			parseError: 'syntax error',
-			toolDescriptors: [['id' => 'buildiq.upsertPage', 'description' => 'Upsert page', 'inputSchema' => ['type' => 'object']]],
-			instructionsPrefix: 'Be concise.'
+			previous: ['output' => 'not json', 'error' => 'syntax error'],
+			context: ['toolDescriptors' => [['id' => 'buildiq.upsertPage', 'description' => 'Upsert page', 'inputSchema' => ['type' => 'object']]], 'instructionsPrefix' => 'Be concise.']
 		);
 
 		self::assertStringContainsString('buildiq.upsertPage', $prompt);
@@ -148,7 +146,7 @@ class CopilotPromptBuilderTest extends TestCase {
 		];
 		$knowing = $builder->withKnowledge(knowledge: $knowledge);
 		$prompt = $knowing->build(brief: 'Add a contact form', instructionsPrefix: 'Be concise.');
-		$repair = $knowing->buildRepairPrompt(brief: 'Add a contact form', previousOutput: 'oops', parseError: 'Syntax error', instructionsPrefix: 'Be concise.');
+		$repair = $knowing->buildRepairPrompt(brief: 'Add a contact form', previous: ['output' => 'oops', 'error' => 'Syntax error'], context: ['instructionsPrefix' => 'Be concise.']);
 
 		foreach ([$prompt, $repair] as $text) {
 			$instructions = strpos($text, 'Be concise.');

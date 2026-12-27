@@ -1,0 +1,339 @@
+{
+	"info": {
+		"_postman_id": "buildiq-run-endpoints",
+		"name": "Buildiq Run Endpoints",
+		"description": "Newman coverage for the two JSON/script endpoints under buildiq's run route: `GET /run/{slug}/manifest.webmanifest` (applications#webManifest: content type, no-store, id/start_url/scope, name and short_name from the Application, app-scoped icon; 404 unknown app, 404 for a user who may not open the app, 401 anonymous) and `GET /run/{slug}/offline-worker.js` (applications#offlineWorker: a JSON 404 while offline apps are not allowed, 404 unknown app, 401 anonymous). Seeds and removes its own no-role user; reads the hello-world fixture only.\n\nThe worker's 200 path (allow_offline_apps on and a manifest `offline` block) is not asserted here: in the cov-newman-3 sandbox (NC34, sqlite, php -S) it still answered 404 with both in place, which needs a look before a test pins it.\n\nNon-admin probes use {{noAuthBase}} plus the jar-clear pre-request.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
+			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+		]
+	},
+	"variable": [
+		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
+		{ "key": "noAuthBase", "value": "http://127.0.0.1:8080", "type": "string" },
+		{ "key": "admin_user", "value": "admin", "type": "string" },
+		{ "key": "admin_password", "value": "admin", "type": "string" },
+		{ "key": "test_slug", "value": "hello-world", "type": "string" },
+		{ "key": "plain_user", "value": "newman-run-plain", "type": "string" },
+		{ "key": "plain_password", "value": "Newman-Run-Plain-2026!", "type": "string" }
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup — a user with no role on hello-world",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is created (or already exists from an earlier run)', function () {",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+							"    if (pm.response.code === 400) { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(102); }",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userid\": \"{{plain_user}}\", \"password\": \"{{plain_password}}\"}"
+				}
+			}
+		},
+		{
+			"name": "1. GET the web app manifest of hello-world — 200 application/manifest+json",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200', function () { pm.response.to.have.status(200); });",
+							"pm.test('served as a web app manifest, never cached', function () {",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/manifest+json');",
+							"    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+							"});",
+							"const body = pm.response.json();",
+							"pm.test('scoped to the run route of this app, standalone', function () {",
+							"    pm.expect(body.id).to.eql('./');",
+							"    pm.expect(body.start_url).to.eql('./');",
+							"    pm.expect(body.scope).to.eql('./');",
+							"    pm.expect(body.display).to.eql('standalone');",
+							"});",
+							"pm.test('named after the Application, short_name falls back to the name', function () {",
+							"    pm.expect(body.name).to.eql('Hello World');",
+							"    pm.expect(body.short_name).to.eql(body.name);",
+							"});",
+							"pm.test('the icon is the app-scoped SVG icon route', function () {",
+							"    pm.expect(body.icons).to.be.an('array').that.is.not.empty;",
+							"    pm.expect(body.icons[0].src).to.eql('../../icons/' + pm.collectionVariables.get('test_slug') + '.svg');",
+							"    pm.expect(body.icons[0].type).to.eql('image/svg+xml');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/run/{{test_slug}}/manifest.webmanifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "{{test_slug}}", "manifest.webmanifest"]
+				}
+			}
+		},
+		{
+			"name": "2. GET the web app manifest of an unknown app — 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found as JSON, no manifest', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_found' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/run/newman-no-such-app/manifest.webmanifest",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "newman-no-such-app", "manifest.webmanifest"]
+				}
+			}
+		},
+		{
+			"name": "3. GET the web app manifest anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401 (signed-in only)', function () { pm.response.to.have.status(401); });",
+							"pm.test('no manifest leaks', function () { pm.expect(pm.response.json()).to.not.have.property('name'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/run/{{test_slug}}/manifest.webmanifest",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "{{test_slug}}", "manifest.webmanifest"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "4. GET the web app manifest as a user with no role — 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404: an app the caller may not open is not disclosed', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found, no manifest', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_found' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/run/{{test_slug}}/manifest.webmanifest",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "{{test_slug}}", "manifest.webmanifest"]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{ "key": "username", "value": "{{plain_user}}", "type": "string" },
+						{ "key": "password", "value": "{{plain_password}}", "type": "string" }
+					]
+				}
+			}
+		},
+		{
+			"name": "5. GET the offline worker while offline apps are not allowed — 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"// allow_offline_apps is off by default (SettingsService::BOOL_KEYS), and hello-world declares no `offline` block.",
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('a JSON not_found, not a script', function () {",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+							"    pm.expect(pm.response.headers.has('Service-Worker-Allowed')).to.eql(false);",
+							"    pm.expect(pm.response.json()).to.eql({ error: 'not_found' });",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/run/{{test_slug}}/offline-worker.js",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "{{test_slug}}", "offline-worker.js"]
+				}
+			}
+		},
+		{
+			"name": "6. GET the offline worker of an unknown app — 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404', function () { pm.response.to.have.status(404); });",
+							"pm.test('not_found', function () { pm.expect(pm.response.json()).to.eql({ error: 'not_found' }); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/index.php/apps/buildiq/run/newman-no-such-app/offline-worker.js",
+					"host": ["{{base_url}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "newman-no-such-app", "offline-worker.js"]
+				}
+			}
+		},
+		{
+			"name": "7. GET the offline worker anonymously — 401",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401', function () { pm.response.to.have.status(401); });",
+							"pm.test('no script', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{noAuthBase}}/index.php/apps/buildiq/run/{{test_slug}}/offline-worker.js",
+					"host": ["{{noAuthBase}}"],
+					"path": ["index.php", "apps", "buildiq", "run", "{{test_slug}}", "offline-worker.js"]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			}
+		},
+		{
+			"name": "8. Teardown — delete the no-role user",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the user is deleted', function () { pm.response.to.have.status(200); });",
+							"pm.test('OCS reports success', function () { pm.expect(pm.response.json().ocs.meta.statuscode).to.eql(200); });"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/cloud/users/{{plain_user}}?format=json",
+					"host": ["{{base_url}}"],
+					"path": ["ocs", "v2.php", "cloud", "users", "{{plain_user}}"],
+					"query": [
+						{ "key": "format", "value": "json" }
+					]
+				}
+			}
+		}
+	]
+}

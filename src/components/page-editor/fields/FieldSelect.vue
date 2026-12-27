@@ -15,10 +15,7 @@
 			<option value="">
 				{{ emptyText }}
 			</option>
-			<option
-				v-for="field in fields"
-				:key="field"
-				:value="field">
+			<option v-for="field in fields" :key="field" :value="field">
 				{{ field }}
 			</option>
 		</select>

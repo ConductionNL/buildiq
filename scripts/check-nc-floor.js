@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -33,10 +33,10 @@ const path = require('path')
 
 const REPO = path.resolve(__dirname, '..')
 const INFO = path.join(REPO, 'appinfo', 'info.xml')
-const WORKFLOW = path.join(REPO, '.github', 'workflows', 'code-quality.yml')
+const WORKFLOW = path.join(REPO, '.github', 'workflows', 'ci.yml')
 
 const EXPECTED_NC_FLOOR = 32
-const EXPECTED_PHP_FLOOR = '8.3'
+const EXPECTED_PHP_FLOOR = '8.4'
 
 /**
  * Read a file or fail loudly. A check that could not run must not look like a

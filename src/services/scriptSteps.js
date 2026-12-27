@@ -51,9 +51,17 @@ export function scriptStepsAllowed() {
  */
 export async function fetchCodeNodeAvailable() {
 	try {
-		const { data } = await axios.get(generateUrl('/apps/openregister/api/flow/node-catalog'))
-		const rows = Array.isArray(data && data.results) ? data.results : (Array.isArray(data) ? data : [])
-		return rows.some((node) => node && (node.id === CODE_NODE || node.type === CODE_NODE))
+		const { data } = await axios.get(
+			generateUrl('/apps/openregister/api/flow/node-catalog'),
+		)
+		const rows = Array.isArray(data && data.results)
+			? data.results
+			: Array.isArray(data)
+				? data
+				: []
+		return rows.some(
+			(node) => node && (node.id === CODE_NODE || node.type === CODE_NODE),
+		)
 	} catch {
 		return false
 	}
@@ -76,7 +84,10 @@ export function scriptStepDisabledReason({ allowed, runnerAvailable, owner }) {
 		return t('buildiq', 'Script steps are turned off for this instance.')
 	}
 	if (runnerAvailable !== true) {
-		return t('buildiq', 'The code runner is not installed, so scripts cannot run.')
+		return t(
+			'buildiq',
+			'The code runner is not installed, so scripts cannot run.',
+		)
 	}
 	if (owner === false) {
 		return t('buildiq', 'Only app owners can change a script step.')
@@ -125,7 +136,11 @@ export function scriptStepIncomplete(action) {
 		return t('buildiq', 'Write the script before saving.')
 	}
 	const timeout = timeoutOf(action.timeoutSeconds)
-	if (!Number.isInteger(timeout) || timeout < MIN_TIMEOUT || timeout > MAX_TIMEOUT) {
+	if (
+		!Number.isInteger(timeout)
+		|| timeout < MIN_TIMEOUT
+		|| timeout > MAX_TIMEOUT
+	) {
 		return t('buildiq', 'A script may run between 1 and 30 seconds.')
 	}
 	return ''
@@ -171,15 +186,25 @@ export function parseSampleItems(text) {
 	try {
 		parsed = JSON.parse(trimmed)
 	} catch {
-		return { items: [], error: t('buildiq', 'The sample items are not valid JSON.') }
+		return {
+			items: [],
+			error: t('buildiq', 'The sample items are not valid JSON.'),
+		}
 	}
 	const list = Array.isArray(parsed) ? parsed : [parsed]
-	const isObject = (item) => item !== null && typeof item === 'object' && !Array.isArray(item)
+	const isObject = (item) =>
+		item !== null && typeof item === 'object' && !Array.isArray(item)
 	if (list.length === 0 || !list.every(isObject)) {
-		return { items: [], error: t('buildiq', 'Sample items are an object, or a list of objects.') }
+		return {
+			items: [],
+			error: t('buildiq', 'Sample items are an object, or a list of objects.'),
+		}
 	}
 	if (list.length > MAX_SAMPLE_ITEMS) {
-		return { items: [], error: t('buildiq', 'Test with at most 50 sample items.') }
+		return {
+			items: [],
+			error: t('buildiq', 'Test with at most 50 sample items.'),
+		}
 	}
 	return { items: list, error: '' }
 }
@@ -204,13 +229,17 @@ export async function testScriptStep(action, items) {
 		items,
 	}
 	try {
-		const { data } = await axios.post(generateUrl('/apps/openregister/api/flow-code/test'), body)
+		const { data } = await axios.post(
+			generateUrl('/apps/openregister/api/flow-code/test'),
+			body,
+		)
 		return { items: listOf(data?.items), logs: listOf(data?.logs), error: '' }
 	} catch (failure) {
 		const data = failure?.response?.data ?? {}
-		const error = typeof data.error === 'string' && data.error !== ''
-			? data.error
-			: t('buildiq', 'The script could not be tested.')
+		const error =
+			typeof data.error === 'string' && data.error !== ''
+				? data.error
+				: t('buildiq', 'The script could not be tested.')
 		return { items: [], logs: listOf(data.logs), error }
 	}
 }

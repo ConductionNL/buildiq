@@ -16,7 +16,8 @@ import { generateUrl } from '@nextcloud/router'
  * pattern as `EmbedOrigins::PATTERN` and the register's
  * `Application.embed.origins` items.
  */
-export const ORIGIN_PATTERN = /^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::[0-9]{1,5})?$/
+export const ORIGIN_PATTERN =
+	/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::[0-9]{1,5})?$/
 
 /**
  * Why an origin cannot be saved, or '' when it can.
@@ -52,7 +53,9 @@ export function originProblem(origin) {
  * @spec openspec/changes/archive/2026-11-24-apps-embed-in-other-sites/specs/app-embedding/spec.md#requirement-a-maker-switches-embedding-on-and-lists-the-allowed-sites-req-bqem-001
  */
 export function normaliseEmbed(embed) {
-	const origins = Array.isArray(embed?.origins) ? embed.origins.filter((origin) => typeof origin === 'string') : []
+	const origins = Array.isArray(embed?.origins)
+		? embed.origins.filter((origin) => typeof origin === 'string')
+		: []
 	return { enabled: embed?.enabled === true, origins }
 }
 

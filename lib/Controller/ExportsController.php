@@ -522,20 +522,45 @@ class ExportsController extends Controller {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-37
 	 */
 	private function validateSubmitBody(array $body): ?JSONResponse {
-		$target = $this->readStringField(body: $body, field: 'target', default: 'zip');
-		if (in_array($target, ['zip', 'server', 'github'], true) === false) {
-			return new JSONResponse(
-				['error' => 'Invalid target: must be zip, server or github.'],
-				Http::STATUS_UNPROCESSABLE_ENTITY
-			);
+		$target  = $this->readStringField(body: $body, field: 'target', default: 'zip');
+		$refusal = ($this->targetRefusal(target: $target)
+			?? $this->versionRefusal(version: $this->readStringField(body: $body, field: 'applicationVersion', default: '')));
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$applicationVersion = $this->readStringField(body: $body, field: 'applicationVersion', default: '');
-		if ($applicationVersion === '') {
-			return new JSONResponse(
-				['error' => 'applicationVersion is required.'],
-				Http::STATUS_UNPROCESSABLE_ENTITY
-			);
+		if ($target === 'github') {
+			return $this->validateGithubFields(body: $body);
+		}
+
+		return null;
+	}//end validateSubmitBody()
+
+	/**
+	 * A 422 for a target that is not zip, server or github.
+	 *
+	 * @param string $target The requested target.
+	 *
+	 * @return JSONResponse|null The refusal, or null when the target is valid.
+	 */
+	private function targetRefusal(string $target): ?JSONResponse {
+		if (in_array($target, ['zip', 'server', 'github'], true) === true) {
+			return null;
+		}
+
+		return $this->unprocessable(message: 'Invalid target: must be zip, server or github.');
+	}//end targetRefusal()
+
+	/**
+	 * A 422 for an applicationVersion that is missing or not a semver.
+	 *
+	 * @param string $version The requested application version.
+	 *
+	 * @return JSONResponse|null The refusal, or null when the version is valid.
+	 */
+	private function versionRefusal(string $version): ?JSONResponse {
+		if ($version === '') {
+			return $this->unprocessable(message: 'applicationVersion is required.');
 		}
 
 		// AND IT HAS TO BE A SEMVER, NOT JUST NON-EMPTY.
@@ -563,22 +588,25 @@ class ExportsController extends Controller {
 		// purpose: this is a request-shape guard on the way IN, and it must
 		// hold even when the register has not been imported yet (in which case
 		// the schema lookup that would supply it is itself unavailable).
-		if (preg_match('/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/', $applicationVersion) !== 1) {
-			return new JSONResponse(
-				[
-					'error' => 'applicationVersion must be a semver (e.g. 1.0.0), not a version slug. Received: '
-						. $applicationVersion,
-				],
-				Http::STATUS_UNPROCESSABLE_ENTITY
+		if (preg_match('/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/', $version) !== 1) {
+			return $this->unprocessable(
+				message: 'applicationVersion must be a semver (e.g. 1.0.0), not a version slug. Received: ' . $version
 			);
 		}
 
-		if ($target === 'github') {
-			return $this->validateGithubFields(body: $body);
-		}
-
 		return null;
-	}//end validateSubmitBody()
+	}//end versionRefusal()
+
+	/**
+	 * A 422 response carrying one error message.
+	 *
+	 * @param string $message The error message.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function unprocessable(string $message): JSONResponse {
+		return new JSONResponse(['error' => $message], Http::STATUS_UNPROCESSABLE_ENTITY);
+	}//end unprocessable()
 
 	/**
 	 * Validate the GitHub-specific required fields.

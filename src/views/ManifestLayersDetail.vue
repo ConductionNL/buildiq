@@ -51,7 +51,12 @@
 					v-if="orphanedDeltaPaths.length > 0"
 					type="warning"
 					data-testid="orphaned-delta-paths">
-					{{ t('buildiq', 'Some changes of this version no longer match the app it extends, and are skipped:') }}
+					{{
+						t(
+							'buildiq',
+							'Some changes of this version no longer match the app it extends, and are skipped:',
+						)
+					}}
 					<code>{{ orphanedDeltaPaths.join(', ') }}</code>
 				</NcNoteCard>
 			</article>
@@ -206,7 +211,15 @@ import {
 
 export default {
 	name: 'ManifestLayersDetail',
-	components: { NcButton, NcNoteCard, ArrowLeft, Plus, VersionHistory, UserDeltaEditModal },
+	components: {
+		NcButton,
+		NcNoteCard,
+		ArrowLeft,
+		Plus,
+		VersionHistory,
+		UserDeltaEditModal,
+	},
+
 	props: {
 		// The app UUID, forwarded from the route param by CnPageRenderer.
 		objectId: { type: String, default: '' },

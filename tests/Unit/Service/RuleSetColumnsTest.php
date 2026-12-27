@@ -112,6 +112,29 @@ final class RuleSetColumnsTest extends TestCase {
 	}//end testAnInputOfTheWrongTypeIsRefused()
 
 	/**
+	 * A number column takes an int and a float alike, under any of its type names.
+	 *
+	 * @return void
+	 */
+	public function testANumberColumnTakesAnIntAndAFloat(): void {
+		$this->assertSame(
+			['woonplaats' => null, 'auto' => null, 'aanvrager' => ['leeftijd' => 40]],
+			RuleSetColumns::checkInputs(columns: self::PARKING, inputs: ['aanvrager' => ['leeftijd' => 40]])
+		);
+		$this->assertSame(
+			['woonplaats' => null, 'auto' => null, 'aanvrager' => ['leeftijd' => 40.5]],
+			RuleSetColumns::checkInputs(columns: self::PARKING, inputs: ['aanvrager' => ['leeftijd' => 40.5]])
+		);
+		$this->assertSame(
+			['bedrag' => 12.75],
+			RuleSetColumns::checkInputs(columns: [['name' => 'bedrag', 'path' => 'bedrag', 'type' => 'Double']], inputs: ['bedrag' => 12.75])
+		);
+		$this->assertNull(
+			RuleSetColumns::checkInputs(columns: [['name' => 'bedrag', 'path' => 'bedrag', 'type' => 'Number']], inputs: ['bedrag' => '12'])
+		);
+	}//end testANumberColumnTakesAnIntAndAFloat()
+
+	/**
 	 * A rule set without declared inputs (condition-action) passes the inputs unchanged.
 	 *
 	 * @return void

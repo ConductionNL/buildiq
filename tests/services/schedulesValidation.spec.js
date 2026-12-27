@@ -1,11 +1,18 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for app-side top-level schedules[] validation.
  *
  * Spec: schedules-editor / buildiq-schedules-authoring (REQ-OBSA-006).
+ *
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#both-interval-and-cron-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#neither-interval-nor-cron-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#malformed-cron-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#missing-synchronization-for-the-sync-action-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#a-flow-without-its-id-is-rejected
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	isValidCron,
@@ -178,14 +185,20 @@ describe('a schedule that runs a flow (schedules-editor-flow-migration)', () => 
 	}
 
 	it('allows both the flow and the classic synchronization action', () => {
-		expect(SCHEDULE_ACTIONS).toEqual(['openregister:flow', 'openconnector:synchronization'])
+		expect(SCHEDULE_ACTIONS).toEqual([
+			'openregister:flow',
+			'openconnector:synchronization',
+		])
 	})
 	it('accepts a flow with its id', () => {
 		expect(validateScheduleEntry(flowEntry)).toEqual([])
 	})
 	it('requires the flow id, not a synchronization id', () => {
 		expect(
-			validateScheduleEntry({ ...flowEntry, arguments: { synchronizationId: 'x' } }),
+			validateScheduleEntry({
+				...flowEntry,
+				arguments: { synchronizationId: 'x' },
+			}),
 		).toEqual(['/schedules/0: buildiq.schedule.error.flow-required'])
 		expect(
 			validateScheduleEntry({ ...flowEntry, arguments: { flowId: '  ' } }),

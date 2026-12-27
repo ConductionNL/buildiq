@@ -16,8 +16,16 @@
 			@update:modelValue="setEnabled">
 			{{ t('buildiq', 'Hold the change until it is approved') }}
 		</NcCheckboxRadioSwitch>
-		<p v-if="!holdable" class="approval-hold__hint" data-testid="approval-hold-unavailable">
-			{{ t('buildiq', 'Only a new or a changed record can be held for approval.') }}
+		<p
+			v-if="!holdable"
+			class="approval-hold__hint"
+			data-testid="approval-hold-unavailable">
+			{{
+				t(
+					'buildiq',
+					'Only a new or a changed record can be held for approval.',
+				)
+			}}
 		</p>
 		<NcSelect
 			v-if="holdable && hold.enabled"
@@ -41,7 +49,11 @@ export default {
 
 	props: {
 		/** The hold: `{enabled, properties}`. */
-		modelValue: { type: Object, default: () => ({ enabled: false, properties: [] }) },
+		modelValue: {
+			type: Object,
+			default: () => ({ enabled: false, properties: [] }),
+		},
+
 		/** The trigger schema's properties as `{value, label}` options. */
 		options: { type: Array, default: () => [] },
 		/** Whether the automation's trigger can hold its write. */
@@ -66,7 +78,13 @@ export default {
 		 * @return {Array<{value: string, label: string}>}
 		 */
 		selected() {
-			return this.hold.properties.map((name) => this.options.find((o) => o.value === name) || { value: name, label: name })
+			return this.hold.properties.map(
+				(name) =>
+					this.options.find((o) => o.value === name) || {
+						value: name,
+						label: name,
+					},
+			)
 		},
 	},
 
@@ -78,7 +96,10 @@ export default {
 		 * @return {void}
 		 */
 		setEnabled(enabled) {
-			this.$emit('update:modelValue', { ...this.hold, enabled: enabled === true })
+			this.$emit('update:modelValue', {
+				...this.hold,
+				enabled: enabled === true,
+			})
 		},
 
 		/**
@@ -88,7 +109,9 @@ export default {
 		 * @return {void}
 		 */
 		setFields(options) {
-			const properties = (Array.isArray(options) ? options : []).map((option) => option.value).filter(Boolean)
+			const properties = (Array.isArray(options) ? options : [])
+				.map((option) => option.value)
+				.filter(Boolean)
 			this.$emit('update:modelValue', { ...this.hold, properties })
 		},
 	},

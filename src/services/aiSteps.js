@@ -22,13 +22,20 @@ import { resolveFleetAppId } from './fleetAppId.js'
 export const AI_AGENT_NODE = 'hermiq.agent-step'
 
 /** The presets a composer step runs (D1). */
-export const AI_PRESETS = Object.freeze(['classify', 'summarise', 'extract', 'translate', 'prompt'])
+export const AI_PRESETS = Object.freeze([
+	'classify',
+	'summarise',
+	'extract',
+	'translate',
+	'prompt',
+])
 
 /** The labels an AI sentiment field picks from (D5). */
 export const SENTIMENT_LABELS = Object.freeze(['positive', 'neutral', 'negative'])
 
 /** The fixed instruction of an AI clean field (D5). */
-export const CLEAN_INSTRUCTION = 'Correct the spelling and layout of the text below and keep its meaning. Answer with the cleaned text only.'
+export const CLEAN_INSTRUCTION =
+	'Correct the spelling and layout of the text below and keep its meaning. Answer with the cleaned text only.'
 
 /**
  * The reason the AI step and the AI field are disabled without the node.
@@ -78,8 +85,13 @@ function rowsOf(data) {
  */
 export async function fetchAgentNodeAvailable() {
 	try {
-		const { data } = await axios.get(generateUrl('/apps/openregister/api/flow/node-catalog'))
-		return rowsOf(data).some((node) => node && (node.id === AI_AGENT_NODE || node.type === AI_AGENT_NODE))
+		const { data } = await axios.get(
+			generateUrl('/apps/openregister/api/flow/node-catalog'),
+		)
+		return rowsOf(data).some(
+			(node) =>
+				node && (node.id === AI_AGENT_NODE || node.type === AI_AGENT_NODE),
+		)
 	} catch {
 		return false
 	}
@@ -99,7 +111,12 @@ export async function fetchToolFreeAgents() {
 	)
 
 	return rowsOf(data)
-		.filter((row) => row && row.active !== false && !(Array.isArray(row.tools) && row.tools.length > 0))
+		.filter(
+			(row) =>
+				row
+				&& row.active !== false
+				&& !(Array.isArray(row.tools) && row.tools.length > 0),
+		)
 		.map((row) => {
 			const self = row['@self'] || {}
 			const id = String(row.uuid || row.id || self.id || '')
@@ -163,14 +180,20 @@ export function aiStepIncomplete(action) {
 		return t('buildiq', 'Pick at least one field the AI step reads.')
 	}
 	if (preset === 'extract') {
-		return namesOf(action.fields).length === 0 ? t('buildiq', 'Pick the fields the AI step extracts.') : ''
+		return namesOf(action.fields).length === 0
+			? t('buildiq', 'Pick the fields the AI step extracts.')
+			: ''
 	}
 	const target = String(action.targetField || '').trim()
 	if (target === '') {
 		return t('buildiq', 'Pick the field the AI answer is written to.')
 	}
 	if (sources.includes(target)) {
-		return t('buildiq', 'The AI step reads {field}, so it cannot also write its answer there.', { field: target })
+		return t(
+			'buildiq',
+			'The AI step reads {field}, so it cannot also write its answer there.',
+			{ field: target },
+		)
 	}
 	return presetIncomplete(action, preset)
 }
@@ -254,7 +277,11 @@ export function toPersistedAiStep(action) {
  * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-a-schema-field-can-be-filled-by-ai-req-bqls-004
  */
 export function aiFieldStep(draft) {
-	const base = { agent: draft.agent, sourceFields: draft.sourceFields, targetField: draft.field }
+	const base = {
+		agent: draft.agent,
+		sourceFields: draft.sourceFields,
+		targetField: draft.field,
+	}
 	const byOperation = {
 		translate: { preset: 'translate', language: draft.language },
 		categorise: { preset: 'classify', labels: draft.labels },
@@ -263,7 +290,10 @@ export function aiFieldStep(draft) {
 		summarise: { preset: 'summarise' },
 		prompt: { preset: 'prompt', prompt: draft.prompt },
 	}
-	return toPersistedAiStep({ ...base, ...(byOperation[draft.operation] || byOperation.summarise) })
+	return toPersistedAiStep({
+		...base,
+		...(byOperation[draft.operation] || byOperation.summarise),
+	})
 }
 
 /**
@@ -276,10 +306,15 @@ export function aiFieldStep(draft) {
 export function operationOfStep(step) {
 	if (step.preset === 'classify') {
 		const labels = namesOf(step.labels)
-		const sentiment = labels.length === SENTIMENT_LABELS.length && SENTIMENT_LABELS.every((label) => labels.includes(label))
+		const sentiment =
+			labels.length === SENTIMENT_LABELS.length
+			&& SENTIMENT_LABELS.every((label) => labels.includes(label))
 		return sentiment ? 'sentiment' : 'categorise'
 	}
-	if (step.preset === 'prompt' && String(step.prompt || '').trim() === CLEAN_INSTRUCTION) {
+	if (
+		step.preset === 'prompt'
+		&& String(step.prompt || '').trim() === CLEAN_INSTRUCTION
+	) {
 		return 'clean'
 	}
 	return step.preset || 'summarise'
@@ -298,7 +333,9 @@ export function aiFieldProperty(draft) {
 	const property = {
 		type: 'string',
 		readOnly: true,
-		description: t('buildiq', 'Filled in by the AI from {fields}.', { fields: namesOf(step.sourceFields).join(', ') }),
+		description: t('buildiq', 'Filled in by the AI from {fields}.', {
+			fields: namesOf(step.sourceFields).join(', '),
+		}),
 	}
 	if (step.preset === 'classify') {
 		property.enum = namesOf(step.labels)

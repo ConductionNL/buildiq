@@ -1,4 +1,4 @@
-/**
+/*!
  * Default-strategy rule for the PromoteVersionDialog (spec REQ-OBVP-011).
  *
  * Pure function mirroring the PHP
@@ -9,6 +9,10 @@
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ */
+
+/**
+ * Pick the default promotion strategy for a target version.
  *
  * @param {object} application Application object — must expose `productionVersion`
  * @param {object} target      Target ApplicationVersion — must expose `id` or `uuid`

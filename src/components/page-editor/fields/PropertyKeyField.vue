@@ -15,10 +15,7 @@
 		<option value="">
 			{{ emptyLabel }}
 		</option>
-		<option
-			v-for="key in keys"
-			:key="key"
-			:value="key">
+		<option v-for="key in keys" :key="key" :value="key">
 			{{ key }}
 		</option>
 	</select>
@@ -27,6 +24,7 @@
 		type="text"
 		:value="value"
 		:placeholder="placeholder"
+		:aria-label="t('buildiq', 'Pick a property')"
 		@input="$emit('update', $event.target.value)" />
 </template>
 

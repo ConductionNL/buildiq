@@ -21,6 +21,8 @@ Every Buildiq host that mounts a virtual app's `CnAppRoot` MUST obtain its runti
 
 #### Scenario: Preview host supplies the same registry
 
+@e2e exclude covered by tests/views/connectorPagesHostParity.spec.js > 'takes its registry from the same accessor as the preview host' (vitest)
+
 - **GIVEN** the in-SPA preview host `src/views/BuilderHost.vue`
 - **WHEN** it mounts its nested `CnAppRoot`
 - **THEN** the `registry` prop is the value returned by the same canonical accessor

@@ -714,6 +714,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/external-database-sources/spec.md#the-development-version-still-reads-the-database
+	 *
+	 * @spec openspec/specs/external-database-sources/spec.md#a-maker-makes-a-permit-app-from-two-tables
 	 */
 	public function createApplicationFromADatabaseBindsItAndMakesItsPages(): void {
 		$this->givenPermitsDatabase();
@@ -755,6 +759,8 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/external-database-sources/spec.md#a-register-that-is-not-a-database-is-refused
 	 */
 	public function createApplicationFromAnUnknownRegisterCreatesNothing(): void {
 		$this->registerMapper->method('find')->willReturnCallback(

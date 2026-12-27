@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * by automation-approval-steps (REQ-AUTD-003 / design.md Decision 1) and
  * automation-document-action (REQ-AUTD-003 / design.md Decision 2).
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	ACTION_TYPES,
@@ -34,8 +35,16 @@ describe('automationMatrix — MATRIX cell-for-cell', () => {
 		// updated (watching its source fields), never on a deletion.
 		// Logic-shared-flows-and-automations D4: "Run another automation" is a
 		// flow step, offered wherever a flow runs.
-		expect(MATRIX['object-created']).toEqual([...row, 'ai-step', 'run-automation'])
-		expect(MATRIX['object-updated']).toEqual([...row, 'ai-step', 'run-automation'])
+		expect(MATRIX['object-created']).toEqual([
+			...row,
+			'ai-step',
+			'run-automation',
+		])
+		expect(MATRIX['object-updated']).toEqual([
+			...row,
+			'ai-step',
+			'run-automation',
+		])
 		expect(MATRIX['object-deleted']).toEqual([...row, 'run-automation'])
 	})
 
@@ -54,7 +63,15 @@ describe('automationMatrix — MATRIX cell-for-cell', () => {
 	})
 
 	it('manual allows send-notification, object-op, webhook, rule-decision, ai-step — NOT run-synchronization (documented deviation)', () => {
-		expect(MATRIX.manual).toEqual(['send-notification', 'object-op', 'webhook', 'rule-decision', 'ai-step', 'run-automation', 'script-step'])
+		expect(MATRIX.manual).toEqual([
+			'send-notification',
+			'object-op',
+			'webhook',
+			'rule-decision',
+			'ai-step',
+			'run-automation',
+			'script-step',
+		])
 		expect(MATRIX.manual).not.toContain('run-synchronization')
 	})
 
@@ -145,7 +162,9 @@ describe('blockedActionReason / blockedConditionReason', () => {
 	})
 
 	it('returns a non-empty reason for a blocked combination', () => {
-		expect(blockedActionReason('object-created', 'run-synchronization')).not.toBe('')
+		expect(
+			blockedActionReason('object-created', 'run-synchronization'),
+		).not.toBe('')
 		expect(blockedActionReason('object-created', 'webhook')).toBe('')
 		expect(blockedActionReason('manual', 'approval')).not.toBe('')
 		expect(blockedActionReason('schedule', 'generateDocument')).not.toBe('')
@@ -155,7 +174,9 @@ describe('blockedActionReason / blockedConditionReason', () => {
 	it('logic-script-step D1: a script step is offered on the manual, mail and webhook triggers only, as the compiler matrix', () => {
 		expect(ACTION_TYPES).toContain('script-step')
 		TRIGGER_TYPES.forEach((trigger) => {
-			const expected = ['manual', 'email-received', 'webhook-called'].includes(trigger)
+			const expected = ['manual', 'email-received', 'webhook-called'].includes(
+				trigger,
+			)
 			expect(isActionAllowed(trigger, 'script-step')).toBe(expected)
 		})
 	})

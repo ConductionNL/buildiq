@@ -280,39 +280,48 @@ class ChannelApplyReport {
 	 * @spec openspec/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
 	 */
 	public function adoptCounts(string $channel, array $outcome): void {
-		$created = $outcome['created'];
-		$skipped = $outcome['skipped'];
-		$failed = $outcome['failed'];
-		$sourceCounts = $outcome['sourceCounts'];
+		$counts = ['created' => $outcome['created'], 'skipped' => $outcome['skipped'], 'failed' => $outcome['failed']];
 		if (isset($this->channels[$channel]) === false) {
-			$this->declareChannel(channel: $channel, declared: ($created + $skipped + $failed));
+			$this->declareChannel(channel: $channel, declared: array_sum($counts));
 		}
 
-		$this->channels[$channel]['created'] = $created;
-		$this->channels[$channel]['skipped'] = $skipped;
-		$this->channels[$channel]['failed'] = $failed;
+		$this->channels[$channel] = array_merge($this->channels[$channel], $counts);
 
 		// The source's OWN breakdown, carried verbatim. `created` here means "the
 		// item is present as intended", which for an idempotent source covers
 		// installed + updated + unchanged alike — collapsing them would otherwise
 		// throw away the distinction between a first install and a no-op re-run.
-		if ($sourceCounts !== []) {
-			$this->channels[$channel]['sourceCounts'] = $sourceCounts;
+		if ($outcome['sourceCounts'] !== []) {
+			$this->channels[$channel]['sourceCounts'] = $outcome['sourceCounts'];
 		}
 
 		if ($outcome['truncated'] === true) {
 			$this->channels[$channel]['reason'] = 'source-bundle-truncated';
 		}
 
-		$outstanding = ($this->channels[$channel]['declared'] - $created - $skipped - $failed);
-		if ($outstanding > 0) {
-			$this->channels[$channel]['skipped'] += $outstanding;
-			if ($this->channels[$channel]['reason'] === null) {
-				$this->channels[$channel]['reason'] = 'not-accounted-for-by-source';
-			}
+		$this->accountOutstanding(channel: $channel);
+	}//end adoptCounts()
+
+	/**
+	 * Count the declared items the source did not account for as skipped, with
+	 * a reason when the channel has none yet.
+	 *
+	 * @param string $channel The channel name.
+	 *
+	 * @return void
+	 */
+	private function accountOutstanding(string $channel): void {
+		$entry = $this->channels[$channel];
+		$outstanding = ($entry['declared'] - $entry['created'] - $entry['skipped'] - $entry['failed']);
+		if ($outstanding <= 0) {
+			return;
 		}
 
-	}//end adoptCounts()
+		$this->channels[$channel]['skipped'] += $outstanding;
+		if ($entry['reason'] === null) {
+			$this->channels[$channel]['reason'] = 'not-accounted-for-by-source';
+		}
+	}//end accountOutstanding()
 
 	/**
 	 * Note a credential reference that does not resolve on this instance.

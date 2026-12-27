@@ -378,7 +378,7 @@ export default {
 		 * @param {number} index - the step index.
 		 * @param {string} value - the new phase label.
 		 * @return {void}
-		 * @spec openspec/changes/registration-form-builder
+		 * @spec openspec/specs/registration-form-builder/spec.md
 		 */
 		updatePhase(index, value) {
 			const next = this.localSteps.slice()

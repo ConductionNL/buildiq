@@ -30,8 +30,6 @@ calling the `openEditForm` function the detail page hands down through its
 `^(?!.*-dark$)[a-z0-9][a-z0-9-]*[a-z0-9]$` with 2 to 48 characters, so a
 `-dark` suffix is refused.
 
-@e2e exclude retrofit spec written after the fact; the Edit action is covered by Vitest on ApplicationDetailActions and the form is nextcloud-vue's shared edit form
-
 #### Scenario: Rename a virtual app
 
 - **GIVEN** a virtual app the user owns
@@ -82,8 +80,6 @@ register, the objects in it, and the schemas those registers owned that no
 other register still uses. The response SHALL list in `orphanedResources`
 only the resources it tried and failed to remove.
 
-@e2e exclude retrofit spec written after the fact; covered by Vitest on AppDeleteDialogSlot and DeleteAppDialog, PHPUnit on ApplicationPublishController and ApplicationDeletionService, and the Newman contract collection
-
 #### Scenario: Delete an app and keep its data
 
 - **GIVEN** an app the user owns, with two versions and a register holding records
@@ -99,6 +95,8 @@ only the resources it tried and failed to remove.
 - **AND** the app's slug SHALL be free to use again
 
 #### Scenario: A non-owner cannot delete
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishControllerTest.php::testDestroyForbiddenForNonOwner (phpunit)
 
 - **WHEN** a user who is neither an owner of the app nor an admin calls the delete endpoint
 - **THEN** the endpoint SHALL answer 403 and delete nothing

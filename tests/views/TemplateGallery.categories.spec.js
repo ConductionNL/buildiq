@@ -1,10 +1,19 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest: the app store's Templates view by category (REQ-BQGL-001).
  *
  * @spec openspec/changes/reuse-gallery-categories-and-form-library/specs/template-catalogue-ui/spec.md#requirement-templates-can-be-filtered-and-browsed-by-category-req-bqgl-001
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#filter-by-category
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-shared-link-opens-the-same-view
+ * @spec openspec/specs/template-catalogue-ui/spec.md#no-catalogue-configured
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-category-filter-narrows-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#an-admin-sees-the-setup-hint
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-does-not-see-the-setup-hint
+ *
+ * @spec openspec/specs/form-library/spec.md#a-maker-finds-a-form-by-name
  */
 
 import { mount } from '@vue/test-utils'
@@ -423,8 +432,16 @@ describe('TemplateGallery: the shared catalogue section (REQ-BQRS-001, REQ-BQRS-
 			outcome: 'ok',
 			source: 'store.example.nl',
 			cards: [
-				{ slug: 'vergunningen-volgen', title: 'Vergunningen volgen', category: 'government-services' },
-				{ slug: 'schouwronde', title: 'Schouwronde', category: 'field-work' },
+				{
+					slug: 'vergunningen-volgen',
+					title: 'Vergunningen volgen',
+					category: 'government-services',
+				},
+				{
+					slug: 'schouwronde',
+					title: 'Schouwronde',
+					category: 'field-work',
+				},
 			],
 		}
 	})
@@ -468,23 +485,33 @@ describe('TemplateGallery: the shared catalogue section (REQ-BQRS-001, REQ-BQRS-
 			const { wrapper, $router } = await mountGallery({ tab: 'x' })
 			const note = wrapper.find('[data-testid="catalogue-setup-note"]')
 			expect(note.exists()).toBe(true)
-			expect(note.text()).toContain('Connect a shared template catalogue in the Buildiq setup.')
-			await wrapper.find('[data-testid="catalogue-setup-open"]').trigger('click')
-			expect($router.push).toHaveBeenCalledWith({ query: { tab: 'x', setup: 'store' } })
+			expect(note.text()).toContain(
+				'Connect a shared template catalogue in the Buildiq setup.',
+			)
+			await wrapper
+				.find('[data-testid="catalogue-setup-open"]')
+				.trigger('click')
+			expect($router.push).toHaveBeenCalledWith({
+				query: { tab: 'x', setup: 'store' },
+			})
 		})
 
 		it('shows a non-admin no note', async () => {
 			asAdmin(false)
 			storeResponse = { outcome: 'not_configured', cards: [] }
 			const { wrapper } = await mountGallery()
-			expect(wrapper.find('[data-testid="catalogue-setup-note"]').exists()).toBe(false)
+			expect(
+				wrapper.find('[data-testid="catalogue-setup-note"]').exists(),
+			).toBe(false)
 		})
 
 		it('shows no note once a catalogue is configured', async () => {
 			asAdmin(true)
 			storeResponse = { outcome: 'ok', source: 'store.example.nl', cards: [] }
 			const { wrapper } = await mountGallery()
-			expect(wrapper.find('[data-testid="catalogue-setup-note"]').exists()).toBe(false)
+			expect(
+				wrapper.find('[data-testid="catalogue-setup-note"]').exists(),
+			).toBe(false)
 			storeResponse = { outcome: 'not_configured', cards: [] }
 		})
 	})

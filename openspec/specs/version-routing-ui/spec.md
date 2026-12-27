@@ -49,6 +49,8 @@ capability.
 
 #### Scenario: Empty endpoint is no longer hit
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.spec.js > 'loads rows from the slug endpoint only and never filters on applicationUuid' (vitest)
+
 - **WHEN** the version-history view loads
 - **THEN** it does NOT call `/apps/openregister/api/objects/buildiq/application-version`
 - **AND** it does NOT filter rows on `applicationUuid`
@@ -68,6 +70,8 @@ destructive-confirm gate (`isDestructiveGateMet`), and emit confirm/cancel
 (`onConfirm`, `onCancel`).
 
 #### Scenario: Gate a destructive promotion
+
+@e2e exclude covered by tests/dialogs/PromoteVersionDialog.spec.js > 'does not emit confirm when isDestructiveGateMet is false' (vitest)
 
 - **WHEN** the promotion would overwrite downstream data
 - **THEN** the dialog requires the typed confirmation before `onConfirm` fires

@@ -66,6 +66,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ConnectionReporterInterface;
 use OCA\Buildiq\Service\StoreClient;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
 use OCA\OpenRegister\AppHost\Service\StoreDescriptor;
 use OCA\OpenRegister\AppHost\Service\StoreListing;
@@ -89,6 +90,19 @@ class StoreController extends Controller {
 	 * Kebab-case slug pattern shared by store item slugs.
 	 */
 	private const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
+
+	/**
+	 * The template fields a store card shows, by card slot.
+	 */
+	private const CARD_FIELDS = [
+		'slug' => 'slug',
+		'title' => 'title',
+		'description' => 'description',
+		'useCase' => 'useCase',
+		'category' => 'category',
+		'version' => 'version',
+		'screenshotUrl' => 'screenshotUrl',
+	];
 
 	/**
 	 * Constructor.
@@ -136,15 +150,7 @@ class StoreController extends Controller {
 				appId: AppIdentity::APP_ID,
 				schema: 'application-template',
 				defaultRegister: 'buildiq',
-				cardFields: [
-					'slug' => 'slug',
-					'title' => 'title',
-					'description' => 'description',
-					'useCase' => 'useCase',
-					'category' => 'category',
-					'version' => 'version',
-					'screenshotUrl' => 'screenshotUrl',
-				]
+				cardFields: self::CARD_FIELDS
 			)
 		);
 	}//end descriptor()
@@ -179,42 +185,82 @@ class StoreController extends Controller {
 			return $this->storeError(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$query = $this->request->getParam('q');
-		if (is_string($query) === false) {
-			$query = null;
-		}
-
-		$kind = $this->request->getParam('kind');
-		if (is_string($kind) === false) {
-			$kind = null;
-		}
-
-		try {
-			$result = $this->store->storeService->search(
-				descriptor: $this->descriptor(),
-				query: $query,
-				kind: $kind
-			);
-		} catch (Throwable $e) {
-			// Detail to the log, generic outcome to the browser: a registry's
-			// internals are not the caller's business.
-			$this->logger->error('Buildiq store: search failed: ' . $e->getMessage());
-			$this->connectionReporter?->reportStoreSearch(outcome: GenericStoreService::OUTCOME_UNREACHABLE);
-			return new JSONResponse(
-				data: ['outcome' => GenericStoreService::OUTCOME_UNREACHABLE, 'cards' => [], 'source' => $this->catalogueHost()],
-				statusCode: Http::STATUS_OK
-			);
+		$result = $this->runSearch();
+		if ($result === null) {
+			return $this->unreachableSearch();
 		}
 
 		$this->connectionReporter?->reportStoreSearch(outcome: (string)$result['outcome']);
+		return new JSONResponse(data: $this->searchData(result: $result), statusCode: Http::STATUS_OK);
+	}//end search()
 
+	/**
+	 * Ask the store service for the request's query, or null when the search failed.
+	 *
+	 * Detail goes to the log, a generic outcome to the browser: a registry's internals
+	 * are not the caller's business.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	private function runSearch(): ?array {
+		try {
+			return $this->store->storeService->search(
+				descriptor: $this->descriptor(),
+				query: $this->stringParam(name: 'q'),
+				kind: $this->stringParam(name: 'kind')
+			);
+		} catch (Throwable $e) {
+			$this->logger->error('Buildiq store: search failed: ' . $e->getMessage());
+			return null;
+		}
+	}//end runSearch()
+
+	/**
+	 * The search answer when the catalogue could not be reached: reported as
+	 * unreachable, a 200 with no cards so the section shows its notice.
+	 *
+	 * @return JSONResponse
+	 */
+	private function unreachableSearch(): JSONResponse {
+		$this->connectionReporter?->reportStoreSearch(outcome: GenericStoreService::OUTCOME_UNREACHABLE);
+		return new JSONResponse(
+			data: ['outcome' => GenericStoreService::OUTCOME_UNREACHABLE, 'cards' => [], 'source' => $this->catalogueHost()],
+			statusCode: Http::STATUS_OK
+		);
+	}//end unreachableSearch()
+
+	/**
+	 * A request parameter as a string, or null when it is absent or not a string.
+	 *
+	 * @param string $name The parameter name.
+	 *
+	 * @return string|null
+	 */
+	private function stringParam(string $name): ?string {
+		$value = $this->request->getParam($name);
+		if (is_string($value) === false) {
+			return null;
+		}
+
+		return $value;
+	}//end stringParam()
+
+	/**
+	 * The search response body: outcome and cards, plus the catalogue host unless
+	 * no catalogue is configured.
+	 *
+	 * @param array<string, mixed> $result The store service's search result.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function searchData(array $result): array {
 		$data = ['outcome' => $result['outcome'], 'cards' => $result['cards']];
 		if ($result['outcome'] !== GenericStoreService::OUTCOME_NOT_CONFIGURED) {
 			$data['source'] = $this->catalogueHost();
 		}
 
-		return new JSONResponse(data: $data, statusCode: Http::STATUS_OK);
-	}//end search()
+		return $data;
+	}//end searchData()
 
 	/**
 	 * The host name of the configured catalogue, for the section's lead line.
@@ -291,28 +337,19 @@ class StoreController extends Controller {
 	public function publish(): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				data: ['outcome' => 'unauthenticated', 'slug' => ''],
-				statusCode: Http::STATUS_UNAUTHORIZED
-			);
+			return $this->publishRefusal(outcome: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
 		$descriptor = $this->descriptor();
 		if ($this->store->actionAuthorizer === null
 			|| $this->store->actionAuthorizer->canPublish(descriptor: $descriptor, user: $user) === false
 		) {
-			return new JSONResponse(
-				data: ['outcome' => 'forbidden', 'slug' => ''],
-				statusCode: Http::STATUS_FORBIDDEN
-			);
+			return $this->publishRefusal(outcome: 'forbidden', status: Http::STATUS_FORBIDDEN);
 		}
 
 		$item = $this->request->getParam('item');
 		if (is_array($item) === false) {
-			return new JSONResponse(
-				data: ['outcome' => GenericStoreService::OUTCOME_NOT_PUBLISHABLE, 'slug' => ''],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->publishRefusal(outcome: GenericStoreService::OUTCOME_NOT_PUBLISHABLE, status: Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse(
@@ -320,6 +357,18 @@ class StoreController extends Controller {
 			statusCode: Http::STATUS_OK
 		);
 	}//end publish()
+
+	/**
+	 * A refused publish: the outcome, no slug, and the status that says why.
+	 *
+	 * @param string $outcome The refusal outcome.
+	 * @param int $status The HTTP status.
+	 *
+	 * @return JSONResponse
+	 */
+	private function publishRefusal(string $outcome, int $status): JSONResponse {
+		return new JSONResponse(data: ['outcome' => $outcome, 'slug' => ''], statusCode: $status);
+	}//end publishRefusal()
 
 	/**
 	 * Resolve a remote template by slug and install it locally (clone).
@@ -351,33 +400,55 @@ class StoreController extends Controller {
 			return $this->storeError(code: 'invalid_template_slug', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		$newApp = $this->newAppParams();
+		if ($newApp === null) {
+			return $this->storeError(code: 'invalid_request', status: Http::STATUS_BAD_REQUEST, detail: 'name and kebab-case slug required');
+		}
+
+		$newApp['ownerUid'] = $user->getUID();
+		return $this->cloneTemplate(templateSlug: $templateSlug, newApp: $newApp);
+	}//end install()
+
+	/**
+	 * The new app's name and slug from the request, or null when the name is
+	 * empty or the slug is not kebab-case.
+	 *
+	 * @return array{name: string, slug: string}|null
+	 */
+	private function newAppParams(): ?array {
 		$name = (string)($this->request->getParam('name') ?? '');
 		$newSlug = (string)($this->request->getParam('slug') ?? '');
 		if ($name === '' || preg_match(self::SLUG_PATTERN, $newSlug) !== 1) {
-			return $this->storeError(
-				code: 'invalid_request',
-				status: Http::STATUS_BAD_REQUEST,
-				detail: 'name and kebab-case slug required'
-			);
+			return null;
 		}
 
-		// Resolves the FULL payload (manifest + companionSchemas) the clone
-		// path needs; returns null on an unresolvable slug or a store error.
+		return ['name' => $name, 'slug' => $newSlug];
+	}//end newAppParams()
+
+	/**
+	 * Clone a store template into a new app owned by the caller.
+	 *
+	 * Resolves the FULL payload (manifest + companionSchemas) the clone path
+	 * needs, then reuses the exact local clone path (companion namespacing,
+	 * manifest rewrite, per-app register, owner-tagged persist). The seam
+	 * returns a {status, data} result; this action owns the JSONResponse.
+	 *
+	 * @param string                                              $templateSlug The validated template slug.
+	 * @param array{name: string, slug: string, ownerUid: string} $newApp       The new app's name, slug and owner.
+	 *
+	 * @return JSONResponse
+	 */
+	private function cloneTemplate(string $templateSlug, array $newApp): JSONResponse {
 		$template = $this->resolveForInstall(slug: $templateSlug);
 		if ($template === null) {
 			return $this->storeError(code: 'template_not_found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		// Reuse the exact local clone path (companion namespacing, manifest
-		// rewrite, per-app register, owner-tagged persist). The seam returns a
-		// {status, data} result; this thin action owns the JSONResponse.
 		$result = $this->appsController->installFromTemplateArray(
-			template: $template,
-			name: $name,
-			newSlug: $newSlug,
-			ownerUid: $user->getUID()
+			install: new TemplateInstall(template: $template, name: $newApp['name'], newSlug: $newApp['slug']),
+			ownerUid: $newApp['ownerUid']
 		);
 
 		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
-	}//end install()
+	}//end cloneTemplate()
 }//end class

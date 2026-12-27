@@ -38,7 +38,11 @@ export function builderRouterBase(pathname, slug) {
 		return fallback
 	}
 	const segment = escapeForPattern(`/apps/buildiq/builder/${slug}`)
-	const encoded = escapeForPattern(`/apps/buildiq/builder/${encodeURIComponent(slug)}`)
-	const match = String(pathname ?? '').match(new RegExp(`^(.*?(?:${segment}|${encoded}))(?:/|$)`))
+	const encoded = escapeForPattern(
+		`/apps/buildiq/builder/${encodeURIComponent(slug)}`,
+	)
+	const match = String(pathname ?? '').match(
+		new RegExp(`^(.*?(?:${segment}|${encoded}))(?:/|$)`),
+	)
 	return match ? match[1] : fallback
 }

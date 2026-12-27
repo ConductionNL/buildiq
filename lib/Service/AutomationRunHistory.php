@@ -109,7 +109,7 @@ final class AutomationRunHistory {
 	 */
 	public function runsFor(array $automation): array {
 		$key = $this->keys->forAutomation(automation: $automation);
-		if ($this->reader === null || $key === '' || self::executesInOpenRegister(automation: $automation) === false) {
+		if ($this->hasRecordedRuns(automation: $automation, key: $key) === false) {
 			return [];
 		}
 
@@ -124,6 +124,19 @@ final class AutomationRunHistory {
 
 		return $this->page->newestFirst(runs: $runs);
 	}//end runsFor()
+
+	/**
+	 * Whether OpenRegister holds recorded runs for this automation: a reader is
+	 * wired, the automation has a key and it runs inside OpenRegister.
+	 *
+	 * @param array<string,mixed> $automation The automation.
+	 * @param string              $key        The automation's run key.
+	 *
+	 * @return bool
+	 */
+	private function hasRecordedRuns(array $automation, string $key): bool {
+		return $this->reader !== null && $key !== '' && self::executesInOpenRegister(automation: $automation) === true;
+	}//end hasRecordedRuns()
 
 	/**
 	 * One page of an automation's runs: those the run log recorded and those OpenRegister recorded.
@@ -208,7 +221,17 @@ final class AutomationRunHistory {
 			return false;
 		}
 
-		$actions = $automation['actions'] ?? [];
+		return self::hasRecordedAction(actions: ($automation['actions'] ?? []));
+	}//end executesInOpenRegister()
+
+	/**
+	 * Whether one of the actions is a kind OpenRegister records a run of.
+	 *
+	 * @param mixed $actions The automation's actions.
+	 *
+	 * @return bool
+	 */
+	private static function hasRecordedAction(mixed $actions): bool {
 		if (is_array($actions) === false) {
 			return false;
 		}
@@ -220,7 +243,7 @@ final class AutomationRunHistory {
 		}
 
 		return false;
-	}//end executesInOpenRegister()
+	}//end hasRecordedAction()
 
 	/**
 	 * One outcome as a run with one step.
@@ -235,40 +258,128 @@ final class AutomationRunHistory {
 	 * @return array<string, mixed>
 	 */
 	private static function runOf(array $automation, array $outcome): array {
-		$subject = $outcome['subject'] ?? [];
-		if (is_array($subject) === false) {
-			$subject = [];
-		}
-
-		$trigger    = (array)($automation['trigger'] ?? []);
-		$kind       = (string)($outcome['kind'] ?? '');
-		$stored     = (string)($outcome['outcome'] ?? '');
-		$result     = (self::OUTCOMES[$stored] ?? $stored);
-		$reason     = trim((string)($outcome['reason'] ?? ''));
-		$objectId   = (string)($subject['id'] ?? '');
-		$recordedAt = (string)($outcome['at'] ?? '');
-
-		$step = ['action' => self::LIFECYCLE_STEP, 'outcome' => $result, 'message' => $reason];
-		if ($kind === 'notification') {
-			$step['action']     = self::NOTIFICATION_STEP;
-			$step['recipients'] = (int)($outcome['recipients'] ?? 0);
-		}
-
-		$run = [
-			'id' => self::SOURCE . ':' . sha1($kind . '|' . (string)($outcome['key'] ?? '') . '|' . $recordedAt . '|' . $objectId),
-			'source' => self::SOURCE,
-			'automation' => (string)($automation['id'] ?? ($automation['uuid'] ?? '')),
-			'trigger' => (string)($trigger['type'] ?? ''),
-			'subject' => ['schema' => (string)($trigger['schema'] ?? ''), 'uuid' => $objectId],
-			'startedAt' => $recordedAt,
-			'durationMs' => null,
-			'outcome' => $result,
-			'steps' => [$step],
-		];
+		$result = self::resultOf(outcome: $outcome);
+		$reason = trim((string)($outcome['reason'] ?? ''));
+		$run    = array_merge(
+			['id' => self::runId(outcome: $outcome), 'source' => self::SOURCE],
+			self::automationFields(automation: $automation, objectId: self::objectIdOf(outcome: $outcome)),
+			self::timingFields(outcome: $outcome, result: $result)
+		);
 		if ($reason !== '' && $result !== 'succeeded') {
 			$run['reason'] = $reason;
 		}
 
 		return $run;
 	}//end runOf()
+
+	/**
+	 * When a run started, how it ended and its one step.
+	 *
+	 * @param array<string,mixed> $outcome The recorded outcome.
+	 * @param string              $result  The run's result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function timingFields(array $outcome, string $result): array {
+		return [
+			'startedAt' => (string)($outcome['at'] ?? ''),
+			'durationMs' => null,
+			'outcome' => $result,
+			'steps' => [self::stepOf(outcome: $outcome, result: $result)],
+		];
+	}//end timingFields()
+
+	/**
+	 * The id of the object an outcome is about, or '' when it names none.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 *
+	 * @return string
+	 */
+	private static function objectIdOf(array $outcome): string {
+		$subject = ($outcome['subject'] ?? []);
+		if (is_array($subject) === false) {
+			return '';
+		}
+
+		return (string)($subject['id'] ?? '');
+	}//end objectIdOf()
+
+	/**
+	 * The run outcome an OpenRegister outcome maps to; an unknown one is kept as is.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 *
+	 * @return string
+	 */
+	private static function resultOf(array $outcome): string {
+		$stored = (string)($outcome['outcome'] ?? '');
+
+		return (self::OUTCOMES[$stored] ?? $stored);
+	}//end resultOf()
+
+	/**
+	 * A stable run id from the outcome's kind, key, time and object.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 *
+	 * @return string
+	 */
+	private static function runId(array $outcome): string {
+		$parts = [
+			(string)($outcome['kind'] ?? ''),
+			(string)($outcome['key'] ?? ''),
+			(string)($outcome['at'] ?? ''),
+			self::objectIdOf(outcome: $outcome),
+		];
+
+		return self::SOURCE . ':' . sha1(implode('|', $parts));
+	}//end runId()
+
+	/**
+	 * The run's one step; a notification's step carries how many people it reached.
+	 *
+	 * @param array<string, mixed> $outcome The outcome.
+	 * @param string               $result  The run outcome.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function stepOf(array $outcome, string $result): array {
+		$step = ['action' => self::LIFECYCLE_STEP, 'outcome' => $result, 'message' => trim((string)($outcome['reason'] ?? ''))];
+		if ((string)($outcome['kind'] ?? '') === 'notification') {
+			$step['action']     = self::NOTIFICATION_STEP;
+			$step['recipients'] = (int)($outcome['recipients'] ?? 0);
+		}
+
+		return $step;
+	}//end stepOf()
+
+	/**
+	 * The automation, its trigger type and the subject (the trigger's schema and the object).
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param string               $objectId   The object the outcome is about.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function automationFields(array $automation, string $objectId): array {
+		$trigger = (array)($automation['trigger'] ?? []);
+
+		return [
+			'automation' => self::automationId(automation: $automation),
+			'trigger' => (string)($trigger['type'] ?? ''),
+			'subject' => ['schema' => (string)($trigger['schema'] ?? ''), 'uuid' => $objectId],
+		];
+	}//end automationFields()
+
+	/**
+	 * The automation's id, or its uuid when it has no id.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 *
+	 * @return string
+	 */
+	private static function automationId(array $automation): string {
+		return (string)($automation['id'] ?? ($automation['uuid'] ?? ''));
+	}//end automationId()
 }//end class

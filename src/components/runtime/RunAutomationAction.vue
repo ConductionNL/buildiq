@@ -10,12 +10,12 @@
   -->
 <template>
 	<NcActions
-v-if="automations.length > 0"
+		v-if="automations.length > 0"
 		class="ob-run-automation-action"
 		:menuName="t('buildiq', 'Run automation')"
 		:disabled="running !== ''">
 		<NcActionButton
-v-for="automation in automations"
+			v-for="automation in automations"
 			:key="automation.uuid"
 			:closeAfterClick="true"
 			@click="run(automation)">
@@ -67,7 +67,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-app-users-run-manual-automations-from-a-record-req-bqar-006
 		 */
 		appSlug() {
-			return typeof this.cnAppSlug === 'function' ? (this.cnAppSlug() || '') : (this.cnAppSlug || '')
+			return typeof this.cnAppSlug === 'function'
+				? this.cnAppSlug() || ''
+				: this.cnAppSlug || ''
 		},
 
 		/**
@@ -87,7 +89,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-app-users-run-manual-automations-from-a-record-req-bqar-006
 		 */
 		recordId() {
-			return this.objectId || (this.object && this.object['@self'] && this.object['@self'].id) || ''
+			return (
+				this.objectId
+				|| (this.object && this.object['@self'] && this.object['@self'].id)
+				|| ''
+			)
 		},
 	},
 
@@ -118,10 +124,15 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(generateUrl('/apps/buildiq/api/automations/manual'), {
-					params: { app: this.appSlug, schema: this.schema },
-				})
-				this.automations = Array.isArray(data && data.results) ? data.results : []
+				const { data } = await axios.get(
+					generateUrl('/apps/buildiq/api/automations/manual'),
+					{
+						params: { app: this.appSlug, schema: this.schema },
+					},
+				)
+				this.automations = Array.isArray(data && data.results)
+					? data.results
+					: []
 			} catch {
 				this.automations = []
 			}
@@ -138,12 +149,20 @@ export default {
 			this.running = automation.uuid
 			try {
 				await axios.post(
-					generateUrl('/apps/buildiq/api/automations/{uuid}/run', { uuid: automation.uuid }),
+					generateUrl('/apps/buildiq/api/automations/{uuid}/run', {
+						uuid: automation.uuid,
+					}),
 					{ object: this.recordId },
 				)
-				showSuccess(t('buildiq', '"{name}" started', { name: automation.name }))
+				showSuccess(
+					t('buildiq', '"{name}" started', { name: automation.name }),
+				)
 			} catch {
-				showError(t('buildiq', '"{name}" could not be started', { name: automation.name }))
+				showError(
+					t('buildiq', '"{name}" could not be started', {
+						name: automation.name,
+					}),
+				)
 			} finally {
 				this.running = ''
 			}

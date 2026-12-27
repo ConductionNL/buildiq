@@ -147,14 +147,30 @@ final class FormPageConfig {
 			}
 		}
 
-		$register = self::stringValue(value: ($config['register'] ?? null));
-		$schema = self::stringValue(value: ($config['schema'] ?? null));
-		if ($register !== '' && $schema !== '') {
-			$config['submitEndpoint'] = '/apps/openregister/api/objects/' . $register . '/' . $schema;
+		$endpoint = self::objectsEndpoint(config: $config);
+		if ($endpoint !== '') {
+			$config['submitEndpoint'] = $endpoint;
 		}
 
 		return $config;
 	}//end withSubmitDestination()
+
+	/**
+	 * The OpenRegister objects endpoint of the config's register and schema, or '' when either is missing.
+	 *
+	 * @param array<string, mixed> $config The form page config.
+	 *
+	 * @return string
+	 */
+	private static function objectsEndpoint(array $config): string {
+		$register = self::stringValue(value: ($config['register'] ?? null));
+		$schema = self::stringValue(value: ($config['schema'] ?? null));
+		if ($register === '' || $schema === '') {
+			return '';
+		}
+
+		return '/apps/openregister/api/objects/' . $register . '/' . $schema;
+	}//end objectsEndpoint()
 	/**
 	 * Turn one `fields[]` entry into the `{key, label, type}` object the
 	 * validator wants, or drop it when there is no key to build on.
@@ -165,34 +181,72 @@ final class FormPageConfig {
 	 */
 	private static function normaliseField(mixed $field): ?array {
 		if (is_string($field) === true) {
-			$key = trim($field);
-			if ($key === '') {
-				return null;
-			}
-
-			return ['key' => $key, 'label' => self::humanise(value: $key), 'type' => 'string'];
+			return self::fieldFromName(name: $field);
 		}
 
 		if (is_array($field) === false) {
 			return null;
 		}
 
+		return self::fieldFromEntry(field: $field);
+	}//end normaliseField()
+
+	/**
+	 * A field built from a bare property name, or null for a blank one.
+	 *
+	 * @param string $name The property name.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function fieldFromName(string $name): ?array {
+		$key = trim($name);
+		if ($key === '') {
+			return null;
+		}
+
+		return ['key' => $key, 'label' => self::humanise(value: $key), 'type' => 'string'];
+	}//end fieldFromName()
+
+	/**
+	 * A field object with its key trimmed, a label and a known type, or null
+	 * when it has no key.
+	 *
+	 * @param array<string, mixed> $field The field object.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function fieldFromEntry(array $field): ?array {
 		$key = self::stringValue(value: ($field['key'] ?? null));
 		if ($key === '') {
 			return null;
 		}
 
 		$field['key'] = $key;
-		if (is_string(($field['label'] ?? null)) === false || trim($field['label']) === '') {
-			$field['label'] = self::humanise(value: $key);
-		}
+		$field['label'] = self::labelOf(field: $field, key: $key);
 
 		if (in_array(($field['type'] ?? null), self::FORM_FIELD_TYPES, true) === false) {
 			$field['type'] = 'string';
 		}
 
 		return $field;
-	}//end normaliseField()
+	}//end fieldFromEntry()
+
+	/**
+	 * The field's own label, or its key made readable when it has none.
+	 *
+	 * @param array<string, mixed> $field The field object.
+	 * @param string               $key   The field's key.
+	 *
+	 * @return string
+	 */
+	private static function labelOf(array $field, string $key): string {
+		$label = ($field['label'] ?? null);
+		if (is_string($label) === false || trim($label) === '') {
+			return self::humanise(value: $key);
+		}
+
+		return $label;
+	}//end labelOf()
 	/**
 	 * Read a value as a trimmed string, or '' when it is not one.
 	 *

@@ -132,23 +132,35 @@ class DatabaseManifestBuilder {
 	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
 	 */
 	private function tablePages(array $table, array $source): array {
-		$route   = '/' . $table['segment'];
 		$binding = ['register' => $source['register'], 'schema' => $table['slug']];
 
 		return [
 			$this->indexPage(
-				page: ['id' => $table['pageId'] . 'Index', 'route' => $route, 'title' => $table['title']],
+				page: $this->tablePage(table: $table, kind: 'Index'),
 				binding: $binding,
 				columns: $this->columnsOf(schema: $table['schema']),
 				writable: $source['writable']
 			),
-			$this->detailPage(
-				page: ['id' => $table['pageId'] . 'Detail', 'route' => $route . '/:id', 'title' => $table['title']],
-				binding: $binding,
-				writable: $source['writable']
-			),
+			$this->detailPage(page: $this->tablePage(table: $table, kind: 'Detail'), binding: $binding, writable: $source['writable']),
 		];
 	}//end tablePages()
+
+	/**
+	 * The id, route and title of one table's index or detail page.
+	 *
+	 * @param array{segment: string, title: string, pageId: string} $table The table.
+	 * @param string                                                 $kind  'Index' or 'Detail'.
+	 *
+	 * @return array{id: string, route: string, title: string}
+	 */
+	private function tablePage(array $table, string $kind): array {
+		$route = '/' . $table['segment'];
+		if ($kind === 'Detail') {
+			$route .= '/:id';
+		}
+
+		return ['id' => $table['pageId'] . $kind, 'route' => $route, 'title' => $table['title']];
+	}//end tablePage()
 
 	/**
 	 * The menu entry of one table.
@@ -227,13 +239,20 @@ class DatabaseManifestBuilder {
 			return [];
 		}
 
+		return $this->columnNames(properties: $properties);
+	}//end columnsOf()
+
+	/**
+	 * The names of the properties that make a column, at most MAX_COLUMNS, in order.
+	 *
+	 * @param array<int|string,mixed> $properties The schema's properties.
+	 *
+	 * @return array<int,int|string>
+	 */
+	private function columnNames(array $properties): array {
 		$columns = [];
 		foreach ($properties as $name => $property) {
-			if (is_string($name) === false || $name === '' || is_array($property) === false) {
-				continue;
-			}
-
-			if ($this->isScalar(property: $property) === false) {
+			if ($this->isColumn(name: $name, property: $property) === false) {
 				continue;
 			}
 
@@ -244,7 +263,21 @@ class DatabaseManifestBuilder {
 		}
 
 		return $columns;
-	}//end columnsOf()
+	}//end columnNames()
+
+	/**
+	 * Whether a property becomes a column: a named, scalar property.
+	 *
+	 * @param mixed $name     The property name.
+	 * @param mixed $property The property.
+	 *
+	 * @return bool True for a column.
+	 *
+	 * @psalm-assert-if-true non-empty-string $name
+	 */
+	private function isColumn(mixed $name, mixed $property): bool {
+		return is_string($name) === true && $name !== '' && is_array($property) === true && $this->isScalar(property: $property) === true;
+	}//end isColumn()
 
 	/**
 	 * Whether a property shows as a single cell: a scalar type, or a nullable one.

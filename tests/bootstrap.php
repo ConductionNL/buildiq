@@ -13,6 +13,13 @@ define('PHPUNIT_RUN', 1);
 // Include Composer's autoloader.
 require_once __DIR__ . '/../vendor/autoload.php';
 
+// Namespaced pass-through shadows (tests/Support/function-shadows/) let a test
+// force the failure branch of a filesystem/class_exists call. They must be
+// declared before any lib class runs: PHP caches where an unqualified call
+// resolves the first time it runs. bootstrap-unit.php does the same; without
+// it here, phpunit.xml runs (the exporter-e2e job) never see an override.
+\OCA\Buildiq\Tests\Support\FunctionShadow::loadShadows();
+
 /**
  * Tell whether a Nextcloud root is an INSTALLED instance, not just a source tree.
  *

@@ -176,17 +176,7 @@ class DashboardController extends Controller {
 		// sites frame it. Anything else is served as before, framing refused.
 		$origins = $this->embedOriginsFor(slug: $slug);
 		$this->initialState->provideInitialState('builderEmbed', $origins !== []);
-		if ($origins === []) {
-			$response = new TemplateResponse(AppIdentity::APP_ID, 'builder');
-		} else {
-			$response = new TemplateResponse(AppIdentity::APP_ID, 'builder', [], TemplateResponse::RENDER_AS_BASE);
-			$framing  = new ContentSecurityPolicy();
-			foreach ($origins as $origin) {
-				$framing->addAllowedFrameAncestorDomain($origin);
-			}
-
-			$response->setContentSecurityPolicy($framing);
-		}
+		$response = $this->builderResponse(origins: $origins);
 
 		$policy = $this->deviceFeaturePolicy(slug: $slug);
 		if ($policy !== null) {
@@ -195,6 +185,29 @@ class DashboardController extends Controller {
 
 		return $response;
 	}//end builder()
+
+	/**
+	 * The builder page: plain, or headerless and framable by exactly the given origins.
+	 *
+	 * @param array<int, string> $origins The sites allowed to frame the app; empty for none.
+	 *
+	 * @return TemplateResponse
+	 */
+	private function builderResponse(array $origins): TemplateResponse {
+		if ($origins === []) {
+			return new TemplateResponse(AppIdentity::APP_ID, 'builder');
+		}
+
+		$response = new TemplateResponse(AppIdentity::APP_ID, 'builder', [], TemplateResponse::RENDER_AS_BASE);
+		$framing  = new ContentSecurityPolicy();
+		foreach ($origins as $origin) {
+			$framing->addAllowedFrameAncestorDomain($origin);
+		}
+
+		$response->setContentSecurityPolicy($framing);
+
+		return $response;
+	}//end builderResponse()
 
 	/**
 	 * The sites an `embed=1` request for this app may be framed by: none when

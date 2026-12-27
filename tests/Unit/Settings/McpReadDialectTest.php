@@ -67,6 +67,10 @@ final class McpReadDialectTest extends TestCase {
 	 * Exactly the five schemas declare the dialect, read-only, with real filters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#the-derived-catalog-answers-the-questions-humans-ask
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#declared-filters-survive-the-registerd-union-merge
 	 */
 	public function testFiveSchemasDeclareAReadOnlyDialect(): void {
 		$schemas = $this->merged()['components']['schemas'];
@@ -100,6 +104,8 @@ final class McpReadDialectTest extends TestCase {
 	 * The overlays that re-declare Application and exportJob keep the dialect and add their properties.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#declared-filters-survive-the-registerd-union-merge
 	 */
 	public function testTheOverlaysKeepTheDialect(): void {
 		$schemas = $this->merged()['components']['schemas'];
@@ -127,6 +133,8 @@ final class McpReadDialectTest extends TestCase {
 	 * The derived catalogue: ten read tools, no write verb.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#the-derived-catalog-answers-the-questions-humans-ask
 	 */
 	public function testTheDerivedCatalogueHasTenReadTools(): void {
 		$ids = [];

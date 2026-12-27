@@ -72,6 +72,8 @@ The connector source picker SHALL list the endpoints that integriq's ready-made 
 
 #### Scenario: A maker shows rows from a connected spreadsheet
 
+@e2e exclude covered by tests/components/ConnectorSourcePicker.readyMade.spec.js > 'lists the connector endpoint with the connector name next to hand-made ones', 'binds the connector endpoint like any other' and 'renders a page bound to it as a connector list page' (vitest)
+
 - **GIVEN** an administrator set up integriq's ready-made spreadsheet connector with an endpoint `budget-rows`
 - **WHEN** a maker edits an index page, switches the source to integriq and opens the endpoint picker
 - **THEN** `budget-rows` is listed with the connector's name
