@@ -78,6 +78,8 @@ Each preset SHALL produce a deterministic version chain when reviewed and submit
 
 #### Scenario: dev-staging-prod preset produces a three-version chain
 
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::resolveVersionChainReturnsDevStagingProdPreset (phpunit): the chain is development, staging, production. The promotesTo and productionVersion wiring is asserted on the two-version chain in tests/Unit/Service/ApplicationCreationRollbackCoverageTest.php::testSuccessfulCreationWiresChainAndReleasesLock, through the same loop.
+
 - **WHEN** the admin completes the wizard with preset `dev-staging-prod`, app name `My App`,
   app slug `my-app`
 - **THEN** three `ApplicationVersion` records exist with slugs `development`, `staging`,
@@ -88,6 +90,8 @@ Each preset SHALL produce a deterministic version chain when reviewed and submit
 - **AND** the Application's `productionVersion` points at the production record's UUID
 
 #### Scenario: Single preset produces one-version chain with terminal production
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::resolveVersionChainReturnsSinglePreset (phpunit): one version with the slug production
 
 - **WHEN** the admin completes the wizard with preset `single`, app slug `<slug>`
 - **THEN** one `ApplicationVersion` record exists with slug `production`
@@ -230,11 +234,15 @@ so the admin can resolve manually.
 
 #### Scenario: Validation failure returns 422 without creating anything
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationCreationControllerTest.php::wizardReturns422OnValidationFailure (the 422 body with failedAtStep validate) and tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationThrowsWhenAppNameEmpty (validation stops before any save) (phpunit)
+
 - **WHEN** a client POSTs a wizard payload with an invalid app slug (`!nope`)
 - **THEN** the response is `422` with body identifying the validation failure
 - **AND** no Application, ApplicationVersion, or register has been created
 
 #### Scenario: Register-provisioning failure triggers full rollback
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationRollbackCoverageTest.php::testRegisterProvisionFailureRollsBack (a single-preset run: failedAtStep register-provision-production, the version and the Application deleted, an unfindable register reported as orphaned and the rollback status partial) and ::testSecondVersionCreateFailureRollsBackEverythingBefore (phpunit). A dev-prod run whose second register fails has no test of its own yet.
 
 - **WHEN** a client POSTs a valid `dev-prod` wizard payload
 - **AND** OR's register-create API rejects the second register-provision call (e.g.
