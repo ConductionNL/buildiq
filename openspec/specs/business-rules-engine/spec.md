@@ -544,6 +544,7 @@ buildiq row.
 - THEN the result is the table's `approve` row, as before the move
 
 #### Scenario: Two organisations do not share a table
+<!-- @e2e exclude covered by tests/Unit/Service/StoredDecisionTablesTest.php::testTheKeyCarriesTheOrganisation (phpunit) — the same slug in two organisations gives two different table keys; goes red when the organisation drops out of the key -->
 
 - GIVEN rule sets called `loan-eligibility` in organisations A and B
 - THEN their tables are held under two different keys
