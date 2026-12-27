@@ -116,7 +116,9 @@ function jobCensus(occ: string): string {
 }
 
 function runExportJobWorker(): string {
-	const occ = resolve(process.cwd(), '../../occ')
+	// NC_OCC names the occ of the instance under test when the checkout is not
+	// inside its custom_apps folder (a sandbox symlinks it in instead).
+	const occ = process.env.NC_OCC || resolve(process.cwd(), '../../occ')
 	if (existsSync(occ) === false) {
 		return `no occ at ${occ} (cwd ${process.cwd()}) — the job was never driven`
 	}
