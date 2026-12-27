@@ -7,8 +7,14 @@
  * A page title is typed by a maker and rendered to every user of the built
  * app, so markup in it must show literally. The test stores a title that would
  * run a script if it were inserted as HTML, opens the page as a user, and
- * checks three things: the characters are visible as typed, no element was
- * created from them, and no dialog opened.
+ * checks three things: the page heading shows the markup as characters, no
+ * element was created from it, and no dialog opened.
+ *
+ * The save already sanitises the value: measured on Nextcloud 35, the stored
+ * title is `<img src="x">`, with the event handler gone. So the heading is
+ * matched on its start, not on the exact string the maker typed. The test
+ * still fails when the renderer inserts the title as HTML, because the heading
+ * then holds an image and no `<img` text.
  */
 
 import type { TemplateApp } from './support/templateApp.ts'
@@ -89,9 +95,9 @@ test.describe('platform-properties: a label with markup', () => {
 			{ waitUntil: 'domcontentloaded' },
 		)
 
-		await expect(
-			page.getByText(MARKUP_TITLE, { exact: true }).first(),
-		).toBeVisible({ timeout: 30_000 })
+		const heading = page.getByRole('heading', { level: 1, name: /^<img src=/ })
+		await expect(heading).toBeVisible({ timeout: 30_000 })
+		await expect(heading.locator('img')).toHaveCount(0)
 		await expect(page.locator('img[src="x"]')).toHaveCount(0)
 		expect(dialogs, 'no dialog opened from the title').toEqual([])
 	})
