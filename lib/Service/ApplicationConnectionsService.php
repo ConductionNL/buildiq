@@ -172,7 +172,7 @@ class ApplicationConnectionsService {
 	 */
 	private static function bareSources(array $paths): array {
 		return array_map(
-			static fn (string $path): array => self::row(kind: 'source', id: $path, name: $path, health: [], linked: false),
+			static fn (string $path): array => self::unlinkedSourceRow(path: $path),
 			$paths
 		);
 	}//end bareSources()
@@ -197,20 +197,17 @@ class ApplicationConnectionsService {
 		$rows = [];
 		foreach ($paths as $path) {
 			$source = ($sources[($targets[$path] ?? '')] ?? null);
-			$uuid = self::sourceUuid(source: $source);
-			$key = $path;
-			$linked = false;
-			if ($source !== null) {
-				$key = $uuid;
-				$linked = true;
+			if ($source === null) {
+				$rows[$path] = self::unlinkedSourceRow(path: $path);
+				continue;
 			}
 
-			$rows[$key] = self::row(
+			$uuid = self::sourceUuid(source: $source);
+			$rows[$uuid] = self::linkedRow(
 				kind: 'source',
-				id: $key,
+				id: $uuid,
 				name: (string)($source['name'] ?? $path),
-				health: self::healthOf(uuid: $uuid, integrations: $integrations),
-				linked: $linked
+				health: self::healthOf(uuid: $uuid, integrations: $integrations)
 			);
 		}
 
@@ -310,34 +307,47 @@ class ApplicationConnectionsService {
 	private static function integrationRow(array $row): array {
 		$id = (string)(ObjectRecord::uuid(record: $row) ?? ($row['slug'] ?? ''));
 
-		return self::row(kind: 'integration', id: $id, name: (string)($row['title'] ?? ($row['key'] ?? $id)), health: $row, linked: true);
+		return self::linkedRow(kind: 'integration', id: $id, name: (string)($row['title'] ?? ($row['key'] ?? $id)), health: $row);
 	}//end integrationRow()
 
 	/**
-	 * One row of the page: kind, name, status (null when not checked), message, last check and link id.
+	 * A source row for an endpoint path whose integriq source cannot be found:
+	 * listed by its path, unchecked and without a link.
 	 *
-	 * @param string               $kind   `source` or `integration`.
-	 * @param string               $id     The row id.
-	 * @param string               $name   The name shown.
-	 * @param array<string, mixed> $health The connection row carrying status, statusMessage and checkedAt.
-	 * @param bool                 $linked Whether the row links to the integriq object with the same id.
+	 * @param string $path The endpoint path.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function row(string $kind, string $id, string $name, array $health, bool $linked): array {
-		$linkId = null;
-		if ($linked === true) {
-			$linkId = $id;
-		}
+	private static function unlinkedSourceRow(string $path): array {
+		return [
+			'kind' => 'source',
+			'id' => $path,
+			'name' => $path,
+			...self::statusFields(health: []),
+			'linkId' => null,
+		];
+	}//end unlinkedSourceRow()
 
+	/**
+	 * A row that links to the integriq object with the same id: kind, name,
+	 * status (null when not checked), message, last check and link id.
+	 *
+	 * @param string               $kind   `source` or `integration`.
+	 * @param string               $id     The row id, also the link id.
+	 * @param string               $name   The name shown.
+	 * @param array<string, mixed> $health The connection row carrying status, statusMessage and checkedAt.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function linkedRow(string $kind, string $id, string $name, array $health): array {
 		return [
 			'kind' => $kind,
 			'id' => $id,
 			'name' => $name,
 			...self::statusFields(health: $health),
-			'linkId' => $linkId,
+			'linkId' => $id,
 		];
-	}//end row()
+	}//end linkedRow()
 
 	/**
 	 * The status fields of one row: a known status with its message and check time, or all null.
