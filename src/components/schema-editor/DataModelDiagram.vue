@@ -94,7 +94,7 @@
 									<span
 										v-if="field.type"
 										class="buildiq-data-model__field-type"
-										>{{ field.type }}</span
+										>{{ ` ${field.type}` }}</span
 									>
 								</li>
 							</ul>
