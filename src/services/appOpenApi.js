@@ -156,6 +156,27 @@ function pathsOf(document, register, schema) {
 }
 
 /**
+ * Copy into `components` the schemas the kept calls use, and the schemas those
+ * use, from one register's document.
+ *
+ * @param {object} components - the schemas collected so far; extended in place.
+ * @param {object} available - the register document's schemas.
+ * @param {object} own - the kept paths.
+ * @return {void}
+ */
+function addReferencedSchemas(components, available, own) {
+	const queue = [...schemaRefs(own)]
+	while (queue.length > 0) {
+		const name = queue.shift()
+		if (components[name] !== undefined || available[name] === undefined) {
+			continue
+		}
+		components[name] = available[name]
+		queue.push(...schemaRefs(available[name]))
+	}
+}
+
+/**
  * Build the app's own OpenAPI 3 document.
  *
  * @param {object} input - what to build from.
@@ -192,16 +213,7 @@ export function buildAppOpenApi({ manifest, documents, appName, version, apiBase
 		}
 
 		// The schemas the kept calls use, and the schemas those use, from this register's document only.
-		const available = document.components?.schemas || {}
-		const queue = [...schemaRefs(own)]
-		while (queue.length > 0) {
-			const name = queue.shift()
-			if (components[name] !== undefined || available[name] === undefined) {
-				continue
-			}
-			components[name] = available[name]
-			queue.push(...schemaRefs(available[name]))
-		}
+		addReferencedSchemas(components, document.components?.schemas || {}, own)
 	}
 
 	const document = {
