@@ -81,6 +81,11 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	private const CYCLE_GUARD_HOPS = 100;
 
 	/**
+	 * The refusal when the `promotesTo` walk reaches the cap: the hop count and the row the walk started at.
+	 */
+	private const HOPS_EXCEEDED = 'promotesTo chain exceeded %d hops starting from %s — chain corrupted, aborting cycle check.';
+
+	/**
 	 * Initial semver assigned to a freshly-created ApplicationVersion
 	 * (spec REQ-OBV-102).
 	 */
@@ -235,21 +240,33 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return $next;
 		}
 
-		$newHash = $this->hashManifest(manifest: $manifest);
-
-		if ($current === null) {
-			// CREATE path — default the initial semver and stamp the hash.
-			if (isset($next['semver']) === false || (string)$next['semver'] === '') {
-				$next['semver'] = self::INITIAL_SEMVER;
-			}
-
-			$next['manifestHash'] = $newHash;
-			return $next;
+		$next['manifestHash'] = $this->hashManifest(manifest: $manifest);
+		if ($current !== null) {
+			return $this->afterEdit(current: $current, next: $next);
 		}
 
+		// CREATE path — default the initial semver; the hash is stamped above.
+		if (isset($next['semver']) === false || (string)$next['semver'] === '') {
+			$next['semver'] = self::INITIAL_SEMVER;
+		}
+
+		return $next;
+	}//end onSave()
+
+	/**
+	 * The semver and hash of an edited row: kept on a metadata-only edit, patch-bumped when the manifest changed.
+	 *
+	 * @param array<string,mixed> $current The persisted state.
+	 * @param array<string,mixed> $next    The candidate state, its `manifestHash` already the new manifest's hash.
+	 *
+	 * @return array<string,mixed> The candidate state to save.
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-22
+	 */
+	private function afterEdit(array $current, array $next): array {
 		$oldHash = $current['manifestHash'] ?? null;
 
-		if ((string)$oldHash === (string)$newHash) {
+		if ((string)$oldHash === (string)$next['manifestHash']) {
 			// Metadata-only edit — preserve the existing semver / hash.
 			$next['manifestHash'] = $oldHash;
 			if (isset($next['semver']) === false || (string)$next['semver'] === '') {
@@ -259,11 +276,10 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return $next;
 		}
 
-		// Manifest content has changed — patch-bump and stamp the new hash.
+		// Manifest content has changed — patch-bump; the new hash is already stamped.
 		$next['semver'] = $this->bumpPatch(semver: (string)($current['semver'] ?? self::INITIAL_SEMVER));
-		$next['manifestHash'] = $newHash;
 		return $next;
-	}//end onSave()
+	}//end afterEdit()
 
 	/**
 	 * Reject a `promotesTo` assignment that would form a cycle (spec REQ-OBV-104).
@@ -289,40 +305,53 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return;
 		}
 
-		$current = self::canonicalUuid(uuid: $currentUuid);
-		if (self::canonicalUuid(uuid: $proposedTargetUuid) === $current) {
+		if (self::canonicalUuid(uuid: $proposedTargetUuid) === self::canonicalUuid(uuid: $currentUuid)) {
 			throw new RuntimeException(
 				message: sprintf('promotesTo cycle: ApplicationVersion %s cannot promote to itself.', $currentUuid)
 			);
 		}
 
-		$cursor = $proposedTargetUuid;
-		$hops = 0;
-		while ($cursor !== null && $cursor !== '') {
-			if ($hops >= self::CYCLE_GUARD_HOPS) {
-				throw new RuntimeException(
-					message: sprintf(
-						'promotesTo chain exceeded %d hops starting from %s — chain corrupted, aborting cycle check.',
-						self::CYCLE_GUARD_HOPS,
-						$proposedTargetUuid
-					)
-				);
-			}
-
-			if (self::canonicalUuid(uuid: $cursor) === $current) {
-				throw new RuntimeException(
-					message: sprintf(
-						'promotesTo cycle: setting promotesTo on %s would loop back through %s.',
-						$currentUuid,
-						$proposedTargetUuid
-					)
-				);
-			}
-
-			$hops++;
-			$cursor = $this->resolveNextPromotesTo(versionUuid: $cursor);
-		}//end while
+		if ($this->chainReaches(from: $proposedTargetUuid, target: $currentUuid) === true) {
+			throw new RuntimeException(
+				message: sprintf(
+					'promotesTo cycle: setting promotesTo on %s would loop back through %s.',
+					$currentUuid,
+					$proposedTargetUuid
+				)
+			);
+		}
 	}//end guardNoCycle()
+
+	/**
+	 * Whether walking `promotesTo` forward from one row reaches another.
+	 *
+	 * @param string $from   The row the walk starts at.
+	 * @param string $target The row to look for.
+	 *
+	 * @return bool
+	 *
+	 * @throws RuntimeException When the walk takes more than CYCLE_GUARD_HOPS hops.
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-23
+	 */
+	private function chainReaches(string $from, string $target): bool {
+		$target = self::canonicalUuid(uuid: $target);
+		$cursor = $from;
+		for ($hops = 0; $cursor !== null && $cursor !== ''; $hops++) {
+			if ($hops >= self::CYCLE_GUARD_HOPS) {
+				throw new RuntimeException(message: sprintf(self::HOPS_EXCEEDED, self::CYCLE_GUARD_HOPS, $from));
+			}
+
+			if (self::canonicalUuid(uuid: $cursor) === $target) {
+				return true;
+			}
+
+			$cursor = $this->resolveNextPromotesTo(versionUuid: $cursor);
+		}
+
+		return false;
+	}//end chainReaches()
+
 
 	/**
 	 * A uuid in one form for comparison: lower case, without hyphens, braces or a `urn:uuid:` prefix.
