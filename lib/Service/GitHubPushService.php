@@ -282,21 +282,10 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 */
 	public function pushTree(PushTarget $target, string $branch, string $treeDir, BrokerAccess $access): string {
 		$base = $target->repoPath();
-		$entries = [];
-
-		foreach ($this->walkTree(root: $treeDir) as $relativePath) {
-			$contents = (string)file_get_contents($treeDir . '/' . $relativePath);
-			$entries[] = [
-				'path' => $relativePath,
-				'mode' => '100644',
-				'type' => 'blob',
-				'sha' => $this->createBlob(base: $base, contents: $contents, access: $access),
-			];
-		}
 
 		$tree = $this->postJson(
 			path: $base . '/git/trees',
-			body: ['tree' => $entries],
+			body: ['tree' => $this->treeEntries(base: $base, treeDir: $treeDir, access: $access)],
 			access: $access
 		);
 		$treeSha = (string)($tree['sha'] ?? '');
@@ -322,6 +311,33 @@ class GitHubPushService implements GitHubPushServiceInterface {
 
 		return $commitSha;
 	}//end pushTree()
+
+	/**
+	 * One blob entry per file of the generated tree, each file uploaded as a
+	 * blob through the Git Data API.
+	 *
+	 * @param string       $base    The repository's API path.
+	 * @param string       $treeDir Absolute path to the generated tree.
+	 * @param BrokerAccess $access  The broker credential and its owner.
+	 *
+	 * @return list<array{path: string, mode: string, type: string, sha: string}>
+	 *
+	 * @throws RuntimeException On API failure.
+	 */
+	private function treeEntries(string $base, string $treeDir, BrokerAccess $access): array {
+		$entries = [];
+		foreach ($this->walkTree(root: $treeDir) as $relativePath) {
+			$contents = (string)file_get_contents($treeDir . '/' . $relativePath);
+			$entries[] = [
+				'path' => $relativePath,
+				'mode' => '100644',
+				'type' => 'blob',
+				'sha' => $this->createBlob(base: $base, contents: $contents, access: $access),
+			];
+		}
+
+		return $entries;
+	}//end treeEntries()
 
 	/**
 	 * Open the bootstrap pull request from the bootstrap branch to the default branch.
