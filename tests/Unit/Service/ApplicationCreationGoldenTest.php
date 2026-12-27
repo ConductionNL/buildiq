@@ -278,7 +278,7 @@ class ApplicationCreationGoldenTest extends TestCase {
 				['identifier' => $request->identifier, 'process' => $request->process, 'duration' => $request->duration],
 				static fn ($value): bool => $value !== null
 			);
-			if (($args[1] ?? false) === true) {
+			if ($request->advisory === true) {
 				$named['advisory'] = true;
 			}
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -21,13 +21,19 @@
  * FlowRunVersionPinGoldenTest.php.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/automation-designer/spec.md#requirement-changing-a-published-flow-leaves-running-flows-on-their-version-req-bqcv-018
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-changed-flow-does-not-move-a-running-case
+ * @spec openspec/specs/automation-designer/spec.md#a-published-flow-is-not-edited-in-place
  */
+
 import * as fs from 'fs'
 import * as path from 'path'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({
+	default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
+}))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
 	generateUrl: (p) => p,
@@ -36,7 +42,10 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 import axios from '@nextcloud/axios'
 import { useFlowStore } from '../../node_modules/@conduction/nextcloud-vue/src/composables/useFlowStore.js'
 
-const LIBRARY = path.resolve(__dirname, '../../node_modules/@conduction/nextcloud-vue/src')
+const LIBRARY = path.resolve(
+	__dirname,
+	'../../node_modules/@conduction/nextcloud-vue/src',
+)
 
 /**
  * The flow as OpenRegister lists it, at a version and lifecycle status.
@@ -79,12 +88,22 @@ beforeEach(() => {
 
 describe('REQ-BQCV-018 changing a published flow leaves running flows on their version', () => {
 	it('the Automations page opens a flow on the shared flow editor page, not an app-owned editor', () => {
-		const { pages } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../src/manifest.json'), 'utf8'))
+		const { pages } = JSON.parse(
+			fs.readFileSync(
+				path.resolve(__dirname, '../../src/manifest.json'),
+				'utf8',
+			),
+		)
 		const page = pages.find((p) => p.id === 'ApplicationFlow')
-		const pageTypes = fs.readFileSync(path.join(LIBRARY, 'components/CnPageRenderer/pageTypes.js'), 'utf8')
+		const pageTypes = fs.readFileSync(
+			path.join(LIBRARY, 'components/CnPageRenderer/pageTypes.js'),
+			'utf8',
+		)
 
 		expect(page.type).toBe('flow')
-		expect(pageTypes).toMatch(/flow: defineAsyncComponent\(\(\) => import\('\.\.\/CnFlowsPage\/CnFlowEditorPage\.vue'\)/)
+		expect(pageTypes).toMatch(
+			/flow: defineAsyncComponent\(\(\) => import\('\.\.\/CnFlowsPage\/CnFlowEditorPage\.vue'\)/,
+		)
 	})
 
 	it('A published flow is not edited in place: the edit is refused and a draft version is offered', () => {
@@ -92,11 +111,19 @@ describe('REQ-BQCV-018 changing a published flow leaves running flows on their v
 
 		expect(store.graphLocked).toBe(true)
 		expect(store.pushUndo()).toBe(false)
-		expect(store.lifecycleRefusal).toEqual({ reason: 'version-immutable', lifecycleStatus: 'published' })
+		expect(store.lifecycleRefusal).toEqual({
+			reason: 'version-immutable',
+			lifecycleStatus: 'published',
+		})
 
-		const detail = fs.readFileSync(path.join(LIBRARY, 'components/CnFlowDetail/CnFlowDetail.vue'), 'utf8')
+		const detail = fs.readFileSync(
+			path.join(LIBRARY, 'components/CnFlowDetail/CnFlowDetail.vue'),
+			'utf8',
+		)
 		expect(detail).toContain("id: 'graph-locked'")
-		expect(detail).toContain("label: this.t('nextcloud-vue', 'Create draft version')")
+		expect(detail).toContain(
+			"label: this.t('nextcloud-vue', 'Create draft version')",
+		)
 	})
 
 	it('A changed flow does not move a running case: draft, change, publish make version 4 the one new runs start on', async () => {
@@ -111,22 +138,30 @@ describe('REQ-BQCV-018 changing a published flow leaves running flows on their v
 
 		axios.post.mockImplementationOnce(() => {
 			listed = flowAt(4, 'draft')
-			return Promise.resolve({ data: { version: 4, lifecycleStatus: 'draft' } })
+			return Promise.resolve({
+				data: { version: 4, lifecycleStatus: 'draft' },
+			})
 		})
 		await store.createDraft()
 
-		expect(axios.post).toHaveBeenLastCalledWith('/apps/openregister/api/flows/flow-intake/draft')
+		expect(axios.post).toHaveBeenLastCalledWith(
+			'/apps/openregister/api/flows/flow-intake/draft',
+		)
 		expect(store.flow.version).toBe(4)
 		expect(store.graphLocked).toBe(false)
 		expect(store.pushUndo()).not.toBe(false)
 
 		axios.post.mockImplementationOnce(() => {
 			listed = flowAt(4, 'published')
-			return Promise.resolve({ data: { version: 4, lifecycleStatus: 'published' } })
+			return Promise.resolve({
+				data: { version: 4, lifecycleStatus: 'published' },
+			})
 		})
 		await store.publish()
 
-		expect(axios.post).toHaveBeenLastCalledWith('/apps/openregister/api/flows/flow-intake/publish')
+		expect(axios.post).toHaveBeenLastCalledWith(
+			'/apps/openregister/api/flows/flow-intake/publish',
+		)
 		expect(store.flow.version).toBe(4)
 		expect(store.flow.lifecycleStatus).toBe('published')
 		expect(store.graphLocked).toBe(true)

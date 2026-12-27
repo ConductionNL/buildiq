@@ -41,9 +41,9 @@ Each row of the page list SHALL offer "Copy page", which inserts below it a page
 of the same type and configuration with a unique id, a unique route and the
 title "Copy of" the source's title.
 
-@e2e exclude a page copy only changes the page list in the designer; asserted in Vitest `tests/services/pageCopy.spec.js`
-
 #### Scenario: A maker copies an intake form page
+
+@e2e exclude covered by tests/services/pageCopy.spec.js > 'inserts a copy below the source with a unique id, route and title' and 'emits the pages with the copy inserted below the row' (vitest)
 
 - **GIVEN** a maker in the page designer with a form page `intake` at route `/intake`
 - **WHEN** they choose "Copy page" on it
@@ -55,9 +55,9 @@ Each registration form SHALL offer "Copy form", which saves a draft with the
 source's fields, steps, rules and presets for the same type value, named "Copy
 of" the source, and never marked as the default.
 
-@e2e exclude a CI stack has no registration form to copy; asserted in Vitest `tests/services/formCopy.spec.js` against the real registrationForm schema
-
 #### Scenario: A maker copies the default citizen form
+
+@e2e exclude covered by tests/services/formCopy.spec.js > 'saves a draft copy and opens it, leaving the original the default' (vitest)
 
 - **GIVEN** the default `client` form for building permits
 - **WHEN** a maker chooses "Copy form" on it

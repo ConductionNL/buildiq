@@ -27,7 +27,11 @@
 					variant="primary"
 					:disabled="!versionOption || running"
 					@click="runTests">
-					{{ running ? t('buildiq', 'Running…') : t('buildiq', 'Run tests') }}
+					{{
+						running
+							? t('buildiq', 'Running…')
+							: t('buildiq', 'Run tests')
+					}}
 				</NcButton>
 			</div>
 
@@ -36,27 +40,46 @@
 			</p>
 			<template v-else>
 				<p class="ob-tests-tab__summary">
-					{{ t('buildiq', 'Last run {when} ({trigger}): {passed} passed, {failed} failed, {skipped} skipped', {
-						when: formatTime(latestRun.ranAt),
-						trigger: triggerLabel(latestRun.trigger),
-						passed: latestRun.passed || 0,
-						failed: latestRun.failed || 0,
-						skipped: latestRun.skipped || 0,
-					}) }}
+					{{
+						t(
+							'buildiq',
+							'Last run {when} ({trigger}): {passed} passed, {failed} failed, {skipped} skipped',
+							{
+								when: formatTime(latestRun.ranAt),
+								trigger: triggerLabel(latestRun.trigger),
+								passed: latestRun.passed || 0,
+								failed: latestRun.failed || 0,
+								skipped: latestRun.skipped || 0,
+							},
+						)
+					}}
 				</p>
 				<p v-if="latestRun.override" class="ob-tests-tab__note">
-					{{ t('buildiq', 'Released anyway by {user}: {reason}', latestRun.override) }}
+					{{
+						t(
+							'buildiq',
+							'Released anyway by {user}: {reason}',
+							latestRun.override,
+						)
+					}}
 				</p>
-				<div v-for="group in checkGroups" :key="group.kind" class="ob-tests-tab__group">
+				<div
+					v-for="group in checkGroups"
+					:key="group.kind"
+					class="ob-tests-tab__group">
 					<h4>{{ group.label }}</h4>
 					<ul>
 						<li
 							v-for="(check, index) in group.checks"
 							:key="index"
 							:class="'ob-tests-tab__check--' + check.outcome">
-							<span class="ob-tests-tab__outcome">{{ outcomeLabel(check.outcome) }}</span>
+							<span class="ob-tests-tab__outcome">{{
+								outcomeLabel(check.outcome)
+							}}</span>
 							{{ check.name }}
-							<span v-if="check.message" class="ob-tests-tab__message">— {{ check.message }}</span>
+							<span v-if="check.message" class="ob-tests-tab__message"
+								>— {{ check.message }}</span
+							>
 						</li>
 					</ul>
 				</div>
@@ -66,16 +89,29 @@
 		<section class="ob-tests-tab__section">
 			<h3>{{ t('buildiq', 'Record tests') }}</h3>
 			<p class="ob-tests-tab__note">
-				{{ t('buildiq', 'A record test is skipped until OpenRegister can check a record without saving it.') }}
+				{{
+					t(
+						'buildiq',
+						'A record test is skipped until OpenRegister can check a record without saving it.',
+					)
+				}}
 			</p>
 			<p v-if="recordTests.length === 0" class="ob-tests-tab__note">
 				{{ t('buildiq', 'No record tests yet.') }}
 			</p>
 			<ul v-else>
-				<li v-for="test in recordTests" :key="idOf(test)" class="ob-tests-tab__row">
+				<li
+					v-for="test in recordTests"
+					:key="idOf(test)"
+					class="ob-tests-tab__row">
 					<span>
 						<strong>{{ test.name }}</strong>
-						({{ test.schema }}, {{ test.expect === 'refuse' ? t('buildiq', 'refused') : t('buildiq', 'accepted') }})
+						({{ test.schema }},
+						{{
+							test.expect === 'refuse'
+								? t('buildiq', 'refused')
+								: t('buildiq', 'accepted')
+						}})
 					</span>
 					<span v-if="canEdit">
 						<NcButton variant="tertiary" @click="editTest(test)">
@@ -98,7 +134,10 @@
 				{{ t('buildiq', 'This app owns no rule sets.') }}
 			</p>
 			<ul v-else>
-				<li v-for="ruleSet in ruleSets" :key="ruleSet.slug" class="ob-tests-tab__row">
+				<li
+					v-for="ruleSet in ruleSets"
+					:key="ruleSet.slug"
+					class="ob-tests-tab__row">
 					<span>{{ ruleSet.name || ruleSet.slug }}</span>
 					<NcButton variant="tertiary" @click="sandboxRuleSet = ruleSet">
 						{{ t('buildiq', 'Open tests') }}
@@ -157,7 +196,10 @@ export function groupChecks(report) {
 		{ kind: 'record', label: t('buildiq', 'Record tests') },
 	]
 	return kinds
-		.map((k) => ({ ...k, checks: (report || []).filter((c) => c.kind === k.kind) }))
+		.map((k) => ({
+			...k,
+			checks: (report || []).filter((c) => c.kind === k.kind),
+		}))
 		.filter((k) => k.checks.length > 0)
 }
 
@@ -202,7 +244,11 @@ export default {
 		versionOptions() {
 			return this.versions
 				.filter((v) => v.status !== 'archived')
-				.map((v) => ({ id: idOf(v), slug: v.slug, label: v.name || v.slug || idOf(v) }))
+				.map((v) => ({
+					id: idOf(v),
+					slug: v.slug,
+					label: v.name || v.slug || idOf(v),
+				}))
 		},
 
 		/**
@@ -212,7 +258,10 @@ export default {
 		 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-every-run-is-kept-req-bqrt-005
 		 */
 		latestRun() {
-			return (this.versionOption && this.latestRuns[this.versionOption.id]) || null
+			return (
+				(this.versionOption && this.latestRuns[this.versionOption.id])
+				|| null
+			)
 		},
 
 		/**
@@ -232,9 +281,16 @@ export default {
 		 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-a-maker-writes-record-tests-req-bqrt-003
 		 */
 		schemaSlugs() {
-			const version = this.versions.find((v) => this.versionOption && idOf(v) === this.versionOption.id)
-			const pages = (version && version.manifest && version.manifest.pages) || []
-			return [...new Set(pages.map((p) => (p.config || {}).schema).filter(Boolean))]
+			const version = this.versions.find(
+				(v) => this.versionOption && idOf(v) === this.versionOption.id,
+			)
+			const pages =
+				(version && version.manifest && version.manifest.pages) || []
+			return [
+				...new Set(
+					pages.map((p) => (p.config || {}).schema).filter(Boolean),
+				),
+			]
 		},
 	},
 
@@ -268,7 +324,10 @@ export default {
 		 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-every-run-is-kept-req-bqrt-005
 		 */
 		url(path, params = {}) {
-			return generateUrl('/apps/buildiq/api/applications/{slug}' + path, { slug: this.obApp.slug, ...params })
+			return generateUrl('/apps/buildiq/api/applications/{slug}' + path, {
+				slug: this.obApp.slug,
+				...params,
+			})
 		},
 
 		/**
@@ -284,7 +343,9 @@ export default {
 					axios.get(this.url('/versions')),
 					axios.get(this.url('/tests')),
 				])
-				this.versions = Array.isArray(versions.data) ? versions.data : (versions.data.results || [])
+				this.versions = Array.isArray(versions.data)
+					? versions.data
+					: versions.data.results || []
 				this.applyOverview(overview.data || {})
 				if (!this.versionOption && this.versionOptions.length > 0) {
 					this.versionOption = this.versionOptions[0]
@@ -319,8 +380,16 @@ export default {
 			}
 			this.running = true
 			try {
-				const { data } = await axios.post(this.url('/versions/{versionSlug}/tests', { versionSlug: this.versionOption.slug }), {})
-				this.latestRuns = { ...this.latestRuns, [this.versionOption.id]: data }
+				const { data } = await axios.post(
+					this.url('/versions/{versionSlug}/tests', {
+						versionSlug: this.versionOption.slug,
+					}),
+					{},
+				)
+				this.latestRuns = {
+					...this.latestRuns,
+					[this.versionOption.id]: data,
+				}
 			} catch {
 				showError(t('buildiq', 'The tests could not be run.'))
 			} finally {
@@ -359,8 +428,11 @@ export default {
 				this.dialogOpen = false
 				await this.load()
 			} catch (e) {
-				const detail = e && e.response && e.response.data && e.response.data.detail
-				showError(detail || t('buildiq', 'The record test could not be saved.'))
+				const detail =
+					e && e.response && e.response.data && e.response.data.detail
+				showError(
+					detail || t('buildiq', 'The record test could not be saved.'),
+				)
 			} finally {
 				this.saving = false
 			}
@@ -375,7 +447,9 @@ export default {
 		 */
 		async removeTest(test) {
 			try {
-				await axios.delete(this.url('/record-tests/{id}', { id: idOf(test) }))
+				await axios.delete(
+					this.url('/record-tests/{id}', { id: idOf(test) }),
+				)
 				await this.load()
 			} catch {
 				showError(t('buildiq', 'The record test could not be removed.'))
@@ -390,11 +464,13 @@ export default {
 		 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-every-run-is-kept-req-bqrt-005
 		 */
 		outcomeLabel(outcome) {
-			return {
-				passed: t('buildiq', 'Passed'),
-				failed: t('buildiq', 'Failed'),
-				skipped: t('buildiq', 'Skipped'),
-			}[outcome] || outcome
+			return (
+				{
+					passed: t('buildiq', 'Passed'),
+					failed: t('buildiq', 'Failed'),
+					skipped: t('buildiq', 'Skipped'),
+				}[outcome] || outcome
+			)
 		},
 
 		/**
@@ -405,11 +481,13 @@ export default {
 		 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-every-run-is-kept-req-bqrt-005
 		 */
 		triggerLabel(trigger) {
-			return {
-				manual: t('buildiq', 'run by hand'),
-				release: t('buildiq', 'release'),
-				promotion: t('buildiq', 'promotion'),
-			}[trigger] || trigger
+			return (
+				{
+					manual: t('buildiq', 'run by hand'),
+					release: t('buildiq', 'release'),
+					promotion: t('buildiq', 'promotion'),
+				}[trigger] || trigger
+			)
 		},
 
 		/**
@@ -421,7 +499,7 @@ export default {
 		 */
 		formatTime(iso) {
 			const date = new Date(iso)
-			return Number.isNaN(date.getTime()) ? (iso || '') : date.toLocaleString()
+			return Number.isNaN(date.getTime()) ? iso || '' : date.toLocaleString()
 		},
 	},
 }

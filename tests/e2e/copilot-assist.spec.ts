@@ -30,29 +30,48 @@ const RULE_SET = {
 
 // OpenRegister's object API answers on /api/v1/objects (the client rewrites the
 // unversioned path), so a stub matches either form.
-const RULE_SET_URL = /\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/rule-set(\/|\?|$)/
-const RULE_URL = /\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/condition-action-rule(\/|\?|$)/
+const RULE_SET_URL =
+	/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/rule-set(\/|\?|$)/
+const RULE_URL =
+	/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/condition-action-rule(\/|\?|$)/
 
 test.describe('Ask AI in the rule editor', () => {
-	test('asks for a rule condition, accepts it, and saves the rule', async ({ page }) => {
-		const saved: Array<{ url: string, body: Record<string, unknown> }> = []
+	test('asks for a rule condition, accepts it, and saves the rule', async ({
+		page,
+	}) => {
+		const saved: Array<{ url: string; body: Record<string, unknown> }> = []
 		let assistBody: Record<string, unknown> | null = null
 
-		await page.route('**/apps/buildiq/api/copilot/health', (route) => route.fulfill({ status: 200, json: { status: 'ok' } }))
+		await page.route('**/apps/buildiq/api/copilot/health', (route) =>
+			route.fulfill({ status: 200, json: { status: 'ok' } }),
+		)
 		await page.route('**/apps/buildiq/api/copilot/assist', async (route) => {
 			assistBody = route.request().postDataJSON()
-			await route.fulfill({ status: 200, json: { mode: 'write', value: 'applicant.age < 18', explanation: 'Applicants younger than 18.' } })
+			await route.fulfill({
+				status: 200,
+				json: {
+					mode: 'write',
+					value: 'applicant.age < 18',
+					explanation: 'Applicants younger than 18.',
+				},
+			})
 		})
 		await page.route(RULE_SET_URL, async (route) => {
 			if (route.request().method() === 'GET') {
 				await route.fulfill({ status: 200, json: { results: [RULE_SET] } })
 				return
 			}
-			saved.push({ url: route.request().url(), body: route.request().postDataJSON() })
+			saved.push({
+				url: route.request().url(),
+				body: route.request().postDataJSON(),
+			})
 			await route.fulfill({ status: 201, json: { id: RULE_SET.id } })
 		})
 		await page.route(RULE_URL, async (route) => {
-			saved.push({ url: route.request().url(), body: route.request().postDataJSON() })
+			saved.push({
+				url: route.request().url(),
+				body: route.request().postDataJSON(),
+			})
 			await route.fulfill({ status: 201, json: { id: 'rule-1' } })
 		})
 
@@ -62,26 +81,48 @@ test.describe('Ask AI in the rule editor', () => {
 
 		await page.getByRole('button', { name: 'Edit' }).first().click()
 		await page.getByRole('button', { name: 'Ask AI' }).click()
-		await page.getByLabel('What should it do?').fill('applicants younger than 18')
+		await page
+			.getByLabel('What should it do?')
+			.fill('applicants younger than 18')
 		await page.getByRole('button', { name: 'Write it' }).click()
 
-		await expect(page.getByTestId('copilot-assist-value')).toHaveText('applicant.age < 18')
-		await expect(page.getByTestId('copilot-assist-explanation')).toHaveText('Applicants younger than 18.')
-		expect(assistBody).toMatchObject({ target: 'feel-condition', mode: 'write', appSlug: 'e2e-assist' })
+		await expect(page.getByTestId('copilot-assist-value')).toHaveText(
+			'applicant.age < 18',
+		)
+		await expect(page.getByTestId('copilot-assist-explanation')).toHaveText(
+			'Applicants younger than 18.',
+		)
+		expect(assistBody).toMatchObject({
+			target: 'feel-condition',
+			mode: 'write',
+			appSlug: 'e2e-assist',
+		})
 		expect(saved).toHaveLength(0)
 
 		await page.getByRole('button', { name: 'Accept' }).click()
-		await expect(page.getByRole('textbox', { name: 'Condition (FEEL)' })).toHaveValue('applicant.age < 18')
+		await expect(
+			page.getByRole('textbox', { name: 'Condition (FEEL)' }),
+		).toHaveValue('applicant.age < 18')
 		expect(saved).toHaveLength(0)
 
 		await page.getByRole('button', { name: 'Save' }).click()
 		await expect.poll(() => saved.length).toBe(2)
-		expect(saved[1].body).toMatchObject({ ruleSetId: RULE_SET.slug, condition: 'applicant.age < 18' })
+		expect(saved[1].body).toMatchObject({
+			ruleSetId: RULE_SET.slug,
+			condition: 'applicant.age < 18',
+		})
 	})
 
 	test('shows no Ask AI button without a provider', async ({ page }) => {
-		await page.route('**/apps/buildiq/api/copilot/health', (route) => route.fulfill({ status: 503, json: { status: 'unavailable', reason: 'no_provider' } }))
-		await page.route(RULE_SET_URL, (route) => route.fulfill({ status: 200, json: { results: [RULE_SET] } }))
+		await page.route('**/apps/buildiq/api/copilot/health', (route) =>
+			route.fulfill({
+				status: 503,
+				json: { status: 'unavailable', reason: 'no_provider' },
+			}),
+		)
+		await page.route(RULE_SET_URL, (route) =>
+			route.fulfill({ status: 200, json: { results: [RULE_SET] } }),
+		)
 
 		await page.goto('/apps/buildiq/business-rules')
 		await dismissWalkthrough(page)

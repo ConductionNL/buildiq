@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,8 @@
  * The recorded responses mirror buildiq's own RulesController: `schema()`
  * answers `{slug, name, version, status, ruleType, inputs, outputs}` and
  * `evaluate()` answers `{result, triggeredRules, executionTime, errors}`.
+ *
+ * @spec openspec/specs/form-live-values/spec.md#typing-in-a-form-writes-no-execution-log
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -304,7 +306,10 @@ describe('createLiveValuesBridge edges', () => {
 				null,
 				{ key: 'a', calculate: { ruleSet: 'r' } },
 				{ key: 'b', calculate: { output: 'o' } },
-				{ key: 'total', calculate: { ruleSet: 'sum', output: 'total', inputs: 'x' } },
+				{
+					key: 'total',
+					calculate: { ruleSet: 'sum', output: 'total', inputs: 'x' },
+				},
 			],
 			evaluate,
 			onChange,
@@ -423,7 +428,11 @@ describe('createLiveValuesBridge edges', () => {
 		const onChangeThis = vi.fn(function () {
 			return this
 		})
-		const bare = createLiveValuesBridge({ fields: [fee], evaluate, onChange: onChangeThis })
+		const bare = createLiveValuesBridge({
+			fields: [fee],
+			evaluate,
+			onChange: onChangeThis,
+		})
 		bare.answersChanged({ attendees: 9 })
 		await vi.advanceTimersByTimeAsync(400)
 		expect(onChangeThis.mock.results[0].value).toBeUndefined()

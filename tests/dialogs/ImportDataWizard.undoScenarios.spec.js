@@ -19,12 +19,14 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 const stubs = {
 	CnDialog: {
 		name: 'CnDialog',
-		template: '<div><slot /><div class="actions"><slot name="actions" /></div></div>',
+		template:
+			'<div><slot /><div class="actions"><slot name="actions" /></div></div>',
 	},
 	NcButton: {
 		name: 'NcButton',
 		props: ['disabled'],
-		template: '<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcSelect: { name: 'NcSelect', template: '<div />' },
 	NcNoteCard: {
@@ -33,12 +35,16 @@ const stubs = {
 		template: '<div class="note" :data-type="type"><slot /></div>',
 	},
 	NcLoadingIcon: { name: 'NcLoadingIcon', template: '<span />' },
-	NcCheckboxRadioSwitch: { name: 'NcCheckboxRadioSwitch', template: '<label><slot /></label>' },
+	NcCheckboxRadioSwitch: {
+		name: 'NcCheckboxRadioSwitch',
+		template: '<label><slot /></label>',
+	},
 	DownloadIcon: { name: 'DownloadIcon', template: '<span />' },
 	UploadIcon: { name: 'UploadIcon', template: '<span />' },
 }
 
-const ImportDataWizard = (await import('../../src/dialogs/ImportDataWizard.vue')).default
+const ImportDataWizard = (await import('../../src/dialogs/ImportDataWizard.vue'))
+	.default
 
 /**
  * A wizard that imported 200 rows into `request`, showing its summary.
@@ -106,8 +112,10 @@ describe('REQ-BQCV-022: a maker undoes an import from its summary', () => {
 		expect(wrapper.emitted('imported').at(-1)).toEqual([{ rolledBack: true }])
 	})
 
-	it('the rollback goes to OpenRegister\'s import rollback with only the job id', async () => {
-		const client = { post: vi.fn().mockResolvedValue({ data: { deleted: 200 } }) }
+	it("the rollback goes to OpenRegister's import rollback with only the job id", async () => {
+		const client = {
+			post: vi.fn().mockResolvedValue({ data: { deleted: 200 } }),
+		}
 
 		const report = await useDataImport({ client }).rollbackImport('job-200')
 
@@ -120,14 +128,18 @@ describe('REQ-BQCV-022: a maker undoes an import from its summary', () => {
 	})
 
 	it('a failed rollback shows the error and the imported records stay', async () => {
-		const rollbackImport = vi.fn().mockRejectedValue({ response: { data: { error: 'Rollback failed' } } })
+		const rollbackImport = vi
+			.fn()
+			.mockRejectedValue({ response: { data: { error: 'Rollback failed' } } })
 		const wrapper = await summaryOf200Rows(rollbackImport)
 
 		await undoButton(wrapper).trigger('click')
 		await vi.waitFor(() => expect(wrapper.vm.undoing).toBe(false))
 		await wrapper.vm.$nextTick()
 
-		expect(wrapper.find('.note[data-type="error"]').text()).toBe('Rollback failed')
+		expect(wrapper.find('.note[data-type="error"]').text()).toBe(
+			'Rollback failed',
+		)
 		expect(wrapper.text()).toContain('Import complete')
 		expect(wrapper.text()).not.toContain('Import undone')
 		expect(wrapper.find('.ob-import-wizard__count-n').text()).toBe('200')

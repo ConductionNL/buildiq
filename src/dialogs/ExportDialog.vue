@@ -190,7 +190,13 @@
 					data-test="export-mobile-bundle-id"
 					:label="t('buildiq', 'Bundle id')"
 					:placeholder="defaultBundleId"
-					:helperText="t('buildiq', 'Leave empty for {bundleId}. The stores do not let you change it after the first release.', { bundleId: defaultBundleId })"
+					:helperText="
+						t(
+							'buildiq',
+							'Leave empty for {bundleId}. The stores do not let you change it after the first release.',
+							{ bundleId: defaultBundleId },
+						)
+					"
 					:disabled="submitting" />
 			</div>
 
@@ -408,13 +414,20 @@ export default {
 		 */
 		defaultBundleId() {
 			const part = (raw, fallback) => {
-				const reduced = String(raw || '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+				const reduced = String(raw || '')
+					.toLowerCase()
+					.replace(/[^a-z0-9]+/g, '')
 				if (reduced === '') {
 					return fallback
 				}
 				return /^[a-z]/.test(reduced) ? reduced : 'a' + reduced
 			}
-			return 'nl.' + part(window.location.hostname, 'instance') + '.' + part(this.applicationSlug, 'app')
+			return (
+				'nl.'
+				+ part(window.location.hostname, 'instance')
+				+ '.'
+				+ part(this.applicationSlug, 'app')
+			)
 		},
 
 		isServerTarget() {

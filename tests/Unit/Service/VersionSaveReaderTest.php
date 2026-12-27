@@ -87,4 +87,56 @@ class VersionSaveReaderTest extends TestCase {
 		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $reader->saves(appSlug: 'permits', versionSlug: 'development'));
 		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $reader->manifest(appSlug: 'permits', versionSlug: 'development', saveId: 's1'));
 	}//end testUnreadableVersionsAreServiceUnavailable()
+
+	/**
+	 * A version row that carries its uuid under `uuid` instead of `id` still has its saves read.
+	 *
+	 * @return void
+	 */
+	public function testAVersionKnownByItsUuidKeyHasItsSavesRead(): void {
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('searchObjects')->willReturnCallback(
+			static function (array $query): array {
+				if ((int)($query['@self']['schema'] ?? 0) === 3) {
+					return [['uuid' => 'version-uuid', 'slug' => 'development', 'application' => 'app-uuid']];
+				}
+
+				return [['id' => 'app-uuid', 'slug' => 'permits']];
+			}
+		);
+		$register = new Register();
+		$register->setId(1);
+		$registers = $this->createMock(RegisterMapper::class);
+		$registers->method('find')->willReturn($register);
+		$schemas = $this->createMock(SchemaMapper::class);
+		$schemas->method('find')->willReturnCallback(
+			static function (string|int $slug): Schema {
+				$schema = new Schema();
+				$schema->setId(2);
+				if ($slug === ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA) {
+					$schema->setId(3);
+				}
+
+				return $schema;
+			}
+		);
+
+		$resolver = $this->createMock(PermissionResolverInterface::class);
+		$resolver->method('seesApplication')->willReturn(true);
+		$resolver->method('resolveUserGroups')->willReturn([]);
+		$resolver->method('matchesCaller')->willReturn(true);
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(IUser::class));
+		$saves = $this->createMock(VersionSaveHistory::class);
+		$saves->expects($this->once())->method('saves')->with('version-uuid')->willReturn([]);
+
+		$reader = new VersionSaveReader(
+			permissionResolver: $resolver,
+			apps: new AppChangeHistory(objectService: $objects, registerMapper: $registers, schemaMapper: $schemas),
+			saves: $saves,
+			userSession: $session
+		);
+
+		$this->assertSame([], $reader->saves(appSlug: 'permits', versionSlug: 'development'));
+	}//end testAVersionKnownByItsUuidKeyHasItsSavesRead()
 }//end class

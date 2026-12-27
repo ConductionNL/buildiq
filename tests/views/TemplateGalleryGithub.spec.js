@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -18,6 +18,12 @@
  *     GitHub repo identity
  *   - a rate-limited search shows the degraded hint and points to a credential
  *     when none is present
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#no-local-or-registry-template-source-is-offered
+ * @spec openspec/specs/template-catalogue-ui/spec.md#github-search-renders-result-cards
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-source-tabs-are-rendered
+ * @spec openspec/specs/template-catalogue-ui/spec.md#install-opens-the-clone-dialog-seeded-with-the-github-app
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-credential-pointer-is-shown-when-it-would-help
  */
 
 import { mount } from '@vue/test-utils'
@@ -174,12 +180,31 @@ describe('TemplateGallery.vue — GitHub-only store', () => {
 		expect(wrapper.findAll('[role="tab"]').length).toBe(3)
 	})
 
+	it('renders the Templates, Blocks and Forms tabs with Templates selected and the GitHub grid shown', async () => {
+		const wrapper = await mountGallery()
+		const tabs = wrapper.findAll('[role="tab"]')
+		expect(tabs.map((tab) => tab.text())).toEqual([
+			'Templates',
+			'Blocks',
+			'Forms',
+		])
+		expect(tabs.map((tab) => tab.attributes('aria-selected'))).toEqual([
+			'true',
+			'false',
+			'false',
+		])
+		expect(wrapper.find('.nc-textfield-stub').exists()).toBe(true)
+		expect(wrapper.findAll('[data-testid="github-card"]')).toHaveLength(2)
+	})
+
 	it('asks the shared catalogue once, without a search term', async () => {
 		// reuse-remote-store-section REQ-BQRS-001: the shared catalogue section
 		// asks the store once on mount; with `not_configured` (or any answer
 		// here) it asks nothing more until the maker searches.
 		await mountGallery()
-		const storeCalls = axiosMock.get.mock.calls.filter((c) => String(c[0]).includes('store/templates'))
+		const storeCalls = axiosMock.get.mock.calls.filter((c) =>
+			String(c[0]).includes('store/templates'),
+		)
 		expect(storeCalls).toHaveLength(1)
 		expect(storeCalls[0][1]).toEqual({ params: {} })
 	})

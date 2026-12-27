@@ -65,10 +65,15 @@ describe('CopilotGenerateDialog guards', () => {
 	})
 
 	it('opening again clears the brief, the old plan and checks health', async () => {
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: false }, stubs })
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: false },
+			stubs,
+		})
 		wrapper.vm.brief = 'old brief'
 		const discard = vi.spyOn(wrapper.vm.copilot, 'discard')
-		const checkHealth = vi.spyOn(wrapper.vm.copilot, 'checkHealth').mockResolvedValue()
+		const checkHealth = vi
+			.spyOn(wrapper.vm.copilot, 'checkHealth')
+			.mockResolvedValue()
 
 		await wrapper.setProps({ open: true })
 
@@ -78,9 +83,14 @@ describe('CopilotGenerateDialog guards', () => {
 	})
 
 	it('a blank brief asks the copilot for nothing; a brief is sent trimmed', async () => {
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: true },
+			stubs,
+		})
 		await flush()
-		const generatePlan = vi.spyOn(wrapper.vm.copilot, 'generatePlan').mockResolvedValue()
+		const generatePlan = vi
+			.spyOn(wrapper.vm.copilot, 'generatePlan')
+			.mockResolvedValue()
 
 		wrapper.vm.brief = '   '
 		await wrapper.vm.onGenerate()
@@ -92,7 +102,10 @@ describe('CopilotGenerateDialog guards', () => {
 	})
 
 	it('a plan that did not finish creates nothing and keeps the dialog open', async () => {
-		const wrapper = mount(CopilotGenerateDialog, { propsData: { open: true }, stubs })
+		const wrapper = mount(CopilotGenerateDialog, {
+			propsData: { open: true },
+			stubs,
+		})
 		await flush()
 		vi.spyOn(wrapper.vm.copilot, 'approve').mockResolvedValue()
 		wrapper.vm.copilot.state.value = 'failed'

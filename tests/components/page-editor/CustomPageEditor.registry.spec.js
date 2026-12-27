@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,9 @@
  * `config.props` watcher only runs on a real prop change, which is what
  * happens on a page switch: it must re-seed the textarea from outside WITHOUT
  * clobbering half-typed JSON the author is still editing.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#registry-backed-picker-lists-known-components
+ * @spec openspec/specs/openbuild-page-designer/spec.md#free-text-fallback-when-preview-is-unavailable
  */
 
 import { mount } from '@vue/test-utils'
@@ -66,11 +69,19 @@ describe('CustomPageEditor registry suggestions', () => {
 	it('offers the keys PageDesigner passes from its live preview', () => {
 		registry = null
 		const wrapper = mount(CustomPageEditor, {
-			propsData: { config: {}, pageType: 'custom', componentKeys: ['CaseBoard', 'TicketWall'] },
-			stubs: { InlineFieldMark: { template: '<span class="inline-field-stub" />' } },
+			propsData: {
+				config: {},
+				pageType: 'custom',
+				componentKeys: ['CaseBoard', 'TicketWall'],
+			},
+			stubs: {
+				InlineFieldMark: { template: '<span class="inline-field-stub" />' },
+			},
 		})
 
-		const values = wrapper.findAll('datalist option').map((option) => option.attributes('value'))
+		const values = wrapper
+			.findAll('datalist option')
+			.map((option) => option.attributes('value'))
 		expect(values).toEqual(['CaseBoard', 'TicketWall'])
 		expect(wrapper.text()).not.toContain('customComponents map')
 	})

@@ -15,7 +15,8 @@
 	<CnAppRoot
 		:app-id="manifest.id"
 		:manifest="manifest"
-		:page-types="pageTypes" />
+		:page-types="pageTypes"
+	/>
 </template>
 
 <script>

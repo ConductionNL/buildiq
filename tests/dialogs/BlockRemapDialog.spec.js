@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,19 +6,31 @@
  * to a schema of the target app. A dependency left unmapped must come back as
  * unresolved, never silently dropped.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import BlockRemapDialog from '../../src/dialogs/BlockRemapDialog.vue'
 
 const stubs = {
 	CnDialog: { template: '<div><slot /><slot name="actions" /></div>' },
-	NcButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
-	NcSelect: { props: ['options', 'modelValue'], template: '<div class="select" />' },
+	NcButton: {
+		emits: ['click'],
+		template: '<button @click="$emit(\'click\')"><slot /></button>',
+	},
+	NcSelect: {
+		props: ['options', 'modelValue'],
+		template: '<div class="select" />',
+	},
 }
 
 function mountDialog(props = {}) {
 	return mount(BlockRemapDialog, {
-		props: { open: true, dependencies: ['pet', 'owner'], targetSchemaSlugs: ['animal', 'person'], ...props },
+		props: {
+			open: true,
+			dependencies: ['pet', 'owner'],
+			targetSchemaSlugs: ['animal', 'person'],
+			...props,
+		},
 		global: { stubs },
 	})
 }
@@ -45,11 +57,15 @@ describe('BlockRemapDialog', () => {
 
 	it('emits the mapped dependencies and lists the rest as unresolved on confirm', async () => {
 		const wrapper = mountDialog()
-		await wrapper.setData({ selections: { pet: { id: 'animal', label: 'animal' }, owner: null } })
+		await wrapper.setData({
+			selections: { pet: { id: 'animal', label: 'animal' }, owner: null },
+		})
 
 		wrapper.vm.confirm()
 
-		expect(wrapper.emitted('resolved')).toEqual([[{ remapMap: { pet: 'animal' }, unresolvedDependencies: ['owner'] }]])
+		expect(wrapper.emitted('resolved')).toEqual([
+			[{ remapMap: { pet: 'animal' }, unresolvedDependencies: ['owner'] }],
+		])
 		expect(wrapper.emitted('update:open')).toEqual([[false]])
 	})
 

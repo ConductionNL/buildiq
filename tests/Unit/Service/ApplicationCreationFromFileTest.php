@@ -221,12 +221,15 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-import-wizard/spec.md#a-maker-starts-an-app-from-a-spreadsheet
 	 */
 	public function aMakerStartsAnAppFromASpreadsheet(): void {
 		$imported = [];
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturnCallback(
 			static function (ImportRequest $request) use (&$imported): array {
-				$rows = array_map('str_getcsv', array_filter(explode("\n", (string)file_get_contents($request->filePath))));
+				$lines = array_filter(explode("\n", (string)file_get_contents($request->filePath)));
+				$rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
 				$imported = ['rows' => (count($rows) - 1), 'header' => $rows[0], 'schema' => $request->scope->schema->getSlug()];
 				return ['permits' => ['created' => 40, 'errors' => []], 'importJobId' => 'job-1'];
 			}
@@ -287,6 +290,8 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
 	public function aFileOpenRegisterCannotImportCreatesNothing(): void {
 		$this->importer->method('importFromCsv')->willReturn([
@@ -340,6 +345,8 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @test
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
 	public function unusableFilesAreRefusedBeforeAnythingIsSaved(): void {
 		$this->objectService->expects(self::never())->method('saveObject');

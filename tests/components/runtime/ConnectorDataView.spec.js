@@ -1,10 +1,12 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for ConnectorDataView: it binds the resolver to the
  * connector block, loads on mount, and renders the loading, error (with a
  * retry), stale, empty and table states from the resolver's state.
+ *
+ * @spec openspec/specs/openconnector-api-sources/spec.md#error-state-without-cache
  */
 
 import { mount } from '@vue/test-utils'
@@ -21,20 +23,25 @@ vi.mock('../../../src/composables/useConnectorDataSource.js', () => ({
 	},
 }))
 
-const { default: ConnectorDataView } = await import('../../../src/components/runtime/ConnectorDataView.vue')
+const { default: ConnectorDataView } =
+	await import('../../../src/components/runtime/ConnectorDataView.vue')
 
 const stubs = {
 	NcButton: {
 		name: 'NcButton',
 		emits: ['click'],
-		template: '<button class="retry" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button class="retry" @click="$emit(\'click\')"><slot /></button>',
 	},
 }
 
 const connector = { endpointPath: 'kvk', fields: { name: 'naam', kvk: 'kvkNummer' } }
 
 function mountView(dataSource = { connector }, appId = 'app1') {
-	return mount(ConnectorDataView, { props: { dataSource, appId }, global: { stubs } })
+	return mount(ConnectorDataView, {
+		props: { dataSource, appId },
+		global: { stubs },
+	})
 }
 
 beforeEach(() => {
@@ -88,11 +95,18 @@ describe('ConnectorDataView', () => {
 	})
 
 	it('renders the rows under the connector field names, with null as an empty cell', () => {
-		resolver.data.value = [{ name: 'Acme', kvk: '123' }, { name: 'Beta', kvk: null }]
+		resolver.data.value = [
+			{ name: 'Acme', kvk: '123' },
+			{ name: 'Beta', kvk: null },
+		]
 		const wrapper = mountView()
 
 		expect(wrapper.findAll('th').map((th) => th.text())).toEqual(['name', 'kvk'])
-		expect(wrapper.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))).toEqual([
+		expect(
+			wrapper
+				.findAll('tbody tr')
+				.map((tr) => tr.findAll('td').map((td) => td.text())),
+		).toEqual([
 			['Acme', '123'],
 			['Beta', ''],
 		])
@@ -104,7 +118,9 @@ describe('ConnectorDataView', () => {
 		resolver.isStale.value = true
 		const wrapper = mountView()
 
-		expect(wrapper.find('.connector-data-view__stale').text()).toBe('Showing cached data. A refresh failed.')
+		expect(wrapper.find('.connector-data-view__stale').text()).toBe(
+			'Showing cached data. A refresh failed.',
+		)
 		expect(wrapper.find('table').exists()).toBe(true)
 	})
 

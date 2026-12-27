@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,8 @@
  *
  * Watched failing: with the field restored, the first case reports
  * `expected 3 to be 2`.
+ *
+ * @spec openspec/specs/github-app-sync/spec.md#owner-links-an-app-to-a-repo
  */
 
 import { mount } from '@vue/test-utils'

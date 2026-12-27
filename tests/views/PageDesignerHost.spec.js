@@ -16,6 +16,13 @@ import { mount } from '@vue/test-utils'
  *  - onThemePreview retargets the in-flight manifest (no Buildiq-owned
  *    applier, theme-picker-consumes-nldesign REQ-NTS-002/003) and
  *    livePreviewAvailable gates the toggle (design.md OQ-1, task 3.3).
+ *
+ * @spec openspec/specs/builder-undo-redo/spec.md#save-resets-the-session-history
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#dependency-auto-added-on-save
+ * @spec openspec/specs/openconnector-api-sources/spec.md#dependency-auto-added-on-save
+ *
+ * @spec openspec/specs/page-designer-ui/spec.md#unknown-version
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#schedules-survive-the-manifest-round-trip
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -430,6 +437,76 @@ describe('PageDesignerHost', () => {
 		expect(wrapper.vm.toast).toBe('Pages saved.')
 	})
 
+	it('save() adds procest and openconnector to the dependencies once, also on a second save', async () => {
+		const version = { '@self': { id: 'ver-uuid' }, manifest: {} }
+		const wrapper = mountHost({
+			version,
+			appList: [{ slug: 'petstore', '@self': { id: 'app-1' } }],
+		})
+		await flush(wrapper)
+		wrapper.vm.manifest = {
+			version: '1.0.0',
+			dependencies: [],
+			pages: [
+				{
+					id: 'kvk',
+					type: 'index',
+					config: {
+						dataSource: { connector: { endpointPath: 'kvk/companies' } },
+					},
+				},
+			],
+			runtime: { workflows: [{ id: 'wf-1', schema: 'kapaanvraag' }] },
+		}
+		axiosPatchMock.mockResolvedValue({ data: { '@self': { id: 'ver-uuid' } } })
+
+		await wrapper.vm.save()
+		await wrapper.vm.save()
+
+		for (const call of axiosPatchMock.mock.calls) {
+			const deps = call[1].manifest.dependencies
+			expect(deps.filter((d) => d === 'procest')).toHaveLength(1)
+			expect(deps.filter((d) => d === 'openconnector')).toHaveLength(1)
+		}
+		expect(axiosPatchMock).toHaveBeenCalledTimes(2)
+	})
+
+	it('save() carries a schedule added in the Schedules section and leaves the other manifest keys alone (REQ-OBSA-007)', async () => {
+		const manifest = {
+			pages: [{ id: 'home', type: 'index' }],
+			theme: { source: 'nldesign', token: 'utrecht' },
+			workflows: [{ id: 'wf-1' }],
+			documents: [{ id: 'doc-1' }],
+		}
+		const version = {
+			'@self': { id: 'ver-uuid' },
+			manifest: JSON.parse(JSON.stringify(manifest)),
+		}
+		const wrapper = mountHost({
+			version,
+			appList: [{ slug: 'petstore', '@self': { id: 'app-1' } }],
+		})
+		await flush(wrapper)
+		const entry = {
+			id: 'nightly-sync',
+			interval: 86400,
+			action: { type: 'flow', flow: 'sync' },
+		}
+		const section = wrapper.findComponent({ name: 'SchedulesSection' })
+		expect(section.exists()).toBe(true)
+		section.vm.onDialogSave(entry)
+		await flush(wrapper)
+		axiosPatchMock.mockResolvedValueOnce({
+			data: { '@self': { id: 'ver-uuid' } },
+		})
+		await wrapper.vm.save()
+		const sent = axiosPatchMock.mock.calls.at(-1)[1].manifest
+		expect(sent.schedules).toEqual([entry])
+		for (const key of ['pages', 'theme', 'workflows', 'documents']) {
+			expect(sent[key]).toEqual(manifest[key])
+		}
+	})
+
 	it('save() keeps the pages as a draft and hands the destination findings to the designer (decision 189)', async () => {
 		const finding = {
 			page: 'new',
@@ -654,7 +731,10 @@ describe('PageDesignerHost on a version that extends a base (app-delta-override 
 	const BASE = {
 		version: '1.0.0',
 		menu: [{ id: 'home', label: 'Home' }],
-		pages: [{ id: 'home', title: 'Home' }, { id: 'list', title: 'List' }],
+		pages: [
+			{ id: 'home', title: 'Home' },
+			{ id: 'list', title: 'List' },
+		],
 	}
 	const APP = { slug: 'petstore', name: 'Pet Store', '@self': { id: 'app-1' } }
 
@@ -665,14 +745,25 @@ describe('PageDesignerHost on a version that extends a base (app-delta-override 
 	 * @param {object} [delta] The version's stored delta.
 	 * @return {object} The mounted host.
 	 */
-	function mountDelta(answer, delta = { pages: [{ id: 'home', title: 'Start' }] }) {
+	function mountDelta(
+		answer,
+		delta = { pages: [{ id: 'home', title: 'Start' }] },
+	) {
 		const wrapper = mountHost({
-			version: { '@self': { id: 'v-1' }, uuid: 'v-1', manifest: {}, baseRef: { kind: 'template', id: 'permits' }, manifestDelta: delta },
+			version: {
+				'@self': { id: 'v-1' },
+				uuid: 'v-1',
+				manifest: {},
+				baseRef: { kind: 'template', id: 'permits' },
+				manifestDelta: delta,
+			},
 			appList: [APP],
 		})
 		axiosGetMock.mockImplementation((url) => {
 			if (String(url).endsWith('/manifest-base')) {
-				return answer instanceof Error ? Promise.reject(answer) : Promise.resolve({ data: answer })
+				return answer instanceof Error
+					? Promise.reject(answer)
+					: Promise.resolve({ data: answer })
 			}
 			return Promise.resolve({ data: { results: [APP] } })
 		})
@@ -691,31 +782,52 @@ describe('PageDesignerHost on a version that extends a base (app-delta-override 
 		await wrapper.vm.loadDeltaBase()
 		await flush(wrapper)
 
-		expect(axiosGetMock).toHaveBeenCalledWith('/apps/buildiq/api/applications/petstore/manifest-base', { params: {} })
-		expect(wrapper.vm.manifest.pages.map((page) => page.title)).toEqual(['Start', 'List'])
+		expect(axiosGetMock).toHaveBeenCalledWith(
+			'/apps/buildiq/api/applications/petstore/manifest-base',
+			{ params: {} },
+		)
+		expect(wrapper.vm.manifest.pages.map((page) => page.title)).toEqual([
+			'Start',
+			'List',
+		])
 
-		const edited = { ...wrapper.vm.manifest, pages: [wrapper.vm.manifest.pages[0], { id: 'list', title: 'Cases' }] }
+		const edited = {
+			...wrapper.vm.manifest,
+			pages: [wrapper.vm.manifest.pages[0], { id: 'list', title: 'Cases' }],
+		}
 		wrapper.vm.onManifestUpdate(edited)
 		expect(await wrapper.vm.save()).toBe(true)
 
 		const [url, body] = axiosPatchMock.mock.calls[0]
-		expect(url).toBe('/apps/openregister/api/objects/buildiq/applicationVersion/v-1')
+		expect(url).toBe(
+			'/apps/openregister/api/objects/buildiq/applicationVersion/v-1',
+		)
 		expect(Object.keys(body)).toEqual(['manifestDelta'])
 		expect(body.manifestDelta.menu).toBeUndefined()
 		expect(body.manifestDelta.version).toBeUndefined()
-		expect(body.manifestDelta.pages).toEqual([{ id: 'home', title: 'Start' }, { id: 'list', title: 'Cases' }])
+		expect(body.manifestDelta.pages).toEqual([
+			{ id: 'home', title: 'Start' },
+			{ id: 'list', title: 'Cases' },
+		])
 		// The preview shows `manifest`; base plus the saved delta gives exactly that.
 		const { mergeManifestDelta } = await import('@conduction/nextcloud-vue')
-		expect(mergeManifestDelta(BASE, body.manifestDelta).manifest).toEqual(wrapper.vm.manifest)
+		expect(mergeManifestDelta(BASE, body.manifestDelta).manifest).toEqual(
+			wrapper.vm.manifest,
+		)
 	})
 
 	it('shows the delta paths that no longer match the base, without stopping a save', async () => {
-		const wrapper = mountDelta({ base: BASE, orphanedDeltaPaths: ['pages/gone'] })
+		const wrapper = mountDelta({
+			base: BASE,
+			orphanedDeltaPaths: ['pages/gone'],
+		})
 		await flush(wrapper)
 		await wrapper.vm.loadDeltaBase()
 		await flush(wrapper)
 
-		expect(wrapper.find('[data-testid="orphaned-delta-paths"]').text()).toContain('pages/gone')
+		expect(
+			wrapper.find('[data-testid="orphaned-delta-paths"]').text(),
+		).toContain('pages/gone')
 		expect(await wrapper.vm.save()).toBe(true)
 	})
 
@@ -732,14 +844,22 @@ describe('PageDesignerHost on a version that extends a base (app-delta-override 
 
 	it('keeps saving the manifest of a version without a base, and asks for no base', async () => {
 		const wrapper = mountHost({
-			version: { '@self': { id: 'v-2' }, uuid: 'v-2', manifest: { version: '1.0.0', pages: [{ id: 'a' }] } },
+			version: {
+				'@self': { id: 'v-2' },
+				uuid: 'v-2',
+				manifest: { version: '1.0.0', pages: [{ id: 'a' }] },
+			},
 			appList: [APP],
 		})
 		await flush(wrapper)
 		await wrapper.vm.loadDeltaBase()
 		expect(await wrapper.vm.save()).toBe(true)
 
-		expect(axiosGetMock.mock.calls.some(([url]) => String(url).endsWith('/manifest-base'))).toBe(false)
+		expect(
+			axiosGetMock.mock.calls.some(([url]) =>
+				String(url).endsWith('/manifest-base'),
+			),
+		).toBe(false)
 		expect(Object.keys(axiosPatchMock.mock.calls[0][1])).toEqual(['manifest'])
 	})
 })

@@ -28,12 +28,8 @@
 				<option value="qr">
 					{{ t('buildiq', 'QR code') }}
 				</option>
-				<option value="code128">
-					Code 128
-				</option>
-				<option value="ean13">
-					EAN-13
-				</option>
+				<option value="code128">Code 128</option>
+				<option value="ean13">EAN-13</option>
 			</select>
 			<select
 				:value="entry.settings.source || 'address'"
@@ -42,7 +38,7 @@
 				data-testid="code-widget-source"
 				@change="updateWidget(entry.index, { source: $event.target.value })">
 				<option value="address">
-					{{ t('buildiq', 'The record\'s address in the app') }}
+					{{ t('buildiq', "The record's address in the app") }}
 				</option>
 				<option value="field">
 					{{ t('buildiq', 'A field of the record') }}
@@ -104,7 +100,11 @@ export default {
 		 */
 		codeWidgets() {
 			return (Array.isArray(this.modelValue) ? this.modelValue : [])
-				.map((widget, index) => ({ index, widget, settings: codeSettings(widget) }))
+				.map((widget, index) => ({
+					index,
+					widget,
+					settings: codeSettings(widget),
+				}))
 				.filter((entry) => entry.widget && entry.widget.type === 'code')
 		},
 	},
@@ -116,13 +116,19 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/specs/page-codes/spec.md#requirement-detail-pages-can-show-a-code-req-bqqr-003
 		 */
 		addWidget() {
-			const widgets = Array.isArray(this.modelValue) ? this.modelValue.slice() : []
+			const widgets = Array.isArray(this.modelValue)
+				? this.modelValue.slice()
+				: []
 			const taken = new Set(widgets.map((widget) => widget && widget.id))
 			let number = 1
 			while (taken.has(`code-${number}`)) {
 				number++
 			}
-			widgets.push({ id: `code-${number}`, type: 'code', content: { format: 'qr', source: 'address' } })
+			widgets.push({
+				id: `code-${number}`,
+				type: 'code',
+				content: { format: 'qr', source: 'address' },
+			})
 			this.$emit('update:modelValue', widgets)
 		},
 
@@ -149,7 +155,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-qr-and-barcodes/specs/page-codes/spec.md#requirement-detail-pages-can-show-a-code-req-bqqr-003
 		 */
 		removeWidget(index) {
-			this.$emit('update:modelValue', this.modelValue.filter((widget, at) => at !== index))
+			this.$emit(
+				'update:modelValue',
+				this.modelValue.filter((widget, at) => at !== index),
+			)
 		},
 	},
 }

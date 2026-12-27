@@ -98,8 +98,7 @@ import {
  */
 function embeddedStatusName(detail) {
 	return (
-		detail.status
-		&& (detail.status.statustypeOmschrijving || detail.status.naam)
+		detail.status && (detail.status.statustypeOmschrijving || detail.status.naam)
 	)
 }
 
@@ -182,9 +181,7 @@ export default {
 		/** @spec openspec/specs/procest-workflow-attachments/spec.md#req-pwa-004 */
 		currentStatus() {
 			const c = this.procest.caseDetail.value || {}
-			return (
-				c.statusName || embeddedStatusName(c) || t('buildiq', 'Unknown')
-			)
+			return c.statusName || embeddedStatusName(c) || t('buildiq', 'Unknown')
 		},
 
 		/** @spec openspec/specs/procest-workflow-attachments/spec.md#req-pwa-005 */

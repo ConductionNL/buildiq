@@ -45,6 +45,7 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
  * @covers \OCA\Buildiq\Service\SettingsService
  * @uses \OCA\Buildiq\Service\CallerContext
  * @uses \OCA\Buildiq\Service\RegisterConfigImport
+ * @uses \OCA\Buildiq\Service\OpenRegisterAppImport
  */
 final class SettingsServiceConfigurationImportTest extends TestCase {
 
@@ -174,6 +175,8 @@ final class SettingsServiceConfigurationImportTest extends TestCase {
 	 * A successful import hands over the merged register and signed version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#first-import-succeeds
 	 */
 	public function testSuccessfulImportPassesMergedRegisterAndSignedVersion(): void {
 		$result = $this->sut(importResult: ['imported' => 3])->loadConfiguration();

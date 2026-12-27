@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
+/**
+ * ApplicationCard icon fallback: a failing icon request swaps in the bundled icon.
+ *
+ * @spec openspec/specs/openbuild-runtime/spec.md#card-icon-falls-back-gracefully-when-endpoint-returns-an-error
+ */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 

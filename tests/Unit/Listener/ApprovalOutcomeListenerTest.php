@@ -235,6 +235,8 @@ final class ApprovalOutcomeListenerTest extends TestCase {
 	 * `onApprove` does NOT.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-approval-action/spec.md#a-rejection-takes-the-other-path
 	 */
 	public function testRejectedDispatchesOnRejectFollowUps(): void {
 		$chain = 'aut-route-permit-application-for-approval';

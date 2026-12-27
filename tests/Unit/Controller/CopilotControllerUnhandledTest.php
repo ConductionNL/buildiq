@@ -170,6 +170,23 @@ class CopilotControllerUnhandledTest extends TestCase {
 	}//end testDiscardDoesNotReportLoggedWhenTheWriteFailed()
 
 	/**
+	 * Each action names its own failure in the generic 500 message.
+	 *
+	 * @return void
+	 */
+	public function testEachActionAnswersItsOwnGenericMessage(): void {
+		$this->params = ['brief' => 'b', 'agentId' => 'agent-1', 'prompt' => 'p'];
+		$boom = new RuntimeException('boom');
+		$this->copilotService->method('plan')->willThrowException($boom);
+		$this->copilotService->method('execute')->willThrowException($boom);
+		$this->copilotService->method('discard')->willThrowException($boom);
+
+		self::assertSame('Failed to generate a plan. See server logs for details.', $this->controller->plan()->getData()['message']);
+		self::assertSame('Failed to execute the plan. See server logs for details.', $this->controller->execute()->getData()['message']);
+		self::assertSame('Failed to log the discarded run. See server logs for details.', $this->controller->discard()->getData()['message']);
+	}//end testEachActionAnswersItsOwnGenericMessage()
+
+	/**
 	 * discard: a `steps` value that is not an array is normalised to an empty
 	 * list rather than handed to the service as-is.
 	 *
@@ -188,8 +205,7 @@ class CopilotControllerUnhandledTest extends TestCase {
 			->with(
 				agentId: 'agent-1',
 				userId: 'alice',
-				prompt: 'p',
-				plan: ['summary' => 'Did a thing', 'steps' => []]
+				turn: ['prompt' => 'p', 'plan' => ['summary' => 'Did a thing', 'steps' => []], 'traceId' => null]
 			);
 
 		$response = $this->controller->discard();
@@ -213,8 +229,7 @@ class CopilotControllerUnhandledTest extends TestCase {
 				brief: 'b',
 				appSlug: null,
 				userId: 'alice',
-				agentId: null,
-				versionSlug: 'v1'
+				options: ['agentId' => null, 'versionSlug' => 'v1', 'documentFileId' => null]
 			)
 			->willReturn(['summary' => 's', 'steps' => [], 'manifests' => []]);
 

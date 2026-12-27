@@ -31,7 +31,12 @@ export async function resolveId(kind, ref) {
 		return Number(ref)
 	}
 	try {
-		const { data } = await axios.get(generateUrl('/apps/openregister/api/{kind}/{ref}', { kind, ref: String(ref) }))
+		const { data } = await axios.get(
+			generateUrl('/apps/openregister/api/{kind}/{ref}', {
+				kind,
+				ref: String(ref),
+			}),
+		)
 		const id = data && Number(data.id)
 		return Number.isInteger(id) && id > 0 ? id : null
 	} catch {
@@ -61,5 +66,9 @@ export async function changeFeedUrl(register, schema) {
 		schema: String(schemaId),
 		limit: String(CHANGE_FEED_LIMIT),
 	})
-	return generateUrl('/apps/openregister/api/audit-trails/readable') + '?' + params.toString()
+	return (
+		generateUrl('/apps/openregister/api/audit-trails/readable')
+		+ '?'
+		+ params.toString()
+	)
 }

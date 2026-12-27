@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCA\Buildiq\Service\GitHubCatalogService;
@@ -42,6 +43,8 @@ use RuntimeException;
 #[CoversClass(GitHubCatalogService::class)]
 #[UsesClass(ShortLivedCache::class)]
 #[UsesClass(RepoSource::class)]
+#[UsesClass(GitHubCaller::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoFile::class)]
 final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 
 	/**
@@ -103,6 +106,8 @@ final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 	 * Every topic throwing a 429 answers rate-limited with no cards, and is not cached.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#rate-limiting-yields-a-generic-outcome-not-the-raw-body
 	 */
 	public function testARateLimitedRoundIsReportedAndNotCached(): void {
 		$service = $this->service();
@@ -143,6 +148,12 @@ final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 	 * carries descriptor credentials, and is then served from the cache.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#search-targets-the-buildiq-app-topic-on-the-fixed-host
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#a-user-term-is-appended-to-the-topic-query
+	 *
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#a-cached-search-is-served-without-an-outbound-request
 	 */
 	public function testCardsAreBuiltAndCached(): void {
 		$service = $this->service();

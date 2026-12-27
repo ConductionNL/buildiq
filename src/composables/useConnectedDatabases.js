@@ -43,7 +43,7 @@ function databaseSourcesByKey(sources) {
 	sources
 		.filter((source) => source && source.type === 'database')
 		.forEach((source) => {
-			[source.id, source.uuid, source.slug]
+			;[source.id, source.uuid, source.slug]
 				.filter((key) => key !== undefined && key !== null && key !== '')
 				.forEach((key) => byKey.set(String(key), source))
 		})
@@ -69,15 +69,26 @@ export async function fetchConnectedDatabases(http = axios) {
 		const databases = databaseSourcesByKey(sources)
 
 		return registers
-			.filter((register) => register && register.source !== undefined && register.source !== null && databases.has(String(register.source)))
+			.filter(
+				(register) =>
+					register
+					&& register.source !== undefined
+					&& register.source !== null
+					&& databases.has(String(register.source)),
+			)
 			.map((register) => {
 				const key = String(register.slug || register.id)
 				return {
 					register: key,
 					label: register.title || key,
 					source: String(register.source),
-					sourceId: String(databases.get(String(register.source))?.id ?? register.source),
-					writable: databases.get(String(register.source))?.authConfig?.writable === true,
+					sourceId: String(
+						databases.get(String(register.source))?.id
+							?? register.source,
+					),
+					writable:
+						databases.get(String(register.source))?.authConfig?.writable
+						=== true,
 				}
 			})
 	} catch {
@@ -94,7 +105,9 @@ export async function fetchConnectedDatabases(http = axios) {
  * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-pages-follow-the-databases-write-setting-req-bqdb-002
  */
 export function databaseWriteSetting(databases, register) {
-	const match = (Array.isArray(databases) ? databases : []).find((entry) => entry.register === String(register))
+	const match = (Array.isArray(databases) ? databases : []).find(
+		(entry) => entry.register === String(register),
+	)
 	if (!match) {
 		return { database: false, writable: true }
 	}

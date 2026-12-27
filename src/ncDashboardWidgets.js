@@ -120,7 +120,10 @@ export function createNcDashboardWidget(descriptor, registry = runtimeRegistry) 
 	// A placement's `props` are the widget's props, so its `content` is
 	// `props.content` (the manifest's `{ props: { content: { text } } }`). A
 	// flat bag without one is the content itself, as older placements wrote it.
-	const content = props.content !== null && typeof props.content === 'object' ? props.content : props
+	const content =
+		props.content !== null && typeof props.content === 'object'
+			? props.content
+			: props
 
 	return {
 		name: 'BuildiqNcDashboardWidget',

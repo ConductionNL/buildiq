@@ -94,6 +94,23 @@ class OpenApiControllerTest extends TestCase {
 	}//end testMissingDocumentIsNotFound()
 
 	/**
+	 * A document without an info block is not served: there is no version to stamp on it.
+	 *
+	 * @return void
+	 */
+	public function testADocumentWithoutInfoIsNotFound(): void {
+		$dir = sys_get_temp_dir().'/openapi-'.uniqid();
+		mkdir($dir);
+		file_put_contents($dir.'/openapi.json', '{"openapi":"3.0.3","paths":{}}');
+
+		$response = $this->controller(appPath: $dir)->show();
+		unlink($dir.'/openapi.json');
+		rmdir($dir);
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+	}//end testADocumentWithoutInfoIsNotFound()
+
+	/**
 	 * The headers a response set, read without the server container that
 	 * Response::getHeaders() needs.
 	 *

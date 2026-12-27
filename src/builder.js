@@ -61,10 +61,17 @@ import { normalizeManifestRouting } from './services/manifestRouting.js'
 import { startOffline } from './services/offlineRuntime.js'
 import { brandTopBar } from './services/topBarBrand.js'
 import { keepVersionQuery } from './services/versionQuery.js'
-import { embedShellProps, embedSlots, ensureEmbedSkipTarget, needsSignIn, signInNotice } from './utils/appEmbed.js'
+import {
+	embedShellProps,
+	embedSlots,
+	ensureEmbedSkipTarget,
+	needsSignIn,
+	signInNotice,
+} from './utils/appEmbed.js'
 import { builderRouterBase } from './utils/builderRouterBase.js'
 import { keepOwnManifestLink } from './utils/ownManifestLink.js'
 import { virtualAppSupportDialog } from './utils/virtualAppSupportDialog.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 import '@conduction/nextcloud-vue/css/index.css'
 // Toast styles: without them every toast renders as bare text in a corner.
@@ -89,8 +96,12 @@ registerIcons()
 // every manifest widget rendered "Widget not available" and the Add-widget picker
 // came up with no types. This exported no-op forces the module to be evaluated.
 registerBuiltinDashboardWidgets()
+// With the app id, a library that reads its strings from buildiq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mounts wait for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'buildiq' })
 } catch (e) {
 	// eslint-disable-next-line no-console
 	console.warn(
@@ -283,13 +294,28 @@ async function loadManifest() {
  */
 function mountSignInNotice() {
 	const notice = signInNotice(window.location.href)
-	createApp({
+	const noticeApp = createApp({
 		name: 'BuildiqEmbedSignIn',
 		render: () =>
-			h(NcEmptyContent, { name: notice.text }, {
-				action: () => h('a', { href: notice.href, target: notice.target, rel: notice.rel, class: 'button primary' }, notice.link),
-			}),
-	}).mount('#content')
+			h(
+				NcEmptyContent,
+				{ name: notice.text },
+				{
+					action: () =>
+						h(
+							'a',
+							{
+								href: notice.href,
+								target: notice.target,
+								rel: notice.rel,
+								class: 'button primary',
+							},
+							notice.link,
+						),
+				},
+			),
+	})
+	whenLibraryTranslated(libraryTranslationsReady, () => noticeApp.mount('#content'))
 }
 
 /**
@@ -456,7 +482,8 @@ async function bootOffline(manifest) {
 		return
 	}
 	try {
-		const offline = await import('@conduction/nextcloud-vue/src/integrations/offline/index.js')
+		const offline =
+			await import('@conduction/nextcloud-vue/src/integrations/offline/index.js')
 		await startOffline({
 			slug,
 			manifest,
@@ -467,7 +494,9 @@ async function bootOffline(manifest) {
 			registerOfflineWorker,
 			storePlanning: offline.storePlanning,
 			fetchObjects: async ({ register, schema, query }) => {
-				const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
+				const url = generateUrl(
+					`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`,
+				)
 				const { data } = await axios.get(url, { params: query })
 				return (data && data.results) || []
 			},
@@ -535,7 +564,10 @@ async function boot() {
 		// The base the page was served at, so a deep link with or without
 		// /index.php opens the page it names (builderRouterBase.js).
 		// The lean history saves the scroll position without a forced layout when the page is left.
-		history: createLeanWebHistory(createWebHistory, builderRouterBase(window.location.pathname, slug)),
+		history: createLeanWebHistory(
+			createWebHistory,
+			builderRouterBase(window.location.pathname, slug),
+		),
 		routes: routesFromManifest(manifest),
 	})
 	// A development preview stays on its version while you click through it.
@@ -579,7 +611,13 @@ async function boot() {
 		// keeps what its users save (REQ-BQCV-011); a logs page bound to a
 		// schema lists the changes to its records (REQ-BQCV-010); a chat page
 		// bound to a messages schema keeps its conversation there (REQ-BQCV-009).
-		pageTypes: { ...defaultPageTypes, form: BuildiqFormPage, settings: BuildiqSettingsPage, logs: BuildiqLogsPage, chat: BuildiqChatPage },
+		pageTypes: {
+			...defaultPageTypes,
+			form: BuildiqFormPage,
+			settings: BuildiqSettingsPage,
+			logs: BuildiqLogsPage,
+			chat: BuildiqChatPage,
+		},
 		// App registers/schemas so the Edit-pages modal offers Register /
 		// Schema / Columns dropdowns for index/detail pages. Re-run on every
 		// modal open, so schemas created after boot appear without a reload.
@@ -606,7 +644,11 @@ async function boot() {
 		render: () =>
 			h(
 				CnAppRoot,
-				{ ...shellProps, ...embedShellProps(embedded), routerViewKey: shellState.routerEpoch },
+				{
+					...shellProps,
+					...embedShellProps(embedded),
+					routerViewKey: shellState.routerEpoch,
+				},
 				slots,
 			),
 	})
@@ -616,7 +658,7 @@ async function boot() {
 	app.use(router)
 	registerDirectives(app)
 	ensureEmbedSkipTarget(embedded, document)
-	app.mount('#content')
+	whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#content'))
 }
 
 boot()

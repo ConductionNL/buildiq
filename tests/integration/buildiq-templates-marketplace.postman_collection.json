@@ -2,23 +2,55 @@
 	"info": {
 		"_postman_id": "buildiq-templates-marketplace",
 		"name": "Buildiq Templates Marketplace",
-		"description": "Newman/Postman integration tests for the buildiq-templates-marketplace spec. Covers REQ-OBTC-003 (list seeded templates), REQ-OBTC-004 (createFromTemplate happy path + 4xx slug-collision), REQ-OBTC-009 (cross-user slug reuse).",
+		"description": "Newman/Postman integration tests for the buildiq-templates-marketplace spec. Covers REQ-OBTC-003 (list seeded templates), REQ-OBTC-004 (createFromTemplate happy path + 4xx slug-collision), REQ-OBTC-009 (cross-user slug reuse). Also: 404 template_not_found, 400 for a slug that is not kebab-case, 401 anonymous. The clone gets a fresh slug per run and is deleted at the end, so the collection can run again on the same instance.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
 		"type": "basic",
 		"basic": [
-			{ "key": "username", "value": "{{primary_user}}", "type": "string" },
-			{ "key": "password", "value": "{{primary_password}}", "type": "string" }
+			{
+				"key": "username",
+				"value": "{{primary_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{primary_password}}",
+				"type": "string"
+			}
 		]
 	},
 	"variable": [
-		{ "key": "base_url", "value": "http://localhost:8080", "type": "string" },
-		{ "key": "primary_user", "value": "admin", "type": "string" },
-		{ "key": "primary_password", "value": "admin", "type": "string" },
-		{ "key": "template_slug", "value": "permit-tracker", "type": "string" },
-		{ "key": "clone_slug", "value": "newman-permits", "type": "string" },
-		{ "key": "clone_uuid", "value": "", "type": "string" }
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "primary_user",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "primary_password",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "template_slug",
+			"value": "permit-tracker",
+			"type": "string"
+		},
+		{
+			"key": "clone_slug",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "clone_uuid",
+			"value": "",
+			"type": "string"
+		}
 	],
 	"item": [
 		{
@@ -26,17 +58,44 @@
 			"request": {
 				"method": "GET",
 				"header": [
-					{ "key": "Accept", "value": "application/json" },
-					{ "key": "OCS-APIRequest", "value": "true" }
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
 				],
 				"url": {
 					"raw": "{{base_url}}/index.php/apps/openregister/api/objects/buildiq/application-template",
-					"host": ["{{base_url}}"],
-					"path": ["index.php", "apps", "openregister", "api", "objects", "buildiq", "application-template"]
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"index.php",
+						"apps",
+						"openregister",
+						"api",
+						"objects",
+						"buildiq",
+						"application-template"
+					]
 				},
 				"description": "Read the seeded ApplicationTemplate records directly from OpenRegister (REQ-OBTC-003)."
 			},
 			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"// A fresh slug per run: the clone is deleted at the end, and a fixed slug made",
+							"// every second run answer 409 on the happy path.",
+							"pm.collectionVariables.set('clone_slug', 'newman-permits-' + String(Date.now()).slice(-7));"
+						]
+					}
+				},
 				{
 					"listen": "test",
 					"script": {
@@ -64,10 +123,22 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" },
-					{ "key": "Accept", "value": "application/json" },
-					{ "key": "OCS-APIRequest", "value": "true" },
-					{ "key": "requesttoken", "value": "newman-stub" }
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "requesttoken",
+						"value": "newman-stub"
+					}
 				],
 				"body": {
 					"mode": "raw",
@@ -75,8 +146,18 @@
 				},
 				"url": {
 					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/from-template/{{template_slug}}",
-					"host": ["{{base_url}}"],
-					"path": ["index.php", "apps", "buildiq", "api", "applications", "from-template", "{{template_slug}}"]
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"index.php",
+						"apps",
+						"buildiq",
+						"api",
+						"applications",
+						"from-template",
+						"{{template_slug}}"
+					]
 				},
 				"description": "Clone the `permit-tracker` template into a fresh draft Application (REQ-OBTC-004)."
 			},
@@ -96,17 +177,32 @@
 						]
 					}
 				}
-			]
+			],
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			}
 		},
 		{
 			"name": "POST createFromTemplate — same user + same slug → 409 slug_collision",
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" },
-					{ "key": "Accept", "value": "application/json" },
-					{ "key": "OCS-APIRequest", "value": "true" },
-					{ "key": "requesttoken", "value": "newman-stub" }
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "requesttoken",
+						"value": "newman-stub"
+					}
 				],
 				"body": {
 					"mode": "raw",
@@ -114,8 +210,18 @@
 				},
 				"url": {
 					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/from-template/{{template_slug}}",
-					"host": ["{{base_url}}"],
-					"path": ["index.php", "apps", "buildiq", "api", "applications", "from-template", "{{template_slug}}"]
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"index.php",
+						"apps",
+						"buildiq",
+						"api",
+						"applications",
+						"from-template",
+						"{{template_slug}}"
+					]
 				},
 				"description": "Re-clone with the same slug as the same user — slug collision returns 409 (REQ-OBTC-004 slug-uniqueness)."
 			},
@@ -125,9 +231,7 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('4xx status', function () {",
-							"    pm.expect(pm.response.code).to.be.within(400, 499);",
-							"});",
+							"pm.test('409 Conflict', function () { pm.response.to.have.status(409); });",
 							"const body = pm.response.json();",
 							"pm.test('Error code is slug_collision', function () {",
 							"    pm.expect(body.error).to.eql('slug_collision');",
@@ -135,17 +239,32 @@
 						]
 					}
 				}
-			]
+			],
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			}
 		},
 		{
 			"name": "POST createFromTemplate — slug uniqueness is ORG-WIDE, so a different name/owner does not unlock it",
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" },
-					{ "key": "Accept", "value": "application/json" },
-					{ "key": "OCS-APIRequest", "value": "true" },
-					{ "key": "requesttoken", "value": "newman-stub" }
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "requesttoken",
+						"value": "newman-stub"
+					}
 				],
 				"body": {
 					"mode": "raw",
@@ -153,8 +272,18 @@
 				},
 				"url": {
 					"raw": "{{base_url}}/index.php/apps/buildiq/api/applications/from-template/{{template_slug}}",
-					"host": ["{{base_url}}"],
-					"path": ["index.php", "apps", "buildiq", "api", "applications", "from-template", "{{template_slug}}"]
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"index.php",
+						"apps",
+						"buildiq",
+						"api",
+						"applications",
+						"from-template",
+						"{{template_slug}}"
+					]
 				},
 				"description": "Retries the taken slug with a DIFFERENT app name, pinning that the collision is decided by the slug alone.\n\n⚠️ THIS REQUEST USED TO ASSERT THE OPPOSITE, AND IT ASSERTED SOMETHING NOTHING IMPLEMENTS. It read 'different user + same slug → 201 (cross-user reuse OK)' and cited 'REQ-OBTC-004 owner-scoped uniqueness'. Three things were wrong with that:\n\n1. REQ-OBTC-004 says the opposite. Its only slug scenario — openspec/specs/openbuild-template-catalogue/spec.md:254-261 — is 'Clone with an existing slug is rejected … a slug that matches an existing Application IN THEIR ORGANISATION → 4xx'. There is no owner-scoped uniqueness anywhere in the spec.\n2. The product deliberately scopes org-wide. ApplicationsController:1467-1478 carries the comment 'Slug uniqueness org-wide (no owner filter) to prevent squatting' and pointedly does NOT pass lookupOne()'s optional $owner argument.\n3. The 'different user' never existed. {{second_user}} (`tester`) is created by neither tests/e2e/ci-seed.sh nor tests/e2e/global-setup.ts, and a per-request Basic override cannot switch users anyway once Newman holds a session cookie for the origin (server/lib/base.php:1054-1066). The request ran as admin — and createFromTemplate is admin-only (ApplicationsController:1377-1383), so a genuinely-authenticated `tester` would have got 403, never 201.\n\nSo it was red because it demanded behaviour that the spec forbids, the code refuses, and its own premise could not be established. It now asserts the contract that is actually specified."
 			},
@@ -164,14 +293,211 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('A taken slug stays taken — 4xx regardless of the app name', function () {",
-							"    pm.expect(pm.response.code).to.be.within(400, 499);",
+							"pm.test('A taken slug stays taken — 409 regardless of the app name', function () {",
+							"    pm.response.to.have.status(409);",
 							"});",
 							"const body = pm.response.json();",
 							"pm.test('Error code is slug_collision, and the colliding slug is named', function () {",
 							"    pm.expect(body.error).to.eql('slug_collision');",
 							"    pm.expect(body.detail).to.eql(pm.collectionVariables.get('clone_slug'));",
 							"});"
+						]
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			}
+		},
+		{
+			"name": "POST createFromTemplate — unknown template → 404 template_not_found",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/from-template/newman-no-such-template",
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Newman missing template\",\n  \"slug\": \"{{clone_slug}}-x\"\n}"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404 Not Found', function () { pm.response.to.have.status(404); });",
+							"pm.test('Error code is template_not_found, naming the template', function () {",
+							"    const body = pm.response.json();",
+							"    pm.expect(body.error).to.eql('template_not_found');",
+							"    pm.expect(body.detail).to.eql('newman-no-such-template');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "POST createFromTemplate — a slug that is not kebab-case → 400 invalid_request",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/from-template/{{template_slug}}",
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Newman bad slug\",\n  \"slug\": \"Not Kebab Case\"\n}"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 Bad Request', function () { pm.response.to.have.status(400); });",
+							"pm.test('Error code is invalid_request', function () {",
+							"    pm.expect(pm.response.json().error).to.eql('invalid_request');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "POST createFromTemplate — anonymous → 401",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/from-template/{{template_slug}}",
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Newman anonymous\",\n  \"slug\": \"{{clone_slug}}-anon\"\n}"
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('401 Unauthorized', function () { pm.response.to.have.status(401); });",
+							"pm.test('No app is created', function () {",
+							"    pm.expect(pm.response.json()).to.not.have.property('uuid');",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "DELETE the clone with its data (teardown)",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{clone_uuid}}?deleteData=true"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the clone is deleted', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "GET versions of the deleted clone → 404",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/buildiq/api/applications/{{clone_slug}}/versions"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404 Not Found', function () { pm.response.to.have.status(404); });",
+							"pm.test('Error code is not_found', function () { pm.expect(pm.response.json().error).to.eql('not_found'); });"
 						]
 					}
 				}

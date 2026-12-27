@@ -55,6 +55,7 @@ use stdClass;
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\FeelLexer
  * @uses   \OCA\Buildiq\Support\SlugSearch
+ * @uses   \OCA\Buildiq\Service\Copilot\CopilotAssistPrompt
  */
 final class CopilotAssistServiceTest extends TestCase {
 
@@ -167,10 +168,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->modelAnswers('```json' . "\n" . '{"value": "applicant.age < 18", "explanation": "Applicants younger than 18."}' . "\n```");
 
 		$result = $this->service()->assist(
-			target: 'feel-condition',
-			mode: 'write',
-			request: 'applicants younger than 18',
-			current: '',
+			ask: ['target' => 'feel-condition', 'mode' => 'write', 'request' => 'applicants younger than 18', 'current' => ''],
 			appSlug: 'permits',
 			context: ['paths' => ['applicant.age']],
 			userId: 'alice'
@@ -195,15 +193,12 @@ final class CopilotAssistServiceTest extends TestCase {
 						&& str_contains($prompt, 'No function calls') === true
 				),
 				'alice',
-				'permits'
+				['appSlug' => 'permits']
 			)
 			->willReturn('{"value": "applicant.age < 18", "explanation": "Under 18."}');
 
 		$this->service()->assist(
-			target: 'feel-condition',
-			mode: 'write',
-			request: 'applicants younger than 18',
-			current: '',
+			ask: ['target' => 'feel-condition', 'mode' => 'write', 'request' => 'applicants younger than 18', 'current' => ''],
 			appSlug: 'permits',
 			context: ['paths' => ['applicant.age', ' applicant.country ', 42, 'applicant.age']],
 			userId: 'alice'
@@ -228,10 +223,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		);
 
 		$result = $this->service()->assist(
-			target: 'feel-condition',
-			mode: 'write',
-			request: 'under 18',
-			current: '',
+			ask: ['target' => 'feel-condition', 'mode' => 'write', 'request' => 'under 18', 'current' => ''],
 			appSlug: 'permits',
 			context: [],
 			userId: 'alice'
@@ -253,10 +245,7 @@ final class CopilotAssistServiceTest extends TestCase {
 
 		try {
 			$this->service()->assist(
-				target: 'feel-condition',
-				mode: 'write',
-				request: 'under 18',
-				current: '',
+				ask: ['target' => 'feel-condition', 'mode' => 'write', 'request' => 'under 18', 'current' => ''],
 				appSlug: 'permits',
 				context: [],
 				userId: 'alice'
@@ -279,10 +268,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->modelAnswers('{"value": {"conditions": {"age": " >= 18 ", "country": "in (\'NL\', \'BE\')"}, "decision": "approve"}, "explanation": "Adults from NL or BE."}');
 
 		$result = $this->service()->assist(
-			target: 'decision-rule',
-			mode: 'write',
-			request: 'approve adults from NL or BE',
-			current: '',
+			ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'approve adults from NL or BE', 'current' => ''],
 			appSlug: 'permits',
 			context: ['columns' => ['age', 'country']],
 			userId: 'alice'
@@ -306,10 +292,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->expectExceptionObject(new CopilotException(errorCode: 'assist_invalid', message: "The cell for 'age' is not a valid condition.", httpStatus: 422));
 
 		$this->service()->assist(
-			target: 'decision-rule',
-			mode: 'write',
-			request: 'approve adults',
-			current: '',
+			ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'approve adults', 'current' => ''],
 			appSlug: 'permits',
 			context: ['columns' => ['age']],
 			userId: 'alice'
@@ -328,10 +311,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->expectExceptionMessage('Add an input column before asking for a rule.');
 
 		$this->service()->assist(
-			target: 'decision-rule',
-			mode: 'write',
-			request: 'approve adults',
-			current: '',
+			ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'approve adults', 'current' => ''],
 			appSlug: 'permits',
 			context: [],
 			userId: 'alice'
@@ -350,10 +330,7 @@ final class CopilotAssistServiceTest extends TestCase {
 			->willReturn('{"value": {"name": "{{ object.title }}"}, "explanation": "Copies the title."}');
 
 		$result = $this->service()->assist(
-			target: 'field-mapping',
-			mode: 'write',
-			request: 'copy the title into the name',
-			current: '',
+			ask: ['target' => 'field-mapping', 'mode' => 'write', 'request' => 'copy the title into the name', 'current' => ''],
 			appSlug: 'permits',
 			context: ['targetSchema' => 'permit', 'register' => 'openbuild-permits-main'],
 			userId: 'alice'
@@ -364,6 +341,8 @@ final class CopilotAssistServiceTest extends TestCase {
 
 	/**
 	 * A mapping that writes a property the schema lacks, twice, is 422 naming it.
+	 *
+	 * @spec openspec/specs/ai-builder-assist/spec.md#a-mapping-to-a-property-that-does-not-exist-is-refused
 	 *
 	 * @return void
 	 */
@@ -377,10 +356,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->expectExceptionObject(new CopilotException(errorCode: 'assist_invalid', message: 'The target schema has no property ownerEmail.', httpStatus: 422));
 
 		$this->service()->assist(
-			target: 'field-mapping',
-			mode: 'write',
-			request: 'store the email',
-			current: '',
+			ask: ['target' => 'field-mapping', 'mode' => 'write', 'request' => 'store the email', 'current' => ''],
 			appSlug: 'permits',
 			context: ['targetSchema' => 'permit'],
 			userId: 'alice'
@@ -398,10 +374,7 @@ final class CopilotAssistServiceTest extends TestCase {
 
 		try {
 			$this->service()->assist(
-				target: 'field-mapping',
-				mode: 'write',
-				request: 'map it',
-				current: '',
+				ask: ['target' => 'field-mapping', 'mode' => 'write', 'request' => 'map it', 'current' => ''],
 				appSlug: 'permits',
 				context: ['targetSchema' => 'permit', 'register' => 'openbuild-other-main'],
 				userId: 'alice'
@@ -425,10 +398,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->expectExceptionObject(new CopilotException(errorCode: 'not_found', message: "This app has no schema 'invoice'.", httpStatus: 404));
 
 		$this->service()->assist(
-			target: 'field-mapping',
-			mode: 'write',
-			request: 'map it',
-			current: '',
+			ask: ['target' => 'field-mapping', 'mode' => 'write', 'request' => 'map it', 'current' => ''],
 			appSlug: 'permits',
 			context: ['targetSchema' => 'invoice'],
 			userId: 'alice'
@@ -448,10 +418,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		);
 
 		$result = $this->service()->assist(
-			target: 'payload-template',
-			mode: 'write',
-			request: 'send the id',
-			current: '',
+			ask: ['target' => 'payload-template', 'mode' => 'write', 'request' => 'send the id', 'current' => ''],
 			appSlug: 'permits',
 			context: [],
 			userId: 'alice'
@@ -473,10 +440,7 @@ final class CopilotAssistServiceTest extends TestCase {
 			->willReturn('{"explanation": "Approve applicants aged 18 or over.", "value": "x"}');
 
 		$result = $this->service()->assist(
-			target: 'decision-rule',
-			mode: 'explain',
-			request: '',
-			current: '{"conditions": {"age": ">= 18"}, "decision": "approve"}',
+			ask: ['target' => 'decision-rule', 'mode' => 'explain', 'request' => '', 'current' => '{"conditions": {"age": ">= 18"}, "decision": "approve"}'],
 			appSlug: 'permits',
 			context: ['columns' => ['age']],
 			userId: 'alice'
@@ -487,6 +451,8 @@ final class CopilotAssistServiceTest extends TestCase {
 
 	/**
 	 * A caller without write access gets the 403 from the role check and no text task runs.
+	 *
+	 * @spec openspec/specs/ai-builder-assist/spec.md#a-viewer-cannot-use-the-assist
 	 *
 	 * @return void
 	 */
@@ -499,10 +465,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->expectExceptionObject(new CopilotException(errorCode: 'forbidden', message: 'No access.', httpStatus: 403));
 
 		$this->service()->assist(
-			target: 'feel-condition',
-			mode: 'write',
-			request: 'under 18',
-			current: '',
+			ask: ['target' => 'feel-condition', 'mode' => 'write', 'request' => 'under 18', 'current' => ''],
 			appSlug: 'permits',
 			context: [],
 			userId: 'bob'
@@ -529,7 +492,7 @@ final class CopilotAssistServiceTest extends TestCase {
 
 		foreach ($cases as [$target, $mode, $request, $current, $appSlug, $message]) {
 			try {
-				$service->assist(target: $target, mode: $mode, request: $request, current: $current, appSlug: $appSlug, context: [], userId: 'alice');
+				$service->assist(ask: ['target' => $target, 'mode' => $mode, 'request' => $request, 'current' => $current], appSlug: $appSlug, context: [], userId: 'alice');
 				$this->fail('Expected a refusal for ' . $target . '/' . $mode);
 			} catch (CopilotException $e) {
 				$this->assertSame('invalid_arguments', $e->getErrorCode());
@@ -553,10 +516,7 @@ final class CopilotAssistServiceTest extends TestCase {
 		$this->expectExceptionObject(new CopilotException(errorCode: 'no_provider', message: 'The AI copilot is not available on this server.', httpStatus: 503));
 
 		$this->service()->assist(
-			target: 'payload-template',
-			mode: 'write',
-			request: 'send it',
-			current: '',
+			ask: ['target' => 'payload-template', 'mode' => 'write', 'request' => 'send it', 'current' => ''],
 			appSlug: 'permits',
 			context: [],
 			userId: 'alice'

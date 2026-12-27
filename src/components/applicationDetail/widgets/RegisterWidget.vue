@@ -329,7 +329,9 @@ export default {
 				params: { _limit: 1000 },
 				headers: { 'OCS-APIREQUEST': 'true' },
 			})
-			const register = resultsOf(data).find((r) => r.slug === this.registerSlug)
+			const register = resultsOf(data).find(
+				(r) => r.slug === this.registerSlug,
+			)
 			return register && Array.isArray(register.schemas)
 				? register.schemas.map(String)
 				: []

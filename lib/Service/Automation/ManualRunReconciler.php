@@ -101,31 +101,11 @@ class ManualRunReconciler {
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-every-run-of-an-automation-that-buildiq-dispatches-is-recorded-req-bqrl-001
 	 */
 	public function reconcile(string $automationUuid): int {
-		try {
-			$waiting = $this->runs->waitingOnFlowRuns(automationUuid: $automationUuid);
-		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: waiting automation runs could not be read', ['exception' => $e->getMessage()]);
-			return 0;
-		}
-
-		if ($waiting === []) {
-			return 0;
-		}
-
-		$actions   = null;
+		$plan      = null;
 		$completed = 0;
-		foreach ($waiting as $run) {
-			$result = $this->resultOf(
-				flowRunUuid: (string)$run['flowRun'],
-				actions: $actions,
-				automationUuid: $automationUuid
-			);
-			if ($result === null) {
-				continue;
-			}
-
-			$done = $this->runs->completeFromFlowRun(runUuid: (string)$run['id'], result: $result);
-			if ($done === true) {
+		foreach ($this->waitingRuns(automationUuid: $automationUuid) as $run) {
+			$result = $this->resultOf(flowRunUuid: (string)$run['flowRun'], plan: $plan, automationUuid: $automationUuid);
+			if ($result !== null && $this->runs->completeFromFlowRun(runUuid: (string)$run['id'], result: $result) === true) {
 				$completed++;
 			}
 		}
@@ -134,17 +114,33 @@ class ManualRunReconciler {
 	}//end reconcile()
 
 	/**
+	 * The automation's runs still waiting on a flow run; none when they cannot be read.
+	 *
+	 * @param string $automationUuid The automation.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function waitingRuns(string $automationUuid): array {
+		try {
+			return $this->runs->waitingOnFlowRuns(automationUuid: $automationUuid);
+		} catch (Throwable $e) {
+			$this->logger->error('Buildiq: waiting automation runs could not be read', ['exception' => $e->getMessage()]);
+			return [];
+		}
+	}//end waitingRuns()
+
+	/**
 	 * The outcome of one flow run, or null while it is still running.
 	 *
 	 * @param string                                $flowRunUuid    The flow run.
-	 * @param array<int, array<string, mixed>>|null $actions        The automation's actions, read once on first need.
+	 * @param array{actions: array<int, array<string, mixed>>, condition: string}|null $plan The actions and condition, read once.
 	 * @param string                                $automationUuid The automation.
 	 *
 	 * @return array{outcome: string, reason: string|null, durationMs: int|null, steps: list<array<string, string>>}|null
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) FlowRunOutcome is a pure mapping with no collaborators.
 	 */
-	private function resultOf(string $flowRunUuid, ?array &$actions, string $automationUuid): ?array {
+	private function resultOf(string $flowRunUuid, ?array &$plan, string $automationUuid): ?array {
 		try {
 			$flowRun = $this->container->get(self::FLOW_RUN_MAPPER)->findByUuid($flowRunUuid);
 		} catch (DoesNotExistException) {
@@ -154,52 +150,115 @@ class ManualRunReconciler {
 			return null;
 		}
 
-		$status = (string)$flowRun->getStatus();
-		if (in_array($status, self::TERMINAL, true) === false) {
+		$status = self::finishedStatus(flowRun: $flowRun);
+		if ($status === null) {
 			return null;
 		}
 
-		if (method_exists($flowRun, 'getOutcome') === true) {
-			$status = (string)$flowRun->getOutcome();
-		}
-
-		if ($actions === null) {
-			$actions = $this->actionsOf(automationUuid: $automationUuid);
-		}
+		$plan ??= $this->planOf(automationUuid: $automationUuid);
 
 		return FlowRunOutcome::fromFlowRun(
 			status: $status,
 			error: $flowRun->getError(),
 			log: (array)($flowRun->getLog() ?? []),
-			actions: $actions
+			plan: $plan
 		);
 	}//end resultOf()
 
 	/**
-	 * The actions of the automation, in order.
+	 * The status a finished flow run reports (its outcome when it has one), or null while it is still running.
+	 *
+	 * @param object $flowRun The flow run.
+	 *
+	 * @return string|null
+	 */
+	private static function finishedStatus(object $flowRun): ?string {
+		if (in_array((string)$flowRun->getStatus(), self::TERMINAL, true) === false) {
+			return null;
+		}
+
+		if (method_exists($flowRun, 'getOutcome') === true) {
+			return (string)$flowRun->getOutcome();
+		}
+
+		return (string)$flowRun->getStatus();
+	}//end finishedStatus()
+
+	/**
+	 * The actions of the automation, in order, and its condition as written.
 	 *
 	 * @param string $automationUuid The automation.
 	 *
-	 * @return array<int, array<string, mixed>>
+	 * @return array{actions: array<int, array<string, mixed>>, condition: string}
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords is a pure coercion with no collaborators.
 	 */
-	private function actionsOf(string $automationUuid): array {
+	private function planOf(string $automationUuid): array {
+		$none = ['actions' => [], 'condition' => ''];
 		try {
 			$automation = $this->objectService->find(id: $automationUuid, _rbac: false, _multitenancy: false);
 		} catch (Throwable) {
-			return [];
+			return $none;
 		}
 
 		if ($automation === null) {
-			return [];
+			return $none;
 		}
 
-		$actions = AutomationRecords::toArray(object: $automation)['actions'] ?? [];
+		return self::planFrom(record: AutomationRecords::toArray(object: $automation));
+	}//end planOf()
+
+	/**
+	 * The action list and condition text of an automation record.
+	 *
+	 * @param array<string, mixed> $record The automation record.
+	 *
+	 * @return array{actions: list<array<mixed>>, condition: string}
+	 */
+	private static function planFrom(array $record): array {
+		$actions = ($record['actions'] ?? []);
 		if (is_array($actions) === false) {
-			return [];
+			$actions = [];
 		}
 
-		return array_values(array_filter($actions, 'is_array'));
-	}//end actionsOf()
+		return [
+			'actions' => array_values(array_filter($actions, 'is_array')),
+			'condition' => self::conditionText(condition: ($record['condition'] ?? null)),
+		];
+	}//end planFrom()
+
+	/**
+	 * A stored condition as a person wrote it: the FEEL expression, or the rule set it names.
+	 *
+	 * @param mixed $condition The stored condition.
+	 *
+	 * @return string The text, '' for none.
+	 */
+	private static function conditionText(mixed $condition): string {
+		if (is_array($condition) === false) {
+			return '';
+		}
+
+		if (($condition['type'] ?? 'feel') === 'rule-set') {
+			return self::ruleSetText(condition: $condition);
+		}
+
+		return trim((string)($condition['expression'] ?? ''));
+	}//end conditionText()
+
+	/**
+	 * How a rule-set condition reads: "rule set <slug>", or '' without a slug.
+	 *
+	 * @param array<string,mixed> $condition The condition.
+	 *
+	 * @return string
+	 */
+	private static function ruleSetText(array $condition): string {
+		$slug = trim((string)($condition['ruleSetSlug'] ?? ''));
+		if ($slug === '') {
+			return '';
+		}
+
+		return 'rule set ' . $slug;
+	}//end ruleSetText()
 }//end class

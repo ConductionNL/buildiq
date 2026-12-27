@@ -35,7 +35,12 @@
 					:disabled="!entry.schema"
 					@change="updateLinkField(index, $event)" />
 				<label>
-					{{ t('buildiq', 'Columns (comma-separated; empty uses the schema list columns)') }}
+					{{
+						t(
+							'buildiq',
+							'Columns (comma-separated; empty uses the schema list columns)',
+						)
+					}}
 					<input
 						:value="(entry.columns || []).join(', ')"
 						type="text"
@@ -73,7 +78,11 @@
 
 <script>
 import { entryListMixin } from '../../../mixins/entryList.js'
-import { FieldSelect, InlineFieldMark, RegisterSchemaPicker } from './entryBuilderParts.js'
+import {
+	FieldSelect,
+	InlineFieldMark,
+	RegisterSchemaPicker,
+} from './entryBuilderParts.js'
 
 /**
  * The filter token the detail page replaces with the open record's id.
@@ -118,7 +127,11 @@ export default {
 		 */
 		linkFieldOf(entry) {
 			const filter = (entry && entry.filter) || {}
-			return Object.keys(filter).find((key) => filter[key] === OBJECT_ID_PLACEHOLDER) || ''
+			return (
+				Object.keys(filter).find(
+					(key) => filter[key] === OBJECT_ID_PLACEHOLDER,
+				) || ''
+			)
 		},
 
 		/**
@@ -145,7 +158,13 @@ export default {
 		 * @param {string} register - register slug.
 		 */
 		updateRegister(index, register) {
-			const { register: _r, schema: _s, filter: _f, columns: _c, ...rest } = this.localEntries[index] || {}
+			const {
+				register: _r,
+				schema: _s,
+				filter: _f,
+				columns: _c,
+				...rest
+			} = this.localEntries[index] || {}
 			this.replace(index, register === '' ? rest : { ...rest, register })
 			this.loadSchemas(register)
 		},
@@ -157,7 +176,12 @@ export default {
 		 * @param {string} schema - schema slug.
 		 */
 		updateSchema(index, schema) {
-			const { schema: _s, filter: _f, columns: _c, ...rest } = this.localEntries[index] || {}
+			const {
+				schema: _s,
+				filter: _f,
+				columns: _c,
+				...rest
+			} = this.localEntries[index] || {}
 			this.replace(index, schema === '' ? rest : { ...rest, schema })
 		},
 
@@ -180,7 +204,10 @@ export default {
 				filter[field] = OBJECT_ID_PLACEHOLDER
 			}
 			const { filter: _f, ...rest } = entry
-			this.replace(index, Object.keys(filter).length === 0 ? rest : { ...rest, filter })
+			this.replace(
+				index,
+				Object.keys(filter).length === 0 ? rest : { ...rest, filter },
+			)
 		},
 
 		/**
@@ -190,7 +217,10 @@ export default {
 		 * @param {string} value - the input's text.
 		 */
 		updateColumns(index, value) {
-			const columns = value.split(',').map((c) => c.trim()).filter((c) => c !== '')
+			const columns = value
+				.split(',')
+				.map((c) => c.trim())
+				.filter((c) => c !== '')
 			const { columns: _c, ...rest } = this.localEntries[index] || {}
 			this.replace(index, columns.length === 0 ? rest : { ...rest, columns })
 		},
@@ -217,7 +247,11 @@ export default {
 		 * Append a list on the page's own register.
 		 */
 		addEntry() {
-			this.appendEntry(this.defaultRegister ? { title: '', register: this.defaultRegister } : { title: '' })
+			this.appendEntry(
+				this.defaultRegister
+					? { title: '', register: this.defaultRegister }
+					: { title: '' },
+			)
 			this.loadSchemas(this.defaultRegister)
 		},
 	},

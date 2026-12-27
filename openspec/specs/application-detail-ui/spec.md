@@ -39,7 +39,6 @@ pointer (`productionVersion`, `productionSemver`, `productionVersionUuid`,
 `onPromoteClick`, `callerRole`), refresh on demand (`refreshApplication`), and
 clean up timers on `beforeDestroy`/`mounted`.
 
-@e2e exclude retrofit component-contract spec — scenarios describe Vue composable/computed-property contracts (`loadVersions`, `fetchInsights`, `sparklinePoints`, etc.) verified by Vitest unit tests; end-to-end UI behaviour of the cockpit is covered by the application-detail-overview Playwright tests
 
 #### Scenario: Select a version pill
 
@@ -62,7 +61,6 @@ badges (`rows`, `roleLabel`, `memberLabel`, `openEditor`); `PagesWidget`
 (`openPage`); and `MenuWidget` (`openEntry`). Each open/add action SHALL emit or
 navigate to the corresponding editor.
 
-@e2e exclude retrofit component-contract spec — scenarios describe widget action-emit contracts (`openInOpenRegister`, `addSchema`, `openPage`, `openEntry`) verified by Vitest unit tests; deep-link navigation covered by application-detail-overview Playwright tests
 
 #### Scenario: Open the register
 
@@ -82,9 +80,10 @@ status and role labels (`statusKey`, `statusLabel`, `role`, `roleLabel`),
 fall back gracefully on a broken icon (`onIconError`), and navigate to the
 detail route on activation (`onCardActivate`).
 
-@e2e exclude retrofit component-contract spec — card navigation is covered by the buildiq-runtime Playwright tests (`application-list-renders-for-admin`, `hello-world-card-navigates-to-detail`); the card's role/status label contracts are Vitest-tested
 
 #### Scenario: Activate a card
+
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'navigates to the application detail route when activated, by click or Enter' (vitest)
 
 - **WHEN** the user activates an application card
 - **THEN** the index navigates to that application's detail route
@@ -100,14 +99,17 @@ rollback and short-hex display (`onRollback`, `shortHex`). `ApplicationIconTab`
 SHALL react to icon updates (`onIconUpdated`). `VirtualAppsActions` SHALL react
 to wizard completion (`onWizardCreated`).
 
-@e2e exclude retrofit component-contract spec — `canPublish`, `publish`, `parseAndValidate`, `onRollback`, `onIconUpdated`, `onWizardCreated` are composable-level contracts verified by Vitest; publish + manifest-save integration is covered by the buildiq-runtime Playwright tests
 
 #### Scenario: Publish a draft
+
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsBranches.spec.js > 'lets an owner set published=%s' (vitest)
 
 - **WHEN** the maintainer triggers publish and the gate is met
 - **THEN** the action bar publishes the active version
 
 #### Scenario: Save an edited manifest
+
+@e2e exclude covered by tests/components/tabs/ApplicationManifestTab.save.spec.js > 'stops on unparsable JSON without a PUT' (vitest)
 
 - **WHEN** the maintainer edits the raw manifest and saves
 - **THEN** the tab validates the JSON before persisting
@@ -121,14 +123,17 @@ compute a deterministic diff (`diffParts`, `partClass`, `sortReplacer`,
 flag, permissions, and the per-app translation helper (`appIcon`,
 `appStoreUrl`, `isAdmin`, `permissions`, `translateForApp`, `created`).
 
-@e2e exclude retrofit component-contract spec — `diffParts`, `sortReplacer`, `prettyManifest`, `appIcon`, `isAdmin`, `permissions`, `translateForApp` are composable/computed contracts verified by Vitest; diff rendering and app-shell init are covered by the buildiq-runtime Playwright tests
 
 #### Scenario: Diff two versions
+
+@e2e exclude covered by tests/vitest/components/ManifestDiff.spec.js > 'fetches both sides of the diff' and > 'produces zero added/removed hunks for identical manifests' (vitest)
 
 - **WHEN** the user selects a from/to version pair
 - **THEN** the viewer fetches both manifests and renders a stable diff
 
 #### Scenario: Resolve app context
+
+@e2e exclude covered by tests/vitest/AppShell.spec.js > 'hands the root its app id, manifest, page types, translate and the user permissions' and > 'falls back to Nextcloud for the admin check when the settings store is not ready' (vitest)
 
 - **WHEN** the app shell is created
 - **THEN** it resolves the admin flag, permissions, and translation helper
@@ -148,18 +153,20 @@ readout but not the write controls. Every new dialog/modal in this section SHALL
 live in its own file under `src/modals/` (modal-isolation) — no inline
 `NcModal`/`NcDialog`.
 
-@e2e exclude retrofit component-contract spec — the GitHub-section render, credential
 listing, and action wiring are `application-detail-ui` component-state contracts
 verified by Vitest; the end-to-end round-trip is covered by the
 application-detail-overview Playwright tests.
 
 #### Scenario: Owner sees the GitHub section with actions
 
+
 - **WHEN** an owner opens the detail cockpit of an app
 - **THEN** the GitHub section renders the credential picker, a link-repo
   affordance, Publish and Pull actions, and the status readout
 
 #### Scenario: Non-owner sees status but not write controls
+
+@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'shows the status readout but no write controls for a non-owner' (vitest)
 
 - **WHEN** a viewer opens the detail cockpit of an app
 - **THEN** the GitHub status readout is visible
@@ -179,11 +186,13 @@ in the UI — the authoritative gate is the server-side broker.
 
 #### Scenario: Publish disabled with a hint when unavailable
 
+
 - **WHEN** the status reports `publishAvailable: false`
 - **THEN** the Publish control is disabled
 - **AND** a clear hint explains what is missing and how to resolve it
 
 #### Scenario: Publish enabled when a credential and rules are present
+
 
 - **WHEN** the status reports `publishAvailable: true` and
   `brokerCredentialAvailable: true`
@@ -201,7 +210,6 @@ pull SHALL NOT be presented as overwriting the production version. A
 strict-parse failure returned by pull SHALL be surfaced as an actionable error
 naming the offending file, with nothing created.
 
-@e2e exclude retrofit component-contract spec — the action-calls-endpoint and
 result-reflection behaviours are `application-detail-ui` component-state contracts
 verified by Vitest; the integration is covered by the application-detail-overview
 Playwright tests.
@@ -213,11 +221,13 @@ Playwright tests.
 
 #### Scenario: Pull surfaces the new draft version
 
+
 - **WHEN** an owner triggers Pull with a ref and the pull succeeds
 - **THEN** the section surfaces the newly-created draft version
 - **AND** the production version is not presented as changed
 
 #### Scenario: Pull parse failure is surfaced as an actionable error
+
 
 - **WHEN** the pull endpoint returns a strict-parse failure
 - **THEN** the section shows an actionable error naming the offending file

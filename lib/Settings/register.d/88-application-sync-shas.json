@@ -1,0 +1,24 @@
+{
+	"_comment": "ADR-037 register fragment: GitHub sync provenance on the Application (github-app-sync, 'Status reports the linked repo and provenance'). Adds two properties to the existing Application schema and bumps that schema's version; nothing else is touched. GitHubAppSyncService stamps them after a successful push or pull, and GET /api/applications/{slug}/github/status reports them.",
+	"components": {
+		"schemas": {
+			"Application": {
+				"version": "0.7.2",
+				"properties": {
+					"lastPushedSha": {
+						"title": "Last Pushed Commit",
+						"type": "string",
+						"description": "Commit sha of the last successful push of this app to its linked GitHub repo. Empty until the first push.",
+						"maxLength": 64
+					},
+					"lastPulledSha": {
+						"title": "Last Pulled Commit",
+						"type": "string",
+						"description": "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.",
+						"maxLength": 64
+					}
+				}
+			}
+		}
+	}
+}

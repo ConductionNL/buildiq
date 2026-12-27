@@ -273,10 +273,14 @@ export default {
 			if (MISSING_SOURCES.includes(entry.problem)) {
 				return this.describeMissingSource(entry)
 			}
-			return this.t('buildiq', '{property} is not a field of schema {schema}', {
-				property: entry.property,
-				schema: entry.schema,
-			})
+			return this.t(
+				'buildiq',
+				'{property} is not a field of schema {schema}',
+				{
+					property: entry.property,
+					schema: entry.schema,
+				},
+			)
 		},
 
 		/**

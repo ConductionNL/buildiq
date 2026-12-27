@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,7 +10,11 @@
 import { CnOfflineQueue } from '@conduction/nextcloud-vue'
 import { describe, expect, it } from 'vitest'
 import { getRuntimeRegistry } from '../../src/runtimeRegistry.js'
-import { SYNC_QUEUE_COMPONENT, SYNC_QUEUE_PAGE_ID, withFormOffline } from '../../src/services/offlineManifest.js'
+import {
+	SYNC_QUEUE_COMPONENT,
+	SYNC_QUEUE_PAGE_ID,
+	withFormOffline,
+} from '../../src/services/offlineManifest.js'
 
 describe('the Waiting to sync page', () => {
 	it('is a custom page whose component the runtime registry resolves to CnOfflineQueue', () => {

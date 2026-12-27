@@ -20,6 +20,8 @@ The binding is OPTIONAL and absent MUST mean "this application binds no flows". 
 - **THEN** the object MUST validate against the `application` schema
 - **AND** the binding MUST be readable back in the shape it was written
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testAnApplicationDeclaresItsFlows (phpunit)
+
 #### Scenario: An application that binds no flows stays valid
 - **WHEN** an existing application object with no `flows` property is loaded and re-saved
 - **THEN** it MUST validate
@@ -30,6 +32,8 @@ The binding is OPTIONAL and absent MUST mean "this application binds no flows". 
 - **THEN** the `flow` value MUST be the flow's UUID
 - **AND** a numeric id MUST NOT be accepted in its place, because an id resolves to a different flow on another instance
 - **AND** a value that is not UUID-shaped MUST be refused
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testAFlowIsBoundByUuidOnly (phpunit)
 
 ### Requirement: A bound flow MUST mean an OpenRegister flow, and there MUST NOT be a second kind
 
@@ -44,10 +48,14 @@ A flow that calls an agent is an ORDINARY OpenRegister flow whose nodes are agen
 - **THEN** it MUST use the `flows` binding
 - **AND** no `agentFlows` or app-specific flow binding MUST exist to use instead
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testOneFlowVocabularyAndNoAgentsProperty and tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testAnAgenticFlowIsBundledLikeAnyOther (phpunit)
+
 #### Scenario: The schema does not grow a second flow vocabulary
 - **WHEN** the `application` schema is inspected
 - **THEN** exactly one property MUST bind flows
 - **AND** its description MUST name the OpenRegister `Flow` entity as the referent
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testOneFlowVocabularyAndNoAgentsProperty (phpunit)
 
 ### Requirement: The application schema MUST NOT bind agents, because that edge already exists
 
@@ -60,6 +68,8 @@ A second edge for the same relationship, pointing the other way, is two facts th
 - **THEN** it MUST query `agent` objects whose `applicationSlug` matches the application's slug
 - **AND** the `application` schema MUST NOT declare an `agents` property to consult instead
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testOneFlowVocabularyAndNoAgentsProperty and tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testAgentsAreResolvedByApplicationSlugRatherThanABinding (phpunit)
+
 ### Requirement: The binding MUST have the same shape as the bindings that already exist
 
 `flows` MUST be an array of objects carrying a `label` and one reference field, matching `dataRegisters` (`{label, register}`) and `connectors`. The UI, the export payload and the reviewer all recognise that shape; a binding that invented its own would be handled by none of them.
@@ -71,6 +81,8 @@ A second edge for the same relationship, pointing the other way, is two facts th
 - **THEN** both MUST be arrays of objects
 - **AND** each MUST carry a `label` plus exactly one reference field
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testFlowsIsShapedLikeDataRegisters (phpunit)
+
 ### Requirement: A dangling binding MUST be reportable rather than fatal
 
 A bound UUID that resolves to nothing MUST be a recoverable, reportable state — not a validation failure that makes the application unsaveable.
@@ -81,6 +93,8 @@ An application whose flow was deleted is a real and ordinary situation, and the 
 - **WHEN** an application binds a well-formed UUID that resolves to no flow
 - **THEN** the application object MUST still validate and save
 - **AND** the dangling reference MUST be discoverable by whatever consumes the binding, rather than silently dropped at write time
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testADanglingFlowUuidStillValidates and tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testADanglingBindingIsReturnedAsASkip (phpunit)
 
 ### Requirement: A binding MUST be RESOLVED against the OpenRegister `Flow` entity
 
@@ -95,6 +109,8 @@ The two stores mirror each other and drift. Observed directly: a definition writ
 - **THEN** the definition MUST come from the `Flow` entity
 - **AND** the `agentflow` object store MUST NOT be consulted
 
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testTheEntityIsTheSourceWhenTheMirrorDisagrees (phpunit)
+
 ### Requirement: A dangling binding MUST reach the operator
 
 The export job SHALL report every dangling binding in its result, where the operator reads it.
@@ -107,3 +123,5 @@ An operator reads the finished job. A log line they never open is indistinguisha
 - **WHEN** a binding resolves to nothing during an export
 - **THEN** the skipped binding and its reason MUST appear in the job result
 - **AND** the export MUST still succeed
+
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testADanglingBindingIsReturnedAsASkip and tests/Unit/BackgroundJob/ExportJobPipelineTest.php::testADanglingFlowBindingIsNamedOnTheSucceededJob (phpunit)

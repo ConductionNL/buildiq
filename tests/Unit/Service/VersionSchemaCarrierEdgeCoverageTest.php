@@ -128,6 +128,69 @@ final class VersionSchemaCarrierEdgeCoverageTest extends TestCase {
 	}
 
 	/**
+	 * A schema the mapper finds under another slug is not the counterpart: a new
+	 * target schema is created from the source definition instead of updating it.
+	 *
+	 * @return void
+	 */
+	public function testFoundSchemaWithAnotherSlugIsNotUpdated(): void {
+		$source = (new Register())->setSchemas([5]);
+		$target = (new Register())->setSchemas([]);
+		$registers = $this->createMock(RegisterMapper::class);
+		$registers->method('find')->willReturnMap([
+			['openbuild-a-dev', true, false, $source],
+			['openbuild-a-test', true, false, $target],
+		]);
+
+		$schemas = $this->createMock(SchemaMapper::class);
+		$schemas->method('find')->willReturnMap([
+			[5, [], false, false, $this->schema(5, 'a-dev-case')],
+			['a-test-case', [], false, false, $this->schema(9, 'something-else')],
+		]);
+		$schemas->expects($this->never())->method('update');
+		$schemas->expects($this->once())->method('createFromArray')
+			->with($this->callback(static fn (array $definition): bool => ($definition['slug'] ?? null) === 'a-test-case'))
+			->willReturn($this->schema(12, 'a-test-case'));
+
+		$carrier = new VersionSchemaCarrier(new NullLogger(), $registers, $schemas);
+		$maps = $carrier->carrySchemas(['register' => 'openbuild-a-dev'], ['register' => 'openbuild-a-test']);
+
+		self::assertSame(['5' => '12'], $maps['schemaIds']);
+		self::assertSame([12], $target->getSchemas());
+	}
+
+	/**
+	 * When the mapper's update hands back a Schema, that updated schema is the target.
+	 *
+	 * @return void
+	 */
+	public function testUpdatedSchemaIsTheTarget(): void {
+		$source = (new Register())->setSchemas([5]);
+		$target = (new Register())->setSchemas([]);
+		$registers = $this->createMock(RegisterMapper::class);
+		$registers->method('find')->willReturnMap([
+			['openbuild-a-dev', true, false, $source],
+			['openbuild-a-test', true, false, $target],
+		]);
+
+		$existing = $this->schema(9, 'a-test-case');
+		$schemas = $this->createMock(SchemaMapper::class);
+		$schemas->method('find')->willReturnMap([
+			[5, [], false, false, $this->schema(5, 'a-dev-case')],
+			['a-test-case', [], false, false, $existing],
+		]);
+		$schemas->expects($this->once())->method('update')->with($this->identicalTo($existing))
+			->willReturn($this->schema(10, 'a-test-case'));
+		$schemas->expects($this->never())->method('createFromArray');
+
+		$carrier = new VersionSchemaCarrier(new NullLogger(), $registers, $schemas);
+		$maps = $carrier->carrySchemas(['register' => 'openbuild-a-dev'], ['register' => 'openbuild-a-test']);
+
+		self::assertSame(['5' => '10'], $maps['schemaIds']);
+		self::assertSame([10], $target->getSchemas());
+	}
+
+	/**
 	 * Rewiring leaves non-scalar values alone and keeps an int schema id an int.
 	 *
 	 * @return void

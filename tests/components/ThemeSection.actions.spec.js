@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * Spec: nldesign-theme-selection (REQ-NTS-002, REQ-NTS-005).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ThemeSection from '../../src/components/ThemeSection.vue'
@@ -16,7 +17,8 @@ const NcButtonStub = {
 	name: 'NcButton',
 	props: ['disabled', 'title', 'variant'],
 	emits: ['click'],
-	template: '<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
+	template:
+		'<button :disabled="disabled || false" @click="$emit(\'click\')"><slot /></button>',
 }
 
 const ThemePickerDialogStub = {
@@ -101,7 +103,9 @@ describe('ThemeSection actions', () => {
 		expect(wrapper.emitted('update:manifest')).toBeUndefined()
 
 		confirm.vm.$emit('confirm')
-		expect(wrapper.emitted('update:manifest')[0][0]).toEqual({ runtime: { locale: 'nl' } })
+		expect(wrapper.emitted('update:manifest')[0][0]).toEqual({
+			runtime: { locale: 'nl' },
+		})
 		expect(wrapper.vm.confirmRemoveOpen).toBe(false)
 	})
 

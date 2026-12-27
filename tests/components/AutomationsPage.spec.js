@@ -6,6 +6,9 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for AutomationsPage.vue.
  *
  * Spec: automation-designer (REQ-AUTD-001, REQ-AUTD-006).
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-transition-webhook-is-disabled-and-says-why
+ * @spec openspec/specs/automation-script-step/spec.md#an-administrator-turns-scripts-off
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -113,21 +116,26 @@ describe('AutomationsPage', () => {
 		})
 	})
 
-	it.each(['new', 'flow-1'])('REQ-AUTD-001: opens flow %s on the flow page of the selected application, in list mode', async (id) => {
-		const push = vi.fn()
-		const wrapper = mount(AutomationsPage, { global: { stubs, mocks: { $router: { push } } } })
-		await flush()
-		wrapper.vm.selectedApp = application
-		wrapper.vm.openFlows()
-		wrapper.vm.onFlowPicked(id)
+	it.each(['new', 'flow-1'])(
+		'REQ-AUTD-001: opens flow %s on the flow page of the selected application, in list mode',
+		async (id) => {
+			const push = vi.fn()
+			const wrapper = mount(AutomationsPage, {
+				global: { stubs, mocks: { $router: { push } } },
+			})
+			await flush()
+			wrapper.vm.selectedApp = application
+			wrapper.vm.openFlows()
+			wrapper.vm.onFlowPicked(id)
 
-		expect(wrapper.vm.flowPickerOpen).toBe(false)
-		expect(push).toHaveBeenCalledWith({
-			name: 'ApplicationFlow',
-			params: { app: 'permit-tracker', id },
-			query: { view: 'list' },
-		})
-	})
+			expect(wrapper.vm.flowPickerOpen).toBe(false)
+			expect(push).toHaveBeenCalledWith({
+				name: 'ApplicationFlow',
+				params: { app: 'permit-tracker', id },
+				query: { view: 'list' },
+			})
+		},
+	)
 
 	it('REQ-AUTD-001: renders each automation with name/trigger/action summary for the selected version', async () => {
 		const wrapper = mount(AutomationsPage, { stubs })
@@ -209,7 +217,11 @@ describe('AutomationsPage', () => {
 					data: {
 						results: [
 							automation({ id: 'aut-composer', origin: 'composer' }),
-							automation({ id: 'aut-ai', name: 'AI field summary_en', origin: 'ai-field' }),
+							automation({
+								id: 'aut-ai',
+								name: 'AI field summary_en',
+								origin: 'ai-field',
+							}),
 							automation({ id: 'aut-old' }),
 						],
 					},
@@ -228,12 +240,16 @@ describe('AutomationsPage', () => {
 		await flush()
 		await flush()
 
-		expect(wrapper.vm.automations.map((a) => a.id)).toEqual(['aut-composer', 'aut-old'])
+		expect(wrapper.vm.automations.map((a) => a.id)).toEqual([
+			'aut-composer',
+			'aut-old',
+		])
 		expect(wrapper.text()).not.toContain('AI field summary_en')
 	})
 
 	it('REQ-BQAR-007: a disabled automation says why it was disabled', async () => {
-		const reason = 'Record and webhook steps cannot run on a lifecycle transition yet.'
+		const reason =
+			'Record and webhook steps cannot run on a lifecycle transition yet.'
 		axios.get.mockImplementation((url) => {
 			if (url.includes('/api/applications') && !url.includes('versions')) {
 				return Promise.resolve({ data: { results: [application] } })
@@ -248,8 +264,16 @@ describe('AutomationsPage', () => {
 				return Promise.resolve({
 					data: {
 						results: [
-							automation({ id: 'aut-off', enabled: false, disabledReason: ` ${reason} ` }),
-							automation({ id: 'aut-on', enabled: true, disabledReason: 'stale' }),
+							automation({
+								id: 'aut-off',
+								enabled: false,
+								disabledReason: ` ${reason} `,
+							}),
+							automation({
+								id: 'aut-on',
+								enabled: true,
+								disabledReason: 'stale',
+							}),
 							automation({ id: 'aut-quiet', enabled: false }),
 						],
 					},
@@ -273,9 +297,15 @@ describe('AutomationsPage', () => {
 		const shown = rows.at(0).find('[data-testid="disabled-reason"]')
 		expect(shown.find('strong').text()).toBe('Disabled')
 		expect(shown.text()).toBe(`Disabled ${reason}`)
-		expect(rows.at(1).find('[data-testid="disabled-reason"]').exists()).toBe(false)
-		expect(rows.at(2).find('[data-testid="disabled-reason"]').exists()).toBe(false)
-		expect(wrapper.vm.disabledReasonFor({ enabled: false, disabledReason: 42 })).toBe('')
+		expect(rows.at(1).find('[data-testid="disabled-reason"]').exists()).toBe(
+			false,
+		)
+		expect(rows.at(2).find('[data-testid="disabled-reason"]').exists()).toBe(
+			false,
+		)
+		expect(
+			wrapper.vm.disabledReasonFor({ enabled: false, disabledReason: 42 }),
+		).toBe('')
 	})
 
 	it('drift badge renders when status reports drift', async () => {

@@ -41,6 +41,8 @@ The app SHALL register one listener for `OCA\OpenRegister\Event\DeepLinkRegistra
 
 #### Scenario: Handler short-circuits on non-matching events
 
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testNonMatchingEventIsIgnored (phpunit)
+
 - **WHEN** the listener is invoked with an event that is not an instance of `DeepLinkRegistrationEvent`
 - **THEN** `handle()` returns immediately without calling `$event->register(...)` and without raising
 
@@ -52,15 +54,21 @@ When the listener handles a `DeepLinkRegistrationEvent`, it SHALL register the e
 
 #### Scenario: At least one deep-link entry is registered
 
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testNoPublishedAppsYieldsOnlyTheManifestEntry (phpunit)
+
 - **WHEN** OR dispatches `DeepLinkRegistrationEvent` and the listener handles it
 - **THEN** `$event->register(...)` is called with `appId: 'buildiq'`, `registerSlug: 'buildiq'`, `schemaSlug: 'built-app'` and `urlTemplate: '/apps/buildiq/applications/{uuid}'`
 
 #### Scenario: URL template carries the {uuid} placeholder
 
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testNoPublishedAppsYieldsOnlyTheManifestEntry and tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testDetailPageOfTheProductionVersionLinksIntoTheBuiltApp (phpunit)
+
 - **WHEN** the listener registers a deep-link entry
 - **THEN** the `urlTemplate` string contains the literal placeholder `{uuid}` that OR substitutes per result row
 
 #### Scenario: An app found in search opens in buildiq
+
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testNoPublishedAppsYieldsOnlyTheManifestEntry (phpunit)
 
 - **GIVEN** an app named "Vergunningen" built in buildiq
 - **WHEN** a maker types "Vergunningen" in the Nextcloud search bar and picks the hit
@@ -78,17 +86,23 @@ Next to the manifest entries, the listener SHALL register one entry per detail p
 
 #### Scenario: A case found in search opens in the built app
 
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testDetailPageOfTheProductionVersionLinksIntoTheBuiltApp (phpunit)
+
 - **GIVEN** a published app `vergunningen` whose production version has a detail page with route `/zaken/:id` on schema `zaak`
 - **WHEN** a user searches a case title in the Nextcloud search bar and picks the hit
 - **THEN** the browser opens `/apps/buildiq/builder/vergunningen/zaken/{uuid}` with that case's UUID
 
 #### Scenario: A detail page without a route parameter
 
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testDetailPageWithoutExactlyOneParameterIsSkipped (phpunit)
+
 - **GIVEN** the production version has a detail page with route `/instellingen`
 - **WHEN** the listener builds its entries
 - **THEN** no entry is registered for that page
 
 #### Scenario: An app without a production version
+
+@e2e exclude covered by tests/Unit/Listener/BuiltAppDeepLinkListenerTest.php::testAppWithoutProductionVersionYieldsNothing (phpunit)
 
 - **GIVEN** an app that has only a draft version
 - **WHEN** the listener builds its entries

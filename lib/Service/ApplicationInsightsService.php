@@ -272,7 +272,14 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 			return null;
 		}
 
-		return $this->guardedInsights(request: new InsightsRequest(appUuid: $appUuid, versionUuid: $versionUuid, window: $window), caller: $caller);
+		// Null DENIES: the controller answers 404 and no payload leaves this service,
+		// whether authorisation refused or computing the insights failed.
+		$insights = $this->guardedInsights(request: new InsightsRequest(appUuid: $appUuid, versionUuid: $versionUuid, window: $window), caller: $caller);
+		if ($insights === null) {
+			return null;
+		}
+
+		return $insights;
 	}//end computeInsights()
 
 	/**
@@ -548,7 +555,7 @@ class ApplicationInsightsService implements ApplicationInsightsServiceInterface 
 		}
 
 		try {
-			$registers = $this->registerMapper->findAll(_rbac: false, _multitenancy: false);
+			$registers = $this->registerMapper->findAll(filters: [], _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				'Buildiq: resolveInstalledAppRegisters findAll failed: {message}',

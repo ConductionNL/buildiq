@@ -51,6 +51,9 @@ use Throwable;
  * @uses   \OCA\Buildiq\Service\Automation\RuleDecisionNodes
  * @uses   \OCA\Buildiq\Service\Automation\RunAutomationNodes
  * @uses   \OCA\Buildiq\Service\Automation\ScriptStepNodes
+ * @uses   \OCA\Buildiq\Service\Automation\ActionStepConfig
+ * @uses   \OCA\Buildiq\Service\Automation\FlowBuildScope
+ * @uses   \OCA\Buildiq\Service\Automation\FlowLookups
  */
 class AutomationCompileGoldenTest extends TestCase {
 

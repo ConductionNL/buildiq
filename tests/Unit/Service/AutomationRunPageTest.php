@@ -65,4 +65,19 @@ final class AutomationRunPageTest extends TestCase {
 		$this->assertNull($page->utc(value: ''));
 		$this->assertSame('2026-11-13T23:00:00', $page->utc(value: '2026-11-14T00:00:00+01:00'));
 	}//end testTheSummaryCarriesAnErrorOnlyForAFailure()
+
+	/**
+	 * A run is expired only when it has a uuid and started before the cutoff.
+	 *
+	 * @return void
+	 */
+	public function testARunIsExpiredOnlyWithAUuidAndAnOldStart(): void {
+		$page   = new AutomationRunPage();
+		$cutoff = '2026-11-14T00:00:00';
+
+		$this->assertSame('r1', $page->expiredRunId(run: ['id' => 'r1', 'startedAt' => '2026-11-13T00:00:00'], cutoff: $cutoff));
+		$this->assertSame('', $page->expiredRunId(run: ['id' => 'r1', 'startedAt' => '2026-11-14T00:00:00'], cutoff: $cutoff));
+		$this->assertSame('', $page->expiredRunId(run: ['id' => '', 'startedAt' => '2026-11-13T00:00:00'], cutoff: $cutoff));
+		$this->assertSame('', $page->expiredRunId(run: ['id' => 'r1'], cutoff: $cutoff));
+	}//end testARunIsExpiredOnlyWithAUuidAndAnOldStart()
 }//end class

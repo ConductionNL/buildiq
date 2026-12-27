@@ -798,6 +798,8 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * `pending` for the most-recently-created step on the compiled chain.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#status-reports-the-live-approval-state
 	 */
 	public function testApprovalStateReportsTheNewestSequenceStatus(): void {
 		$schema = $this->createMock(Schema::class);
@@ -1877,6 +1879,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/specs/automation-script-step/spec.md#no-runner-no-script-step
 	 */
 	public function testAScriptStepIsRefusedWithoutTheCodeRunner(): void {
 		$compiler = $this->compilerWithPalette(palette: [['id' => 'openregister.filter']]);
@@ -1991,6 +1994,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
+	 * @spec openspec/specs/automation-script-step/spec.md#the-dry-run-does-not-execute-the-script
 	 */
 	public function testTheDryRunDoesNotCarryTheScript(): void {
 		$automation = self::scriptAutomation();
@@ -2010,6 +2014,10 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * bound to exactly the transition it listens for, addressed to the group;
 	 * OpenRegister's notifications dialect fires it on that transition only,
 	 * so another transition does not start it.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-record-moves-to-the-status-the-automation-listens-for
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#another-transition-does-not-start-it
 	 *
 	 * @return void
 	 *

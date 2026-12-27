@@ -37,7 +37,9 @@
 			</ul>
 		</div>
 
-		<p v-if="relations.length === 0 && fieldRelations.length === 0" class="buildiq-relation-editor__empty">
+		<p
+			v-if="relations.length === 0 && fieldRelations.length === 0"
+			class="buildiq-relation-editor__empty">
 			{{ t('buildiq', 'No relations yet.') }}
 		</p>
 
@@ -122,7 +124,6 @@ export default {
 	emits: ['update:relations'],
 
 	methods: {
-
 		/**
 		 * Emit the updated relations array to the parent.
 		 *
@@ -198,7 +199,11 @@ export function relationsFromFields(fields) {
 		.filter((field) => field && field.type === 'relation' && field.name)
 		.map((field) => {
 			const v = field.validation || {}
-			return { name: field.name, target: v.target || '', cardinality: v.cardinality || 'one' }
+			return {
+				name: field.name,
+				target: v.target || '',
+				cardinality: v.cardinality || 'one',
+			}
 		})
 }
 

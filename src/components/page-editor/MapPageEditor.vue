@@ -75,7 +75,9 @@
 					type="checkbox"
 					data-testid="map-show-user-location"
 					:checked="config.showUserLocation === true"
-					@change="update('showUserLocation', $event.target.checked || null)" />
+					@change="
+						update('showUserLocation', $event.target.checked || null)
+					" />
 				{{ t('buildiq', 'Show my position') }}
 			</label>
 			<label class="map-page-editor__inline">
@@ -83,7 +85,9 @@
 					type="checkbox"
 					data-testid="map-center-on-user"
 					:checked="config.centerOnUser === true"
-					@change="update('centerOnUser', $event.target.checked || null)" />
+					@change="
+						update('centerOnUser', $event.target.checked || null)
+					" />
 				{{ t('buildiq', 'Center on my position when the page opens') }}
 			</label>
 		</fieldset>

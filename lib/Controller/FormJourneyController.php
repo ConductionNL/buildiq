@@ -87,12 +87,8 @@ class FormJourneyController extends Controller {
 			return $refusal;
 		}
 
-		$destination = $this->request->getParam('destination');
-		if ($destination === null || $destination === '') {
-			$destination = [];
-		}
-
-		if (is_array($destination) === false) {
+		$destination = $this->requestedDestination();
+		if ($destination === null) {
 			return new JSONResponse(
 				['error' => 'invalid_destination', 'message' => 'The destination has to be an object with a register and a schema.'],
 				Http::STATUS_BAD_REQUEST
@@ -110,6 +106,35 @@ class FormJourneyController extends Controller {
 			return (new UnexpectedFailureAnswer(logger: $this->logger))->answer(what: 'authoring a form journey', e: $e);
 		}
 
+		return $this->answerFor(result: $result);
+	}//end author()
+
+	/**
+	 * The destination the request names, [] when none, null when it is not an object.
+	 *
+	 * @return array<mixed>|null The destination, or null when malformed.
+	 */
+	private function requestedDestination(): ?array {
+		$destination = $this->request->getParam('destination');
+		if ($destination === null || $destination === '') {
+			return [];
+		}
+
+		if (is_array($destination) === false) {
+			return null;
+		}
+
+		return $destination;
+	}//end requestedDestination()
+
+	/**
+	 * Answer an authored journey, or refuse it with its findings.
+	 *
+	 * @param array<string,mixed> $result The authoring result.
+	 *
+	 * @return JSONResponse The journey (200) or the findings (422).
+	 */
+	private function answerFor(array $result): JSONResponse {
 		if ($result['findings'] !== []) {
 			return new JSONResponse(
 				['error' => 'journey_refused', 'message' => 'The form does not fit the destination its journey writes to.', 'findings' => $result['findings']],
@@ -118,5 +143,5 @@ class FormJourneyController extends Controller {
 		}
 
 		return new JSONResponse(['journeyRef' => $result['journeyRef'], 'journey' => $result['journey']], Http::STATUS_OK);
-	}//end author()
+	}//end answerFor()
 }//end class

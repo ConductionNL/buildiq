@@ -49,6 +49,18 @@
 							{{ t('buildiq', 'Production') }}
 						</span>
 					</div>
+					<small
+						v-if="rowPublishedLine(row)"
+						class="version-history__published"
+						data-test="version-published">
+						{{ rowPublishedLine(row) }}
+					</small>
+					<p
+						v-if="rowNotes(row)"
+						class="version-history__notes"
+						data-test="version-notes">
+						{{ rowNotes(row) }}
+					</p>
 				</a>
 				<div class="version-history__actions">
 					<!-- Open leaves the SPA for the live shell, so it is an href;
@@ -91,10 +103,12 @@
 						@click="askMerge(row)">
 						{{ t('buildiq', 'Merge into') }}
 					</button>
-					<small
-						v-if="row.githubBranch"
-						class="version-history__branch">
-						{{ t('buildiq', 'Git branch: {branch}', { branch: row.githubBranch }) }}
+					<small v-if="row.githubBranch" class="version-history__branch">
+						{{
+							t('buildiq', 'Git branch: {branch}', {
+								branch: row.githubBranch,
+							})
+						}}
 					</small>
 					<button
 						v-if="appSlug"
@@ -228,7 +242,13 @@ function releaseFailureMessage(e) {
  */
 export function failedTestRunOf(e) {
 	const data = e && e.response && e.response.data
-	if (e && e.response && e.response.status === 422 && data && data.error === 'release_tests_failed') {
+	if (
+		e
+		&& e.response
+		&& e.response.status === 422
+		&& data
+		&& data.error === 'release_tests_failed'
+	) {
 		return data.testRun || { report: [] }
 	}
 	return null
@@ -477,6 +497,42 @@ export default {
 		},
 
 		/**
+		 * When and by whom the row was released, localised; '' when it never was.
+		 *
+		 * @param {object} row The version row.
+		 * @return {string}
+		 *
+		 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+		 */
+		rowPublishedLine(row) {
+			const iso = publishedAtOf(row)
+			if (!iso) {
+				return ''
+			}
+			const date = new Date(iso)
+			const when = Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
+			if (row.publishedBy) {
+				return t('buildiq', 'Published {date} by {user}', {
+					date: when,
+					user: row.publishedBy,
+				})
+			}
+			return t('buildiq', 'Published {date}', { date: when })
+		},
+
+		/**
+		 * The row's release notes, '' when it has none.
+		 *
+		 * @param {object} row The version row.
+		 * @return {string}
+		 *
+		 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
+		 */
+		rowNotes(row) {
+			return (row && typeof row.notes === 'string' && row.notes.trim()) || ''
+		},
+
+		/**
 		 * The version row's lifecycle status.
 		 *
 		 * @param {object} row The version row.
@@ -597,16 +653,24 @@ export default {
 			}
 			try {
 				await axios.post(
-					generateUrl('/apps/buildiq/api/applications/{slug}/versions/{versionSlug}/branch', {
-						slug: this.appSlug,
-						versionSlug: this.rowSlug(source),
-					}),
+					generateUrl(
+						'/apps/buildiq/api/applications/{slug}/versions/{versionSlug}/branch',
+						{
+							slug: this.appSlug,
+							versionSlug: this.rowSlug(source),
+						},
+					),
 					{ name: name.trim() },
 				)
-				showSuccess(t('buildiq', 'Branch “{name}” started.', { name: name.trim() }))
+				showSuccess(
+					t('buildiq', 'Branch “{name}” started.', { name: name.trim() }),
+				)
 				await this.refresh()
 			} catch (e) {
-				showError(responseDetailOf(e) || t('buildiq', 'The branch could not be started.'))
+				showError(
+					responseDetailOf(e)
+						|| t('buildiq', 'The branch could not be started.'),
+				)
 			}
 		},
 
@@ -630,7 +694,8 @@ export default {
 		 */
 		mergeTargets(row) {
 			return this.versions.filter(
-				(other) => this.rowSlug(other) !== this.rowSlug(row)
+				(other) =>
+					this.rowSlug(other) !== this.rowSlug(row)
 					&& this.rowStatus(other) === 'draft'
 					&& !this.isProduction(other),
 			)
@@ -837,6 +902,18 @@ export default {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.version-history__published {
+	display: block;
+	margin-top: 4px;
+	color: var(--color-text-maxcontrast);
+}
+
+.version-history__notes {
+	margin: 4px 0 0;
+	white-space: pre-line;
+	color: var(--color-main-text);
 }
 
 .version-history__semver {

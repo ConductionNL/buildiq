@@ -17,6 +17,8 @@ authoring SHALL remain in the form editor.
 
 #### Scenario: A form step references rather than duplicates
 
+@e2e exclude covered by tests/components/journey-editor/JourneyStepsManager.spec.js > 'stores a picked form as a reference and drops pasted fields' (vitest)
+
 - **GIVEN** a journey step referencing a form object
 - **WHEN** the journey is saved
 - **THEN** it stores the reference, and no field definition is copied into the
@@ -24,11 +26,15 @@ authoring SHALL remain in the form editor.
 
 #### Scenario: Reordering steps reorders the journey
 
+@e2e exclude covered by tests/components/journey-editor/JourneyStepsManager.spec.js > 'moves the second step first and leaves every step unchanged' (vitest)
+
 - **GIVEN** three steps
 - **WHEN** the second is moved first
 - **THEN** the stored order reflects it and step contents are unchanged
 
 #### Scenario: A referenced form that no longer exists is reported
+
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'shows a reference to a deleted form as soon as the journey opens' (vitest)
 
 - **GIVEN** a journey referencing a deleted form
 - **WHEN** the designer opens it
@@ -42,11 +48,15 @@ offering only the operators the canonical schema accepts.
 
 #### Scenario: Only schema operators are offered
 
+@e2e exclude covered by tests/components/journey-editor/JourneyBranchEditor.spec.js > 'offers exactly the operators of the canonical visibleWhen schema' (vitest)
+
 - **GIVEN** the branch editor
 - **WHEN** the operator list is inspected
 - **THEN** it contains exactly the canonical set and nothing else
 
 #### Scenario: A rule referencing an unanswered-by-then field is refused
+
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'does not send a journey the local checks refuse' (vitest)
 
 - **GIVEN** a rule on step two referencing a field first asked on step three
 - **WHEN** the journey is saved
@@ -60,11 +70,15 @@ SHALL use the same validator the run path uses.
 
 #### Scenario: An unknown target property is caught before publish
 
+@e2e exclude covered by tests/Unit/Service/JourneyWritesCheckTest.php::testAnUnknownTargetPropertyIsRefusedByName (phpunit)
+
 - **GIVEN** a mapping naming a property absent from the target schema
 - **WHEN** the journey is saved
 - **THEN** it is refused, naming the property and the schema
 
 #### Scenario: Author-time and submit-time validation cannot diverge
+
+@e2e exclude covered by tests/Unit/Service/JourneyWritesCheckTest.php::testAuthorTimeAndSubmitTimeRejectAMappingIdentically (phpunit)
 
 - **GIVEN** one invalid mapping
 - **WHEN** it is validated by the designer and by the run path
@@ -74,6 +88,8 @@ SHALL use the same validator the run path uses.
   source of false confidence rather than a safety net
 
 #### Scenario: A dependent write is authorable
+
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'sets a fixed property to the id of an earlier write and back to a value' (vitest)
 
 - **GIVEN** a step writing an organisation and then a contact referencing it
 - **WHEN** the mapping references the preceding write's id
@@ -85,6 +101,8 @@ Creating or editing a journey SHALL require its own authorisation, distinct
 from general page-designer access.
 
 #### Scenario: A page-designer user cannot author writes
+
+@e2e exclude covered by tests/Unit/Controller/JourneyDesignerControllerTest.php::testSavingIsRefusedToAPageDesignerUserWhoIsNoAdmin (phpunit)
 
 - **GIVEN** a user permitted to use the Page Designer but not to author
   journeys
@@ -100,11 +118,15 @@ saving.
 
 #### Scenario: The preview is the renderer, not an approximation
 
+@e2e exclude covered by tests/services/journeyPreview.spec.js > 'mounts the real CnJourney with the rendered journey and its own store' (vitest)
+
 - **GIVEN** a journey previewed in the designer and rendered in the portal
 - **WHEN** the two are compared
 - **THEN** the step sequence, fields, validation and branch behaviour match
 
 #### Scenario: Previewing writes nothing
+
+@e2e exclude covered by tests/services/journeyPreview.spec.js > 'advances through a step with writes without any request' (vitest)
 
 - **GIVEN** a preview of a journey whose step declares `writes[]`
 - **WHEN** the preview is advanced through that step
@@ -119,6 +141,8 @@ the item's own fields and the other answers. The designer SHALL refuse a
 the write's step.
 
 #### Scenario: A maker repeats the request write per product
+
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'repeats a write over a list answer and maps the item's own fields' (vitest)
 
 - **GIVEN** a maker in the journey designer with a step that asks the product list `producten`
 - **WHEN** they mark the write on the last step as repeating over `producten` and map `item.toelichting` to `omschrijving`
@@ -139,6 +163,8 @@ designer SHALL use the run's own validator.
 - **THEN** the journey saves, and the preview's review shows one request per product with its case type
 
 #### Scenario: A field missing on one target is named
+
+@e2e exclude covered by tests/Unit/Service/JourneyRepeatingWritesCheckTest.php::testAFieldMissingOnOneTargetIsNamedWithItsProduct (phpunit)
 
 - **GIVEN** a mapping that writes `kenteken` and a target schema for `afvalcontainer` without that field
 - **WHEN** the maker saves
@@ -165,6 +191,8 @@ on creation of a record in that target's register and schema, and SHALL warn
 
 #### Scenario: A product without a process is flagged
 
+@e2e exclude covered by tests/components/journey-editor/JourneyWritesEditor.spec.js > 'says which product starts no process' (vitest)
+
 - **GIVEN** targets where only `parkeervergunning` has a flow on record creation
 - **WHEN** the maker opens the writes editor
 - **THEN** `afvalcontainer` shows "This product starts no process."
@@ -176,22 +204,34 @@ buildiq SHALL author, for one registration form, a journey OpenRegister's journe
 **ID:** REQ-BQFJ-001
 
 #### Scenario: A public form becomes an anonymous journey
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAPublicFormBecomesAnAnonymousJourney (phpunit)
+
 - **GIVEN** a published public registration form `melding-openbare-ruimte` on `dossiq`/`case` with fields `omschrijving` and `locatie`, type property `caseType` and type value `melding`
 - **WHEN** an administrator authors its journey
 - **THEN** the journey is `published` with `access: anonymous`
 - **AND** its one step writes onto `dossiq`/`case` with fields `omschrijving` and `locatie` and the fixed value `caseType: melding`
 
 #### Scenario: A form with a sign-in level
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAFormWithASignInLevel (phpunit)
+
 - **GIVEN** a registration form with `minTrust: substantial`
 - **WHEN** its journey is authored
 - **THEN** the journey declares `access: minTrust` and `minTrust: substantial`
 
 #### Scenario: A refused write is not stored
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testARefusedWriteIsNotStored (phpunit)
+
 - **GIVEN** a form whose destination refuses one of its fields
 - **WHEN** its journey is authored
 - **THEN** nothing is stored and the answer is 422 with the destination's findings
 
 #### Scenario: A non-administrator
+
+@e2e exclude covered by tests/views/JourneyDesigner.spec.js > 'shows the refusal of a caller who may not author journeys' (vitest)
+
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they author a form's journey
 - **THEN** the answer is 403 and nothing is stored
@@ -203,11 +243,17 @@ A form's journey SHALL be keyed by the form and the destination it writes to. Au
 **ID:** REQ-BQFJ-002
 
 #### Scenario: The form changed
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testAFormThatChangedIsAuthoredUnderTheSameJourney (phpunit)
+
 - **GIVEN** a form whose journey was authored as `j-1`
 - **WHEN** a field is added to the form and its journey is authored again
 - **THEN** the answer names `j-1` and the journey asks the new field
 
 #### Scenario: A binding with its own destination
+
+@e2e exclude covered by tests/Unit/Service/FormJourneyAuthorTest.php::testABindingWithItsOwnDestination (phpunit)
+
 - **GIVEN** a form on `dossiq`/`case`
 - **WHEN** its journey is authored with destination `dossiq`/`request` and the rename `locatie` to `adres`
 - **THEN** the journey writes `locatie` into `adres` on `dossiq`/`request`

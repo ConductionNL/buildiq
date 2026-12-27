@@ -129,8 +129,22 @@ class AutomationFlowBackend {
 			);
 		}
 
+		$schemas = $this->schemaSlugs(schemaIds: (array)$schemaIds);
+		sort($schemas);
+
+		return ['register' => $register, 'schemas' => $schemas];
+	}//end scope()
+
+	/**
+	 * The slugs of the schemas a register holds; an unreadable schema is skipped.
+	 *
+	 * @param array<int, mixed> $schemaIds The register's schema ids.
+	 *
+	 * @return list<string>
+	 */
+	private function schemaSlugs(array $schemaIds): array {
 		$schemas = [];
-		foreach ((array)$schemaIds as $schemaId) {
+		foreach ($schemaIds as $schemaId) {
 			try {
 				$slug = (string)$this->schemaMapper->find($schemaId, _rbac: false, _multitenancy: false)->getSlug();
 			} catch (Throwable $e) {
@@ -143,10 +157,8 @@ class AutomationFlowBackend {
 			}
 		}
 
-		sort($schemas);
-
-		return ['register' => $register, 'schemas' => $schemas];
-	}//end scope()
+		return $schemas;
+	}//end schemaSlugs()
 
 	/**
 	 * Save the flow, publish a changed definition, set its enabled state and

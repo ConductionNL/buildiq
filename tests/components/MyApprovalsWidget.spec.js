@@ -7,6 +7,8 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: automation-approval-action ("My Approvals runtime widget lists
  * pending steps for the viewer's groups").
+ *
+ * @spec openspec/specs/automation-approval-action/spec.md#empty-state-when-no-steps-are-assigned
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

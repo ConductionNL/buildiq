@@ -4613,6 +4613,90 @@
                 }
             }
         },
+        "/rules/preview": {
+            "post": {
+                "operationId": "rulePreview-preview",
+                "summary": "Evaluate an unsaved decision table against a sample payload",
+                "description": "The decision-table editor's live preview: evaluates the table in the request body, before it is saved, against a sample payload, and answers the matched rule's outputs plus the overlap and unreachable-rule findings (REQ-BRE-012). Nothing is read from or written to OpenRegister, no execution log entry is made and no action runs. Table plus payload are capped at 64 KiB. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "rules"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "table"
+                                ],
+                                "properties": {
+                                    "table": {
+                                        "type": "object",
+                                        "description": "The DecisionTable data as the editor holds it; must carry a rules list.",
+                                        "additionalProperties": true
+                                    },
+                                    "payload": {
+                                        "type": "object",
+                                        "description": "The sample inputs.",
+                                        "additionalProperties": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "outcome": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        },
+                                        "issues": {
+                                            "type": "object",
+                                            "properties": {
+                                                "overlaps": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "unreachable": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "413": {
+                        "description": "Table plus payload exceed 64 KiB."
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem422"
+                    }
+                }
+            }
+        },
         "/rules/{ruleSetSlug}/evaluate": {
             "post": {
                 "operationId": "rules-evaluate",

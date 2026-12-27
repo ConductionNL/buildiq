@@ -93,7 +93,10 @@ export default {
 				return applicationUuidOf(this.obApp)
 			}
 			return String(
-				this.objectId || this.objectUuid || contextObjectUuidOf(this.object) || '',
+				this.objectId
+					|| this.objectUuid
+					|| contextObjectUuidOf(this.object)
+					|| '',
 			)
 		},
 		obAppRole() {

@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Kernel\Contracts;
 
-use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRequest;
 use RuntimeException;
 
 /**
@@ -208,12 +208,12 @@ interface ApplicationVersionServiceInterface {
 	 *
 	 * Before step 2 the app's test suite runs (lifecycle-release-test-gate D2):
 	 * a failing suite throws {@see \OCA\Buildiq\Exception\ReleaseTestsFailedException}
-	 * with the stored run and nothing is written, unless `$override` is an
+	 * with the stored run and nothing is written, unless `$request->override` is an
 	 * owner's "release anyway" with a reason.
 	 *
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
-	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
+	 * @param ReleaseRequest|null $request Who releases it, their notes and an owner's "release anyway"
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -224,5 +224,5 @@ interface ApplicationVersionServiceInterface {
 	 * @spec openspec/specs/application-versions/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null): array;
+	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseRequest $request = null): array;
 }//end interface

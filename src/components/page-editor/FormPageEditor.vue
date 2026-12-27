@@ -22,7 +22,12 @@
 				{{ t('buildiq', 'Works offline') }}
 			</NcCheckboxRadioSwitch>
 			<p class="form-page-editor__hint">
-				{{ t('buildiq', 'Submissions made without a connection wait on the device and are sent when it returns. The app gets a "Waiting to sync" page.') }}
+				{{
+					t(
+						'buildiq',
+						'Submissions made without a connection wait on the device and are sent when it returns. The app gets a "Waiting to sync" page.',
+					)
+				}}
 			</p>
 		</div>
 
@@ -226,11 +231,20 @@
 							type="checkbox"
 							:data-testid="'smart-paste-field-' + field.key"
 							:checked="smartPasteFields.includes(field.key)"
-							@change="toggleSmartPasteField(field.key, $event.target.checked)" />
+							@change="
+								toggleSmartPasteField(
+									field.key,
+									$event.target.checked,
+								)
+							" />
 						{{ field.label || field.key }}
 					</label>
-					<p v-if="!smartPasteCandidates.length" class="form-page-editor__hint">
-						{{ t('buildiq', 'This form has no fields the AI can fill.') }}
+					<p
+						v-if="!smartPasteCandidates.length"
+						class="form-page-editor__hint">
+						{{
+							t('buildiq', 'This form has no fields the AI can fill.')
+						}}
 					</p>
 				</div>
 				<label class="form-page-editor__group-row">
@@ -353,7 +367,10 @@ import { pageEditorBaseMixin } from '../../mixins/pageEditorBase.js'
 import { pageEditorValidationMixin } from '../../mixins/pageEditorValidation.js'
 import { findingsByField } from '../../services/formDestinationCheck.js'
 import { addSchemaProperties } from '../../services/formLibrary.js'
-import { formMode, isSmartPasteFillable } from '../../services/manifestValidation/formLogic.js'
+import {
+	formMode,
+	isSmartPasteFillable,
+} from '../../services/manifestValidation/formLogic.js'
 import { SMART_PASTE_HANDLER } from '../../services/smartPaste.js'
 
 // OpenRegister's object collection URL: POSTing the form's values here
@@ -580,7 +597,9 @@ export default {
 		 */
 		smartPaste() {
 			const value = this.config.smartPaste
-			return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+			return value && typeof value === 'object' && !Array.isArray(value)
+				? value
+				: {}
 		},
 
 		/**
@@ -600,7 +619,9 @@ export default {
 		 * @spec openspec/specs/form-smart-paste/spec.md#requirement-a-maker-turns-on-smart-paste-for-chosen-fields-req-bqsp-001
 		 */
 		smartPasteFields() {
-			return Array.isArray(this.smartPaste.fields) ? this.smartPaste.fields : []
+			return Array.isArray(this.smartPaste.fields)
+				? this.smartPaste.fields
+				: []
 		},
 
 		/**
@@ -610,9 +631,9 @@ export default {
 		 * @spec openspec/specs/form-smart-paste/spec.md#requirement-a-maker-turns-on-smart-paste-for-chosen-fields-req-bqsp-001
 		 */
 		smartPasteCandidates() {
-			return (Array.isArray(this.config.fields) ? this.config.fields : []).filter(
-				(field) => isSmartPasteFillable(field),
-			)
+			return (
+				Array.isArray(this.config.fields) ? this.config.fields : []
+			).filter((field) => isSmartPasteFillable(field))
 		},
 
 		/**
@@ -749,20 +770,30 @@ export default {
 					...(stored && typeof stored === 'object' ? stored : {}),
 				}
 				if (!merged.properties) {
-					merged.properties = { ...(schema.properties || {}), ...additions }
+					merged.properties = {
+						...(schema.properties || {}),
+						...additions,
+					}
 				}
 				this.schemas = this.schemas.map((entry) =>
-					entry === schema || (entry && String(entry.id) === String(schema.id)) ? merged : entry,
+					entry === schema
+					|| (entry && String(entry.id) === String(schema.id))
+						? merged
+						: entry,
 				)
 				this.propertyNote = t('buildiq', 'Added {properties} to {schema}.', {
 					properties: Object.keys(additions).join(', '),
 					schema: name,
 				})
 			} catch (e) {
-				this.propertyNote = t('buildiq', 'Could not add the property to {schema}: {reason}', {
-					schema: name,
-					reason: (e && e.message) || '',
-				})
+				this.propertyNote = t(
+					'buildiq',
+					'Could not add the property to {schema}: {reason}',
+					{
+						schema: name,
+						reason: (e && e.message) || '',
+					},
+				)
 			}
 		},
 
@@ -796,7 +827,11 @@ export default {
 		writeSmartPaste(patch) {
 			// The renderer resolves the fill through this registry name
 			// (BuildiqFormPage registers it), and refuses an enabled setting without one.
-			const next = { ...this.smartPaste, ...patch, handler: SMART_PASTE_HANDLER }
+			const next = {
+				...this.smartPaste,
+				...patch,
+				handler: SMART_PASTE_HANDLER,
+			}
 			if (next.hint === '') {
 				delete next.hint
 			}
@@ -814,7 +849,10 @@ export default {
 			if (enabled === true && this.isPublicForm) {
 				return
 			}
-			this.writeSmartPaste({ enabled: enabled === true, fields: this.smartPasteFields })
+			this.writeSmartPaste({
+				enabled: enabled === true,
+				fields: this.smartPasteFields,
+			})
 		},
 
 		/**

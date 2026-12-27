@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for AgentsPage.vue.
  *
  * Spec: agent-workspace ("Agents page provides CRUD and a per-agent chat panel").
+ *
+ * @spec openspec/specs/agent-workspace/spec.md#a-maker-opens-the-agents-of-an-app
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -208,7 +210,10 @@ describe('AgentsPage', () => {
 	})
 
 	it('preselects the app named in ?app= and lists its agents (REQ-BQAG-003)', async () => {
-		const wrapper = mount(AgentsPage, { stubs, mocks: { $route: { query: { app: 'tool-library' } } } })
+		const wrapper = mount(AgentsPage, {
+			stubs,
+			mocks: { $route: { query: { app: 'tool-library' } } },
+		})
 		await flush()
 		await flush()
 		await flush()
@@ -218,11 +223,16 @@ describe('AgentsPage', () => {
 	})
 
 	it('ignores an ?app= the caller cannot see', async () => {
-		const wrapper = mount(AgentsPage, { stubs, mocks: { $route: { query: { app: 'someone-elses-app' } } } })
+		const wrapper = mount(AgentsPage, {
+			stubs,
+			mocks: { $route: { query: { app: 'someone-elses-app' } } },
+		})
 		await flush()
 		await flush()
 
 		expect(wrapper.vm.selectedApp).toBe(null)
-		expect(axios.get).not.toHaveBeenCalledWith(expect.stringContaining('/buildAgent'))
+		expect(axios.get).not.toHaveBeenCalledWith(
+			expect.stringContaining('/buildAgent'),
+		)
 	})
 })

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,7 +20,10 @@ describe('showBackToVirtualApps edges', () => {
 		[{ manifest: { runtime: { user: { isOwner: 1 } } } }, false],
 		[{ manifest: { runtime: {} } }, false],
 		[{ manifest: { runtime: null } }, false],
-		[{ versionSlug: '', manifest: { runtime: { user: { isOwner: true } } } }, true],
+		[
+			{ versionSlug: '', manifest: { runtime: { user: { isOwner: true } } } },
+			true,
+		],
 		[{ versionSlug: 'beta', manifest: null }, true],
 		[{}, false],
 	])('for %j is %s', (context, expected) => {

@@ -18,15 +18,21 @@ Flow definitions MUST be read from the OpenRegister **`Flow` entity**. They MUST
 - **THEN** the ZIP MUST contain that flow's definition as JSON
 - **AND** its nodes and edges MUST match the `Flow` entity, node for node
 
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testABoundFlowIsWrittenWithItsUuid (phpunit)
+
 #### Scenario: The entity is the source, not the mirror
 - **WHEN** a flow exists in BOTH the `Flow` entity and the `agentflow` object store, with different node counts
 - **THEN** the exported definition MUST be the one from the `Flow` entity
+
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testTheEntityIsTheSourceWhenTheMirrorDisagrees (phpunit)
 
 #### Scenario: An app's agents are resolved WITHOUT a binding
 - **WHEN** an application is exported
 - **THEN** its agents MUST be found by querying `agent` objects whose `applicationSlug` matches the application's slug
 - **AND** each MUST be written into the ZIP as JSON
 - **AND** the exporter MUST NOT read an `agents` array off the application, because none exists — the relationship is expressed once, on the agent
+
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testAgentsAreResolvedByApplicationSlugRatherThanABinding (phpunit)
 
 ### Requirement: A flow using AGENTIC nodes MUST export through the ordinary path
 
@@ -38,6 +44,8 @@ The exporter MUST NOT branch on node type, MUST NOT special-case hermiq, and MUS
 - **WHEN** a bound flow contains `hermiq.workload-step` nodes
 - **THEN** it MUST be bundled by the same path as a flow containing none
 - **AND** the emitted JSON MUST have the same shape
+
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testAnAgenticFlowIsBundledLikeAnyOther (phpunit)
 
 ### Requirement: An imported flow MUST be RUNNABLE, not merely present
 
@@ -58,6 +66,8 @@ Seeding MUST write the `Flow` entity, for the same reason the exporter reads it.
 - **THEN** the update MUST seed the changed definition
 - **AND** an install-only hook MUST NOT be relied on, because an app is installed once and updated many times
 
+@e2e exclude covered by tests/Unit/Repair/AppTemplateInitializeSettingsTest.php::testTheSeedingStepRunsOnUpgradeAsWellAsInstall and tests/Unit/Service/FlowSeedServiceBranchesTest.php::testUnchangedExistingFlowIsUpdated (phpunit)
+
 ### Requirement: Seeding MUST be idempotent and MUST NOT clobber local edits
 
 Re-running the seeder MUST NOT duplicate a flow. An operator who has edited a seeded flow on their own instance MUST NOT silently lose that edit to the next update.
@@ -66,9 +76,13 @@ Re-running the seeder MUST NOT duplicate a flow. An operator who has edited a se
 - **WHEN** the seeder runs twice with the same definition
 - **THEN** exactly one `Flow` entity MUST exist for that UUID
 
+@e2e exclude covered by tests/Unit/Service/FlowSeedServiceTest.php::testSeedingTwiceDoesNotDuplicate (phpunit)
+
 #### Scenario: A locally edited flow is not silently overwritten
 - **WHEN** a seeded flow has been modified on the importing instance and the app is updated
 - **THEN** the local modification MUST NOT be discarded without the change being recorded where an operator can see it
+
+@e2e exclude covered by tests/Unit/Service/FlowSeedServiceTest.php::testALocallyEditedFlowIsNotOverwritten (phpunit)
 
 ### Requirement: An unresolvable binding MUST be reported, not silently dropped
 
@@ -81,6 +95,8 @@ This follows the existing precedent — an unresolvable data register is skipped
 - **THEN** the export MUST succeed
 - **AND** the job result MUST name that binding as skipped, with the reason
 
+@e2e exclude covered by tests/Unit/Service/FlowAndAgentExportBundlerTest.php::testADanglingBindingIsReturnedAsASkip and tests/Unit/BackgroundJob/ExportJobPipelineTest.php::testADanglingFlowBindingIsNamedOnTheSucceededJob (phpunit)
+
 ### Requirement: A flow naming an UNREGISTERED node type MUST be surfaced at seeding
 
 A flow may reference a node type the importing instance has not registered — an agentic node on an instance without hermiq is the ordinary case. Seeding it silently produces a flow that exists, validates, and cannot fire.
@@ -92,11 +108,16 @@ The seeder MUST detect this and surface it.
 - **THEN** the condition MUST be surfaced to the operator
 - **AND** the flow MUST NOT be presented as ready to run
 
+@e2e exclude covered by tests/Unit/Service/FlowSeedServiceTest.php::testAnUnregisteredNodeTypeIsSurfaced (phpunit)
+
 ### Requirement: The export UI MUST let an operator include flows and agents, and the round trip MUST be covered end to end
 
 The behaviour MUST be verified through the interface an operator actually uses, and the verification MUST include the half that fails silently: importing and running.
 
 #### Scenario: An operator exports an app with its flows and agents
+
+@e2e exclude covered by tests/Unit/Service/ExportServiceTest.php::testTheZipCarriesTheBoundFlowAndTheAppsAgent (phpunit)
+
 - **WHEN** an operator binds a flow and an agent to an application in the UI and runs an export
 - **THEN** the produced ZIP MUST contain both definitions
 

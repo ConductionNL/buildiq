@@ -30,7 +30,9 @@ function text(value) {
  * @return {Array<object>}
  */
 function widgetsOf(config) {
-	return Array.isArray(config.widgets) ? config.widgets.filter((widget) => widget && typeof widget === 'object') : []
+	return Array.isArray(config.widgets)
+		? config.widgets.filter((widget) => widget && typeof widget === 'object')
+		: []
 }
 
 /**
@@ -66,7 +68,8 @@ export function boundSchemas(manifest) {
 		const pageId = text(page?.id)
 		add(pageRegister, text(config.schema), pageId)
 		for (const widget of widgetsOf(config)) {
-			const content = (typeof widget.content === 'object' && widget.content) || {}
+			const content =
+				(typeof widget.content === 'object' && widget.content) || {}
 			add(text(content.register) || pageRegister, text(content.schema), pageId)
 		}
 	}
@@ -87,9 +90,13 @@ export function connectorPages(manifest) {
 	const pages = Array.isArray(manifest?.pages) ? manifest.pages : []
 	for (const page of pages) {
 		const config = (page && typeof page.config === 'object' && page.config) || {}
-		const sources = [config.dataSource, ...widgetsOf(config).map((widget) => widget.dataSource)]
+		const sources = [
+			config.dataSource,
+			...widgetsOf(config).map((widget) => widget.dataSource),
+		]
 		for (const source of sources) {
-			const connector = source && typeof source === 'object' ? source.connector : null
+			const connector =
+				source && typeof source === 'object' ? source.connector : null
 			if (connector && typeof connector === 'object') {
 				listed.push({
 					page: text(page?.id),
@@ -114,7 +121,11 @@ function schemaRefs(value, into = new Set()) {
 		value.forEach((item) => schemaRefs(item, into))
 	} else if (value && typeof value === 'object') {
 		for (const [key, item] of Object.entries(value)) {
-			if (key === '$ref' && typeof item === 'string' && item.startsWith('#/components/schemas/')) {
+			if (
+				key === '$ref'
+				&& typeof item === 'string'
+				&& item.startsWith('#/components/schemas/')
+			) {
 				into.add(item.slice('#/components/schemas/'.length))
 			} else {
 				schemaRefs(item, into)
@@ -166,7 +177,9 @@ export function buildAppOpenApi({ manifest, documents, appName, version, apiBase
 
 	for (const binding of boundSchemas(manifest)) {
 		const document = documents?.[binding.register]
-		const own = document ? pathsOf(document, binding.register, binding.schema) : {}
+		const own = document
+			? pathsOf(document, binding.register, binding.schema)
+			: {}
 		schemas.push({ ...binding, documented: Object.keys(own).length > 0 })
 		if (Object.keys(own).length === 0) {
 			continue

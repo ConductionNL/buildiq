@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * message and saving flag of a failed save, and the dialog footer (Cancel
  * closes, Save saves, disabled with a "Saving…" label while saving).
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,22 +24,39 @@ import ConditionActionRuleEditor from '../../src/dialogs/ConditionActionRuleEdit
 import DecisionTableEditor from '../../src/dialogs/DecisionTableEditor.vue'
 
 const stubs = {
-	CnDialog: { template: '<div class="dialog"><slot /><footer><slot name="actions" /></footer></div>' },
+	CnDialog: {
+		template:
+			'<div class="dialog"><slot /><footer><slot name="actions" /></footer></div>',
+	},
 	NcButton: {
 		props: ['variant', 'disabled'],
 		emits: ['click'],
-		template: '<button :data-variant="variant" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :data-variant="variant" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcTextField: { template: '<input />' },
 	NcTextArea: { template: '<textarea />' },
 	NcSelect: { template: '<select />' },
 	NcCheckboxRadioSwitch: { template: '<label><slot /></label>' },
-	NcNoteCard: { props: ['type'], template: '<div class="note" :data-type="type"><slot /></div>' },
+	NcNoteCard: {
+		props: ['type'],
+		template: '<div class="note" :data-type="type"><slot /></div>',
+	},
 }
 
 const EDITORS = [
-	['ConditionActionRuleEditor', ConditionActionRuleEditor, { slug: 'r1', name: 'Rule', status: 'active', condition: 'x > 1' }, 'Could not save the rule.'],
-	['DecisionTableEditor', DecisionTableEditor, { slug: 'r1', name: 'Table' }, 'Could not save the decision table.'],
+	[
+		'ConditionActionRuleEditor',
+		ConditionActionRuleEditor,
+		{ slug: 'r1', name: 'Rule', status: 'active', condition: 'x > 1' },
+		'Could not save the rule.',
+	],
+	[
+		'DecisionTableEditor',
+		DecisionTableEditor,
+		{ slug: 'r1', name: 'Table' },
+		'Could not save the decision table.',
+	],
 ]
 
 describe.each(EDITORS)('%s save', (_name, Editor, ruleSet, failure) => {
@@ -58,7 +76,10 @@ describe.each(EDITORS)('%s save', (_name, Editor, ruleSet, failure) => {
 		const wrapper = mountEditor()
 		await wrapper.vm.save()
 
-		expect({ post: axios.post.mock.calls, put: axios.put.mock.calls }).toMatchSnapshot()
+		expect({
+			post: axios.post.mock.calls,
+			put: axios.put.mock.calls,
+		}).toMatchSnapshot()
 		expect(wrapper.emitted('saved')).toHaveLength(1)
 		expect(wrapper.vm.saving).toBe(false)
 	})
@@ -77,7 +98,11 @@ describe.each(EDITORS)('%s save', (_name, Editor, ruleSet, failure) => {
 
 	it('renders the footer and wires Cancel and Save', async () => {
 		const wrapper = mountEditor()
-		const footer = () => wrapper.find('footer').html().replace(/ data-v-[0-9a-f]+=""/g, '')
+		const footer = () =>
+			wrapper
+				.find('footer')
+				.html()
+				.replace(/ data-v-[0-9a-f]+=""/g, '')
 		const idle = footer()
 		await wrapper.setData({ saving: true })
 		const busy = footer()

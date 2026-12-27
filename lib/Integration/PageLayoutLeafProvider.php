@@ -228,7 +228,7 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 			return ['items' => [], 'total' => 0, 'nextCursor' => null, 'appliedLayers' => [], 'withheld' => []];
 		}
 
-		$published = $this->publishedLayoutsFor(register: $register, schema: $schema);
+		$published = $this->publishedLayoutsOrNone(register: $register, schema: $schema);
 		$stack = $this->layers->orderLayers(published: $published, object: $object);
 		$state = $this->foldCached(stack: $stack);
 
@@ -623,6 +623,35 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 	}//end readHost()
 
 	/**
+	 * Every published layout for this register and schema, or none when the
+	 * layout store cannot be read.
+	 *
+	 * The leaf is asked on every detail page of every consuming app. An
+	 * instance where buildiq is enabled but its register or `pageLayout`
+	 * schema was never imported has no layouts to serve, so the consumer gets
+	 * the empty answer and renders its own manifest instead of a 500.
+	 *
+	 * @param string $register The register.
+	 * @param string $schema The schema.
+	 *
+	 * @return array<int, array<string, mixed>> The layouts.
+	 *
+	 * @spec openspec/specs/page-layout-per-type/spec.md (REQ-OBPL-003)
+	 */
+	private function publishedLayoutsOrNone(string $register, string $schema): array {
+		try {
+			return $this->publishedLayoutsFor(register: $register, schema: $schema);
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'Buildiq: the page-layout store could not be read, so no layout is served',
+				['register' => $this->registerSlug(), 'schema' => self::SCHEMA, 'exception' => $e]
+			);
+
+			return [];
+		}
+	}//end publishedLayoutsOrNone()
+
+	/**
 	 * Every published layout for this register and schema.
 	 *
 	 * @param string $register The register.
@@ -640,13 +669,13 @@ final class PageLayoutLeafProvider extends AppLocalLeafProvider implements PageL
 			->setSchema(self::SCHEMA)
 			->findAll(['limit' => 500]);
 
-		$mine = [];
+		// A row is mine when its status, register and schema are exactly these.
+		$wanted = ['published', $register, $schema];
+		$mine   = [];
 		foreach ($rows as $row) {
-			$row = ObjectRecord::toArray(object: $row);
-			if ((string)($row['status'] ?? '') !== 'published'
-				|| (string)($row['register'] ?? '') !== $register
-				|| (string)($row['schema'] ?? '') !== $schema
-			) {
+			$row  = ObjectRecord::toArray(object: $row);
+			$have = [(string)($row['status'] ?? ''), (string)($row['register'] ?? ''), (string)($row['schema'] ?? '')];
+			if ($have !== $wanted) {
 				continue;
 			}
 

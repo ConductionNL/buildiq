@@ -315,7 +315,10 @@ export default {
 			const body = this.pushBody()
 			if (body === null) {
 				this.stopWith(
-					t('buildiq', 'Give the repository a name of letters, numbers and dashes.'),
+					t(
+						'buildiq',
+						'Give the repository a name of letters, numbers and dashes.',
+					),
 				)
 				return
 			}
@@ -345,10 +348,9 @@ export default {
 		 * @return {string} The URL.
 		 */
 		pushUrl() {
-			return generateUrl(
-				'/apps/buildiq/api/applications/{slug}/github/push',
-				{ slug: this.slug },
-			)
+			return generateUrl('/apps/buildiq/api/applications/{slug}/github/push', {
+				slug: this.slug,
+			})
 		},
 
 		/**

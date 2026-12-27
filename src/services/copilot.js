@@ -43,9 +43,14 @@ function normaliseError(err) {
  */
 export async function fetchCopilotHealth() {
 	try {
-		const response = await axios.get(generateUrl('/apps/buildiq/api/copilot/health'))
+		const response = await axios.get(
+			generateUrl('/apps/buildiq/api/copilot/health'),
+		)
 		const data = (response && response.data) || {}
-		return { available: true, knowledgeRetrieval: data.knowledgeRetrieval === true }
+		return {
+			available: true,
+			knowledgeRetrieval: data.knowledgeRetrieval === true,
+		}
 	} catch (err) {
 		// The health envelope carries its machine-readable code under `reason`
 		// (`unsupported_server` | `no_provider`), not `error` like the plan/
@@ -79,7 +84,13 @@ export async function fetchCopilotHealth() {
  * @spec openspec/specs/ai-copilot/spec.md
  * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/ai-copilot/spec.md
  */
-export async function requestPlan({ brief, appSlug, agentId, versionSlug, documentFileId } = {}) {
+export async function requestPlan({
+	brief,
+	appSlug,
+	agentId,
+	versionSlug,
+	documentFileId,
+} = {}) {
 	try {
 		const url = generateUrl('/apps/buildiq/api/copilot/plan')
 		const { data } = await axios.post(url, {
@@ -156,10 +167,24 @@ export async function discardRun({ agentId, prompt, plan } = {}) {
  * @throws {{status: number, error: string, message: string}} Normalised error envelope.
  * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-proposes-a-checked-value-req-bqch-002
  */
-export async function assist({ target, mode, request = '', current = '', appSlug, context = {} } = {}) {
+export async function assist({
+	target,
+	mode,
+	request = '',
+	current = '',
+	appSlug,
+	context = {},
+} = {}) {
 	try {
 		const url = generateUrl('/apps/buildiq/api/copilot/assist')
-		const { data } = await axios.post(url, { target, mode, request, current, appSlug, context })
+		const { data } = await axios.post(url, {
+			target,
+			mode,
+			request,
+			current,
+			appSlug,
+			context,
+		})
 		return data
 	} catch (err) {
 		throw normaliseError(err)

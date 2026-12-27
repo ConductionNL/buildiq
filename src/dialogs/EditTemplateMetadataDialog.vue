@@ -55,12 +55,7 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
-import {
-	NcButton,
-	NcSelect,
-	NcTextArea,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import { requestErrorMessage } from '../utils/requestErrorMessage.js'
 import { templateCategoryOptions, templateRecordUrl } from './templateRecords.js'
 

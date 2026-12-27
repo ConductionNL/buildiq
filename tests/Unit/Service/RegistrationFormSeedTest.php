@@ -104,6 +104,8 @@ final class RegistrationFormSeedTest extends TestCase {
 	 * The citizen's portal form is public, says what happens next, and never shows the channel field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#the-citizen-never-sees-the-channel-field
 	 */
 	public function testTheCitizenNeverSeesTheChannelField(): void {
 		$served = (new RegistrationFormPresenter())->serve(form: $this->seededForms()['client-intake']);

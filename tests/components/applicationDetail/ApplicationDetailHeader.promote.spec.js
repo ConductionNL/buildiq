@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
+/**
+ * Vitest spec for the version pill promotion flow of ApplicationDetailHeader.
+ *
+ * @spec openspec/specs/application-detail-overview/spec.md#promote-click-invokes-the-registered-dialog
+ */
+
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

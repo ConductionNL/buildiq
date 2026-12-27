@@ -126,58 +126,110 @@ class AddWidgetHandler extends AbstractToolHandler {
 	 * @return array<string, mixed>
 	 */
 	private function addWidget(array $validation): array {
-		$appSlug = $validation['appSlug'];
-		$versionSlug = $validation['versionSlug'];
-		$pageId = $validation['pageId'];
-		$widgetType = $validation['widgetType'];
-		$widgetConfig = $validation['widgetConfig'];
-
-		$loaded = $this->loadManifestForEdit(appSlug: $appSlug, versionSlug: $versionSlug);
+		$loaded = $this->loadManifestForEdit(appSlug: $validation['appSlug'], versionSlug: $validation['versionSlug']);
 		if (isset($loaded['isError']) === true) {
 			return $loaded;
 		}
 
-		$manifest = $loaded['manifest'];
-		$pages = (array)($manifest['pages'] ?? []);
-
-		$foundIdx = $this->findPageIndex(pages: $pages, pageId: $pageId);
+		$pages = (array)($loaded['manifest']['pages'] ?? []);
+		$foundIdx = $this->findPageIndex(pages: $pages, pageId: $validation['pageId']);
 		if ($foundIdx === null) {
-			return $this->errorResult(error: 'not_found', message: "Page '{$pageId}' not found in manifest.");
+			return $this->errorResult(error: 'not_found', message: "Page '{$validation['pageId']}' not found in manifest.");
 		}
 
-		[$pages, $widget] = $this->appendWidget(
-			pages: $pages,
-			pageIdx: $foundIdx,
-			spec: new WidgetSpec(type: $widgetType, config: $widgetConfig, id: $validation['widgetId'], title: $validation['title'])
+		return $this->placeWidget(
+			validation: $validation,
+			loaded: ['manifest' => $loaded['manifest'], 'version' => $loaded['version'], 'pages' => $pages, 'pageIdx' => $foundIdx]
 		);
+	}//end addWidget()
 
-		$manifest['pages'] = array_values($pages);
+	/**
+	 * Append the widget to the found page, enforce the caps and save the manifest.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $loaded     The loaded manifest, version, pages and the page index.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function placeWidget(array $validation, array $loaded): array {
+		$pageIdx = $loaded['pageIdx'];
+		[$pages, $widget] = $this->appendWidget(
+			pages: $loaded['pages'],
+			pageIdx: $pageIdx,
+			spec: self::widgetSpecOf(validation: $validation)
+		);
+		$loaded['manifest']['pages'] = array_values($pages);
 
 		// H4: enforce widgets-per-page (50) and total manifest size (256 KB).
-		$capError = $this->checkManifestCaps(manifest: $manifest, pageIdx: $foundIdx);
+		$capError = $this->checkManifestCaps(manifest: $loaded['manifest'], pageIdx: $pageIdx);
 		if ($capError !== null) {
 			return $capError;
 		}
 
-		$saved = $this->saveVersionManifest(objectService: $this->objectService, version: $loaded['version'], manifest: $manifest);
+		return $this->saveAdded(validation: $validation, loaded: array_merge($loaded, ['pages' => $pages, 'widget' => $widget]));
+	}//end placeWidget()
 
-		$pageConfig = (array)($pages[$foundIdx]['config'] ?? []);
-		$widgetCount = count((array)($pageConfig['widgets'] ?? []));
+	/**
+	 * Save the manifest with the added widget and report it.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $loaded     The manifest, version, pages, page index and the added widget.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function saveAdded(array $validation, array $loaded): array {
+		$saved = $this->saveVersionManifest(objectService: $this->objectService, version: $loaded['version'], manifest: $loaded['manifest']);
+		$pageConfig = (array)($loaded['pages'][$loaded['pageIdx']]['config'] ?? []);
 
+		return $this->addedResult(
+			validation: $validation,
+			added: [
+				'widget' => $loaded['widget'],
+				'widgetCount' => count((array)($pageConfig['widgets'] ?? [])),
+				'version' => $this->versionSummary(saved: $saved, versionSlug: $validation['versionSlug']),
+			]
+		);
+	}//end saveAdded()
+
+	/**
+	 * The widget spec the tool arguments describe.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 *
+	 * @return WidgetSpec
+	 */
+	private static function widgetSpecOf(array $validation): WidgetSpec {
+		return new WidgetSpec(
+			type: $validation['widgetType'],
+			config: $validation['widgetConfig'],
+			id: $validation['widgetId'],
+			title: $validation['title']
+		);
+	}//end widgetSpecOf()
+
+	/**
+	 * The tool result for a widget that was added.
+	 *
+	 * @param array<string, mixed> $validation The validated tool arguments.
+	 * @param array<string, mixed> $added      The widget, the page's widget count and the version summary.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function addedResult(array $validation, array $added): array {
 		$result = [
 			'success' => true,
 			'added' => true,
-			'widget' => $widget,
-			'pageId' => $pageId,
-			'widgetCount' => $widgetCount,
-			'version' => $this->versionSummary(saved: $saved, versionSlug: $versionSlug),
+			'widget' => $added['widget'],
+			'pageId' => $validation['pageId'],
+			'widgetCount' => $added['widgetCount'],
+			'version' => $added['version'],
 		];
 		if ($validation['codeNotice'] !== null) {
 			$result['notice'] = $validation['codeNotice'];
 		}
 
 		return $result;
-	}//end addWidget()
+	}//end addedResult()
 
 	/**
 	 * Validate and extract typed arguments for addWidget.
@@ -188,48 +240,52 @@ class AddWidgetHandler extends AbstractToolHandler {
 	 *               widgetConfig?: array, codeNotice?: string|null, widgetId?: string, title?: string, error?: string}
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$versionSlug = (string)($args['versionSlug'] ?? 'development');
-		$pageId = (string)($args['pageId'] ?? '');
-		$widgetType = (string)($args['widgetType'] ?? '');
-		$widgetConfig = $args['widgetConfig'] ?? [];
-		$widgetId = trim((string)($args['widgetId'] ?? ''));
-		$title = trim((string)($args['title'] ?? ''));
-
-		$refusal = $this->firstArgumentRefusal(appSlug: $appSlug, required: ['pageId' => $pageId, 'widgetType' => $widgetType]);
+		$text    = self::textArgs(args: $args);
+		$refusal = $this->firstArgumentRefusal(appSlug: $text['appSlug'], required: ['pageId' => $text['pageId'], 'widgetType' => $text['widgetType']])
+			?? self::widgetTypeRefusal(widgetType: $text['widgetType'])
+			?? $this->validateIdentity(widgetId: $text['widgetId'], title: $text['title']);
 		if ($refusal !== null) {
 			return ['error' => $refusal];
 		}
 
-		// Validate widgetType against the known widget registry (issue #167).
-		if (in_array(needle: $widgetType, haystack: self::ALLOWED_WIDGET_TYPES, strict: true) === false) {
-			$allowed = implode(', ', self::ALLOWED_WIDGET_TYPES);
-			return ['error' => "Unknown widgetType '{$widgetType}'. Allowed types: {$allowed}."];
-		}
-
-		if (is_array($widgetConfig) === false) {
-			$widgetConfig = [];
-		}
-
-		[$widgetConfig, $codeNotice] = $this->withoutCode(config: $widgetConfig);
-
-		$identityError = $this->validateIdentity(widgetId: $widgetId, title: $title);
-		if ($identityError !== null) {
-			return ['error' => $identityError];
-		}
-
-		return [
-			'appSlug' => $appSlug,
-			'versionSlug' => $versionSlug,
-			'pageId' => $pageId,
-			'widgetType' => $widgetType,
-			'widgetConfig' => $widgetConfig,
-			'codeNotice' => $codeNotice,
-			'widgetId' => $widgetId,
-			'title' => $title,
-		];
+		[$widgetConfig, $codeNotice] = $this->withoutCodeArg(config: ($args['widgetConfig'] ?? []));
+		return $text + ['widgetConfig' => $widgetConfig, 'codeNotice' => $codeNotice];
 
 	}//end validateArgs()
+
+	/**
+	 * The text arguments of addWidget, with their defaults; widgetId and title trimmed.
+	 *
+	 * @param array<string, mixed> $args Raw tool arguments.
+	 *
+	 * @return array{appSlug:string,versionSlug:string,pageId:string,widgetType:string,widgetId:string,title:string}
+	 */
+	private static function textArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'versionSlug' => (string)($args['versionSlug'] ?? 'development'),
+			'pageId' => (string)($args['pageId'] ?? ''),
+			'widgetType' => (string)($args['widgetType'] ?? ''),
+			'widgetId' => trim((string)($args['widgetId'] ?? '')),
+			'title' => trim((string)($args['title'] ?? '')),
+		];
+	}//end textArgs()
+
+	/**
+	 * Why the widget type is refused: it is not in the known widget registry (issue #167); null when known.
+	 *
+	 * @param string $widgetType The widget type.
+	 *
+	 * @return string|null
+	 */
+	private static function widgetTypeRefusal(string $widgetType): ?string {
+		if (in_array(needle: $widgetType, haystack: self::ALLOWED_WIDGET_TYPES, strict: true) === true) {
+			return null;
+		}
+
+		$allowed = implode(', ', self::ALLOWED_WIDGET_TYPES);
+		return "Unknown widgetType '{$widgetType}'. Allowed types: {$allowed}.";
+	}//end widgetTypeRefusal()
 
 	/**
 	 * Check the optional `widgetId` and `title` arguments.

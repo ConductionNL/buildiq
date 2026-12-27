@@ -112,36 +112,93 @@ class GeneratedDocumentController extends Controller {
 			return $this->notFound();
 		}
 
+		$folder = $this->tokenFolder(token: $token);
+		if ($folder === null) {
+			return $this->notFound();
+		}
+
+		$meta = $this->liveMeta(folder: $folder);
+		if ($meta === null) {
+			return $this->notFound();
+		}
+
+		return $this->documentResponse(folder: $folder, meta: $meta);
+	}//end download()
+
+	/**
+	 * The token's appdata folder, or null when it does not exist.
+	 *
+	 * @param string $token The validated download token.
+	 *
+	 * @return ISimpleFolder|null
+	 */
+	private function tokenFolder(string $token): ?ISimpleFolder {
 		try {
-			$folder = $this->appDataFactory->get('buildiq')
+			return $this->appDataFactory->get('buildiq')
 				->getFolder(self::APPDATA_FOLDER)
 				->getFolder($token);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end tokenFolder()
 
+	/**
+	 * The artifact's metadata while it is still valid; null when it cannot be
+	 * read or has expired (an expired artifact is deleted on the way).
+	 *
+	 * @param ISimpleFolder $folder The token's folder.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function liveMeta(ISimpleFolder $folder): ?array {
+		try {
 			$meta = json_decode($folder->getFile('meta.json')->getContent(), true);
 		} catch (Throwable $e) {
-			return $this->notFound();
+			return null;
 		}
 
 		if (is_array($meta) === false) {
-			return $this->notFound();
+			return null;
 		}
 
-		$expiresAt = (int)($meta['expiresAt'] ?? 0);
-		if ($expiresAt <= time()) {
+		if (self::hasExpired(meta: $meta) === true) {
 			$this->deleteQuietly(folder: $folder);
-			return $this->notFound();
+			return null;
 		}
 
+		return $meta;
+	}//end liveMeta()
+
+	/**
+	 * Whether the document's expiry time has passed (a missing one counts as passed).
+	 *
+	 * @param array<string, mixed> $meta The document's meta.json.
+	 *
+	 * @return bool
+	 */
+	private static function hasExpired(array $meta): bool {
+		return (int)($meta['expiresAt'] ?? 0) <= time();
+	}//end hasExpired()
+
+	/**
+	 * The download of the stored document, or the uniform 404 when it cannot be read.
+	 *
+	 * @param ISimpleFolder        $folder The token's folder.
+	 * @param array<string, mixed> $meta   The artifact's metadata.
+	 *
+	 * @return DataDownloadResponse|JSONResponse
+	 */
+	private function documentResponse(ISimpleFolder $folder, array $meta): DataDownloadResponse|JSONResponse {
 		try {
 			$body = $folder->getFile('document')->getContent();
-			$filename = (string)($meta['filename'] ?? 'document.pdf');
-			$contentType = (string)($meta['contentType'] ?? 'application/octet-stream');
 		} catch (Throwable $e) {
 			return $this->notFound();
 		}
 
+		$filename = (string)($meta['filename'] ?? 'document.pdf');
+		$contentType = (string)($meta['contentType'] ?? 'application/octet-stream');
 		return new DataDownloadResponse($body, $filename, $contentType);
-	}//end download()
+	}//end documentResponse()
 
 	/**
 	 * Best-effort delete of an expired artifact — never throws.

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * and without the block or form part. Pins the parsed record or the refusal
  * code of every input.
  */
+
 import { describe, expect, it } from 'vitest'
 import { parseBlockImport } from '../../src/services/blockExport.js'
 import { parseFormImport } from '../../src/services/formExport.js'

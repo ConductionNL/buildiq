@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for services/versionQuery.js: a running app opened with
  * `?_version=` keeps it on every link and navigation.
  */
+
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { keepVersionQuery, withVersion } from '../../src/services/versionQuery.js'

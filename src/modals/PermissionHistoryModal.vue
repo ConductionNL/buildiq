@@ -121,7 +121,9 @@ const AUDIT_FIELD_SPELLINGS = {
  * @return {string|undefined}
  */
 function auditField(row, field) {
-	const key = AUDIT_FIELD_SPELLINGS[field].find((k) => row[k] !== null && row[k] !== undefined)
+	const key = AUDIT_FIELD_SPELLINGS[field].find(
+		(k) => row[k] !== null && row[k] !== undefined,
+	)
 	return key === undefined ? undefined : row[key]
 }
 
@@ -294,6 +296,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry The audit entry.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		rowClass(entry) {
@@ -304,6 +307,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry The audit entry.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		eventLabel(entry) {

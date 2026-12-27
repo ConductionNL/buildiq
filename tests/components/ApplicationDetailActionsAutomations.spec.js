@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,7 +7,10 @@
  * The automations page carries no menu entry by design: automations belong to
  * an app. Nothing linked to it either, so it could only be reached by typing
  * its URL, and an app's automations were invisible from the app itself.
+ *
+ * @spec openspec/specs/automation-designer/spec.md#a-maker-finds-the-apps-rule-sets
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -112,8 +115,12 @@ describe('ApplicationDetailActions automations entry', () => {
 		await wrapper.vm.$nextTick()
 
 		const ids = wrapper.vm.actionDescriptors.map((a) => a.id)
-		expect(ids.indexOf('app-business-rules')).toBe(ids.indexOf('app-automations') + 1)
-		const entry = wrapper.vm.actionDescriptors.find((a) => a.id === 'app-business-rules')
+		expect(ids.indexOf('app-business-rules')).toBe(
+			ids.indexOf('app-automations') + 1,
+		)
+		const entry = wrapper.vm.actionDescriptors.find(
+			(a) => a.id === 'app-business-rules',
+		)
 		expect(entry.label).toBe('Business rules')
 	})
 
@@ -121,7 +128,9 @@ describe('ApplicationDetailActions automations entry', () => {
 		const wrapper = mountActions()
 		await wrapper.vm.$nextTick()
 
-		wrapper.vm.actionDescriptors.find((a) => a.id === 'app-business-rules').onSelect()
+		wrapper.vm.actionDescriptors
+			.find((a) => a.id === 'app-business-rules')
+			.onSelect()
 
 		expect(router.push).toHaveBeenCalledWith({
 			name: 'BusinessRules',

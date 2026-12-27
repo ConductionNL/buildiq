@@ -205,21 +205,31 @@ class ObjectSchemaSlugResolver implements ObjectSchemaSlugResolverInterface {
 	 */
 	private function resolve(string $mapper, string $id): string {
 		$id = trim($id);
-		if ($id === '') {
-			return '';
-		}
 
 		// A non-numeric value is already a slug; ids are always digits. This
 		// keeps the resolver correct if OpenRegister ever starts emitting slugs.
-		if (ctype_digit($id) === false) {
+		// An empty id resolves to ''.
+		if ($id === '' || ctype_digit($id) === false) {
 			return $id;
 		}
 
 		$key = $mapper . ':' . $id;
-		if (array_key_exists($key, $this->slugs) === true) {
-			return $this->slugs[$key];
+		if (array_key_exists($key, $this->slugs) === false) {
+			$this->slugs[$key] = $this->lookupSlug(mapper: $mapper, id: $id);
 		}
 
+		return $this->slugs[$key];
+	}//end resolve()
+
+	/**
+	 * Read the slug of one register or schema id from its mapper.
+	 *
+	 * @param string $mapper Fully-qualified mapper class name.
+	 * @param string $id     The numeric register or schema id.
+	 *
+	 * @return string The slug, or '' when unresolvable.
+	 */
+	private function lookupSlug(string $mapper, string $id): string {
 		$slug = '';
 
 		try {
@@ -245,8 +255,6 @@ class ObjectSchemaSlugResolver implements ObjectSchemaSlugResolverInterface {
 			);
 		}
 
-		$this->slugs[$key] = $slug;
-
 		return $slug;
-	}//end resolve()
+	}//end lookupSlug()
 }//end class

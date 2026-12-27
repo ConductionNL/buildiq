@@ -5,6 +5,9 @@ import { mount } from '@vue/test-utils'
  *
  * Vitest spec for the TrackLinkAction runtime registry component
  * (external-form-provisioning REQ-EFP-006).
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#track-link-action-absent-when-not-enabled
+ * @spec openspec/specs/external-form-provisioning/spec.md#staff-member-mints-a-track-link-for-a-submitted-object
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -56,6 +59,21 @@ describe('TrackLinkAction', () => {
 	it('renders nothing when no externalForms entry enables trackLinkAction for this schema', () => {
 		const wrapper = factory({ manifest: { runtime: { externalForms: [] } } })
 		expect(wrapper.find('.ob-track-link-action').exists()).toBe(false)
+	})
+
+	it('renders nothing for this schema when its entry has trackLinkAction.enabled false', () => {
+		const entry = manifestWithEnabled.runtime.externalForms[0]
+		const wrapper = factory({
+			manifest: {
+				runtime: {
+					externalForms: [
+						{ ...entry, trackLinkAction: { enabled: false } },
+					],
+				},
+			},
+		})
+		expect(wrapper.find('.ob-track-link-action').exists()).toBe(false)
+		expect(wrapper.text()).not.toContain('Mint track-link')
 	})
 
 	it('renders nothing when cnManifest is not injected (outside CnAppRoot)', () => {

@@ -159,31 +159,33 @@ class FormDestinationCheck {
 				['exception' => $e]
 			);
 
-			return [
-				'entity'   => null,
-				'findings' => [
-					self::finding(
-						code: self::DESTINATION_UNCHECKED,
-						message: sprintf('The schema "%s" could not be read, so the form could not be checked and cannot be published.', $schema)
-					),
-				],
-			];
+			return $this->unchecked(
+				message: sprintf('The schema "%s" could not be read, so the form could not be checked and cannot be published.', $schema)
+			);
 		}
 
 		if ($entity === null) {
-			return [
-				'entity'   => null,
-				'findings' => [
-					self::finding(
-						code: self::DESTINATION_UNCHECKED,
-						message: sprintf('The register "%s" holds no schema called "%s", so the form has nowhere to save into.', $register, $schema)
-					),
-				],
-			];
+			return $this->unchecked(
+				message: sprintf('The register "%s" holds no schema called "%s", so the form has nowhere to save into.', $register, $schema)
+			);
 		}
 
 		return ['entity' => $entity, 'findings' => []];
 	}//end readDestination()
+
+	/**
+	 * The unchecked outcome of a destination read: no entity and the finding that says why.
+	 *
+	 * @param string $message Why the destination could not be checked against.
+	 *
+	 * @return array{entity: null, findings: array<int, array<string, mixed>>}
+	 */
+	private function unchecked(string $message): array {
+		return [
+			'entity'   => null,
+			'findings' => [self::finding(code: self::DESTINATION_UNCHECKED, message: $message)],
+		];
+	}//end unchecked()
 
 	/**
 	 * The validator's answer as a list of findings; anything but an array is no finding.
@@ -249,12 +251,25 @@ class FormDestinationCheck {
 			return null;
 		}
 
-		if (is_object($validator) === false || method_exists($validator, 'validate') === false) {
+		if (self::canValidate(validator: $validator) === false) {
 			return null;
 		}
 
 		return $validator;
 	}//end validator()
+
+	/**
+	 * Whether the container gave an object with a validate() method.
+	 *
+	 * @param mixed $validator What the container returned.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true object $validator
+	 */
+	private static function canValidate(mixed $validator): bool {
+		return is_object($validator) === true && method_exists($validator, 'validate') === true;
+	}//end canValidate()
 
 	/**
 	 * One buildiq-side finding, shaped like OpenRegister's.

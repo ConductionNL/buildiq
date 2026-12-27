@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -133,6 +133,28 @@ async function snapshotBySemver(
 		},
 		[TEST_SLUG, semver] as const,
 	)
+}
+
+/**
+ * How many version rows the versions endpoint lists for an application.
+ *
+ * @param page Playwright page.
+ * @param slug The application slug.
+ * @return {Promise<number>} The number of rows.
+ */
+async function versionRowCount(
+	page: Page,
+	slug: string = TEST_SLUG,
+): Promise<number> {
+	return page.evaluate(async (s) => {
+		const r = await fetch(
+			`/index.php/apps/buildiq/api/applications/${s}/versions`,
+			{ headers: { 'OCS-APIRequest': 'true' } },
+		)
+		const d = await r.json()
+		const rows = Array.isArray(d) ? d : (d?.results ?? [])
+		return rows.length as number
+	}, slug)
 }
 
 /**
@@ -329,6 +351,7 @@ test.describe('buildiq-versioning — rollback (REQ-OBV-003)', () => {
 
 	// @e2e version-routing-ui::rollback-through-confirm
 	// @e2e version-routing-ui::confirm-a-rollback
+	// @e2e openbuild-runtime::rollback-restores-manifest-and-stays-in-draft
 	test('rolling back RESTORES the snapshot manifest onto the active version', async ({
 		page,
 	}) => {
@@ -386,6 +409,7 @@ test.describe('buildiq-versioning — rollback (REQ-OBV-003)', () => {
 				},
 			],
 		}
+		const rowsBefore = await versionRowCount(page)
 		await putActiveManifest(page, planted)
 		expect(
 			(await activeManifest(page))?.menu,
@@ -426,6 +450,17 @@ test.describe('buildiq-versioning — rollback (REQ-OBV-003)', () => {
 				),
 			)
 
+		// Menu AND pages: the whole authored part of the snapshot comes back, not
+		// only the part the poll above watched.
+		expect(
+			(await activeManifest(page))?.pages ?? null,
+			'the active pages must equal the snapshot pages',
+		).toEqual((target.manifest as Record<string, unknown>)?.pages ?? null)
+		expect(
+			await versionRowCount(page),
+			'a rollback must not delete any version row',
+		).toBe(rowsBefore)
+
 		const after = await appRecord(page)
 		expect(
 			after.status,
@@ -435,5 +470,78 @@ test.describe('buildiq-versioning — rollback (REQ-OBV-003)', () => {
 			(await activeManifest(page))?.menu,
 			'the planted manifest must be GONE — proves the restore actually wrote',
 		).not.toEqual(planted.menu)
+	})
+
+	// @e2e openbuild-runtime::history-panel-is-empty-for-a-never-published-application
+	test('a never-published application shows the empty history state', async ({
+		page,
+	}) => {
+		// The wizard refuses an app without a version ("At least one version is
+		// required"), so a never-published Application is stored directly as the
+		// OpenRegister object, the state an imported or legacy app arrives in.
+		const slug = 'pw-no-versions'
+		const created = await page.evaluate(async (s) => {
+			const api = '/index.php/apps/openregister/api/objects/buildiq/built-app'
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
+				|| document.querySelector('head')?.getAttribute('data-requesttoken')
+				|| ''
+			const headers = {
+				requesttoken: tok,
+				'OCS-APIRequest': 'true',
+				'Content-Type': 'application/json',
+			}
+			const listed = await (
+				await fetch(`${api}?_limit=200`, { headers })
+			).json()
+			const rows = Array.isArray(listed) ? listed : (listed?.results ?? [])
+			if (rows.some((r: Record<string, unknown>) => r?.slug === s)) return 'ok'
+			const resp = await fetch(api, {
+				method: 'POST',
+				headers,
+				body: JSON.stringify({
+					slug: s,
+					name: 'PW No Versions',
+					status: 'draft',
+					organisationScope: 'all',
+				}),
+			})
+			return resp.ok ? 'ok' : `POST ${resp.status}`
+		}, slug)
+		expect(created, 'the never-published fixture must exist').toBe('ok')
+		expect(
+			await versionRowCount(page, slug),
+			'the fixture must carry no version rows, or this test proves nothing',
+		).toBe(0)
+
+		const errors: string[] = []
+		page.on('console', (msg) => {
+			if (msg.type() === 'error') errors.push(msg.text())
+		})
+		const uuid = await page.evaluate(async (s) => {
+			const r = await fetch('/index.php/apps/buildiq/api/applications', {
+				headers: { 'OCS-APIRequest': 'true' },
+			})
+			const d = await r.json()
+			const rows = Array.isArray(d) ? d : (d?.results ?? [])
+			const app = rows.find((x: Record<string, unknown>) => x?.slug === s)
+			return (app?.['@self']?.id ?? app?.id ?? '') as string
+		}, slug)
+		await openVersionHistory(page, uuid)
+
+		// The loading line shares the empty-state class, so name the empty
+		// state by its text: a panel still loading must not pass for an empty one.
+		await expect(
+			page
+				.locator('.version-history__empty')
+				.filter({ hasText: /no versions yet/i }),
+			'the panel must settle on its empty state',
+		).toBeVisible({ timeout: 15_000 })
+		await expect(page.locator('.version-history__row')).toHaveCount(0)
+		expect(
+			errors.filter((e) => /version/i.test(e)),
+			'the empty versions fetch must not log a console error',
+		).toEqual([])
 	})
 })

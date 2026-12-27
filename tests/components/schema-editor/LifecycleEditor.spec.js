@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,6 +20,8 @@
  *    states, transitions, and typed actions exactly.
  *  - `initialCount` reports zero/one/many initial states correctly so
  *    the parent SchemaDesigner's Save gate works.
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#define-a-state-machine
  */
 
 import { mount } from '@vue/test-utils'
@@ -325,25 +327,53 @@ describe('LifecycleEditor', () => {
 		 * @return {Array<object>}
 		 */
 		function withoutKeys(rows) {
-			return JSON.parse(JSON.stringify(rows, (k, v) => (k === '_key' ? undefined : v)))
+			return JSON.parse(
+				JSON.stringify(rows, (k, v) => (k === '_key' ? undefined : v)),
+			)
 		}
 
 		it('fills missing transition fields with empty strings and no actions', () => {
-			const { transitions } = lifecycleToEditor({ states: ['a'], transitions: [{}] })
-			expect(withoutKeys(transitions)).toEqual([{ from: '', to: '', label: '', actions: [] }])
+			const { transitions } = lifecycleToEditor({
+				states: ['a'],
+				transitions: [{}],
+			})
+			expect(withoutKeys(transitions)).toEqual([
+				{ from: '', to: '', label: '', actions: [] },
+			])
 		})
 
 		it('reads actions from on_transition before the flat list', () => {
 			const { transitions } = lifecycleToEditor({
 				states: ['a'],
 				transitions: [
-					{ from: 'a', to: 'b', label: 'Go', on_transition: { actions: [{ type: 'webhook', url: 'u' }] }, actions: [{ type: 'x' }] },
-					{ from: 'a', to: 'b', on_transition: {}, actions: [{ payload: 'p' }] },
+					{
+						from: 'a',
+						to: 'b',
+						label: 'Go',
+						on_transition: { actions: [{ type: 'webhook', url: 'u' }] },
+						actions: [{ type: 'x' }],
+					},
+					{
+						from: 'a',
+						to: 'b',
+						on_transition: {},
+						actions: [{ payload: 'p' }],
+					},
 				],
 			})
 			expect(withoutKeys(transitions)).toEqual([
-				{ from: 'a', to: 'b', label: 'Go', actions: [{ type: 'webhook', payload: 'u' }] },
-				{ from: 'a', to: 'b', label: '', actions: [{ type: 'audit-event-emit', payload: 'p' }] },
+				{
+					from: 'a',
+					to: 'b',
+					label: 'Go',
+					actions: [{ type: 'webhook', payload: 'u' }],
+				},
+				{
+					from: 'a',
+					to: 'b',
+					label: '',
+					actions: [{ type: 'audit-event-emit', payload: 'p' }],
+				},
 			])
 		})
 
@@ -354,7 +384,9 @@ describe('LifecycleEditor', () => {
 			[{ url: 'u' }, 'u'],
 			[{}, ''],
 		])('takes the action payload from %j', (action, payload) => {
-			const { transitions } = lifecycleToEditor({ transitions: [{ actions: [action] }] })
+			const { transitions } = lifecycleToEditor({
+				transitions: [{ actions: [action] }],
+			})
 			expect(transitions[0].actions[0].payload).toBe(payload)
 		})
 

@@ -27,9 +27,15 @@
 				<h3>{{ t('buildiq', 'What will be captured') }}</h3>
 				<p v-if="dependencySummary.length">
 					{{
-						n('buildiq', 'Bindings reference {count} schema.', 'Bindings reference {count} schemas.', dependencySummary.length, {
-							count: dependencySummary.length,
-						})
+						n(
+							'buildiq',
+							'Bindings reference {count} schema.',
+							'Bindings reference {count} schemas.',
+							dependencySummary.length,
+							{
+								count: dependencySummary.length,
+							},
+						)
 					}}
 				</p>
 				<ul v-if="dependencySummary.length" class="ob-save-block__schemas">
@@ -41,7 +47,12 @@
 					</li>
 				</ul>
 				<p class="ob-save-block__no-rows">
-					{{ t('buildiq', 'No object data (rows) is captured, only structure.') }}
+					{{
+						t(
+							'buildiq',
+							'No object data (rows) is captured, only structure.',
+						)
+					}}
 				</p>
 			</section>
 		</template>
@@ -91,7 +102,9 @@ export default {
 
 	computed: {
 		kicker() {
-			return this.pageName ? t('buildiq', 'Page {name}', { name: this.pageName }) : ''
+			return this.pageName
+				? t('buildiq', 'Page {name}', { name: this.pageName })
+				: ''
 		},
 
 		/**
@@ -101,7 +114,8 @@ export default {
 		 * @spec openspec/specs/component-blocks/spec.md
 		 */
 		widgetCount() {
-			return isSectionFragment(this.fragment) && Array.isArray(this.fragment.widgets)
+			return isSectionFragment(this.fragment)
+				&& Array.isArray(this.fragment.widgets)
 				? Math.max(1, this.fragment.widgets.length)
 				: 1
 		},
@@ -114,7 +128,10 @@ export default {
 		 */
 		seedName() {
 			const first = isSectionFragment(this.fragment)
-				? (this.fragment && this.fragment.widgets && this.fragment.widgets[0]) || {}
+				? (this.fragment
+						&& this.fragment.widgets
+						&& this.fragment.widgets[0])
+					|| {}
 				: this.fragment || {}
 			return String(first.widgetKey || first.id || '')
 		},
@@ -140,7 +157,11 @@ export default {
 				return null
 			}
 			try {
-				return captureBlock(this.fragment, this.appSlug, { slug: 'preview', name: this.seedName, category: '' })
+				return captureBlock(this.fragment, this.appSlug, {
+					slug: 'preview',
+					name: this.seedName,
+					category: '',
+				})
 			} catch {
 				return null
 			}
@@ -166,7 +187,13 @@ export default {
 			if (!this.fragment) {
 				return ''
 			}
-			return slugCollisionMessage(() => captureBlock(this.fragment, this.appSlug, { slug: 'preview', name: this.seedName, category: '' }))
+			return slugCollisionMessage(() =>
+				captureBlock(this.fragment, this.appSlug, {
+					slug: 'preview',
+					name: this.seedName,
+					category: '',
+				}),
+			)
 		},
 
 		/**
@@ -178,13 +205,28 @@ export default {
 		errors() {
 			const errors = []
 			if (this.collisionError) {
-				errors.push(t('buildiq', 'Two schemas would collide under the same name: {schemas}. Rename one before saving.', { schemas: this.collisionError }))
+				errors.push(
+					t(
+						'buildiq',
+						'Two schemas would collide under the same name: {schemas}. Rename one before saving.',
+						{ schemas: this.collisionError },
+					),
+				)
 			}
 			if (this.categoryMissing) {
-				errors.push(t('buildiq', 'Choose a category, for example {examples}.', { examples: BLOCK_CATEGORIES.join(', ') }))
+				errors.push(
+					t('buildiq', 'Choose a category, for example {examples}.', {
+						examples: BLOCK_CATEGORIES.join(', '),
+					}),
+				)
 			}
 			if (this.slugTaken) {
-				errors.push(t('buildiq', 'A block in your organisation already has this name. Pick another name.'))
+				errors.push(
+					t(
+						'buildiq',
+						'A block in your organisation already has this name. Pick another name.',
+					),
+				)
 			}
 			if (this.saveError) {
 				errors.push(this.saveError)
@@ -239,14 +281,19 @@ export default {
 			}
 			this.saveError = ''
 			this.categoryMissing = form.category === ''
-			this.slugTaken = this.existingBlocks.some((block) => block && block.slug === form.slug)
+			this.slugTaken = this.existingBlocks.some(
+				(block) => block && block.slug === form.slug,
+			)
 			if (this.categoryMissing || this.slugTaken) {
 				return
 			}
 			const user = getCurrentUser()
 			let capture
 			try {
-				capture = captureBlock(this.fragment, this.appSlug, { ...form, createdBy: (user && user.uid) || '' })
+				capture = captureBlock(this.fragment, this.appSlug, {
+					...form,
+					createdBy: (user && user.uid) || '',
+				})
 			} catch {
 				this.saveError = t('buildiq', 'Saving the block failed.')
 				return
@@ -257,7 +304,10 @@ export default {
 				this.$emit('saved', { slug: capture.record.slug })
 				this.$emit('update:open', false)
 			} catch (e) {
-				this.saveError = requestErrorMessage(e, t('buildiq', 'Saving the block failed.'))
+				this.saveError = requestErrorMessage(
+					e,
+					t('buildiq', 'Saving the block failed.'),
+				)
 			} finally {
 				this.saving = false
 			}

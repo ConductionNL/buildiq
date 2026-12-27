@@ -78,7 +78,10 @@ function pageBindsConnector(page) {
  * @return {boolean}
  */
 function widgetsBindConnector(widgets) {
-	return Array.isArray(widgets) && widgets.some((w) => w && namesConnector(w.dataSource))
+	return (
+		Array.isArray(widgets)
+		&& widgets.some((w) => w && namesConnector(w.dataSource))
+	)
 }
 
 /**

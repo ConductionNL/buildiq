@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,9 @@
  * UUID resolution, the versions load, the lazy flow load, publish/unpublish,
  * delete and the save-as-template capture. Each pins both the allowed and the
  * refused outcome of the owner/editor guards it passes through.
+ *
+ * @spec openspec/specs/app-flow-bindings/spec.md#a-second-app-attaches-a-shared-automation
+ * @spec openspec/specs/application-detail-ui/spec.md#publish-a-draft
  */
 
 import { shallowMount } from '@vue/test-utils'
@@ -202,14 +205,31 @@ describe('onSettingsOpen', () => {
 		const wrapper = mountActions()
 		axiosMock.get.mockImplementation((url) => {
 			if (url === '/apps/openregister/api/flows') {
-				return Promise.resolve({ data: [{ uuid: 'f1', name: 'One' }, { uuid: 'flow-s', name: 'aut-stuur' }] })
+				return Promise.resolve({
+					data: [
+						{ uuid: 'f1', name: 'One' },
+						{ uuid: 'flow-s', name: 'aut-stuur' },
+					],
+				})
 			}
 			if (url === '/apps/openregister/api/objects/buildiq/automation') {
 				return Promise.resolve({
 					data: {
 						results: [
-							{ id: 'a1', name: 'Stuur bevestiging', applicationSlug: 'permits', shared: true, provenance: { flowUuid: 'flow-s' } },
-							{ id: 'a2', name: 'Not shared', applicationSlug: 'permits', shared: false, provenance: { flowUuid: 'flow-x' } },
+							{
+								id: 'a1',
+								name: 'Stuur bevestiging',
+								applicationSlug: 'permits',
+								shared: true,
+								provenance: { flowUuid: 'flow-s' },
+							},
+							{
+								id: 'a2',
+								name: 'Not shared',
+								applicationSlug: 'permits',
+								shared: false,
+								provenance: { flowUuid: 'flow-x' },
+							},
 						],
 					},
 				})
@@ -226,9 +246,11 @@ describe('onSettingsOpen', () => {
 
 	it('still loads the flows when the automations cannot be read', async () => {
 		const wrapper = mountActions()
-		axiosMock.get.mockImplementation((url) => (url === '/apps/openregister/api/flows'
-			? Promise.resolve({ data: [{ uuid: 'f1', name: 'One' }] })
-			: Promise.reject(new Error('forbidden'))))
+		axiosMock.get.mockImplementation((url) =>
+			url === '/apps/openregister/api/flows'
+				? Promise.resolve({ data: [{ uuid: 'f1', name: 'One' }] })
+				: Promise.reject(new Error('forbidden')),
+		)
 		await wrapper.vm.onSettingsOpen(true)
 		expect(wrapper.vm.availableFlows).toEqual([{ label: 'One', value: 'f1' }])
 		expect(wrapper.vm.error).toBe('')
@@ -237,7 +259,11 @@ describe('onSettingsOpen', () => {
 	it('labels by uuid, takes the @self id and drops flows without one', async () => {
 		const wrapper = mountActions()
 		axiosMock.get.mockResolvedValueOnce({
-			data: [{ uuid: 'f1' }, { name: 'Self', '@self': { id: 's1' } }, { name: 'None' }],
+			data: [
+				{ uuid: 'f1' },
+				{ name: 'Self', '@self': { id: 's1' } },
+				{ name: 'None' },
+			],
 		})
 		await wrapper.vm.onSettingsOpen(true)
 		expect(wrapper.vm.availableFlows).toEqual([
@@ -286,7 +312,11 @@ describe('setPublished', () => {
 	})
 
 	it.each([
-		[true, { response: { data: { detail: 'D' } }, message: 'M' }, 'Publish failed: D'],
+		[
+			true,
+			{ response: { data: { detail: 'D' } }, message: 'M' },
+			'Publish failed: D',
+		],
 		[false, { message: 'M' }, 'Unpublish failed: M'],
 		[true, 'raw', 'Publish failed: raw'],
 	])('reports a failure (published=%s, %j)', async (flag, err, message) => {
@@ -401,13 +431,16 @@ describe('openSaveAsTemplate', () => {
 		[{ manifest: undefined, currentVersion: { manifest: { b: 2 } } }, { b: 2 }],
 		[{ manifest: undefined, currentVersion: {} }, {}],
 		[{ manifest: undefined }, {}],
-	])('falls back from an empty resolved manifest (%j)', async (record, expected) => {
-		const wrapper = mountActions()
-		wrapper.vm.obApp = { ...application, ...record }
-		routeGets(null)
-		await wrapper.vm.openSaveAsTemplate()
-		expect(wrapper.vm.saveTemplateManifest).toEqual(expected)
-	})
+	])(
+		'falls back from an empty resolved manifest (%j)',
+		async (record, expected) => {
+			const wrapper = mountActions()
+			wrapper.vm.obApp = { ...application, ...record }
+			routeGets(null)
+			await wrapper.vm.openSaveAsTemplate()
+			expect(wrapper.vm.saveTemplateManifest).toEqual(expected)
+		},
+	)
 
 	it('offers no schemas when there is no production register', async () => {
 		const wrapper = mountActions()

@@ -38,6 +38,10 @@ use OCA\Buildiq\Service\FeelToJsonLogic;
  * Selects, shapes and refuses the flow of an automation.
  *
  * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) FlowLookups and FlowBuildScope are this builder's
+ *   own input value objects, split out so no method takes more than two parameters; they took
+ *   the class from 13 to 15.
  */
 final class AutomationFlowBuilder {
 
@@ -50,6 +54,30 @@ final class AutomationFlowBuilder {
 	 * @var string
 	 */
 	public const RECORD_ID = '{{id}}';
+
+	/**
+	 * The node that updates the triggering record with the given fields.
+	 *
+	 * @param string               $id     The node id.
+	 * @param array<string, mixed> $target The register, schema and fields to write.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
+	 */
+	public static function recordWriteNode(string $id, array $target): array {
+		return [
+			'id' => $id,
+			'type' => 'openregister.object-write',
+			'config' => [
+				'register' => $target['register'],
+				'schema' => $target['schema'],
+				'operation' => 'update',
+				'match' => ['uuid' => self::RECORD_ID],
+				'fields' => $target['fields'],
+			],
+		];
+	}//end recordWriteNode()
 
 	/**
 	 * Action kinds that only a flow runs (D1).
@@ -111,6 +139,13 @@ final class AutomationFlowBuilder {
 	private ?array $codeNodeEntry = null;
 
 	/**
+	 * The trigger schema's properties, which an AI classify step checks its labels against.
+	 *
+	 * @var array<string, mixed>|null
+	 */
+	private ?array $schemaProperties = null;
+
+	/**
 	 * @param FeelToJsonLogic $feel Translates a FEEL condition for the filter node.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-condition-gates-the-actions-req-bqar-004
@@ -124,18 +159,20 @@ final class AutomationFlowBuilder {
 	 * A builder with what the compiler looked up: the automations the
 	 * run-automation steps name, and the catalogue's code step.
 	 *
-	 * @param array<string, array<string, mixed>> $subFlowTargets The named automations, by uuid.
-	 * @param array<string, mixed>|null           $codeNodeEntry  The catalogue's entry for the code step, or null when it has none.
+	 * @param FlowLookups $lookups The automations the run-automation steps name, the catalogue's code step
+	 *                             entry and the trigger schema's properties (which an AI classify step checks
+	 *                             its labels against).
 	 *
 	 * @return self A copy; this builder is unchanged.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
-	public function withLookups(array $subFlowTargets, ?array $codeNodeEntry = null): self {
+	public function withLookups(FlowLookups $lookups): self {
 		$copy = clone $this;
-		$copy->subFlowTargets = $subFlowTargets;
-		$copy->codeNodeEntry = $codeNodeEntry;
+		$copy->subFlowTargets = $lookups->subFlowTargets;
+		$copy->codeNodeEntry = $lookups->codeNodeEntry;
+		$copy->schemaProperties = $lookups->schemaProperties;
 
 		return $copy;
 	}//end withLookups()
@@ -169,8 +206,6 @@ final class AutomationFlowBuilder {
 	 * @param array<int, string>                  $schemas  The app version's schema slugs.
 	 * @param array<string, array<string, mixed>> $ruleSets The rule sets the rule-decision steps name, by slug:
 	 *                                                      `ruleType`, `tableRef`, `outputs` (D7).
-	 * @param array<string, mixed>|null           $schemaProperties The trigger schema's properties, which an AI
-	 *                                                              classify step checks its labels against.
 	 *
 	 * @return array{name: string, nodes: list<array<string, mixed>>, edges: list<array<string, mixed>>}
 	 *
@@ -181,45 +216,19 @@ final class AutomationFlowBuilder {
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
-	public function build(CompileInput $input, string $register, array $schemas, array $ruleSets = [], ?array $schemaProperties = null): array {
+	public function build(CompileInput $input, string $register, array $schemas, array $ruleSets = []): array {
 		$this->assertNoOwnBackend(input: $input);
 		$schema = (string)($input->trigger['schema'] ?? '');
-		$aiSteps = new AiStepNodes(register: $register, schema: $schema, properties: $schemaProperties);
+		$aiSteps = new AiStepNodes(register: $register, schema: $schema, properties: $this->schemaProperties);
 		$trigger = $aiSteps->updateTriggerNode(triggerType: $input->triggerType, actions: $input->actions);
 		$nodes = [$trigger ?? $this->triggerNode(input: $input, register: $register)];
 
 		array_push($nodes, ...$this->conditionNodes(condition: $input->condition, ruleSets: $ruleSets));
 
-		$decisions = new RuleDecisionNodes(register: $register, schema: $schema, ruleSets: $ruleSets);
-		$subFlows = new RunAutomationNodes(automation: $input->automation, targets: $this->subFlowTargets);
-		$scripts = new ScriptStepNodes(catalogueEntry: $this->codeNodeEntry);
-		// The steps that build more than one node, or need more than the action, by kind.
-		$stepBuilders = [
-			'rule-decision' => static fn (array $action, int $index): array => $decisions->build(action: $action, index: $index),
-			AiStepNodes::ACTION => static fn (array $action, int $index): array => $aiSteps->stepNodes(
-				action: $action,
-				index: $index,
-				triggerType: $input->triggerType
-			),
-			RunAutomationNodes::ACTION => static fn (array $action, int $index): array => [$subFlows->build(action: $action, index: $index)],
-			ScriptSteps::ACTION => static fn (array $action, int $index): array => [$scripts->build(action: $action, index: $index)],
-		];
-		foreach ($input->actions as $index => $action) {
-			$action = (array)$action;
-			$stepBuilder = ($stepBuilders[(string)($action['type'] ?? '')] ?? null);
-			if ($stepBuilder !== null) {
-				array_push($nodes, ...$stepBuilder($action, (int)$index));
-				continue;
-			}
+		array_push($nodes, ...$this->actionNodes(scope: new FlowBuildScope($input, ['register' => $register, 'schemas' => $schemas], $ruleSets, $aiSteps)));
 
-			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $register, schemas: $schemas);
-		}
-
-		$edges = [];
 		$count = count($nodes);
-		for ($i = 1; $i < $count; $i++) {
-			$edges[] = ['id' => 'e' . $i, 'from' => [$nodes[($i - 1)]['id']], 'to' => [$nodes[$i]['id']]];
-		}
+		$edges = $this->chainEdges(nodes: $nodes);
 
 		// The last node ends the automation on purpose. OpenRegister refuses to
 		// publish a node with no outgoing edge that is not a terminal step type
@@ -235,13 +244,131 @@ final class AutomationFlowBuilder {
 			actions: $input->actions,
 			nodeCount: $count
 		);
-		if ($editTrigger !== null) {
-			$nodes[] = $editTrigger;
-			$edges[] = ['id' => 'e-edit', 'from' => ['trigger-edit'], 'to' => [$nodes[1]['id']]];
-		}
+		[$nodes, $edges] = $this->withEditTrigger(flow: [$nodes, $edges], editTrigger: $editTrigger);
 
 		return ['name' => 'aut-' . $input->slug, 'nodes' => $nodes, 'edges' => $edges];
 	}//end build()
+
+	/**
+	 * The nodes of the automation's action steps, in order.
+	 *
+	 * @param FlowBuildScope $scope The automation, its app version and the AI step node builder.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @throws UnsupportedAutomationCombinationException When an action cannot run in a flow.
+	 */
+	private function actionNodes(FlowBuildScope $scope): array {
+		$stepBuilders = $this->stepBuilders(scope: $scope);
+		$nodes = [];
+		foreach ($scope->input->actions as $index => $action) {
+			$action = (array)$action;
+			$stepBuilder = ($stepBuilders[(string)($action['type'] ?? '')] ?? null);
+			if ($stepBuilder !== null) {
+				array_push($nodes, ...$stepBuilder($action, (int)$index));
+				continue;
+			}
+
+			$nodes[] = $this->actionNode(action: $action, index: (int)$index, register: $scope->app['register'], schemas: $scope->app['schemas']);
+		}
+
+		return $nodes;
+	}//end actionNodes()
+
+	/**
+	 * The builders of the steps that make more than one node, or need more than the action, by kind.
+	 *
+	 * @param FlowBuildScope $scope The automation, its app version and the AI step node builder.
+	 *
+	 * @return array<string, callable(array<string, mixed>, int): list<array<string, mixed>>>
+	 */
+	private function stepBuilders(FlowBuildScope $scope): array {
+		$input = $scope->input;
+		$schema = (string)($input->trigger['schema'] ?? '');
+		$decisions = new RuleDecisionNodes(register: $scope->app['register'], schema: $schema, ruleSets: $scope->ruleSets);
+		$subFlows = new RunAutomationNodes(automation: $input->automation, targets: $this->subFlowTargets);
+		$scripts = new ScriptStepNodes(catalogueEntry: $this->codeNodeEntry);
+		return [
+			'rule-decision' => $this->nodesOf(builder: $decisions),
+			AiStepNodes::ACTION => $this->aiStepBuilder(scope: $scope),
+			RunAutomationNodes::ACTION => $this->oneNodeOf(builder: $subFlows),
+			ScriptStepNodes::ACTION => $this->oneNodeOf(builder: $scripts),
+		];
+	}//end stepBuilders()
+
+	/**
+	 * A step builder that returns the node builder's `build()` list as it is.
+	 *
+	 * @param object $builder The node builder; its `build()` returns a list of nodes.
+	 *
+	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
+	 */
+	private function nodesOf(object $builder): callable {
+		return static fn (array $action, int $index): array => $builder->build(action: $action, index: $index);
+	}//end nodesOf()
+
+	/**
+	 * A step builder that wraps the one node of the node builder's `build()` in a list.
+	 *
+	 * @param object $builder The node builder; its `build()` returns one node.
+	 *
+	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
+	 */
+	private function oneNodeOf(object $builder): callable {
+		return static fn (array $action, int $index): array => [$builder->build(action: $action, index: $index)];
+	}//end oneNodeOf()
+
+	/**
+	 * The step builder of an AI step: its nodes depend on the trigger type.
+	 *
+	 * @param FlowBuildScope $scope The automation, its app version and the AI step node builder.
+	 *
+	 * @return callable(array<string, mixed>, int): list<array<string, mixed>>
+	 */
+	private function aiStepBuilder(FlowBuildScope $scope): callable {
+		return static fn (array $action, int $index): array => $scope->aiSteps->stepNodes(
+			action: $action,
+			index: $index,
+			triggerType: $scope->input->triggerType
+		);
+	}//end aiStepBuilder()
+
+	/**
+	 * Add the edit trigger, when there is one, feeding the first step after the trigger.
+	 *
+	 * @param array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} $flow        The flow's nodes and edges.
+	 * @param array<string, mixed>|null                                           $editTrigger The edit trigger node, or null.
+	 *
+	 * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} The nodes and edges.
+	 */
+	private function withEditTrigger(array $flow, ?array $editTrigger): array {
+		[$nodes, $edges] = $flow;
+		if ($editTrigger === null) {
+			return [$nodes, $edges];
+		}
+
+		$nodes[] = $editTrigger;
+		$edges[] = ['id' => 'e-edit', 'from' => ['trigger-edit'], 'to' => [$nodes[1]['id']]];
+
+		return [$nodes, $edges];
+	}//end withEditTrigger()
+
+	/**
+	 * Join the nodes into one chain: each node leads to the next.
+	 *
+	 * @param list<array<string, mixed>> $nodes The flow's nodes, in order.
+	 *
+	 * @return list<array<string, mixed>> One edge per consecutive pair.
+	 */
+	private function chainEdges(array $nodes): array {
+		$edges = [];
+		$count = count($nodes);
+		for ($i = 1; $i < $count; $i++) {
+			$edges[] = ['id' => 'e' . $i, 'from' => [$nodes[($i - 1)]['id']], 'to' => [$nodes[$i]['id']]];
+		}
+
+		return $edges;
+	}//end chainEdges()
 
 	/**
 	 * Refuse an approval or document action beside a flow (D1).
@@ -359,6 +486,8 @@ final class AutomationFlowBuilder {
 	 * @return array<string, mixed>
 	 *
 	 * @throws UnsupportedAutomationCombinationException For an action a flow cannot run.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ActionStepConfig is pure, with no collaborators.
 	 */
 	private function actionNode(array $action, int $index, string $register, array $schemas): array {
 		$type = (string)($action['type'] ?? '');
@@ -368,10 +497,14 @@ final class AutomationFlowBuilder {
 			'object-op' => [
 				'id' => $id,
 				'type' => 'openregister.object-write',
-				'config' => $this->recordConfig(action: $action, register: $register, schemas: $schemas),
+				'config' => ActionStepConfig::recordConfig(action: $action, register: $register, schemas: $schemas),
 			],
-			'webhook' => ['id' => $id, 'type' => 'openconnector.source-call', 'config' => self::sourceCallConfig(action: $action)],
-			'send-notification' => ['id' => $id, 'type' => 'openregister.send-notification', 'config' => self::notificationConfig(action: $action)],
+			'webhook' => ['id' => $id, 'type' => 'openconnector.source-call', 'config' => ActionStepConfig::sourceCallConfig(action: $action)],
+			'send-notification' => [
+				'id' => $id,
+				'type' => 'openregister.send-notification',
+				'config' => ActionStepConfig::notificationConfig(action: $action),
+			],
 			default => throw new UnsupportedAutomationCombinationException(message: 'A "' . $type . '" step cannot run in a flow yet.'),
 		};
 	}//end actionNode()
@@ -408,232 +541,4 @@ final class AutomationFlowBuilder {
 
 		return $slugs;
 	}//end ruleSetSlugs()
-
-
-	/**
-	 * The `openregister.send-notification` config of a notification step, in
-	 * the keys that node reads: `recipients`, `title`, `message`.
-	 *
-	 * The step's subject is a `{nl,en}` map (or a plain string); it becomes the
-	 * title, and the message too when the action names none, because the node
-	 * refuses a notification without a message. `channels` is not a key the node
-	 * reads (the step type is the channel), so it is not written.
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException When the step names nobody a flow can reach.
-	 */
-	private static function notificationConfig(array $action): array {
-		$title = self::localizedText(value: ($action['subject'] ?? ''));
-		$message = self::localizedText(value: ($action['message'] ?? ''));
-		if ($message === '') {
-			$message = $title;
-		}
-
-		return [
-			'recipients' => self::notificationRecipients(recipients: ($action['recipients'] ?? [])),
-			'title' => $title,
-			'message' => $message,
-		];
-	}//end notificationConfig()
-
-	/**
-	 * The text of a `{nl,en}` map (English first, then Dutch) or of a plain string.
-	 *
-	 * @param mixed $value The localized map or string.
-	 *
-	 * @return string
-	 */
-	private static function localizedText(mixed $value): string {
-		if (is_array($value) === true) {
-			$value = trim((string)($value['en'] ?? '')) !== '' ? $value['en'] : ($value['nl'] ?? '');
-		}
-
-		return trim((string)(is_scalar($value) === true ? $value : ''));
-	}//end localizedText()
-
-	/**
-	 * The recipients of a notification step as the flow node reads them: user
-	 * or group ids, or a `{{ field }}` placeholder.
-	 *
-	 * A string passes through; a `{kind: user|group, id}` record becomes its id.
-	 * A record that derives people from the object's access list (`object-acl`)
-	 * has no flow equivalent, so the step is refused at compile time rather than
-	 * published to fail at run time.
-	 *
-	 * @param mixed $recipients The action's recipients.
-	 *
-	 * @return list<string>
-	 *
-	 * @throws UnsupportedAutomationCombinationException When nobody is named a flow can reach.
-	 */
-	private static function notificationRecipients(mixed $recipients): array {
-		$ids = [];
-		foreach ((is_array($recipients) === true ? $recipients : [$recipients]) as $entry) {
-			if (is_array($entry) === true && in_array(($entry['kind'] ?? ''), ['user', 'group'], true) === true) {
-				$entry = ($entry['id'] ?? '');
-			}
-
-			if (is_string($entry) === true && trim($entry) !== '') {
-				$ids[] = trim($entry);
-			}
-		}
-
-		if ($ids === []) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'A notification step in a flow needs users or groups to tell; "the people who can manage the record" cannot be reached from a flow yet.'
-			);
-		}
-
-		return array_values(array_unique($ids));
-	}//end notificationRecipients()
-
-	/**
-	 * The `openregister.object-write` config of a record step, limited to the
-	 * app version's schemas (D4). An update names the fields that find the
-	 * record to change; without them it is refused rather than guessed. A
-	 * step that writes no field is refused too: OpenRegister's node refuses
-	 * an object-write with nothing to write, so it could never publish.
-	 *
-	 * @param array<string, mixed> $action   The action.
-	 * @param string               $register The register.
-	 * @param array<int, string>   $schemas  The app's schemas.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema, an unknown operation, no field to write or an update without a match.
-	 */
-	private function recordConfig(array $action, string $register, array $schemas): array {
-		$config = [
-			'register' => $register,
-			'schema' => self::recordSchema(action: $action, schemas: $schemas),
-			'operation' => self::recordOperation(action: $action),
-			'fields' => self::templated(mapping: (array)($action['fieldMapping'] ?? [])),
-		];
-		if ($config['fields'] === []) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'A record step needs at least one field to write; map a value onto a field of "' . $config['schema'] . '".'
-			);
-		}
-
-		if ($config['operation'] === 'update') {
-			$config['match'] = self::recordMatch(action: $action);
-		}
-
-		return $config;
-	}//end recordConfig()
-
-	/**
-	 * The schema a record step writes to, when it is one of the app's.
-	 *
-	 * @param array<string, mixed> $action  The action.
-	 * @param array<int, string>   $schemas The app's schemas.
-	 *
-	 * @return string
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema.
-	 */
-	private static function recordSchema(array $action, array $schemas): string {
-		$schema = (string)($action['schema'] ?? '');
-		if (in_array($schema, $schemas, true) === false) {
-			throw new UnsupportedAutomationCombinationException(
-				message: 'The record step writes to "' . $schema . '", which is not a schema of this app.'
-			);
-		}
-
-		return $schema;
-	}//end recordSchema()
-
-	/**
-	 * The operation of a record step: create (the default) or update.
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return string
-	 *
-	 * @throws UnsupportedAutomationCombinationException For an unknown operation.
-	 */
-	private static function recordOperation(array $action): string {
-		$operation = (string)($action['operation'] ?? 'create');
-		if (in_array($operation, ['create', 'update'], true) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'A record step can create or update a record, not "' . $operation . '".');
-		}
-
-		return $operation;
-	}//end recordOperation()
-
-	/**
-	 * The templated fields that find the record an update step changes.
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For an update without a match.
-	 */
-	private static function recordMatch(array $action): array {
-		$match = (array)($action['match'] ?? []);
-		if ($match === []) {
-			throw new UnsupportedAutomationCombinationException(message: 'An update step must say which record it changes.');
-		}
-
-		return self::templated(mapping: $match);
-	}//end recordMatch()
-
-	/**
-	 * The `openconnector.source-call` config of a webhook step (D5).
-	 *
-	 * @param array<string, mixed> $action The action.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @throws UnsupportedAutomationCombinationException For a webhook without a source.
-	 */
-	private static function sourceCallConfig(array $action): array {
-		$source = trim((string)($action['source'] ?? ''));
-		if ($source === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::BARE_URL_REFUSAL);
-		}
-
-		return [
-			'source' => $source,
-			'endpoint' => (string)($action['path'] ?? '/'),
-			'method' => 'POST',
-			'body' => (array)($action['payloadTemplate'] ?? []),
-		];
-	}//end sourceCallConfig()
-
-	/**
-	 * A field mapping with `{{field}}` read from the triggering record. An
-	 * object-write step resolves each placeholder against the item's record
-	 * itself (OpenRegister docs/features/flows.md: `{{ title }}` reads the
-	 * item's `title`), so a placeholder keeps its field name; a `json.` prefix
-	 * (the earlier D4 reading) is dropped, because it would look for a `json`
-	 * field inside the record and never resolve. `{{uuid}}` names the record's
-	 * own identifier and compiles to {@see self::RECORD_ID}. Values without a
-	 * placeholder stay as they are.
-	 *
-	 * @param array<string, mixed> $mapping The mapping.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
-	 */
-	private static function templated(array $mapping): array {
-		$out = [];
-		foreach ($mapping as $field => $value) {
-			if (is_string($value) === true) {
-				$value = preg_replace('/\{\{\s*(?:json\.)?uuid\s*\}\}/', self::RECORD_ID, $value);
-				$value = preg_replace('/\{\{\s*(?:json\.)?([A-Za-z0-9_.@-]+)\s*\}\}/', '{{$1}}', $value);
-			}
-
-			$out[(string)$field] = $value;
-		}
-
-		ksort($out);
-
-		return $out;
-	}//end templated()
 }//end class

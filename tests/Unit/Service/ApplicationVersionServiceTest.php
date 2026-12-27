@@ -31,6 +31,7 @@ use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -158,21 +159,41 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * onSave on a CREATE defaults semver to 0.1.0 and stamps manifestHash.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#fresh-applicationversion-defaults-to-010
+	 * @spec openspec/specs/application-versions/spec.md#create-returns-201-with-auto-defaulted-semver
 	 */
 	public function testOnSaveCreateDefaultsSemverAndStampsHash(): void {
 		$next = ['manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];
 
 		$result = $this->service->onSave(current: null, next: $next);
 
-		self::assertSame(ApplicationVersionService::INITIAL_SEMVER, $result['semver']);
+		self::assertSame('0.1.0', $result['semver']);
 		self::assertArrayHasKey('manifestHash', $result);
 		self::assertSame(64, strlen($result['manifestHash']));
 	}//end testOnSaveCreateDefaultsSemverAndStampsHash()
 
 	/**
+	 * A semver supplied at creation is kept: the default never overrides it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#explicit-semver-at-creation-is-honoured
+	 */
+	public function testOnSaveCreateKeepsAnExplicitSemver(): void {
+		$next = ['semver' => '2.5.0', 'manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];
+
+		$result = $this->service->onSave(current: null, next: $next);
+
+		self::assertSame('2.5.0', $result['semver']);
+	}//end testOnSaveCreateKeepsAnExplicitSemver()
+
+	/**
 	 * Metadata-only edit leaves semver + manifestHash untouched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#metadata-only-change-does-not-bump
 	 */
 	public function testOnSaveMetadataOnlyEditDoesNotBump(): void {
 		$manifest = ['version' => '1.0.0', 'menu' => [], 'pages' => []];
@@ -188,9 +209,39 @@ class ApplicationVersionServiceTest extends TestCase {
 	}//end testOnSaveMetadataOnlyEditDoesNotBump()
 
 	/**
+	 * A save that only sets the GitHub provenance fields keeps them and leaves
+	 * the semver where it was: provenance is metadata, not a manifest change.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#saving-provenance-fields-round-trips-without-bumping-semver
+	 */
+	public function testOnSaveProvenanceOnlyEditKeepsSemver(): void {
+		$manifest = ['version' => '1.0.0', 'menu' => [], 'pages' => [['id' => 'Home', 'type' => 'index']]];
+		$hash = $this->service->hashManifest(manifest: $manifest);
+
+		$current = ['semver' => '0.3.0', 'manifestHash' => $hash, 'manifest' => $manifest];
+		$next = [
+			'semver' => '0.3.0',
+			'manifest' => $manifest,
+			'commitSha' => '9f2c1e7a4b3d5f6e8a0b1c2d3e4f5a6b7c8d9e0f',
+			'sourceRef' => 'refs/heads/main',
+		];
+
+		$result = $this->service->onSave(current: $current, next: $next);
+
+		self::assertSame('0.3.0', $result['semver']);
+		self::assertSame($hash, $result['manifestHash']);
+		self::assertSame('9f2c1e7a4b3d5f6e8a0b1c2d3e4f5a6b7c8d9e0f', $result['commitSha']);
+		self::assertSame('refs/heads/main', $result['sourceRef']);
+	}//end testOnSaveProvenanceOnlyEditKeepsSemver()
+
+	/**
 	 * Manifest content change patch-bumps semver.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#manifest-content-change-bumps-patch
 	 */
 	public function testOnSaveManifestChangeBumpsPatch(): void {
 		$oldManifest = ['version' => '1.0.0', 'menu' => [], 'pages' => []];
@@ -208,9 +259,30 @@ class ApplicationVersionServiceTest extends TestCase {
 	}//end testOnSaveManifestChangeBumpsPatch()
 
 	/**
+	 * A manifest saved with its keys in another order hashes the same, so the
+	 * semver stays where it was.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#whitespace-only-manifest-change-does-not-bump
+	 */
+	public function testOnSaveReorderedManifestDoesNotBump(): void {
+		$stored = ['version' => '1.0.0', 'menu' => [['id' => 'm', 'label' => 'Home']], 'pages' => [['id' => 'Home', 'type' => 'index']]];
+		$reordered = ['pages' => [['type' => 'index', 'id' => 'Home']], 'menu' => [['label' => 'Home', 'id' => 'm']], 'version' => '1.0.0'];
+		$current = ['semver' => '0.1.5', 'manifestHash' => $this->service->hashManifest(manifest: $stored), 'manifest' => $stored];
+
+		$result = $this->service->onSave(current: $current, next: ['semver' => '0.1.5', 'manifest' => $reordered]);
+
+		self::assertSame('0.1.5', $result['semver']);
+		self::assertSame($current['manifestHash'], $result['manifestHash']);
+	}//end testOnSaveReorderedManifestDoesNotBump()
+
+	/**
 	 * Cycle guard rejects an explicit self-loop.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#self-loop-is-rejected
 	 */
 	public function testGuardNoCycleRejectsSelfLoop(): void {
 		$this->expectException(RuntimeException::class);
@@ -266,6 +338,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Chain: A → B → C; saving C with promotesTo=A would close the loop.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#indirect-cycle-is-rejected
 	 */
 	public function testGuardNoCycleDetectsIndirectCycle(): void {
 		// C.promotesTo = A. Walk: A → A.promotesTo (B), B → B.promotesTo (C).
@@ -292,6 +366,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * Chain: A → B; saving B.promotesTo = C (which has no promotesTo) is fine.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#valid-linear-extension-succeeds
 	 */
 	public function testGuardNoCycleAcceptsLinearExtension(): void {
 		$cEntity = $this->mockVersion(promotesTo: null);
@@ -324,6 +400,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * productionVersion guard accepts a back-referencing version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#setting-productionversion-to-a-valid-version-succeeds
 	 */
 	public function testGuardProductionVersionOwnershipAcceptsValidVersion(): void {
 		$validVersion = $this->mockVersion(application: 'uuid-this-app');
@@ -351,6 +429,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * deleteVersion refuses to delete an Application's production version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#deleting-the-production-version-is-rejected
 	 */
 	public function testDeleteVersionRefusesProductionVersion(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-v');
@@ -365,6 +445,10 @@ class ApplicationVersionServiceTest extends TestCase {
 				};
 			});
 
+		$this->registerService->expects(self::never())->method('delete');
+		$this->registerMapper->expects(self::never())->method('update');
+		$this->objectService->expects(self::never())->method('deleteObject');
+
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessageMatches('/production version/');
 		$this->service->deleteVersion(
@@ -377,6 +461,9 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * delete-now drops the per-version register via RegisterService.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-on-a-version-with-its-own-register-still-drops-it
 	 */
 	public function testDeleteVersionDeleteNowDropsRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -411,6 +498,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * keep-register leaves the register untouched (no delete call).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#keep-register-drops-only-the-version-row
 	 */
 	public function testDeleteVersionKeepRegisterDoesNotDropRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -440,6 +529,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * orphan-grace stamps `orphanedAt` into the register's configuration and keeps the register.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#orphan-grace-flags-the-register-and-drops-the-version-row
 	 */
 	public function testDeleteVersionOrphanGraceStampsRegisterConfiguration(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -459,6 +550,9 @@ class ApplicationVersionServiceTest extends TestCase {
 		$this->registerMapper->method('find')->with('openbuild-foo-staging')->willReturn($register);
 		$this->registerMapper->expects(self::once())->method('update')->with($register);
 		$this->registerService->expects(self::never())->method('delete');
+		$this->objectService->expects(self::once())->method('deleteObject')->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [
+				'uuid' => 'uuid-v',
+			]));
 
 		$this->service->deleteVersion(
 			versionUuid: 'uuid-v',
@@ -475,6 +569,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * archives the previous production (REQ-OBV-110): three saves, correct result.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#owner-releases-a-draft-to-production
 	 */
 	public function testReleaseVersionPublishesPointsAndArchivesPrevious(): void {
 		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
@@ -505,10 +601,98 @@ class ApplicationVersionServiceTest extends TestCase {
 	}//end testReleaseVersionPublishesPointsAndArchivesPrevious()
 
 	/**
+	 * release() stamps publishedAt, publishedBy and trimmed notes on the version
+	 * it publishes, so the version-history panel can show them (REQ-OBR-008a).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 */
+	public function testReleaseVersionStampsThePublication(): void {
+		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
+		$application = $this->mockApplication(productionVersion: '');
+		$this->objectService->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): ?ObjectEntity => match ($id) {
+					'uuid-new' => $newVersion,
+					'uuid-app' => $application,
+					default => null,
+				}
+			);
+
+		$saved = [];
+		$this->objectService->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use (&$saved): ObjectEntity {
+					$saved[] = $object;
+					return $this->createMock(ObjectEntity::class);
+				}
+			);
+
+		$this->service->releaseVersion(
+			applicationUuid: 'uuid-app',
+			versionUuid: 'uuid-new',
+			request: new ReleaseRequest(publishedBy: 'alice', notes: "  First release\n")
+		);
+
+		$published = $saved[0];
+		self::assertSame('published', $published['status']);
+		self::assertSame('alice', $published['publishedBy']);
+		self::assertSame('First release', $published['notes']);
+		self::assertMatchesRegularExpression(pattern: '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', string: (string)$published['publishedAt']);
+		self::assertArrayNotHasKey('publishedAt', $saved[1]);
+	}//end testReleaseVersionStampsThePublication()
+
+	/**
+	 * A release without a user or notes stamps only publishedAt, and over-long
+	 * notes are cut to the schema's maxLength (REQ-OBR-008a).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 */
+	public function testReleaseVersionLeavesEmptyStampFieldsOutAndCapsNotes(): void {
+		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
+		$application = $this->mockApplication(productionVersion: '');
+		$this->objectService->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): ?ObjectEntity => match ($id) {
+					'uuid-new' => $newVersion,
+					'uuid-app' => $application,
+					default => null,
+				}
+			);
+
+		$saved = [];
+		$this->objectService->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use (&$saved): ObjectEntity {
+					$saved[] = $object;
+					return $this->createMock(ObjectEntity::class);
+				}
+			);
+
+		$this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', request: new ReleaseRequest(publishedBy: '  '));
+		self::assertArrayHasKey('publishedAt', $saved[0]);
+		self::assertArrayNotHasKey('publishedBy', $saved[0]);
+		self::assertArrayNotHasKey('notes', $saved[0]);
+
+		$saved = [];
+		$this->service->releaseVersion(
+			applicationUuid: 'uuid-app',
+			versionUuid: 'uuid-new',
+			request: new ReleaseRequest(notes: str_repeat(string: 'é', times: ReleaseRequest::NOTES_MAX_LENGTH + 5))
+		);
+		self::assertSame(ReleaseRequest::NOTES_MAX_LENGTH, mb_strlen(string: $saved[0]['notes']));
+	}//end testReleaseVersionLeavesEmptyStampFieldsOutAndCapsNotes()
+
+	/**
 	 * release() of a version that back-references a different Application is
 	 * rejected by the productionVersion guard (REQ-OBV-110 — 422 at the caller).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#release-of-a-foreign-version-is-rejected
 	 */
 	public function testReleaseVersionRejectsForeignVersion(): void {
 		$foreign = $this->mockVersion(application: 'uuid-other-app', uuid: 'uuid-v');
@@ -563,7 +747,7 @@ class ApplicationVersionServiceTest extends TestCase {
 				}
 			);
 
-		$result = $this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', override: $override);
+		$result = $this->service->releaseVersion(applicationUuid: 'uuid-app', versionUuid: 'uuid-new', request: new ReleaseRequest(override: $override));
 
 		self::assertSame(['gate', 'save', 'save'], $order);
 		self::assertSame('uuid-new', $result['productionVersion']);
@@ -601,6 +785,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 * the register (REQ-OBV-111) — it is downgraded to keep-register semantics.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#delete-now-on-a-production-shared-draft-does-not-drop-the-register
 	 */
 	public function testDeleteNowOnProductionSharedRegisterDoesNotDrop(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-v');

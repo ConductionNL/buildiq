@@ -53,7 +53,12 @@ function stubbedPlan(slug: string) {
 	return {
 		summary: 'A tool library where members can borrow and return tools.',
 		stories: [
-			{ id: 's1', role: 'a member', goal: 'see which tools I can borrow', servedBy: [1] },
+			{
+				id: 's1',
+				role: 'a member',
+				goal: 'see which tools I can borrow',
+				servedBy: [1],
+			},
 		],
 		steps: [
 			{
@@ -173,8 +178,12 @@ test.describe('Wizard "Generate with AI" (spec: ai-copilot)', () => {
 		const stories = review.locator('[data-testid="copilot-plan-stories"]')
 		await expect(stories).toBeVisible()
 		await expect(stories.locator('h3')).toHaveText('User stories')
-		await expect(review.locator('.copilot-generate__group h3').first()).toHaveText('User stories')
-		await expect(stories.locator('[data-testid="copilot-plan-story"]')).toHaveCount(1)
+		await expect(
+			review.locator('.copilot-generate__group h3').first(),
+		).toHaveText('User stories')
+		await expect(
+			stories.locator('[data-testid="copilot-plan-story"]'),
+		).toHaveCount(1)
 		await expect(stories).toContainText('Home')
 
 		await page.locator('[data-testid="copilot-confirm"]').click()

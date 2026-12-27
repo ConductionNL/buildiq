@@ -229,6 +229,8 @@ class FormLiveValuesListenerTest extends TestCase {
 	 * preview).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/form-live-values/spec.md#a-fee-changed-in-the-browser-is-corrected
 	 */
 	public function testAFeeChangedInTheBrowserIsCorrected(): void {
 		$this->savePermitVersion();

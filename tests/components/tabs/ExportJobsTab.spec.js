@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec pinning ExportJobsTab.vue: it hands the resolved application's
  * slug and uuid to ExportJobsList, and shows the resolution error otherwise.
  */
+
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -53,8 +54,12 @@ describe('ExportJobsTab', () => {
 		fetchApplicationRecord.mockResolvedValue({
 			results: { '@self': { id: 'uuid-2' }, slug: 'grants' },
 		})
-		const wrapper = shallowMount(ExportJobsTab, { props: { objectId: 'uuid-2' } })
-		expect(wrapper.findComponent({ name: 'ExportJobsList' }).exists()).toBe(false)
+		const wrapper = shallowMount(ExportJobsTab, {
+			props: { objectId: 'uuid-2' },
+		})
+		expect(wrapper.findComponent({ name: 'ExportJobsList' }).exists()).toBe(
+			false,
+		)
 		await flushPromises()
 		expect(fetchApplicationRecord).toHaveBeenCalledWith('uuid-2')
 		const list = wrapper.findComponent({ name: 'ExportJobsList' })
@@ -64,7 +69,9 @@ describe('ExportJobsTab', () => {
 
 	it('shows the error and no list when no application is selected', () => {
 		const wrapper = shallowMount(ExportJobsTab)
-		expect(wrapper.findComponent({ name: 'ExportJobsList' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'ExportJobsList' }).exists()).toBe(
+			false,
+		)
 		expect(wrapper.find('.ob-exports-tab__error').text()).toBe(
 			'No application selected.',
 		)
@@ -81,9 +88,13 @@ describe('ExportJobsTab', () => {
 
 	it('renders neither list nor error for a resolved application without a slug', async () => {
 		fetchApplicationRecord.mockResolvedValue({ '@self': { id: 'uuid-3' } })
-		const wrapper = shallowMount(ExportJobsTab, { props: { objectId: 'uuid-3' } })
+		const wrapper = shallowMount(ExportJobsTab, {
+			props: { objectId: 'uuid-3' },
+		})
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'ExportJobsList' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'ExportJobsList' }).exists()).toBe(
+			false,
+		)
 		expect(wrapper.find('.ob-exports-tab__error').exists()).toBe(false)
 	})
 })

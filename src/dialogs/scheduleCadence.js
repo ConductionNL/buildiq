@@ -1,4 +1,4 @@
-/**
+/*!
  * The cadence picker shared by the dialogs that author a schedule (the
  * automation editor's schedule trigger and the schedules editor): the four
  * interval presets, the six cadence options and the lookups between them.

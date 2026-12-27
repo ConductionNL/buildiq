@@ -111,12 +111,7 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
-import {
-	NcButton,
-	NcSelect,
-	NcTextArea,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import { captureForm, FormBindingError } from '../services/formCapture.js'
 import { createLibraryForm, fetchRegisterSchema } from '../services/formLibrary.js'
 import { suggestSlug, TEMPLATE_CATEGORIES } from '../services/templateCapture.js'

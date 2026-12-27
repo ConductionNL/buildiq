@@ -22,7 +22,13 @@ export const ACCESS_LIST = 'object-acl'
 const FLOW_TRIGGERS = Object.freeze(['manual', 'email-received', 'webhook-called'])
 
 /** Actions that make an automation run as one flow (`AutomationFlowBuilder::FLOW_ACTIONS`). */
-const FLOW_ACTIONS = Object.freeze(['object-op', 'webhook', 'rule-decision', 'ai-step', 'run-automation'])
+const FLOW_ACTIONS = Object.freeze([
+	'object-op',
+	'webhook',
+	'rule-decision',
+	'ai-step',
+	'run-automation',
+])
 
 /**
  * The recipients of a new notification step: the access list, as before.
@@ -49,7 +55,10 @@ export function recipientValue(recipient) {
 	if (recipient.kind === ACCESS_LIST) {
 		return ACCESS_LIST
 	}
-	if ((recipient.kind === 'user' || recipient.kind === 'group') && String(recipient.id || '').trim() !== '') {
+	if (
+		(recipient.kind === 'user' || recipient.kind === 'group')
+		&& String(recipient.id || '').trim() !== ''
+	) {
 		return `${recipient.kind}:${String(recipient.id).trim()}`
 	}
 	return null
@@ -88,7 +97,10 @@ export function recipientOption(recipient, known = []) {
 	if (found) {
 		return found
 	}
-	return { value, label: recipientLabel(value, value.slice(value.indexOf(':') + 1)) }
+	return {
+		value,
+		label: recipientLabel(value, value.slice(value.indexOf(':') + 1)),
+	}
 }
 
 /**
@@ -118,7 +130,10 @@ export function recipientLabel(value, name) {
  * @return {Array<object>} `{value, label}` per group.
  */
 export function groupRecipientOptions(groupIds) {
-	return groupIds.map((id) => ({ value: `group:${id}`, label: recipientLabel(`group:${id}`, id) }))
+	return groupIds.map((id) => ({
+		value: `group:${id}`,
+		label: recipientLabel(`group:${id}`, id),
+	}))
 }
 
 /**
@@ -132,7 +147,10 @@ export function userRecipientOptions(entries) {
 		.filter((entry) => entry && String(entry.id || '').trim() !== '')
 		.map((entry) => ({
 			value: `user:${entry.id}`,
-			label: recipientLabel(`user:${entry.id}`, String(entry.label || entry.id)),
+			label: recipientLabel(
+				`user:${entry.id}`,
+				String(entry.label || entry.id),
+			),
 		}))
 }
 
@@ -148,7 +166,9 @@ export function runsAsFlow(triggerType, actions) {
 	if (FLOW_TRIGGERS.includes(triggerType)) {
 		return true
 	}
-	return (actions || []).some((action) => action && FLOW_ACTIONS.includes(action.type))
+	return (actions || []).some(
+		(action) => action && FLOW_ACTIONS.includes(action.type),
+	)
 }
 
 /**
@@ -169,7 +189,10 @@ export function notificationRecipientsIncomplete(action, asFlow) {
 		return t('buildiq', 'Pick who this notification tells.')
 	}
 	if (asFlow && !values.some((value) => value !== ACCESS_LIST)) {
-		return t('buildiq', 'This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.')
+		return t(
+			'buildiq',
+			'This automation runs as a flow, which cannot reach the people who can manage the record. Pick users or groups to tell.',
+		)
 	}
 	return ''
 }

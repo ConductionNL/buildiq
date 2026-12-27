@@ -80,7 +80,11 @@
 				<NcSelect
 					v-if="targetPickerAvailable"
 					v-model="targetOption"
-					:inputLabel="isSyncAction ? t('buildiq', 'Synchronization') : t('buildiq', 'Flow')"
+					:inputLabel="
+						isSyncAction
+							? t('buildiq', 'Synchronization')
+							: t('buildiq', 'Flow')
+					"
 					:options="targetOptions"
 					:loading="targetLoading"
 					label="label"
@@ -91,18 +95,22 @@
 						{{
 							isSyncAction
 								? t(
-									'buildiq',
-									'The synchronization list could not be loaded. Enter a synchronization id manually.',
-								)
+										'buildiq',
+										'The synchronization list could not be loaded. Enter a synchronization id manually.',
+									)
 								: t(
-									'buildiq',
-									'The flow list could not be loaded. Enter a flow id manually.',
-								)
+										'buildiq',
+										'The flow list could not be loaded. Enter a flow id manually.',
+									)
 						}}
 					</p>
 					<NcTextField
 						:modelValue="targetId"
-						:label="isSyncAction ? t('buildiq', 'Synchronization id') : t('buildiq', 'Flow id')"
+						:label="
+							isSyncAction
+								? t('buildiq', 'Synchronization id')
+								: t('buildiq', 'Flow id')
+						"
 						placeholder="00000000-0000-0000-0000-000000000000"
 						@update:modelValue="targetId = $event" />
 				</div>
@@ -242,7 +250,10 @@ export default {
 			const options = [
 				{ value: SCHEDULE_ACTION_FLOW, label: t('buildiq', 'Run a flow') },
 			]
-			if (this.entry && this.entry.action === SCHEDULE_ACTION_SYNCHRONIZATION) {
+			if (
+				this.entry
+				&& this.entry.action === SCHEDULE_ACTION_SYNCHRONIZATION
+			) {
 				options.push({
 					value: SCHEDULE_ACTION_SYNCHRONIZATION,
 					label: t('buildiq', 'Run a synchronization'),
@@ -414,7 +425,9 @@ export default {
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
 		async fetchTargets() {
-			const action = this.actionOption ? this.actionOption.value : SCHEDULE_ACTION_FLOW
+			const action = this.actionOption
+				? this.actionOption.value
+				: SCHEDULE_ACTION_FLOW
 			this.targetLoading = true
 			this.targetFetchFailed = false
 			this.targetOption = null
@@ -424,7 +437,8 @@ export default {
 					this.targetFetchFailed = true
 				} else {
 					this.targetOption =
-						this.targetOptions.find((o) => o.id === this.targetId) || null
+						this.targetOptions.find((o) => o.id === this.targetId)
+						|| null
 				}
 			} catch {
 				this.targetFetchFailed = true
@@ -441,7 +455,10 @@ export default {
 		 * @spec openspec/specs/openbuild-schedules-authoring/spec.md#req-obsa-003
 		 */
 		onActionSelect(option) {
-			const changed = !this.actionOption || !option || option.value !== this.actionOption.value
+			const changed =
+				!this.actionOption
+				|| !option
+				|| option.value !== this.actionOption.value
 			this.actionOption = option
 			if (changed) {
 				this.targetId = ''

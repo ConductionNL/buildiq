@@ -121,6 +121,7 @@ class AppRepoFormatV2Test extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
+	 * @spec openspec/specs/github-app-repo-format/spec.md#channel-counts-are-recorded-so-an-empty-export-is-visible
 	 */
 	public function testEmptyChannelsAreRecordedNotHidden(): void {
 		[$application, $version] = $this->app();
@@ -143,6 +144,7 @@ class AppRepoFormatV2Test extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-v1-repository-still-parses
 	 */
 	public function testV1RepositoryStillParses(): void {
 		$files = [
@@ -203,6 +205,7 @@ class AppRepoFormatV2Test extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
+	 * @spec openspec/specs/github-app-repo-format/spec.md#an-unsupported-format-version-is-rejected-loudly
 	 */
 	public function testUnknownFormatMajorIsRefused(): void {
 		$files = [
@@ -220,8 +223,13 @@ class AppRepoFormatV2Test extends TestCase {
 			'manifest.json' => json_encode(['version' => '1.0.0', 'pages' => []]),
 		];
 
-		$this->expectException(AppRepoParseException::class);
-		(new AppRepoParser())->parse(files: $files);
+		try {
+			(new AppRepoParser())->parse(files: $files);
+			$this->fail('a descriptor from an unsupported format major must refuse the repository');
+		} catch (AppRepoParseException $e) {
+			$this->assertSame('format_version_unsupported', $e->getErrorCode());
+			$this->assertStringContainsString('3.0', $e->getMessage());
+		}
 
 	}//end testUnknownFormatMajorIsRefused()
 
@@ -231,6 +239,7 @@ class AppRepoFormatV2Test extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-every-channel-path-is-validated-before-use
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-crafted-slug-cannot-escape-its-channel
 	 */
 	public function testCraftedBindingSlugIsRejected(): void {
 		[$application, $version] = $this->app(
@@ -267,6 +276,7 @@ class AppRepoFormatV2Test extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
+	 * @spec openspec/specs/github-app-repo-format/spec.md#the-parser-does-not-trust-the-repository
 	 */
 	public function testChannelsRoundTripThroughTheParser(): void {
 		$files = [
@@ -365,6 +375,8 @@ class AppRepoFormatV2Test extends TestCase {
 	 * binding exports nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#an-app-bound-to-a-shared-register-publishes-that-registers-definition
 	 */
 	public function testBoundDataRegistersExportTheirSchemaDefinitions(): void {
 		$register = new \OCA\OpenRegister\Db\Register();

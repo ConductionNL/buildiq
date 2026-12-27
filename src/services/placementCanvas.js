@@ -82,7 +82,10 @@ export function settingsWidgetFor(entry) {
 		type: entry.widgetKey,
 		title: typeof props.title === 'string' ? props.title : '',
 		content: copy(props),
-		styleConfig: props.styleConfig && typeof props.styleConfig === 'object' ? { ...props.styleConfig } : {},
+		styleConfig:
+			props.styleConfig && typeof props.styleConfig === 'object'
+				? { ...props.styleConfig }
+				: {},
 		customTitle: typeof props.title === 'string' ? props.title : '',
 		customIcon: typeof props.icon === 'string' ? props.icon : '',
 	}
@@ -101,7 +104,8 @@ export function settingsWidgetFor(entry) {
  * @return {object} the new props.
  */
 export function propsFromSettings(widget, existingProps) {
-	const content = widget.content && typeof widget.content === 'object' ? widget.content : {}
+	const content =
+		widget.content && typeof widget.content === 'object' ? widget.content : {}
 	const props = { ...(existingProps || {}), ...content }
 	applyChromeLabels(props, {
 		customTitle: widget.customTitle,
@@ -130,7 +134,9 @@ export function propsFromSettings(widget, existingProps) {
  * @return {string} the canvas id.
  */
 export function canvasKey(entry, index) {
-	return typeof entry.id === 'string' && entry.id !== '' ? entry.id : `placement-${index}`
+	return typeof entry.id === 'string' && entry.id !== ''
+		? entry.id
+		: `placement-${index}`
 }
 
 /**
@@ -223,7 +229,11 @@ export function fromCanvasPage(canvas, placements, page) {
 		if (used.has(String(widget.id)) || !widget.type) {
 			continue
 		}
-		const entry = { id: mintWidgetId(widget.type, ids), widgetKey: widget.type, slot: 'body' }
+		const entry = {
+			id: mintWidgetId(widget.type, ids),
+			widgetKey: widget.type,
+			slot: 'body',
+		}
 		for (const name of GEOMETRY) {
 			if (widget[name] !== undefined) {
 				entry[name] = widget[name]

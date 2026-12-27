@@ -29,14 +29,22 @@ import { resolveFleetAppId } from './fleetAppId.js'
  */
 export function connectionStatusLabel(status) {
 	switch (status) {
-	case 'configured': return t('buildiq', 'Configured')
-	case 'limited': return t('buildiq', 'Limited')
-	case 'unconfigured': return t('buildiq', 'Not configured')
-	case 'simulated': return t('buildiq', 'Simulated')
-	case 'disabled': return t('buildiq', 'Switched off')
-	case 'unavailable': return t('buildiq', 'Not available')
-	case 'error': return t('buildiq', 'Error')
-	default: return t('buildiq', 'Not checked')
+		case 'configured':
+			return t('buildiq', 'Configured')
+		case 'limited':
+			return t('buildiq', 'Limited')
+		case 'unconfigured':
+			return t('buildiq', 'Not configured')
+		case 'simulated':
+			return t('buildiq', 'Simulated')
+		case 'disabled':
+			return t('buildiq', 'Switched off')
+		case 'unavailable':
+			return t('buildiq', 'Not available')
+		case 'error':
+			return t('buildiq', 'Error')
+		default:
+			return t('buildiq', 'Not checked')
 	}
 }
 
@@ -67,7 +75,11 @@ export function connectionLink(row, appSlug) {
  * @spec openspec/changes/archive/2026-11-20-built-app-connections-page/specs/app-connections/spec.md#requirement-req-biq-conn-005-every-app-built-in-buildiq-has-a-connections-page-with-health
  */
 export async function fetchAppConnections(appSlug) {
-	const { data } = await axios.get(generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/connections`))
+	const { data } = await axios.get(
+		generateUrl(
+			`/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/connections`,
+		),
+	)
 	return {
 		healthNeedsIntegriq: Boolean(data && data.healthNeedsIntegriq),
 		connections: Array.isArray(data && data.connections) ? data.connections : [],

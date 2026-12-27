@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for the shared import-envelope helpers: parsing the input and
  * recognising an envelope by kind and part.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import { isEnvelope, parsedInput } from '../../src/services/importEnvelope.js'
 
@@ -12,7 +13,10 @@ const envelope = { kind: 'buildiq.form', part: 'form' }
 
 describe('parsedInput', () => {
 	it('parses a JSON string', () => {
-		expect(parsedInput('{"kind":"x","n":1}', vi.fn())).toEqual({ kind: 'x', n: 1 })
+		expect(parsedInput('{"kind":"x","n":1}', vi.fn())).toEqual({
+			kind: 'x',
+			n: 1,
+		})
 	})
 
 	it('passes anything that is not a string through untouched', () => {
@@ -24,7 +28,7 @@ describe('parsedInput', () => {
 		expect(invalid).not.toHaveBeenCalled()
 	})
 
-	it('throws the caller\'s own error for invalid JSON', () => {
+	it("throws the caller's own error for invalid JSON", () => {
 		const error = new Error('That is not a valid export file.')
 		const invalid = vi.fn(() => error)
 
@@ -35,7 +39,9 @@ describe('parsedInput', () => {
 
 describe('isEnvelope', () => {
 	it('recognises data of the right kind carrying its part as an object', () => {
-		expect(isEnvelope({ kind: 'buildiq.form', form: { title: 'T' } }, envelope)).toBe(true)
+		expect(
+			isEnvelope({ kind: 'buildiq.form', form: { title: 'T' } }, envelope),
+		).toBe(true)
 		expect(isEnvelope({ kind: 'buildiq.form', form: [] }, envelope)).toBe(true)
 	})
 

@@ -581,6 +581,165 @@
         ],
         "allowSaveForLater": true,
         "status": "published"
+      },
+      {
+        "@self": {
+          "register": "buildiq",
+          "schema": "form-template",
+          "slug": "form-template-voorbeeld-name-1-1"
+        },
+        "slug": "aa",
+        "name": "Voorbeeld Name 1",
+        "category": "government-services",
+        "kind": "form-page",
+        "form": {
+          "fields": [
+            {}
+          ],
+          "steps": [
+            {}
+          ],
+          "sections": [
+            {}
+          ],
+          "formLogic": {},
+          "presets": [
+            {}
+          ],
+          "confirmationText": "Voorbeeld Confirmationtext 1"
+        },
+        "schemaFragment": {},
+        "uuid": "Voorbeeld Uuid 1",
+        "description": "Voorbeeld Description 1",
+        "sourceSchema": "Voorbeeld Sourceschema 1",
+        "publisher": "Voorbeeld Publisher 1",
+        "version": "Voorbeeld Version 1",
+        "sourceApplicationSlug": "Voorbeeld Sourceapplicationslug 1",
+        "createdBy": "Voorbeeld Createdby 1"
+      },
+      {
+        "@self": {
+          "register": "buildiq",
+          "schema": "form-template",
+          "slug": "form-template-voorbeeld-name-2-2"
+        },
+        "slug": "bb",
+        "name": "Voorbeeld Name 2",
+        "category": "internal-operations",
+        "kind": "registration-form",
+        "form": {
+          "fields": [
+            {}
+          ],
+          "steps": [
+            {}
+          ],
+          "sections": [
+            {}
+          ],
+          "formLogic": {},
+          "presets": [
+            {}
+          ],
+          "confirmationText": "Voorbeeld Confirmationtext 2"
+        },
+        "schemaFragment": {},
+        "uuid": "Voorbeeld Uuid 2",
+        "description": "Voorbeeld Description 2",
+        "sourceSchema": "Voorbeeld Sourceschema 2",
+        "publisher": "Voorbeeld Publisher 2",
+        "version": "Voorbeeld Version 2",
+        "sourceApplicationSlug": "Voorbeeld Sourceapplicationslug 2",
+        "createdBy": "Voorbeeld Createdby 2"
+      },
+      {
+        "@self": {
+          "register": "buildiq",
+          "schema": "form-template",
+          "slug": "form-template-voorbeeld-name-3-3"
+        },
+        "slug": "cc",
+        "name": "Voorbeeld Name 3",
+        "category": "citizen-engagement",
+        "kind": "form-page",
+        "form": {
+          "fields": [
+            {}
+          ],
+          "steps": [
+            {}
+          ],
+          "sections": [
+            {}
+          ],
+          "formLogic": {},
+          "presets": [
+            {}
+          ],
+          "confirmationText": "Voorbeeld Confirmationtext 3"
+        },
+        "schemaFragment": {},
+        "uuid": "Voorbeeld Uuid 3",
+        "description": "Voorbeeld Description 3",
+        "sourceSchema": "Voorbeeld Sourceschema 3",
+        "publisher": "Voorbeeld Publisher 3",
+        "version": "Voorbeeld Version 3",
+        "sourceApplicationSlug": "Voorbeeld Sourceapplicationslug 3",
+        "createdBy": "Voorbeeld Createdby 3"
+      },
+      {
+        "@self": {
+          "register": "buildiq",
+          "schema": "journey",
+          "slug": "journey-voorbeeld-title-1-1"
+        },
+        "title": "Voorbeeld Title 1",
+        "steps": [
+          {}
+        ],
+        "uuid": "Voorbeeld Uuid 1",
+        "description": "Voorbeeld Description 1",
+        "status": "draft",
+        "access": "anonymous",
+        "minTrust": "low",
+        "sourceForm": "Voorbeeld Sourceform 1",
+        "sourceKey": "Voorbeeld Sourcekey 1"
+      },
+      {
+        "@self": {
+          "register": "buildiq",
+          "schema": "journey",
+          "slug": "journey-voorbeeld-title-2-2"
+        },
+        "title": "Voorbeeld Title 2",
+        "steps": [
+          {}
+        ],
+        "uuid": "Voorbeeld Uuid 2",
+        "description": "Voorbeeld Description 2",
+        "status": "published",
+        "access": "authenticated",
+        "minTrust": "substantial",
+        "sourceForm": "Voorbeeld Sourceform 2",
+        "sourceKey": "Voorbeeld Sourcekey 2"
+      },
+      {
+        "@self": {
+          "register": "buildiq",
+          "schema": "journey",
+          "slug": "journey-voorbeeld-title-3-3"
+        },
+        "title": "Voorbeeld Title 3",
+        "steps": [
+          {}
+        ],
+        "uuid": "Voorbeeld Uuid 3",
+        "description": "Voorbeeld Description 3",
+        "status": "draft",
+        "access": "minTrust",
+        "minTrust": "high",
+        "sourceForm": "Voorbeeld Sourceform 3",
+        "sourceKey": "Voorbeeld Sourcekey 3"
       }
     ]
   }

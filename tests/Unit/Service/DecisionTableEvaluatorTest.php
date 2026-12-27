@@ -170,6 +170,8 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 * The table is translated into the shared evaluator's shape.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#the-table-is-translated-into-the-shared-shape
 	 */
 	public function testTranslatesTheTableIntoTheSharedShape(): void {
 		$this->evaluator->evaluate($this->loanTable(), $this->eligiblePayload());
@@ -207,6 +209,8 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 * a literal, so the rule silently stops matching instead of erroring.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#buildiqs-cell-spellings-are-translated
 	 */
 	public function testTranslatesBuildiqCellDialects(): void {
 		$table = [
@@ -374,6 +378,8 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 * table with a typo'd policy would start erroring instead of deciding.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#a-typod-policy-decides-as-first
 	 */
 	public function testAnUnknownHitPolicyFallsBackToFirst(): void {
 		$table = $this->loanTable();
@@ -395,6 +401,8 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 * the column and any rule that tests it before delegating.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#a-payload-missing-a-column-still-decides
 	 */
 	public function testAnUnresolvedColumnDropsOutWithTheRulesThatTestIt(): void {
 		// creditScore is absent from the payload entirely.
@@ -421,6 +429,8 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 * An unresolved column still lets a wildcard rule through.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#a-wildcard-rule-survives-an-unresolved-column
 	 */
 	public function testAWildcardRuleSurvivesAnUnresolvedColumn(): void {
 		$result = $this->evaluatorReturning(matchedRuleIds: ['2'])

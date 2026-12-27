@@ -95,6 +95,8 @@ final class RouteProtectionTest extends TestCase {
 	 * (REQ-PLAT-003, REQ-PLAT-012).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#a-new-public-method-without-an-allow-list-entry
 	 */
 	public function testOnlyAllowListedMethodsArePublic(): void {
 		$public = [];
@@ -115,6 +117,8 @@ final class RouteProtectionTest extends TestCase {
 	 * The CSRF check is switched off only on GET routes (REQ-PLAT-004).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#a-forged-save
 	 */
 	public function testNoCsrfRequiredOnlyOnGet(): void {
 		$offending = [];

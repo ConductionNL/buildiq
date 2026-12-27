@@ -202,6 +202,7 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Re-running the repair step is idempotent
 
+
 - **WHEN** the repair step runs a second time on an already-seeded
   install
 - **THEN** no duplicate `hello-world` Application is created
@@ -419,8 +420,10 @@ inside `ApplicationEditor.vue` (collapsible / a sibling tab,
 implementer's choice) listing every `ApplicationVersion` row for
 the current Application in reverse-chronological order (newest
 first). Each row SHALL display `version`, `publishedAt` (localised),
-`publishedBy`, and any `notes`. The list SHALL be read from OR REST
-filtered by `applicationUuid` — no app-local wrapper service.
+`publishedBy`, and any `notes`. Releasing a version stamps
+`publishedAt` (UTC), `publishedBy` (the releasing owner) and the
+`notes` sent with the release on the `ApplicationVersion` row
+(register fragment `26-version-publication.json`).
 
 **ID:** REQ-OBR-008a
 
@@ -438,12 +441,16 @@ actions per role, from `buildiq-rbac`) per ADR-037._
 - **AND** each row shows `version`, `publishedAt`, `publishedBy`,
   and `notes`
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.publication.spec.js > 'shows when, by whom and with which notes each row was published' (vitest; newest-first order in tests/vitest/views/VersionHistory.rows.spec.js; the stamp in tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionStampsThePublication, phpunit)
+
 #### Scenario: History panel is empty for a never-published Application
 
 - **WHEN** an integrator opens a `draft` Application that has no
   `ApplicationVersion` rows yet
 - **THEN** the version-history panel renders an empty state
 - **AND** no console error is emitted from the empty-list fetch
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.empty.spec.js > 'shows the empty state for a draft app with no versions and logs no error' (vitest)
 
 ### Requirement: Rollback action restores a chosen snapshot
 
@@ -477,6 +484,8 @@ IInitialState, from `buildiq-rbac`) per ADR-037._
 - **AND** no `ApplicationVersion` row has been deleted
 
 #### Scenario: Cancelling the confirmation aborts the rollback
+
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
 
 - **WHEN** the integrator opens the confirmation modal and clicks
   Cancel
@@ -512,12 +521,13 @@ the diff view is opened.
 
 #### Scenario: Arbitrary snapshot pair can be diffed
 
-- **WHEN** an integrator selects two arbitrary
-  `ApplicationVersion` rows from the version-history panel and
-  invokes "Compare"
+- **WHEN** an integrator picks two arbitrary `ApplicationVersion`
+  rows in the "Compare" and "With" fields of the app's Diff tab
 - **THEN** `ManifestDiff.vue` mounts with those two UUIDs
-- **AND** the rendered diff matches what the diff endpoint
-  returned for that pair
+- **AND** the rendered diff is the difference between the two
+  versions' manifests
+
+@e2e exclude covered by tests/components/tabs/ApplicationDiffTab.spec.js > 'diffs any two versions the user picks' (vitest), tests/vitest/components/ManifestDiff.spec.js > 'fetches both sides of the diff' (vitest)
 
 ### Requirement: Manifest endpoint returns 403 for unauthorised callers
 
@@ -538,7 +548,6 @@ leak any Application metadata (no name, no description, no manifest
 fragment). Implementation is a single in-controller check — no new
 service class — per ADR-022 §Exceptions(1).
 
-@e2e exclude backend manifest-403 endpoint — already covered by rbac-403.spec.ts (the canonical Playwright test for this gate)
 
 **ID:** REQ-OBR-006c
 
@@ -557,6 +566,7 @@ disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 - **AND** the response body contains only the error envelope above
 - **AND** the response body does NOT contain the Application's
   manifest, name, or description
+- @e2e exclude backend manifest-403 endpoint; rbac-403.spec.ts covers the UI no-access screens (kept from the former requirement-level exclusion)
 
 #### Scenario: Caller in any role gets 200
 
@@ -603,8 +613,10 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 - **WHEN** an authenticated user with no role on any Application in
   their organisation opens the Buildiq shell
 - **THEN** the Application list is empty
-- **AND** the empty-state UI explains "No applications available —
-  ask an owner to grant you access"
+- **AND** the empty-state UI explains "No apps you can open yet.
+  Create one, or ask an app owner to give you access."
+
+@e2e exclude covered by tests/components/AppsEmptyState.spec.js > 'explains that an owner has to grant access' (vitest; the list itself is filtered server-side by ApplicationsController::listMine)
 
 ### Requirement: Editor UIs gate destructive actions per role
 
@@ -673,6 +685,8 @@ disambiguate from `REQ-OBR-009a` (Rollback action, from
 
 #### Scenario: Frontend sees the caller's groups
 
+@e2e exclude covered by tests/vitest/composables/useRole.spec.js > 'returns the loadState array when set' (vitest)
+
 - **WHEN** the Buildiq shell boots for user `bob` (in groups
   `team-alpha`, `qa-shared`)
 - **THEN** `loadState('buildiq', 'currentUserGroups')` returns
@@ -697,6 +711,8 @@ Live chip produces duplicate signalling. The `ob-app-card__chip--live` CSS rule 
 
 #### Scenario: Published app card shows icon before the title
 
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'renders the app name, slug chip, and icon img' (vitest)
+
 - **WHEN** a user views the virtual apps index and a published Application has an icon
   registered at the icon endpoint
 - **THEN** each ApplicationCard renders an `<img>` element with
@@ -704,11 +720,15 @@ Live chip produces duplicate signalling. The `ob-app-card__chip--live` CSS rule 
 
 #### Scenario: Card icon falls back gracefully when endpoint returns an error
 
+@e2e exclude covered by tests/components/ApplicationCard.iconFallback.spec.js > 'swaps a failing icon for the bundled app.svg' (vitest)
+
 - **WHEN** the icon endpoint returns a non-200 response (e.g. slug not found)
 - **THEN** the `<img>` element's `@error` handler replaces the src with a transparent 1×1
   placeholder or the Buildiq default icon path, so no broken-image icon appears in the card
 
 #### Scenario: Live chip is absent from all ApplicationCards
+
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'never shows a "Live" chip regardless of currentVersion field' (vitest)
 
 - **WHEN** a user views the virtual apps index and one Application has `currentVersion` set
 - **THEN** no element with class `ob-app-card__chip--live` or text "Live" is rendered on
@@ -1032,11 +1052,13 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: A version preview shows the way back
 
+
 - **WHEN** a builder opens `/apps/buildiq/builder/{slug}?_version=development`
 - **THEN** the top of the app's navigation shows a "Back to virtual apps" link
 - **AND** the link points at `/apps/buildiq/applications`
 
 #### Scenario: Other users of a published app see no link
+
 
 - **WHEN** a user who does not own the app opens `/apps/buildiq/builder/{slug}` without `?_version=`
 - **THEN** no "Back to virtual apps" link is shown
@@ -1058,6 +1080,8 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is published
 - **AND** the app appears in the top navigation for its users
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishControllerTest.php::testPublishSetsStatusPublished (phpunit)
+
 #### Scenario: An owner unpublishes an app
 
 - **GIVEN** a published app the user owns
@@ -1065,8 +1089,12 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is draft and its navigation entry is gone
 - **AND** its versions, pages and records are unchanged
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testUnpublishWritesOnlyTheStatusAndDeletesNothing (phpunit)
+
 #### Scenario: A viewer cannot publish
 
 - **GIVEN** a user with only the viewer role on a draft app
 - **WHEN** they call the publish endpoint
 - **THEN** the call is refused with 403 and the status stays draft
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testAViewerIsRefusedAndTheStatusStaysDraft (phpunit)

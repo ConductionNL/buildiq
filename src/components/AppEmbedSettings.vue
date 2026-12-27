@@ -21,17 +21,24 @@
 			{{ t('buildiq', 'Allow other sites to show this app') }}
 		</NcCheckboxRadioSwitch>
 		<p class="app-embed__hint">
-			{{ t('buildiq', 'Only people who can already sign in to Nextcloud can use the embedded app; embedding never makes it public. It works on sites that share this Nextcloud\'s site, such as an intranet on a sibling subdomain.') }}
+			{{
+				t(
+					'buildiq',
+					"Only people who can already sign in to Nextcloud can use the embedded app; embedding never makes it public. It works on sites that share this Nextcloud's site, such as an intranet on a sibling subdomain.",
+				)
+			}}
 		</p>
 
 		<template v-if="setting.enabled">
-			<div
-				v-for="(row, index) in rows"
-				:key="index"
-				class="app-embed__origin">
+			<div v-for="(row, index) in rows" :key="index" class="app-embed__origin">
 				<NcTextField
 					:modelValue="row"
-					:label="t('buildiq', 'Allowed site, e.g. https://intranet.example.nl')"
+					:label="
+						t(
+							'buildiq',
+							'Allowed site, e.g. https://intranet.example.nl',
+						)
+					"
 					:error="!!problems[index]"
 					:helperText="problems[index]"
 					:disabled="busy"
@@ -64,7 +71,11 @@
 					rows="3"
 					:value="snippet" />
 				<NcButton variant="primary" @click="copy">
-					{{ copied ? t('buildiq', 'Copied') : t('buildiq', 'Copy snippet') }}
+					{{
+						copied
+							? t('buildiq', 'Copied')
+							: t('buildiq', 'Copy snippet')
+					}}
 				</NcButton>
 			</div>
 		</template>
@@ -117,14 +128,24 @@ export default {
 		},
 
 		problems() {
-			return this.rows.map((row) => (String(row).trim() === '' ? '' : originProblem(row)))
+			return this.rows.map((row) =>
+				String(row).trim() === '' ? '' : originProblem(row),
+			)
 		},
 
 		pageOptions() {
 			const whole = { label: this.t('buildiq', 'The whole app'), route: '' }
 			const pages = (this.pages || [])
-				.filter((page) => page && typeof page.route === 'string' && !page.route.includes(':'))
-				.map((page) => ({ label: page.title || page.route, route: page.route }))
+				.filter(
+					(page) =>
+						page
+						&& typeof page.route === 'string'
+						&& !page.route.includes(':'),
+				)
+				.map((page) => ({
+					label: page.title || page.route,
+					route: page.route,
+				}))
 			return [whole, ...pages]
 		},
 
@@ -133,7 +154,9 @@ export default {
 			return embedSnippet({
 				origin: window.location.origin,
 				slug: this.slug,
-				title: choice.route ? `${this.appName} – ${choice.label}` : this.appName,
+				title: choice.route
+					? `${this.appName} – ${choice.label}`
+					: this.appName,
 				pageRoute: choice.route,
 			})
 		},
@@ -147,7 +170,7 @@ export default {
 			},
 		},
 
-		'setting.enabled': function(enabled) {
+		'setting.enabled': function (enabled) {
 			if (enabled) {
 				this.loadPages()
 			}
@@ -174,7 +197,9 @@ export default {
 			}
 			try {
 				const { data } = await axios.get(
-					generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(this.slug)}/manifest`),
+					generateUrl(
+						`/apps/buildiq/api/applications/${encodeURIComponent(this.slug)}/manifest`,
+					),
 				)
 				this.pages = Array.isArray(data?.pages) ? data.pages : []
 			} catch {
@@ -183,7 +208,10 @@ export default {
 		},
 
 		setEnabled(enabled) {
-			this.$emit('update:embed', { ...this.setting, enabled: enabled === true })
+			this.$emit('update:embed', {
+				...this.setting,
+				enabled: enabled === true,
+			})
 		},
 
 		addRow() {
@@ -214,7 +242,13 @@ export default {
 			if (this.problems.some((problem) => problem !== '')) {
 				return
 			}
-			const origins = [...new Set(this.rows.map((row) => String(row).trim()).filter((row) => row !== ''))]
+			const origins = [
+				...new Set(
+					this.rows
+						.map((row) => String(row).trim())
+						.filter((row) => row !== ''),
+				),
+			]
 			this.$emit('update:embed', { ...this.setting, origins })
 		},
 

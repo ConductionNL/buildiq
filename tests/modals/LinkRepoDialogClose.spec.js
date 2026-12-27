@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -33,7 +33,8 @@ const STUBS = {
 	NcButton: {
 		name: 'NcButton',
 		props: ['variant', 'disabled'],
-		template: '<button class="nc-button-stub" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
+		template:
+			'<button class="nc-button-stub" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
 	},
 	NcTextField: {
 		name: 'NcTextField',

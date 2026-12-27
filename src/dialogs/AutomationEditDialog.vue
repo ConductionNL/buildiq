@@ -117,7 +117,9 @@
 						:loading="mailboxesLoading"
 						label="label"
 						data-testid="mailbox-select"
-						@update:modelValue="triggerSource = $event ? $event.id : ''" />
+						@update:modelValue="
+							triggerSource = $event ? $event.id : ''
+						" />
 					<NcTextField
 						v-else
 						:modelValue="triggerSource"
@@ -131,11 +133,18 @@
 						@update:modelValue="triggerFrom = $event" />
 					<NcTextField
 						:modelValue="triggerSubjectContains"
-						:label="t('buildiq', 'Only when the subject contains (optional)')"
+						:label="
+							t('buildiq', 'Only when the subject contains (optional)')
+						"
 						data-testid="mail-subject"
 						@update:modelValue="triggerSubjectContains = $event" />
 					<p class="automation-edit__hint" data-testid="inbound-runs-as">
-						{{ t('buildiq', 'Runs started by mail act as you, with your rights.') }}
+						{{
+							t(
+								'buildiq',
+								'Runs started by mail act as you, with your rights.',
+							)
+						}}
 					</p>
 				</template>
 
@@ -148,20 +157,39 @@
 						:clearable="false"
 						label="label"
 						data-testid="webhook-authorization"
-						@update:modelValue="triggerAuthorization = $event ? $event.id : 'api-key'" />
+						@update:modelValue="
+							triggerAuthorization = $event ? $event.id : 'api-key'
+						" />
 					<NcTextArea
 						:modelValue="triggerBodyExample"
-						:label="t('buildiq', 'Example request body (JSON, optional)')"
+						:label="
+							t('buildiq', 'Example request body (JSON, optional)')
+						"
 						:error="!bodyExampleValid"
-						:helperText="bodyExampleValid ? '' : t('buildiq', 'The example must be a JSON object.')"
+						:helperText="
+							bodyExampleValid
+								? ''
+								: t('buildiq', 'The example must be a JSON object.')
+						"
 						data-testid="webhook-body-example"
 						@update:modelValue="triggerBodyExample = $event" />
-					<div v-if="webhookUrl" class="automation-edit__address" data-testid="webhook-address">
+					<div
+						v-if="webhookUrl"
+						class="automation-edit__address"
+						data-testid="webhook-address">
 						<span>{{ t('buildiq', 'Address') }}</span>
 						<code>{{ webhookUrl }}</code>
 					</div>
-					<p v-else class="automation-edit__hint" data-testid="webhook-address-pending">
-						{{ t('buildiq', 'The address appears once the automation has a name.') }}
+					<p
+						v-else
+						class="automation-edit__hint"
+						data-testid="webhook-address-pending">
+						{{
+							t(
+								'buildiq',
+								'The address appears once the automation has a name.',
+							)
+						}}
 					</p>
 					<a
 						v-if="consumerUrl"
@@ -172,7 +200,12 @@
 						{{ t('buildiq', 'Show key in Integriq') }}
 					</a>
 					<p class="automation-edit__hint" data-testid="inbound-runs-as">
-						{{ t('buildiq', 'Integriq issues the key and checks every call. Runs act as the account bound to that key, which is you.') }}
+						{{
+							t(
+								'buildiq',
+								'Integriq issues the key and checks every call. Runs act as the account bound to that key, which is you.',
+							)
+						}}
 					</p>
 				</template>
 
@@ -180,7 +213,11 @@
 					v-if="inboundFields.length > 0"
 					class="automation-edit__hint"
 					data-testid="inbound-input-fields">
-					{{ t('buildiq', 'Steps can use these input fields: {fields}', { fields: inboundFields.join(', ') }) }}
+					{{
+						t('buildiq', 'Steps can use these input fields: {fields}', {
+							fields: inboundFields.join(', '),
+						})
+					}}
 				</p>
 			</section>
 
@@ -350,8 +387,14 @@
 								target="field-mapping"
 								:appSlug="assistAppSlug"
 								:current="action.fieldMappingText || ''"
-								:context="{ register, targetSchema: action.schema || '', triggerSchema }"
-								@accept="updateAction(index, 'fieldMappingText', $event)" />
+								:context="{
+									register,
+									targetSchema: action.schema || '',
+									triggerSchema,
+								}"
+								@accept="
+									updateAction(index, 'fieldMappingText', $event)
+								" />
 						</div>
 					</template>
 
@@ -363,7 +406,11 @@
 							type="warning"
 							data-testid="webhook-bare-url">
 							{{
-								t('buildiq', 'This step still posts to {url}. Pick a source for this webhook.', { url: action.url })
+								t(
+									'buildiq',
+									'This step still posts to {url}. Pick a source for this webhook.',
+									{ url: action.url },
+								)
 							}}
 						</NcNoteCard>
 						<NcSelect
@@ -375,7 +422,11 @@
 							label="label"
 							data-testid="webhook-source-select"
 							@update:modelValue="
-								updateAction(index, 'source', $event ? $event.id : '')
+								updateAction(
+									index,
+									'source',
+									$event ? $event.id : '',
+								)
 							" />
 						<NcTextField
 							v-else
@@ -397,14 +448,24 @@
 								:modelValue="action.payloadTemplateText"
 								:label="t('buildiq', 'Payload template (JSON)')"
 								@update:modelValue="
-									updateAction(index, 'payloadTemplateText', $event)
+									updateAction(
+										index,
+										'payloadTemplateText',
+										$event,
+									)
 								" />
 							<CopilotAssistButton
 								target="payload-template"
 								:appSlug="assistAppSlug"
 								:current="action.payloadTemplateText || ''"
 								:context="{ triggerSchema }"
-								@accept="updateAction(index, 'payloadTemplateText', $event)" />
+								@accept="
+									updateAction(
+										index,
+										'payloadTemplateText',
+										$event,
+									)
+								" />
 						</div>
 					</template>
 
@@ -421,7 +482,11 @@
 							label="label"
 							data-testid="rule-decision-rule-set-select"
 							@update:modelValue="
-								updateAction(index, 'ruleSetSlug', $event ? $event.id : '')
+								updateAction(
+									index,
+									'ruleSetSlug',
+									$event ? $event.id : '',
+								)
 							" />
 						<NcTextField
 							v-else
@@ -433,7 +498,12 @@
 							" />
 						<NcTextArea
 							:modelValue="action.inputMappingText"
-							:label="t('buildiq', 'Inputs (JSON, table column to record field)')"
+							:label="
+								t(
+									'buildiq',
+									'Inputs (JSON, table column to record field)',
+								)
+							"
 							@update:modelValue="
 								updateAction(index, 'inputMappingText', $event)
 							" />
@@ -457,7 +527,11 @@
 							label="label"
 							data-testid="run-automation-select"
 							@update:modelValue="
-								updateAction(index, 'automation', $event ? $event.id : '')
+								updateAction(
+									index,
+									'automation',
+									$event ? $event.id : '',
+								)
 							" />
 					</template>
 
@@ -470,7 +544,9 @@
 							:fieldOptions="aiFieldOptions"
 							:agentOptions="aiAgentOptions"
 							:agentsLoading="aiAgentsLoading"
-							@update="updateAction(index, $event.key, $event.value)" />
+							@update="
+								updateAction(index, $event.key, $event.value)
+							" />
 					</template>
 
 					<template v-else-if="action.type === 'script-step'">
@@ -479,7 +555,9 @@
 						<ScriptStepForm
 							:modelValue="action"
 							:readOnly="scriptsReadOnly"
-							@update="updateAction(index, $event.key, $event.value)" />
+							@update="
+								updateAction(index, $event.key, $event.value)
+							" />
 					</template>
 
 					<template v-else-if="action.type === 'approval'">
@@ -642,7 +720,11 @@ import {
 	scriptStepsAllowed,
 	scriptStepToEditor,
 } from '../services/scriptSteps.js'
-import { fetchAutomations, RUN_AUTOMATION, runAutomationOptions } from '../services/sharedAutomations.js'
+import {
+	fetchAutomations,
+	RUN_AUTOMATION,
+	runAutomationOptions,
+} from '../services/sharedAutomations.js'
 import { slugify } from '../utils/slugify.js'
 import { askableFieldOptions, formFieldsOf } from './approvalFormFields.js'
 import { canHold, holdFieldOptions, holdOf } from './approvalHold.js'
@@ -723,7 +805,10 @@ export default {
 		const integriqStatus = useAppStatus('integriq')
 		// Logic-script-step REQ-BQSS-001: offered while the instance allows
 		// scripts and the node catalogue lists OpenRegister's code step.
-		const scriptSupport = reactive({ allowed: scriptStepsAllowed(), runnerAvailable: false })
+		const scriptSupport = reactive({
+			allowed: scriptStepsAllowed(),
+			runnerAvailable: false,
+		})
 		return { docudeskStatus, integriqStatus, scriptSupport }
 	},
 
@@ -814,7 +899,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-a-maker-names-the-fields-an-approver-fills-in-req-bqtf-001
 		 */
 		formFieldSchema() {
-			const hasApproval = this.actions.some((action) => action && action.type === 'approval')
+			const hasApproval = this.actions.some(
+				(action) => action && action.type === 'approval',
+			)
 			return hasApproval ? this.triggerSchema || '' : ''
 		},
 
@@ -882,7 +969,9 @@ export default {
 		},
 
 		mailboxOption() {
-			return this.mailboxOptions.find((o) => o.id === this.triggerSource) || null
+			return (
+				this.mailboxOptions.find((o) => o.id === this.triggerSource) || null
+			)
 		},
 
 		/**
@@ -895,8 +984,11 @@ export default {
 		},
 
 		authorizationOption() {
-			return this.authorizationOptions.find((o) => o.id === this.triggerAuthorization)
-				|| this.authorizationOptions[0]
+			return (
+				this.authorizationOptions.find(
+					(o) => o.id === this.triggerAuthorization,
+				) || this.authorizationOptions[0]
+			)
 		},
 
 		bodyExampleValid() {
@@ -925,11 +1017,17 @@ export default {
 		 * @return {string}
 		 */
 		consumerUrl() {
-			const inbound = (this.automation && this.automation.provenance && this.automation.provenance.inbound) || {}
+			const inbound =
+				(this.automation
+					&& this.automation.provenance
+					&& this.automation.provenance.inbound)
+				|| {}
 			if (!inbound.consumer) {
 				return ''
 			}
-			return generateUrl(`/apps/${resolveFleetAppId('integriq')}/consumers/${encodeURIComponent(inbound.consumer)}`)
+			return generateUrl(
+				`/apps/${resolveFleetAppId('integriq')}/consumers/${encodeURIComponent(inbound.consumer)}`,
+			)
 		},
 
 		inboundFields() {
@@ -1015,8 +1113,15 @@ export default {
 				},
 				{ value: 'run-flow', label: t('buildiq', 'Run a flow') },
 				// The classic synchronization (ADR-092) only for an automation that already runs one.
-				...(this.actions.some((action) => action && action.type === 'run-synchronization')
-					? [{ value: 'run-synchronization', label: t('buildiq', 'Run a synchronization') }]
+				...(this.actions.some(
+					(action) => action && action.type === 'run-synchronization',
+				)
+					? [
+							{
+								value: 'run-synchronization',
+								label: t('buildiq', 'Run a synchronization'),
+							},
+						]
 					: []),
 				{
 					value: 'object-op',
@@ -1049,9 +1154,16 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
 		 */
 		scriptStepTypeOption() {
-			const reason = scriptStepDisabledReason({ ...this.scriptSupport, owner: !this.scriptsReadOnly })
+			const reason = scriptStepDisabledReason({
+				...this.scriptSupport,
+				owner: !this.scriptsReadOnly,
+			})
 			if (reason === '') {
-				return { value: SCRIPT_STEP, label: t('buildiq', 'Run a script'), disabled: false }
+				return {
+					value: SCRIPT_STEP,
+					label: t('buildiq', 'Run a script'),
+					disabled: false,
+				}
 			}
 			return {
 				value: SCRIPT_STEP,
@@ -1079,7 +1191,8 @@ export default {
 		 */
 		runAutomationChoices() {
 			return runAutomationOptions(this.runAutomations.records, {
-				applicationSlug: (this.automation && this.automation.applicationSlug) || '',
+				applicationSlug:
+					(this.automation && this.automation.applicationSlug) || '',
 				ownId: this.id || '',
 			})
 		},
@@ -1092,7 +1205,11 @@ export default {
 		 */
 		aiStepTypeOption() {
 			if (this.agentNodeAvailable) {
-				return { value: 'ai-step', label: t('buildiq', 'Ask AI'), disabled: false }
+				return {
+					value: 'ai-step',
+					label: t('buildiq', 'Ask AI'),
+					disabled: false,
+				}
 			}
 			return {
 				value: 'ai-step',
@@ -1109,7 +1226,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-the-composer-offers-an-ask-ai-step-req-bqls-001
 		 */
 		aiFieldSchema() {
-			const hasAiStep = this.actions.some((action) => action && action.type === 'ai-step')
+			const hasAiStep = this.actions.some(
+				(action) => action && action.type === 'ai-step',
+			)
 			return hasAiStep ? this.triggerSchema || '' : ''
 		},
 
@@ -1160,7 +1279,10 @@ export default {
 				if (action.type === 'ai-step' && aiStepIncomplete(action) !== '') {
 					return aiStepIncomplete(action)
 				}
-				if (action.type === SCRIPT_STEP && scriptStepIncomplete(action) !== '') {
+				if (
+					action.type === SCRIPT_STEP
+					&& scriptStepIncomplete(action) !== ''
+				) {
 					return scriptStepIncomplete(action)
 				}
 				// A webhook, a rule decision and "Run another automation"
@@ -1298,7 +1420,10 @@ export default {
 				if (this.inboundReason !== '' || !this.bodyExampleValid) {
 					return false
 				}
-				if (this.triggerType === 'email-received' && this.triggerSource.trim() === '') {
+				if (
+					this.triggerType === 'email-received'
+					&& this.triggerSource.trim() === ''
+				) {
 					return false
 				}
 			}
@@ -1617,10 +1742,14 @@ export default {
 			}
 			try {
 				const { data } = await axios.get(
-					generateUrl(`/apps/openregister/api/schemas/${encodeURIComponent(schema)}`),
+					generateUrl(
+						`/apps/openregister/api/schemas/${encodeURIComponent(schema)}`,
+					),
 				)
 				if (schema === this.formFieldSchema) {
-					this.formFieldOptions = askableFieldOptions(data && data.properties)
+					this.formFieldOptions = askableFieldOptions(
+						data && data.properties,
+					)
 					this.holdFieldOptions = holdFieldOptions(data && data.properties)
 				}
 			} catch {
@@ -1705,7 +1834,12 @@ export default {
 			if (!uuid) {
 				return null
 			}
-			return this.runAutomationChoices.find((option) => option.id === uuid) || { id: uuid, label: uuid }
+			return (
+				this.runAutomationChoices.find((option) => option.id === uuid) || {
+					id: uuid,
+					label: uuid,
+				}
+			)
 		},
 
 		/**
@@ -1757,11 +1891,17 @@ export default {
 			}
 			try {
 				const { data } = await axios.get(
-					generateUrl(`/apps/openregister/api/schemas/${encodeURIComponent(schema)}`),
+					generateUrl(
+						`/apps/openregister/api/schemas/${encodeURIComponent(schema)}`,
+					),
 				)
 				if (schema === this.aiFieldSchema) {
-					this.aiFieldOptions = Object.entries((data && data.properties) || {})
-						.map(([name, property]) => ({ value: name, label: (property && property.title) || name }))
+					this.aiFieldOptions = Object.entries(
+						(data && data.properties) || {},
+					).map(([name, property]) => ({
+						value: name,
+						label: (property && property.title) || name,
+					}))
 				}
 			} catch {
 				this.aiFieldOptions = []
@@ -1778,7 +1918,8 @@ export default {
 			])
 			this.sourceOptions = sources.status === 'fulfilled' ? sources.value : []
 			this.sourcesFetchFailed = sources.status !== 'fulfilled'
-			this.ruleSetOptions = ruleSets.status === 'fulfilled' ? ruleSets.value : []
+			this.ruleSetOptions =
+				ruleSets.status === 'fulfilled' ? ruleSets.value : []
 			this.ruleSetsFetchFailed = ruleSets.status !== 'fulfilled'
 			this.sourcesLoading = false
 			this.ruleSetsLoading = false
@@ -1796,7 +1937,12 @@ export default {
 			if (!reference) {
 				return null
 			}
-			return this.sourceOptions.find((o) => o.id === reference) || { id: reference, label: reference }
+			return (
+				this.sourceOptions.find((o) => o.id === reference) || {
+					id: reference,
+					label: reference,
+				}
+			)
 		},
 
 		/**
@@ -1810,7 +1956,12 @@ export default {
 			if (!slug) {
 				return null
 			}
-			return this.ruleSetOptions.find((o) => o.id === slug) || { id: slug, label: slug }
+			return (
+				this.ruleSetOptions.find((o) => o.id === slug) || {
+					id: slug,
+					label: slug,
+				}
+			)
 		},
 
 		onSyncSelect(index, option) {
@@ -1925,7 +2076,9 @@ export default {
 		 */
 		recipientSelection(recipients) {
 			return (Array.isArray(recipients) ? recipients : [])
-				.map((recipient) => recipientOption(recipient, this.recipientOptions))
+				.map((recipient) =>
+					recipientOption(recipient, this.recipientOptions),
+				)
 				.filter((option) => option !== null)
 		},
 
@@ -1972,7 +2125,13 @@ export default {
 			}
 			this.userSearchLoading = true
 			try {
-				const params = new URLSearchParams({ search, itemType: '', itemId: '', limit: '10', format: 'json' })
+				const params = new URLSearchParams({
+					search,
+					itemType: '',
+					itemId: '',
+					limit: '10',
+					format: 'json',
+				})
 				params.append('shareTypes[]', '0')
 				const response = await fetch(
 					'/ocs/v2.php/core/autocomplete/get?' + params.toString(),
@@ -1982,7 +2141,9 @@ export default {
 					throw new Error('OCS autocomplete request failed')
 				}
 				const data = await response.json()
-				this.userRecipientOptions = userRecipientOptions(data && data.ocs && data.ocs.data)
+				this.userRecipientOptions = userRecipientOptions(
+					data && data.ocs && data.ocs.data,
+				)
 			} catch {
 				this.userRecipientOptions = []
 			} finally {
@@ -2314,8 +2475,13 @@ export default {
 				// A refused shape (422) says what to change, e.g. "Make categorie a
 				// choice list of your labels first." (REQ-BQLS-003).
 				const response = error && error.response
-				const detail = response && response.status === 422 && response.data && response.data.detail
-				this.errorMessage = detail || t('buildiq', 'Could not save the automation.')
+				const detail =
+					response
+					&& response.status === 422
+					&& response.data
+					&& response.data.detail
+				this.errorMessage =
+					detail || t('buildiq', 'Could not save the automation.')
 			} finally {
 				this.saving = false
 			}

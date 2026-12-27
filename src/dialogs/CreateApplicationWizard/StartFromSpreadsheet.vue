@@ -17,11 +17,16 @@
 				data-testid="wizard-spreadsheet-toggle"
 				:checked="enabled"
 				:disabled="databaseChosen"
-				@change="onToggle($event.target.checked)">
+				@change="onToggle($event.target.checked)" />
 			{{ t('buildiq', 'Start from a spreadsheet') }}
 		</label>
 		<p v-if="databaseChosen" class="wizard-spreadsheet__hint">
-			{{ t('buildiq', 'Turn off "Start from a database" to start from a spreadsheet.') }}
+			{{
+				t(
+					'buildiq',
+					'Turn off "Start from a database" to start from a spreadsheet.',
+				)
+			}}
 		</p>
 
 		<div v-if="enabled" class="wizard-spreadsheet__body">
@@ -33,14 +38,28 @@
 				type="file"
 				accept=".csv,.xls,.xlsx"
 				data-testid="wizard-spreadsheet-file"
-				@change="onPickFile($event.target.files && $event.target.files[0])">
+				@change="
+					onPickFile($event.target.files && $event.target.files[0])
+				" />
 			<p class="wizard-spreadsheet__hint">
-				{{ t('buildiq', 'The first row holds the column names. Each column becomes a field, each row a record, and the app opens on a list of them.') }}
+				{{
+					t(
+						'buildiq',
+						'The first row holds the column names. Each column becomes a field, each row a record, and the app opens on a list of them.',
+					)
+				}}
 			</p>
-			<p v-if="error" class="wizard-spreadsheet__error" role="alert" data-testid="wizard-spreadsheet-error">
+			<p
+				v-if="error"
+				class="wizard-spreadsheet__error"
+				role="alert"
+				data-testid="wizard-spreadsheet-error">
 				{{ error }}
 			</p>
-			<p v-else-if="fileName" class="wizard-spreadsheet__hint" data-testid="wizard-spreadsheet-chosen">
+			<p
+				v-else-if="fileName"
+				class="wizard-spreadsheet__hint"
+				data-testid="wizard-spreadsheet-chosen">
 				{{ t('buildiq', 'Chosen: {name}', { name: fileName }) }}
 			</p>
 			<p v-else class="wizard-spreadsheet__hint" role="status">
@@ -76,8 +95,14 @@ export function spreadsheetError(file) {
 	if (!file) {
 		return t('buildiq', 'Choose a file to continue.')
 	}
-	const extension = String(file.name || '').split('.').pop().toLowerCase()
-	if (!String(file.name || '').includes('.') || !SPREADSHEET_EXTENSIONS.includes(extension)) {
+	const extension = String(file.name || '')
+		.split('.')
+		.pop()
+		.toLowerCase()
+	if (
+		!String(file.name || '').includes('.')
+		|| !SPREADSHEET_EXTENSIONS.includes(extension)
+	) {
 		return t('buildiq', 'Choose a CSV, XLS or XLSX file.')
 	}
 	if (!file.size) {
@@ -103,7 +128,8 @@ export function readAsBase64(file) {
 			const url = String(reader.result || '')
 			resolve(url.slice(url.indexOf(',') + 1))
 		}
-		reader.onerror = () => reject(reader.error || new Error('The file could not be read.'))
+		reader.onerror = () =>
+			reject(reader.error || new Error('The file could not be read.'))
 		reader.readAsDataURL(file)
 	})
 }
@@ -171,7 +197,9 @@ export default {
 		 */
 		onToggle(on) {
 			this.error = null
-			this.$emit('update:payload', { fromFile: on ? { name: '', mime: '', content: '' } : null })
+			this.$emit('update:payload', {
+				fromFile: on ? { name: '', mime: '', content: '' } : null,
+			})
 		},
 
 		/**
@@ -184,15 +212,21 @@ export default {
 		async onPickFile(file) {
 			this.error = spreadsheetError(file)
 			if (this.error !== null) {
-				this.$emit('update:payload', { fromFile: { name: '', mime: '', content: '' } })
+				this.$emit('update:payload', {
+					fromFile: { name: '', mime: '', content: '' },
+				})
 				return
 			}
 			try {
 				const content = await readAsBase64(file)
-				this.$emit('update:payload', { fromFile: { name: file.name, mime: file.type || '', content } })
+				this.$emit('update:payload', {
+					fromFile: { name: file.name, mime: file.type || '', content },
+				})
 			} catch {
 				this.error = t('buildiq', 'The file could not be read.')
-				this.$emit('update:payload', { fromFile: { name: '', mime: '', content: '' } })
+				this.$emit('update:payload', {
+					fromFile: { name: '', mime: '', content: '' },
+				})
 			}
 		},
 	},

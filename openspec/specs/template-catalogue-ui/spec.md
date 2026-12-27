@@ -27,9 +27,9 @@ half of the `buildiq-template-catalogue` backend capability.
 
 **Use this template** SHALL open `CloneTemplateDialog` in local mode, seeded with that template (`openClone`). On submit the gallery SHALL call `POST /api/applications/from-template/{templateSlug}` with the user-supplied `name`, `slug` and optional `description` (`onCloneSubmit`), and SHALL open the new application on success (`redirectAfterClone`). The new application SHALL be created with status `draft`. When the description is left empty, the new application SHALL take the template's description. A failed request SHALL be shown inside the dialog.
 
-@e2e exclude retrofit component-contract spec — `fetchTemplates`, `sortedTemplates`, `templateGroups`, `templateCategoryOptions`, `openClone`, `onCloneSubmit` and `redirectAfterClone` are `TemplateGallery` component-state contracts verified by Vitest; the end-to-end clone flow is covered by the buildiq-template-catalogue Playwright tests.
 
 #### Scenario: Filter by category
+
 
 - **WHEN** the user selects a category
 - **THEN** the gallery narrows the visible templates to that category
@@ -41,11 +41,13 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: The Templates tab lists the built-in templates above the GitHub search
 
+
 - **WHEN** the Templates tab loads on an instance with the four seeded templates
 - **THEN** the Built-in templates section lists Permit Tracker, Stakeholder Consultation, Employee Onboarding and Incident Reporter, each with its category badge and a "Use this template" action
 - **AND** the GitHub search field and card grid render below the built-in section
 
 #### Scenario: Seeded templates come before organisation templates
+
 
 - **WHEN** the register holds seeded templates and organisation templates
 - **THEN** every seeded template is listed before every organisation template
@@ -53,10 +55,12 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: No built-in template is seeded
 
+
 - **WHEN** the register holds no application template
 - **THEN** the section shows "No built-in templates yet" with a pointer to the Buildiq admin settings instead of an empty grid
 
 #### Scenario: Use this template creates a draft application
+
 
 - **WHEN** the user clicks "Use this template" on Permit Tracker, enters the name "My permits" and an optional description, and clicks Create
 - **THEN** the gallery posts `{ name: "My permits", slug: "my-permits", description }` to `POST /api/applications/from-template/permit-tracker`
@@ -68,9 +72,9 @@ half of the `buildiq-template-catalogue` backend capability.
 
 In local mode (neither `remote` nor `github`) the dialog SHALL also show an optional **Description** field, and SHALL include `description` in the submitted payload. In every mode the slug field SHALL follow the name, derived as a kebab-case slug of at most 32 characters, until the user edits the slug field directly. From then on the slug SHALL stay as the user typed it.
 
-@e2e exclude retrofit component-contract spec — `resolvedTitle`, `canSubmit`, `submit`, `setError`, `onClose` and the slug-follows-name behaviour are dialog-component contracts verified by Vitest unit tests; clone-dialog open/submit/redirect integration is covered by the buildiq-template-catalogue Playwright tests
 
 #### Scenario: Reject an empty target
+
 
 - **WHEN** the clone target is incomplete
 - **THEN** `canSubmit` is false and submission is blocked
@@ -82,12 +86,14 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: The slug follows the name until edited
 
+
 - **WHEN** the user types "Bouwvergunningen Noord" in the name field
 - **THEN** the slug field reads `bouwvergunningen-noord`
 - **WHEN** the user then types `permits-north` in the slug field and changes the name again
 - **THEN** the slug field still reads `permits-north`
 
 #### Scenario: Description is offered for a built-in template only
+
 
 - **WHEN** the dialog opens for a built-in template
 - **THEN** it shows an optional Description field
@@ -104,7 +110,6 @@ SHALL close the dialog and redirect to the new application's editor exactly like
 a local clone. Submission SHALL remain gated on a valid target (`canSubmit`) and
 errors SHALL be surfaced in the dialog.
 
-@e2e exclude retrofit component-contract spec — the dialog submit-routes-to-store
 and redirect-after-install behaviours are dialog-component contracts verified by
 Vitest; the integration is covered by the buildiq-template-catalogue Playwright
 tests.
@@ -150,6 +155,7 @@ be kept in the `category` query parameter.
 
 #### Scenario: A shared link opens the same view
 
+
 - **GIVEN** a colleague who receives a link to the app store ending in `?category=citizen-engagement`
 - **WHEN** they open it
 - **THEN** the filter shows "Citizen engagement" and the list is narrowed to it
@@ -168,26 +174,29 @@ be kept in the `category` query parameter.
 > product decision, not a description of the current build.
 
 `TemplateGallery` SHALL present a top-level tablist with **Templates** — the
-GitHub source described below — and **Blocks** (`component-blocks`). "Templates"
-SHALL be the default selected tab.
+GitHub source described below — **Blocks** (`component-blocks`) and **Forms**
+(the form library, REQ-BQGL-003). "Templates" SHALL be the default selected tab.
 
 Seeded and user-authored `ApplicationTemplate`s are no longer surfaced by this
 page. They remain seeded by `Repair\SeedApplicationTemplates`, authored from an
 Application's detail page (Save as template / Edit template metadata), and
 cloneable via `POST /api/applications/from-template/{templateSlug}`.
 
-@e2e exclude retrofit component-contract spec — the tab-strip source selection is a
 `TemplateGallery` component-state contract verified by Vitest; the end-to-end
 per-source install flows are covered by the buildiq-template-catalogue Playwright
 tests.
 
 #### Scenario: The source tabs are rendered
 
+@e2e exclude covered by tests/views/TemplateGalleryGithub.spec.js > 'renders the Templates, Blocks and Forms tabs with Templates selected and the GitHub grid shown' (vitest)
+
 - **WHEN** the Templates page loads
-- **THEN** the page renders exactly two tabs, "Templates" and "Blocks"
+- **THEN** the page renders exactly three tabs, "Templates", "Blocks" and "Forms" (REQ-BQGL-003)
 - **AND** "Templates" is selected, showing the GitHub search field and card grid
 
 #### Scenario: No local or registry template source is offered
+
+@e2e exclude covered by tests/views/TemplateGalleryGithub.spec.js > 'renders no legacy Local/Registry source tabs (component-blocks adds its own Templates/Blocks toggle)' (vitest)
 
 - **WHEN** the Templates page loads
 - **THEN** no Local tab and no Registry tab are rendered
@@ -212,11 +221,15 @@ Playwright tests.
 
 #### Scenario: GitHub search renders result cards
 
+@e2e exclude covered by tests/views/TemplateGalleryGithub.spec.js > 'searches GitHub on mount and renders the returned cards' (vitest)
+
 - **WHEN** the user types a query in the GitHub tab search box that matches
   `topic:buildiq-app` repos
 - **THEN** the tab renders the returned GitHub app cards
 
 #### Scenario: Install opens the clone dialog seeded with the GitHub app
+
+@e2e exclude covered by tests/views/TemplateGalleryGithub.spec.js > 'Install seeds CloneTemplateDialog with the GitHub repo identity' (vitest)
 
 - **WHEN** the user clicks "Install" on an installable GitHub card
 - **THEN** the page opens `CloneTemplateDialog` seeded with that GitHub app
@@ -237,6 +250,8 @@ and redirect/error behaviours are dialog-component contracts verified by Vitest;
 the integration is covered by the buildiq-template-catalogue Playwright tests.
 
 #### Scenario: Successful GitHub install redirects
+
+@e2e exclude covered by tests/views/TemplateGallery.spec.js > 'on install success, redirects to the page editor surface' (vitest)
 
 - **WHEN** the user submits a valid `name` + `slug` for a GitHub app install
 - **THEN** the dialog calls `POST /api/shop/github/install`
@@ -269,6 +284,7 @@ indistinguishable from "no repositories matched".
 - **AND** the "Blocks" tab continues to work normally
 
 #### Scenario: A credential pointer is shown when it would help
+
 
 - **WHEN** the GitHub tab is rate-limited and the user has no allowed github
   credential
@@ -303,6 +319,8 @@ SHALL NOT render when the outcome is `not_configured`.
 
 #### Scenario: No catalogue configured
 
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'is absent when no catalogue is configured' (vitest)
+
 - **GIVEN** no catalogue is configured
 - **WHEN** a maker opens the app store
 - **THEN** no "Shared catalogue" section renders
@@ -327,6 +345,8 @@ their `category`, as it narrows the GitHub cards. An empty result SHALL show
 - **AND** the section shows "Vergunningen volgen"
 
 #### Scenario: The category filter narrows the catalogue
+
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'narrows the catalogue cards by the picked category' (vitest)
 
 - **GIVEN** catalogue templates in the categories "Field work" and "Citizen engagement"
 - **WHEN** a maker picks "Field work" in the category filter
@@ -360,12 +380,16 @@ catalogue." in the dialog and SHALL refresh the section.
 
 #### Scenario: A maker installs a template from the catalogue
 
+@e2e exclude covered by tests/modals/CloneTemplateDialogStore.spec.js > 'installs through the store endpoint' (vitest)
+
 - **GIVEN** a catalogue card "Vergunningen volgen"
 - **WHEN** a maker clicks "Install", names the app "Vergunningen Zuiddrecht" and confirms
 - **THEN** the store install endpoint is called for slug `vergunningen-volgen`
 - **AND** the maker lands on the new app
 
 #### Scenario: The template was removed from the catalogue
+
+@e2e exclude covered by tests/modals/CloneTemplateDialogStore.spec.js > 'says a template left the catalogue and asks for a reload' (vitest)
 
 - **GIVEN** a catalogue card whose template was removed from the catalogue since the page loaded
 - **WHEN** a maker installs it
@@ -379,9 +403,9 @@ admin, the built-in section SHALL show one note "Connect a shared template
 catalogue in the Buildiq setup." with a button that opens the setup wizard at
 the step `store`. Non-admin users SHALL NOT see the note.
 
-@e2e exclude covered by Vitest on TemplateGallery with an admin and a non-admin initial state
 
 #### Scenario: An admin sees the setup hint
+
 
 - **GIVEN** no catalogue is configured
 - **WHEN** an admin opens the app store
@@ -389,6 +413,7 @@ the step `store`. Non-admin users SHALL NOT see the note.
 - **AND** its button opens the setup wizard at "Remote template marketplace"
 
 #### Scenario: A maker does not see the setup hint
+
 
 - **GIVEN** no catalogue is configured
 - **WHEN** a maker who is not an admin opens the app store

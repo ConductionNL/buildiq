@@ -50,7 +50,9 @@ export async function listPropertySources(opts = {}) {
 		}
 		return {
 			available: true,
-			results: results.filter((entry) => entry && typeof entry.id === 'string'),
+			results: results.filter(
+				(entry) => entry && typeof entry.id === 'string',
+			),
 		}
 	} catch {
 		return { available: false, results: [] }
@@ -93,7 +95,10 @@ export function propertySourceOf(source) {
 	}
 	return {
 		provider: String(source.provider || ''),
-		mode: typeof source.mode === 'string' && source.mode !== '' ? source.mode : 'live',
+		mode:
+			typeof source.mode === 'string' && source.mode !== ''
+				? source.mode
+				: 'live',
 		config: isPlainObject(source.config) ? clone(source.config) : {},
 	}
 }

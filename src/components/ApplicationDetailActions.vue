@@ -161,7 +161,10 @@ import {
 	removeMessage,
 } from '../services/demoRecords.js'
 import { withOffline } from '../services/offlineManifest.js'
-import { loadSharedFlowOptions, withSharedGroup } from '../services/sharedAutomations.js'
+import {
+	loadSharedFlowOptions,
+	withSharedGroup,
+} from '../services/sharedAutomations.js'
 
 // Vue 3 requires `defineAsyncComponent()` around a lazy import. The bare
 // `() => import(…)` form is Vue 2 syntax: Vue 3 accepts a plain function as a
@@ -208,9 +211,7 @@ function firstTruthy(values) {
  */
 function failureDetail(e) {
 	return (
-		(e.response && e.response.data && e.response.data.detail)
-		|| e.message
-		|| e
+		(e.response && e.response.data && e.response.data.detail) || e.message || e
 	)
 }
 
@@ -247,7 +248,10 @@ function flowList(data) {
 function schemaOptions(schemas) {
 	return (Array.isArray(schemas) ? schemas : [])
 		.filter((schema) => schema && schema.slug)
-		.map((schema) => ({ label: schema.title || schema.slug, value: schema.slug }))
+		.map((schema) => ({
+			label: schema.title || schema.slug,
+			value: schema.slug,
+		}))
 }
 
 /**
@@ -335,7 +339,9 @@ export default {
 		return {
 			// Whether OpenRegister's multitenancy is on, so the settings can
 			// offer the organisation scope (REQ-BQOS-001).
-			organisationScopeAvailable: loadState('buildiq', 'organisationScopeAvailable', false) === true,
+			organisationScopeAvailable:
+				loadState('buildiq', 'organisationScopeAvailable', false) === true,
+
 			versions: [],
 			publishing: false,
 			deleting: false,
@@ -347,7 +353,9 @@ export default {
 			savingLanguages: false,
 			// Whether this instance lets apps work offline (REQ-BQOM-002), and
 			// the active version's offline block, read when the settings open.
-			offlineAllowed: loadState('buildiq', 'offlineAppsAllowed', false) === true,
+			offlineAllowed:
+				loadState('buildiq', 'offlineAppsAllowed', false) === true,
+
 			offlineBlock: null,
 			// The support-note editor mutates a working manifest copy in place
 			// and emits `close`, so it needs its own copy to edit and a flag to
@@ -490,7 +498,8 @@ export default {
 				],
 				// REQ-BQCV-014: anyone with a role on the app reads who changed it.
 				[
-					Boolean(this.obApp && this.obApp.slug) && ['owner', 'editor', 'viewer'].includes(this.obAppRole),
+					Boolean(this.obApp && this.obApp.slug)
+						&& ['owner', 'editor', 'viewer'].includes(this.obAppRole),
 					() => ({
 						id: 'app-change-history',
 						label: t('buildiq', 'Change history'),
@@ -1137,7 +1146,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-apps-support-note-editor-saves/specs/support-note/spec.md#requirement-a-failed-save-keeps-the-editor-open-req-bqsn-002
 		 */
 		onSupportFailed(e) {
-			this.error = t('buildiq', 'Could not save the support note: {reason}', { reason: String(failureDetail(e)) })
+			this.error = t('buildiq', 'Could not save the support note: {reason}', {
+				reason: String(failureDetail(e)),
+			})
 		},
 
 		/**
@@ -1233,7 +1244,9 @@ export default {
 				return
 			}
 
-			this.$router.push({ name: 'Agents', query: { app: slug } }).catch(() => {})
+			this.$router
+				.push({ name: 'Agents', query: { app: slug } })
+				.catch(() => {})
 		},
 
 		/**
@@ -1284,7 +1297,11 @@ export default {
 					// Shared automations of other apps join the picker (REQ-BQSF-003).
 					loadSharedFlowOptions(this.obAppSlug),
 				])
-				this.availableFlows = withSharedGroup(flows, shared, t('buildiq', 'Shared automations'))
+				this.availableFlows = withSharedGroup(
+					flows,
+					shared,
+					t('buildiq', 'Shared automations'),
+				)
 				this.flowSchemas = schemaOptions(schemas)
 			} catch (e) {
 				this.error = `${t('buildiq', 'Failed to load flows')}: ${e.message || e}`
@@ -1347,7 +1364,10 @@ export default {
 			this.error = ''
 			this.savingLanguages = true
 			try {
-				const manifest = withLanguages(await this.fetchActiveManifest(), next)
+				const manifest = withLanguages(
+					await this.fetchActiveManifest(),
+					next,
+				)
 				await axios.put(
 					generateUrl(
 						`/apps/buildiq/api/applications/${encodeURIComponent(this.obApp.slug)}/manifest`,
@@ -1397,7 +1417,8 @@ export default {
 						id: 'app-demo-records-fill',
 						label: t('buildiq', 'Fill with demo records'),
 						icon: 'DatabasePlusOutline',
-						onSelect: () => this.onDemoRecords(fillDemoRecords, fillMessage),
+						onSelect: () =>
+							this.onDemoRecords(fillDemoRecords, fillMessage),
 					}),
 				],
 				[
@@ -1406,7 +1427,8 @@ export default {
 						id: 'app-demo-records-remove',
 						label: t('buildiq', 'Remove demo records'),
 						icon: 'DatabaseRemoveOutline',
-						onSelect: () => this.onDemoRecords(removeDemoRecords, removeMessage),
+						onSelect: () =>
+							this.onDemoRecords(removeDemoRecords, removeMessage),
 					}),
 				],
 			]
@@ -1464,13 +1486,18 @@ export default {
 		async wireFlows() {
 			try {
 				const { data } = await axios.post(
-					generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(this.obAppUuid)}/flow-wrappers`),
+					generateUrl(
+						`/apps/buildiq/api/applications/${encodeURIComponent(this.obAppUuid)}/flow-wrappers`,
+					),
 				)
 				if (data && Array.isArray(data.flows)) {
 					this.obApp = { ...this.obApp, flows: data.flows }
 				}
 				if (data && Array.isArray(data.failed) && data.failed.length) {
-					this.error = t('buildiq', 'Saved, but some "Run on" entries could not be wired. Save again to retry.')
+					this.error = t(
+						'buildiq',
+						'Saved, but some "Run on" entries could not be wired. Save again to retry.',
+					)
 				}
 			} catch (e) {
 				this.error = `${t('buildiq', 'Saved, but the "Run on" entries could not be wired')}: ${e.message || e}`
@@ -1500,7 +1527,10 @@ export default {
 				shortName: String(installable?.shortName || ''),
 				themeColor: String(installable?.themeColor || ''),
 			}
-			if (patch.shortName === (this.obApp.shortName || '') && patch.themeColor === (this.obApp.themeColor || '')) {
+			if (
+				patch.shortName === (this.obApp.shortName || '')
+				&& patch.themeColor === (this.obApp.themeColor || '')
+			) {
 				return
 			}
 			this.error = ''
@@ -1523,7 +1553,9 @@ export default {
 			}
 			try {
 				const { data } = await axios.get(
-					generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(this.obApp.slug)}/manifest`),
+					generateUrl(
+						`/apps/buildiq/api/applications/${encodeURIComponent(this.obApp.slug)}/manifest`,
+					),
 				)
 				this.offlineBlock = (data && data.offline) || null
 			} catch (e) {
@@ -1549,7 +1581,9 @@ export default {
 			}
 			this.error = ''
 			try {
-				const url = generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(this.obApp.slug)}/manifest`)
+				const url = generateUrl(
+					`/apps/buildiq/api/applications/${encodeURIComponent(this.obApp.slug)}/manifest`,
+				)
 				const { data } = await axios.get(url)
 				const manifest = withOffline(data || {}, offline)
 				await axios.put(url, { manifest })

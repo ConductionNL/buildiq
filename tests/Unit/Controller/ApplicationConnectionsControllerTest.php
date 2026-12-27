@@ -100,6 +100,8 @@ final class ApplicationConnectionsControllerTest extends TestCase {
 	 * A user who may not edit the app gets 403 before any connection or manifest is read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-connections/spec.md#a-user-who-may-not-edit-the-app-is-refused
 	 */
 	public function testAUserWhoMayNotEditTheAppIsRefusedBeforeAnyRead(): void {
 		$controller = $this->controller(uid: 'carol');

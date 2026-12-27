@@ -294,6 +294,10 @@ return \OCA\Buildiq\Middleware\Support\ApiPathAliases::withVersionedAliases(\OCA
         // strictly more specific than `/{path}`. Slugs are kebab-case.
         // The rule sets another app may call (rules-evaluation-for-other-apps REQ-BQRX-001): `?callableBy={app}`.
         ['name' => 'rules#index',    'url' => '/api/rules',                        'verb' => 'GET'],
+        // The editor's preview of an UNSAVED decision table (business-rules-engine REQ-BRE-012):
+        // nothing is read from OpenRegister, the table travels in the body. A literal
+        // segment, so it is declared before the {ruleSetSlug} routes.
+        ['name' => 'rulePreview#preview', 'url' => '/api/rules/preview',                'verb' => 'POST'],
         ['name' => 'rules#evaluate', 'url' => '/api/rules/{ruleSetSlug}/evaluate', 'verb' => 'POST', 'requirements' => ['ruleSetSlug' => '[a-z0-9][a-z0-9-]*[a-z0-9]']],
         ['name' => 'rules#schema',   'url' => '/api/rules/{ruleSetSlug}/schema',   'verb' => 'GET',  'requirements' => ['ruleSetSlug' => '[a-z0-9][a-z0-9-]*[a-z0-9]']],
         ['name' => 'rules#testAll',  'url' => '/api/rules/{ruleSetSlug}/test-all', 'verb' => 'POST', 'requirements' => ['ruleSetSlug' => '[a-z0-9][a-z0-9-]*[a-z0-9]']],

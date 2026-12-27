@@ -62,6 +62,7 @@ class PageBootReadsListenerTest extends TestCase {
 		$boot = $this->createMock(originalClassName: PageBootReadsInterface::class);
 		$boot->method('walkthroughPreferences')->willReturn(['seen' => '2', 'progress' => null]);
 		$boot->method('setupStatus')->willReturn($status);
+		$boot->method('userPreferences')->willReturn(['values' => (object) ['cnsavedviewmenu' => '[]']]);
 
 		$listener = new PageBootReadsListener(initialState: $initialState, userSession: $session, bootReads: $boot);
 		$listener->handle(event: $event);
@@ -81,6 +82,7 @@ class PageBootReadsListenerTest extends TestCase {
 
 		$this->assertSame(expected: ['seen' => '2', 'progress' => null], actual: $published['walkthrough_preferences']);
 		$this->assertSame(expected: ['completed' => true], actual: $published['setup_status']);
+		$this->assertEquals(expected: ['values' => (object) ['cnsavedviewmenu' => '[]']], actual: $published['user_preferences']);
 	}//end testBuildiqsPageCarriesTheBootReads()
 
 	/**

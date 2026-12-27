@@ -1,9 +1,10 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The plain-language lines the schema designer shows before a breaking save.
  */
+
 import { describe, expect, it } from 'vitest'
 import { describeBreakingChanges } from '../../src/services/schemaChanges.js'
 

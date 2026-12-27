@@ -176,4 +176,28 @@ final class ExportAppSourceResolverCoverageTest extends TestCase {
 		$this->assertSame('dev', $resolver->resolveSource('app-1', '2.0.0')['version']['slug']);
 		$this->assertSame('dev', $resolver->resolveSource('app-1', '1.0.0', 'dev')['version']['slug']);
 	}//end testFallsBackToTheProductionVersion()
+
+	/**
+	 * A blank version slug or semver on the job matches no version: the production version answers instead.
+	 *
+	 * @return void
+	 */
+	public function testABlankSlugOrSemverMatchesNoVersion(): void {
+		$this->objects->method('find')->willReturn($this->entity(['id' => 'app-1', 'productionVersion' => 'v-prod']));
+		$this->register(slug: 'buildiq');
+		$this->objects->method('searchObjectsBySlug')
+			->with('buildiq', 'applicationVersion', ['_limit' => 1000], false, false)
+			->willReturn(
+				[
+					['uuid' => 'v-a', 'semver' => '1.0.0', 'application' => 'app-1'],
+					['@self' => ['id' => 'v-prod'], 'slug' => 'prod', 'semver' => '2.0.0', 'application' => 'app-1'],
+					['uuid' => 'v-c', 'slug' => 'c', 'application' => 'app-1'],
+				]
+			);
+
+		$resolver = $this->resolver();
+
+		$this->assertSame('prod', $resolver->resolveSource('app-1', '2.0.0')['version']['slug']);
+		$this->assertSame('prod', $resolver->resolveSource('app-1', '', 'zzz')['version']['slug']);
+	}//end testABlankSlugOrSemverMatchesNoVersion()
 }//end class
