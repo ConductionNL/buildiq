@@ -252,6 +252,8 @@ addition to `Application` per ADR-031 (no service class).
 
 #### Scenario: Saving with extra properties is rejected
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testAPermissionsBlockWithAnUnknownKeyIsRefused (phpunit)
+
 - **WHEN** a client PUTs an Application with
   `permissions = { owners: ["x"], admins: ["y"] }` (note the
   unknown `admins` key)
