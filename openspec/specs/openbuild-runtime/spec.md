@@ -632,6 +632,7 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 - **THEN** the Application list is empty
 - **AND** the empty-state UI explains "No apps you can open yet.
   Create one, or ask an app owner to give you access."
+- @e2e exclude covered by tests/manifest/appsEmptyState.spec.js 'explains the empty list on the Apps index page' and 'is translated for Dutch readers' (the Apps index page carries that empty text, in English and Dutch; vitest). Which apps appear for a user without roles is decided by OpenRegister's own role filter.
 
 ### Requirement: Editor UIs gate destructive actions per role
 
