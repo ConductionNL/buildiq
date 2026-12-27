@@ -74,7 +74,7 @@ The system SHALL expose `GET /index.php/apps/buildiq/icons/{slug}.svg` backed by
    `Content-Type: image/svg+xml`.
 3. If the icon ref is absent or the attached file cannot be retrieved, fall back to
    Buildiq's own `/img/app.svg` filesystem asset.
-4. Set `Cache-Control: public, max-age=60` on every successful response.
+4. Set `Cache-Control: private, max-age=60` on every successful response.
 5. Require any valid NC session (`#[NoAdminRequired]`); return `401` when no session exists.
 
 @e2e exclude pure-backend REST endpoint — icon serving, fallback chain, cache headers, and 401 rejection verified by Newman; no separate UI surface beyond the <img> covered by applicationCard.spec.ts
@@ -86,10 +86,12 @@ The system SHALL expose `GET /index.php/apps/buildiq/icons/{slug}.svg` backed by
 - **WHEN** an authenticated user requests `/icons/hello-world.svg`
 - **AND** the hello-world Application has `icon.ref = "app-icon.svg"` at the top level
 - **AND** an OR-attached file named `"app-icon.svg"` exists on the Application record
-- **THEN** the response is `200 image/svg+xml` with `Cache-Control: public, max-age=60`
+- **THEN** the response is `200 image/svg+xml` with `Cache-Control: private, max-age=60`
   and the body is the SVG bytes of the attached file
 
 #### Scenario: Endpoint falls back to filesystem icon when ref absent
+
+@e2e exclude covered by tests/Unit/Service/IconServiceFallbackTest.php::testLightFallsBackToTheBundledIconWhenNoRef (phpunit)
 
 - **WHEN** an authenticated user requests `/icons/no-icon-app.svg`
 - **AND** the no-icon-app Application has no `icon` field
@@ -136,6 +138,8 @@ Cache and auth posture SHALL be identical to REQ-OBICON-002.
 - **THEN** the response is `200 image/svg+xml` containing the light icon SVG bytes
 
 #### Scenario: Falls back to filesystem dark icon when no icon refs present
+
+@e2e exclude covered by tests/Unit/Service/IconServiceFallbackTest.php::testDarkFallsBackToTheBundledDarkIconWhenNoRefs (phpunit)
 
 - **WHEN** an authenticated user requests `/icons/no-icon-app-dark.svg`
 - **AND** the Application has neither `icon` nor `iconDark`
