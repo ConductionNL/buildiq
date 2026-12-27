@@ -491,3 +491,13 @@ describe('PageDesigner provided validator, preview surface and teardown', () => 
 		remove.mockRestore()
 	})
 })
+
+describe('PageDesigner offers the app register to its pickers', () => {
+	it('provides a getter that returns the register of the version being edited', async () => {
+		const { default: PageDesigner } = await import('../../src/views/PageDesigner.vue')
+		const provided = PageDesigner.provide.call({ appRegister: 'openbuild-cowboy-production' })
+		expect(typeof provided.pageEditorValidator.register).toBe('function')
+
+		expect(provided.cnPreferredRegister()).toBe('openbuild-cowboy-production')
+	})
+})
