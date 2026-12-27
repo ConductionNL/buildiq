@@ -130,6 +130,8 @@ guarded by per-template `slug` existence checks (matching the
 
 #### Scenario: Repair step re-run is idempotent
 
+@e2e exclude covered by tests/Unit/Repair/SeedApplicationTemplatesTest.php::testIdempotentReRunDoesNotDuplicate (phpunit): a second run on a seeded install never saves an object
+
 - **WHEN** the `SeedApplicationTemplates` repair step runs a second
   time on an already-seeded install
 - **THEN** no duplicate templates are created
@@ -387,6 +389,8 @@ in REQ-OBTC-005.
 **ID:** REQ-OBTC-009
 
 #### Scenario: A broken seeded manifest fails install
+
+@e2e exclude covered by tests/Unit/Repair/SeedApplicationTemplatesOutcomesTest.php::testErrorsAreSurfacedThenTheStepFails (phpunit): errors from the seed are warned one by one and the step then fails with them in its message. The check that names an unknown page type belongs to the seed service and has no test of its own here.
 
 - **WHEN** a developer modifies the `permit-tracker` seed manifest to
   reference an unknown `type: xyz` page type
