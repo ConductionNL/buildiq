@@ -849,48 +849,78 @@ class AppRepoSerializer {
 	 * @SuppressWarnings(PHPMD.StaticAccess) RepoDescriptor is a pure function with no collaborators.
 	 */
 	private function buildDescriptor(array $application, array $version, array $manifest, array $channels = []): array {
-		$appType = (string)($application['appType'] ?? 'virtual');
-
-		$descriptor = [
-			'formatVersion' => self::FORMAT_VERSION,
-			'slug' => (string)($application['slug'] ?? ''),
-			'name' => (string)($application['name'] ?? ($application['slug'] ?? '')),
-			'description' => (string)($application['description'] ?? ''),
-			'category' => $this->resolveCategory(application: $application, manifest: $manifest),
-			'appType' => $appType,
-			'version' => (string)($version['semver'] ?? '0.1.0'),
-		];
-
-		$iconRef = $this->iconRef(icon: ($application['icon'] ?? null), fallback: 'img/icon.svg');
-		if ($iconRef !== null) {
-			$descriptor['icon'] = ['ref' => $iconRef];
-		}
-
-		$iconDarkRef = $this->iconRef(icon: ($application['iconDark'] ?? null), fallback: 'img/icon-dark.svg');
-		if ($iconDarkRef !== null) {
-			$descriptor['iconDark'] = ['ref' => $iconDarkRef];
-		}
-
-		if ($appType === 'hybrid' && is_array($application['baseRef'] ?? null) === true) {
-			$descriptor['baseRef'] = $application['baseRef'];
-		}
-
-		$credentials = RepoDescriptor::credentials(manifest: $manifest);
-		if ($credentials !== []) {
-			$descriptor['credentials'] = $credentials;
-		}
+		$descriptor = self::descriptorIdentity(application: $application, version: $version);
+		$descriptor['category'] = RepoDescriptor::category(record: $application, manifest: $manifest);
+		$descriptor += $this->iconParts(application: $application);
+		$descriptor += self::hybridBase(application: $application);
+		$descriptor += RepoDescriptor::whenNotEmpty(key: 'credentials', value: RepoDescriptor::credentials(manifest: $manifest));
 
 		// App-repo-format-v2: per-channel counts. Collectors are deliberately total
 		// (a missing source yields no entries rather than an error), so without
 		// these an app that collected NOTHING would publish and look successful —
 		// exactly the green-but-empty artefact this format exists to end. Recording
 		// the counts makes an empty export visible in the artefact itself.
-		if ($channels !== []) {
-			$descriptor['channels'] = $channels;
+		return $descriptor + RepoDescriptor::whenNotEmpty(key: 'channels', value: $channels);
+	}//end buildDescriptor()
+
+	/**
+	 * The descriptor fields every app has: format, identity, type and version.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 * @param array<string,mixed> $version     The chosen ApplicationVersion object.
+	 *
+	 * @return array<string,string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private static function descriptorIdentity(array $application, array $version): array {
+		return [
+			'formatVersion' => self::FORMAT_VERSION,
+			'slug' => (string)($application['slug'] ?? ''),
+			'name' => (string)($application['name'] ?? ($application['slug'] ?? '')),
+			'description' => (string)($application['description'] ?? ''),
+			'appType' => (string)($application['appType'] ?? 'virtual'),
+			'version' => (string)($version['semver'] ?? '0.1.0'),
+		];
+	}//end descriptorIdentity()
+
+	/**
+	 * The light and dark icon references, each only when the app has that icon.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 *
+	 * @return array<string,array{ref: string}>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private function iconParts(array $application): array {
+		$parts = [];
+		foreach (['icon' => 'img/icon.svg', 'iconDark' => 'img/icon-dark.svg'] as $key => $fallback) {
+			$ref = $this->iconRef(icon: ($application[$key] ?? null), fallback: $fallback);
+			if ($ref !== null) {
+				$parts[$key] = ['ref' => $ref];
+			}
 		}
 
-		return $descriptor;
-	}//end buildDescriptor()
+		return $parts;
+	}//end iconParts()
+
+	/**
+	 * The base reference of a hybrid app, or nothing for any other app.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private static function hybridBase(array $application): array {
+		if ((string)($application['appType'] ?? 'virtual') !== 'hybrid' || is_array($application['baseRef'] ?? null) === false) {
+			return [];
+		}
+
+		return ['baseRef' => $application['baseRef']];
+	}//end hybridBase()
 
 	/**
 	 * The schemas of the register this version publishes.
@@ -930,29 +960,6 @@ class AppRepoSerializer {
 		return '# ' . $name . "\n\n" . $description . "\n\n"
 			. '_Built with [Buildiq](https://conduction.nl) — a citizen-developer app builder for Nextcloud._' . "\n";
 	}//end buildReadme()
-
-	/**
-	 * Resolve the descriptor category from the app, then the manifest, else a
-	 * neutral default.
-	 *
-	 * @param array<string,mixed> $application The Application object.
-	 * @param array<string,mixed> $manifest The version's manifest blob.
-	 *
-	 * @return string
-	 */
-	private function resolveCategory(array $application, array $manifest): string {
-		$category = trim((string)($application['category'] ?? ''));
-		if ($category !== '') {
-			return $category;
-		}
-
-		$category = trim((string)($manifest['category'] ?? ''));
-		if ($category !== '') {
-			return $category;
-		}
-
-		return 'general';
-	}//end resolveCategory()
 
 	/**
 	 * Resolve an icon reference to an `img/`-scoped path for the descriptor.
