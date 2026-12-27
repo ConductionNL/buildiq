@@ -333,19 +333,11 @@ class ApplicationPublishController extends Controller {
 
 		// Strip the OR-managed metadata envelope before writing back — the
 		// save path expects the bare object data + the uuid (mirrors how
-		// ApplicationCreationService updates the Application).
+		// ApplicationCreationService updates the Application). goLive() below
+		// reads this stripped copy too.
 		unset($application['@self']);
 		$application['status'] = $status;
-		$saved = $this->objectService->saveObject(
-			object: $application,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-						register: VersionPromotionServiceInterface::REGISTER_SLUG,
-						schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA
-					),
-				uuid: $appUuid
-			)
-		);
+		$saved = $this->saveApplication(application: $application, appUuid: $appUuid);
 
 		// On go-live, onboard the app to the credential broker when its
 		// manifest declares credentials[]. Best-effort + never-throw — a
@@ -362,6 +354,27 @@ class ApplicationPublishController extends Controller {
 			statusCode: Http::STATUS_OK
 		);
 	}//end changeStatus()
+
+	/**
+	 * Write an Application back under its uuid.
+	 *
+	 * @param array<string,mixed> $application The bare Application data, envelope stripped.
+	 * @param string              $appUuid     The Application UUID.
+	 *
+	 * @return mixed The saved object.
+	 */
+	private function saveApplication(array $application, string $appUuid): mixed {
+		return $this->objectService->saveObject(
+			object: $application,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: VersionPromotionServiceInterface::REGISTER_SLUG,
+						schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA
+					),
+				uuid: $appUuid
+			)
+		);
+	}//end saveApplication()
 
 	/**
 	 * The 422 response refusing to publish forms that carry destination findings,
