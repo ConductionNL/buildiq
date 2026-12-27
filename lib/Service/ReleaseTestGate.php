@@ -168,19 +168,7 @@ class ReleaseTestGate {
 	 * @return array<string, mixed> The run; `id` set when stored.
 	 */
 	private function record(array $subject, array $report, ?ReleaseOverride $override): array {
-		$run = [
-			'application' => $subject['application'],
-			'version' => $subject['version'],
-			'ranAt' => $this->time->getDateTime()->format(DATE_ATOM),
-			'trigger' => $subject['trigger'],
-			'passed' => $report['passed'],
-			'failed' => $report['failed'],
-			'skipped' => $report['skipped'],
-			'report' => $report['checks'],
-		];
-		if ($override !== null) {
-			$run['override'] = ['user' => $override->userId, 'reason' => $override->reason];
-		}
+		$run = $this->runRow(subject: $subject, report: $report, override: $override);
 
 		try {
 			$saved = $this->objectService->saveObject(
@@ -203,6 +191,34 @@ class ReleaseTestGate {
 
 		return $run;
 	}//end record()
+
+	/**
+	 * The stored row of one run: subject, time, counts, checks and, when one
+	 * was accepted, the override.
+	 *
+	 * @param array{application: string, version: string, trigger: string}          $subject     Which app, version and trigger the run belongs to.
+	 * @param array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>} $report The suite's report.
+	 * @param ReleaseOverride|null                                                  $override    The accepted override.
+	 *
+	 * @return array<string, mixed> The row, without an id.
+	 */
+	private function runRow(array $subject, array $report, ?ReleaseOverride $override): array {
+		$run = [
+			'application' => $subject['application'],
+			'version' => $subject['version'],
+			'ranAt' => $this->time->getDateTime()->format(DATE_ATOM),
+			'trigger' => $subject['trigger'],
+			'passed' => $report['passed'],
+			'failed' => $report['failed'],
+			'skipped' => $report['skipped'],
+			'report' => $report['checks'],
+		];
+		if ($override !== null) {
+			$run['override'] = ['user' => $override->userId, 'reason' => $override->reason];
+		}
+
+		return $run;
+	}//end runRow()
 
 	/**
 	 * The ids a run is recorded against.
