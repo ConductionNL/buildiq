@@ -25,6 +25,8 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\OpenRegister\Db\AutomationRecordFilter;
+use OCA\OpenRegister\Db\AutomationRecordPage;
+use OCA\OpenRegister\Db\AutomationRecordScope;
 use OCA\OpenRegister\Service\AutomationOutcome;
 use OCA\OpenRegister\Service\AutomationRecordService;
 use Psr\Container\ContainerInterface;
@@ -105,7 +107,11 @@ class OpenRegisterAutomationOutcomeReader {
 		}
 
 		$outcomes = [];
-		foreach ($service->find(new AutomationRecordFilter(keyPrefix: $keyPrefix, limit: self::READ_LIMIT)) as $record) {
+		$filter = new AutomationRecordFilter(
+			scope: new AutomationRecordScope(keyPrefix: $keyPrefix),
+			page: new AutomationRecordPage(limit: self::READ_LIMIT)
+		);
+		foreach ($service->find($filter) as $record) {
 			$outcomes[] = AutomationOutcome::fromRecord(record: $record);
 		}
 
@@ -120,6 +126,8 @@ class OpenRegisterAutomationOutcomeReader {
 	private function available(): bool {
 		return class_exists(AutomationRecordService::class) === true
 			&& class_exists(AutomationRecordFilter::class) === true
+			&& class_exists(AutomationRecordScope::class) === true
+			&& class_exists(AutomationRecordPage::class) === true
 			&& class_exists(AutomationOutcome::class) === true;
 	}//end available()
 }//end class
