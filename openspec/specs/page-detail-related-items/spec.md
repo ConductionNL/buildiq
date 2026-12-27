@@ -11,12 +11,14 @@ A maker shows a record's related records and files on a detail page from the pag
 The detail page editor SHALL offer a Related items section in which a maker adds related lists. Each list SHALL take a title, a register and schema, and the field on that schema that points at the open record, and MAY take columns and a row limit. The editor SHALL save each list as an entry of `config.relatedCollections` whose `filter` maps the chosen field to `@objectId`.
 
 #### Scenario: A maker adds the requests of a client
+@e2e tests/e2e/page-detail-related.spec.ts
 
 - **GIVEN** a maker editing the `Client` detail page of an app whose `requests` schema has a `client` field
 - **WHEN** they add a related list titled "Requests", pick schema `requests` and link field `client`, and save
 - **THEN** the page's `relatedCollections` holds `{ title: "Requests", schema: "requests", filter: { client: "@objectId" } }` with the app's register
 
 #### Scenario: An app user sees only this client's requests
+@e2e tests/e2e/page-detail-related.spec.ts
 
 - **GIVEN** the published app with that list and two clients who each have requests
 - **WHEN** an app user opens the first client
@@ -37,6 +39,7 @@ The Related items section SHALL let a maker add link buttons, saved as entries o
 The Sidebar section SHALL offer a Files choice, on by default. Switching it off SHALL add `files` to `config.sidebar.hiddenTabs`, converting a boolean sidebar to the object form, and switching it on SHALL remove it.
 
 #### Scenario: Files are hidden on a detail page
+@e2e tests/e2e/page-detail-related.spec.ts
 
 - **GIVEN** a detail page whose sidebar is enabled in the boolean form
 - **WHEN** the maker switches Files off and saves
