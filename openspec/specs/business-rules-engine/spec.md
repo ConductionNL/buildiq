@@ -196,6 +196,8 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 
 #### Scenario: Evaluation timeout error
 
+@e2e exclude covered in part by tests/Unit/Controller/RulesControllerTest.php::testEvaluateTimeout (phpunit): a timeout reported by the engine answers 408; the message "Rule evaluation timed out" and "no action is executed" are not asserted, the response carries the engine's own error text
+
 - **GIVEN** a malformed expression that causes infinite recursion in the evaluator
 - **WHEN** the evaluation exceeds 500ms (design default)
 - **THEN** the service returns HTTP 408 (Request Timeout) with message "Rule evaluation timed out"
@@ -217,6 +219,8 @@ RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's m
 - **AND** TenantB cannot see `proprietary-pricing` in their RuleSet list
 
 #### Scenario: Global rule with tenant override
+
+@e2e exclude spec drift: the schema declares `isGlobal`, but nothing in lib/ refuses an edit of a global rule or creates an override rule, so this cannot be asserted until the spec or the code changes
 
 - **GIVEN** the platform creates a global rule `gdpr-compliance` with `isGlobal: true`
 - **WHEN** TenantA tries to edit it
@@ -267,6 +271,8 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 When a RuleSet version is activated or archived, the system SHALL identify apps that have called this RuleSet via the runtime API in the past 30 days and send a notification to those apps' owners (via openregister-notifications or email) summarizing the change.
 
 #### Scenario: Notification on rule update
+
+@e2e exclude spec drift: no code sends a notification when a version is activated, so this cannot be asserted until the spec or the code changes
 
 - **GIVEN** a RuleSet `invoice-routing` that has been called 50 times by the invoicing app in the past month
 - **WHEN** a new version is activated
@@ -327,6 +333,8 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
 A background job `RuleExecutionLogCleanup` (TimedJob, 7-day interval) SHALL archive and purge RuleExecutionLog records older than the configured retention policy (default 90 days). Archived logs are moved to a separate table or marked for deletion; they are no longer queryable via the normal REST API. Purged logs cannot be recovered.
 
 #### Scenario: Old logs archived
+
+@e2e exclude covered in part by tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (phpunit): logs older than the retention window are deleted and recent ones kept; the job does not mark logs archived first, so the archive step cannot be asserted until the spec or the job changes
 
 - **GIVEN** RuleExecutionLog records from March 2026, and a 90-day retention policy
 - **WHEN** the cleanup job runs in late June 2026
