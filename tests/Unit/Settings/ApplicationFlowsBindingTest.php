@@ -142,6 +142,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 		$this->assertArrayNotHasKey('$ref', $flow['items']['properties']['flow']);
 
 	}//end testADanglingFlowUuidStillValidates()
+
 	/**
 	 * An application that predates `flows` validates without it: the property is optional, and the only default
 	 * it declares is the empty list, never a binding. Whether even an empty list counts as "inventing a value" is
