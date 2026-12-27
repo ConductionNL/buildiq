@@ -516,4 +516,46 @@ class ApplicationVersionLifecycleSchemaTest extends TestCase {
 		self::assertNotContains('published->draft', $pairs);
 		self::assertNotContains('archived->published', $pairs);
 	}//end testDisallowedTransitionIsAbsent()
+
+	/**
+	 * Publishing moves the version itself: no transition of the version or of the
+	 * application declares a create_relation, so no sibling ApplicationVersion row
+	 * is ever spawned (REQ-OBV-002).
+	 *
+	 * @return void
+	 */
+	public function testNoTransitionCreatesASiblingVersion(): void {
+		$schemas = $this->registerSeed()['components']['schemas'];
+		foreach (['Application', 'ApplicationVersion'] as $key) {
+			$lifecycle = $schemas[$key]['x-openregister-lifecycle'] ?? null;
+			if ($lifecycle === null) {
+				continue;
+			}
+
+			foreach ($lifecycle['transitions'] as $name => $transition) {
+				self::assertArrayNotHasKey(
+					'create_relation',
+					$transition['on_transition'] ?? [],
+					sprintf('%s transition "%s" must not create a sibling version', $key, $name)
+				);
+			}
+		}
+
+		$publish = $this->lifecycle()['transitions']['publish']['on_transition'];
+		self::assertSame(['upsert_relation'], array_keys($publish), 'publish only upserts the BuiltAppRoute');
+	}//end testNoTransitionCreatesASiblingVersion()
+
+	/**
+	 * No snapshot listener ships or is registered for the lifecycle event (REQ-OBV-002).
+	 *
+	 * @return void
+	 */
+	public function testNoSnapshotListenerIsSubscribed(): void {
+		$root = __DIR__ . '/../../lib';
+		self::assertFileDoesNotExist($root . '/Listener/ApplicationVersionSnapshotListener.php');
+
+		$bootstrap = (string)file_get_contents($root . '/AppInfo/Application.php');
+		self::assertStringNotContainsString('SnapshotListener', $bootstrap);
+		self::assertStringNotContainsString('ObjectLifecycleTransitionedEvent', $bootstrap);
+	}//end testNoSnapshotListenerIsSubscribed()
 }//end class
