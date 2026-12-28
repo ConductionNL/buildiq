@@ -77,7 +77,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/CreateAppHandler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateToVersionedModel.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppCatalogue.php"/>

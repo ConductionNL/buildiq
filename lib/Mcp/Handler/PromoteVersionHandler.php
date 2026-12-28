@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Mcp\Handler;
 
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
+use OCA\Buildiq\Service\AdminBypass;
 
 /**
  * Handles the buildiq.promoteVersion tool invocation.
@@ -55,7 +56,7 @@ class PromoteVersionHandler extends AbstractToolHandler {
 
 		// Spec REQ-OBVP-007 — NC admins are NOT auto-granted; caller must hold
 		// an explicit owners or editors entry on the Application.
-		$rbacError = $this->requireWriteRole(appSlug: $appSlug, allowAdminBypass: false);
+		$rbacError = $this->requireWriteRole(appSlug: $appSlug, adminBypass: AdminBypass::Denied);
 		if ($rbacError !== null) {
 			return $rbacError;
 		}
