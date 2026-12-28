@@ -81,9 +81,21 @@ final class ListenerRegistrar {
 			self::schemaOnly(event: ObjectDeletedEvent::class, listener: AutomationCleanupListener::class, schema: 'automation'),
 			// The published-Application read is cached across requests; a write
 			// to an Application drops it. Schema-only, like the guard above.
-			self::schemaOnly(event: ObjectCreatedEvent::class, listener: PublishedApplicationCacheListener::class, schema: PublishedApplicationProvider::APPLICATION_SCHEMA),
-			self::schemaOnly(event: ObjectUpdatedEvent::class, listener: PublishedApplicationCacheListener::class, schema: PublishedApplicationProvider::APPLICATION_SCHEMA),
-			self::schemaOnly(event: ObjectDeletedEvent::class, listener: PublishedApplicationCacheListener::class, schema: PublishedApplicationProvider::APPLICATION_SCHEMA),
+			self::schemaOnly(
+				event: ObjectCreatedEvent::class,
+				listener: PublishedApplicationCacheListener::class,
+				schema: PublishedApplicationProvider::APPLICATION_SCHEMA,
+			),
+			self::schemaOnly(
+				event: ObjectUpdatedEvent::class,
+				listener: PublishedApplicationCacheListener::class,
+				schema: PublishedApplicationProvider::APPLICATION_SCHEMA,
+			),
+			self::schemaOnly(
+				event: ObjectDeletedEvent::class,
+				listener: PublishedApplicationCacheListener::class,
+				schema: PublishedApplicationProvider::APPLICATION_SCHEMA,
+			),
 		];
 	}//end filteredObjectListeners()
 
