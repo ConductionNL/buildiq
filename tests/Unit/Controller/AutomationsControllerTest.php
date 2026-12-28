@@ -428,12 +428,10 @@ final class AutomationsControllerTest extends TestCase {
 			->willReturn(['name' => 'a', 'condition' => '', 'actions' => [['type' => 'send-notification', 'parameters' => []]], 'active' => true]);
 
 		$this->conditionExecutor->expects($this->once())
-			->method('execute')
+			->method('preview')
 			->with(
 				$this->anything(),
-				['amount' => 5000],
-				true,
-				null
+				['amount' => 5000]
 			)
 			->willReturn(['triggeredRules' => [['id' => 'a', 'name' => 'a', 'actions_executed' => ['send-notification (dry-run, skipped)']]], 'result' => [], 'errors' => []]);
 
@@ -461,7 +459,7 @@ final class AutomationsControllerTest extends TestCase {
 
 		$this->request->method('getParams')->willReturn(['payload' => []]);
 		$this->compiler->method('compileDryRunRule')->willReturn(['name' => 'a', 'condition' => '', 'actions' => [], 'active' => true]);
-		$this->conditionExecutor->method('execute')->willReturn(['triggeredRules' => [], 'result' => [], 'errors' => []]);
+		$this->conditionExecutor->method('preview')->willReturn(['triggeredRules' => [], 'result' => [], 'errors' => []]);
 		$this->compiler->expects($this->once())->method('approvalState')->willReturn('pending');
 
 		$response = $this->controller->dryRun(uuid: 'a-1');

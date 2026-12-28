@@ -103,8 +103,8 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->reader->method('findAsSystem')->willReturn([$kept, $dropped]);
 		$this->tables->method('forRuleSet')->willReturn([]);
 		$this->executor->expects($this->once())
-			->method('execute')
-			->with([$kept], ['a' => 1], true, $this->anything())
+			->method('preview')
+			->with([$kept], ['a' => 1], $this->anything())
 			->willReturn(['triggeredRules' => [['name' => 'kept']], 'result' => ['ok' => true], 'errors' => []]);
 
 		$outcome = $this->service->evaluateForApp(
@@ -123,7 +123,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			static fn (string $schema): array => $schema === 'rule-set' ? [['slug' => 'rs', 'ruleType' => 'decision-table']] : []
 		);
 		$this->tables->method('forRuleSet')->willReturn([]);
-		$this->executor->expects($this->never())->method('execute');
+		$this->executor->expects($this->never())->method('preview');
 
 		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
 
@@ -158,7 +158,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->cache->expects($this->never())->method('set');
 		$this->tables->expects($this->never())->method('forRuleSet');
 		$this->executor->expects($this->once())
-			->method('execute')
+			->method('preview')
 			->with([['name' => 'c']])
 			->willReturn(['triggeredRules' => [], 'result' => ['from' => 'cache'], 'errors' => []]);
 
@@ -172,7 +172,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			static fn (string $schema): array => $schema === 'rule-set' ? [['slug' => 'rs', 'ruleType' => 'condition-action']] : []
 		);
 		$this->tables->method('forRuleSet')->willReturn([]);
-		$this->executor->method('execute')->willReturnCallback(
+		$this->executor->method('preview')->willReturnCallback(
 			static function (): array {
 				usleep(520000);
 				return ['triggeredRules' => [], 'result' => [], 'errors' => ['first']];
@@ -202,8 +202,8 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->dispatcher->expects($this->never())->method('__invoke');
 
 		$refusal = null;
-		$this->executor->method('execute')->willReturnCallback(
-			static function (array $rules, array $payload, bool $dryRun, callable $dispatch) use (&$refusal): array {
+		$this->executor->method('preview')->willReturnCallback(
+			static function (array $rules, array $payload, callable $dispatch) use (&$refusal): array {
 				usleep(520000);
 				try {
 					$dispatch('send-notification', ['to' => 'x'], $payload);
@@ -234,8 +234,8 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			->willReturn('sent');
 
 		$answer = null;
-		$this->executor->method('execute')->willReturnCallback(
-			static function (array $rules, array $payload, bool $dryRun, callable $dispatch) use (&$answer): array {
+		$this->executor->method('preview')->willReturnCallback(
+			static function (array $rules, array $payload, callable $dispatch) use (&$answer): array {
 				$answer = $dispatch('send-notification', ['to' => 'x'], $payload);
 				return ['triggeredRules' => [], 'result' => [], 'errors' => []];
 			}

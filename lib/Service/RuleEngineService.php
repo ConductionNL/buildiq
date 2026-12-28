@@ -527,12 +527,12 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
-		$outcome = $this->conditionExecutor->execute(
-			$rules,
-			$evaluation->payload,
-			$evaluation->options->dryRun,
-			EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt)
-		);
+		$dispatcher = EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt);
+		if ($evaluation->options->dryRun === true) {
+			$outcome = $this->conditionExecutor->preview($rules, $evaluation->payload, $dispatcher);
+		} else {
+			$outcome = $this->conditionExecutor->execute($rules, $evaluation->payload, $dispatcher);
+		}
 
 		return [
 			'result' => $outcome['result'],
