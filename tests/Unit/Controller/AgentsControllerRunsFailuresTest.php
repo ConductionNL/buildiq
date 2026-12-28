@@ -26,6 +26,7 @@
  *
  * @uses \OCA\Buildiq\Service\CallerContext
  * @uses \OCA\Buildiq\Service\PermissionResolver
+ * @uses \OCA\Buildiq\Service\AgentRunReader
  * @uses \OCA\Buildiq\Service\RegisterStore
  * @uses \OCA\Buildiq\Support\ObjectRecord
  */
@@ -35,6 +36,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AgentsController;
+use OCA\Buildiq\Service\AgentRunReader;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
@@ -106,10 +108,12 @@ class AgentsControllerRunsFailuresTest extends TestCase {
 		$this->controller = new AgentsController(
 			request: $this->createMock(IRequest::class),
 			logger: $this->createMock(LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $registerMapper,
-				schemaMapper: $schemaMapper
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $registerMapper,
+					schemaMapper: $schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,

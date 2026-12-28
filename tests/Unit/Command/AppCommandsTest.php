@@ -219,7 +219,7 @@ class AppCommandsTest extends TestCase {
 	 */
 	public function testDeleteAsksAndKeepsTheDataByDefault(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
-		$deletion->expects($this->once())->method('deleteApplication')->with('app-m', 'meldingen', false)->willReturn([]);
+		$deletion->expects($this->once())->method('deleteApplication')->with('app-m', 'meldingen')->willReturn([]);
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$tester->setInputs(['n']);
@@ -239,7 +239,7 @@ class AppCommandsTest extends TestCase {
 	 */
 	public function testAForcedDeleteListsWhatWasLeft(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
-		$deletion->expects($this->once())->method('deleteApplication')->with('app-v', 'vergunningen', true)->willReturn(['register:vergunningen-production']);
+		$deletion->expects($this->once())->method('deleteApplicationAndData')->with('app-v', 'vergunningen')->willReturn(['register:vergunningen-production']);
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$this->assertSame(Command::FAILURE, $tester->execute(['slug' => 'vergunningen', '--force' => true, '--delete-data' => true]));

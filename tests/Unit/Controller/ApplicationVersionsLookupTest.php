@@ -28,6 +28,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -228,10 +231,8 @@ class ApplicationVersionsLookupTest extends TestCase {
 			request: $this->createMock(IRequest::class),
 			logger: $this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
-			registerMapper: $registerMapper,
-			schemaMapper: $schemaMapper,
-			userSession: $this->userSession,
-			groupManager: $groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $registerMapper, schemaMapper: $schemaMapper),
+			caller: new CallerGroups(userSession: $this->userSession, groupManager: $groupManager),
 			versionService: $this->createMock(ApplicationVersionService::class),
 			auditTrailMapper: null,
 		);
