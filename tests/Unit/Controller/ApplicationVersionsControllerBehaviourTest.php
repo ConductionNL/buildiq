@@ -60,6 +60,9 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 #[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
 #[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
 #[UsesClass(\OCA\Buildiq\Support\ReleaseRequest::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerGroups::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodePolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterSchemaIds::class)]
 class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	/**
 	 * The application row every test resolves by default.
