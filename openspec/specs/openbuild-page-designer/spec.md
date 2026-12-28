@@ -82,6 +82,8 @@ following invariants before allowing a save:
 
 #### Scenario: Duplicate id blocks save with a marked error
 
+@e2e exclude covered in part by tests/components/page-editor/PageListEditor.spec.js > 'flags duplicate ids and surfaces the error paragraph' (vitest); the side-panel entry and the disabled Save for a duplicate id are not asserted
+
 - **WHEN** two pages in the list share the same `id` value
 - **THEN** both rows display an inline error mark
 - **AND** the manifest validator surfaces the duplication in the
@@ -212,6 +214,8 @@ SHALL expose:
 **ID:** REQ-OBPD-006
 
 #### Scenario: Setting submitHandler clears submitEndpoint
+
+@e2e exclude covered in part by tests/components/page-editor/FormPageEditor.spec.js > 'setSubmitHandler clears submitEndpoint (mutex)' (vitest) and tests/components/page-editor/FormPageEditor.spec.js > 'after a handler replaces the endpoint, the picker shows the handler branch' (vitest); that the validator passes is not asserted
 
 - **WHEN** the user enters a `submitEndpoint` and then types a value
   into `submitHandler`
@@ -344,6 +348,8 @@ manifest writes (ADR-022).
 
 #### Scenario: Save persists via OR REST
 
+@e2e exclude covered in part by tests/views/PageDesignerHost.spec.js > 'save() persists onto the ApplicationVersion when one is resolved' (vitest); the code PATCHes the manifest onto the ApplicationVersion, not a PUT of the full Application as written here, and the dirty indicator is not asserted
+
 - **WHEN** the user clicks Save with a valid manifest
 - **THEN** the editor sends a PUT to OR's
   `/api/objects/buildiq/application/{uuid}` endpoint with the full
@@ -352,6 +358,8 @@ manifest writes (ADR-022).
 - **AND** the editor's "dirty" indicator clears
 
 #### Scenario: Save is blocked when validator reports errors
+
+@e2e exclude covered in part by tests/views/PageDesigner.spec.js > 'canSaveAndPreview is false when validator reports errors' (vitest); the tooltip with the error count is not asserted
 
 
 - **WHEN** the validator has at least one open error in the
@@ -416,6 +424,8 @@ responsive and the validator output catches up asynchronously.
   click-to-focus link to the column row
 
 #### Scenario: Validator debounce coalesces rapid edits
+
+@e2e exclude covered by tests/composables/useManifestValidator.spec.js > 'coalesces rapid edits to a single validator call' (vitest) and tests/composables/useManifestValidator.spec.js > 'does NOT call validateManifest synchronously (UI thread stays free)' (vitest)
 
 - **WHEN** the user types eight characters into a field within 200ms
 - **THEN** the validator runs at most once during that window

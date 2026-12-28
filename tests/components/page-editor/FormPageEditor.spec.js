@@ -103,6 +103,15 @@ describe('FormPageEditor', () => {
 		expect(next).not.toHaveProperty('submitEndpoint')
 	})
 
+	it('after a handler replaces the endpoint, the picker shows the handler branch', async () => {
+		const wrapper = mountEditor({ submitEndpoint: '/api/objects/x' })
+		wrapper.vm.setSubmitHandler('saveDraft')
+		await wrapper.vm.$nextTick()
+		const next = wrapper.emitted('update:config')[0][0]
+		await wrapper.setProps({ config: next })
+		expect(wrapper.vm.submitShape).toBe('handler')
+	})
+
 	it('setSubmitEndpoint clears submitHandler (mutex)', async () => {
 		const wrapper = mountEditor({ submitHandler: 'saveDraft' })
 		wrapper.vm.setSubmitEndpoint('/api/objects/x')
