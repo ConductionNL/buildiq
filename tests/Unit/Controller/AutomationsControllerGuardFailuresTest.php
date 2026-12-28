@@ -234,7 +234,7 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 	public function testDryRunReportsAnExecutorFailureWithoutItsMessage(): void {
 		$this->grantOwner();
 		$this->compiler->method('compileDryRunRule')->willReturn(['id' => 'rule-1']);
-		$this->conditionExecutor->method('execute')
+		$this->conditionExecutor->method('preview')
 			->willThrowException(new RuntimeException('expression engine segfault'));
 		$this->params = ['payload' => ['field' => 'value']];
 
@@ -265,7 +265,7 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 			'permissions' => ['editors' => ['user:alice']],
 		]);
 		$this->compiler->method('compileDryRunRule')->willReturn(['id' => 'rule-1']);
-		$this->conditionExecutor->method('execute')
+		$this->conditionExecutor->method('preview')
 			->willReturn(['triggeredRules' => [], 'errors' => []]);
 		$this->params = ['payload' => []];
 

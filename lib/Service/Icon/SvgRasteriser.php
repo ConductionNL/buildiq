@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Icon;
 
+use Imagick;
+use ImagickPixel;
 use Throwable;
 
 /**
@@ -57,7 +59,7 @@ class SvgRasteriser {
 		}
 
 		try {
-			return \Imagick::queryFormats('SVG') !== [];
+			return Imagick::queryFormats('SVG') !== [];
 		} catch (Throwable $e) {
 			return false;
 		}
@@ -108,11 +110,11 @@ class SvgRasteriser {
 	 * @return string|null The PNG bytes, or null when Imagick produced none.
 	 */
 	private function render(string $svg, int $size): ?string {
-		$image = new \Imagick();
-		$image->setBackgroundColor(new \ImagickPixel('transparent'));
+		$image = new Imagick();
+		$image->setBackgroundColor(new ImagickPixel('transparent'));
 		$image->readImageBlob($svg);
 		$image->setImageFormat('png32');
-		$image->resizeImage($size, $size, \Imagick::FILTER_LANCZOS, 1, true);
+		$image->resizeImage($size, $size, Imagick::FILTER_LANCZOS, 1, true);
 		$png = $image->getImageBlob();
 		$image->clear();
 		if ($png === '') {
