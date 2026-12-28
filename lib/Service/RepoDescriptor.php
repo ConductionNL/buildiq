@@ -88,10 +88,10 @@ final class RepoDescriptor {
 	/**
 	 * One descriptor entry, left out when its value is empty.
 	 *
-	 * @param string              $key   The descriptor key.
-	 * @param array<array-key,mixed> $value The value, a map or a list.
+	 * @param string       $key   The descriptor key.
+	 * @param array<mixed> $value The value: a map or a list.
 	 *
-	 * @return array<string,array<array-key,mixed>>
+	 * @return array<string,array<mixed>>
 	 *
 	 * @spec exclude shared descriptor field derivation for the repo serialisers, no behaviour of its own
 	 */

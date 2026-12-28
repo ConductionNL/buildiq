@@ -33,6 +33,8 @@ use OCA\Buildiq\Exception\ReleaseOverrideRefusedException;
 use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Service\PermissionResolver;
+use OCA\Buildiq\Service\PromotionAccess;
+use OCA\Buildiq\Service\PromotionFailureResponder;
 use OCA\Buildiq\Service\VersionPromotionService;
 use OCA\Buildiq\Support\ReleaseOverride;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -100,11 +102,14 @@ class VersionPromotionControllerTest extends TestCase {
 
 		$this->controller = new VersionPromotionController(
 			request: $this->request,
-			logger: $this->logger,
-			objectService: $this->objectService,
 			userSession: $this->userSession,
 			promotionService: $this->promotionService,
-			permissionResolver: $permissionResolver,
+			access: new PromotionAccess(
+				logger: $this->logger,
+				objectService: $this->objectService,
+				permissionResolver: $permissionResolver
+			),
+			failures: new PromotionFailureResponder(logger: $this->logger),
 		);
 	}//end setUp()
 

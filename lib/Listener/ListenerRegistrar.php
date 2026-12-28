@@ -52,6 +52,8 @@ final class ListenerRegistrar {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	public function filteredObjectListeners(): array {
+		$published = PublishedApplicationProvider::APPLICATION_SCHEMA;
+
 		return [
 			// Cross-row integrity guard, CREATE half (see registerObjectGuardListeners() for the full
 			// rationale and the UPDATE half). Declares its schema interest up front:
@@ -81,21 +83,9 @@ final class ListenerRegistrar {
 			self::schemaOnly(event: ObjectDeletedEvent::class, listener: AutomationCleanupListener::class, schema: 'automation'),
 			// The published-Application read is cached across requests; a write
 			// to an Application drops it. Schema-only, like the guard above.
-			self::schemaOnly(
-				event: ObjectCreatedEvent::class,
-				listener: PublishedApplicationCacheListener::class,
-				schema: PublishedApplicationProvider::APPLICATION_SCHEMA,
-			),
-			self::schemaOnly(
-				event: ObjectUpdatedEvent::class,
-				listener: PublishedApplicationCacheListener::class,
-				schema: PublishedApplicationProvider::APPLICATION_SCHEMA,
-			),
-			self::schemaOnly(
-				event: ObjectDeletedEvent::class,
-				listener: PublishedApplicationCacheListener::class,
-				schema: PublishedApplicationProvider::APPLICATION_SCHEMA,
-			),
+			self::schemaOnly(event: ObjectCreatedEvent::class, listener: PublishedApplicationCacheListener::class, schema: $published),
+			self::schemaOnly(event: ObjectUpdatedEvent::class, listener: PublishedApplicationCacheListener::class, schema: $published),
+			self::schemaOnly(event: ObjectDeletedEvent::class, listener: PublishedApplicationCacheListener::class, schema: $published),
 		];
 	}//end filteredObjectListeners()
 

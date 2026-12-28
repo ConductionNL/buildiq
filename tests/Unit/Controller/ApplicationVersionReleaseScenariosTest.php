@@ -25,6 +25,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -132,10 +135,8 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 			request: $this->createMock(originalClassName: IRequest::class),
 			logger: $this->createMock(originalClassName: LoggerInterface::class),
 			objectService: $objects,
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			userSession: $session,
-			groupManager: $groups,
+			ids: new RegisterSchemaIds(registerMapper: $this->createMock(originalClassName: RegisterMapper::class), schemaMapper: $this->createMock(originalClassName: SchemaMapper::class)),
+			caller: new CallerGroups(userSession: $session, groupManager: $groups),
 			versionService: $this->versionService,
 			auditTrailMapper: null,
 		);
