@@ -402,7 +402,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->arrangeOwnedDeletableApp();
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', false)
+			->with('u-app', 'demo')
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -420,8 +420,8 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->arrangeOwnedDeletableApp();
 		$this->requestDeleteData('1');
 		$this->deletionService->expects($this->once())
-			->method('deleteApplication')
-			->with('u-app', 'demo', true)
+			->method('deleteApplicationAndData')
+			->with('u-app', 'demo')
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -441,7 +441,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->requestDeleteData('false');
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', false)
+			->with('u-app', 'demo')
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -459,7 +459,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->requestDeleteData('no');
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', false)
+			->with('u-app', 'demo')
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -475,8 +475,8 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->arrangeOwnedDeletableApp();
 		$this->requestDeleteData('true');
 		$this->deletionService->expects($this->once())
-			->method('deleteApplication')
-			->with('u-app', 'demo', true)
+			->method('deleteApplicationAndData')
+			->with('u-app', 'demo')
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -500,6 +500,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		]);
 		$this->objectService->method('find')->willReturn($app);
 		$this->deletionService->expects($this->never())->method('deleteApplication');
+		$this->deletionService->expects($this->never())->method('deleteApplicationAndData');
 
 		$response = $this->controller->destroy('u-app');
 		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
