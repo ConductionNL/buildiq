@@ -82,6 +82,8 @@ following invariants before allowing a save:
 
 #### Scenario: Duplicate id blocks save with a marked error
 
+@e2e exclude covered in part by tests/components/page-editor/PageListEditor.spec.js > 'flags duplicate ids and surfaces the error paragraph' (vitest); the side-panel entry and the disabled Save for a duplicate id are not asserted
+
 - **WHEN** two pages in the list share the same `id` value
 - **THEN** both rows display an inline error mark
 - **AND** the manifest validator surfaces the duplication in the
@@ -421,6 +423,8 @@ responsive and the validator output catches up asynchronously.
   click-to-focus link to the column row
 
 #### Scenario: Validator debounce coalesces rapid edits
+
+@e2e exclude covered by tests/composables/useManifestValidator.spec.js > 'coalesces rapid edits to a single validator call' (vitest) and tests/composables/useManifestValidator.spec.js > 'does NOT call validateManifest synchronously (UI thread stays free)' (vitest)
 
 - **WHEN** the user types eight characters into a field within 200ms
 - **THEN** the validator runs at most once during that window
