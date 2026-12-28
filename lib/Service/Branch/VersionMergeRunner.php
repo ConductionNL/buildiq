@@ -139,7 +139,7 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 		$merged = $this->merger->merge(base: $states['base'], source: $states['source'], target: $states['target']);
 
 		return $merged + [
-			'breaking' => VersionSchemaWriter::breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']),
+			'breaking' => $this->schemas->breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']),
 			'targetHash' => $this->hashOf(version: $request->target),
 		];
 	}//end preview()
@@ -168,7 +168,7 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 			throw new VersionBranchRefused(errorCode: 'unresolved_conflicts', detail: $e->getMessage());
 		}
 
-		$breaking = VersionSchemaWriter::breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']);
+		$breaking = $this->schemas->breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']);
 		if ($breaking !== [] && $request->acknowledgeBreaking() === false) {
 			throw new VersionBranchRefused(errorCode: 'breaking_change', detail: 'The merge makes a breaking schema change: ' . implode(' ', $breaking));
 		}
@@ -191,6 +191,8 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 	 * @param array{manifest: array<string,mixed>, branchBase: array<string,mixed>} $changes The neutral merged manifest and the new `branchBase`.
 	 *
 	 * @return array<string,mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function saveTarget(VersionMergeRequest $request, array $changes): array {
 		$current = $request->target;

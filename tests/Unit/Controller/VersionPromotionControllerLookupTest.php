@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\VersionPromotionController;
 use OCA\Buildiq\Service\PermissionResolver;
+use OCA\Buildiq\Service\PromotionAccess;
+use OCA\Buildiq\Service\PromotionFailureResponder;
 use OCA\Buildiq\Service\VersionPromotionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -42,6 +44,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 #[CoversClass(\OCA\Buildiq\Controller\VersionPromotionController::class)]
 #[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\PromotionAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\PromotionFailureResponder::class)]
 #[UsesClass(\OCA\Buildiq\Exception\InsufficientPermissionException::class)]
 #[UsesClass(\OCA\Buildiq\Exception\VersionPromotionException::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
@@ -97,11 +101,14 @@ class VersionPromotionControllerLookupTest extends TestCase {
 
 		return new VersionPromotionController(
 			request: $this->request,
-			logger: $this->logger,
-			objectService: $this->objectService,
 			userSession: $session,
 			promotionService: $this->promotionService,
-			permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class)),
+			access: new PromotionAccess(
+				logger: $this->logger,
+				objectService: $this->objectService,
+				permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class))
+			),
+			failures: new PromotionFailureResponder(logger: $this->logger),
 		);
 
 	}//end controller()
