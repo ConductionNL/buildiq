@@ -65,6 +65,7 @@ use RuntimeException;
 #[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\SyncRequestParams::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Service\StoreCatalogue::class)]
 #[UsesClass(\OCA\Buildiq\Service\StoreClient::class)]
 #[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
