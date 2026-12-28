@@ -33,6 +33,7 @@ use OCA\Buildiq\Listener\ListenerRegistrar;
 use OCA\Buildiq\Mcp\McpRegistrar;
 use OCA\Buildiq\Middleware\MiddlewareRegistrar;
 use OCA\Buildiq\Repair\RepairRegistrar;
+use OCA\Buildiq\Service\NavigationAndWidgetBooter;
 use OCA\Buildiq\Service\ServiceRegistrar;
 use OCA\Buildiq\Settings\SettingsRegistrar;
 use OCA\OpenRegister\AppHost\Bootstrap;
@@ -375,7 +376,7 @@ class Application extends App implements IBootstrap {
 	 */
 	private function registerNavEntries(IBootContext $context): void {
 		try {
-			(new ServiceRegistrar())->registerNavEntries(container: $context->getAppContainer());
+			(new NavigationAndWidgetBooter())->registerNavEntries(container: $context->getAppContainer());
 		} catch (\Throwable $e) {
 			// Boot must never throw — log and continue.
 			// OpenRegister may not be installed on this instance.
@@ -402,7 +403,7 @@ class Application extends App implements IBootstrap {
 	 */
 	private function registerDashboardWidgets(IBootContext $context): void {
 		try {
-			(new ServiceRegistrar())->registerDashboardWidgets(container: $context->getAppContainer());
+			(new NavigationAndWidgetBooter())->registerDashboardWidgets(container: $context->getAppContainer());
 		} catch (\Throwable $e) {
 			\OCP\Server::get(LoggerInterface::class)->warning(
 				'Buildiq: dashboard-widget registration failed during boot: ' . $e->getMessage(),
