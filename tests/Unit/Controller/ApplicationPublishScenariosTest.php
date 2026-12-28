@@ -26,6 +26,8 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationPublishController;
 use OCA\Buildiq\Service\ApplicationDeletionService;
+use OCA\Buildiq\Service\ApplicationPublication;
+use OCA\Buildiq\Service\ApplicationStatusWriter;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -84,11 +86,18 @@ class ApplicationPublishScenariosTest extends TestCase {
 		$this->controller = new ApplicationPublishController(
 			request: $this->createMock(IRequest::class),
 			logger: $this->createMock(LoggerInterface::class),
-			objectService: $this->objectService,
 			userSession: $this->userSession,
-			permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class)),
 			deletionService: $this->createMock(ApplicationDeletionService::class),
-			credentialRegistrar: $this->createMock(VirtualAppCredentialRegistrar::class),
+			publication: new ApplicationPublication(
+				logger: $this->createMock(LoggerInterface::class),
+				objectService: $this->objectService,
+				permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class))
+			),
+			statusWriter: new ApplicationStatusWriter(
+				logger: $this->createMock(LoggerInterface::class),
+				objectService: $this->objectService,
+				credentialRegistrar: $this->createMock(VirtualAppCredentialRegistrar::class)
+			)
 		);
 	}//end setUp()
 

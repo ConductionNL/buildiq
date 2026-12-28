@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Mcp\Handler;
 
 use OCA\Buildiq\Mcp\Handler\AbstractToolHandler;
+use OCA\Buildiq\Service\AdminBypass;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Support\ObjectRecord;
@@ -170,8 +171,8 @@ final class AbstractToolHandlerWriteGuardTest extends TestCase {
 		$resolver->expects($this->never())->method('matchesCaller');
 
 		$lostSession = $this->handler(users: [$this->user('alice'), null], resolver: $resolver);
-		$this->assertSame($forbidden, $lostSession->call('requireWriteRole', ['permits', false]));
-		$this->assertSame($forbidden, $this->handler(users: [$this->user('alice')], resolver: $resolver)->call('requireWriteRole', ['permits', false]));
+		$this->assertSame($forbidden, $lostSession->call('requireWriteRole', ['permits', AdminBypass::Denied]));
+		$this->assertSame($forbidden, $this->handler(users: [$this->user('alice')], resolver: $resolver)->call('requireWriteRole', ['permits', AdminBypass::Denied]));
 	}//end testALostSessionOrUnreadablePermissionsIsForbidden()
 
 	/**

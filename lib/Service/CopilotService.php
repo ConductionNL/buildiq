@@ -2413,10 +2413,9 @@ class CopilotService implements CopilotServiceInterface {
 			// `openbuild-<slug>-production` and every schema behind with no app
 			// to reach them by, against a spec that says in as many words that
 			// a failed plan leaves no plan-created state behind.
-			$report['orphaned'] = $this->appDeletionService->deleteApplication(
+			$report['orphaned'] = $this->appDeletionService->deleteApplicationAndData(
 				appUuid: $created['uuid'],
-				appSlug: (string)$created['slug'],
-				deleteData: true
+				appSlug: (string)$created['slug']
 			);
 			$report['deletedApp'] = (string)$created['slug'];
 		} catch (Throwable $e) {

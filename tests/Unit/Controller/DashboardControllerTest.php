@@ -31,6 +31,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\EmbedOrigins;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -130,8 +131,10 @@ class DashboardControllerTest extends TestCase {
 			),
 			navigationManager: $this->navigationManager,
 			rasteriser: $rasteriser,
-			manifestResolver: $this->createMock(ManifestResolverServiceInterface::class),
-			embedOrigins: new EmbedOrigins()
+			framing: new PageFramingPolicy(
+				manifestResolver: $this->createMock(ManifestResolverServiceInterface::class),
+				embedOrigins: new EmbedOrigins()
+			)
 		);
 	}//end dashboard()
 
