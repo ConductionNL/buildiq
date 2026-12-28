@@ -621,8 +621,6 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 
 #### Scenario: A maker exports a rule set
 
-@e2e exclude covered by tests/Unit/Controller/RulesControllerExportTest.php::testAMakerExportsARuleSetWithItsTableAndTestCasesAndNoLogs (phpunit; the table and both test cases, no logs) and tests/views/RuleSetsPageExport.spec.js > 'A maker exports a rule set: the browser downloads one JSON file named after the slug with the table and both test cases' (vitest; the download and its file name)
-
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set
 - **THEN** the browser downloads a JSON file named after the rule set's slug
