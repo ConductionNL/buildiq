@@ -38,6 +38,8 @@ use OCP\Files\IRootFolder;
 use OCP\Http\Client\IClientService;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -45,10 +47,9 @@ use ReflectionMethod;
 
 /**
  * Unit tests for how DocumentGenerationService finds the generate route.
- *
- * @covers \OCA\Buildiq\Service\DocumentGenerationService
- * @uses \OCA\Buildiq\Service\FleetAppId
  */
+#[CoversClass(\OCA\Buildiq\Service\DocumentGenerationService::class)]
+#[UsesClass(\OCA\Buildiq\Service\FleetAppId::class)]
 class DocumentGenerationRouteTest extends TestCase {
 
 	/**

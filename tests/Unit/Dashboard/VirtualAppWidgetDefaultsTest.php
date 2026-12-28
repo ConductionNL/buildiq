@@ -36,17 +36,18 @@ use OCP\Dashboard\Model\WidgetItems;
 use OCP\IGroupManager;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Defaults of a dashboard widget built from a bare panel.
- *
- * @covers \OCA\Buildiq\Dashboard\VirtualAppWidget
- * @uses   \OCA\Buildiq\Dashboard\VirtualAppWidgetContext
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetDescriptor
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Dashboard\VirtualAppWidget::class)]
+#[UsesClass(\OCA\Buildiq\Dashboard\VirtualAppWidgetContext::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 final class VirtualAppWidgetDefaultsTest extends TestCase {
 
 	/**

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * choosing a file, what the file panel says about it, moving between steps,
  * the preview columns, the CSV sample, the error report download and close.
  */
+
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

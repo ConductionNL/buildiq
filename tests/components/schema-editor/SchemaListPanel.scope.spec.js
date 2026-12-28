@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/specs/data-scopes-authoring/spec.md#req-obdsa-005
  */
+
 import { describe, expect, it } from 'vitest'
 import { scopeSummary } from '../../../src/components/schema-editor/SchemaListPanel.vue'
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -20,6 +20,7 @@
  * buildiq's connector widget already writes; the strict JSON schema's
  * `widgetDef` does not list it yet, so it is not validated against here.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import WidgetBuilder from '../../src/components/page-editor/fields/WidgetBuilder.vue'

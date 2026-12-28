@@ -30,6 +30,8 @@ use OCA\Buildiq\Repair\PopulateApplicationPermissions;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,10 +40,9 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Edge-case tests for PopulateApplicationPermissions.
- *
- * @covers \OCA\Buildiq\Repair\PopulateApplicationPermissions
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Repair\PopulateApplicationPermissions::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class PopulateApplicationPermissionsEdgeCasesTest extends TestCase {
 
 	/**

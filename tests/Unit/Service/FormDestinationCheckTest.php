@@ -79,7 +79,7 @@ final class FormDestinationCheckTest extends TestCase {
 		$findings = $check->check(register: 'dossiq', schema: 'case', mapping: []);
 
 		self::assertSame([FormDestinationCheck::DESTINATION_UNCHECKED], array_column($findings, 'code'));
-		self::assertStringContainsString('could not be read', $findings[0]['message']);
+		self::assertSame('The schema "case" could not be read, so the form could not be checked and cannot be published.', $findings[0]['message']);
 	}//end testAnUnreadableSchemaRefuses()
 
 	/**
@@ -97,7 +97,7 @@ final class FormDestinationCheckTest extends TestCase {
 		$findings = $check->check(register: 'dossiq', schema: 'case', mapping: []);
 
 		self::assertSame([FormDestinationCheck::DESTINATION_UNCHECKED], array_column($findings, 'code'));
-		self::assertStringContainsString('holds no schema', $findings[0]['message']);
+		self::assertSame('The register "dossiq" holds no schema called "case", so the form has nowhere to save into.', $findings[0]['message']);
 	}//end testARegisterWithoutTheSchemaRefuses()
 
 	/**

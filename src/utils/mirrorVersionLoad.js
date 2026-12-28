@@ -1,4 +1,4 @@
-/**
+/*!
  * Mirror a `useApplicationVersion()` result into a builder view's own
  * `applicationVersion`, `versionLoading` and `versionError` while it loads.
  *

@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec pinning ExportJobsTab.vue: it hands the resolved application's
  * slug and uuid to ExportJobsList, and shows the resolution error otherwise.
  */
+
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 

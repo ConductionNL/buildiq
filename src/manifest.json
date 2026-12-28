@@ -393,7 +393,8 @@
 			"title": "Apps",
 			"actionsComponent": "VirtualAppsActions",
 			"slots": {
-				"delete-dialog": "AppDeleteDialogSlot"
+				"delete-dialog": "AppDeleteDialogSlot",
+				"empty": "AppsEmptyState"
 			},
 			"config": {
 				"register": "buildiq",

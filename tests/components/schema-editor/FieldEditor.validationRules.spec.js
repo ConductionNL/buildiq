@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md
  */
+
 import { shallowMount } from '@vue/test-utils'
 import Ajv from 'ajv'
 import { describe, expect, it } from 'vitest'

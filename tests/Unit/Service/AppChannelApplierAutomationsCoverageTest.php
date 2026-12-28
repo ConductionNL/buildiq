@@ -26,6 +26,7 @@ use OCA\Buildiq\Service\AgentChannelProvisioner;
 use OCA\Buildiq\Service\AppChannelApplier;
 use OCA\Buildiq\Service\ChannelApplyReport;
 use OCA\Buildiq\Service\ChannelProvisioners;
+use OCA\Buildiq\Service\ConnectorCredentialRefs;
 use OCA\Buildiq\Service\ConnectorRegisterAvailability;
 use OCA\Buildiq\Service\ContainerLocator;
 use OCA\Buildiq\Service\DataRegisterProvisioner;
@@ -57,6 +58,7 @@ use ReflectionMethod;
 #[UsesClass(FlowChannelProvisioner::class)]
 #[UsesClass(SkillChannelDelegate::class)]
 #[UsesClass(FleetAppId::class)]
+#[UsesClass(ConnectorCredentialRefs::class)]
 class AppChannelApplierAutomationsCoverageTest extends TestCase {
 
 	/**

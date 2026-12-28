@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for services/manifestPageDefaults.js: page config and title
  * defaults applied to a loaded manifest for the standalone runtime.
  */
+
 import { describe, expect, it } from 'vitest'
 import { normalizeManifestPages } from '../../src/services/manifestPageDefaults.js'
 

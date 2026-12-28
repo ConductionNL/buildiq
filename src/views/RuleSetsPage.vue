@@ -287,6 +287,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} ruleSet The rule set.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		async runTests(ruleSet) {
@@ -312,6 +313,7 @@ export default {
 		},
 
 		/**
+		 * @param {string} slug The rule set slug.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		testBadgeLabel(slug) {

@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: an app's API tab (change operate-api-docs, task T03,
  * REQ-BQAD-001 and REQ-BQAD-003).

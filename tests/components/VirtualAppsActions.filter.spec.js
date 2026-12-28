@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * query it writes (cleared for 'all', other query keys kept), no navigation
  * when the filter is unchanged, and nothing at all without a router.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import VirtualAppsActions from '../../src/components/VirtualAppsActions.vue'

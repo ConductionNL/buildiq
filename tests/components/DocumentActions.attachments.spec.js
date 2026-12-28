@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * non-empty prop wins, otherwise the injected manifest's
  * `runtime.documents[]`, otherwise nothing.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import DocumentActions from '../../src/components/runtime/DocumentActions.vue'

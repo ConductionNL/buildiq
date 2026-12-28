@@ -41,27 +41,28 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * Covers PageLayoutAuthoringService's re-cut pruning and save guard.
- *
- * @covers \OCA\Buildiq\Service\PageLayoutAuthoringService
- * @uses   \OCA\Buildiq\Integration\PageLayoutLeafProvider
- * @uses   \OCA\Buildiq\Service\LayoutDeltaService
- * @uses   \OCA\Buildiq\Service\PageLayoutFrozenBase
- * @uses   \OCA\Buildiq\Service\PageLayoutLayerStack
- * @uses   \OCA\Buildiq\Service\PageLayoutParts
- * @uses   \OCA\Buildiq\Service\PageLayoutPresenter
- * @uses   \OCA\Buildiq\Service\PageLayoutValidator
- * @uses   \OCA\Buildiq\Service\AuthoredRowReader
- * @uses   \OCA\Buildiq\Service\KeyedListMerger
- * @uses   \OCA\Buildiq\Service\PageLayoutBodyRules
- * @uses   \OCA\Buildiq\Support\CanonicalJson
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\PageLayoutAuthoringService::class)]
+#[UsesClass(\OCA\Buildiq\Integration\PageLayoutLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutFrozenBase::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutLayerStack::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutParts::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutValidator::class)]
+#[UsesClass(\OCA\Buildiq\Service\AuthoredRowReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\KeyedListMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutBodyRules::class)]
+#[UsesClass(\OCA\Buildiq\Support\CanonicalJson::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class PageLayoutAuthoringServiceRecutCoverageTest extends TestCase {
 
 	/**

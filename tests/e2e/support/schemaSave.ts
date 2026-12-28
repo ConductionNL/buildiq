@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Shared e2e helper: click the schema designer's Save and wait for the write.
  *
  * Every caller here used to do `click()` + `waitForLoadState('networkidle')`.

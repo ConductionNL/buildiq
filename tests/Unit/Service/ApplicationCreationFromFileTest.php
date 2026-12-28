@@ -40,6 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -218,12 +219,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * Scenario "A maker starts an app from a spreadsheet": one schema with name, address and status,
 	 * 40 records in the first version's register, and a list page first with a detail page.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-import-wizard/spec.md#a-maker-starts-an-app-from-a-spreadsheet
 	 */
+	#[Test]
 	public function aMakerStartsAnAppFromASpreadsheet(): void {
 		$imported = [];
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturnCallback(
@@ -267,10 +268,10 @@ class ApplicationCreationFromFileTest extends TestCase {
 	/**
 	 * With several versions every version gets the schema and pages, and only the first gets the records.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function onlyTheFirstVersionGetsTheRecords(): void {
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturn(['created' => 40, 'errors' => []]);
 
@@ -287,12 +288,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * Scenario "A file that cannot be read creates nothing": OpenRegister refuses the rows, the wizard
 	 * shows the import error, and the import, schema, register, version and app are all removed.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
+	#[Test]
 	public function aFileOpenRegisterCannotImportCreatesNothing(): void {
 		$this->importer->method('importFromCsv')->willReturn([
 			'permits' => ['created' => 3, 'errors' => [['row' => 4, 'error' => 'Row 4 has 5 cells, the header has 3.']]],
@@ -319,10 +320,10 @@ class ApplicationCreationFromFileTest extends TestCase {
 	/**
 	 * An import that throws rolls back the same way, with nothing to undo.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function anImportThatFailsRollsEverythingBack(): void {
 		$this->importer->method('importFromCsv')->willThrowException(new \RuntimeException('The file is not a valid CSV file.'));
 		$this->importer->expects(self::never())->method('softDeleteByImportJobId');
@@ -342,12 +343,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * A file that cannot be read, or an instance without the importer:
 	 * refused at validation, before anything is saved.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
+	#[Test]
 	public function unusableFilesAreRefusedBeforeAnythingIsSaved(): void {
 		$this->objectService->expects(self::never())->method('saveObject');
 		$this->schemaMapper->expects(self::never())->method('createFromArray');

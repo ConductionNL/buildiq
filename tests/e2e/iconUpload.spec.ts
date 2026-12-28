@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Playwright e2e — icon upload on the Application detail page (spec A task 7.5).
  *
  * UN-QUARANTINED AND REWRITTEN 2026-07-30. The file sat behind

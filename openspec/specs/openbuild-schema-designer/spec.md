@@ -257,11 +257,13 @@ accept free-text code in any field that affects runtime behaviour.
 
 #### Scenario: Calculation editor rejects free-text PHP
 
-- **WHEN** the user types `<?php return ... ?>` into a calculation
-  expression field
-- **THEN** the editor surfaces "expression must use the declarative
-  formula DSL"
-- **AND** the Save button is disabled
+- **GIVEN** the calculation editor builds an expression from parts
+  (field, value, operator), with no free-text expression field
+- **WHEN** the user types `<?php return ... ?>` into a value part
+- **THEN** it is kept as a plain text value in the declarative
+  expression, never as code
+
+@e2e exclude covered by tests/components/schema-editor/CalculationEditor.spec.js > 'keeps typed PHP as a plain text value, never as code' (vitest)
 
 ### Requirement: Live validation and explicit Save persist to OR's runtime schema CRUD
 

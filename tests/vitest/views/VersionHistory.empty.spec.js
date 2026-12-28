@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -6,6 +6,7 @@
  * a never-published Application'): a draft app with no ApplicationVersion
  * rows shows the empty state, and the empty fetch logs no console error.
  */
+
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Service\Credential;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
 
 /**
  * Resolver arguments, credential gating, app-id alphabet and log lines of the registrar.
- *
- * @covers \OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar
  */
+#[CoversClass(\OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar::class)]
 final class VirtualAppCredentialRegistrarCallsTest extends TestCase {
 
 	/**

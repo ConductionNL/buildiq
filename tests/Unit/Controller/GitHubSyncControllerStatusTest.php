@@ -45,6 +45,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -376,10 +377,10 @@ class GitHubSyncControllerStatusTest extends TestCase {
 	 * @param string $outcome The service outcome.
 	 * @param int $expected The HTTP status it must answer with.
 	 *
-	 * @dataProvider pushOutcomes
 	 *
 	 * @return void
 	 */
+	#[DataProvider('pushOutcomes')]
 	public function testAPushOutcomeMapsToItsStatus(string $outcome, int $expected): void {
 		$this->authenticate(uid: 'alice');
 		$this->syncService->method('loadApplicationBySlug')->willReturn([

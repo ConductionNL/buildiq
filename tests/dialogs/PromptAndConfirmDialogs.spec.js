@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The two generic dialogs: PromptTextDialog submits a trimmed, non-blank value;
  * ConfirmActionDialog confirms or cancels and locks itself while busy.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ConfirmActionDialog from '../../src/dialogs/ConfirmActionDialog.vue'

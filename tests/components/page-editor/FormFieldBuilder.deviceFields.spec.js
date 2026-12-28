@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -11,6 +11,7 @@
  * @spec form-device-fields#a-public-form-cannot-ask-for-a-position
  * @spec openspec/specs/form-device-fields/spec.md#the-builder-adds-the-file-property
  */
+
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../../src/components/page-editor/fields/FormFieldBuilder.vue'

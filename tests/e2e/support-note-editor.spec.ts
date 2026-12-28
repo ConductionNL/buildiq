@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -29,6 +29,7 @@
  * @e2e support-note::switched-on-the-note-shows-on-first-open
  * @e2e support-note::no-support-block-no-note
  */
+
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'

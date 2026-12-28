@@ -29,12 +29,12 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\UuidV4;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Db\DoesNotExistException;
-use stdClass;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -184,103 +184,128 @@ class SeedHelloWorldFixture extends Command {
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$register = ApplicationVersionServiceInterface::REGISTER_SLUG;
-
 		try {
-			// Guard on the Application object (survives disable/enable), not just
-			// the built-app-route (cleared on disable) — otherwise re-seeding
-			// accumulates duplicate hello-world apps that make loadApplication()
-			// 404 on the ambiguous slug.
-			if ($this->applicationExists(register: $register) === true || $this->routeExists(register: $register) === true) {
-				$output->writeln('<info>hello-world fixture already present — skipping the virtual app.</info>');
-				// Still ensure the register: installs seeded before this step
-				// existed have the app but no register, and re-running the seed
-				// is how they get one.
-				$this->ensureVersionRegister(output: $output);
-				$this->seedHybridExample(register: $register, output: $output);
-				return Command::SUCCESS;
-			}
-
-			// 1. Application (no productionVersion yet — set after the version exists).
-			$application = $this->create(
-				register: $register,
-				schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA,
-				data: [
-					'slug' => self::SEED_SLUG,
-					'name' => 'Hello World',
-					'description' => self::SEED_DESCRIPTION,
-					// Grant the admin user owner rights so automation ops
-					// (compile/enable/dry-run — WRITE_ROLES ['owners','editors'])
-					// are permitted. See SEED_PERMISSIONS.
-					'permissions' => self::SEED_PERMISSIONS,
-				]
-			);
-			$applicationUuid = $application->getUuid();
-
-			// 2. Published version carrying the manifest.
-			$version = $this->create(
-				register: $register,
-				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA,
-				data: [
-					'name' => self::SEMVER,
-					'slug' => self::VERSION_SLUG,
-					'manifest' => $this->buildManifest(),
-					// NOT $register — see VERSION_REGISTER_PREFIX.
-					'register' => self::VERSION_REGISTER_PREFIX . self::SEED_SLUG,
-					'semver' => self::SEMVER,
-					'status' => 'published',
-					'application' => $applicationUuid,
-				]
-			);
-			$versionUuid = $version->getUuid();
-
-			// 3. Point the Application at its production version.
-			//
-			// ⚠️ `permissions` IS REPEATED HERE ON PURPOSE — DO NOT TRIM IT.
-			// This write's only intent is the production pointer, but OR's
-			// saveObject() is PUT-semantic and nulls every property it omits.
-			// See the SEED_PERMISSIONS docblock for what that cost.
-			$this->create(
-				register: $register,
-				schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA,
-				data: [
-					'slug' => self::SEED_SLUG,
-					'name' => 'Hello World',
-					'description' => self::SEED_DESCRIPTION,
-					'permissions' => self::SEED_PERMISSIONS,
-					'productionVersion' => $versionUuid,
-				],
-				uuid: $applicationUuid
-			);
-
-			// 4. BuiltAppRoute so getManifest()/resolveApplicationBySlug() resolve the slug.
-			$this->create(
-				register: $register,
-				schema: 'built-app-route',
-				data: [
-					'slug' => self::SEED_SLUG,
-					'applicationUuid' => $applicationUuid,
-				]
-			);
-
-			// 5. Three sample messages rendered by the index page.
-			foreach ($this->buildSampleMessages() as $message) {
-				$this->create(register: $register, schema: 'hello-message', data: $message);
-			}
-
-			// 6. The per-version register the version above names.
-			$this->ensureVersionRegister(output: $output);
-
-			$output->writeln('<info>Seeded hello-world fixture (application ' . $applicationUuid . ').</info>');
-
-			// Also seed the hybrid example app (unify-apps-with-app-type).
-			$this->seedHybridExample(register: $register, output: $output);
+			$this->seed(register: ApplicationVersionServiceInterface::REGISTER_SLUG, output: $output);
 			return Command::SUCCESS;
 		} catch (Throwable $e) {
 			$output->writeln('<error>Failed to seed hello-world fixture: ' . $e->getMessage() . '</error>');
 			return Command::FAILURE;
 		}//end try
 	}//end execute()
+
+	/**
+	 * Seed the virtual app unless it is already there, then the version register and the hybrid example.
+	 *
+	 * The guard is on the Application object (survives disable/enable), not just
+	 * the built-app-route (cleared on disable): otherwise re-seeding accumulates
+	 * duplicate hello-world apps that make loadApplication() 404 on the ambiguous
+	 * slug. Installs seeded before the version register existed have the app but
+	 * no register, and re-running the seed is how they get one.
+	 *
+	 * @param string          $register The register the records live in.
+	 * @param OutputInterface $output   The command output.
+	 *
+	 * @return void
+	 */
+	private function seed(string $register, OutputInterface $output): void {
+		$present = ($this->applicationExists(register: $register) === true || $this->routeExists(register: $register) === true);
+		$applicationUuid = null;
+		if ($present === true) {
+			$output->writeln('<info>hello-world fixture already present — skipping the virtual app.</info>');
+		}
+
+		if ($present === false) {
+			$applicationUuid = $this->createVirtualApp(register: $register);
+		}
+
+		$this->ensureVersionRegister(output: $output);
+		if ($applicationUuid !== null) {
+			$output->writeln('<info>Seeded hello-world fixture (application ' . $applicationUuid . ').</info>');
+		}
+
+		// Also seed the hybrid example app (unify-apps-with-app-type).
+		$this->seedHybridExample(register: $register, output: $output);
+	}//end seed()
+
+	/**
+	 * Create the Hello World application, its published version, route and sample messages.
+	 *
+	 * @param string $register The register the records live in.
+	 *
+	 * @return string The new application's UUID.
+	 */
+	private function createVirtualApp(string $register): string {
+		$schema = ApplicationVersionServiceInterface::APPLICATION_SCHEMA;
+
+		// 1. Application (no productionVersion yet, set after the version exists).
+		$applicationUuid = $this->create(register: $register, schema: $schema, data: $this->applicationData())->getUuid();
+
+		// 2. Published version carrying the manifest.
+		$versionSchema = ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
+		$versionData = $this->versionData(applicationUuid: $applicationUuid);
+		$versionUuid = $this->create(register: $register, schema: $versionSchema, data: $versionData)->getUuid();
+
+		// 3. Point the Application at its production version.
+		$this->create(register: $register, schema: $schema, data: $this->applicationData(productionVersion: $versionUuid), uuid: $applicationUuid);
+
+		// 4. BuiltAppRoute so getManifest()/resolveApplicationBySlug() resolve the slug.
+		$this->create(register: $register, schema: 'built-app-route', data: ['slug' => self::SEED_SLUG, 'applicationUuid' => $applicationUuid]);
+
+		// 5. Three sample messages rendered by the index page.
+		foreach ($this->buildSampleMessages() as $message) {
+			$this->create(register: $register, schema: 'hello-message', data: $message);
+		}
+
+		return $applicationUuid;
+	}//end createVirtualApp()
+
+	/**
+	 * The Hello World application record.
+	 *
+	 * `permissions` is part of every write on purpose, DO NOT TRIM IT: OR's
+	 * saveObject() is PUT-semantic and nulls every property it omits, so the
+	 * write that only sets the production pointer must repeat it. See the
+	 * SEED_PERMISSIONS docblock for what that cost. The admin user is granted
+	 * owner rights so automation ops (compile/enable/dry-run, WRITE_ROLES
+	 * ['owners','editors']) are permitted.
+	 *
+	 * @param string|null $productionVersion The version UUID to point at, when it exists.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function applicationData(?string $productionVersion = null): array {
+		$data = [
+			'slug' => self::SEED_SLUG,
+			'name' => 'Hello World',
+			'description' => self::SEED_DESCRIPTION,
+			'permissions' => self::SEED_PERMISSIONS,
+		];
+		if ($productionVersion !== null) {
+			$data['productionVersion'] = $productionVersion;
+		}
+
+		return $data;
+	}//end applicationData()
+
+	/**
+	 * The published Hello World version record.
+	 *
+	 * @param string $applicationUuid The application it belongs to.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function versionData(string $applicationUuid): array {
+		return [
+			'name' => self::SEMVER,
+			'slug' => self::VERSION_SLUG,
+			'manifest' => $this->buildManifest(),
+			// NOT the register slug, see VERSION_REGISTER_PREFIX.
+			'register' => self::VERSION_REGISTER_PREFIX . self::SEED_SLUG,
+			'semver' => self::SEMVER,
+			'status' => 'published',
+			'application' => $applicationUuid,
+		];
+	}//end versionData()
 
 	/**
 	 * Make sure the per-version register the Hello World version names exists
@@ -307,27 +332,9 @@ class SeedHelloWorldFixture extends Command {
 	private function ensureVersionRegister(OutputInterface $output): void {
 		$registerSlug = self::VERSION_REGISTER_PREFIX . self::SEED_SLUG;
 		$schemaId = $this->schemaMapper->find(self::MESSAGE_SCHEMA, _multitenancy: false)->getId();
+		$register = $this->findOrCreateRegister(slug: $registerSlug, output: $output);
 
-		try {
-			$register = $this->registerMapper->find($registerSlug, _multitenancy: false);
-		} catch (DoesNotExistException) {
-			$register = $this->registerMapper->createFromArray(
-				[
-					'slug' => $registerSlug,
-					'title' => 'Buildiq — ' . self::SEED_SLUG . ' (' . self::VERSION_SLUG . ')',
-					'description' => 'Per-version schema namespace for Buildiq app `' . self::SEED_SLUG . '`.',
-					'version' => '0.1.0',
-					'schemas' => [],
-				]
-			);
-			$output->writeln('<info>Created register ' . $registerSlug . '.</info>');
-		}
-
-		$schemas = $register->getSchemas();
-		if (is_array($schemas) === false) {
-			$schemas = [];
-		}
-
+		$schemas = (array)$register->getSchemas();
 		$listed = array_map(static fn ($id): string => (string)$id, $schemas);
 		if (in_array((string)$schemaId, $listed, true) === true) {
 			return;
@@ -338,6 +345,42 @@ class SeedHelloWorldFixture extends Command {
 		$this->registerMapper->update($register);
 		$output->writeln('<info>Added the ' . self::MESSAGE_SCHEMA . ' schema to register ' . $registerSlug . '.</info>');
 	}//end ensureVersionRegister()
+
+	/**
+	 * The per-version register of the Hello World app, created when it does not exist.
+	 *
+	 * @param string          $slug   The register slug.
+	 * @param OutputInterface $output The command output.
+	 *
+	 * @return Register
+	 */
+	private function findOrCreateRegister(string $slug, OutputInterface $output): Register {
+		try {
+			return $this->registerMapper->find($slug, _multitenancy: false);
+		} catch (DoesNotExistException) {
+			$register = $this->registerMapper->createFromArray($this->registerFields(slug: $slug));
+			$output->writeln('<info>Created register ' . $slug . '.</info>');
+
+			return $register;
+		}
+	}//end findOrCreateRegister()
+
+	/**
+	 * The fields of the empty per-version register of the Hello World app.
+	 *
+	 * @param string $slug The register slug.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function registerFields(string $slug): array {
+		return [
+			'slug' => $slug,
+			'title' => 'Buildiq — ' . self::SEED_SLUG . ' (' . self::VERSION_SLUG . ')',
+			'description' => 'Per-version schema namespace for Buildiq app `' . self::SEED_SLUG . '`.',
+			'version' => '0.1.0',
+			'schemas' => [],
+		];
+	}//end registerFields()
 
 	/**
 	 * Idempotently seed one HYBRID example app (unify-apps-with-app-type): a
@@ -401,30 +444,10 @@ class SeedHelloWorldFixture extends Command {
 		// `x-openregister-relation` with neither.
 		$applicationUuid = $this->uuid4();
 
-		$version = $this->create(
-			register: $register,
-			schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA,
-			data: [
-				'name' => 'Production',
-				'slug' => self::VERSION_SLUG,
-				'manifest' => (object)[],
-				'manifestDelta' => [
-					'pages' => [
-						'Publications' => ['title' => 'Open Data'],
-					],
-				],
-				'baseRef' => $baseRef,
-				// Per-version register, NOT the app's register — see
-				// VERSION_REGISTER_PREFIX. Same coupling as the hello-world
-				// version above; this one is reached only when the hybrid
-				// example is seeded, so it survived the first fix.
-				'register' => self::VERSION_REGISTER_PREFIX . self::HYBRID_SLUG,
-				'semver' => '0.1.0',
-				'status' => 'published',
-				'application' => $applicationUuid,
-			]
-		);
-		$versionUuid = $version->getUuid();
+		$schema = ApplicationVersionServiceInterface::APPLICATION_SCHEMA;
+		$versionData = $this->hybridVersionData(applicationUuid: $applicationUuid, baseRef: $baseRef);
+		$versionSchema = ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
+		$versionUuid = $this->create(register: $register, schema: $versionSchema, data: $versionData)->getUuid();
 
 		// One create, carrying the full locked identity + the production
 		// pointer. `uuid:` names an object that does not exist yet, which OR
@@ -432,22 +455,57 @@ class SeedHelloWorldFixture extends Command {
 		// to handleObjectCreation when the lookup finds nothing), so no
 		// ObjectUpdatingEvent is dispatched and the metadata lock is satisfied
 		// by construction rather than bypassed.
-		$this->create(
-			register: $register,
-			schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA,
-			data: [
-				'slug' => self::HYBRID_SLUG,
-				'name' => 'OpenCatalogi',
-				'description' => 'Seeded hybrid example — a local layout customization layered over the installed OpenCatalogi app.',
-				'appType' => 'hybrid',
-				'baseRef' => $baseRef,
-				'productionVersion' => $versionUuid,
-			],
-			uuid: $applicationUuid
-		);
+		$data = $this->hybridApplicationData(baseRef: $baseRef, versionUuid: $versionUuid);
+		$this->create(register: $register, schema: $schema, data: $data, uuid: $applicationUuid);
 
 		$output->writeln('<info>Seeded hybrid example app (application ' . $applicationUuid . ').</info>');
 	}//end seedHybridExample()
+
+	/**
+	 * The delta-only production version of the hybrid example app.
+	 *
+	 * The register is the per-version one, NOT the app's register (see
+	 * VERSION_REGISTER_PREFIX). Same coupling as the hello-world version; this
+	 * one is reached only when the hybrid example is seeded, so it survived the
+	 * first fix.
+	 *
+	 * @param string               $applicationUuid The UUID minted for the hybrid Application.
+	 * @param array<string,string> $baseRef         The fleet app the delta layers over.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function hybridVersionData(string $applicationUuid, array $baseRef): array {
+		return [
+			'name' => 'Production',
+			'slug' => self::VERSION_SLUG,
+			'manifest' => (object)[],
+			'manifestDelta' => ['pages' => ['Publications' => ['title' => 'Open Data']]],
+			'baseRef' => $baseRef,
+			'register' => self::VERSION_REGISTER_PREFIX . self::HYBRID_SLUG,
+			'semver' => '0.1.0',
+			'status' => 'published',
+			'application' => $applicationUuid,
+		];
+	}//end hybridVersionData()
+
+	/**
+	 * The hybrid example Application: its full locked identity and the production pointer.
+	 *
+	 * @param array<string,string> $baseRef     The fleet app it customizes.
+	 * @param string               $versionUuid The production version.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function hybridApplicationData(array $baseRef, string $versionUuid): array {
+		return [
+			'slug' => self::HYBRID_SLUG,
+			'name' => 'OpenCatalogi',
+			'description' => 'Seeded hybrid example — a local layout customization layered over the installed OpenCatalogi app.',
+			'appType' => 'hybrid',
+			'baseRef' => $baseRef,
+			'productionVersion' => $versionUuid,
+		];
+	}//end hybridApplicationData()
 
 	/**
 	 * Generate a UUIDv4.
@@ -576,121 +634,11 @@ class SeedHelloWorldFixture extends Command {
 					'title' => 'Messages',
 					'config' => ['register' => $reg, 'schema' => 'hello-message', 'columns' => ['title', 'body', '@self.created']],
 				],
-				$this->buildMessageDetailPage(registerSlug: $reg),
-				[
-					'id' => 'MessageCreate',
-					'route' => '/messages/new',
-					'type' => 'form',
-					'title' => 'New message',
-					'config' => [
-						'register' => $reg,
-						'schema' => 'hello-message',
-						'mode' => 'create',
-						// `fields[]` is REQUIRED for a form page:
-						// validateManifest() rejects a form page whose config has
-						// no non-empty fields[] with "form pages must declare a
-						// non-empty fields[] array" (manifest-form-page-type
-						// REQ-MFPT-*). Each entry needs key + label + a type from
-						// the closed enum (boolean|number|string|enum|password|json).
-						//
-						// Omitting it meant the SEEDED example app shipped a
-						// manifest that fails the app's own validator, and because
-						// the page designer gates Save on `validatorErrors.length
-						// === 0`, "Save & open preview" was permanently DISABLED
-						// for hello-world — nobody could save any page edit to the
-						// one app every new user starts from. It also blocked three
-						// page-editor-coverage specs, which reached Save and found
-						// it disabled for a page they had configured correctly.
-						//
-						// Mirrors the index page's columns and the sample messages,
-						// which both use `title` + `body`.
-						'fields' => [
-							['key' => 'title', 'label' => 'Title', 'type' => 'string'],
-							['key' => 'body', 'label' => 'Body', 'type' => 'string'],
-						],
-						'submitEndpoint' => '/index.php/apps/openregister/api/objects/' . $reg . '/hello-message',
-					],
-				],
+				(new HelloWorldMessagePages())->detailPage(registerSlug: $reg),
+				(new HelloWorldMessagePages())->createPage(registerSlug: $reg),
 			],
 		];
 	}//end buildManifest()
-
-	/**
-	 * The `MessageDetail` page, with its body grid EJECTED on purpose.
-	 *
-	 * ⚠️ AN AUTO-BODY DETAIL PAGE LOSES ITS DATA WIDGET ON A LOST RACE.
-	 *
-	 * A `type: detail` page with no widgets/layout takes nc-vue's auto-body
-	 * path. `CnDetailPage` fires `Promise.all([fetchObject(), fetchSchema()])`,
-	 * but `shouldRenderAutoBody` flips as soon as the OBJECT lands — it does
-	 * not wait for the schema — the watcher materialises the grid EXACTLY
-	 * ONCE, and `materializeAutoBody()` DROPS the Data widget when
-	 * `currentSchema` is still null. Nothing rebuilds it when the schema
-	 * arrives, and `fetchSchema` fails silently, so there is no error state
-	 * either: the page renders its header and "Related" and simply has no data
-	 * on it.
-	 *
-	 * Measured in CI (job 95207190738, playwright-traces): the object response
-	 * completed at 16.171 s and the schema at 16.181 s — ten milliseconds
-	 * apart, object first — and the captured page snapshot has no Data widget.
-	 * That is the whole of the builder-host "detail page must render the seeded
-	 * body text" failure. It passes on a developer box because the schema
-	 * usually wins the race.
-	 *
-	 * Ejecting the default grid takes the explicit-grid path instead
-	 * (`hasGridLayout` wins over the auto-body), where the widget's schema
-	 * arrives through `CnPageRenderer`'s read-through detail context and fills
-	 * in reactively. The shape below is byte-for-byte nc-vue's own
-	 * `defaultDetailGrid()`, which is also exactly what Buildiq's edit button
-	 * writes the moment anyone edits this page — so this changes no pixels, it
-	 * only removes the race.
-	 *
-	 * The underlying nc-vue defect is NOT fixed by this: any other auto-body
-	 * detail page still has it.
-	 *
-	 * @param string $registerSlug Register the page and its Data widget read from.
-	 *
-	 * @return array<string, mixed> The manifest page definition.
-	 *
-	 * @spec openspec/specs/openbuild-page-designer/spec.md
-	 */
-	private function buildMessageDetailPage(string $registerSlug): array {
-		return [
-			'id' => 'MessageDetail',
-			'route' => '/messages/:id',
-			'type' => 'detail',
-			'title' => 'Message',
-			'config' => [
-				'register' => $registerSlug,
-				'schema' => 'hello-message',
-				'widgets' => [
-					[
-						'id' => 'data',
-						'widgetId' => 'data',
-						'type' => 'data',
-						'title' => 'Data',
-						'content' => [
-							'register' => $registerSlug,
-							'schema' => 'hello-message',
-							'columns' => 3,
-							'overrides' => new stdClass(),
-						],
-					],
-					[
-						'id' => 'related',
-						'widgetId' => 'related',
-						'type' => 'related',
-						'title' => 'Related',
-						'content' => ['title' => '', 'groups' => []],
-					],
-				],
-				'layout' => [
-					['id' => 'data', 'widgetId' => 'data', 'gridX' => 0, 'gridY' => 0, 'gridWidth' => 12, 'gridHeight' => 6, 'showTitle' => false],
-					['id' => 'related', 'widgetId' => 'related', 'gridX' => 0, 'gridY' => 6, 'gridWidth' => 12, 'gridHeight' => 5, 'showTitle' => false],
-				],
-			],
-		];
-	}//end buildMessageDetailPage()
 
 	/**
 	 * The three sample HelloMessage objects rendered by the index page.

@@ -17,13 +17,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Offline;
 
 use OCA\Buildiq\Service\Offline\OfflineWorkerScript;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for OfflineWorkerScript.
- *
- * @covers \OCA\Buildiq\Service\Offline\OfflineWorkerScript
  */
+#[CoversClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
 class OfflineWorkerScriptTest extends TestCase {
 
 	/**

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * Each one edits a list held by its parent: it never mutates the prop, it
  * emits a new list on every edit, add and remove.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SidebarSectionBuilder from '../../../src/components/page-editor/fields/SidebarSectionBuilder.vue'

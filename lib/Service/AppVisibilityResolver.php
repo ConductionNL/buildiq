@@ -114,13 +114,8 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 			array_values($extraPrincipals)
 		);
 
-		// 1. Wildcard sentinel: visible to everyone signed in.
-		if (in_array(self::WILDCARD, $allPrincipals, strict: true) === true) {
-			return true;
-		}
-
-		// 2. Direct UID match.
-		if (in_array('user:' . $uid, $allPrincipals, strict: true) === true) {
+		// 1-2. Wildcard sentinel (everyone signed in), or a direct UID match.
+		if ($this->namesEveryoneOrUser(principals: $allPrincipals, uid: $uid) === true) {
 			return true;
 		}
 
@@ -133,6 +128,18 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 		// 4. Nextcloud admin always sees all surfaces.
 		return $groupManager->isAdmin($uid);
 	}//end isVisibleToUser()
+
+	/**
+	 * Whether the principals hold the wildcard sentinel or name the user directly.
+	 *
+	 * @param array<mixed> $principals The flattened principals.
+	 * @param string       $uid        The user id.
+	 *
+	 * @return bool
+	 */
+	private function namesEveryoneOrUser(array $principals, string $uid): bool {
+		return in_array(self::WILDCARD, $principals, strict: true) === true || in_array('user:' . $uid, $principals, strict: true) === true;
+	}//end namesEveryoneOrUser()
 
 	/**
 	 * Decide whether the given user may see one placement of this Application.
@@ -208,23 +215,15 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-a-user-only-sees-widgets-they-are-allowed-to-see
 	 */
 	public function flattenPermissions(array $permissions): array {
-		$owners = ($permissions['owners'] ?? []);
-		$editors = ($permissions['editors'] ?? []);
-		$viewers = ($permissions['viewers'] ?? []);
-
-		if (is_array($owners) === false) {
-			$owners = [];
+		$flat = [];
+		foreach (['owners', 'editors', 'viewers'] as $role) {
+			$principals = ($permissions[$role] ?? []);
+			if (is_array($principals) === true) {
+				$flat = array_merge($flat, $principals);
+			}
 		}
 
-		if (is_array($editors) === false) {
-			$editors = [];
-		}
-
-		if (is_array($viewers) === false) {
-			$viewers = [];
-		}
-
-		return array_merge($owners, $editors, $viewers);
+		return $flat;
 	}//end flattenPermissions()
 
 	/**
@@ -237,18 +236,9 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 	 */
 	private function principalsMatchGroups(array $principals, array $userGroups): bool {
 		foreach ($principals as $principal) {
-			if (is_string($principal) === false) {
-				continue;
-			}
-
-			// Strip "group:" prefix for the normalised comparison.
-			$gid = $principal;
-			if (str_starts_with($principal, 'group:') === true) {
-				$gid = substr($principal, strlen('group:'));
-			}
-
-			if ($gid === '*') {
-				// Already handled by the wildcard sentinel in the caller.
+			$gid = self::groupIdOf(principal: $principal);
+			if ($gid === null || $gid === '*') {
+				// Not a principal, or the wildcard the caller already handled.
 				continue;
 			}
 
@@ -259,4 +249,23 @@ class AppVisibilityResolver implements AppVisibilityResolverInterface {
 
 		return false;
 	}//end principalsMatchGroups()
+
+	/**
+	 * The group id a principal names, without its "group:" prefix; null for a non-string.
+	 *
+	 * @param mixed $principal One principal.
+	 *
+	 * @return string|null
+	 */
+	private static function groupIdOf(mixed $principal): ?string {
+		if (is_string($principal) === false) {
+			return null;
+		}
+
+		if (str_starts_with($principal, 'group:') === true) {
+			return substr($principal, strlen('group:'));
+		}
+
+		return $principal;
+	}//end groupIdOf()
 }//end class

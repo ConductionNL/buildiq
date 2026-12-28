@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -7,6 +7,7 @@
  * required step fields, the integriq / rule-set option lists, the settings
  * page values, the template record url and the promotion default.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { axiosGet } = vi.hoisted(() => ({ axiosGet: vi.fn() }))

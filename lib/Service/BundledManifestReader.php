@@ -69,6 +69,27 @@ class BundledManifestReader {
 			return null;
 		}
 
+		$path = $this->readablePath(appId: $appId);
+		if ($path === null) {
+			return null;
+		}
+
+		$manifest = json_decode((string)file_get_contents($path), true);
+		if (is_array($manifest) === false) {
+			return null;
+		}
+
+		return $manifest;
+	}//end read()
+
+	/**
+	 * The path of the app's bundled manifest when the app is installed and the file readable; else null.
+	 *
+	 * @param string $appId The app id.
+	 *
+	 * @return string|null
+	 */
+	private function readablePath(string $appId): ?string {
 		try {
 			$path = rtrim($this->appManager->getAppPath($appId), '/') . self::MANIFEST_PATH;
 		} catch (Throwable $e) {
@@ -80,11 +101,6 @@ class BundledManifestReader {
 			return null;
 		}
 
-		$manifest = json_decode((string)file_get_contents($path), true);
-		if (is_array($manifest) === false) {
-			return null;
-		}
-
-		return $manifest;
-	}//end read()
+		return $path;
+	}//end readablePath()
 }//end class

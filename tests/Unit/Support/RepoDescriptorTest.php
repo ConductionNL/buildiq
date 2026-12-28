@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\CanonicalJson;
 use OCA\Buildiq\Service\RepoDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -30,10 +31,9 @@ use PHPUnit\Framework\TestCase;
  * (TemplateRepoSerializer sortKeysRecursive() and resolveCategory(),
  * LayoutDeltaService normalise(), and TemplateRepoSerializer deriveCredentials()
  * in its own fixture), recorded on the old code.
- *
- * @covers \OCA\Buildiq\Support\CanonicalJson
- * @covers \OCA\Buildiq\Service\RepoDescriptor
  */
+#[CoversClass(\OCA\Buildiq\Support\CanonicalJson::class)]
+#[CoversClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
 class RepoDescriptorTest extends TestCase {
 
 	/**

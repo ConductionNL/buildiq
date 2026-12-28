@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * Vitest unit tests for the network helpers of the chat page (messageThread),
  * the logs page (changeFeed) and the Journey Designer (journeyStore).
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { axiosGet, axiosPost, fetchLibraryForms } = vi.hoisted(() => ({

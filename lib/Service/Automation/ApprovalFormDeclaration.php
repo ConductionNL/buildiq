@@ -122,13 +122,7 @@ final class ApprovalFormDeclaration {
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
 	 */
 	public function check(array $actions): void {
-		$forms = [];
-		foreach ($actions as $action) {
-			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::fieldsOf(action: $action) !== []) {
-				$forms[] = self::fieldsOf(action: $action);
-			}
-		}
-
+		$forms = self::formsOf(actions: $actions);
 		if ($forms === []) {
 			return;
 		}
@@ -148,6 +142,24 @@ final class ApprovalFormDeclaration {
 			throw new UnsupportedAutomationCombinationException(message: self::NOT_CARRIED);
 		}
 	}//end check()
+
+	/**
+	 * The field lists of the approval actions that ask for a form.
+	 *
+	 * @param array<int,mixed> $actions The automation's actions.
+	 *
+	 * @return array<int,array<int,array<string,mixed>>> One field list per form.
+	 */
+	private static function formsOf(array $actions): array {
+		$forms = [];
+		foreach ($actions as $action) {
+			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::fieldsOf(action: $action) !== []) {
+				$forms[] = self::fieldsOf(action: $action);
+			}
+		}
+
+		return $forms;
+	}//end formsOf()
 
 	/**
 	 * Refuse the first field of one form the schema cannot render.
@@ -226,15 +238,36 @@ final class ApprovalFormDeclaration {
 	 */
 	private static function shapeRefusal(array $property): ?string {
 		$type = $property['type'] ?? null;
-		if ($type === 'array' || (is_array($type) === true && in_array('array', $type, true) === true)) {
+		if (self::isListType(type: $type) === true) {
 			return 'it is a list';
 		}
 
-		$relation = (isset($property['$ref']) === true || isset($property['inversedBy']) === true || isset($property['objectConfiguration']) === true);
-		if ($type === 'object' || $relation === true) {
+		if ($type === 'object' || self::isRelation(property: $property) === true) {
 			return 'it is a relation';
 		}
 
 		return null;
 	}//end shapeRefusal()
+
+	/**
+	 * Whether a JSON-schema type is, or includes, array.
+	 *
+	 * @param mixed $type The property's type.
+	 *
+	 * @return bool
+	 */
+	private static function isListType(mixed $type): bool {
+		return $type === 'array' || (is_array($type) === true && in_array('array', $type, true) === true);
+	}//end isListType()
+
+	/**
+	 * Whether a property points at another object.
+	 *
+	 * @param array<string, mixed> $property The schema property.
+	 *
+	 * @return bool
+	 */
+	private static function isRelation(array $property): bool {
+		return isset($property['$ref']) === true || isset($property['inversedBy']) === true || isset($property['objectConfiguration']) === true;
+	}//end isRelation()
 }//end class

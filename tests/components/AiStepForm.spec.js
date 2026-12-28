@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -6,6 +6,7 @@
  * It reports one changed key at a time and shows which fields are sent to the
  * model.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AiStepForm from '../../src/components/AiStepForm.vue'

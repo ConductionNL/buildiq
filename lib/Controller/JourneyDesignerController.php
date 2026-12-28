@@ -142,19 +142,30 @@ class JourneyDesignerController extends Controller {
 		}
 
 		try {
-			$findings = $this->writes->findings(journey: $journey);
-			if ($findings !== []) {
-				return new JSONResponse(
-					['error' => 'journey_refused', 'message' => 'A write of the journey does not fit its destination.', 'findings' => $findings],
-					Http::STATUS_UNPROCESSABLE_ENTITY
-				);
-			}
-
-			$stored = $this->store->save(journey: $journey);
+			return $this->saveJourney(journey: $journey);
 		} catch (Throwable $e) {
 			return (new UnexpectedFailureAnswer(logger: $this->logger))->answer(what: 'saving a journey', e: $e);
 		}
+	}//end save()
+
+	/**
+	 * Check the journey's writes against their destination, then store it.
+	 *
+	 * @param array<string, mixed> $journey The journey to save.
+	 *
+	 * @return JSONResponse 200 with the stored journey, or 422 with the findings.
+	 */
+	private function saveJourney(array $journey): JSONResponse {
+		$findings = $this->writes->findings(journey: $journey);
+		if ($findings !== []) {
+			return new JSONResponse(
+				['error' => 'journey_refused', 'message' => 'A write of the journey does not fit its destination.', 'findings' => $findings],
+				Http::STATUS_UNPROCESSABLE_ENTITY
+			);
+		}
+
+		$stored = $this->store->save(journey: $journey);
 
 		return new JSONResponse(['id' => $stored['id'], 'journey' => $stored], Http::STATUS_OK);
-	}//end save()
+	}//end saveJourney()
 }//end class

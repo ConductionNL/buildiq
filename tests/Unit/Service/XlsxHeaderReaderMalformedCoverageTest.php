@@ -145,4 +145,17 @@ final class XlsxHeaderReaderMalformedCoverageTest extends TestCase {
 		self::assertSame([], $reader->csv(''));
 		self::assertSame([], $reader->csv("\xEF\xBB\xBF\r\n\r\n"));
 	}//end testAnEmptyCsvHasNoHeader()
+
+	/**
+	 * The CSV header is split on the separator that occurs most in it: a
+	 * semicolon or a tab beats a comma that sits inside a column name.
+	 *
+	 * @return void
+	 */
+	public function testTheCsvSeparatorIsTheMostFrequentOne(): void {
+		$reader = new SpreadsheetHeaderReader();
+		self::assertSame(['Naam, voluit', 'Plaats', 'Postcode'], $reader->csv("Naam, voluit;Plaats;Postcode\r\nJan;Utrecht;1234AB"));
+		self::assertSame(['Naam', 'Plaats', 'Stad, gemeente'], $reader->csv("Naam\tPlaats\tStad, gemeente\n"));
+		self::assertSame(['Naam', 'Plaats'], $reader->csv("Naam,Plaats\n"));
+	}//end testTheCsvSeparatorIsTheMostFrequentOne()
 }//end class

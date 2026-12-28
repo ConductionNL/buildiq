@@ -239,6 +239,7 @@ export default {
 		 *
 		 * @param {object} canvas - the page `CnPageEditor` emitted.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		onCanvasChange(canvas) {
 			this.$emit('update:config', fromDashboardCanvas(canvas, this.config))
@@ -249,6 +250,7 @@ export default {
 		 *
 		 * @param {{card: object, spot: object}} added - the picked card and its spot.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		onCanvasAdd({ card, spot }) {
 			const widgets = Array.isArray(this.config.widgets)
@@ -287,6 +289,7 @@ export default {
 		 *
 		 * @param {object} widget - the canvas widget.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		onCanvasConfigure(widget) {
 			const defId =

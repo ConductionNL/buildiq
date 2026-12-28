@@ -29,6 +29,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,15 +39,16 @@ use RuntimeException;
 /**
  * The MCP tools answer for another organisation's scoped app as for an app that does not exist.
  *
- * @covers \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
- * @covers \OCA\Buildiq\Mcp\Handler\ListAppsHandler
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\AppOrganisationMembership
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Mcp\Handler\AbstractToolHandler::class)]
+#[CoversClass(\OCA\Buildiq\Mcp\Handler\ListAppsHandler::class)]
+#[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class McpOrganisationScopeTest extends TestCase {
 
 	/**

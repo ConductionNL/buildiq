@@ -1,7 +1,8 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	matchedRuleNumbers,

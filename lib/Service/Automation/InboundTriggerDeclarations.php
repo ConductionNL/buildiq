@@ -225,29 +225,48 @@ class InboundTriggerDeclarations {
 			return ['event_subscription' => $uuid];
 		}
 
+		return $this->applyWebhook(automation: $automation, applied: ['flowUuid' => $flowUuid, 'prior' => $prior]);
+	}//end apply()
+
+	/**
+	 * Write the consumer, rule and endpoint of a webhook-triggered automation.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param array<string, mixed> $applied    The compiled `flowUuid` and the `prior` `inbound` provenance of the last apply.
+	 *
+	 * @return array<string, string> Schema slug => uuid.
+	 *
+	 * @throws UnsupportedAutomationCombinationException When integriq refuses a write (fail closed).
+	 */
+	private function applyWebhook(array $automation, array $applied): array {
+		$prior = (array)$applied['prior'];
 		$this->removeExcept(prior: $prior, keep: ['endpoint', 'rule', 'consumer']);
+		$written = [];
+		foreach ($this->webhookObjects(automation: $automation, flowUuid: (string)$applied['flowUuid']) as $schema => $object) {
+			$written[$schema] = $this->store->save(schema: $schema, object: $object, uuid: self::priorUuid(prior: $prior, schema: $schema));
+		}
+
+		return $written;
+	}//end applyWebhook()
+
+	/**
+	 * The consumer, rule and endpoint objects of a webhook-triggered automation, by schema.
+	 *
+	 * @param array<string, mixed> $automation The automation.
+	 * @param string               $flowUuid   The compiled flow.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function webhookObjects(array $automation, string $flowUuid): array {
 		$reference = 'aut-' . (string)($automation['slug'] ?? '');
 		$path = self::endpointPath(appSlug: (string)($automation['applicationSlug'] ?? ''), automationSlug: (string)($automation['slug'] ?? ''));
 
-		$written = [];
-		$written['consumer'] = $this->store->save(
-			schema: 'consumer',
-			object: $this->consumer(automation: $automation, reference: $reference),
-			uuid: self::priorUuid(prior: $prior, schema: 'consumer')
-		);
-		$written['rule'] = $this->store->save(
-			schema: 'rule',
-			object: self::rule(reference: $reference, flowUuid: $flowUuid),
-			uuid: self::priorUuid(prior: $prior, schema: 'rule')
-		);
-		$written['endpoint'] = $this->store->save(
-			schema: 'endpoint',
-			object: self::endpoint(automation: $automation, reference: $reference, path: $path),
-			uuid: self::priorUuid(prior: $prior, schema: 'endpoint')
-		);
-
-		return $written;
-	}//end apply()
+		return [
+			'consumer' => $this->consumer(automation: $automation, reference: $reference),
+			'rule' => self::rule(reference: $reference, flowUuid: $flowUuid),
+			'endpoint' => self::endpoint(automation: $automation, reference: $reference, path: $path),
+		];
+	}//end webhookObjects()
 
 	/**
 	 * Remove the declarations an earlier apply wrote.

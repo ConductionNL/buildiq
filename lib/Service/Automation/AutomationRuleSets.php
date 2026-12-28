@@ -77,33 +77,68 @@ class AutomationRuleSets {
 		$out = [];
 		foreach ($slugs as $slug) {
 			$ruleSet = $this->findRuleSet(slug: (string)$slug);
-			if ($ruleSet === null) {
-				continue;
+			if ($ruleSet !== null) {
+				$out[(string)$slug] = $this->describe(ruleSet: $ruleSet);
 			}
-
-			$ruleType = (string)($ruleSet['ruleType'] ?? 'decision-table');
-			$tableRef = '';
-			$outputs = [];
-			if ($ruleType === 'decision-table') {
-				$table = ($this->tables->forRuleSet(ruleSet: $ruleSet)[0] ?? null);
-				if (is_array($table) === true) {
-					// The key of the table that exists: a seeded rule set's
-					// table carries the shared key, not the organisation's.
-					$tableRef = (string)($this->tables->runnableKeyOf(ruleSet: $ruleSet) ?? '');
-					$outputs = self::columnNames(columns: (array)($table['outputColumns'] ?? []));
-				}
-			}
-
-			$out[(string)$slug] = [
-				'ruleType' => $ruleType,
-				'version' => (string)($ruleSet['version'] ?? ''),
-				'tableRef' => $tableRef,
-				'outputs' => $outputs,
-			];
-		}//end foreach
+		}
 
 		return $out;
 	}//end ruleSets()
+
+	/**
+	 * What a flow needs to know about one rule set: type, version, table key and outputs.
+	 *
+	 * @param array<string, mixed> $ruleSet The rule set record.
+	 *
+	 * @return array{ruleType: string, version: string, tableRef: string, outputs: list<string>}
+	 */
+	private function describe(array $ruleSet): array {
+		$ruleType = (string)($ruleSet['ruleType'] ?? 'decision-table');
+		$table = null;
+		if ($ruleType === 'decision-table') {
+			$table = ($this->tables->forRuleSet(ruleSet: $ruleSet)[0] ?? null);
+		}
+
+		return [
+			'ruleType' => $ruleType,
+			'version' => (string)($ruleSet['version'] ?? ''),
+			// The key of the table that exists: a seeded rule set's table
+			// carries the shared key, not the organisation's.
+			'tableRef' => $this->tableRefOf(ruleSet: $ruleSet, table: $table),
+			'outputs' => self::outputsOf(table: $table),
+		];
+	}//end describe()
+
+	/**
+	 * The runnable key of a rule set's table, empty when it has none.
+	 *
+	 * @param array<string, mixed> $ruleSet The rule set record.
+	 * @param mixed                $table   Its first decision table, if any.
+	 *
+	 * @return string
+	 */
+	private function tableRefOf(array $ruleSet, mixed $table): string {
+		if (is_array($table) === false) {
+			return '';
+		}
+
+		return (string)($this->tables->runnableKeyOf(ruleSet: $ruleSet) ?? '');
+	}//end tableRefOf()
+
+	/**
+	 * The output column names of a decision table, empty when there is none.
+	 *
+	 * @param mixed $table The decision table, if any.
+	 *
+	 * @return list<string>
+	 */
+	private static function outputsOf(mixed $table): array {
+		if (is_array($table) === false) {
+			return [];
+		}
+
+		return self::columnNames(columns: (array)($table['outputColumns'] ?? []));
+	}//end outputsOf()
 
 	/**
 	 * One rule set by slug, or null.

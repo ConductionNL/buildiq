@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  * @spec version-routing#reload-of-a-versioned-builder-url-stays-on-the-same-version
  * @spec version-routing#in-app-navigation-between-builder-sub-sections-preserves-version
  */
+
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'

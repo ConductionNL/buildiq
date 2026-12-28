@@ -1,4 +1,4 @@
-/**
+/*!
  * The RuleSet record the rule editors write through OpenRegister's object
  * REST API before they store the rule or the decision table it owns.
  *

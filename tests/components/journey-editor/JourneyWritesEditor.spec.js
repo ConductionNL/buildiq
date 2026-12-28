@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  * @spec openspec/specs/journey-designer/spec.md#a-maker-repeats-the-request-write-per-product
  * @spec openspec/specs/journey-designer/spec.md#a-product-without-a-process-is-flagged
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import JourneyWritesEditor from '../../../src/components/journey-editor/JourneyWritesEditor.vue'

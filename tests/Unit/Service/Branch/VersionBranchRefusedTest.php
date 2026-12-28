@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Branch;
 
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A refused branch operation carries its code, a plain message and the HTTP status.
- *
- * @covers \OCA\Buildiq\Service\Branch\VersionBranchRefused
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionBranchRefused::class)]
 class VersionBranchRefusedTest extends TestCase {
 
 	/**

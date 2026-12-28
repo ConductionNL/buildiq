@@ -26,13 +26,14 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use InvalidArgumentException;
 use OCA\Buildiq\Service\AppPageSettingsStore;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the settings page store.
- *
- * @covers \OCA\Buildiq\Service\AppPageSettingsStore
  */
+#[CoversClass(\OCA\Buildiq\Service\AppPageSettingsStore::class)]
 final class AppPageSettingsStoreTest extends TestCase {
 	/**
 	 * The app config entries the double holds.
@@ -110,9 +111,8 @@ final class AppPageSettingsStoreTest extends TestCase {
 	 * @param string              $code   The refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedSaves
 	 */
+	#[DataProvider('refusedSaves')]
 	public function testARefusedSaveWritesNothing(string $pageId, array $values, string $code): void {
 		try {
 			$this->store()->save(appUuid: 'app-uuid', pageId: $pageId, values: $values);

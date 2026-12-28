@@ -75,4 +75,65 @@ final class CallerContext {
 
 		return $this->organisationGuard?->canSee(application: $application, user: $this->userSession->getUser()) === true;
 	}//end seesApplication()
+
+	/**
+	 * Whether the caller holds one of the needed roles on the Application.
+	 *
+	 * On the production version the production roles apply instead, when the need names any.
+	 *
+	 * @param array<string, mixed> $application The Application, as OpenRegister renders it.
+	 * @param RoleNeed $need Who is asking and which roles will do.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	public function holds(array $application, RoleNeed $need): bool {
+		$permissions = $application['permissions'] ?? null;
+		if (is_array($permissions) === false) {
+			$permissions = [];
+		}
+
+		return $this->permissionResolver->matchesCaller(
+			permissions: $permissions,
+			caller: $need->user,
+			userGroups: $this->permissionResolver->resolveUserGroups(user: $need->user),
+			allowAdminBypass: $need->adminBypass === AdminBypass::Allowed,
+			roles: $this->rolesFor(application: $application, need: $need)
+		);
+	}//end holds()
+
+	/**
+	 * The roles the need asks for: the production roles on the production version, when it names any.
+	 *
+	 * @param array<string, mixed> $application The Application, as OpenRegister renders it.
+	 * @param RoleNeed $need Who is asking and which roles will do.
+	 *
+	 * @return array<int,string>
+	 */
+	private function rolesFor(array $application, RoleNeed $need): array {
+		if ($need->productionRoles !== null && $this->isProductionVersion(application: $application, versionUuid: $need->versionUuid) === true) {
+			return $need->productionRoles;
+		}
+
+		return $need->roles;
+	}//end rolesFor()
+
+	/**
+	 * Whether an ApplicationVersion uuid is the Application's current production version.
+	 *
+	 * @param array<string, mixed> $application The Application, as OpenRegister renders it.
+	 * @param string $versionUuid The ApplicationVersion uuid to test.
+	 *
+	 * @return bool
+	 */
+	private function isProductionVersion(array $application, string $versionUuid): bool {
+		$productionVersion = ($application['productionVersion'] ?? null);
+		if (is_array($productionVersion) === true) {
+			$productionVersion = ($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
+		}
+
+		// An empty version uuid is never the production one.
+		return $versionUuid !== '' && (string)($productionVersion ?? '') === $versionUuid;
+	}//end isProductionVersion()
 }//end class

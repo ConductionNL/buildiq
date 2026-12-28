@@ -33,6 +33,8 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
 use OCA\Buildiq\Service\AppCatalogue;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -41,13 +43,12 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Tests for the app management commands.
- *
- * @covers \OCA\Buildiq\Command\AppImport
- * @covers \OCA\Buildiq\Command\AppList
- * @covers \OCA\Buildiq\Command\AppDelete
- * @covers \OCA\Buildiq\Command\AppExport
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Command\AppImport::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppList::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppDelete::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppExport::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class AppCommandsTest extends TestCase {
 
 	/**
@@ -109,6 +110,7 @@ class AppCommandsTest extends TestCase {
 		$tester = self::tester(new AppList($this->catalogue));
 		$this->assertSame(0, $tester->execute([]));
 		$display = $tester->getDisplay();
+		$this->assertMatchesRegularExpression('/Slug\s+\|\s+Name\s+\|\s+Versions/', $display);
 		$this->assertStringContainsString('vergunningen', $display);
 		$this->assertStringContainsString('development (draft), production (published), v1-1 (published)', $display);
 		$this->assertStringContainsString('meldingen', $display);

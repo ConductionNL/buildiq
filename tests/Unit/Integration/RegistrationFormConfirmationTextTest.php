@@ -28,18 +28,19 @@ use OCA\Buildiq\Integration\RegistrationFormLeafProvider;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A portal reads a registration form through the leaf provider; the confirmation text travels with it.
- *
- * @covers \OCA\Buildiq\Integration\RegistrationFormLeafProvider
- * @uses   \OCA\Buildiq\Integration\AppLocalLeafProvider
- * @uses   \OCA\Buildiq\Service\RegistrationFormPresenter
- * @uses   \OCA\Buildiq\Service\HelperFactory
- * @uses   \OCA\Buildiq\Service\RegistrationFormFee
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Integration\RegistrationFormLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Integration\AppLocalLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormFee::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class RegistrationFormConfirmationTextTest extends TestCase {
 
 	/**

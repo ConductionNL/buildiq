@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: saved views on an index page (change
  * data-index-grid-and-saved-views, task T05, REQ-BQIX-003).

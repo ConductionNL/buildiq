@@ -273,7 +273,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->copilotService->expects(self::once())->method('plan')
-			->with(brief: 'Add a page', appSlug: null, userId: 'alice', agentId: 'agent-uuid-1')
+			->with(brief: 'Add a page', appSlug: null, userId: 'alice', options: ['agentId' => 'agent-uuid-1', 'versionSlug' => null, 'documentFileId' => null])
 			->willReturn(['summary' => 'x', 'steps' => [], 'manifests' => []]);
 
 		$response = $this->controller->plan();
@@ -281,7 +281,8 @@ class CopilotControllerTest extends TestCase {
 	}//end testPlanPassesAgentIdThrough()
 
 	/**
-	 * plan() passes a picked document id through, and a non-numeric one as id 0 (a file nobody can read).
+	 * plan() passes a picked document id through, as a digit string or as a JSON number,
+	 * and a non-numeric or negative one as id 0 (a file nobody can read).
 	 *
 	 * @return void
 	 */
@@ -289,18 +290,18 @@ class CopilotControllerTest extends TestCase {
 		$this->wireUser(uid: 'alice');
 		$calls = [];
 		$this->copilotService->method('plan')->willReturnCallback(
-			static function (string $brief, ?string $appSlug, string $userId, ?string $agentId = null, ?string $versionSlug = null, ?int $documentFileId = null) use (&$calls): array {
-				$calls[] = $documentFileId;
+			static function (string $brief, ?string $appSlug, string $userId, array $options = []) use (&$calls): array {
+				$calls[] = ($options['documentFileId'] ?? null);
 				return ['summary' => 'x', 'steps' => [], 'manifests' => []];
 			}
 		);
 
-		foreach (['42' => 42, '' => null, 'abc' => 0] as $raw => $expected) {
+		foreach (['42', 7, '', 'abc', '-3'] as $raw) {
 			$request = $this->createMock(IRequest::class);
 			$request->method('getParam')->willReturnCallback(
 				static fn (string $name, mixed $default): mixed => match ($name) {
 					'brief' => '',
-					'documentFileId' => ($raw === '' ? null : (string)$raw),
+					'documentFileId' => ($raw === '' ? null : $raw),
 					default => $default,
 				}
 			);
@@ -314,7 +315,7 @@ class CopilotControllerTest extends TestCase {
 			self::assertSame(Http::STATUS_OK, $controller->plan()->getStatus());
 		}
 
-		self::assertSame([42, null, 0], $calls);
+		self::assertSame([42, 7, null, 0, 0], $calls);
 	}//end testPlanPassesTheDocumentFileIdThrough()
 
 	// -------------------------------------------------------------------
@@ -448,7 +449,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->copilotService->expects(self::once())->method('execute')
-			->with(plan: self::anything(), userId: 'alice', agentId: 'agent-uuid-1', prompt: 'Add a page')
+			->with(plan: self::anything(), userId: 'alice', options: self::callback(static fn (array $o): bool => $o['agentId'] === 'agent-uuid-1' && $o['prompt'] === 'Add a page'))
 			->willReturn(['results' => []]);
 
 		$response = $this->controller->execute();
@@ -504,7 +505,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->copilotService->expects(self::once())->method('discard')
-			->with(agentId: 'agent-uuid-1', userId: 'alice', prompt: 'Add a page', plan: ['summary' => 'x', 'steps' => []])
+			->with(agentId: 'agent-uuid-1', userId: 'alice', turn: self::callback(static fn (array $t): bool => $t['prompt'] === 'Add a page' && $t['plan'] === ['summary' => 'x', 'steps' => []]))
 			->willReturn([]);
 
 		$response = $this->controller->discard();
@@ -593,7 +594,7 @@ class CopilotControllerTest extends TestCase {
 		$this->wireUser(uid: 'alice');
 		$this->wireAssistBody(context: ['targetSchema' => 'permit']);
 		$this->assistService->expects($this->once())->method('assist')
-			->with('field-mapping', 'write', 'copy the title', '', 'permits', ['targetSchema' => 'permit'], 'alice')
+			->with(['target' => 'field-mapping', 'mode' => 'write', 'request' => 'copy the title', 'current' => ''], 'permits', ['targetSchema' => 'permit'], 'alice')
 			->willReturn(['mode' => 'write', 'value' => '{}', 'explanation' => 'Copies the title.']);
 		$this->copilotService->expects($this->never())->method('execute');
 		$this->copilotService->expects($this->never())->method('plan');
@@ -623,7 +624,7 @@ class CopilotControllerTest extends TestCase {
 			assistService: $this->assistService,
 		);
 		$this->assistService->expects($this->once())->method('assist')
-			->with('', '', '', '', '', [], 'alice')
+			->with(['target' => '', 'mode' => '', 'request' => '', 'current' => ''], '', [], 'alice')
 			->willThrowException(new CopilotException(errorCode: 'invalid_arguments', message: 'target must be one of', httpStatus: 422));
 
 		self::assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $controller->assist()->getStatus());
@@ -718,7 +719,7 @@ class CopilotControllerTest extends TestCase {
 			]
 		);
 		$this->assistService->expects($this->once())->method('assist')
-			->with('', 'write', 'copy the title', '7', 'permits', [], 'alice')
+			->with(['target' => '', 'mode' => 'write', 'request' => 'copy the title', 'current' => '7'], 'permits', [], 'alice')
 			->willReturn(['mode' => 'explain', 'explanation' => 'ok']);
 
 		self::assertSame(Http::STATUS_OK, $this->controller->assist()->getStatus());

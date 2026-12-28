@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * selects its strategy, the destructive empty start asks for the typed slug,
  * and closing the dialog cancels.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PromoteVersionDialog from '../../src/dialogs/PromoteVersionDialog.vue'

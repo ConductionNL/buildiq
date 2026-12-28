@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Who a notification step tells, as the composer edits it
  * (automation-notification-flow-step 3.1).
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	ACCESS_LIST,

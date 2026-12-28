@@ -30,7 +30,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\CompanionSchemaCollectorInterface;
+use OCA\Buildiq\Support\SchemaBlob;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -78,6 +80,8 @@ class CompanionSchemaCollector implements CompanionSchemaCollectorInterface {
 	 * @return array<string,array<string,mixed>> Schema blobs keyed by slug.
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SchemaBlob is a pure shaping with no collaborators.
 	 */
 	#[\Override]
 	public function collect(string $slug, string $versionRegister = ''): array {
@@ -88,39 +92,35 @@ class CompanionSchemaCollector implements CompanionSchemaCollectorInterface {
 
 		$schemas = [];
 		foreach ((array)$register->getSchemas() as $schemaId) {
-			try {
-				$schema = $this->schemaMapper->find($schemaId, _multitenancy: false);
-			} catch (Throwable $e) {
-				$this->logger->debug(
-					'Buildiq CompanionSchemaCollector: could not resolve schema '
-					. ((string)$schemaId) . ': ' . $e->getMessage()
-				);
+			$schema = $this->findSchema(schemaId: $schemaId);
+			if ($schema === null || $schema->getSlug() === '') {
 				continue;
 			}
 
-			$schemaSlug = $schema->getSlug();
-			if ($schemaSlug === '') {
-				continue;
-			}
-
-			$version = (string)$schema->getVersion();
-			if ($version === '') {
-				$version = '0.1.0';
-			}
-
-			$schemas[$schemaSlug] = [
-				'slug' => $schemaSlug,
-				'title' => (string)$schema->getTitle(),
-				'description' => (string)$schema->getDescription(),
-				'version' => $version,
-				'type' => 'object',
-				'required' => array_values((array)$schema->getRequired()),
-				'properties' => (array)$schema->getProperties(),
-			];
-		}//end foreach
+			$schemas[$schema->getSlug()] = SchemaBlob::fromSchema(schema: $schema);
+		}
 
 		return $schemas;
 	}//end collect()
+
+	/**
+	 * The schema a register lists, or null when it does not resolve (logged at debug).
+	 *
+	 * @param mixed $schemaId The schema id as the register lists it.
+	 *
+	 * @return Schema|null The schema.
+	 */
+	private function findSchema(mixed $schemaId): ?Schema {
+		try {
+			return $this->schemaMapper->find($schemaId, _multitenancy: false);
+		} catch (Throwable $e) {
+			$this->logger->debug(
+				'Buildiq CompanionSchemaCollector: could not resolve schema '
+				. ((string)$schemaId) . ': ' . $e->getMessage()
+			);
+			return null;
+		}
+	}//end findSchema()
 
 	/**
 	 * Resolve the register the schemas live in: the one the version names,
@@ -134,12 +134,7 @@ class CompanionSchemaCollector implements CompanionSchemaCollectorInterface {
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
 	 */
 	private function findRegister(string $slug, string $versionRegister): ?object {
-		$derived = '';
-		if ($slug !== '') {
-			$derived = 'openbuild-' . $slug;
-		}
-
-		foreach (array_unique(array_filter([$versionRegister, $derived])) as $candidate) {
+		foreach ($this->registerCandidates(slug: $slug, versionRegister: $versionRegister) as $candidate) {
 			try {
 				return $this->registerMapper->find($candidate, _multitenancy: false);
 			} catch (Throwable $e) {
@@ -151,4 +146,24 @@ class CompanionSchemaCollector implements CompanionSchemaCollectorInterface {
 
 		return null;
 	}//end findRegister()
+
+	/**
+	 * The register slugs to try, in order: the version's own register, then
+	 * `openbuild-<slug>`; empty and repeated candidates are dropped.
+	 *
+	 * @param string $slug            The app slug.
+	 * @param string $versionRegister The register named by the version being published.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 */
+	private function registerCandidates(string $slug, string $versionRegister): array {
+		$derived = '';
+		if ($slug !== '') {
+			$derived = 'openbuild-' . $slug;
+		}
+
+		return array_values(array_unique(array_filter([$versionRegister, $derived])));
+	}//end registerCandidates()
 }//end class

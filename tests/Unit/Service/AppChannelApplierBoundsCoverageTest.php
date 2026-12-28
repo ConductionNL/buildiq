@@ -22,16 +22,17 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\AgentChannelProvisioner;
 use OCA\Buildiq\Service\AppChannelApplier;
 use OCA\Buildiq\Service\ChannelApplyReport;
 use OCA\Buildiq\Service\ChannelProvisioners;
+use OCA\Buildiq\Service\ConnectorCredentialRefs;
 use OCA\Buildiq\Service\ConnectorRegisterAvailability;
 use OCA\Buildiq\Service\ContainerLocator;
 use OCA\Buildiq\Service\DataRegisterProvisioner;
 use OCA\Buildiq\Service\FleetAppId;
 use OCA\Buildiq\Service\FlowChannelProvisioner;
-use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\SkillChannelDelegate;
 use OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
@@ -60,6 +61,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(FlowChannelProvisioner::class)]
 #[UsesClass(SkillChannelDelegate::class)]
 #[UsesClass(RepoSource::class)]
+#[UsesClass(ConnectorCredentialRefs::class)]
 class AppChannelApplierBoundsCoverageTest extends TestCase {
 
 	/**

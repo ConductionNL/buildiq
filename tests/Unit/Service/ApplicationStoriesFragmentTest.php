@@ -26,12 +26,11 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Buildiq\Service\SettingsService
- */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
 final class ApplicationStoriesFragmentTest extends TestCase {
 
 	/**

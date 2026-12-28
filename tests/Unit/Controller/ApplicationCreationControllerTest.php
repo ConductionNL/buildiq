@@ -41,6 +41,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -141,10 +142,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	 * way. The attribute must therefore declare the admin posture the body
 	 * already enforces — the same correction SetupController got in #127.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardDeclaresTheAdminPostureAtTheMiddlewareLayer(): void {
 		$reflection = new ReflectionMethod(ApplicationCreationController::class, 'wizard');
 
@@ -167,10 +168,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardReturns401WhenNoUserSession(): void {
 		// No authenticateAsAdmin() call here — userSession::getUser() returns null
 		// by default for an unconfigured PHPUnit 10 mock, triggering the 401 branch.
@@ -185,10 +186,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardReturns201WithApplicationUuidOnSuccess(): void {
 		$this->authenticateAsAdmin();
 
@@ -206,10 +207,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardReturns422OnValidationFailure(): void {
 		$this->authenticateAsAdmin();
 
@@ -235,10 +236,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardReturns500OnRollbackComplete(): void {
 		$this->authenticateAsAdmin();
 
@@ -264,10 +265,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardReturns500WithOrphanedResourcesOnRollbackPartial(): void {
 		$this->authenticateAsAdmin();
 
@@ -297,10 +298,10 @@ class ApplicationCreationControllerTest extends TestCase {
 	 * admin-only operation (OR #1949). Non-admin authenticated users
 	 * must receive 403 (issue #157).
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function wizardReturns403ForNonAdminAuthenticatedUser(): void {
 		$nonAdminUser = $this->createMock(IUser::class);
 		$nonAdminUser->method('getUID')->willReturn('regular-user');

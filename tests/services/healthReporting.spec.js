@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * router navigation, posts the samples of the current version every five
  * minutes and when the tab is hidden, and never lets a failed post throw.
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: vi.fn(() => 'tok') }))

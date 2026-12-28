@@ -155,6 +155,18 @@ class ConnectionObservations {
 			return ['error', 'The last call to ' . $name . ' got no answer.'];
 		}
 
+		return self::answeredCall(name: $name, httpStatus: $httpStatus);
+	}//end httpCall()
+
+	/**
+	 * The observation for a call that got an HTTP answer, or null when the status says nothing.
+	 *
+	 * @param string $name       The connection's name.
+	 * @param int    $httpStatus The status of the last call.
+	 *
+	 * @return array{0:string,1:string}|null
+	 */
+	private static function answeredCall(string $name, int $httpStatus): ?array {
 		if (in_array($httpStatus, self::REFUSED_STATUSES, true) === true) {
 			return ['error', ucfirst($name) . ' refused the login (HTTP ' . $httpStatus . ').'];
 		}
@@ -163,12 +175,23 @@ class ConnectionObservations {
 			return ['error', ucfirst($name) . ' answered HTTP ' . $httpStatus . ' on the last call.'];
 		}
 
-		if ($httpStatus >= 200 && $httpStatus < 400) {
+		if (self::isAnswered(httpStatus: $httpStatus) === true) {
 			return ['configured', ucfirst($name) . ' answered the last call.'];
 		}
 
 		return null;
-	}//end httpCall()
+	}//end answeredCall()
+
+	/**
+	 * Whether a status is a success or a redirect.
+	 *
+	 * @param int $httpStatus The status.
+	 *
+	 * @return bool
+	 */
+	private static function isAnswered(int $httpStatus): bool {
+		return $httpStatus >= 200 && $httpStatus < 400;
+	}//end isAnswered()
 
 	/**
 	 * The HTTP status a failed call still carries, or null when nothing answered.

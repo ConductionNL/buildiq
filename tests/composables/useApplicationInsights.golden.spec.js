@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * Spec: buildiq-app-detail-overview / application-insights
  * (REQ-OBAI-001, REQ-OBAI-002, REQ-OBAI-006).
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 

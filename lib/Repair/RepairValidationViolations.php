@@ -272,12 +272,7 @@ class RepairValidationViolations implements IRepairStep {
 	 */
 	private function report(IOutput $output): void {
 		$counts = $this->counts;
-		$output->info(
-			'Repair-validation-violations: hybrid apps without baseRef.id ' . $counts['hybridWithoutBaseRef']
-			. ' (backfilled ' . $counts['baseRefBackfilled'] . '), versions promoting to themselves ' . $counts['selfPromotion']
-			. ' (cleared ' . $counts['selfPromotionCleared'] . '), user-scoped versions without owner ' . $counts['userWithoutOwner']
-			. ' (left unchanged), failed ' . $counts['failed'] . '.'
-		);
+		$output->info($this->summary(counts: $counts));
 		if ($this->ownerless !== []) {
 			$output->warning(
 				'Repair-validation-violations: user-scoped versions without an owner are refused on their next save; '
@@ -287,6 +282,20 @@ class RepairValidationViolations implements IRepairStep {
 
 		$this->logger->info('Buildiq: RepairValidationViolations completed', $counts + ['ownerless' => $this->ownerless]);
 	}//end report()
+
+	/**
+	 * The one-line tally of a run.
+	 *
+	 * @param array<string,int> $counts The run's counters.
+	 *
+	 * @return string
+	 */
+	private function summary(array $counts): string {
+		return 'Repair-validation-violations: hybrid apps without baseRef.id ' . $counts['hybridWithoutBaseRef']
+			. ' (backfilled ' . $counts['baseRefBackfilled'] . '), versions promoting to themselves ' . $counts['selfPromotion']
+			. ' (cleared ' . $counts['selfPromotionCleared'] . '), user-scoped versions without owner ' . $counts['userWithoutOwner']
+			. ' (left unchanged), failed ' . $counts['failed'] . '.';
+	}//end summary()
 
 	/**
 	 * Whether a row is a hybrid Application without a usable `baseRef.id`.

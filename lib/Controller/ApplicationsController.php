@@ -1453,55 +1453,28 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 *
 	 * @return JSONResponse|array{0: ObjectEntityInterface|array<string, mixed>, 1: array<string, mixed>, 2: string}
 	 *
+	 * @throws \Throwable When OpenRegister fails the register or Application lookup; it propagates to the calling action.
+	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-50
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function resolveApplicationBySlug(string $slug): JSONResponse|array {
-		// Resolve register + schema slugs to numeric IDs. OR's searchObjects
-		// expects numeric IDs in @self; the slug-resolution shortcut isn't
-		// applied at this layer (verified during smoke-test 2026-05-11).
-		// _multitenancy=false bypasses the org filter on the LOOKUP only —
-		// object-level multitenancy is still enforced via searchObjects below.
-		//
-		// Both find() calls THROW DoesNotExistException when the register or
-		// schema is absent — they do not return null. This method's whole
-		// contract is "a JSONResponse on failure or a tuple on success", and
-		// an uncaught throw here broke it: `getManifest` is #[NoAdminRequired],
-		// so an unprovisioned OpenRegister answered an unauthenticated-ish
-		// caller with a framework 500 and a stack trace rather than a
-		// translated error. Translated below, cause logged.
-		try {
-			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-			$routeSchema = $this->schemaMapper->find('built-app-route', _multitenancy: false)->getId();
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: could not resolve the buildiq register / built-app-route schema: {message}',
-				['message' => $e->getMessage(), 'exception' => $e]
-			);
-			return new JSONResponse(
-				data: [
-					'error' => 'internal_error',
-					'message' => 'The Buildiq register is not available.',
-				],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
+		$ids = $this->routeLookupIds();
+		if ($ids instanceof JSONResponse) {
+			return $ids;
+		}
 
 		// Step 1 — resolve slug → applicationUuid via the BuiltAppRoute index,
 		// or the Application itself when the app has no index entry.
-		$route = $this->findRouteForSlug(slug: $slug, registerId: $registerId, routeSchema: $routeSchema);
+		$route = $this->findRouteForSlug(slug: $slug, registerId: $ids['registerId'], routeSchema: $ids['routeSchema']);
 		if ($route instanceof JSONResponse) {
 			return $route;
 		}
 
 		$applicationUuid = ($route['applicationUuid'] ?? null);
-
 		if ($applicationUuid === null) {
 			$this->logger->warning('Buildiq: BuiltAppRoute for slug ' . $slug . ' is missing applicationUuid');
-			return new JSONResponse(
-				data: ['error' => 'inconsistent_state', 'message' => 'Route exists but has no applicationUuid'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->inconsistentState(message: 'Route exists but has no applicationUuid');
 		}
 
 		// Step 2 — load the Application object.
@@ -1509,13 +1482,9 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			id: $applicationUuid,
 			options: new ObjectFindOptions(register: 'buildiq', schema: 'built-app')
 		);
-
 		if ($application === null) {
 			$this->logger->warning('Buildiq: Application ' . $applicationUuid . ' (for slug ' . $slug . ') not found');
-			return new JSONResponse(
-				data: ['error' => 'inconsistent_state', 'message' => 'Route points to an Application that does not exist'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->inconsistentState(message: 'Route points to an Application that does not exist');
 		}
 
 		$applicationArray = ObjectRecord::toArray(object: $application);
@@ -1531,6 +1500,63 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		return [$application, $applicationArray, (string)$applicationUuid];
 	}//end resolveApplicationBySlug()
+
+	/**
+	 * The numeric register and route-schema ids a BuiltAppRoute lookup needs.
+	 *
+	 * OR's searchObjects expects numeric IDs in @self; the slug-resolution shortcut isn't
+	 * applied at this layer. _multitenancy=false bypasses the org filter on the LOOKUP
+	 * only; object-level multitenancy is still enforced via searchObjects.
+	 *
+	 * Both find() calls THROW DoesNotExistException when the register or schema is
+	 * absent. getManifest is #[NoAdminRequired], so an unprovisioned OpenRegister would
+	 * otherwise answer with a framework 500 and a stack trace; translated here, cause logged.
+	 *
+	 * @return array{registerId: int, routeSchema: int}|JSONResponse The ids, or the 500
+	 */
+	private function routeLookupIds(): array|JSONResponse {
+		try {
+			return [
+				'registerId' => $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId(),
+				'routeSchema' => $this->schemaMapper->find('built-app-route', _multitenancy: false)->getId(),
+			];
+		} catch (Throwable $e) {
+			return $this->registerUnavailable(error: $e);
+		}
+	}//end routeLookupIds()
+
+	/**
+	 * The 500 answer for a Buildiq register or schema that cannot be resolved; the cause is logged.
+	 *
+	 * @param Throwable $error The lookup failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function registerUnavailable(Throwable $error): JSONResponse {
+		$this->logger->error(
+			'Buildiq: could not resolve the buildiq register / built-app-route schema: {message}',
+			['message' => $error->getMessage(), 'exception' => $error]
+		);
+
+		return new JSONResponse(
+			data: ['error' => 'internal_error', 'message' => 'The Buildiq register is not available.'],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end registerUnavailable()
+
+	/**
+	 * The 500 answer for a route index that disagrees with the Applications.
+	 *
+	 * @param string $message What is inconsistent.
+	 *
+	 * @return JSONResponse
+	 */
+	private function inconsistentState(string $message): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'inconsistent_state', 'message' => $message],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end inconsistentState()
 
 	/**
 	 * The organisation scope an installed app starts with, as a payload fragment.
@@ -1682,6 +1708,48 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	}//end findApplicationUuidBySlug()
 
 	/**
+	 * Every built-app Application in the buildiq register; the per-Application role filter is the authorization boundary.
+	 *
+	 * OR's multitenancy + RBAC still applies to the search itself.
+	 *
+	 * @return array<int|string,mixed> The raw search results, empty when the search returns no list.
+	 *
+	 * @throws \Throwable When the register, schema or object search fails; it propagates to the calling action.
+	 */
+	private function searchAllApplications(): array {
+		$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
+		$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
+
+		$results = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $appSchema]]);
+
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		return $results;
+	}//end searchAllApplications()
+
+	/**
+	 * Record that the admin bypass shaped an Application list.
+	 *
+	 * @param string $actor The admin's UID.
+	 * @param int    $count How many Applications the list returned.
+	 *
+	 * @return void
+	 */
+	private function logAdminBypassOnList(string $actor, int $count): void {
+		$this->logger->info(
+			'Buildiq: rbac.admin_bypass exercised on Application list',
+			[
+				'actor' => $actor,
+				'event' => self::EVENT_ADMIN_BYPASS . '.list',
+				'count' => $count,
+				'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+			]
+		);
+	}//end logAdminBypassOnList()
+
+	/**
 	 * Return the list of Applications the caller has any role on.
 	 *
 	 * Closes the list-endpoint IDOR (REQ-OBRBAC-002 / REQ-OBR-007). OR's
@@ -1717,25 +1785,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				);
 			}
 
-			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-			$appSchema = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
-
-			// Fetch all Applications scoped to the buildiq register +
-			// application schema. OR's multitenancy + RBAC still applies;
-			// the per-Application filter below is the load-bearing
-			// authorization boundary.
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $appSchema,
-					],
-				]
-			);
-
-			if (is_array($results) === false) {
-				$results = [];
-			}
+			$results = $this->searchAllApplications();
 
 			$userGroups = $this->permissionResolver->resolveUserGroups($user);
 			$isAdmin = $this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP);
@@ -1747,15 +1797,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 
 			if ($adminBypassUsed === true) {
-				$this->logger->info(
-					'Buildiq: rbac.admin_bypass exercised on Application list',
-					[
-						'actor' => $user->getUID(),
-						'event' => self::EVENT_ADMIN_BYPASS . '.list',
-						'count' => count($filtered),
-						'timestamp' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-					]
-				);
+				$this->logAdminBypassOnList(actor: $user->getUID(), count: count($filtered));
 			}
 
 			$filtered = $this->attachProductionVersionDetail(applications: $filtered);
@@ -1811,29 +1853,12 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				continue;
 			}
 
-			$permissions = ($app['permissions'] ?? []);
-
-			// Check all three roles (owners + editors + viewers) for list visibility.
-			$hasRole = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $caller,
-				userGroups: $userGroups,
-				allowAdminBypass: false,
-				roles: ['owners', 'editors', 'viewers']
-			);
-
-			if ($hasRole === true) {
+			$access = $this->listAccess(app: $app, caller: ['user' => $caller, 'groups' => $userGroups]);
+			if ($access !== null) {
 				// L1: strip the internal permissions roster for callers who are
 				// viewers-only (not owner/editor). Owners and editors need the
 				// permissions block to manage the app; viewers do not.
-				$hasWriteRole = $this->permissionResolver->matchesCaller(
-					permissions: $permissions,
-					caller: $caller,
-					userGroups: $userGroups,
-					allowAdminBypass: false,
-					roles: ['owners', 'editors']
-				);
-				if ($hasWriteRole === false) {
+				if ($access === 'read') {
 					unset($app['permissions']);
 				}
 
@@ -1849,6 +1874,44 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 
 		return [$filtered, $adminBypassUsed];
 	}//end filterApplicationsByRole()
+
+	/**
+	 * How the caller may see an Application in the list: `write` (owner or editor), `read` (viewer) or null.
+	 *
+	 * @param array<string,mixed> $app    The Application object.
+	 * @param array<string,mixed> $caller `user` (the session user) and `groups` (their group ids).
+	 *
+	 * @return string|null `write`, `read`, or null when no role matches
+	 */
+	private function listAccess(array $app, array $caller): ?string {
+		if ($this->holdsRole(app: $app, caller: $caller + ['roles' => ['owners', 'editors']]) === true) {
+			return 'write';
+		}
+
+		if ($this->holdsRole(app: $app, caller: $caller + ['roles' => ['viewers']]) === true) {
+			return 'read';
+		}
+
+		return null;
+	}//end listAccess()
+
+	/**
+	 * Whether the caller holds any of the roles on the Application, without the admin bypass.
+	 *
+	 * @param array<string,mixed> $app    The Application object.
+	 * @param array<string,mixed> $caller `user` (the session user), `groups` (their group ids) and `roles` (buckets to match, such as owners).
+	 *
+	 * @return bool
+	 */
+	private function holdsRole(array $app, array $caller): bool {
+		return $this->permissionResolver->matchesCaller(
+			permissions: ($app['permissions'] ?? []),
+			caller: $caller['user'],
+			userGroups: $caller['groups'],
+			allowAdminBypass: false,
+			roles: $caller['roles']
+		);
+	}//end holdsRole()
 
 	/**
 	 * Attach the resolved production ApplicationVersion to each listed Application.
@@ -2341,9 +2404,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		}
 
 		$result = $this->installFromTemplateArray(
-			template: $template,
-			name: $name,
-			newSlug: $newSlug,
+			install: new TemplateInstall(template: $template, name: $name, newSlug: $newSlug),
 			ownerUid: $ownerUid
 		);
 
@@ -2410,9 +2471,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		}
 
 		$result = $this->installFromTemplateArray(
-			template: $template,
-			name: $name,
-			newSlug: $newSlug,
+			install: new TemplateInstall(template: $template, name: $name, newSlug: $newSlug),
 			ownerUid: $user->getUID()
 		);
 
@@ -2479,9 +2538,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * public controller method without a route is a latent unrouted action; a
 	 * result-computer returning an array is not).
 	 *
-	 * @param array<string,mixed> $template The template record (local or remote payload).
-	 * @param string $name Human-readable name for the new app.
-	 * @param string $newSlug The new (kebab-case, pre-validated) app slug.
+	 * @param TemplateInstall $install The template record (local or remote payload) and the new app's name and slug.
 	 * @param string $ownerUid The owner UID (becomes the app owner).
 	 * @param RepoSource|null $source GitHub repo the template was fetched from and the broker credential
 	 *                                used for that fetch, when applicable: forwarded to the skills channel
@@ -2493,13 +2550,13 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 */
 	#[\Override]
 	public function installFromTemplateArray(
-		array $template,
-		string $name,
-		string $newSlug,
+		TemplateInstall $install,
 		string $ownerUid,
 		?RepoSource $source = null,
 	): array {
-		$ctx = $this->resolveSharedContext();
+		$template = $install->template;
+		$newSlug  = $install->newSlug;
+		$ctx      = $this->resolveSharedContext();
 		if ($ctx === null) {
 			return [
 				'status' => Http::STATUS_SERVICE_UNAVAILABLE,
@@ -2507,24 +2564,16 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			];
 		}
 
-		// Slug uniqueness org-wide (no owner filter) to prevent squatting.
-		$existing = $this->lookupOne(
-			registerId: $ctx['register'],
-			schemaId: $ctx['applicationSchema'],
-			slug: $newSlug
-		);
-		if ($existing !== null) {
-			return [
-				'status' => Http::STATUS_CONFLICT,
-				'data' => ['error' => 'slug_collision', 'detail' => $newSlug],
-			];
+		$collision = $this->slugCollision(ctx: $ctx, newSlug: $newSlug);
+		if ($collision !== null) {
+			return $collision;
 		}
 
 		// Clone the template into a live, manifest-resolvable Application:
 		// companion-schema namespacing, per-app register provisioning, the
 		// owner-tagged Application record, and its production ApplicationVersion.
 		$built = $this->materialiseApplication(
-			install: new TemplateInstall(template: $template, name: $name, newSlug: $newSlug),
+			install: $install,
 			ownerUid: $ownerUid,
 			ctx: $ctx
 		);
@@ -2550,11 +2599,47 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			local: new LocalApplicationRef(uuid: (string)($built['uuid'] ?? ''), slug: $newSlug)
 		);
 
+		return self::installedResult(built: array_merge($built, ['slug' => $newSlug]), channels: $channels);
+	}//end installFromTemplateArray()
+
+	/**
+	 * The 409 result when the slug is already taken, org-wide (no owner filter, to prevent squatting), or null.
+	 *
+	 * @param array{register:int,templateSchema:int,applicationSchema:int} $ctx     The shared context (register and application schema).
+	 * @param string              $newSlug The slug the new app asks for.
+	 *
+	 * @return array{status:int,data:array<string,mixed>}|null The refusal, or null when the slug is free.
+	 */
+	private function slugCollision(array $ctx, string $newSlug): ?array {
+		$existing = $this->lookupOne(
+			registerId: $ctx['register'],
+			schemaId: $ctx['applicationSchema'],
+			slug: $newSlug
+		);
+		if ($existing === null) {
+			return null;
+		}
+
+		return [
+			'status' => Http::STATUS_CONFLICT,
+			'data' => ['error' => 'slug_collision', 'detail' => $newSlug],
+		];
+	}//end slugCollision()
+
+	/**
+	 * The 201 result of a template install.
+	 *
+	 * @param array<string,mixed> $built    What materialiseApplication() built (uuid, registerSlug, schemaIds) and the new app's slug.
+	 * @param array<string,mixed> $channels What the channel applier reported.
+	 *
+	 * @return array{status:int,data:array<string,mixed>}
+	 */
+	private static function installedResult(array $built, array $channels): array {
 		return [
 			'status' => Http::STATUS_CREATED,
 			'data' => [
 				'uuid' => $built['uuid'],
-				'slug' => $newSlug,
+				'slug' => $built['slug'],
 				'register' => $built['registerSlug'],
 				'companionSchemas' => $built['schemaIds'],
 				'channels' => $channels,
@@ -2565,7 +2650,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				'warnings' => ($channels['warnings'] ?? []),
 			],
 		];
-	}//end installFromTemplateArray()
+	}//end installedResult()
 
 	/**
 	 * Clone a template into a persisted, manifest-resolvable Application.
@@ -2855,33 +2940,11 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	): void {
 		$appSlug = (string)($application['slug'] ?? '');
 		try {
-			$versionPayload = [
-				'name' => 'Production',
-				'slug' => 'production',
-				'manifest' => $manifest,
-				'register' => $registerSlug,
-				'semver' => '1.0.0',
-				// A draft, like every other new version. Installing a template or
-				// a repository copies someone else's work into your instance for
-				// you to change: nothing has been published yet, and the store
-				// says so in as many words ("an editable draft app"). Arriving as
-				// `published` also skipped the draft → published transition that
-				// VersionPromotionService owns, so the detail page reported a
-				// state no one had reached and the Application record beside it
-				// still read `draft`.
-				'status' => 'draft',
-				'application' => $appUuid,
-			];
-
-			$createdVersion = $this->objectService->saveObject(
-				object: $versionPayload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
+			$versionUuid = $this->saveProductionVersion(
+				payload: $this->productionVersionPayload(
+					install: ['appUuid' => $appUuid, 'manifest' => $manifest, 'registerSlug' => $registerSlug]
+				)
 			);
-			$versionData = ObjectRecord::toArray(object: $createdVersion);
-			$versionUuid = (string)($versionData['uuid'] ?? $versionData['id'] ?? '');
 			if ($versionUuid === '') {
 				return;
 			}
@@ -2899,17 +2962,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			// object, drop the OR-managed envelope, patch the one field.
 			unset($application['@self']);
 			$application['productionVersion'] = $versionUuid;
-
-			$this->objectService->saveObject(
-				object: $application,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-							schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
-						),
-					uuid: $appUuid
-				)
-			);
+			$this->saveApplicationLink(application: $application, appUuid: $appUuid);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: linkProductionVersion failed for ' . $appSlug . ': ' . $e->getMessage(),
@@ -2917,6 +2970,80 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 			);
 		}//end try
 	}//end linkProductionVersion()
+
+	/**
+	 * The payload of the single production version a template-installed app starts with.
+	 *
+	 * @param array<string,mixed> $install `appUuid`, `manifest` and `registerSlug` of the install.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function productionVersionPayload(array $install): array {
+		return [
+			'name' => 'Production',
+			'slug' => 'production',
+			'manifest' => $install['manifest'],
+			'register' => $install['registerSlug'],
+			'semver' => '1.0.0',
+			// A draft, like every other new version. Installing a template or
+			// a repository copies someone else's work into your instance for
+			// you to change: nothing has been published yet, and the store
+			// says so in as many words ("an editable draft app"). Arriving as
+			// `published` also skipped the draft → published transition that
+			// VersionPromotionService owns, so the detail page reported a
+			// state no one had reached and the Application record beside it
+			// still read `draft`.
+			'status' => 'draft',
+			'application' => $install['appUuid'],
+		];
+	}//end productionVersionPayload()
+
+	/**
+	 * Save the production version and return its uuid ('' when OR returned none).
+	 *
+	 * @param array<string,mixed> $payload The production version payload.
+	 *
+	 * @return string The saved version's uuid
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; linkProductionVersion() catches and logs it.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function saveProductionVersion(array $payload): string {
+		$created = $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(
+					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+				))
+		);
+		$versionData = ObjectRecord::toArray(object: $created);
+
+		return (string)($versionData['uuid'] ?? $versionData['id'] ?? '');
+	}//end saveProductionVersion()
+
+	/**
+	 * Save the Application with its productionVersion pointer set.
+	 *
+	 * @param array<string,mixed> $application The whole stored Application, patched.
+	 * @param string              $appUuid     The Application's UUID.
+	 *
+	 * @return void
+	 *
+	 * @throws \Throwable When OpenRegister refuses or fails the write; linkProductionVersion() catches and logs it.
+	 */
+	private function saveApplicationLink(array $application, string $appUuid): void {
+		$this->objectService->saveObject(
+			object: $application,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+						schema: ApplicationVersionServiceInterface::APPLICATION_SCHEMA
+					),
+				uuid: $appUuid
+			)
+		);
+	}//end saveApplicationLink()
 
 	/**
 	 * Validate the clone-from-template request body.

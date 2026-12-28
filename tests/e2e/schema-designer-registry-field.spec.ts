@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: a schema field that takes its value from a registry (change
  * data-registry-backed-field-option, task T07, REQ-BQRF-001 and REQ-BQRF-003).

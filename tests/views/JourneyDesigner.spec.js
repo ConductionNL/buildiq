@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  * @spec openspec/specs/journey-designer/spec.md#a-non-administrator
  * @spec openspec/specs/journey-designer/spec.md#a-rule-referencing-an-unanswered-by-then-field-is-refused
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import JourneyDesigner from '../../src/views/JourneyDesigner.vue'

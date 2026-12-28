@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\WidgetIdAllocator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for {@see WidgetIdAllocator}.
- *
- * @covers \OCA\Buildiq\Support\WidgetIdAllocator
  */
+#[CoversClass(\OCA\Buildiq\Support\WidgetIdAllocator::class)]
 final class WidgetIdAllocatorTest extends TestCase {
 
 	/**

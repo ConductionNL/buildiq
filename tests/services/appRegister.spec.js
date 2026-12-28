@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for services/appRegister.js: the app's register is read off
  * its ApplicationVersion, never rebuilt from the slug.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getMock = vi.fn()

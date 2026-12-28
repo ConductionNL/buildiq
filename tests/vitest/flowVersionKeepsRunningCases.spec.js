@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -25,6 +25,7 @@
  * @spec openspec/specs/automation-designer/spec.md#a-changed-flow-does-not-move-a-running-case
  * @spec openspec/specs/automation-designer/spec.md#a-published-flow-is-not-edited-in-place
  */
+
 import * as fs from 'fs'
 import * as path from 'path'
 import { createPinia, setActivePinia } from 'pinia'

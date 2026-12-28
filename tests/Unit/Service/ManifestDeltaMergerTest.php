@@ -27,12 +27,12 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ManifestDeltaMerger;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\ManifestDeltaMerger
- * @covers \OCA\Buildiq\Service\ManifestDeltaShape
- */
+#[CoversClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[CoversClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
 final class ManifestDeltaMergerTest extends TestCase {
 
 	private const FIXTURES = __DIR__ . '/../../fixtures/manifest-delta-merge.json';
@@ -58,7 +58,6 @@ final class ManifestDeltaMergerTest extends TestCase {
 	 * @param array<string, mixed> $delta    The delta.
 	 * @param array<string, mixed> $expected What the JS util answered.
 	 *
-	 * @dataProvider recordedCases
 	 *
 	 * @return void
 	 *
@@ -66,6 +65,7 @@ final class ManifestDeltaMergerTest extends TestCase {
 	 *
 	 * @spec openspec/specs/app-delta-storage/spec.md#preview-equals-served-result
 	 */
+	#[DataProvider('recordedCases')]
 	public function testItMatchesTheJsUtil(array $base, array $delta, array $expected): void {
 		$merged = (new ManifestDeltaMerger())->merge(base: $base, delta: $delta);
 
@@ -86,6 +86,48 @@ final class ManifestDeltaMergerTest extends TestCase {
 			$this->assertNotEmpty(array_filter($names, static fn (string $name): bool => str_contains($name, $kind)), $kind);
 		}
 	}//end testTheFixturesCoverTheContract()
+
+	/**
+	 * An `__order` entry that names no existing key, or names one twice, adds nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnOrderNamingAnUnknownOrRepeatedKeyAddsNothing(): void {
+		$base = ['pages' => [['id' => 'a'], ['id' => 'b'], ['id' => 'c']]];
+		$delta = ['__order' => ['pages' => ['zzz', 'b', 'b', 'a']]];
+
+		$merged = (new ManifestDeltaMerger())->merge(base: $base, delta: $delta);
+
+		$this->assertSame([['id' => 'b'], ['id' => 'a'], ['id' => 'c']], $merged['manifest']['pages']);
+	}//end testAnOrderNamingAnUnknownOrRepeatedKeyAddsNothing()
+
+	/**
+	 * Where the base and the delta differ in shape, the delta replaces the base value whole.
+	 *
+	 * @return void
+	 */
+	public function testAShapeMismatchBetweenBaseAndDeltaTakesTheDelta(): void {
+		$base = [
+			'pages' => 'scalar',
+			'menu' => ['x' => 1],
+			'widgets' => [['id' => 'w']],
+			'theme' => 'flat',
+			'settings' => ['a' => 1],
+			'children' => ['b' => 1],
+		];
+		$delta = [
+			'pages' => [['id' => 'p']],
+			'menu' => [['id' => 'm']],
+			'widgets' => ['a' => 2],
+			'theme' => ['x' => 1],
+			'settings' => 'scalar',
+			'children' => 'scalar',
+		];
+
+		$merged = (new ManifestDeltaMerger())->merge(base: $base, delta: $delta);
+
+		$this->assertSame($delta, $merged['manifest']);
+	}//end testAShapeMismatchBetweenBaseAndDeltaTakesTheDelta()
 
 	/**
 	 * The inputs are left as they were.

@@ -88,19 +88,9 @@ class FlowBindingsController extends Controller {
 			return new JSONResponse(data: ['error' => 'unauthenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$application = $this->load(uuid: $appUuid, schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA);
-		if ($application === null) {
-			return new JSONResponse(data: ['error' => 'not_found'], statusCode: Http::STATUS_NOT_FOUND);
-		}
-
-		// Organisation scope before any role: another organisation's scoped app
-		// answers exactly as an unknown one does (REQ-BQOS-002).
-		if ($this->caller->seesApplication(application: $application) === false) {
-			return new JSONResponse(data: ['error' => 'not_found'], statusCode: Http::STATUS_NOT_FOUND);
-		}
-
-		if ($this->callerOwns(application: $application) === false) {
-			return new JSONResponse(data: ['error' => 'forbidden'], statusCode: Http::STATUS_FORBIDDEN);
+		$application = $this->ownedApplication(appUuid: $appUuid);
+		if ($application instanceof JSONResponse) {
+			return $application;
 		}
 
 		try {
@@ -119,6 +109,28 @@ class FlowBindingsController extends Controller {
 
 		return new JSONResponse(data: $result);
 	}//end sync()
+
+	/**
+	 * The application when the caller sees it and owns it, else the refusal:
+	 * 404 for an unknown app or one of another organisation (organisation scope
+	 * before any role, REQ-BQOS-002), 403 for a caller who is not an owner.
+	 *
+	 * @param string $appUuid The application UUID.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 */
+	private function ownedApplication(string $appUuid): array|JSONResponse {
+		$application = $this->load(uuid: $appUuid, schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA);
+		if ($application === null || $this->caller->seesApplication(application: $application) === false) {
+			return new JSONResponse(data: ['error' => 'not_found'], statusCode: Http::STATUS_NOT_FOUND);
+		}
+
+		if ($this->callerOwns(application: $application) === false) {
+			return new JSONResponse(data: ['error' => 'forbidden'], statusCode: Http::STATUS_FORBIDDEN);
+		}
+
+		return $application;
+	}//end ownedApplication()
 
 	/**
 	 * Whether the caller is in the app's `owners`, with the administrator bypass.

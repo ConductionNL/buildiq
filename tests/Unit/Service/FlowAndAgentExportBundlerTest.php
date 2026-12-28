@@ -35,15 +35,15 @@ use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Service\FlowAndAgentExportBundler
- * @uses   \OCA\Buildiq\Service\FlowBindingWrapperService
- */
+#[CoversClass(\OCA\Buildiq\Service\FlowAndAgentExportBundler::class)]
+#[UsesClass(\OCA\Buildiq\Service\FlowBindingWrapperService::class)]
 final class FlowAndAgentExportBundlerTest extends TestCase {
 
 	/**
@@ -170,6 +170,47 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 		$this->assertSame(expected: [], actual: $skipped);
 
 	}//end testABoundFlowIsWrittenWithItsUuid()
+
+	/**
+	 * Every field of a bound flow's definition travels in the written file.
+	 *
+	 * @return void
+	 */
+	public function testTheWholeDefinitionOfABoundFlowIsWritten(): void {
+		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
+		$flow = $this->flow($uuid, [['id' => 'start']]);
+		$flow->setDescription('Runs nightly');
+		$flow->setEnabled(true);
+		$flow->setTrigger('schedule');
+		$flow->setTriggerRegister('claims');
+		$flow->setTriggerSchema('claim');
+		$flow->setCron('0 2 * * *');
+		$flow->setExecutionMode('async');
+		$flow->setLimits(['maxRuns' => 3]);
+		$this->flowMapper->method('findByUuid')->willReturn($flow);
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$this->bundler->bundle($this->root, [['flow' => $uuid]], 'hydra-console');
+
+		$written = json_decode((string)file_get_contents($this->root . '/lib/Settings/flows/' . $uuid . '.json'), true);
+		$this->assertSame(
+			expected: [
+				'uuid' => $uuid,
+				'name' => 'Hydra sequencer',
+				'description' => 'Runs nightly',
+				'enabled' => true,
+				'trigger' => 'schedule',
+				'triggerRegister' => 'claims',
+				'triggerSchema' => 'claim',
+				'cron' => '0 2 * * *',
+				'executionMode' => 'async',
+				'nodes' => [['id' => 'start']],
+				'edges' => [['from' => 'a', 'to' => 'b']],
+				'limits' => ['maxRuns' => 3],
+			],
+			actual: $written
+		);
+	}//end testTheWholeDefinitionOfABoundFlowIsWritten()
 
 	/**
 	 * A wrapper flow of a `runOn` entry is not exported: the install rebuilds

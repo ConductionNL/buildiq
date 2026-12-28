@@ -40,17 +40,18 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers AutomationsController's 401/404/503 answers and production-version parsing.
- *
- * @covers \OCA\Buildiq\Controller\AutomationsController
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
  */
+#[CoversClass(\OCA\Buildiq\Controller\AutomationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
 final class AutomationsControllerUnavailableCoverageTest extends TestCase {
 
 	private const APPLICATION = [

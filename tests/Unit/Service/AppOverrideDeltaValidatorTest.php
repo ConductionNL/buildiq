@@ -21,15 +21,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppOverrideDeltaValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AppOverrideDeltaValidator.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppOverrideDeltaValidator
  */
+#[CoversClass(\OCA\Buildiq\Service\AppOverrideDeltaValidator::class)]
 class AppOverrideDeltaValidatorTest extends TestCase {
 
 	/**
@@ -98,6 +98,20 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 			$violations
 		);
 	}//end testViolationsCarryTheirPaths()
+
+	/**
+	 * An entry whose id is an empty string is refused like a missing one.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyIdIsRefusedLikeAMissingOne(): void {
+		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(['pages' => [['id' => '']]]);
+
+		$this->assertSame(
+			['$.pages[0] entry is missing a string "id" (page/widget entries must carry ids for keyed merge)'],
+			$violations
+		);
+	}//end testAnEmptyIdIsRefusedLikeAMissingOne()
 
 	/**
 	 * Only keyed arrays need their merge key: a dashboard widget added in

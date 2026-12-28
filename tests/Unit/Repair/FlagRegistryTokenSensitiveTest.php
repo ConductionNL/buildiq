@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Repair;
 use OCA\Buildiq\Repair\FlagRegistryTokenSensitive;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use RuntimeException;
 
 /**
  * Tests for FlagRegistryTokenSensitive.
- *
- * @covers \OCA\Buildiq\Repair\FlagRegistryTokenSensitive
  */
+#[CoversClass(\OCA\Buildiq\Repair\FlagRegistryTokenSensitive::class)]
 final class FlagRegistryTokenSensitiveTest extends TestCase {
 
 	/**

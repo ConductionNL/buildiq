@@ -35,6 +35,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,13 +44,11 @@ use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Buildiq\Controller\ApplicationPublishController
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Exception\InsufficientPermissionException
- * @uses   \OCA\Buildiq\Exception\VersionPromotionException
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationPublishController::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Exception\InsufficientPermissionException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\VersionPromotionException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ApplicationPublishControllerFailuresTest extends TestCase {
 	/**
 	 * The owned application every test starts from.

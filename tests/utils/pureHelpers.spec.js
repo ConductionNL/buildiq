@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -7,6 +7,7 @@
  * the request error message, the list-response unwrapper and the grid column
  * key.
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	askableFieldOptions,

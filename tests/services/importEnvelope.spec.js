@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for the shared import-envelope helpers: parsing the input and
  * recognising an envelope by kind and part.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import { isEnvelope, parsedInput } from '../../src/services/importEnvelope.js'
 

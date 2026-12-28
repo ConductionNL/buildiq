@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for FieldAssignBuilder.vue, "Fill in from another answer"
  * (REQ-BQFK-004).
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FieldAssignBuilder from '../../../src/components/page-editor/fields/FieldAssignBuilder.vue'

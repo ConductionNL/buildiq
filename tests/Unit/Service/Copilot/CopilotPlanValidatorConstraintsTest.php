@@ -24,14 +24,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Copilot;
 
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Argument constraints of CopilotPlanValidator.
- *
- * @covers \OCA\Buildiq\Service\Copilot\CopilotPlanValidator
- * @uses   \OCA\Buildiq\Service\Copilot\PlanArgument
  */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotPlanValidator::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\PlanArgument::class)]
 final class CopilotPlanValidatorConstraintsTest extends TestCase {
 
 	/**

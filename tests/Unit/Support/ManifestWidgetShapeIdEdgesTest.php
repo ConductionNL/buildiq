@@ -22,16 +22,17 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\ManifestWidgetShape;
 use OCA\Buildiq\Support\WidgetSpec;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the fallback id, the id length cap and collision suffixes.
- *
- * @covers \OCA\Buildiq\Support\ManifestWidgetShape
- * @uses   \OCA\Buildiq\Support\WidgetSpec
- * @uses   \OCA\Buildiq\Support\WidgetIdAllocator
- * @uses   \OCA\Buildiq\Support\WidgetDataBinding
  */
+#[CoversClass(\OCA\Buildiq\Support\ManifestWidgetShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\WidgetSpec::class)]
+#[UsesClass(\OCA\Buildiq\Support\WidgetIdAllocator::class)]
+#[UsesClass(\OCA\Buildiq\Support\WidgetDataBinding::class)]
 class ManifestWidgetShapeIdEdgesTest extends TestCase {
 
 	/**

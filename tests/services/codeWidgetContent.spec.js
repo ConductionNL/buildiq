@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/page-codes/spec.md#requirement-detail-pages-can-show-a-code-req-bqqr-003
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	codeSettings,

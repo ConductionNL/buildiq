@@ -27,13 +27,12 @@ use OCP\DB\Exception as DbException;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Buildiq\Repair\RenameAgentSchemaSlug
- */
+#[CoversClass(\OCA\Buildiq\Repair\RenameAgentSchemaSlug::class)]
 class RenameAgentSchemaSlugFailuresTest extends TestCase {
 	/**
 	 * @var IDBConnection&MockObject

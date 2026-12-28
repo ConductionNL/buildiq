@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * @spec openspec/specs/application-detail-ui/spec.md#save-an-edited-manifest
  * @spec openspec/specs/openbuild-rbac/spec.md#viewer-cannot-save-manifest-edits
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 

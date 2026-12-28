@@ -93,40 +93,59 @@ class ApplicationInsightsController extends Controller {
 	public function getInsights(string $appUuid, string $versionUuid): JSONResponse {
 		$window = (string)$this->request->getParam('window', '');
 		if (in_array($window, ApplicationInsightsServiceInterface::ALLOWED_WINDOWS, true) === false) {
-			return new JSONResponse(
-				data: [
-					'status' => Http::STATUS_BAD_REQUEST,
-					'message' => 'Invalid window parameter; expected one of: 7d, 30d, 90d',
-				],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return self::badWindow();
 		}
 
+		return $this->insightsResponse(
+			payload: $this->insightsFor(query: ['appUuid' => $appUuid, 'versionUuid' => $versionUuid, 'window' => $window])
+		);
+	}//end getInsights()
+
+	/**
+	 * The insights of the version, or null when the caller may not see them.
+	 *
+	 * RBAC guard — REQ-OBAI-002. Mirrors the service's internal check
+	 * (defence in depth + hydra gate-7 explicit-controller-guard rule).
+	 * Null stands for unknown app, unknown version, IDOR mismatch and OR RBAC
+	 * denial; all map to 404 (no existence leak).
+	 *
+	 * @param array{appUuid: string, versionUuid: string, window: string} $query The app, version and window asked for.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function insightsFor(array $query): ?array {
 		$caller = $this->userSession->getUser();
-
-		// RBAC guard — REQ-OBAI-002. Mirrors the service's internal check
-		// (defence in depth + hydra gate-7 explicit-controller-guard rule).
-		// Returns null for unknown app, unknown version, IDOR mismatch, OR
-		// RBAC denial; all map to 404 here (no existence leak).
-		$resolved = $this->service->requireAuthorisedCaller(
-			appUuid: $appUuid,
-			versionUuid: $versionUuid,
-			caller: $caller
-		);
+		$resolved = $this->service->requireAuthorisedCaller(appUuid: $query['appUuid'], versionUuid: $query['versionUuid'], caller: $caller);
 		if ($resolved === null) {
-			return new JSONResponse(
-				data: ['status' => Http::STATUS_NOT_FOUND, 'message' => 'Not Found'],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return null;
 		}
 
-		$payload = $this->service->computeInsights(
-			appUuid: $appUuid,
-			versionUuid: $versionUuid,
-			window: $window,
-			caller: $caller
-		);
+		return $this->service->computeInsights(appUuid: $query['appUuid'], versionUuid: $query['versionUuid'], window: $query['window'], caller: $caller);
+	}//end insightsFor()
 
+	/**
+	 * The 400 response for a window outside the allowed set.
+	 *
+	 * @return JSONResponse
+	 */
+	private static function badWindow(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'status' => Http::STATUS_BAD_REQUEST,
+				'message' => 'Invalid window parameter; expected one of: 7d, 30d, 90d',
+			],
+			statusCode: Http::STATUS_BAD_REQUEST
+		);
+	}//end badWindow()
+
+	/**
+	 * The insights response: the payload, never cached in a shared cache, or a 404.
+	 *
+	 * @param array<string, mixed>|null $payload The insights, or null when there is nothing to show.
+	 *
+	 * @return JSONResponse
+	 */
+	private function insightsResponse(?array $payload): JSONResponse {
 		if ($payload === null) {
 			return new JSONResponse(
 				data: ['status' => Http::STATUS_NOT_FOUND, 'message' => 'Not Found'],
@@ -140,5 +159,5 @@ class ApplicationInsightsController extends Controller {
 		// dashboard fresh and lets a transiently-stale value self-heal quickly.
 		$response->addHeader('Cache-Control', 'private, max-age=10');
 		return $response;
-	}//end getInsights()
+	}//end insightsResponse()
 }//end class

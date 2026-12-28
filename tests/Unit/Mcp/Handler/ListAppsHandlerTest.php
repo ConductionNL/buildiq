@@ -31,6 +31,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,13 +41,13 @@ use RuntimeException;
 
 /**
  * Tests for ListAppsHandler::handle.
- *
- * @covers \OCA\Buildiq\Mcp\Handler\ListAppsHandler
- * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Mcp\Handler\ListAppsHandler::class)]
+#[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Mcp\Handler\AbstractToolHandler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class ListAppsHandlerTest extends TestCase {
 
 	/**

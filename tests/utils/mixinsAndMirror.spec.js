@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * Vitest unit tests for mirrorVersionLoad, the application picker mixin, the
  * schema list cache mixin and the global directive registration.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, watch } from 'vue'
 

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * @spec openspec/specs/docudesk-document-templates/spec.md#403-renders-a-no-access-toast-not-an-error
  * @spec openspec/specs/docudesk-document-templates/spec.md#double-click-issues-one-request
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import {
 	renderFilename,

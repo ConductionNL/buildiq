@@ -24,13 +24,13 @@ namespace OCA\Buildiq\Tests\Unit\Middleware;
 use OCA\Buildiq\Middleware\ApiContractMiddleware;
 use OCA\Buildiq\Middleware\MiddlewareRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Registration of the API contract middleware.
- *
- * @covers \OCA\Buildiq\Middleware\MiddlewareRegistrar
  */
+#[CoversClass(\OCA\Buildiq\Middleware\MiddlewareRegistrar::class)]
 final class MiddlewareRegistrarTest extends TestCase {
 
 	/**

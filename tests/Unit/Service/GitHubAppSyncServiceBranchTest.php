@@ -40,6 +40,8 @@ use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -48,20 +50,20 @@ use Psr\Log\NullLogger;
  * A version with its own `githubBranch` pushes there, creating the branch from
  * the default branch head when it is missing; production keeps the default branch.
  *
- * @covers \OCA\Buildiq\Service\GitHubAppSyncService
- * @uses   \OCA\Buildiq\Service\GitHub\CredentialBrokerClient
- * @uses   \OCA\Buildiq\Service\GitHub\FileCommit
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\AppRepoCodec
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Kernel\Values\AppPushRequest
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Kernel\Values\BrokeredRepo
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
- * @uses   \OCA\Buildiq\Service\GitHub\TokenScrubber
  *
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-each-version-pushes-to-its-own-branch-req-bqgb-002
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\FileCommit::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\AppPushRequest::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 final class GitHubAppSyncServiceBranchTest extends TestCase {
 
 	/**

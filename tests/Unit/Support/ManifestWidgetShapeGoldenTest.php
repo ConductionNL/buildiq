@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\ManifestWidgetShape;
 use OCA\Buildiq\Support\WidgetSpec;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,12 +33,11 @@ use PHPUnit\Framework\TestCase;
  * filled or malformed, crossed with widget types, settings bags, ids and
  * titles, and three appends in a row onto the same page. Set GOLDEN_RECORD=1
  * to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Support\ManifestWidgetShape
- * @uses   \OCA\Buildiq\Support\WidgetSpec
- * @uses   \OCA\Buildiq\Support\WidgetIdAllocator
- * @uses   \OCA\Buildiq\Support\WidgetDataBinding
  */
+#[CoversClass(\OCA\Buildiq\Support\ManifestWidgetShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\WidgetSpec::class)]
+#[UsesClass(\OCA\Buildiq\Support\WidgetIdAllocator::class)]
+#[UsesClass(\OCA\Buildiq\Support\WidgetDataBinding::class)]
 class ManifestWidgetShapeGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/manifest-widget-shape.golden.json';

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * @spec openspec/specs/procest-workflow-attachments/spec.md#already-linked-object-never-starts-a-duplicate
  * @spec openspec/specs/procest-workflow-attachments/spec.md#403-renders-a-no-access-state-not-an-error
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))

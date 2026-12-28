@@ -26,12 +26,21 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
+
 /**
  * A rule set evaluated against one payload.
  *
  * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#5.1
  */
 final class RuleSetEvaluation {
+
+	/**
+	 * When the evaluation started (microtime), for its time budget.
+	 *
+	 * @var float
+	 */
+	public readonly float $startedAt;
 
 	/**
 	 * Constructor.
@@ -47,5 +56,6 @@ final class RuleSetEvaluation {
 		public readonly array $payload,
 		public readonly RuleEvaluationOptions $options,
 	) {
+		$this->startedAt = microtime(true);
 	}//end __construct()
 }//end class

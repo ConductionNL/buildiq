@@ -35,16 +35,17 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 /**
  * Unit tests for the refresh SettingsService asks for after a save.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 class SettingsServiceConnectionRefreshTest extends TestCase {
 
 	/**

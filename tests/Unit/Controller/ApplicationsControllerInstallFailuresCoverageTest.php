@@ -29,6 +29,7 @@ use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -39,6 +40,9 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -46,21 +50,20 @@ use RuntimeException;
 
 /**
  * Pins the 503/500 answers of the install seam and how an existing per-app register is reused.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationsController
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\PageRegisterBinding
- * @uses   \OCA\Buildiq\Service\SchemaExportFlag
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
- * @uses   \OCA\Buildiq\Service\Icon\SvgRasteriser
- * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Kernel\Values\LocalApplicationRef
- * @uses   \OCA\Buildiq\Service\TemplateInstall
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\PageRegisterBinding::class)]
+#[UsesClass(\OCA\Buildiq\Service\SchemaExportFlag::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateInstall::class)]
 final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
 {
     private LoggerInterface&MockObject $logger;
@@ -215,7 +218,7 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
         $this->logger->expects($this->once())->method('error')->with('Buildiq: register/schema resolution failed', ['exception' => 'no schema']);
         $this->objects->expects($this->never())->method('saveObject');
 
-        $result = $this->controller()->installFromTemplateArray(template: self::template(), name: 'N', newSlug: 'my-app', ownerUid: 'alice');
+        $result = $this->controller()->installFromTemplateArray(install: new TemplateInstall(template: self::template(), name: 'N', newSlug: 'my-app'), ownerUid: 'alice');
 
         self::assertSame(
             ['status' => 503, 'data' => ['error' => 'not_configured', 'detail' => 'Buildiq register/schemas not initialised']],
@@ -257,7 +260,7 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
         $this->objects->expects($this->never())->method('saveObject');
         $this->logger->expects($this->once())->method('error')->with('Buildiq: companion-schema clone failed', ['exception' => 'db down']);
 
-        $result = $this->controller()->installFromTemplateArray(template: self::template(), name: 'N', newSlug: 'my-app', ownerUid: 'alice');
+        $result = $this->controller()->installFromTemplateArray(install: new TemplateInstall(template: self::template(), name: 'N', newSlug: 'my-app'), ownerUid: 'alice');
 
         self::assertSame(
             ['status' => 500, 'data' => ['error' => 'clone_failed', 'detail' => 'Failed to provision per-app register/schemas']],
@@ -278,7 +281,7 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
         $this->objects->expects($this->once())->method('saveObject')->willThrowException(new RuntimeException('unique violated'));
         $this->logger->expects($this->once())->method('error')->with('Buildiq: application save failed', ['exception' => 'unique violated']);
 
-        $result = $this->controller()->installFromTemplateArray(template: self::template(), name: 'N', newSlug: 'my-app', ownerUid: 'alice');
+        $result = $this->controller()->installFromTemplateArray(install: new TemplateInstall(template: self::template(), name: 'N', newSlug: 'my-app'), ownerUid: 'alice');
 
         self::assertSame(['status' => 500, 'data' => ['error' => 'clone_failed', 'detail' => 'unique violated']], $result);
     }
@@ -306,7 +309,7 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
         );
         $this->objects->method('saveObject')->willReturnCallback(fn (array $object) => $this->entity($object + ['uuid' => 'u-1']));
 
-        $result = $this->controller()->installFromTemplateArray(template: self::template(), name: 'N', newSlug: 'my-app', ownerUid: 'alice');
+        $result = $this->controller()->installFromTemplateArray(install: new TemplateInstall(template: self::template(), name: 'N', newSlug: 'my-app'), ownerUid: 'alice');
 
         self::assertSame(201, $result['status']);
         self::assertSame([55], $result['data']['companionSchemas']);
@@ -328,7 +331,7 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
         $this->schemas->expects($this->never())->method('createFromArray');
         $this->objects->method('saveObject')->willReturnCallback(fn (array $object) => $this->entity($object + ['uuid' => 'u-1']));
 
-        $result = $this->controller()->installFromTemplateArray(template: ['companionSchemas' => 'x'], name: 'N', newSlug: 'my-app', ownerUid: 'alice');
+        $result = $this->controller()->installFromTemplateArray(install: new TemplateInstall(template: ['companionSchemas' => 'x'], name: 'N', newSlug: 'my-app'), ownerUid: 'alice');
 
         self::assertSame(201, $result['status']);
         self::assertSame([], $result['data']['companionSchemas']);
@@ -411,9 +414,8 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
      * @param string   $expected `legacy` or `namespaced`.
      *
      * @return void
-     *
-     * @dataProvider existingRegisters
      */
+    #[DataProvider('existingRegisters')]
     public function testExistingLegacyRegisterReuse(Register $existing, string $expected): void
     {
         $existing->setId(3000);
@@ -432,7 +434,7 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
             }
         );
 
-        $result = $this->controller()->installFromTemplateArray(template: self::template(), name: 'N', newSlug: 'my-app', ownerUid: 'alice');
+        $result = $this->controller()->installFromTemplateArray(install: new TemplateInstall(template: self::template(), name: 'N', newSlug: 'my-app'), ownerUid: 'alice');
 
         self::assertSame(201, $result['status']);
         if ($expected === 'legacy') {

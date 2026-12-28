@@ -24,11 +24,10 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DeviceFeatures;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\DeviceFeatures
- */
+#[CoversClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
 class DeviceFeaturesTest extends TestCase {
 
 	/**

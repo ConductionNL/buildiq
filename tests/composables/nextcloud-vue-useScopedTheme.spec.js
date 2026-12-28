@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -19,6 +19,7 @@
  * @spec openspec/specs/nldesign-theme-selection/spec.md#themed-app-renders-via-cnapproots-own-applier-no-buildiq-composable-involved
  * @spec openspec/specs/nldesign-theme-selection/spec.md#leaving-the-app-removes-the-injected-style-via-cnapproots-own-teardown
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { axiosMock } = vi.hoisted(() => ({

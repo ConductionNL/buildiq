@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/specs/journey-designer/spec.md#only-schema-operators-are-offered
  */
+
 import manifestSchema from '@conduction/nextcloud-vue/src/schemas/app-manifest-v2.schema.json'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

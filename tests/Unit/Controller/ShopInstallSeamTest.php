@@ -31,6 +31,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -39,11 +41,11 @@ use PHPUnit\Framework\TestCase;
  * as owner, and the repo and broker credential the template was fetched with,
  * for a credential that is set, empty or missing and with and without a ref.
  * Forged userId and ownerUid request parameters never become the owner.
- *
- * @covers \OCA\Buildiq\Controller\ShopController
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses \OCA\Buildiq\Controller\GitHubRequestParams
  */
+#[CoversClass(\OCA\Buildiq\Controller\ShopController::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateInstall::class)]
 class ShopInstallSeamTest extends TestCase {
 
 	/**
@@ -126,7 +128,10 @@ class ShopInstallSeamTest extends TestCase {
 	 * @return array<string,mixed> The arguments by name.
 	 */
 	private static function seamArguments(array $args): array {
-		[$template, $name, $newSlug, $ownerUid, $source] = array_pad($args, 5, null);
+		[$install, $ownerUid, $source] = array_pad($args, 3, null);
+		$template = $install?->template;
+		$name     = $install?->name;
+		$newSlug  = $install?->newSlug;
 		return [
 			'template' => $template,
 			'name' => $name,

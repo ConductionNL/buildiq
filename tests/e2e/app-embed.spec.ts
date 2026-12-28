@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Playwright e2e: embedding an app in another site (change
  * apps-embed-in-other-sites, task T04, REQ-BQEM-001 to REQ-BQEM-004).

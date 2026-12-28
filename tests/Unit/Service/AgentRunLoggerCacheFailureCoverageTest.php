@@ -100,11 +100,7 @@ final class AgentRunLoggerCacheFailureCoverageTest extends TestCase {
 		$this->runLogger($cache, $this->createMock(LoggerInterface::class), $objects)->log(
 			agent: ['id' => 'agent-1'],
 			userId: 'alice',
-			prompt: 'p',
-			plan: [],
-			toolCalls: [],
-			outcome: 'applied',
-			traceId: $traceId
+			run: ['prompt' => 'p', 'plan' => [], 'toolCalls' => [], 'outcome' => 'applied', 'traceId' => $traceId]
 		);
 
 		$this->assertTrue($saved['traceMissing']);

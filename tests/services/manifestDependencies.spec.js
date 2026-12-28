@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * Spec: procest-workflow-attachments (REQ-PWA-006), openconnector-api-sources (REQ-OCAS-005),
  * docudesk-document-templates (REQ-DDT-005).
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	hasConnectorBinding,

@@ -1,4 +1,4 @@
-/**
+/*!
  * Shared pieces of the dialogs that write `ApplicationTemplate` records
  * through OpenRegister's object REST API: the collection url, the url of
  * one record and the category picker options.

@@ -38,18 +38,19 @@ use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the settings page values endpoint.
- *
- * @covers \OCA\Buildiq\Controller\AppPageSettingsController
- * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @covers \OCA\Buildiq\Service\AppPageSettingsAccess
- * @uses   \OCA\Buildiq\Service\AppPageSettingsStore
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Controller\AppPageSettingsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppChangeHistory::class)]
+#[CoversClass(\OCA\Buildiq\Service\AppPageSettingsAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppPageSettingsStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AppPageSettingsControllerTest extends TestCase {
 	/**
 	 * The app config entries the double holds.
@@ -57,6 +58,13 @@ final class AppPageSettingsControllerTest extends TestCase {
 	 * @var array<string,string>
 	 */
 	private array $config = [];
+
+	/**
+	 * The app record the object search returns.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $application = ['id' => 'app-uuid', 'slug' => 'permits', 'permissions' => ['owners' => ['user:olaf']]];
 
 	/**
 	 * The roles each user holds on the app.
@@ -95,6 +103,20 @@ final class AppPageSettingsControllerTest extends TestCase {
 
 		self::assertSame(expected: [200, ['values' => [], 'canSave' => true]], actual: [$read->getStatus(), $read->getData()]);
 	}//end testAnOwnerMaySave()
+
+	/**
+	 * An app record that carries its uuid under `uuid` instead of `id` keeps its settings under that uuid.
+	 *
+	 * @return void
+	 */
+	public function testAnAppKnownByItsUuidKeyStoresUnderThatUuid(): void {
+		$this->application = ['uuid' => 'app-uuid', 'slug' => 'permits', 'permissions' => ['owners' => ['user:olaf']]];
+
+		$saved = $this->controller(uid: 'edith', body: ['replyPeriod' => 21])->update(appSlug: 'permits', pageId: 'settings');
+
+		self::assertSame(expected: 200, actual: $saved->getStatus());
+		self::assertArrayHasKey(key: AppPageSettingsStore::KEY_PREFIX . 'app-uuid', array: $this->config);
+	}//end testAnAppKnownByItsUuidKeyStoresUnderThatUuid()
 
 	/**
 	 * A viewer's save is refused and nothing is written.
@@ -177,7 +199,7 @@ final class AppPageSettingsControllerTest extends TestCase {
 	 * @return AppPageSettingsController
 	 */
 	private function controller(?string $uid, bool $sees=true, array $body=[]): AppPageSettingsController {
-		$application = ['id' => 'app-uuid', 'slug' => 'permits', 'permissions' => ['owners' => ['user:olaf']]];
+		$application = $this->application;
 		$objects     = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturn([$application]);
 

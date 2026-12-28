@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Vitest spec for reading a refused request into status, error code and
  * message.
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	refusalData,

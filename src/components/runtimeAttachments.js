@@ -1,4 +1,4 @@
-/**
+/*!
  * Manifest edits shared by the attachment sections of the application
  * detail surface (Docudesk documents, Procest workflows): each keeps a list
  * under one `runtime.<key>` of the manifest and can add a sidebar tab to the

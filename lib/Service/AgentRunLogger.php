@@ -151,58 +151,75 @@ class AgentRunLogger {
 	 *
 	 * @param array<string, mixed> $agent The resolved `Agent` record (must carry `id`/`uuid` and `applicationSlug`).
 	 * @param string $userId Acting user's UID (recorded via `ObjectService::saveObject()`'s owner-stamping).
-	 * @param string $prompt The user's natural-language brief for this turn.
-	 * @param array<string, mixed> $plan The plan `{summary, steps[]}`, echoed verbatim (may be empty when unparsable).
-	 * @param array<int, mixed> $toolCalls Ordered `{tool, arguments, result}` tool calls this turn (empty for discarded/plan-rejected).
-	 * @param string $outcome One of `applied`|`rolled-back`|`discarded`|`plan-rejected` — the final outcome of this turn.
-	 * @param string|null $traceId The trace id the plan returned, to attach its cached model steps.
-	 * @param array<string, mixed>|null $trace The model steps in hand (a plan rejected in the same request); wins over `$traceId`.
+	 * @param array<string, mixed> $run The turn: `prompt` (string, the user's brief), `plan` (array, the plan `{summary, steps[]}` echoed verbatim),
+	 *                                  `toolCalls` (array, ordered `{tool, arguments, result}` calls, empty for discarded/plan-rejected),
+	 *                                  `outcome` (string, one of `applied`|`rolled-back`|`discarded`|`plan-rejected`),
+	 *                                  `traceId` (string|null, the trace id the plan returned) and `trace` (array|null, the model
+	 *                                  steps in hand for a plan rejected in the same request; wins over `traceId`).
 	 *
 	 * @return array<string, mixed> The persisted `AgentRun` record (normalised), or an empty array on a swallowed failure.
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	public function log(
-		array $agent,
-		string $userId,
-		string $prompt,
-		array $plan,
-		array $toolCalls,
-		string $outcome,
-		?string $traceId = null,
-		?array $trace = null,
-	): array {
+	public function log(array $agent, string $userId, array $run): array {
 		$agentId = self::agentIdOf(agent: $agent);
-		$trace ??= $this->takeTrace(owner: self::traceOwner(agentId: $agentId, userId: $userId), traceId: (string)$traceId);
+		$traceOwner = self::traceOwner(agentId: $agentId, userId: $userId);
+		$trace = (($run['trace'] ?? null) ?? $this->takeTrace(owner: $traceOwner, traceId: (string)($run['traceId'] ?? null)));
 
 		$payload = [
 			'agentId' => $agentId,
 			'applicationSlug' => (string)($agent['applicationSlug'] ?? ''),
-			'prompt' => $prompt,
-			'plan' => $plan,
-			'toolCalls' => array_values($toolCalls),
-			'outcome' => $outcome,
+			...self::runFields(run: $run),
 			...self::traceFields(trace: $trace),
 			'createdAt' => (new DateTimeImmutable())->format(DATE_ATOM),
 		];
 
+		return $this->persist(payload: $payload, userId: $userId);
+	}//end log()
+
+	/**
+	 * The turn's own fields of an `AgentRun`, in the record's order.
+	 *
+	 * @param array<string, mixed> $run The turn, as {@see log()} takes it.
+	 *
+	 * @return array{prompt: string, plan: array<mixed>, toolCalls: list<mixed>, outcome: string}
+	 */
+	private static function runFields(array $run): array {
+		return [
+			'prompt' => (string)($run['prompt'] ?? ''),
+			'plan' => (array)($run['plan'] ?? []),
+			'toolCalls' => array_values((array)($run['toolCalls'] ?? [])),
+			'outcome' => (string)($run['outcome'] ?? ''),
+		];
+	}//end runFields()
+
+	/**
+	 * Save one `AgentRun` payload; a failure is logged and answered with an empty array.
+	 *
+	 * @param array<string, mixed> $payload The record to save (carries `agentId` and `outcome`).
+	 * @param string               $userId  Acting user's UID, for the log line.
+	 *
+	 * @return array<string, mixed> The persisted record (normalised), or an empty array on a swallowed failure.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function persist(array $payload, string $userId): array {
 		try {
-			$created = $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_RUN_SCHEMA))
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_RUN_SCHEMA));
+			$created = $this->objectService->saveObject(object: $payload, options: $options);
 
 			return ObjectRecord::castArray(object: $created);
 		} catch (Throwable $e) {
 			$this->logger->error(
-				'Buildiq AgentRunLogger: failed to persist AgentRun for agent ' . $agentId . ' (outcome ' . $outcome . '): ' . $e->getMessage(),
+				'Buildiq AgentRunLogger: failed to persist AgentRun for agent ' . $payload['agentId']
+				. ' (outcome ' . $payload['outcome'] . '): ' . $e->getMessage(),
 				['exception' => $e, 'userId' => $userId]
 			);
 
 			return [];
 		}//end try
-	}//end log()
+	}//end persist()
 
 	/**
 	 * The trace fields of a run: its model steps, the knowledge it used, its
@@ -243,13 +260,24 @@ class AgentRunLogger {
 		}
 
 		$this->traceCache->remove($key);
+		return self::decodedTrace(raw: $raw);
+	}//end takeTrace()
+
+	/**
+	 * A stored trace decoded, or null when it is not a JSON object or list.
+	 *
+	 * @param string $raw The stored JSON.
+	 *
+	 * @return array<mixed>|null
+	 */
+	private static function decodedTrace(string $raw): ?array {
 		$trace = json_decode($raw, true);
 		if (is_array($trace) === false) {
 			return null;
 		}
 
 		return $trace;
-	}//end takeTrace()
+	}//end decodedTrace()
 
 	/**
 	 * The owner part of a trace key: agent and user together.

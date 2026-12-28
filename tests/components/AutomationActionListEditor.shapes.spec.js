@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * shape → stored action record (`emittedValue`), for every action type and
  * every missing-field and invalid-JSON fallback.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AutomationActionListEditor from '../../src/components/AutomationActionListEditor.vue'

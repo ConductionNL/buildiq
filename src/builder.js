@@ -71,6 +71,7 @@ import {
 import { builderRouterBase } from './utils/builderRouterBase.js'
 import { keepOwnManifestLink } from './utils/ownManifestLink.js'
 import { virtualAppSupportDialog } from './utils/virtualAppSupportDialog.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 import '@conduction/nextcloud-vue/css/index.css'
 // Toast styles: without them every toast renders as bare text in a corner.
@@ -95,8 +96,12 @@ registerIcons()
 // every manifest widget rendered "Widget not available" and the Add-widget picker
 // came up with no types. This exported no-op forces the module to be evaluated.
 registerBuiltinDashboardWidgets()
+// With the app id, a library that reads its strings from buildiq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mounts wait for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'buildiq' })
 } catch (e) {
 	// eslint-disable-next-line no-console
 	console.warn(
@@ -289,7 +294,7 @@ async function loadManifest() {
  */
 function mountSignInNotice() {
 	const notice = signInNotice(window.location.href)
-	createApp({
+	const noticeApp = createApp({
 		name: 'BuildiqEmbedSignIn',
 		render: () =>
 			h(
@@ -309,7 +314,8 @@ function mountSignInNotice() {
 						),
 				},
 			),
-	}).mount('#content')
+	})
+	whenLibraryTranslated(libraryTranslationsReady, () => noticeApp.mount('#content'))
 }
 
 /**
@@ -652,7 +658,7 @@ async function boot() {
 	app.use(router)
 	registerDirectives(app)
 	ensureEmbedSkipTarget(embedded, document)
-	app.mount('#content')
+	whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#content'))
 }
 
 boot()

@@ -39,25 +39,27 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Serializer output, hostile-input refusals and the provenance fields on the register.
- *
- * @covers \OCA\Buildiq\Service\AppRepoSerializer
- * @covers \OCA\Buildiq\Service\AppRepoParser
- * @uses   \OCA\Buildiq\Service\CompanionSchemaCollector
- * @uses   \OCA\Buildiq\Service\RepoDescriptor
- * @uses   \OCA\Buildiq\Service\TemplateRepoSerializer
- * @uses   \OCA\Buildiq\Service\AppRepoPayloadSafety
- * @uses   \OCA\Buildiq\Exception\AppRepoParseException
- * @uses   \OCA\Buildiq\Service\AppRepoChannelReader
- * @uses   \OCA\Buildiq\Service\ConnectorExportRun
- * @uses   \OCA\Buildiq\Service\GitHub\TokenScrubber
- * @uses   \OCA\Buildiq\Service\SchemaSlugClaims
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoSerializer::class)]
+#[CoversClass(\OCA\Buildiq\Service\AppRepoParser::class)]
+#[UsesClass(\OCA\Buildiq\Support\SchemaBlob::class)]
+#[UsesClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
+#[UsesClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoPayloadSafety::class)]
+#[UsesClass(\OCA\Buildiq\Exception\AppRepoParseException::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoChannelReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\ConnectorExportRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
+#[UsesClass(\OCA\Buildiq\Service\SchemaSlugClaims::class)]
 class AppRepoFormatContractTest extends TestCase {
 
 	/**

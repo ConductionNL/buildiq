@@ -236,18 +236,39 @@ class CopilotDocumentReader {
 			return null;
 		}
 
-		try {
-			$reader = $this->container->get(self::FILE_TEXT_READER);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if (is_object($reader) === false || method_exists($reader, 'readFileText') === false) {
+		$reader = self::lookUpFileTextReader(container: $this->container);
+		if (self::readsFileText(reader: $reader) === false) {
 			return null;
 		}
 
 		return $reader;
 	}//end fileTextReader()
+
+	/**
+	 * The file text reader service from the container, or null when it cannot be resolved.
+	 *
+	 * @param ContainerInterface $container The server container.
+	 *
+	 * @return mixed
+	 */
+	private static function lookUpFileTextReader(ContainerInterface $container): mixed {
+		try {
+			return $container->get(self::FILE_TEXT_READER);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end lookUpFileTextReader()
+
+	/**
+	 * Whether the service found is an object with readFileText().
+	 *
+	 * @param mixed $reader The service the container returned.
+	 *
+	 * @return bool
+	 */
+	private static function readsFileText(mixed $reader): bool {
+		return is_object($reader) === true && method_exists($reader, 'readFileText') === true;
+	}//end readsFileText()
 
 	/**
 	 * Text that the plan prompt can take: UTF-8, within the character cap, not empty.

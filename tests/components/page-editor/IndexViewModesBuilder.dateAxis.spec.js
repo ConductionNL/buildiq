@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  *
  * @spec openspec/specs/page-editor-coverage/spec.md#hearings-on-a-date-axis
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import IndexViewModesBuilder from '../../../src/components/page-editor/fields/IndexViewModesBuilder.vue'

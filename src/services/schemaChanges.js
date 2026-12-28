@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -7,6 +7,7 @@
  * confirms, and the designer uses these lines to say what the author is
  * confirming.
  */
+
 import { translate as t } from '@nextcloud/l10n'
 
 /**

@@ -89,6 +89,18 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 			),
 		];
 
+		return self::withNew(layers: $layers, candidates: $candidates);
+	}//end layersFor()
+
+	/**
+	 * The layers with every candidate added that is found and not already among them.
+	 *
+	 * @param array<int,array<string,mixed>>      $layers     The layers so far.
+	 * @param array<int,array<string,mixed>|null> $candidates The candidate layers.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function withNew(array $layers, array $candidates): array {
 		foreach ($candidates as $layout) {
 			if ($layout !== null && in_array($layout, $layers, true) === false) {
 				$layers[] = $layout;
@@ -96,7 +108,7 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 		}
 
 		return $layers;
-	}//end layersFor()
+	}//end withNew()
 
 	/**
 	 * The published layouts that are whole layouts for everyone.
@@ -110,20 +122,29 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 	private function wholeLayoutsForEveryone(array $published): array {
 		$out = [];
 		foreach ($published as $layout) {
-			$delta = ($layout['layoutDelta'] ?? null);
-			if (is_array($delta) === true && $delta !== []) {
-				continue;
+			if ($this->isWholeForEveryone(layout: $layout) === true) {
+				$out[] = $layout;
 			}
-
-			if ((string)($this->layers->audienceOf(layout: $layout)['kind'] ?? 'everyone') !== 'everyone') {
-				continue;
-			}
-
-			$out[] = $layout;
 		}
 
 		return $out;
 	}//end wholeLayoutsForEveryone()
+
+	/**
+	 * Whether a published layout is a whole layout (no delta) for everyone.
+	 *
+	 * @param array<string,mixed> $layout The published layout.
+	 *
+	 * @return bool
+	 */
+	private function isWholeForEveryone(array $layout): bool {
+		$delta = ($layout['layoutDelta'] ?? null);
+		if (is_array($delta) === true && $delta !== []) {
+			return false;
+		}
+
+		return (string)($this->layers->audienceOf(layout: $layout)['kind'] ?? 'everyone') === 'everyone';
+	}//end isWholeForEveryone()
 
 	/**
 	 * The layout an override pins itself to by id, if it is among these.
@@ -186,13 +207,22 @@ final class PageLayoutFrozenBase implements PageLayoutFrozenBaseInterface {
 		}
 
 		foreach ($layouts as $layout) {
-			if ((string)($layout['typeProperty'] ?? '') === $typeProperty
-				&& (string)($layout['typeValue'] ?? '') === $typeValue
-			) {
+			if ($this->typePairOf(layout: $layout) === [$typeProperty, $typeValue]) {
 				return $layout;
 			}
 		}
 
 		return null;
 	}//end typedAmong()
+
+	/**
+	 * The type property and value a layout declares, as strings.
+	 *
+	 * @param array<string, mixed> $layout The layout.
+	 *
+	 * @return array{0: string, 1: string} The property, then the value; empty when undeclared.
+	 */
+	private function typePairOf(array $layout): array {
+		return [(string)($layout['typeProperty'] ?? ''), (string)($layout['typeValue'] ?? '')];
+	}//end typePairOf()
 }//end class

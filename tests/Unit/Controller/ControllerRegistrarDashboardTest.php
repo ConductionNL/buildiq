@@ -25,6 +25,8 @@ use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionProperty;
@@ -32,11 +34,10 @@ use ReflectionProperty;
 /**
  * The factory must hand the controller every collaborator it reads in
  * production; a missing named argument silently falls back to null.
- *
- * @covers \OCA\Buildiq\Controller\ControllerRegistrar
- * @uses   \OCA\Buildiq\Controller\DashboardController
- * @uses   \OCA\Buildiq\Service\Icon\SvgRasteriser
  */
+#[CoversClass(\OCA\Buildiq\Controller\ControllerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Controller\DashboardController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
 class ControllerRegistrarDashboardTest extends TestCase {
 	/**
 	 * The registered DashboardController factory passes the settings service,

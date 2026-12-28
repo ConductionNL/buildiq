@@ -31,6 +31,8 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -42,12 +44,13 @@ use Stringable;
  * which tree entries it reads, and what it returns and logs. Broker answers
  * carrying token-shaped strings check that no log holds a token. Set
  * GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\GitHubCatalogService
- * @uses   \OCA\Buildiq\Service\GitHub\ShortLivedCache
- * @uses   \OCA\Buildiq\Service\GitHubFormCatalogService
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHubCatalogService::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\GitHubCaller::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoFile::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\ShortLivedCache::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHubFormCatalogService::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
 class GitHubCatalogCredentialRoutingGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/github-catalog-credential-routing.golden.json';
@@ -283,7 +286,7 @@ class GitHubCatalogCredentialRoutingGoldenTest extends TestCase {
 			'files' => static fn (GitHubCatalogService $s): array => $s->fetchRepoFiles(source: $source, actingUserId: $user),
 			'descriptor' => static fn (GitHubCatalogService $s): ?array => $s->fetchDescriptor(source: $source, actingUserId: $user),
 			'commit' => static fn (GitHubCatalogService $s): ?string => $s->resolveCommitSha(source: $source, actingUserId: $user),
-			'one file' => static fn (GitHubCatalogService $s): ?string => $s->fetchFileContents(source: $source, path: 'dir name/a b.json', actingUserId: $user),
+			'one file' => static fn (GitHubCatalogService $s): ?string => $s->fetchFileContents(file: new \OCA\Buildiq\Kernel\Values\RepoFile(source: $source, path: 'dir name/a b.json'), actingUserId: $user),
 		];
 	}//end fetches()
 

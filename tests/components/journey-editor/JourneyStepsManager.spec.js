@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * @spec openspec/specs/journey-designer/spec.md#a-form-step-references-rather-than-duplicates
  * @spec openspec/specs/journey-designer/spec.md#reordering-steps-reorders-the-journey
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import JourneyStepsManager from '../../../src/components/journey-editor/JourneyStepsManager.vue'

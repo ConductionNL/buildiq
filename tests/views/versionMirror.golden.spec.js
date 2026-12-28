@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * Each view's version-resolving code runs against a reactive stand-in for the
  * component, so no view has to be mounted.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive, ref, watch } from 'vue'
 

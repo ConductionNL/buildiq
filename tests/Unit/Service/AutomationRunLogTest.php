@@ -206,8 +206,7 @@ final class AutomationRunLogTest extends TestCase {
 				'triggeredRules' => ['Nieuw ticket melden'],
 				'errors' => ['Action "call-webhook" failed in rule "Nieuw ticket melden": Webhook answered 500'],
 			],
-			rules: self::rules(),
-			actor: 'maker'
+			context: ['rules' => self::rules(), 'actor' => 'maker']
 		);
 
 		$this->assertCount(1, $this->saved);
@@ -244,8 +243,7 @@ final class AutomationRunLogTest extends TestCase {
 			ruleSetSlug: 'aut-a1b2c3d4',
 			payload: ['id' => 'ticket-T-1'],
 			outcome: ['triggeredRules' => ['x'], 'errors' => ['Action "send-notification" failed in rule "Nieuw ticket melden": no recipient']],
-			rules: self::rules(continueOnError: true),
-			actor: ''
+			context: ['rules' => self::rules(continueOnError: true), 'actor' => '']
 		);
 
 		$record = $this->saved[0][0];
@@ -265,8 +263,7 @@ final class AutomationRunLogTest extends TestCase {
 			ruleSetSlug: 'aut-a1b2c3d4',
 			payload: ['uuid' => 'ticket-T-2', 'prioriteit' => 'laag'],
 			outcome: ['triggeredRules' => [], 'errors' => []],
-			rules: self::rules(),
-			actor: 'maker'
+			context: ['rules' => self::rules(), 'actor' => 'maker']
 		);
 
 		$record = $this->saved[0][0];
@@ -287,8 +284,7 @@ final class AutomationRunLogTest extends TestCase {
 			ruleSetSlug: 'aut-a1b2c3d4',
 			payload: [],
 			outcome: ['triggeredRules' => ['x'], 'errors' => []],
-			rules: self::rules(),
-			actor: 'maker'
+			context: ['rules' => self::rules(), 'actor' => 'maker']
 		);
 
 		$record = $this->saved[0][0];
@@ -306,8 +302,8 @@ final class AutomationRunLogTest extends TestCase {
 	public function testARuleSetNoAutomationOwnsIsNotRecorded(): void {
 		$this->stored(automations: [self::AUTOMATION]);
 
-		$this->log->ruleSetRan(ruleSetSlug: 'pricing', payload: [], outcome: ['triggeredRules' => ['x'], 'errors' => []], rules: [], actor: '');
-		$this->log->ruleSetRan(ruleSetSlug: 'aut-ffffffff', payload: [], outcome: ['triggeredRules' => ['x'], 'errors' => []], rules: [], actor: '');
+		$this->log->ruleSetRan(ruleSetSlug: 'pricing', payload: [], outcome: ['triggeredRules' => ['x'], 'errors' => []], context: ['rules' => [], 'actor' => '']);
+		$this->log->ruleSetRan(ruleSetSlug: 'aut-ffffffff', payload: [], outcome: ['triggeredRules' => ['x'], 'errors' => []], context: ['rules' => [], 'actor' => '']);
 
 		$this->assertSame([], $this->saved);
 		$this->assertSame([], $this->errors);
@@ -321,7 +317,7 @@ final class AutomationRunLogTest extends TestCase {
 	public function testALookupFailureIsLoggedNotThrown(): void {
 		$this->objectService->method('findAll')->willThrowException(new RuntimeException('database gone'));
 
-		$this->log->ruleSetRan(ruleSetSlug: 'aut-a1b2c3d4', payload: [], outcome: [], rules: [], actor: '');
+		$this->log->ruleSetRan(ruleSetSlug: 'aut-a1b2c3d4', payload: [], outcome: [], context: ['rules' => [], 'actor' => '']);
 
 		$this->assertSame(['Buildiq: the run of automation aut-a1b2c3d4 could not be recorded: database gone'], $this->errors);
 	}//end testALookupFailureIsLoggedNotThrown()
@@ -335,8 +331,7 @@ final class AutomationRunLogTest extends TestCase {
 		$this->log->approvalRequested(
 			automation: self::AUTOMATION,
 			trigger: 'lifecycle-transition',
-			schemaSlug: 'klacht',
-			objectUuid: 'C-2026-0412',
+			subject: ['schema' => 'klacht', 'uuid' => 'C-2026-0412'],
 			actor: 'indiener'
 		);
 
@@ -412,12 +407,11 @@ final class AutomationRunLogTest extends TestCase {
 	 * @return void
 	 */
 	public function testAGeneratedDocumentIsOneRun(): void {
-		$this->log->documentGenerated(automation: self::AUTOMATION, trigger: 'object-created', schemaSlug: 'permit', objectUuid: 'p-1', error: null);
+		$this->log->documentGenerated(automation: self::AUTOMATION, trigger: 'object-created', subject: ['schema' => 'permit', 'uuid' => 'p-1'], error: null);
 		$this->log->documentGenerated(
 			automation: self::AUTOMATION,
 			trigger: 'object-created',
-			schemaSlug: 'permit',
-			objectUuid: 'p-1',
+			subject: ['schema' => 'permit', 'uuid' => 'p-1'],
 			error: 'Docudesk answered 500'
 		);
 

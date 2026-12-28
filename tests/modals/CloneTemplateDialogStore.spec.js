@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-installs-a-template-from-the-catalogue
  * @spec openspec/specs/template-catalogue-ui/spec.md#the-template-was-removed-from-the-catalogue
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

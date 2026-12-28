@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,6 +15,7 @@
  * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-searches-the-catalogue
  * @spec openspec/specs/template-catalogue-ui/spec.md#the-catalogue-is-down
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import {
 	afterAll,

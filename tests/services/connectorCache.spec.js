@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/openconnector-api-sources/spec.md#stale-on-error-fallback
  * @spec openspec/specs/openconnector-api-sources/spec.md#error-state-without-cache
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	cacheKey,

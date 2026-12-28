@@ -26,6 +26,7 @@ namespace OCA\Buildiq\Tests\Unit\Mcp\Handler;
 
 use OCA\Buildiq\Mcp\Handler\AbstractToolHandler;
 use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -46,6 +47,7 @@ use RuntimeException;
  */
 #[CoversClass(AbstractToolHandler::class)]
 #[UsesClass(AppOrganisationGuard::class)]
+#[UsesClass(LiveVersionWriteGuard::class)]
 final class AbstractToolHandlerGuardsTest extends TestCase {
 
 	/**

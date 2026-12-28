@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
+
 /**
  * Shared e2e fixture: an application whose staging version has its OWN register
  * and its own copy of a schema, beside production's.

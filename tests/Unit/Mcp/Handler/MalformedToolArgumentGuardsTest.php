@@ -48,6 +48,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -216,10 +217,10 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 	 *
 	 * @param mixed $value The malformed config value.
 	 *
-	 * @dataProvider nonArrayValues
 	 *
 	 * @return void
 	 */
+	#[DataProvider('nonArrayValues')]
 	public function testUpsertPageStoresAnEmptyConfigForANonArrayValue(mixed $value): void {
 		$this->wireVersion(manifest: $this->dashboardManifest());
 
@@ -302,10 +303,10 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 	 *
 	 * @param mixed $value The malformed widgetConfig value.
 	 *
-	 * @dataProvider nonArrayValues
 	 *
 	 * @return void
 	 */
+	#[DataProvider('nonArrayValues')]
 	public function testAddWidgetDropsANonArrayWidgetConfig(mixed $value): void {
 		$this->wireVersion(manifest: $this->dashboardManifest());
 
@@ -353,5 +354,7 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 		]);
 
 		self::assertTrue(($result['isError'] ?? false));
+		self::assertSame('invalid_arguments', ($result['error'] ?? null));
+		self::assertStringStartsWith("Unknown widgetType 'not-a-widget'. Allowed types: ", (string)($result['message'] ?? ''));
 	}//end testAddWidgetStillRefusesAnUnknownTypeWithAMalformedConfig()
 }//end class

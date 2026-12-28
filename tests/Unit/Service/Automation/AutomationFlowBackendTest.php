@@ -42,6 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Flow\FlowService;
 use OCA\OpenRegister\Service\Flow\FlowVersionServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -50,12 +52,11 @@ use RuntimeException;
 
 /**
  * Scope, save, publish, toggle, bind, remove and live read of a flow.
- *
- * @covers \OCA\Buildiq\Service\Automation\AutomationFlowBackend
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Service\Automation\AutomationRecords
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\AutomationFlowBackend::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 final class AutomationFlowBackendTest extends TestCase {
 
 	/**
@@ -230,7 +231,7 @@ final class AutomationFlowBackendTest extends TestCase {
 	 */
 	public function testScopeReadsTheRegisterAndItsSchemaSlugs(): void {
 		$register = new Register();
-		$register->setSchemas([3, 1, 9]);
+		$register->setSchemas([3, 1, 9, 5]);
 		$this->registers->expects($this->once())->method('find')->with('openbuild-claims-main')->willReturn($register);
 		$this->schemas->method('find')->willReturnCallback(
 			static function (int|string $id): Schema {
@@ -239,7 +240,7 @@ final class AutomationFlowBackendTest extends TestCase {
 				}
 
 				$schema = new Schema();
-				$schema->setSlug([3 => 'flag', 1 => 'claim'][(int)$id]);
+				$schema->setSlug([3 => 'flag', 1 => 'claim', 5 => ''][(int)$id]);
 				return $schema;
 			}
 		);

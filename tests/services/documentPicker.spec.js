@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * documentPicker (ai-copilot-documents-and-code-help REQ-BQCH-005): one file,
  * no folders, and only its id and name come back; a closed picker is null.
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const builder = {

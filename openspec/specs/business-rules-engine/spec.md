@@ -167,7 +167,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 
 ### Requirement: REQ-BRE-006 Runtime evaluation API with synchronous execution
 
-The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `geraaktRegels` (array of triggered rule IDs), `executieDuur` (milliseconds), and `fouten` (if any).
+The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `triggeredRules` (array of triggered rule IDs), `executionTime` (milliseconds), and `errors` (empty when there are none).
 
 #### Scenario: Synchronous evaluation with output
 <!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testEvaluateOk and tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit) — the route answers 200 with the decision, and the engine returns the approve result with the triggered rules and writes one execution log -->
@@ -178,12 +178,14 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
   ```json
   {
     "result": { "decision": "approve", "reason": "All criteria met" },
-    "geraaktRegels": ["rule-1"],
-    "executieDuur": 12,
-    "fouten": []
+    "triggeredRules": ["rule-1"],
+    "executionTime": 12,
+    "errors": []
   }
   ```
 - **AND** a RuleExecutionLog record is created with input, output, rule IDs, and duration
+
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit), tests/Unit/Controller/RulesControllerTest.php::testEvaluateOk (phpunit)
 
 #### Scenario: Dry-run mode suppresses actions
 
@@ -196,12 +198,14 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 
 #### Scenario: Evaluation timeout error
 
-@e2e exclude covered in part by tests/Unit/Controller/RulesControllerTest.php::testEvaluateTimeout (phpunit): a timeout reported by the engine answers 408; the message "Rule evaluation timed out" and "no action is executed" are not asserted, the response carries the engine's own error text
+- **GIVEN** a RuleSet whose evaluation runs longer than its 500ms budget (design default; a
+  runaway FEEL expression is already refused with 422 by the expression bounds below)
+- **WHEN** the evaluation exceeds 500ms
+- **THEN** the service returns HTTP 408 (Request Timeout) with an error starting "Rule evaluation timed out"
+- **AND** no side-effecting action is dispatched once the budget is spent; each one it skips is
+  reported as `Rule evaluation timed out: the <type> action was not run.`
 
-- **GIVEN** a malformed expression that causes infinite recursion in the evaluator
-- **WHEN** the evaluation exceeds 500ms (design default)
-- **THEN** the service returns HTTP 408 (Request Timeout) with message "Rule evaluation timed out"
-- **AND** no action is executed
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceBundleCoverageTest.php::testActionPastTheTimeBudgetIsNotDispatched (phpunit), tests/Unit/Controller/RulesControllerTest.php::testEvaluateTimeout (phpunit)
 
 ---
 
@@ -294,6 +298,8 @@ The system SHALL implement a FEEL-subset parser supporting: comparisons (`==`, `
 - **GIVEN** expressions: `age >= 18`, `status in ("active", "pending")`, `amount >= 1000 and amount <= 5000`
 - **WHEN** the parser processes these
 - **THEN** they parse successfully and produce an evaluable condition object
+
+@e2e exclude covered by tests/Unit/Service/FeelLexerTest.php::testSpecExpressionsWithDoubleQuotesParse (phpunit)
 
 #### Scenario: Invalid syntax rejected
 

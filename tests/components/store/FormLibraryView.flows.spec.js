@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * GitHub card to the library, opening the use dialog and the notice after use,
  * and the JSON download of an export.
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import {
 	afterAll,

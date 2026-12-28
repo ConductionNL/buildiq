@@ -177,9 +177,9 @@ interface AppOverrideServiceInterface {
 	 * place; otherwise a new hybrid Application + delta-only version are created
 	 * and linked via `productionVersion`.
 	 *
-	 * @param string $appId The kebab-case Nextcloud app id (natural key).
-	 * @param array<string, mixed> $delta The keyed manifest delta (already shape-validated by the caller).
-	 * @param string|null $baseRef Optional JSON-encoded provenance note of the diffed-against base.
+	 * @param array{appId: string, delta: array<string, mixed>, baseRef?: string|null} $override The override to write: the app id
+	 * (natural key), the keyed manifest delta (already shape-validated by the caller) and an optional
+	 * JSON-encoded provenance note of the diffed-against base.
 	 * @param string $updatedBy The UID of the saving user (provenance).
 	 * @param bool $systemContext When true, write with OR RBAC + multitenancy bypassed — used by the
 	 *                            migration repair step which runs as the Anonymous system user and so
@@ -190,7 +190,7 @@ interface AppOverrideServiceInterface {
 	 *
 	 * @spec openspec/specs/app-override-persistence/spec.md
 	 */
-	public function upsert(string $appId, array $delta, ?string $baseRef, string $updatedBy, bool $systemContext = false): array;
+	public function upsert(array $override, string $updatedBy, bool $systemContext = false): array;
 
 	/**
 	 * Create or update the caller's own user-scoped delta for a fleet app.

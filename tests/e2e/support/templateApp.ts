@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
-/**
+/*!
  * Shared e2e fixture: a `pw-` app cloned from a seeded template, made in
  * `beforeAll` and removed again in `afterAll`.
  *

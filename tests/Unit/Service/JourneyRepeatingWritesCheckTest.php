@@ -34,17 +34,18 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Repeating writes with a target per product.
- *
- * @covers \OCA\Buildiq\Service\JourneyWritesCheck
- * @uses   \OCA\Buildiq\Service\FormDestinationCheck
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetSchemaReader
  */
+#[CoversClass(\OCA\Buildiq\Service\JourneyWritesCheck::class)]
+#[UsesClass(\OCA\Buildiq\Service\FormDestinationCheck::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
 final class JourneyRepeatingWritesCheckTest extends TestCase {
 
 	/**
