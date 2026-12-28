@@ -73,6 +73,17 @@ class ExportAccess {
 	}//end __construct()
 
 	/**
+	 * The signed-in caller's user id, or null when nobody is signed in.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
+	 */
+	public function callerUid(): string|null {
+		return $this->userSession->getUser()?->getUID();
+	}//end callerUid()
+
+	/**
 	 * Whether the caller may see this Application at all; without the guard a
 	 * scoped app is hidden from everyone (REQ-BQOS-002).
 	 *
@@ -199,7 +210,7 @@ class ExportAccess {
 
 			// NC admin already short-circuited to true above; a non-admin who
 			// is not in any role bucket is not authorised.
-			return $this->uidHoldsAnyRole(app: $app, uid: $uid);
+			return (new ApplicationRoleMembership(groupManager: $this->groupManager))->holdsAnyRole(app: $app, uid: $uid);
 		} catch (\Throwable $e) {
 			$this->logger->debug('Buildiq export: authz lookup failed: ' . $e->getMessage());
 			return false;
@@ -269,77 +280,6 @@ class ExportAccess {
 
 		return $service;
 	}//end slugSearchService()
-
-	/**
-	 * Whether the user is named in the owners, editors or viewers bucket, directly or through a group.
-	 *
-	 * @param array<string, mixed> $app The Application.
-	 * @param string               $uid The user id.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-47
-	 */
-	private function uidHoldsAnyRole(array $app, string $uid): bool {
-		$permissions = ($app['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
-		// Check all three role buckets: owners, editors, viewers.
-		foreach (['owners', 'editors', 'viewers'] as $role) {
-			$bucket = ($permissions[$role] ?? []);
-			if (is_array($bucket) === true && $this->bucketNamesUid(bucket: $bucket, uid: $uid) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end uidHoldsAnyRole()
-
-	/**
-	 * Whether a role bucket names the user, as `user:<uid>`, `group:<gid>` or a bare group id.
-	 *
-	 * @param array<mixed> $bucket The role bucket.
-	 * @param string       $uid    The user id.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-47
-	 */
-	private function bucketNamesUid(array $bucket, string $uid): bool {
-		foreach ($bucket as $principal) {
-			if (is_string($principal) === true && $principal !== '' && $this->principalNamesUid(principal: $principal, uid: $uid) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end bucketNamesUid()
-
-	/**
-	 * Whether one non-empty principal names the user.
-	 *
-	 * @param string $principal The principal entry.
-	 * @param string $uid       The user id.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-47
-	 */
-	private function principalNamesUid(string $principal, string $uid): bool {
-		if (str_starts_with($principal, 'user:') === true) {
-			return substr($principal, 5) === $uid;
-		}
-
-		// Back-compat / group: prefix.
-		$gid = $principal;
-		if (str_starts_with($principal, 'group:') === true) {
-			$gid = substr($principal, 6);
-		}
-
-		return $gid !== '' && $this->groupManager->isInGroup($uid, $gid) === true;
-	}//end principalNamesUid()
 
 	/**
 	 * Authorize the caller for an ExportJob UUID.

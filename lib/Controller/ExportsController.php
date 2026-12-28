@@ -33,20 +33,17 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Controller;
 
 use OCA\Buildiq\Kernel\AppIdentity;
-use OCA\Buildiq\Kernel\Contracts\ExportArchiveStoreInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
-use OCA\Buildiq\Kernel\Contracts\ServerBundleWriterInterface;
 use OCA\Buildiq\Service\ExportAccess;
+use OCA\Buildiq\Service\ExportArchiveDownload;
+use OCA\Buildiq\Service\ServerBundleWriter;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
-use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -64,24 +61,21 @@ class ExportsController extends Controller {
 	 *
 	 * @param IRequest $request Request.
 	 * @param ExportJobServiceInterface $exportJobService Job-orchestration service.
-	 * @param IUserSession $userSession Current user session.
-	 * @param ContainerInterface $container Container for optional OR services.
+	 * @param ServerBundleWriter $bundleWriter Describes what a server bundle needs from its host.
 	 * @param LoggerInterface $logger Logger.
 	 * @param ExportAccess $access Who may export an Application and read its export job.
-	 * @param ExportArchiveStoreInterface|null $archives The archives kept in app data, for a download on another server (REQ-PLAT-010).
+	 * @param ExportArchiveDownload $downloads Serves a finished job's archive (REQ-PLAT-010).
 	 */
 	public function __construct(
 		IRequest $request,
 		private ExportJobServiceInterface $exportJobService,
-		private IUserSession $userSession,
-		private ContainerInterface $container,
+		private ServerBundleWriter $bundleWriter,
 		private LoggerInterface $logger,
 		private ExportAccess $access,
-		private ?ExportArchiveStoreInterface $archives = null,
+		private ExportArchiveDownload $downloads,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
-
 
 	/**
 	 * Validate the submit() request body.
@@ -284,25 +278,10 @@ class ExportsController extends Controller {
 
 		// The queueing user's UID travels to the session-less background job so the
 		// broker's ownership guard has an identity to check the credential against.
-		$requestedBy = $this->requesterUid();
+		$requestedBy = $this->access->callerUid();
 
 		return $this->queueExport(slug: $slug, body: $body, requestedBy: $requestedBy);
 	}//end submit()
-
-	/**
-	 * The session user's UID, or null without a session user.
-	 *
-	 * @return string|null
-	 */
-	private function requesterUid(): string|null {
-		$requestedBy = null;
-		$user = $this->userSession->getUser();
-		if ($user !== null) {
-			$requestedBy = $user->getUID();
-		}
-
-		return $requestedBy;
-	}//end requesterUid()
 
 	/**
 	 * Queue the export job: 202 with its uuid, 422 on a refused payload, 500 on any other failure.
@@ -351,9 +330,7 @@ class ExportsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function serverRequirements(): JSONResponse {
-		$writer = $this->container->get(ServerBundleWriterInterface::class);
-
-		return new JSONResponse($writer->requirements());
+		return new JSONResponse($this->bundleWriter->requirements());
 	}//end serverRequirements()
 
 	/**
@@ -418,7 +395,7 @@ class ExportsController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function download(string $uuid): Response {
-		if ($this->userSession->getUser() === null) {
+		if ($this->access->callerUid() === null) {
 			return new JSONResponse(['error' => 'Unauthenticated.'], Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -433,78 +410,7 @@ class ExportsController extends Controller {
 			return new JSONResponse(['error' => 'Export has expired.'], Http::STATUS_GONE);
 		}
 
-		$body = $this->archiveBytes(resolved: $resolved, uuid: $uuid);
-		if ($body === false) {
-			return $this->missingArchive(resolved: $resolved, uuid: $uuid);
-		}
-
-		return new DataDownloadResponse($body, self::downloadName(resolved: $resolved, uuid: $uuid), 'application/zip');
+		return $this->downloads->respond(resolved: $resolved, uuid: $uuid);
 	}//end download()
 
-	/**
-	 * The answer when neither copy of the archive can be read.
-	 *
-	 * @param array{path:string,expired:bool}|null $resolved The staging copy, if any.
-	 * @param string                                $uuid     ExportJob UUID.
-	 *
-	 * @return JSONResponse 500 when the staging copy is there but unreadable, 409 while the job
-	 *                      is queued or running, else 404.
-	 *
-	 * @spec openspec/specs/platform-properties/spec.md#REQ-PLAT-010
-	 */
-	private function missingArchive(?array $resolved, string $uuid): JSONResponse {
-		if ($resolved !== null) {
-			return new JSONResponse(['error' => 'Unable to read export.'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
-		// A job that has not produced its archive yet is not an unknown job.
-		$status = (string)($this->access->findJob(jobUuid: $uuid)['status'] ?? '');
-		if (in_array($status, ['queued', 'running'], true) === true) {
-			return new JSONResponse(['error' => 'Export is not ready yet.', 'status' => $status], Http::STATUS_CONFLICT);
-		}
-
-		return new JSONResponse(['error' => 'Unknown export job.'], Http::STATUS_NOT_FOUND);
-	}//end missingArchive()
-
-	/**
-	 * The file name the download carries: the staging file's own name, or the
-	 * job's archive name when only app data holds it.
-	 *
-	 * @param array{path:string,expired:bool}|null $resolved The staging copy, if any.
-	 * @param string                                $uuid     ExportJob UUID.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/specs/platform-properties/spec.md#REQ-PLAT-010
-	 */
-	private static function downloadName(?array $resolved, string $uuid): string {
-		if ($resolved !== null) {
-			return basename($resolved['path']);
-		}
-
-		return $uuid . '.zip';
-	}//end downloadName()
-
-	/**
-	 * The bytes of a job's archive: this server's staging copy, or, when it is
-	 * gone or unreadable, the copy kept in app data, which any web server can
-	 * read (REQ-PLAT-010).
-	 *
-	 * @param array{path:string,expired:bool}|null $resolved The staging copy, if any.
-	 * @param string                                $uuid     ExportJob UUID.
-	 *
-	 * @return string|false The archive, or false when neither copy is there.
-	 *
-	 * @spec openspec/specs/platform-properties/spec.md#REQ-PLAT-010
-	 */
-	private function archiveBytes(?array $resolved, string $uuid): string|false {
-		if ($resolved !== null && is_readable($resolved['path']) === true) {
-			$body = file_get_contents($resolved['path']);
-			if ($body !== false) {
-				return $body;
-			}
-		}
-
-		return ($this->archives?->read(jobUuid: $uuid) ?? false);
-	}//end archiveBytes()
 }//end class
