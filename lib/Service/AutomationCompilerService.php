@@ -1137,14 +1137,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *  to every consumer to no end.
 	 */
 	private function assertGenerateDocumentActions(array $actions): void {
-		$generateDocumentActions = array_values(
+		$documentActions = array_values(
 			array_filter(
 				$actions,
 				static fn ($action): bool => is_array($action) === true && ($action['type'] ?? '') === 'generateDocument'
 			)
 		);
 
-		if ($generateDocumentActions === []) {
+		if ($documentActions === []) {
 			return;
 		}
 
@@ -1155,7 +1155,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			);
 		}
 
-		foreach ($generateDocumentActions as $action) {
+		foreach ($documentActions as $action) {
 			$this->assertGenerateDocumentAction(action: $action);
 		}
 
@@ -1236,7 +1236,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			array_unique(
 				array_filter(
 					$modes,
-					static fn ($m): bool => is_string($m) === true && in_array($m, self::GENERATE_DOCUMENT_OUTPUT_MODES, true) === true
+					static fn ($mode): bool => is_string($mode) === true && in_array($mode, self::GENERATE_DOCUMENT_OUTPUT_MODES, true) === true
 				)
 			)
 		);
@@ -1354,6 +1354,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		$type = (string)($action['type'] ?? '');
 		$marker = 'aut-' . $input->slug;
+		$body   = null;
 		if ($type === 'object-op') {
 			$body = [
 				'type' => 'related-object-upsert',
@@ -1362,14 +1363,18 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				'fieldMapping' => (array)($action['fieldMapping'] ?? []),
 				'marker' => $marker,
 			];
-		} elseif ($type === 'webhook') {
+		}
+
+		if ($type === 'webhook') {
 			$body = [
 				'type' => 'webhook-dispatch',
 				'url' => (string)($action['url'] ?? ''),
 				'payloadTemplate' => (array)($action['payloadTemplate'] ?? []),
 				'marker' => $marker,
 			];
-		} else {
+		}
+
+		if ($body === null) {
 			return null;
 		}
 
@@ -1445,11 +1450,11 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				'arguments' => $call['arguments'],
 			];
 
-			$cron = (string)($input->trigger['cron'] ?? '');
+			$cron                = (string)($input->trigger['cron'] ?? '');
+			$entry['interval']   = (int)($input->trigger['interval'] ?? 86400);
 			if ($cron !== '') {
+				unset($entry['interval']);
 				$entry['cron'] = $cron;
-			} else {
-				$entry['interval'] = (int)($input->trigger['interval'] ?? 86400);
 			}
 
 			$plan['schedules'][] = $entry;
@@ -2018,10 +2023,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			priorScheduleIds: $priorScheduleIds
 		);
 
+		$manifest['schedules'] = array_values($schedules);
 		if ($schedules === []) {
 			unset($manifest['schedules']);
-		} else {
-			$manifest['schedules'] = array_values($schedules);
 		}
 
 		$version['manifest'] = $manifest;
@@ -2074,11 +2078,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 
 		foreach ($plannedEntries as $entry) {
 			$idx = $this->scheduleRowIndex(schedules: $schedules, id: $entry['id']);
-			if ($idx !== null) {
-				$schedules[$idx] = $entry;
-			} else {
-				$schedules[] = $entry;
-			}
+			$schedules[$idx ?? count($schedules)] = $entry;
 		}
 
 		return $schedules;
@@ -2145,30 +2145,35 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function saveRuleSet(array $ruleSet): void {
 		$existingRuleSet = $this->findOneObject(schema: RuleEngineService::RULE_SET_SCHEMA, filters: ['slug' => $ruleSet['slug']]);
 		try {
+			$id = null;
 			if ($existingRuleSet !== null) {
 				$id = (string)($existingRuleSet['id'] ?? $existingRuleSet['uuid'] ?? '');
-				$this->objectService->saveObject(
-					object: $ruleSet,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: self::REGISTER_SLUG,
-								schema: RuleEngineService::RULE_SET_SCHEMA
-							),
-						uuid: $id
-					)
-				);
-			} else {
-				$this->objectService->saveObject(
-					object: $ruleSet,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: RuleEngineService::RULE_SET_SCHEMA)
-					)
-				);
 			}
+
+			$this->saveRow(row: $ruleSet, schema: RuleEngineService::RULE_SET_SCHEMA, uuid: $id);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationCompilerService failed to save RuleSet "' . $ruleSet['slug'] . '": ' . $e->getMessage());
 		}
 	}//end saveRuleSet()
+
+	/**
+	 * Save one row of the compiler's register, updating the object with the given uuid or creating it when there is none.
+	 *
+	 * @param array<string,mixed> $row    The row to save.
+	 * @param string              $schema The schema slug the row belongs to.
+	 * @param string|null         $uuid   The uuid of the row to update, or null to create a new one.
+	 *
+	 * @return void
+	 */
+	private function saveRow(array $row, string $schema, ?string $uuid): void {
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema);
+		if ($uuid !== null) {
+			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $uuid));
+			return;
+		}
+
+		$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target));
+	}//end saveRow()
 
 	/**
 	 * Create the ConditionActionRule of a RuleSet, or update the one it already has.
@@ -2183,27 +2188,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function saveConditionActionRule(array $conditionActionRule, string $ruleSetSlug): void {
 		$existingRule = $this->findOneObject(schema: RuleEngineService::CONDITION_RULE_SCHEMA, filters: ['ruleSetId' => $ruleSetSlug]);
 		try {
+			$id = null;
 			if ($existingRule !== null) {
 				$id = (string)($existingRule['id'] ?? $existingRule['uuid'] ?? '');
-				$this->objectService->saveObject(
-					object: $conditionActionRule,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: self::REGISTER_SLUG,
-								schema: RuleEngineService::CONDITION_RULE_SCHEMA
-							),
-						uuid: $id
-					)
-				);
-			} else {
-				$this->objectService->saveObject(
-					object: $conditionActionRule,
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(
-							register: self::REGISTER_SLUG,
-							schema: RuleEngineService::CONDITION_RULE_SCHEMA
-						))
-				);
 			}
+
+			$this->saveRow(row: $conditionActionRule, schema: RuleEngineService::CONDITION_RULE_SCHEMA, uuid: $id);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: AutomationCompilerService failed to save ConditionActionRule for "' . $ruleSetSlug . '": ' . $e->getMessage()
@@ -2442,10 +2432,9 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}
 
 		unset($chains[$name]);
+		$config[self::APPROVAL_CHAINS_KEY] = $chains;
 		if ($chains === []) {
 			unset($config[self::APPROVAL_CHAINS_KEY]);
-		} else {
-			$config[self::APPROVAL_CHAINS_KEY] = $chains;
 		}
 
 		$this->saveSchemaConfiguration(
