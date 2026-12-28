@@ -29,6 +29,7 @@ use OCA\Buildiq\Kernel\Contracts\DeviceFeaturesInterface;
 use OCA\Buildiq\Kernel\Contracts\PublishedApplicationProviderInterface;
 use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\TemplateInstallSeamInterface;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use RuntimeException;
@@ -86,10 +87,12 @@ final class ControllerRegistrar {
 				initialState: $c->get('OCP\\AppFramework\\Services\\IInitialState'),
 				publisher: $c->get('OCA\\Buildiq\\Service\\Dashboard\\DashboardInitialStatePublisher'),
 				navigationManager: $c->get('OCP\\INavigationManager'),
-				publishedApps: $c->get(PublishedApplicationProviderInterface::class),
-				deviceFeatures: $c->get(DeviceFeaturesInterface::class),
-				manifestResolver: $c->get('OCA\\Buildiq\\Kernel\\Contracts\\ManifestResolverServiceInterface'),
-				embedOrigins: $c->get('OCA\\Buildiq\\Service\\EmbedOrigins')
+				framing: new PageFramingPolicy(
+					publishedApps: $c->get(PublishedApplicationProviderInterface::class),
+					deviceFeatures: $c->get(DeviceFeaturesInterface::class),
+					manifestResolver: $c->get('OCA\\Buildiq\\Kernel\\Contracts\\ManifestResolverServiceInterface'),
+					embedOrigins: $c->get('OCA\\Buildiq\\Service\\EmbedOrigins')
+				)
 			)
 		);
 		$context->registerService(
