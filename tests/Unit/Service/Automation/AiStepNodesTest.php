@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AiStepNodes;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  * Each preset's agent and write nodes, and every refusal.
  */
 #[CoversClass(AiStepNodes::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepPrompt::class)]
 #[UsesClass(AutomationFlowBuilder::class)]
 final class AiStepNodesTest extends TestCase {
@@ -214,7 +214,7 @@ final class AiStepNodesTest extends TestCase {
 	 */
 	#[DataProvider('refusals')]
 	public function testAnIncompleteStepIsRefused(array $change, string $message): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage($message);
 
 		self::nodes()->build(action: array_merge(self::classify(), $change), index: 0);
@@ -228,7 +228,7 @@ final class AiStepNodesTest extends TestCase {
 	public function testALanguageThatSmugglesAFieldIsRefused(): void {
 		$action = array_merge(self::classify(), ['preset' => 'translate', 'targetField' => 'locatie', 'language' => '{{bsn}}']);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('The instruction reads {{bsn}}, which is not a field the AI step sends.');
 
 		self::nodes()->build(action: $action, index: 0);
@@ -243,7 +243,7 @@ final class AiStepNodesTest extends TestCase {
 		try {
 			(new AiStepNodes(register: 'meldingen', schema: '', properties: null))->build(action: self::classify(), index: 0);
 			$this->fail('A step without a schema was accepted.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('its trigger must name a schema', $e->getMessage());
 		}
 
@@ -285,7 +285,7 @@ final class AiStepNodesTest extends TestCase {
 		$this->assertFalse(AiStepNodes::flowRunsAgent(flow: ['nodes' => [['type' => 'openregister.object-write']]]));
 		$this->assertFalse(AiStepNodes::flowRunsAgent(flow: []));
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('not on "object-deleted"');
 		AiStepNodes::assertTrigger(triggerType: 'object-deleted');
 	}//end testTriggersAndLookups()

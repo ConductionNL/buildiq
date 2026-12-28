@@ -41,7 +41,7 @@ use Throwable;
  */
 #[CoversClass(\OCA\Buildiq\Service\AutomationCompilerService::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\FleetAppId::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
