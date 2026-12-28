@@ -40,6 +40,7 @@ use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use ReflectionMethod;
 use ReflectionNamedType;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -188,7 +189,7 @@ class AppRecordsImporter {
 	private function write(array $objects, array $target, SchemaInterface $schema): array {
 		$path = tempnam(sys_get_temp_dir(), 'buildiq-records-');
 		if ($path === false) {
-			throw new \RuntimeException('No temporary file for the records.');
+			throw new RuntimeException('No temporary file for the records.');
 		}
 
 		try {

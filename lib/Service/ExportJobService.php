@@ -37,11 +37,14 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use InvalidArgumentException;
+use OCA\Buildiq\BackgroundJob\RunExportJob;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
 use OCA\Buildiq\Support\UuidV4;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\BackgroundJob\IJobList;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -117,13 +120,13 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @return string Job UUID (UUIDv4).
 	 *
-	 * @throws \InvalidArgumentException When required fields are missing.
+	 * @throws InvalidArgumentException When required fields are missing.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 * @spec openspec/changes/archive/2026-10-07-data-registers-runtime/tasks.md#task-4.3
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T08
 	 */
-	#[\Override]
+	#[Override]
 	public function queue(
 		string $applicationSlug,
 		array $payload,
@@ -141,7 +144,7 @@ class ExportJobService implements ExportJobServiceInterface {
 
 		$this->persistJob(job: $job);
 		$this->jobList->add(
-			\OCA\Buildiq\BackgroundJob\RunExportJob::class,
+			RunExportJob::class,
 			['jobUuid' => $jobUuid]
 		);
 
@@ -217,7 +220,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @return array{include: bool, bundleId: string}
 	 *
-	 * @throws \InvalidArgumentException When a bundle id is given in a shape the app stores refuse.
+	 * @throws InvalidArgumentException When a bundle id is given in a shape the app stores refuse.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T08
 	 */
@@ -229,7 +232,7 @@ class ExportJobService implements ExportJobServiceInterface {
 		}
 
 		if ($bundleId !== '' && MobileProjectWriter::isValidBundleId(bundleId: $bundleId) === false) {
-			throw new \InvalidArgumentException('The bundle id "' . $bundleId . '" is not valid: use parts like nl.example.app.');
+			throw new InvalidArgumentException('The bundle id "' . $bundleId . '" is not valid: use parts like nl.example.app.');
 		}
 
 		return ['include' => $include, 'bundleId' => $bundleId];
@@ -248,17 +251,17 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/specs/openbuild-exporter/spec.md#requirement-export-is-asynchronous-via-nextcloud-s-ijob
 	 */
-	#[\Override]
+	#[Override]
 	public function runNow(string $jobUuid): bool {
 		$argument = ['jobUuid' => $jobUuid];
-		if ($this->jobList->has(\OCA\Buildiq\BackgroundJob\RunExportJob::class, $argument) === false) {
+		if ($this->jobList->has(RunExportJob::class, $argument) === false) {
 			return false;
 		}
 
 		// Take it off the list first, so cron cannot start it while it runs here.
-		$this->jobList->remove(\OCA\Buildiq\BackgroundJob\RunExportJob::class, $argument);
+		$this->jobList->remove(RunExportJob::class, $argument);
 
-		$job = $this->container->get(\OCA\Buildiq\BackgroundJob\RunExportJob::class);
+		$job = $this->container->get(RunExportJob::class);
 		$job->runFor(jobUuid: $jobUuid);
 
 		return true;
@@ -377,7 +380,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-38
 	 */
-	#[\Override]
+	#[Override]
 	public function transitionJob(
 		string $jobUuid,
 		string $action,
@@ -506,7 +509,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-35
 	 */
-	#[\Override]
+	#[Override]
 	public function resolveDownload(string $uuid): ?array {
 		// Look for the ZIP in the deterministic location.
 		$candidate = sys_get_temp_dir() . '/buildiq-exports/' . $uuid . '.zip';
@@ -535,7 +538,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#task-T07
 	 */
-	#[\Override]
+	#[Override]
 	public function runAsJobOwner(string $jobUuid, callable $work): mixed {
 		return $this->jobOwnerImpersonator->runAsOwner(objectId: $jobUuid, work: $work);
 	}//end runAsJobOwner()
@@ -553,7 +556,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
-	#[\Override]
+	#[Override]
 	public function loadJob(string $jobUuid): ?array {
 		try {
 			$service = $this->findingObjectService();
