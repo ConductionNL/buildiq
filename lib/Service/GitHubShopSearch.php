@@ -67,6 +67,8 @@ class GitHubShopSearch implements GitHubShopSearchInterface {
 	 * @return array<string,mixed> `{outcome, cards, brokerCredentialAvailable, rateLimited}`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TokenScrubber is a pure string scrubber with no collaborators.
 	 */
 	#[\Override]
 	public function failed(Throwable $error): array {
