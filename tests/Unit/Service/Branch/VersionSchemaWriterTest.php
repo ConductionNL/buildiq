@@ -39,6 +39,22 @@ use PHPUnit\Framework\TestCase;
 class VersionSchemaWriterTest extends TestCase {
 
 	/**
+	 * A writer over mapper mocks that must never be called.
+	 *
+	 * @return VersionSchemaWriter
+	 */
+	private function writer(): VersionSchemaWriter {
+		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$schemas   = $this->createMock(originalClassName: SchemaMapper::class);
+
+		return new VersionSchemaWriter(
+			registerMapper: $registers,
+			schemaMapper: $schemas,
+			state: new VersionState(registerMapper: $registers, schemaMapper: $schemas),
+		);
+	}//end writer()
+
+	/**
 	 * Every kind of breaking change, in schema and property order.
 	 *
 	 * @return void
@@ -65,7 +81,7 @@ class VersionSchemaWriterTest extends TestCase {
 				'The field "meeting.date" becomes required.',
 				'The schema "vote" is removed.',
 			],
-			actual: VersionSchemaWriter::breakingChanges(current: $current, merged: $merged)
+			actual: $this->writer()->breakingChanges(current: $current, merged: $merged)
 		);
 	}//end testEachBreakingChangeIsNamed()
 
@@ -81,7 +97,7 @@ class VersionSchemaWriterTest extends TestCase {
 			'vote'    => ['properties' => []],
 		];
 
-		$this->assertSame(expected: [], actual: VersionSchemaWriter::breakingChanges(current: $current, merged: $merged));
+		$this->assertSame(expected: [], actual: $this->writer()->breakingChanges(current: $current, merged: $merged));
 	}//end testAdditionsBreakNothing()
 
 	/**

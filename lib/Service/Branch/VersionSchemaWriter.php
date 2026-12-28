@@ -66,7 +66,7 @@ class VersionSchemaWriter {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-merge-only-writes-a-draft-that-has-not-moved-req-bqgb-004
 	 */
-	public static function breakingChanges(array $current, array $merged): array {
+	public function breakingChanges(array $current, array $merged): array {
 		$changes = [];
 		foreach ($current as $name => $schema) {
 			if (isset($merged[$name]) === false) {
