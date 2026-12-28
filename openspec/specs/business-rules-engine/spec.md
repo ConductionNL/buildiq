@@ -106,6 +106,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 
 #### Scenario: TestCase passes
 
+@e2e exclude partly covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testRunTestCasesReportsExpectedAndActualOfEachFailure (phpunit): the engine evaluates each case's payload and a case whose output equals the expected result is not reported as a failure. Not covered: the sandbox's "Passed: 1 / 1" line and the case's "Passed" label
+
 - **GIVEN** a TestCase with:
   - `inputPayload: { applicant: { age: 25, income: 3000, creditScore: 650 } }`
   - `verwachtResultaat: { decision: "approve" }`
@@ -122,6 +124,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 @e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testATestRunRecordsEachCasesLastResult (phpunit; the schema stores them as lastTestResult passed|failed and lastTestOutput since the column rename)
 
 #### Scenario: TestCase fails and diff is shown
+
+@e2e exclude partly covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testRunTestCasesReportsExpectedAndActualOfEachFailure (phpunit): a failing case is reported with its expected and actual output and a passing case beside it is not. Not covered: the red diff block and the "Failed" label in the sandbox
 
 - **GIVEN** the same TestCase but the DecisionTable was modified such that output is now `{ decision: "review" }`
 - **WHEN** the analyst runs the tests
@@ -148,6 +152,8 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 When a RuleSet transitions from `test` to `active`, the system SHALL automatically increment the `versie` semver: patch version for rule additions/modifications, minor for schema/column changes, major for breaking changes (column removal). The previous active version SHALL be archived, and the new version SHALL have `geactiveerdOp: now()`.
 
 #### Scenario: Patch-version increment on rule change
+
+@e2e exclude partly covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation (phpunit): promotion bumps 1.0.0 to 1.0.1, stamps the activation time and saves exactly the promoted rule set. Not covered: the previous version staying queryable as archived
 
 - **GIVEN** an active RuleSet with `versie: "1.0.0"`
 - **WHEN** the analyst modifies a DecisionTable row and transitions from `test` to `active`
@@ -318,6 +324,8 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
 @e2e exclude covered by tests/dialogs/DecisionTableEditor.overlap.spec.js > 'warns under unique which rules overlap and where' (vitest; the range arithmetic in tests/vitest/utils/ruleOverlap.spec.js)
 
 #### Scenario: Unreachable rule detection
+
+@e2e exclude partly covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testDetectUnreachable (phpunit): a rule that follows a catch-all under `first` is reported as unreachable. Not covered: the editor's gray row, its message and the catch-all warning
 
 - **GIVEN** two rules with `hitPolicy: "first"`:
   - Rule 1: no condition (matches everything)
