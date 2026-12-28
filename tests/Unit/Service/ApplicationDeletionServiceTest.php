@@ -210,7 +210,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 			}
 		);
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: false);
+		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([], $orphaned);
 		self::assertSame(['v1', 'u-app'], $deleted, 'only the version and the app are deleted; register data is untouched');
@@ -251,7 +251,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 				}
 			);
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([], $orphaned);
 		$dataIdx = array_search('obj:data-1', $order, true);
@@ -283,7 +283,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$deleted = [];
 		$this->captureSchemaDeletes($deleted);
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([], $orphaned);
 		self::assertSame([10, 11], $deleted, 'every schema the register owned must be deleted with it');
@@ -310,7 +310,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$deleted = [];
 		$this->captureSchemaDeletes($deleted);
 
-		$this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([11], $deleted, 'only the schema no other register holds is deleted');
 	}//end testSchemaHeldByAnotherRegisterSurvives()
@@ -345,7 +345,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$deleted = [];
 		$this->captureSchemaDeletes($deleted);
 
-		$this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([11], $deleted, 'the schema shared by slug must survive, matching the by-id case');
 	}//end testSchemaHeldByAnotherRegisterViaSlugSurvives()
@@ -410,7 +410,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 			}
 		);
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([], $orphaned);
 		self::assertContains('openbuild-demo-production#21', $purged, 'the detached schema is drained from its version register');
@@ -432,7 +432,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$this->objectService->method('deleteObject')->willReturn(true);
 		$this->schemaMapper->expects($this->never())->method('delete');
 
-		$this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: false);
+		$this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo');
 	}//end testDeleteDataFalseKeepsSchemaDefinitions()
 
 	/**
@@ -452,7 +452,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$this->registerService->method('delete')->willReturnArgument(0);
 		$this->schemaMapper->expects($this->never())->method('delete');
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame(['schema:10'], $orphaned);
 	}//end testUnreadableRegisterScanOrphansSchemasRatherThanDeleting()
@@ -500,7 +500,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$this->objectService->method('deleteObject')->willReturn(true);
 		$this->registerService->method('delete')->willReturnArgument(0);
 
-		$this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame(1, $purgeCalls, 'an empty first batch must exit after exactly one findAll');
 		self::assertSame([], $this->warnings, 'a clean drain logs no warning');
@@ -537,7 +537,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		);
 		$this->registerService->method('delete')->willReturnArgument(0);
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame(1, $purgeCalls, 'a zero-progress round must return before a second findAll');
 		self::assertContains('object:stuck-1', $orphaned);
@@ -572,7 +572,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 		$this->objectService->method('deleteObject')->willReturn(true);
 		$this->registerService->method('delete')->willReturnArgument(0);
 
-		$this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame($maxRounds, $purgeCalls, 'the loop must run exactly MAX_PURGE_ROUNDS rounds');
 		$capWarnings = array_filter(
@@ -716,7 +716,9 @@ class ApplicationDeletionServiceTest extends TestCase {
 			}
 		);
 
-		$orphaned = $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: $deleteData);
+		$orphaned = $deleteData === true
+			? $this->service->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo')
+			: $this->service->deleteApplication(appUuid: 'u-app', appSlug: 'demo');
 
 		return ['deleteData' => $deleteData, 'trace' => $trace, 'orphaned' => $orphaned];
 	}//end teardownTrace()
