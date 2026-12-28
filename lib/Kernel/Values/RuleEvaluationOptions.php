@@ -35,23 +35,45 @@ namespace OCA\Buildiq\Kernel\Values;
 final class RuleEvaluationOptions {
 
 	/**
+	 * Whether side-effecting actions are suppressed (a dry run, and so a preview).
+	 *
+	 * @var bool
+	 */
+	public readonly bool $dryRun;
+
+	/**
+	 * Whether the audit log masks PII fields.
+	 *
+	 * @var bool
+	 */
+	public readonly bool $maskPii;
+
+	/**
+	 * Whether this is a live form preview: no execution log entry is written.
+	 *
+	 * @var bool
+	 */
+	public readonly bool $preview;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string|null $version Pinned version (null: the active one).
-	 * @param bool        $dryRun  When true, side-effecting actions are suppressed.
-	 * @param bool        $maskPii When true, mask PII fields in the audit log.
-	 * @param bool        $preview When true, no execution log entry is written.
-	 * @param string      $callerApp The app that asked through RuleEvaluationRequestedEvent;
-	 *                               empty for an evaluation through the API (REQ-BQRX-002).
+	 * @param string|null    $version   Pinned version (null: the active one).
+	 * @param EvaluationMode $mode      Whether the run acts, only reports (dry run) or is a form preview.
+	 * @param PiiMasking     $pii       Whether the audit log masks PII fields.
+	 * @param string         $callerApp The app that asked through RuleEvaluationRequestedEvent;
+	 *                                  empty for an evaluation through the API (REQ-BQRX-002).
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		public readonly ?string $version = null,
-		public readonly bool $dryRun = false,
-		public readonly bool $maskPii = true,
-		public readonly bool $preview = false,
+		public readonly EvaluationMode $mode = EvaluationMode::Live,
+		public readonly PiiMasking $pii = PiiMasking::Masked,
 		public readonly string $callerApp = '',
 	) {
+		$this->dryRun = ($mode !== EvaluationMode::Live);
+		$this->maskPii = ($pii === PiiMasking::Masked);
+		$this->preview = ($mode === EvaluationMode::Preview);
 	}//end __construct()
 }//end class

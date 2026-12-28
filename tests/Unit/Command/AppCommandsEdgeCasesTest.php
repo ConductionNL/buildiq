@@ -187,6 +187,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	public function testDeleteOfAnAppWithoutAUuidIsInvalid(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
 		$deletion->expects($this->never())->method('deleteApplication');
+		$deletion->expects($this->never())->method('deleteApplicationAndData');
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$this->assertSame(Command::INVALID, $tester->execute(['slug' => 'zonder-id', '--force' => true]));
@@ -202,6 +203,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	public function testANonInteractiveDeleteWithoutForceDeletesNothing(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
 		$deletion->expects($this->never())->method('deleteApplication');
+		$deletion->expects($this->never())->method('deleteApplicationAndData');
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$this->assertSame(Command::SUCCESS, $tester->execute(['slug' => 'vergunningen'], ['interactive' => false]));
@@ -217,6 +219,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	public function testADeleteWithoutAQuestionHelperDeletesNothing(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
 		$deletion->expects($this->never())->method('deleteApplication');
+		$deletion->expects($this->never())->method('deleteApplicationAndData');
 		$command = new AppDelete($this->catalogue, $deletion);
 		$tester = self::tester($command);
 		$command->setHelperSet(
@@ -248,7 +251,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	 */
 	public function testAConfirmedDeleteWithDataSaysTheDataWentToo(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
-		$deletion->expects($this->once())->method('deleteApplication')->with('app-v', 'vergunningen', true)->willReturn([]);
+		$deletion->expects($this->once())->method('deleteApplicationAndData')->with('app-v', 'vergunningen')->willReturn([]);
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$tester->setInputs(['y']);

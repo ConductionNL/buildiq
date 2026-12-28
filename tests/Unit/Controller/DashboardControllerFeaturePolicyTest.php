@@ -26,7 +26,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\DeviceFeatures;
 use OCA\Buildiq\Service\PublishedApplicationProvider;
 use OCP\AppFramework\Http\FeaturePolicy;
@@ -41,6 +43,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\OCA\Buildiq\Controller\DashboardController::class)]
 #[UsesClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
+#[UsesClass(PageFramingPolicy::class)]
 class DashboardControllerFeaturePolicyTest extends TestCase {
 
 	/**
@@ -123,11 +126,14 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 		$this->assertSame($default, $this->controller(applications: [], provider: $broken)->builder(slug: 'plain')->getFeaturePolicy()->buildPolicy());
 
 		$bare = new DashboardController(
-			$this->createMock(IRequest::class),
-			$this->createMock(IInitialState::class),
-			$this->createMock(IUserSession::class),
-			$this->createMock(IGroupManager::class),
-			$this->createMock(INavigationManager::class)
+			request: $this->createMock(IRequest::class),
+			initialState: $this->createMock(IInitialState::class),
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->createMock(IInitialState::class),
+				userSession: $this->createMock(IUserSession::class),
+				groupManager: $this->createMock(IGroupManager::class)
+			),
+			navigationManager: $this->createMock(INavigationManager::class)
 		);
 		$this->assertSame($default, $bare->builder(slug: 'plain')->getFeaturePolicy()->buildPolicy());
 	}//end testOtherwiseTheDefaultPolicyStays()
@@ -147,13 +153,18 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 		}
 
 		return new DashboardController(
-			$this->createMock(IRequest::class),
-			$this->createMock(IInitialState::class),
-			$this->createMock(IUserSession::class),
-			$this->createMock(IGroupManager::class),
-			$this->createMock(INavigationManager::class),
-			$provider,
-			new DeviceFeatures()
+			request: $this->createMock(IRequest::class),
+			initialState: $this->createMock(IInitialState::class),
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->createMock(IInitialState::class),
+				userSession: $this->createMock(IUserSession::class),
+				groupManager: $this->createMock(IGroupManager::class)
+			),
+			navigationManager: $this->createMock(INavigationManager::class),
+			framing: new PageFramingPolicy(
+				publishedApps: $provider,
+				deviceFeatures: new DeviceFeatures()
+			)
 		);
 	}//end controller()
 }//end class
