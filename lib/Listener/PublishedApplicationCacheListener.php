@@ -51,6 +51,13 @@ class PublishedApplicationCacheListener implements IEventListener {
 	private const VERSION_SCHEMA = 'applicationVersion';
 
 	/**
+	 * The schemas whose writes drop the cache: the listener registration filters on these.
+	 *
+	 * @var list<string>
+	 */
+	public const SCHEMAS = [PublishedApplicationProvider::APPLICATION_SCHEMA, self::VERSION_SCHEMA];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param PublishedApplicationProviderInterface $applications The shared published-Application read.
@@ -99,7 +106,7 @@ class PublishedApplicationCacheListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-published-applications-are-read-once-per-request
 	 */
 	private function isApplicationOrVersion(ObjectCreatedEvent|ObjectUpdatedEvent|ObjectDeletedEvent $event): bool {
-		foreach ([PublishedApplicationProvider::APPLICATION_SCHEMA, self::VERSION_SCHEMA] as $schemaSlug) {
+		foreach (self::SCHEMAS as $schemaSlug) {
 			if ($this->slugs->isBuildiqSchema(entity: $event->getObject(), schemaSlug: $schemaSlug) === true) {
 				return true;
 			}

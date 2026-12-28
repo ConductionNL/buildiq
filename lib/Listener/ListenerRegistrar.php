@@ -458,24 +458,24 @@ final class ListenerRegistrar {
 				'schemas' => ['automation'],
 			],
 			// The published-Application read is cached across requests; a write
-			// to an Application drops it. Schema-only, like the guard above.
+			// to an Application or one of its versions drops it (a saved manifest is a version write).
 			[
 				'event' => ObjectCreatedEvent::class,
 				'listener' => PublishedApplicationCacheListener::class,
 				'registers' => null,
-				'schemas' => [PublishedApplicationProvider::APPLICATION_SCHEMA],
+				'schemas' => PublishedApplicationCacheListener::SCHEMAS,
 			],
 			[
 				'event' => ObjectUpdatedEvent::class,
 				'listener' => PublishedApplicationCacheListener::class,
 				'registers' => null,
-				'schemas' => [PublishedApplicationProvider::APPLICATION_SCHEMA],
+				'schemas' => PublishedApplicationCacheListener::SCHEMAS,
 			],
 			[
 				'event' => ObjectDeletedEvent::class,
 				'listener' => PublishedApplicationCacheListener::class,
 				'registers' => null,
-				'schemas' => [PublishedApplicationProvider::APPLICATION_SCHEMA],
+				'schemas' => PublishedApplicationCacheListener::SCHEMAS,
 			],
 		];
 	}//end filteredObjectListeners()
