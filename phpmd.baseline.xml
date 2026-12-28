@@ -48,7 +48,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppDelete.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppList.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/AgentsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/AppOverrideController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ApplicationPublishController.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Controller/ApplicationVersionsController.php"/>
@@ -110,7 +109,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AutomationWriteService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Branch/VersionSchemaWriter.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/ConditionActionExecutor.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Copilot/CopilotAssistService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Copilot/CopilotPlanValidator.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/CopilotService.php"/>
