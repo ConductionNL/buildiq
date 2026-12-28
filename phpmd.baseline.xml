@@ -87,7 +87,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/CreateAppHandler.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateToVersionedModel.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppCatalogue.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppNavigationService.php"/>
@@ -102,7 +101,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/AppRepoSerializer.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppRepoSerializer.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppRepoSerializer.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppRepoSerializer.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/ApplicationCreationService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/ApplicationCreationService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationCreationService.php"/>
@@ -144,7 +142,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/ExportAppContentBundler.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ExportAppContentBundler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ExportJobService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ExportJobService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/FeelParser.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/FeelParser.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/GitHubAppSyncService.php"/>
@@ -153,7 +150,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/GitHubAppSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/GitHubCatalogService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/GitHubShopSearch.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Icon/SvgRasteriser.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ManifestResolverService.php"/>

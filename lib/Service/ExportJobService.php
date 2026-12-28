@@ -223,6 +223,8 @@ class ExportJobService implements ExportJobServiceInterface {
 	 * @throws InvalidArgumentException When a bundle id is given in a shape the app stores refuse.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T08
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MobileProjectWriter::isValidBundleId only checks the shape of a string, it holds no collaborators.
 	 */
 	private function mobileProjectChoice(array $payload): array {
 		$include = ($payload['includeMobileProject'] ?? false) === true;
