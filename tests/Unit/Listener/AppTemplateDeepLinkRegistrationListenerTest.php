@@ -35,7 +35,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * The listener registers the template's example deep link, and only on its event.
  */
-#[CoversClass(DeepLinkRegistrationListener::class)]
 final class AppTemplateDeepLinkRegistrationListenerTest extends TestCase {
 	/**
 	 * On the registration event the example schema's deep link is registered once.

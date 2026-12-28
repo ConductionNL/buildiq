@@ -37,7 +37,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-#[CoversClass(\OCA\Buildiq\Repair\RenameDutchRuleColumns::class)]
 class RenameDutchRuleColumnsRunTest extends TestCase {
 	/**
 	 * Mocked database connection.

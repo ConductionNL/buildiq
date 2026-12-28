@@ -50,7 +50,6 @@ require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/FlowSeedSer
  * exercise every one of them: the ratchet was right, and it was measuring an
  * annotation rather than a gap.
  */
-#[CoversClass(\OCA\AppTemplate\Service\FlowSeedService::class)]
 final class FlowSeedServiceTest extends TestCase {
 
 	/**

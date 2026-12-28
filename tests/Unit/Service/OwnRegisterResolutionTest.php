@@ -72,7 +72,6 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
 #[UsesClass(\OCA\Buildiq\Service\TemplateRepoSerializer::class)]
 #[UsesClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
-#[UsesClass(\OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver::class)]
 #[UsesClass(\OCA\Buildiq\Service\ConnectorExportRun::class)]
 final class OwnRegisterResolutionTest extends TestCase {
 
