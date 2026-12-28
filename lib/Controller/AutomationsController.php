@@ -381,7 +381,7 @@ class AutomationsController extends Controller {
 				$startedAt = microtime(true);
 
 				try {
-					$outcome = $this->conditionExecutor->execute([$rule], $payload, true, null);
+					$outcome = $this->conditionExecutor->preview([$rule], $payload);
 				} catch (Throwable $e) {
 					$this->logger->error('Buildiq: automation dry-run failed for ' . $uuid . ': ' . $e->getMessage());
 					return $this->error(code: 'dry_run_failed', detail: 'Dry-run evaluation failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
