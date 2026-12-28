@@ -390,7 +390,6 @@ keep:
 - container-image.yml
 - documentation.yml
 - exporter-e2e.yml
-- issue-triage.yml
 - openspec-sync.yml
 - pull-request-lint-check.yaml
 - scorecard.yml
