@@ -26,11 +26,11 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\FeelCellCondition;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\FeelCellCondition
- */
+#[CoversClass(\OCA\Buildiq\Service\FeelCellCondition::class)]
 final class FeelCellConditionTest extends TestCase {
 
 	/**
@@ -55,9 +55,8 @@ final class FeelCellConditionTest extends TestCase {
 	 * @param boolean $valid Whether the editor accepts it.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider fixtureCases
 	 */
+	#[DataProvider('fixtureCases')]
 	public function testItAgreesWithTheSharedFixture(mixed $cell, bool $valid): void {
 		$this->assertSame($valid, (new FeelCellCondition())->isValid(raw: $cell));
 	}//end testItAgreesWithTheSharedFixture()

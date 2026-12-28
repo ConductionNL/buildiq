@@ -30,6 +30,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,11 +39,10 @@ use RuntimeException;
 
 /**
  * The journey check refuses everyone but an administrator, and says why.
- *
- * @covers \OCA\Buildiq\Controller\JourneyDesignerController
- * @uses   \OCA\Buildiq\Controller\AdminAuthoringGuard
- * @uses   \OCA\Buildiq\Controller\UnexpectedFailureAnswer
  */
+#[CoversClass(\OCA\Buildiq\Controller\JourneyDesignerController::class)]
+#[UsesClass(\OCA\Buildiq\Controller\AdminAuthoringGuard::class)]
+#[UsesClass(\OCA\Buildiq\Controller\UnexpectedFailureAnswer::class)]
 final class JourneyDesignerControllerTest extends TestCase {
 
 	/**

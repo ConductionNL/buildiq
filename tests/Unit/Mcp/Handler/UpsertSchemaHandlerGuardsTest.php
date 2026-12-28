@@ -42,6 +42,7 @@ use OCA\OpenRegister\Db\Schema;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -279,10 +280,10 @@ class UpsertSchemaHandlerGuardsTest extends TestCase {
 	 *
 	 * @param mixed $required The malformed required value.
 	 *
-	 * @dataProvider nonListRequired
 	 *
 	 * @return void
 	 */
+	#[DataProvider('nonListRequired')]
 	public function testANonListRequiredIsStoredAsAnEmptyList(mixed $required): void {
 		$schemas = self::schemaMapper(existing: []);
 		$register = new Register();

@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,11 +40,10 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Parent loading of ApplicationVersionOwnerGuard.
- *
- * @covers \OCA\Buildiq\Lifecycle\ApplicationVersionOwnerGuard
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\PermissionResolver
  */
+#[CoversClass(\OCA\Buildiq\Lifecycle\ApplicationVersionOwnerGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
 final class ApplicationVersionOwnerGuardParentTest extends TestCase {
 
 	/**

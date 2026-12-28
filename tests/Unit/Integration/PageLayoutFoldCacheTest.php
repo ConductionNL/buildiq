@@ -36,22 +36,23 @@ use OCP\ICacheFactory;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * A second read of the same layers is answered from the cache; an edited layer is folded afresh.
- *
- * @covers \OCA\Buildiq\Integration\PageLayoutLeafProvider
- * @uses   \OCA\Buildiq\Service\LayoutDeltaService
- * @uses   \OCA\Buildiq\Service\PageLayoutFrozenBase
- * @uses   \OCA\Buildiq\Service\PageLayoutLayerStack
- * @uses   \OCA\Buildiq\Service\PageLayoutParts
- * @uses   \OCA\Buildiq\Service\PageLayoutPresenter
- * @uses   \OCA\Buildiq\Service\KeyedListMerger
- * @uses   \OCA\Buildiq\Support\CanonicalJson
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Integration\PageLayoutLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutFrozenBase::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutLayerStack::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutParts::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\KeyedListMerger::class)]
+#[UsesClass(\OCA\Buildiq\Support\CanonicalJson::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class PageLayoutFoldCacheTest extends TestCase {
 
 	/**

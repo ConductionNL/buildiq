@@ -21,14 +21,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\ManifestPageShape;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins how unusable form field entries are dropped or repaired.
- *
- * @covers \OCA\Buildiq\Support\ManifestPageShape
- * @uses   \OCA\Buildiq\Support\FormPageConfig
  */
+#[CoversClass(\OCA\Buildiq\Support\ManifestPageShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\FormPageConfig::class)]
 class ManifestPageShapeFieldEdgesTest extends TestCase {
 
 	/**

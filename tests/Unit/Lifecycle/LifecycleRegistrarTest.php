@@ -28,16 +28,17 @@ use OCA\Buildiq\Lifecycle\LifecycleRegistrar;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Registration of the per-Application lifecycle owner guard.
- *
- * @covers \OCA\Buildiq\Lifecycle\LifecycleRegistrar
- * @uses   \OCA\Buildiq\Lifecycle\ApplicationVersionOwnerGuard
  */
+#[CoversClass(\OCA\Buildiq\Lifecycle\LifecycleRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Lifecycle\ApplicationVersionOwnerGuard::class)]
 final class LifecycleRegistrarTest extends TestCase {
 
 	/**

@@ -30,17 +30,17 @@ use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
-/**
- * @covers \OCA\Buildiq\Repair\MigrateAppOverridesToHybrid
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Repair\SchemaRowReader
- */
+#[CoversClass(\OCA\Buildiq\Repair\MigrateAppOverridesToHybrid::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Repair\SchemaRowReader::class)]
 class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 	/**
 	 * @var LoggerInterface&MockObject

@@ -26,14 +26,14 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\DatabaseManifestBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for DatabaseManifestBuilder.
- *
- * @covers \OCA\Buildiq\Service\DatabaseManifestBuilder
  */
+#[CoversClass(\OCA\Buildiq\Service\DatabaseManifestBuilder::class)]
 class DatabaseManifestBuilderTest extends TestCase {
 
 	/**

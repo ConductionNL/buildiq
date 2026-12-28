@@ -34,13 +34,13 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the generated demo dataset against ADR-111's own blind spot.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class DemoDatasetExcludesControlPlaneTest extends TestCase {
 
 	/**

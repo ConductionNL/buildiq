@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Dashboard;
 
 use OCA\Buildiq\Kernel\Values\WidgetApplication;
 use OCA\Buildiq\Kernel\Values\WidgetDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,10 +33,9 @@ use PHPUnit\Framework\TestCase;
  * application identities, principals, entry ids that do and do not fit the
  * widget-id alphabet, widget keys, panel objects and placements. Set
  * GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Kernel\Values\WidgetDescriptor
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\WidgetDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
 class WidgetDescriptorGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/widget-descriptor.golden.json';

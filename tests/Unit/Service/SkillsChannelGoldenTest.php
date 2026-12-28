@@ -38,6 +38,9 @@ use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\Flow\FlowService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -49,18 +52,17 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * outcome: the arguments hermiq's installer receives, how often the
  * installer and the credential are looked up, the skills report, the
  * warnings and the log lines. Set GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\AppChannelApplier
- * @covers \OCA\Buildiq\Service\SkillChannelDelegate
- * @uses \OCA\Buildiq\Service\ConnectorCredentialRefs
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Service\AgentChannelProvisioner
- * @uses   \OCA\Buildiq\Service\ChannelApplyReport
- * @uses   \OCA\Buildiq\Service\ConnectorRegisterAvailability
- * @uses   \OCA\Buildiq\Service\DataRegisterProvisioner
- * @uses   \OCA\Buildiq\Service\FlowChannelProvisioner
- * @uses   \OCA\Buildiq\Service\ChannelProvisioners
  */
+#[CoversClass(\OCA\Buildiq\Service\AppChannelApplier::class)]
+#[CoversClass(\OCA\Buildiq\Service\SkillChannelDelegate::class)]
+#[UsesClass(\OCA\Buildiq\Service\ConnectorCredentialRefs::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentChannelProvisioner::class)]
+#[UsesClass(\OCA\Buildiq\Service\ChannelApplyReport::class)]
+#[UsesClass(\OCA\Buildiq\Service\ConnectorRegisterAvailability::class)]
+#[UsesClass(\OCA\Buildiq\Service\DataRegisterProvisioner::class)]
+#[UsesClass(\OCA\Buildiq\Service\FlowChannelProvisioner::class)]
+#[UsesClass(\OCA\Buildiq\Service\ChannelProvisioners::class)]
 class SkillsChannelGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/skills-channel.golden.json';
@@ -186,9 +188,8 @@ class SkillsChannelGoldenTest extends TestCase {
 	 * @param array<string,mixed> $case The case.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testSkillsChannelGolden(array $case): void {
 		$key = $this->caseKey(case: $case);
 		$actual = $this->applyCase(case: $case);

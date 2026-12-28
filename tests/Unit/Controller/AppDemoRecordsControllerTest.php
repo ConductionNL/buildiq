@@ -32,6 +32,9 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,11 +42,10 @@ use RuntimeException;
 
 /**
  * Only an owner or editor fills or removes an app's demo records.
- *
- * @covers \OCA\Buildiq\Controller\AppDemoRecordsController
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Controller\AppDemoRecordsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 final class AppDemoRecordsControllerTest extends TestCase {
 
 	/**
@@ -191,9 +193,8 @@ final class AppDemoRecordsControllerTest extends TestCase {
 	 * @param int         $status  The answer.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testARefusedCallerChangesNothing(?string $uid, string $appUuid, bool $visible, int $status): void {
 		$this->service->expects($this->never())->method('fill');
 		$this->service->expects($this->never())->method('remove');

@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ChannelApplyReport;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -31,9 +32,8 @@ use RuntimeException;
  * declared larger, equal, smaller or not at all, with and without the
  * source's truncation flag and breakdown, and after a second adoption. Set
  * GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\ChannelApplyReport
  */
+#[CoversClass(\OCA\Buildiq\Service\ChannelApplyReport::class)]
 class ChannelAdoptCountsGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/channel-adopt-counts.golden.json';

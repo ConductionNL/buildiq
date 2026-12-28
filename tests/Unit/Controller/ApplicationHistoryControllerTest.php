@@ -37,17 +37,18 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the change history endpoint.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationHistoryController
- * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationHistoryController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppChangeHistory::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class ApplicationHistoryControllerTest extends TestCase {
 	/**
 	 * Audit trail double.

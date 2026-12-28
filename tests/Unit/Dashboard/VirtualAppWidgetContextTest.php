@@ -40,18 +40,19 @@ use OCP\IGroupManager;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for VirtualAppWidgetContext.
- *
- * @covers \OCA\Buildiq\Dashboard\VirtualAppWidgetContext
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetDescriptor
- * @uses   \OCA\Buildiq\Service\AppVisibilityResolver
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Dashboard\VirtualAppWidgetContext::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppVisibilityResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 class VirtualAppWidgetContextTest extends TestCase {
 
 	/**

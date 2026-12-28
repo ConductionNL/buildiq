@@ -30,6 +30,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IUser;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -38,13 +40,12 @@ use Psr\Log\NullLogger;
  * Pins that a plan writes nothing to the app, that only an owner or editor
  * (not an admin by bypass) decides it, and that a write call runs only for an
  * approved, correctly signed plan of the same user, matching an unused step.
- *
- * @covers \OCA\Buildiq\Service\AgentPlanService
- * @uses   \OCA\Buildiq\Service\AgentPlanSteps
- * @uses   \OCA\Buildiq\Service\AgentPlanStore
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Service\AgentPlanService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanSteps::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class AgentPlanServiceTest extends TestCase {
 
 	private const PLAN_ID = '11111111-2222-3333-4444-555555555555';

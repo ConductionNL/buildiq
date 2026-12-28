@@ -31,6 +31,8 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use OutOfBoundsException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,12 +41,12 @@ use RuntimeException;
 /**
  * Tests for {@see FormJourneyController}.
  *
- * @covers \OCA\Buildiq\Controller\FormJourneyController
- * @uses   \OCA\Buildiq\Controller\AdminAuthoringGuard
- * @uses   \OCA\Buildiq\Controller\UnexpectedFailureAnswer
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
  */
+#[CoversClass(\OCA\Buildiq\Controller\FormJourneyController::class)]
+#[UsesClass(\OCA\Buildiq\Controller\AdminAuthoringGuard::class)]
+#[UsesClass(\OCA\Buildiq\Controller\UnexpectedFailureAnswer::class)]
 final class FormJourneyControllerTest extends TestCase {
 
 	/**
