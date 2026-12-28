@@ -22,8 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ControllerRegistrar;
 use OCA\Buildiq\Controller\DashboardController;
-use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
-use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -40,12 +39,12 @@ use ReflectionProperty;
 #[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
 class ControllerRegistrarDashboardTest extends TestCase {
 	/**
-	 * The registered DashboardController factory passes the settings service,
-	 * so the offline-apps initial state reflects the instance setting.
+	 * The registered DashboardController factory passes the initial state
+	 * publisher, which reads the offline and script-step settings.
 	 *
 	 * @return void
 	 */
-	public function testDashboardFactoryPassesTheSettingsService(): void {
+	public function testDashboardFactoryPassesTheInitialStatePublisher(): void {
 		$factories = [];
 		$context = $this->createMock(originalClassName: IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
@@ -70,13 +69,11 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		$controller = ($factories[DashboardController::class])($container);
 		$this->assertInstanceOf(expected: DashboardController::class, actual: $controller);
 
-		$settings = new ReflectionProperty(DashboardController::class, 'settings');
-		$this->assertArrayHasKey(key: SettingsServiceInterface::class, array: $services);
-		$this->assertSame(expected: $services[SettingsServiceInterface::class], actual: $settings->getValue(object: $controller));
-
-		// The organisation guard, so the scope switch is offered while multitenancy is on (REQ-BQOS-001).
-		$guard = new ReflectionProperty(DashboardController::class, 'organisationGuard');
-		$this->assertArrayHasKey(key: AppOrganisationGuard::class, array: $services);
-		$this->assertSame(expected: $services[AppOrganisationGuard::class], actual: $guard->getValue(object: $controller));
-	}//end testDashboardFactoryPassesTheSettingsService()
+		// The publisher carries the settings service and the organisation guard
+		// (REQ-BQOS-001); the container builds it with both.
+		$publisherId = DashboardInitialStatePublisher::class;
+		$publisher = new ReflectionProperty(DashboardController::class, 'publisher');
+		$this->assertArrayHasKey(key: $publisherId, array: $services);
+		$this->assertSame(expected: $services[$publisherId], actual: $publisher->getValue(object: $controller));
+	}//end testDashboardFactoryPassesTheInitialStatePublisher()
 }//end class

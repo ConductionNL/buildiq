@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Coverage for ServiceRegistrar's nav-entry and dashboard-widget registration.
+ * Coverage for NavigationAndWidgetBooter's nav-entry and dashboard-widget registration.
  *
  * @category Test
  * @package  OCA\Buildiq\Tests\Unit\Service
@@ -24,7 +24,7 @@ use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\Dashboard\WidgetItemProjector;
 use OCA\Buildiq\Service\DashboardWidgetRegistrar;
 use OCA\Buildiq\Service\PermissionResolver;
-use OCA\Buildiq\Service\ServiceRegistrar;
+use OCA\Buildiq\Service\NavigationAndWidgetBooter;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\Dashboard\IManager as IDashboardManager;
 use OCP\IContainer;
@@ -38,13 +38,13 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * ServiceRegistrar::registerNavEntries / registerDashboardWidgets.
+ * NavigationAndWidgetBooter::registerNavEntries / registerDashboardWidgets.
  */
-#[CoversClass(ServiceRegistrar::class)]
+#[CoversClass(NavigationAndWidgetBooter::class)]
 #[UsesClass(VirtualAppWidgetContext::class)]
 #[UsesClass(CallerContext::class)]
 #[UsesClass(PermissionResolver::class)]
-final class ServiceRegistrarWidgetsNavCoverageTest extends TestCase {
+final class NavigationAndWidgetBooterTest extends TestCase {
 
 	/**
 	 * The nav service is handed the container's navigation manager.
@@ -62,7 +62,7 @@ final class ServiceRegistrarWidgetsNavCoverageTest extends TestCase {
 			[INavigationManager::class, $nav],
 		]);
 
-		(new ServiceRegistrar())->registerNavEntries($container);
+		(new NavigationAndWidgetBooter())->registerNavEntries($container);
 	}
 
 	/**
@@ -107,7 +107,7 @@ final class ServiceRegistrarWidgetsNavCoverageTest extends TestCase {
 				return 0;
 			});
 
-		(new ServiceRegistrar())->registerDashboardWidgets($container);
+		(new NavigationAndWidgetBooter())->registerDashboardWidgets($container);
 
 		$this->assertInstanceOf(VirtualAppWidgetContext::class, $captured);
 		$this->assertSame($url, $captured->urlGenerator);

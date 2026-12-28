@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Mcp\Handler;
 
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\Buildiq\Service\AdminBypass;
 use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
@@ -158,17 +159,17 @@ abstract class AbstractToolHandler {
 	 * Verify the current user holds an owners or editors role on the Application
 	 * identified by $appSlug.
 	 *
-	 * When $allowAdminBypass is true (the default) NC admins pass without needing
+	 * When $adminBypass is Allowed (the default) NC admins pass without needing
 	 * an explicit role entry. Set it to false for promotion (spec REQ-OBVP-007).
 	 *
 	 * Returns a forbidden/not_found error envelope on denial, null on allow.
 	 *
 	 * @param string $appSlug Slug of the target Application.
-	 * @param bool $allowAdminBypass Whether NC admin group membership grants access.
+	 * @param AdminBypass $adminBypass Whether NC admin group membership grants access.
 	 *
 	 * @return array{isError: true, error: string, message: string}|null Null on allow.
 	 */
-	protected function requireWriteRole(string $appSlug, bool $allowAdminBypass = true): ?array {
+	protected function requireWriteRole(string $appSlug, AdminBypass $adminBypass = AdminBypass::Allowed): ?array {
 		$uid = $this->requireAuthenticatedUser();
 		if ($uid === null) {
 			return $this->errorResult(error: 'forbidden', message: 'You must be signed in.');
@@ -179,15 +180,15 @@ abstract class AbstractToolHandler {
 			return $this->errorResult(error: 'not_found', message: "No virtual app found for slug '{$appSlug}'.");
 		}
 
-		if ($this->callerHasWriteRole(app: $app, uid: $uid, allowAdminBypass: $allowAdminBypass) === true) {
+		if ($this->callerHasWriteRole(app: $app, uid: $uid, adminBypass: $adminBypass) === true) {
 			// Record only a *genuine* admin bypass: an admin who would NOT pass
 			// without admin-group membership (no owner/editor role on this app).
 			// An admin who also holds a real role is exercising a legitimate grant,
 			// not a bypass — auditing it would produce false compliance records
 			// (harden-rules-authz-and-audit-parity, L2 / #5).
-			$genuineBypass = $allowAdminBypass === true
+			$genuineBypass = $adminBypass === AdminBypass::Allowed
 				&& $this->groupManager->isAdmin($uid) === true
-				&& $this->callerHasWriteRole(app: $app, uid: $uid, allowAdminBypass: false) === false;
+				&& $this->callerHasWriteRole(app: $app, uid: $uid, adminBypass: AdminBypass::Denied) === false;
 			if ($genuineBypass === true) {
 				// Re-resolve the app as an ObjectEntity for the audit write.
 				// searchObjectsBySlug returns rendered arrays (not ObjectEntity)
@@ -364,7 +365,7 @@ abstract class AbstractToolHandler {
 	 */
 	private function hasAnyRole(array $app, array $permissions, IUser $caller, string $uid): bool {
 		if ($this->permissionResolver === null) {
-			return $this->callerHasWriteRole(app: $app, uid: $uid, allowAdminBypass: true);
+			return $this->callerHasWriteRole(app: $app, uid: $uid, adminBypass: AdminBypass::Allowed);
 		}
 
 		$userGroups = $this->permissionResolver->resolveUserGroups($caller);
@@ -388,11 +389,11 @@ abstract class AbstractToolHandler {
 	 *
 	 * @param array<string, mixed> $app Application data.
 	 * @param string $uid Caller's user ID.
-	 * @param bool $allowAdminBypass Whether NC admin bypass applies.
+	 * @param AdminBypass $adminBypass Whether NC admin bypass applies.
 	 *
 	 * @return bool
 	 */
-	private function callerHasWriteRole(array $app, string $uid, bool $allowAdminBypass = true): bool {
+	private function callerHasWriteRole(array $app, string $uid, AdminBypass $adminBypass = AdminBypass::Allowed): bool {
 		$caller = $this->userSession->getUser();
 		if ($caller === null) {
 			return false;
@@ -409,14 +410,14 @@ abstract class AbstractToolHandler {
 				permissions: $permissions,
 				caller: $caller,
 				userGroups: $userGroups,
-				allowAdminBypass: $allowAdminBypass,
+				allowAdminBypass: $adminBypass === AdminBypass::Allowed,
 				roles: self::WRITE_ROLES
 			);
 		}
 
 		// Inline fallback (no resolver injected — used by tests that pre-date
 		// the resolver injection).
-		return $this->fallbackHasWriteRole(permissions: $permissions, uid: $uid, allowAdminBypass: $allowAdminBypass, caller: $caller);
+		return $this->fallbackHasWriteRole(permissions: $permissions, uid: $uid, adminBypass: $adminBypass, caller: $caller);
 	}//end callerHasWriteRole()
 
 	/**
@@ -424,19 +425,19 @@ abstract class AbstractToolHandler {
 	 *
 	 * @param array<string, mixed> $permissions      The Application's permissions block.
 	 * @param string               $uid              Caller's user ID.
-	 * @param bool                 $allowAdminBypass Whether NC admin bypass applies.
+	 * @param AdminBypass          $adminBypass      Whether NC admin bypass applies.
 	 * @param IUser                $caller           The session caller.
 	 *
 	 * @return bool
 	 */
-	private function fallbackHasWriteRole(array $permissions, string $uid, bool $allowAdminBypass, IUser $caller): bool {
+	private function fallbackHasWriteRole(array $permissions, string $uid, AdminBypass $adminBypass, IUser $caller): bool {
 		[$userSet, $groupSet] = $this->writePrincipals(permissions: $permissions);
 
 		if (isset($userSet[$uid]) === true) {
 			return true;
 		}
 
-		if ($allowAdminBypass === true && $this->groupManager->isAdmin($uid) === true) {
+		if ($adminBypass === AdminBypass::Allowed && $this->groupManager->isAdmin($uid) === true) {
 			return true;
 		}
 

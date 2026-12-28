@@ -153,4 +153,22 @@ final class AutomationRunPage {
 			return null;
 		}
 	}//end utc()
+
+	/**
+	 * A date or date-time as seconds since the epoch, or null when it does not parse.
+	 *
+	 * @param string $value The value.
+	 *
+	 * @return int|null
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002
+	 */
+	public function epochOf(string $value): ?int {
+		$utc = $this->utc(value: $value);
+		if ($utc === null) {
+			return null;
+		}
+
+		return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->getTimestamp();
+	}//end epochOf()
 }//end class

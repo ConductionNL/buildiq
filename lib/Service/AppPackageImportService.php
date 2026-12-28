@@ -291,7 +291,11 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-the-archive-is-read-and-never-run-req-bqic-002
 	 */
 	public function readPackage(string $archivePath): array {
-		$size = @filesize($archivePath);
+		$size = false;
+		if (is_file($archivePath) === true && is_readable($archivePath) === true) {
+			$size = filesize($archivePath);
+		}
+
 		if ($size === false) {
 			throw new AppRepoParseException(errorCode: 'archive_unreadable', message: 'The archive could not be read.');
 		}
