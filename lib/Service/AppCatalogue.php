@@ -176,6 +176,8 @@ class AppCatalogue implements AppCatalogueInterface {
 	 * @param array<string,mixed> $filters The filters.
 	 *
 	 * @return array<int,array<string,mixed>> The objects.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function search(string $schema, array $filters): array {
 		// System context: the command line reads every app, not one user's.
