@@ -4,10 +4,9 @@
  * Buildiq RuleExecutionLogCleanup
  *
  * Weekly TimedJob (7-day interval) that enforces the RuleExecutionLog retention
- * policy (REQ-BRE-013). Logs older than the retention window (default 90 days)
- * are first marked `archived: true`, then purged. Records within the retention
- * window are left untouched. Idempotent — re-running over an already-archived
- * set is a no-op.
+ * policy (REQ-BRE-013). Logs older than the retention window (90 days) are
+ * purged; nothing is archived first. Records within the retention window are
+ * left untouched. Idempotent — re-running over an already-purged set is a no-op.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
@@ -74,7 +73,7 @@ class RuleExecutionLogCleanup extends TimedJob {
 	}//end __construct()
 
 	/**
-	 * Archive then purge RuleExecutionLog records past the retention window.
+	 * Purge RuleExecutionLog records past the retention window.
 	 *
 	 * @param mixed $argument Job argument injected by Nextcloud (unused).
 	 *
