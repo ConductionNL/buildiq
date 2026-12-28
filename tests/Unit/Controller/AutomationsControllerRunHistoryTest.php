@@ -26,6 +26,9 @@ use OCA\Buildiq\Kernel\Contracts\AutomationRunRecorderInterface;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationWriteService;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\OpenRegisterAutomationOutcomeReader;
@@ -142,13 +145,14 @@ final class AutomationsControllerRunHistoryTest extends TestCase {
 			userSession: $this->userSession
 		);
 
+		$writeService = $writeService;
 		$this->controller = new AutomationsController(
 			request: $this->request,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
 			compiler: $compiler,
-			conditionExecutor: $this->createMock(originalClassName: ConditionActionExecutor::class),
-			caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver),
 			writeService: $writeService,
+			guard: new AutomationAccessGuard(caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver), writeService: $writeService, logger: $this->createMock(originalClassName: LoggerInterface::class)),
+			dryRunner: new AutomationDryRun(compiler: $compiler, executor: $this->createMock(originalClassName: ConditionActionExecutor::class), logger: $this->createMock(originalClassName: LoggerInterface::class)),
+			recompiler: new AutomationRecompiler(compiler: $compiler, writeService: $writeService),
 			runs: new AutomationRunHistory(recorder: $this->runs, reader: $reader)
 		);
 	}//end setUp()

@@ -79,20 +79,17 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
-use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
 use OCA\Buildiq\Service\Automation\AutomationDryRun;
 use OCA\Buildiq\Service\Automation\AutomationRecompiler;
-use OCA\Buildiq\Service\CallerContext;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use Psr\Log\LoggerInterface;
 
 /**
  * Controller serving the automation compile/enable/disable/dry-run/status API.
@@ -135,35 +132,14 @@ class AutomationsController extends Controller {
 	private const RUNS_MAX_LIMIT = 100;
 
 	/**
-	 * Load, authorise, act.
-	 *
-	 * @var AutomationAccessGuard
-	 */
-	private readonly AutomationAccessGuard $guard;
-
-	/**
-	 * Dry-run evaluation.
-	 *
-	 * @var AutomationDryRun
-	 */
-	private readonly AutomationDryRun $dryRunner;
-
-	/**
-	 * Compile, apply and save.
-	 *
-	 * @var AutomationRecompiler
-	 */
-	private readonly AutomationRecompiler $recompiler;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request.
-	 * @param LoggerInterface $logger PSR logger.
 	 * @param AutomationCompilerServiceInterface $compiler Compiler/apply/remove/status service.
-	 * @param ConditionActionExecutorInterface $conditionExecutor Rules engine executor (dry-run panel).
-	 * @param CallerContext $caller The caller's session, group memberships and the shared permission matcher.
 	 * @param AutomationWriteServiceInterface $writeService Create/update/delete write path.
+	 * @param AutomationAccessGuard $guard Loads the automation and checks the caller's role on its app.
+	 * @param AutomationDryRun $dryRunner Evaluates an automation through the rules engine, no side effect.
+	 * @param AutomationRecompiler $recompiler Compiles, applies and saves an automation.
 	 * @param AutomationRunHistory|null $runs The run log, with what OpenRegister recorded (logic-automation-run-log).
 	 * @param ManualAutomationRun|null $manualRuns Lists and starts manual automations on a record (logic-automation-actions-that-run D8).
 	 *
@@ -173,17 +149,14 @@ class AutomationsController extends Controller {
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly LoggerInterface $logger,
 		private readonly AutomationCompilerServiceInterface $compiler,
-		ConditionActionExecutorInterface $conditionExecutor,
-		CallerContext $caller,
 		private readonly AutomationWriteServiceInterface $writeService,
+		private readonly AutomationAccessGuard $guard,
+		private readonly AutomationDryRun $dryRunner,
+		private readonly AutomationRecompiler $recompiler,
 		private readonly ?AutomationRunHistory $runs = null,
 		private readonly ?ManualAutomationRun $manualRuns = null,
 	) {
-		$this->guard              = new AutomationAccessGuard(caller: $caller, writeService: $writeService, logger: $logger);
-		$this->dryRunner          = new AutomationDryRun(compiler: $compiler, executor: $conditionExecutor, logger: $logger);
-		$this->recompiler         = new AutomationRecompiler(compiler: $compiler, writeService: $writeService);
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
 	}//end __construct()
