@@ -48,6 +48,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleStorage;
 use OCP\AppFramework\Controller;
@@ -176,7 +177,12 @@ class RulesController extends Controller {
 	 * @throws Throwable When the engine fails; a 404 code means the RuleSet is missing.
 	 */
 	private function engineOutcome(string $ruleSetSlug, array $params): array {
-		$dryRun = (bool)($params['dryRun'] ?? false);
+		$mode = match (true) {
+			($params['mode'] ?? null) === 'preview' => EvaluationMode::Preview,
+			(bool)($params['dryRun'] ?? false) === true => EvaluationMode::DryRun,
+			default => EvaluationMode::Live,
+		};
+
 		$version = null;
 		if (isset($params['version']) === true) {
 			$version = (string)$params['version'];
@@ -185,7 +191,7 @@ class RulesController extends Controller {
 		return $this->ruleEngine->evaluate(
 			ruleSetSlug: $ruleSetSlug,
 			payload: (array)($params['payload'] ?? []),
-			options: new RuleEvaluationOptions(version: $version, dryRun: $dryRun, preview: (($params['mode'] ?? null) === 'preview'))
+			options: new RuleEvaluationOptions(version: $version, mode: $mode)
 		);
 	}//end engineOutcome()
 

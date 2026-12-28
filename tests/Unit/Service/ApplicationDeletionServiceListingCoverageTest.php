@@ -183,7 +183,7 @@ class ApplicationDeletionServiceListingCoverageTest extends TestCase {
 			}
 		);
 
-		$orphaned = $this->service()->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service()->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertContains('register-objects:reg-demo', $orphaned);
 		self::assertSame(['v1', 'u-app'], $this->deleted);
@@ -225,7 +225,7 @@ class ApplicationDeletionServiceListingCoverageTest extends TestCase {
 			}
 		);
 
-		$orphaned = $this->service()->deleteApplication(appUuid: 'u-app', appSlug: 'demo', deleteData: true);
+		$orphaned = $this->service()->deleteApplicationAndData(appUuid: 'u-app', appSlug: 'demo');
 
 		self::assertSame([], $orphaned);
 		self::assertSame(['obj-entity', 'v1', 'u-app'], $this->deleted);

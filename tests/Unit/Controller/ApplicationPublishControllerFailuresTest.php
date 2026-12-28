@@ -206,6 +206,7 @@ class ApplicationPublishControllerFailuresTest extends TestCase {
 	public function testDestroyUnauthenticatedIs401(): void {
 		$this->userSession->method('getUser')->willReturn(null);
 		$this->deletionService->expects($this->never())->method('deleteApplication');
+		$this->deletionService->expects($this->never())->method('deleteApplicationAndData');
 
 		$response = $this->controller()->destroy('u-app');
 
@@ -223,6 +224,7 @@ class ApplicationPublishControllerFailuresTest extends TestCase {
 		$this->signInAs(uid: 'alice');
 		$this->rows(application: null);
 		$this->deletionService->expects($this->never())->method('deleteApplication');
+		$this->deletionService->expects($this->never())->method('deleteApplicationAndData');
 
 		$response = $this->controller()->destroy('u-app');
 
