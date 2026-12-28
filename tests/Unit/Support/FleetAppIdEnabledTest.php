@@ -22,14 +22,14 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Service\FleetAppId;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Pins the enabled check across the fleet rename.
- *
- * @covers \OCA\Buildiq\Service\FleetAppId
  */
+#[CoversClass(\OCA\Buildiq\Service\FleetAppId::class)]
 class FleetAppIdEnabledTest extends TestCase {
 
 	/**

@@ -45,6 +45,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -52,24 +54,23 @@ use RuntimeException;
 
 /**
  * Unit tests for the connection reports sent from the store, shop and sync controllers.
- *
- * @covers \OCA\Buildiq\Controller\StoreController
- * @covers \OCA\Buildiq\Controller\ShopController
- * @covers \OCA\Buildiq\Service\GitHubShopSearch
- * @covers \OCA\Buildiq\Controller\GitHubSyncController
- * @uses \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Kernel\Values\AppPushRequest
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
- * @uses   \OCA\Buildiq\Service\GitHub\SyncRequestParams
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Service\StoreClient
- * @uses \OCA\Buildiq\Controller\GitHubRequestParams
- * @uses \OCA\Buildiq\Service\GitHub\TokenScrubber
- * @uses \OCA\Buildiq\Service\LiveVersionWriteGuard
- * @uses   \OCA\Buildiq\Service\HelperFactory
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
+#[CoversClass(\OCA\Buildiq\Controller\StoreController::class)]
+#[CoversClass(\OCA\Buildiq\Controller\ShopController::class)]
+#[CoversClass(\OCA\Buildiq\Service\GitHubShopSearch::class)]
+#[CoversClass(\OCA\Buildiq\Controller\GitHubSyncController::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\AppPushRequest::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\SyncRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Service\StoreClient::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
+#[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**

@@ -29,6 +29,8 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -41,12 +43,11 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
  * OpenRegister's importFromApp (the base register merged with every
  * fragment, the fragment-signed version, the force flag), the three import
  * outcomes with their log lines, and the fragment merge rules.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
- * @uses \OCA\Buildiq\Service\CallerContext
- * @uses \OCA\Buildiq\Service\RegisterConfigImport
- * @uses \OCA\Buildiq\Service\OpenRegisterAppImport
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterConfigImport::class)]
+#[UsesClass(\OCA\Buildiq\Service\OpenRegisterAppImport::class)]
 final class SettingsServiceConfigurationImportTest extends TestCase {
 
 	private const SETTINGS_DIR = __DIR__ . '/../../../lib/Settings';

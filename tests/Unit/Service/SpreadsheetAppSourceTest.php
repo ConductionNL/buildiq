@@ -28,6 +28,7 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Kernel\Contracts\ObjectImporterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -101,10 +102,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * The header row becomes one exportable schema with a text field per column.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function readMakesASchemaFromTheHeaderRow(): void {
 		$file = $this->source->read(block: self::block(name: 'Permits 2026.csv', bytes: self::permitsCsv()));
 
@@ -121,10 +122,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * A semicolon file with a byte order mark reads the same, and a slug the app already uses gets a suffix.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function readHandlesSemicolonsTheByteOrderMarkAndATakenSlug(): void {
 		$file = $this->source->read(
 			self::block(name: 'hello-message.csv', bytes: "\xEF\xBB\xBFname;address;status\r\nA;B;C\r\n"),
@@ -138,10 +139,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * A file name without letters gives the fallback slug.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aFileNameWithoutLettersGivesTheFallbackSlug(): void {
 		self::assertSame(expected: 'records', actual: SpreadsheetAppSource::schemaFor(name: '2026.csv', columns: ['name'])['slug']);
 	}//end aFileNameWithoutLettersGivesTheFallbackSlug()
@@ -149,10 +150,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * The first row of an XLSX workbook, from shared and inline strings.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function readTakesTheHeaderRowOfAnXlsxWorkbook(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.xlsx', bytes: self::xlsx()));
 
@@ -163,10 +164,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * Files that cannot be used are refused with a reason, before anything is written.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function unreadableFilesAreRefused(): void {
 		$cases = [
 			'fromFile needs a file name and its contents.' => ['name' => 'x.csv'],
@@ -193,10 +194,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * An XLS file needs the spreadsheet library OpenRegister ships; without it the maker is told to save as XLSX or CSV.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function anXlsFileWithoutTheLibraryIsRefused(): void {
 		if (class_exists('\\PhpOffice\\PhpSpreadsheet\\Reader\\Xls') === true) {
 			self::markTestSkipped(message: 'The spreadsheet library is loaded.');
@@ -210,10 +211,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * A CSV file goes to OpenRegister's CSV import with the register, the schema and the maker.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function importHandsTheFileToOpenRegistersCsvImport(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.csv', bytes: self::permitsCsv()));
 		$register = new Register();
@@ -244,10 +245,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * An Excel file goes to OpenRegister's Excel import.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function importHandsAWorkbookToOpenRegistersExcelImport(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.xlsx', bytes: self::xlsx()));
 		$this->importer->expects(self::once())->method('importFromExcel')->willReturn(['created' => [['id' => 1]], 'errors' => []]);
@@ -258,10 +259,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * Without OpenRegister's importer the import fails with a reason.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function importWithoutTheImporterFails(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.csv', bytes: self::permitsCsv()));
 		$source = new SpreadsheetAppSource(container: $this->createMock(originalClassName: ContainerInterface::class));
@@ -276,10 +277,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	 * has() with false, as buildiq's own app container does for an interface
 	 * OpenRegister binds.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function importFindsTheImporterWhenHasSaysNo(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.csv', bytes: self::permitsCsv()));
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
@@ -294,10 +295,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * Sheet-keyed summaries add up, errors are kept and the job id is found.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function summariseAddsUpSheets(): void {
 		$summary = SpreadsheetAppSource::summarise([
 			'Sheet1' => ['created' => 3, 'errors' => [['row' => 2, 'error' => 'bad']], 'importJobId' => 'job-2'],
@@ -311,10 +312,10 @@ class SpreadsheetAppSourceTest extends TestCase {
 	/**
 	 * Undo hands the job to OpenRegister's rollback, and reports a failure as false.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function undoRollsTheImportJobBack(): void {
 		$this->importer->expects(self::exactly(count: 2))->method('softDeleteByImportJobId')->with('job-1')
 			->willReturnOnConsecutiveCalls(['deleted' => 40], self::throwException(exception: new RuntimeException('gone')));

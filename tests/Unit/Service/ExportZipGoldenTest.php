@@ -32,6 +32,8 @@ use OCA\Buildiq\Service\FlowAndAgentExportBundler;
 use OCA\Buildiq\Service\PlaceholderResolver;
 use OCA\Buildiq\Service\ServerBundleWriter;
 use OCP\Files\IAppData;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use ZipArchive;
@@ -42,15 +44,14 @@ use ZipArchive;
  * application slug and context: the arguments each bundler receives, the
  * archive entries (name and content hash), lastContent(), lastSkipped()
  * and the log lines. Set GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\ExportService
- * @uses   \OCA\Buildiq\Kernel\Values\ExportContents
- * @uses   \OCA\Buildiq\Kernel\Values\ExportTarget
- * @uses   \OCA\Buildiq\Service\ExportTreeFiles
- * @uses   \OCA\Buildiq\Service\PlaceholderResolver
- * @uses   \OCA\Buildiq\Service\ExportBundlers
- * @uses   \OCA\Buildiq\Service\ExportArchiveStore
  */
+#[CoversClass(\OCA\Buildiq\Service\ExportService::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\ExportContents::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\ExportTarget::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExportTreeFiles::class)]
+#[UsesClass(\OCA\Buildiq\Service\PlaceholderResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExportBundlers::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExportArchiveStore::class)]
 class ExportZipGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/export-zip.golden.json';

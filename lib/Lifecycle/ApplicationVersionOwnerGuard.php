@@ -160,7 +160,7 @@ class ApplicationVersionOwnerGuard implements LifecycleTransitionGuardInterface 
 	 *
 	 * @return GuardResult
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult is the lifecycle engine's result value; its named constructors hold no collaborators.
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult's constructor is private; allow() and deny() are its only constructors.
 	 */
 	private function checkAppScoped(array $object, string $action, IUser $caller): GuardResult {
 		$application = $this->loadParentApplication(version: $object);
@@ -213,7 +213,7 @@ class ApplicationVersionOwnerGuard implements LifecycleTransitionGuardInterface 
 	 *
 	 * @return GuardResult
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult is the lifecycle engine's result value; its named constructors hold no collaborators.
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult's constructor is private; allow() and deny() are its only constructors.
 	 */
 	private function checkUserScoped(array $object, string $action, IUser $caller, string $userId): GuardResult {
 		if ($this->permissionResolver->matchesUserScopeOwner(version: $object, caller: $caller) === false) {
@@ -253,7 +253,7 @@ class ApplicationVersionOwnerGuard implements LifecycleTransitionGuardInterface 
 	 *
 	 * @return GuardResult
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult is the lifecycle engine's result value; its named constructors hold no collaborators.
+	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult's constructor is private; allow() and deny() are its only constructors.
 	 */
 	private function checkWithoutPermissions(array $application, string $action, IUser $caller): GuardResult {
 		// No rechtenblok (permissions block). This is the shape of a

@@ -1,0 +1,5 @@
+- [ ] Check on the stack whether `/apps/openregister/api/registers` returns the per-version register at all
+- [x] `CnRegisterSchemaSelect` lists a preferred register first and preselects it (nextcloud-vue, additive prop and provide/inject)
+- [x] The page designer provides the app's own register
+- [x] Unit tests (library side in nextcloud-vue; PageDesigner provide here)
+- [ ] Bump `@conduction/nextcloud-vue` once the library change is released

@@ -26,15 +26,16 @@ use OCA\Buildiq\Service\Branch\VersionSchemaWriter;
 use OCA\Buildiq\Service\Branch\VersionState;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A merge that removes a schema or a field, changes a field's type or makes a
  * field required names each breaking change in one plain sentence.
- *
- * @covers \OCA\Buildiq\Service\Branch\VersionSchemaWriter
- * @uses   \OCA\Buildiq\Service\Branch\VersionState
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionSchemaWriter::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionState::class)]
 class VersionSchemaWriterTest extends TestCase {
 
 	/**

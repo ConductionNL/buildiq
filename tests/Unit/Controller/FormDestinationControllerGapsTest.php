@@ -31,6 +31,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -107,9 +108,8 @@ final class FormDestinationControllerGapsTest extends TestCase {
 	 * @param int  $status  The expected status.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider adminCases
 	 */
+	#[DataProvider('adminCases')]
 	public function testAnUnknownAppIsCheckableByAnAdminOnly(bool $isAdmin, int $status): void {
 		$this->applications->method('findApplication')->with('draft')->willReturn(null);
 		$this->permissions->expects($this->once())->method('isAdmin')->willReturn($isAdmin);

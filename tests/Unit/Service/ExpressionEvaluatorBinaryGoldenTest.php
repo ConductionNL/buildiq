@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ExpressionEvaluator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 
@@ -31,11 +33,10 @@ use Throwable;
  * numeric and non-numeric strings, null, arrays and booleans, every other
  * node type (not, range, in, is-null, logical), plus the division-by-zero,
  * unknown-operator and unknown-node-type errors.
- *
- * @covers \OCA\Buildiq\Service\ExpressionEvaluator
- * @uses   \OCA\Buildiq\Service\FeelParser
- * @uses \OCA\Buildiq\Service\FeelLexer
  */
+#[CoversClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
 final class ExpressionEvaluatorBinaryGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/expression-evaluator-binary-golden.json';

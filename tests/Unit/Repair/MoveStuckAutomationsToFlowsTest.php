@@ -32,6 +32,8 @@ use OCA\Buildiq\Repair\MoveStuckAutomationsToFlows;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -39,12 +41,11 @@ use RuntimeException;
 
 /**
  * Moves, disables and leaves alone.
- *
- * @covers \OCA\Buildiq\Repair\MoveStuckAutomationsToFlows
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Service\Automation\AutomationRecords
  */
+#[CoversClass(\OCA\Buildiq\Repair\MoveStuckAutomationsToFlows::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 final class MoveStuckAutomationsToFlowsTest extends TestCase {
 
 	/**

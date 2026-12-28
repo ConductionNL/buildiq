@@ -24,6 +24,7 @@ use OCA\Buildiq\Service\SchemaReferenceResolver;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -31,9 +32,8 @@ use PHPUnit\Framework\TestCase;
  * Tests for SchemaReferenceResolver.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\SchemaReferenceResolver
  */
+#[CoversClass(\OCA\Buildiq\Service\SchemaReferenceResolver::class)]
 class SchemaReferenceResolverTest extends TestCase {
 
 	/**

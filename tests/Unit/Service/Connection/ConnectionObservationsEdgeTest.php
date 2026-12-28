@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Connection;
 
 use OCA\Buildiq\Service\Connection\ConnectionObservations;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Edge cases of ConnectionObservations.
- *
- * @covers \OCA\Buildiq\Service\Connection\ConnectionObservations
  */
+#[CoversClass(\OCA\Buildiq\Service\Connection\ConnectionObservations::class)]
 final class ConnectionObservationsEdgeTest extends TestCase {
 
 	/**

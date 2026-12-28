@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\JourneyStore;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -37,10 +38,10 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests for {@see JourneyStore}.
  *
- * @covers \OCA\Buildiq\Service\JourneyStore
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-the-designer-must-author-steps-over-existing-form-objects
  */
+#[CoversClass(\OCA\Buildiq\Service\JourneyStore::class)]
 final class JourneyStoreTest extends TestCase {
 
 	/**

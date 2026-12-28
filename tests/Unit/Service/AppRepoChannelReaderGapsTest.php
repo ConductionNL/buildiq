@@ -22,13 +22,13 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppRepoChannelReader;
 use OCA\Buildiq\Service\AppRepoParser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An entry too large or not a JSON object is dropped, its neighbours kept.
- *
- * @covers \OCA\Buildiq\Service\AppRepoChannelReader
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoChannelReader::class)]
 class AppRepoChannelReaderGapsTest extends TestCase {
 
 	/**

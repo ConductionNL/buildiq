@@ -19,6 +19,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { suppressSupportDialog } from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
 const LIVE = process.env.BUILDIQ_E2E_LIVE === '1'
@@ -127,6 +128,7 @@ test.describe('Create an app from a spreadsheet (REQ-BQCV-001)', () => {
 	test.skip(!LIVE, 'Needs a live stack: set BUILDIQ_E2E_LIVE=1.')
 
 	test.beforeEach(async ({ page }) => {
+		await suppressSupportDialog(page)
 		await page.goto(`${BASE_URL}/apps/buildiq/applications`)
 		await page.waitForSelector('.ob-va-actions, [data-cy="ob-actions"]', {
 			timeout: 20_000,

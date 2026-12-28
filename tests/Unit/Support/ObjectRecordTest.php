@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use JsonSerializable;
 use OCA\Buildiq\Support\ObjectRecord;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -34,9 +35,8 @@ use TypeError;
  * ObjectRecord. Each copy must get the same answers from the method that
  * replaces it. The doubles keep public properties because an array cast
  * reads them.
- *
- * @covers \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ObjectRecordTest extends TestCase {
 
 	/**

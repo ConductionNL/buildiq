@@ -23,6 +23,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ApplicationCreationService;
 use OCA\Buildiq\Service\SlugValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -31,10 +32,9 @@ use ReflectionMethod;
  * The fixture holds, recorded on the old code, the answer of both slug
  * validators for every slug below, and a hash of each decoded wizard fixture
  * as the former loadDefaultManifest() and loadDefaultSchemas() returned it.
- *
- * @covers \OCA\Buildiq\Service\SlugValidator
- * @covers \OCA\Buildiq\Service\ApplicationCreationService
  */
+#[CoversClass(\OCA\Buildiq\Service\SlugValidator::class)]
+#[CoversClass(\OCA\Buildiq\Service\ApplicationCreationService::class)]
 class SlugAndWizardFixtureGoldenTest extends TestCase {
 
 	/**

@@ -38,6 +38,8 @@ use OCA\Buildiq\Service\RegistrationFormTargetSchemaReader;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,15 +47,14 @@ use stdClass;
 
 /**
  * The answer checker, called directly on model texts.
- *
- * @covers \OCA\Buildiq\Service\Copilot\CopilotAssistService
- * @uses   \OCA\Buildiq\Exception\CopilotException
- * @uses   \OCA\Buildiq\Service\FeelCellCondition
- * @uses   \OCA\Buildiq\Service\FeelLexer
- * @uses   \OCA\Buildiq\Service\FeelParser
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetSchemaReader
- * @uses   \OCA\Buildiq\Service\Copilot\CopilotAssistPrompt
  */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotAssistService::class)]
+#[UsesClass(\OCA\Buildiq\Exception\CopilotException::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelCellCondition::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAssistPrompt::class)]
 final class CopilotAssistAnswerCheckTest extends TestCase {
 
 	/**

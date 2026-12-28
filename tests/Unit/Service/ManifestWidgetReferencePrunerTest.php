@@ -21,15 +21,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ManifestWidgetReferencePruner;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ManifestWidgetReferencePruner.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\ManifestWidgetReferencePruner
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestWidgetReferencePruner::class)]
 class ManifestWidgetReferencePrunerTest extends TestCase {
 
 	/**

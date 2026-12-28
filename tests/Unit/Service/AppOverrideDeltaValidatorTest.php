@@ -21,15 +21,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppOverrideDeltaValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AppOverrideDeltaValidator.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppOverrideDeltaValidator
  */
+#[CoversClass(\OCA\Buildiq\Service\AppOverrideDeltaValidator::class)]
 class AppOverrideDeltaValidatorTest extends TestCase {
 
 	/**

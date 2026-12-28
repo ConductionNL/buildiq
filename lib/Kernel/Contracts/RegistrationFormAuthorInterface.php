@@ -38,7 +38,7 @@ use OCA\Buildiq\Exception\FormDestinationRefusedException;
  *
  * @spec exclude Structural contract, no functional requirement.
  */
-interface RegistrationFormAuthoringServiceInterface {
+interface RegistrationFormAuthorInterface {
 
 	/**
 	 * The forms stored for a register and schema, in every status, because a

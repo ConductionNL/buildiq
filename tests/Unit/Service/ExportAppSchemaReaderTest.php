@@ -26,6 +26,8 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,10 +36,9 @@ use RuntimeException;
 /**
  * Tests the schema and record reads of an app export: missing registers and schemas, prefix stripping, the
  * definition defaults, record keys and ordering, and slug renames.
- *
- * @covers \OCA\Buildiq\Service\ExportAppSchemaReader
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\ExportAppSchemaReader::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ExportAppSchemaReaderTest extends TestCase {
 
 	/**

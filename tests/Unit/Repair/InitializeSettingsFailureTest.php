@@ -25,13 +25,12 @@ namespace OCA\Buildiq\Tests\Unit\Repair;
 use OCA\Buildiq\Repair\InitializeSettings;
 use OCA\Buildiq\Service\SettingsService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Repair\InitializeSettings
- */
+#[CoversClass(\OCA\Buildiq\Repair\InitializeSettings::class)]
 class InitializeSettingsFailureTest extends TestCase {
 	/**
 	 * A throwing reload is reported to the output and logged, not rethrown.

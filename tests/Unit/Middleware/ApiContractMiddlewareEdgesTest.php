@@ -22,6 +22,8 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -29,11 +31,10 @@ use ReflectionProperty;
  * Pins the successor link without a front controller, the untouched success
  * bodies of the versioned API, which member becomes `detail`, which body
  * members count as a conflict, and the title of each error status.
- *
- * @covers \OCA\Buildiq\Middleware\ApiContractMiddleware
- * @uses   \OCA\Buildiq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Buildiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Buildiq\Middleware\ApiContractMiddleware::class)]
+#[UsesClass(\OCA\Buildiq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Buildiq\Middleware\Support\StandardProtocolPaths::class)]
 class ApiContractMiddlewareEdgesTest extends TestCase {
 
 	/**

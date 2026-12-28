@@ -23,6 +23,7 @@ use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -30,12 +31,12 @@ use ReflectionClass;
 /**
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Buildiq\Repair\MigrateSchemaApplicationId
  *
  * @spec exclude No canonical spec covers the `openbuild` -> `buildiq` schema
  *  application-id migration. Pointing this at an existing spec would report
  *  conformance to a requirement that says nothing about it.
  */
+#[CoversClass(\OCA\Buildiq\Repair\MigrateSchemaApplicationId::class)]
 final class MigrateSchemaApplicationIdTest extends TestCase {
 
 	/**
