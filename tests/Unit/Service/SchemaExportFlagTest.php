@@ -24,13 +24,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\SchemaExportFlag;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for SchemaExportFlag.
- *
- * @covers \OCA\Buildiq\Service\SchemaExportFlag
  */
+#[CoversClass(\OCA\Buildiq\Service\SchemaExportFlag::class)]
 final class SchemaExportFlagTest extends TestCase {
 
 	/**

@@ -39,16 +39,16 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
-/**
- * @covers \OCA\Buildiq\Listener\LiveVersionWriteListener
- * @covers \OCA\Buildiq\Service\LiveVersionWriteGuard
- * @uses   \OCA\Buildiq\Listener\LazyObjectService
- * @uses   \OCA\Buildiq\Service\ProductionVersion
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- */
+#[CoversClass(\OCA\Buildiq\Listener\LiveVersionWriteListener::class)]
+#[CoversClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Listener\LazyObjectService::class)]
+#[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class LiveVersionWriteListenerTest extends TestCase {
 
 	/**

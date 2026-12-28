@@ -28,6 +28,8 @@ use OCA\Buildiq\Service\AppHealthService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,11 +39,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 
 /**
  * Retention rules of AppHealthSampleCleanup.
- *
- * @covers \OCA\Buildiq\BackgroundJob\AppHealthSampleCleanup
- * @uses   \OCA\Buildiq\Service\AppHealthService
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\BackgroundJob\AppHealthSampleCleanup::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppHealthService::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AppHealthSampleCleanupRetentionTest extends TestCase {
 
 	/**

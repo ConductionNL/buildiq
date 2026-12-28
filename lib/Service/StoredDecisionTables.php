@@ -384,6 +384,8 @@ class StoredDecisionTables implements StoredDecisionTablesInterface {
 	 * @return array<string,mixed>|null The declared inputs only, or null when they are refused.
 	 *
 	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-another-app-evaluates-a-rule-set-through-a-typed-command-req-bqrx-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleSetColumns is a pure table reading with no collaborators.
 	 */
 	#[\Override]
 	public function checkedInputs(array $ruleSet, array $inputs): ?array {

@@ -24,13 +24,13 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests the scope and allowUserOverrides declarations OpenRegister applies on save.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class LayeredAppDeltaSchemaTest extends TestCase {
 
 	/**

@@ -24,14 +24,15 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
 use OCA\Buildiq\Service\Automation\ActionStepConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Who a notification step tells.
- *
- * @covers \OCA\Buildiq\Service\Automation\ActionStepConfig
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
 class ActionStepConfigRecipientsTest extends TestCase {
 	/**
 	 * User and group entries and plain ids all count, trimmed and without repeats.

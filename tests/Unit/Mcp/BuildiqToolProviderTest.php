@@ -298,27 +298,28 @@ class BuildiqToolProviderTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * createApp returns forbidden when caller is not an NC admin (C2/C1 policy).
+	 * createApp is allowed for any signed-in caller, admin or not.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
-	public function testCreateAppForbiddenForNonAdmin(): void {
+	public function testCreateAppAllowedForNonAdmin(): void {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('bob');
 		$this->userSession->method('getUser')->willReturn($user);
-		$this->groupManager->method('isAdmin')->with('bob')->willReturn(false);
+		$this->groupManager->method('isAdmin')->willReturn(false);
+		$creation = $this->createMock(\OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface::class);
+		$creation->expects($this->once())->method('createApplication')->willReturn('uuid-9');
+		$this->container->expects($this->once())->method('get')
+			->with(\OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface::class)
+			->willReturn($creation);
 
-		$this->container->expects($this->never())->method('get');
+		$result = $this->provider->invokeApprovedTool('buildiq.createApp', ['slug' => 'my-app', 'name' => 'My App']);
 
-		$result = $this->provider->invokeApprovedTool('buildiq.createApp', [
-			'slug' => 'my-app',
-			'name' => 'My App',
-		]);
-
-		$this->assertTrue($result['isError']);
-		$this->assertSame('forbidden', $result['error']);
-
-	}//end testCreateAppForbiddenForNonAdmin()
+		$this->assertTrue($result['success']);
+		$this->assertSame('uuid-9', $result['app']['uuid']);
+	}//end testCreateAppAllowedForNonAdmin()
 
 	/**
 	 * createApp returns forbidden when unauthenticated.

@@ -25,13 +25,13 @@ use OCA\Buildiq\Capabilities;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the Capabilities `canEdit` check.
- *
- * @covers \OCA\Buildiq\Capabilities
  */
+#[CoversClass(\OCA\Buildiq\Capabilities::class)]
 final class CapabilitiesCheckTest extends TestCase {
 
 	/**

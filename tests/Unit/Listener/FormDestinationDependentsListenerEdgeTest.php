@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Listener;
 
 use OCA\Buildiq\Listener\FormDestinationDependentsListener;
 use OCA\Buildiq\Service\FormDestinationCheck;
+use OCA\Buildiq\Service\RegistrationFormStore;
 use OCA\Buildiq\Service\RegistrationFormTargetSchemaReader;
 use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
@@ -274,11 +275,9 @@ final class FormDestinationDependentsListenerEdgeTest extends TestCase {
 		);
 
 		return new FormDestinationDependentsListener(
-			objectService: $this->objects,
+			store: new RegistrationFormStore(objectService: $this->objects, appConfig: $appConfig, logger: $logger),
 			registerMapper: $registerMapper,
-			appConfig: $appConfig,
 			forms: $forms,
-			logger: $logger,
 		);
 	}//end listener()
 }//end class

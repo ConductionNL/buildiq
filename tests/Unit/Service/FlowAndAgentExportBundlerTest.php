@@ -35,15 +35,15 @@ use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Service\FlowAndAgentExportBundler
- * @uses   \OCA\Buildiq\Service\FlowBindingWrapperService
- */
+#[CoversClass(\OCA\Buildiq\Service\FlowAndAgentExportBundler::class)]
+#[UsesClass(\OCA\Buildiq\Service\FlowBindingWrapperService::class)]
 final class FlowAndAgentExportBundlerTest extends TestCase {
 
 	/**

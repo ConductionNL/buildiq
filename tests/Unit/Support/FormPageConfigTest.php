@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\FormPageConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for {@see FormPageConfig}.
- *
- * @covers \OCA\Buildiq\Support\FormPageConfig
  */
+#[CoversClass(\OCA\Buildiq\Support\FormPageConfig::class)]
 final class FormPageConfigTest extends TestCase {
 
 	/**

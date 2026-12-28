@@ -32,20 +32,22 @@ use OCA\Buildiq\Service\ManifestBaseResolver;
 use OCA\Buildiq\Service\RegisterRecordLookup;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Service\ManifestBaseResolver
- * @covers \OCA\Buildiq\Service\BundledManifestReader
- * @covers \OCA\Buildiq\Service\RegisterRecordLookup
- * @uses \OCA\Buildiq\Service\ManifestDeltaMerger
- * @uses \OCA\Buildiq\Service\ManifestDeltaShape
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Support\SlugSearch
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-7.2
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestBaseResolver::class)]
+#[CoversClass(\OCA\Buildiq\Service\BundledManifestReader::class)]
+#[CoversClass(\OCA\Buildiq\Service\RegisterRecordLookup::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class ManifestBaseResolverTest extends TestCase {
 
 	/**

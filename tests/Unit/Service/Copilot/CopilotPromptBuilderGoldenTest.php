@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Service\Copilot;
 
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,9 +32,8 @@ use PHPUnit\Framework\TestCase;
  * default and narrowed catalogue (including descriptors missing keys), the
  * target-app and version sections, and the instructions prefix. Set
  * GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\Copilot\CopilotPromptBuilder
  */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotPromptBuilder::class)]
 final class CopilotPromptBuilderGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/copilot-prompts.golden.json';

@@ -34,16 +34,17 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for {@see IconController::touchIcon()}.
- *
- * @covers \OCA\Buildiq\Controller\IconController
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Controller\IconController::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 class IconControllerTouchIconTest extends TestCase {
 
 	/**

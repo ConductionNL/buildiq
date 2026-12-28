@@ -30,6 +30,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Task;
 use OCA\OpenRegister\Db\TaskSequence;
 use OCA\OpenRegister\Event\TaskSequenceCompletedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,13 +42,12 @@ use RuntimeException;
  * Run log resolution of ApprovalOutcomeListener.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Listener\ApprovalOutcomeListener
- * @uses   \OCA\Buildiq\Listener\LazyObjectService
- * @uses   \OCA\Buildiq\Service\AutomationRunLog
- * @uses   \OCA\Buildiq\Service\RuleSetRunSteps
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Listener\ApprovalOutcomeListener::class)]
+#[UsesClass(\OCA\Buildiq\Listener\LazyObjectService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AutomationRunLog::class)]
+#[UsesClass(\OCA\Buildiq\Service\RuleSetRunSteps::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class ApprovalOutcomeListenerRunLogTest extends TestCase {
 
 	/**

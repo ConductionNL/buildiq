@@ -66,7 +66,7 @@ class VersionSchemaWriter {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-merge-only-writes-a-draft-that-has-not-moved-req-bqgb-004
 	 */
-	public static function breakingChanges(array $current, array $merged): array {
+	public function breakingChanges(array $current, array $merged): array {
 		$changes = [];
 		foreach ($current as $name => $schema) {
 			if (isset($merged[$name]) === false) {
@@ -91,13 +91,13 @@ class VersionSchemaWriter {
 	 */
 	private static function propertyChanges(string $name, array $before, array $after): array {
 		$was      = (array)($before['properties'] ?? []);
-		$is       = (array)($after['properties'] ?? []);
+		$now      = (array)($after['properties'] ?? []);
 		$required = array_diff((array)($after['required'] ?? []), (array)($before['required'] ?? []));
 		$changes  = [];
 		foreach ($was as $property => $definition) {
-			if (array_key_exists($property, $is) === false) {
+			if (array_key_exists($property, $now) === false) {
 				$changes[] = sprintf('The field "%s.%s" is removed.', $name, $property);
-			} else if ((($definition['type'] ?? null) !== ($is[$property]['type'] ?? null))) {
+			} else if ((($definition['type'] ?? null) !== ($now[$property]['type'] ?? null))) {
 				$changes[] = sprintf('The field "%s.%s" changes type.', $name, $property);
 			}
 		}

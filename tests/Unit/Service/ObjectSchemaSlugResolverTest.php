@@ -40,6 +40,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ObjectSchemaSlugResolver;
 use OCP\AppFramework\Db\Entity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -88,9 +89,7 @@ class MagicSlugEntityFixture extends Entity {
 	protected ?string $slug = null;
 }//end class
 
-/**
- * @covers \OCA\Buildiq\Service\ObjectSchemaSlugResolver
- */
+#[CoversClass(\OCA\Buildiq\Service\ObjectSchemaSlugResolver::class)]
 class ObjectSchemaSlugResolverTest extends TestCase {
 
 	/**

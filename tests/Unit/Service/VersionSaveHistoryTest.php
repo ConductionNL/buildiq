@@ -29,6 +29,7 @@ use OCP\Files\IAppData;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -88,10 +89,10 @@ class VersionSaveHistoryTest extends TestCase {
 	 * Scenario "A maker undoes a broken page change": the save before the one that removed `permits` still holds it,
 	 * and the rollback, saved again, is the newest save.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function theSaveBeforeABrokenChangeStillHoldsThePage(): void {
 		$before = $this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['permits', 'dashboard']), user: 'sanne');
 		$this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['dashboard']), user: 'sanne');
@@ -116,10 +117,10 @@ class VersionSaveHistoryTest extends TestCase {
 	/**
 	 * A save that leaves the manifest as it was (a status or semver change) is not kept again.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aSaveWithTheSameManifestIsNotKeptTwice(): void {
 		self::assertNotNull(actual: $this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['permits']), user: ''));
 		self::assertNull(actual: $this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['permits']), user: ''));
@@ -129,10 +130,10 @@ class VersionSaveHistoryTest extends TestCase {
 	/**
 	 * At most MAX_SAVES saves are kept per version; the oldest go first.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function onlyTheNewestSavesAreKept(): void {
 		$first = $this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['page-0']), user: '');
 		for ($i = 1; $i <= VersionSaveHistory::MAX_SAVES; $i++) {
@@ -148,10 +149,10 @@ class VersionSaveHistoryTest extends TestCase {
 	/**
 	 * Versions keep their own saves; unknown versions, unknown saves and ids that could leave the folder give nothing.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function versionsAreKeptApartAndBadIdsGiveNothing(): void {
 		$this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['permits']), user: '');
 
@@ -165,10 +166,10 @@ class VersionSaveHistoryTest extends TestCase {
 	/**
 	 * A save file that no longer decodes to an object gives no manifest, and lists with no pages.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aCorruptSaveGivesNoManifest(): void {
 		$id = (string)$this->saves->record(versionUuid: 'version-1', manifest: self::manifest(pages: ['permits']), user: 'sanne');
 		foreach (array_keys($this->files) as $path) {
@@ -186,10 +187,10 @@ class VersionSaveHistoryTest extends TestCase {
 	/**
 	 * Before anything is saved there is no folder, and listing creates none.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function listingBeforeAnySaveCreatesNothing(): void {
 		self::assertSame(expected: [], actual: $this->saves->saves(versionUuid: 'version-1'));
 		self::assertSame(expected: [], actual: $this->files);

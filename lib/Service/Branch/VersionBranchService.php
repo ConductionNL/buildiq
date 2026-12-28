@@ -75,6 +75,8 @@ class VersionBranchService {
 	 * @throws VersionBranchRefused When the name is not a valid slug (400) or its register is taken (409).
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-starts-a-branch-from-a-version-req-bqgb-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	public function start(array $application, array $source, string $name): array {
 		if (preg_match(self::NAME_PATTERN, $name) !== 1) {

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for ListenerRegistrar::registerApprovalListeners().
+ * Unit tests for ApprovalListenerRegistrar::registerApprovalListeners().
  *
  * @category Test
  * @package  OCA\Buildiq\Tests\Unit\Listener
@@ -22,7 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Listener;
 
 use OCA\Buildiq\Listener\ApprovalOutcomeListener;
 use OCA\Buildiq\Listener\AutomationApprovalTriggerListener;
-use OCA\Buildiq\Listener\ListenerRegistrar;
+use OCA\Buildiq\Listener\ApprovalListenerRegistrar;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectTransitionedEvent;
@@ -38,8 +38,8 @@ use PHPUnit\Framework\TestCase;
  *
  * @spec openspec/specs/app-composition-bindings/spec.md
  */
-#[CoversClass(ListenerRegistrar::class)]
-final class ListenerRegistrarApprovalListenersTest extends TestCase {
+#[CoversClass(ApprovalListenerRegistrar::class)]
+final class ApprovalListenerRegistrarTest extends TestCase {
 
 	/**
 	 * Every trigger-shape event starts an approval chain, and both outcome events dispatch its follow-up.
@@ -55,7 +55,7 @@ final class ListenerRegistrarApprovalListenersTest extends TestCase {
 			}
 		);
 
-		(new ListenerRegistrar())->registerApprovalListeners(context: $context);
+		(new ApprovalListenerRegistrar())->registerApprovalListeners(context: $context);
 
 		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class, ObjectTransitionedEvent::class] as $event) {
 			self::assertContains([$event, AutomationApprovalTriggerListener::class], $subscribed);

@@ -26,18 +26,18 @@ use OCA\Buildiq\Kernel\Values\WidgetApplication;
 use OCA\Buildiq\Service\PromotedPlacement;
 use OCA\Buildiq\Service\WidgetHostPage;
 use OCA\Buildiq\Service\WidgetSource;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Each carrier keeps what it was given, and the app id is the one info.xml declares.
- *
- * @covers \OCA\Buildiq\Kernel\AppIdentity
- * @covers \OCA\Buildiq\Controller\AuthoringScope
- * @covers \OCA\Buildiq\Service\PromotedPlacement
- * @covers \OCA\Buildiq\Service\WidgetSource
- * @covers \OCA\Buildiq\Service\WidgetHostPage
- * @covers \OCA\Buildiq\Kernel\Values\WidgetApplication
  */
+#[CoversClass(\OCA\Buildiq\Kernel\AppIdentity::class)]
+#[CoversClass(\OCA\Buildiq\Controller\AuthoringScope::class)]
+#[CoversClass(\OCA\Buildiq\Service\PromotedPlacement::class)]
+#[CoversClass(\OCA\Buildiq\Service\WidgetSource::class)]
+#[CoversClass(\OCA\Buildiq\Service\WidgetHostPage::class)]
+#[CoversClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
 final class CarrierValuesTest extends TestCase {
 
 	/**

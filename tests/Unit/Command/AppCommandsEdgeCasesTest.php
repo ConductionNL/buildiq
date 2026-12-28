@@ -32,6 +32,8 @@ use OCA\Buildiq\Kernel\Contracts\AppPackageImportServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -41,12 +43,11 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Edge-case tests for the app management commands.
- *
- * @covers \OCA\Buildiq\Command\AppImport
- * @covers \OCA\Buildiq\Command\AppDelete
- * @covers \OCA\Buildiq\Command\AppExport
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Command\AppImport::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppDelete::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppExport::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class AppCommandsEdgeCasesTest extends TestCase {
 
 	/**
@@ -186,6 +187,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	public function testDeleteOfAnAppWithoutAUuidIsInvalid(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
 		$deletion->expects($this->never())->method('deleteApplication');
+		$deletion->expects($this->never())->method('deleteApplicationAndData');
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$this->assertSame(Command::INVALID, $tester->execute(['slug' => 'zonder-id', '--force' => true]));
@@ -201,6 +203,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	public function testANonInteractiveDeleteWithoutForceDeletesNothing(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
 		$deletion->expects($this->never())->method('deleteApplication');
+		$deletion->expects($this->never())->method('deleteApplicationAndData');
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$this->assertSame(Command::SUCCESS, $tester->execute(['slug' => 'vergunningen'], ['interactive' => false]));
@@ -216,6 +219,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	public function testADeleteWithoutAQuestionHelperDeletesNothing(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
 		$deletion->expects($this->never())->method('deleteApplication');
+		$deletion->expects($this->never())->method('deleteApplicationAndData');
 		$command = new AppDelete($this->catalogue, $deletion);
 		$tester = self::tester($command);
 		$command->setHelperSet(
@@ -247,7 +251,7 @@ class AppCommandsEdgeCasesTest extends TestCase {
 	 */
 	public function testAConfirmedDeleteWithDataSaysTheDataWentToo(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
-		$deletion->expects($this->once())->method('deleteApplication')->with('app-v', 'vergunningen', true)->willReturn([]);
+		$deletion->expects($this->once())->method('deleteApplicationAndData')->with('app-v', 'vergunningen')->willReturn([]);
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$tester->setInputs(['y']);

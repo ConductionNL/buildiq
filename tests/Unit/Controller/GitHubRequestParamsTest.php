@@ -51,10 +51,10 @@ final class GitHubRequestParamsTest extends TestCase {
 	 * @return void
 	 */
 	public function testSearchQueryKeepsStringsOnly(): void {
-		self::assertSame('subsidie', GitHubRequestParams::searchQuery(request: $this->requestWith('subsidie')));
-		self::assertSame('', GitHubRequestParams::searchQuery(request: $this->requestWith('')));
-		self::assertNull(GitHubRequestParams::searchQuery(request: $this->requestWith(null)));
-		self::assertNull(GitHubRequestParams::searchQuery(request: $this->requestWith(['a'])));
+		self::assertSame('subsidie', (new GitHubRequestParams(request: $this->requestWith('subsidie')))->searchQuery());
+		self::assertSame('', (new GitHubRequestParams(request: $this->requestWith('')))->searchQuery());
+		self::assertNull((new GitHubRequestParams(request: $this->requestWith(null)))->searchQuery());
+		self::assertNull((new GitHubRequestParams(request: $this->requestWith(['a'])))->searchQuery());
 
 	}//end testSearchQueryKeepsStringsOnly()
 
@@ -64,10 +64,10 @@ final class GitHubRequestParamsTest extends TestCase {
 	 * @return void
 	 */
 	public function testCredentialIdDropsEmptyAndNonStrings(): void {
-		self::assertSame('cred-1', GitHubRequestParams::credentialId(request: $this->requestWith('cred-1')));
-		self::assertNull(GitHubRequestParams::credentialId(request: $this->requestWith('')));
-		self::assertNull(GitHubRequestParams::credentialId(request: $this->requestWith(null)));
-		self::assertNull(GitHubRequestParams::credentialId(request: $this->requestWith(42)));
+		self::assertSame('cred-1', (new GitHubRequestParams(request: $this->requestWith('cred-1')))->credentialId());
+		self::assertNull((new GitHubRequestParams(request: $this->requestWith('')))->credentialId());
+		self::assertNull((new GitHubRequestParams(request: $this->requestWith(null)))->credentialId());
+		self::assertNull((new GitHubRequestParams(request: $this->requestWith(42)))->credentialId());
 
 	}//end testCredentialIdDropsEmptyAndNonStrings()
 }//end class

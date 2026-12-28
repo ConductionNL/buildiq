@@ -26,6 +26,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Service\Flow\FlowService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,10 +36,9 @@ use RuntimeException;
 /**
  * Tests the flows channel: skipped without an application, flows created and bound once, existing bindings kept,
  * failures recorded per flow, the 512 bound and a rebind that fails after the flows exist.
- *
- * @covers \OCA\Buildiq\Service\FlowChannelProvisioner
- * @uses   \OCA\Buildiq\Service\ChannelApplyReport
  */
+#[CoversClass(\OCA\Buildiq\Service\FlowChannelProvisioner::class)]
+#[UsesClass(\OCA\Buildiq\Service\ChannelApplyReport::class)]
 class FlowChannelProvisionerTest extends TestCase {
 
 	private const APP_UUID = 'app-1';

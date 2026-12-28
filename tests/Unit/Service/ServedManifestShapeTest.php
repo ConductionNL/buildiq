@@ -24,14 +24,15 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Exception\InvalidServedManifestException;
 use OCA\Buildiq\Service\ServedManifestShape;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Buildiq\Service\ServedManifestShape
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
  */
+#[CoversClass(\OCA\Buildiq\Service\ServedManifestShape::class)]
 final class ServedManifestShapeTest extends TestCase {
 
 	/**

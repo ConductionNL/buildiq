@@ -38,6 +38,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -174,13 +175,8 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		array $payload,
 		?RuleEvaluationOptions $options = null,
 	): array {
-		$given = ($options ?? new RuleEvaluationOptions());
-		$options = new RuleEvaluationOptions(
-			version: $given->version,
-			dryRun: ($given->dryRun === true || $given->preview === true),
-			maskPii: $given->maskPii,
-			preview: $given->preview
-		);
+		// A preview never acts and never logs, so it counts as a dry run too (RuleEvaluationOptions).
+		$options = ($options ?? new RuleEvaluationOptions());
 		return $this->evaluateGuarded(evaluation: new RuleSetEvaluation(ruleSetSlug: $ruleSetSlug, payload: $payload, options: $options));
 
 	}//end evaluate()
@@ -280,7 +276,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 */
 	#[\Override]
 	public function evaluateForApp(string $app, array $ruleSet, array $payload): array {
-		$options = new RuleEvaluationOptions(dryRun: true, callerApp: $app);
+		$options = new RuleEvaluationOptions(mode: EvaluationMode::DryRun, callerApp: $app);
 		$evaluation = new RuleSetEvaluation(ruleSetSlug: (string)($ruleSet['slug'] ?? ''), payload: $payload, options: $options);
 
 		$outcome = $this->evaluateGuarded(evaluation: $evaluation, resolved: $ruleSet);
@@ -527,12 +523,11 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) EvaluationTimeBudget is a pure time check with no collaborators.
 	 */
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
-		$outcome = $this->conditionExecutor->execute(
-			$rules,
-			$evaluation->payload,
-			$evaluation->options->dryRun,
-			EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt)
-		);
+		$dispatcher = EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt);
+		$outcome = match ($evaluation->options->dryRun) {
+			true    => $this->conditionExecutor->preview($rules, $evaluation->payload, $dispatcher),
+			default => $this->conditionExecutor->execute($rules, $evaluation->payload, $dispatcher),
+		};
 
 		return [
 			'result' => $outcome['result'],

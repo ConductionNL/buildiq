@@ -21,15 +21,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppRepoPayloadSafety;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AppRepoPayloadSafety.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppRepoPayloadSafety
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoPayloadSafety::class)]
 class AppRepoPayloadSafetyTest extends TestCase {
 
 	/**

@@ -381,7 +381,7 @@ class AutomationsController extends Controller {
 				$startedAt = microtime(true);
 
 				try {
-					$outcome = $this->conditionExecutor->execute([$rule], $payload, true, null);
+					$outcome = $this->conditionExecutor->preview([$rule], $payload);
 				} catch (Throwable $e) {
 					$this->logger->error('Buildiq: automation dry-run failed for ' . $uuid . ': ' . $e->getMessage());
 					return $this->error(code: 'dry_run_failed', detail: 'Dry-run evaluation failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
@@ -761,10 +761,10 @@ class AutomationsController extends Controller {
 
 		$productionVersion = ($application['productionVersion'] ?? null);
 		if (is_array($productionVersion) === true) {
-			$productionUuid = (string)($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
-		} else {
-			$productionUuid = (string)($productionVersion ?? '');
+			$productionVersion = ($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
 		}
+
+		$productionUuid = (string)($productionVersion ?? '');
 
 		// $versionUuid is non-empty here, so an equal $productionUuid is too.
 		return $productionUuid === $versionUuid;

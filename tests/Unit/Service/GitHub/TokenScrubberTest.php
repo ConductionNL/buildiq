@@ -19,16 +19,18 @@ namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 use OCA\Buildiq\Service\GitHub\TokenScrubber;
 use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\Buildiq\Service\GitHubShopSearch;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Credential shapes in, redacted text out; ordinary text and commit ids stay.
- *
- * @covers \OCA\Buildiq\Service\GitHub\TokenScrubber
- * @uses \OCA\Buildiq\Service\GitHubShopSearch
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHubShopSearch::class)]
 class TokenScrubberTest extends TestCase {
 	/**
 	 * Text carrying a credential, and the text with it redacted.
@@ -66,9 +68,8 @@ class TokenScrubberTest extends TestCase {
 	 * @param string $scrubbed The text expected back.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider credentials
 	 */
+	#[DataProvider('credentials')]
 	public function testACredentialIsRedacted(string $raw, string $scrubbed): void {
 		$this->assertSame(expected: $scrubbed, actual: TokenScrubber::scrub(message: $raw));
 	}//end testACredentialIsRedacted()

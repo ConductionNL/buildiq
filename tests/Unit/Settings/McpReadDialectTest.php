@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
 use OCA\Buildiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -32,9 +33,8 @@ use ReflectionMethod;
  * search + get, read-only dialect whose filters are real properties, that the
  * overlays re-declaring Application and exportJob keep it, and that the
  * derived catalogue has ten read tools and no write verb.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
 final class McpReadDialectTest extends TestCase {
 
 	private const ON = [

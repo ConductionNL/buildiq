@@ -270,6 +270,8 @@ class ApplicationConnectionsService {
 	 * @param array<string, mixed>|null $source The source.
 	 *
 	 * @return string
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private static function sourceUuid(?array $source): string {
 		if ($source === null) {
@@ -303,6 +305,8 @@ class ApplicationConnectionsService {
 	 * @param array<string, mixed> $row The `app_connection` row.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private static function integrationRow(array $row): array {
 		$id = (string)(ObjectRecord::uuid(record: $row) ?? ($row['slug'] ?? ''));
