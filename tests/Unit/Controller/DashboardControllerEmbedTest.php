@@ -27,6 +27,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\EmbedOrigins;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -46,6 +47,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(DashboardController::class)]
 #[UsesClass(EmbedOrigins::class)]
+#[UsesClass(PageFramingPolicy::class)]
 final class DashboardControllerEmbedTest extends TestCase {
 
 	/**
@@ -193,8 +195,10 @@ final class DashboardControllerEmbedTest extends TestCase {
 				groupManager: $groupManager
 			),
 			navigationManager: $this->createMock(INavigationManager::class),
-			manifestResolver: $this->resolver,
-			embedOrigins: new EmbedOrigins()
+			framing: new PageFramingPolicy(
+				manifestResolver: $this->resolver,
+				embedOrigins: new EmbedOrigins()
+			)
 		);
 
 	}//end controller()
