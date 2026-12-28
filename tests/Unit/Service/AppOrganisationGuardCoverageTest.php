@@ -88,12 +88,15 @@ class AppOrganisationGuardCoverageTest extends TestCase {
 	 * created; the GitHub sync service loads an app for GitHubSyncController,
 	 * whose requireRole() is the door and consults the guard; and the published
 	 * application provider is the shared read behind the navigation (guarded)
-	 * and the dashboard, which reads only a served app's device features.
+	 * and the dashboard, which reads only a served app's device features; and the
+	 * agent run reader loads an app for AgentsController, whose refuseRunsRead()
+	 * is the door and consults the guard.
 	 *
 	 * @var array<int, string>
 	 */
 	private const NO_USER_DOOR = [
 		'lib/Kernel/Contracts/AppOverrideServiceInterface.php',
+		'lib/Service/AgentRunReader.php',
 		'lib/Kernel/Contracts/ApplicationVersionServiceInterface.php',
 		'lib/Service/Automation/AutomationFlowBackend.php',
 		'lib/Listener/ListenerRegistrar.php',
