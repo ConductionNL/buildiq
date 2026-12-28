@@ -263,6 +263,8 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Audit trail queryable for compliance
 
+@e2e exclude covered in part by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; every evaluation writes its input, output and triggered rules to RuleExecutionLog). The query by date and rule set, and the rule that no log can be deleted, are OpenRegister's and have no buildiq test yet
+
 - **GIVEN** a regulator requests audit of all loan decisions from March 2026
 - **WHEN** the auditor queries `RuleExecutionLog` filtered by date and RuleSet ID
 - **THEN** every logged evaluation (input, output, triggered rules) is visible
@@ -552,6 +554,8 @@ buildiq row.
 
 #### Scenario: A rule set evaluates its stored table
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit; the table is stored in OpenRegister's shape, read back and evaluated, and an eligible applicant gets the approve row) and tests/Unit/Service/StoredDecisionTablesTest.php::testAStoredTableReadsBackAsTheAuthoredTable (phpunit)
+
 - GIVEN rule set `loan-eligibility` in organisation A and a table under `buildiq.<A>.loan-eligibility`
 - WHEN the rule set is evaluated with an eligible applicant
 - THEN the result is the table's `approve` row, as before the move
@@ -597,6 +601,8 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 
 #### Scenario: Every table moves and the old slug is released
 
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testEveryTableMovesAndTheOldSchemaIsRenamed (phpunit; both tables are held under their organisation's key and the old schema is renamed to `buildiq-decision-table-moved`)
+
 - GIVEN two old tables and OpenRegister's register present
 - WHEN the repair step runs
 - THEN both are in OpenRegister and the old schema is called `buildiq-decision-table-moved`
@@ -614,7 +620,6 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 The rule sets page SHALL offer an Export action on each rule set. Export SHALL download one JSON file that holds the rule set's metadata together with its decision tables, condition-action rules and test cases, so the file can be imported elsewhere. Execution logs SHALL NOT be part of the file.
 
 #### Scenario: A maker exports a rule set
-
 
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set
