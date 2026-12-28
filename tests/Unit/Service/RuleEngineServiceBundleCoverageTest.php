@@ -26,6 +26,7 @@ use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\DecisionTableEvaluator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
+use OCA\Buildiq\Service\RuleExecutionLogWriter;
 use OCA\Buildiq\Service\RuleEvaluators;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\Buildiq\Service\RuleSetCacheManager;
@@ -83,7 +84,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$userSession->method('getUser')->willReturn(null);
 
 		$this->service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $this->executor,

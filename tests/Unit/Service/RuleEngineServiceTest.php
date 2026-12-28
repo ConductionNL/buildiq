@@ -33,6 +33,7 @@ use OCA\Buildiq\Service\DecisionTableShape;
 use OCA\Buildiq\Service\ExpressionEvaluator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
+use OCA\Buildiq\Service\RuleExecutionLogWriter;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleEvaluators;
 use OCA\Buildiq\Service\RuleObjectReader;
@@ -148,7 +149,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$this->actionDispatcher = $this->createMock(RuleActionDispatcher::class);
 		$this->tables = $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()));
 		$this->service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -596,7 +597,7 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$evaluator = new ExpressionEvaluator();
 		$service = new RuleEngineService(
-			objectService: $objectService,
+			logWriter: new RuleExecutionLogWriter($objectService, $session, $logger),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -730,7 +731,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testCallRuleSetSelfReferenceIsRefused(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -781,7 +782,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testThrowingEvaluatorAnswersWithItsMessage(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -821,7 +822,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testCallRuleSetDepthIsBounded(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -874,7 +875,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 */
 	private function chainingService(ConditionActionExecutor $conditionExecutor): RuleEngineService {
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -1455,7 +1456,7 @@ final class RuleEngineServiceTest extends TestCase {
 	private function serviceWith(RuleSetCacheManager $cacheManager): RuleEngineService {
 		$evaluator = new ExpressionEvaluator();
 		return new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -1512,7 +1513,7 @@ final class RuleEngineServiceTest extends TestCase {
 
 		$evaluator = new ExpressionEvaluator();
 		$service   = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
