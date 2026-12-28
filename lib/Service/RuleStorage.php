@@ -64,6 +64,8 @@ final class RuleStorage {
 	 * @return array{inputs:list<array{name:string,path:string,type:string}>,outputs:list<array{name:string,type:string}>}
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-forms-live-values-and-checks/specs/form-live-values/spec.md#requirement-a-field-can-be-calculated-from-a-rule-set-req-bqlv-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleSetColumns is a pure table reading with no collaborators.
 	 */
 	public function decisionColumns(array $ruleSet): array {
 		$tables = $this->tables->forRuleSet(ruleSet: $ruleSet);

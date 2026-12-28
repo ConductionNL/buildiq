@@ -46,8 +46,6 @@
 <phpmd-baseline>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/AppInfo/Application.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppDelete.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/AppList.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Command/SeedHelloWorldFixture.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/AgentsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/AppOverrideController.php"/>
@@ -71,7 +69,6 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ExportsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExportsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/FormLibraryController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/SetupController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ShopController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/ShopController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/StoreController.php"/>
@@ -92,12 +89,9 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/CreateAppHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateToVersionedModel.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppCatalogue.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppNavigationService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppNavigationService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/AppOverrideService.php"/>
@@ -168,17 +162,13 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/GitHubAppSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/GitHubCatalogService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/GitHubPushService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/GitHubShopSearch.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Icon/SvgRasteriser.php"/>
   <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/Service/Icon/SvgRasteriser.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ManifestResolverService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PermissionResolver.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RepoDescriptor.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RuleEngineService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleStorage.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ServiceRegistrar.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SettingsService.php"/>
