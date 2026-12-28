@@ -374,7 +374,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	 */
 	private function register(string $app, int $id, array $schemas): Register {
 		$reg = $this->getMockBuilder(Register::class)->disableOriginalConstructor()
-			->onlyMethods(['getSchemas', 'getId'])->addMethods(['getApplication'])->getMock();
+			->onlyMethods(['getSchemas', 'getId', 'getApplication'])->getMock();
 		$reg->method('getApplication')->willReturn($app);
 		$reg->method('getId')->willReturn($id);
 		$reg->method('getSchemas')->willReturn($schemas);

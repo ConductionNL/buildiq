@@ -202,7 +202,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 	 * @return void
 	 */
 	private function wireSuccessfulDocudeskCall(array &$captured): void {
-		$provider = $this->getMockBuilder(stdClass::class)->addMethods(['generateToken', 'invalidateToken'])->getMock();
+		$provider = $this->createMock(type: \OCA\Buildiq\Tests\Support\TokenProviderDouble::class);
 		$provider->method('generateToken')->willReturn(null);
 		$provider->method('invalidateToken')->willReturn(null);
 

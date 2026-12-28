@@ -256,7 +256,7 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 */
 	public function testNonMatchingEventIsIgnored(): void {
 		$this->applications->expects($this->never())->method('getPublishedApplications');
-		$event = $this->getMockBuilder(className: Event::class)->addMethods(['register'])->getMock();
+		$event = $this->createMock(type: Event::class);
 		$event->expects($this->never())->method($this->anything());
 
 		$this->listener()->handle($event);

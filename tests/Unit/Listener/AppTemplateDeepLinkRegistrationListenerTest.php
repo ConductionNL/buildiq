@@ -60,7 +60,7 @@ final class AppTemplateDeepLinkRegistrationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testIgnoresOtherEvents(): void {
-		$event = $this->getMockBuilder(Event::class)->addMethods(['register'])->getMock();
+		$event = $this->createMock(type: Event::class);
 		$event->expects($this->never())->method($this->anything());
 
 		(new DeepLinkRegistrationListener())->handle($event);
