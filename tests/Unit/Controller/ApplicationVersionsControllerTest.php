@@ -29,6 +29,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Exception\ReleaseOverrideRefusedException;
 use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Service\ApplicationVersionService;
@@ -123,10 +126,8 @@ class ApplicationVersionsControllerTest extends TestCase {
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
-			registerMapper: $this->registerMapper,
-			schemaMapper: $this->schemaMapper,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $this->registerMapper, schemaMapper: $this->schemaMapper),
+			caller: new CallerGroups(userSession: $this->userSession, groupManager: $this->groupManager),
 			versionService: $this->versionService,
 			auditTrailMapper: null,
 		);
@@ -360,10 +361,8 @@ class ApplicationVersionsControllerTest extends TestCase {
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
-			registerMapper: $registerMapper,
-			schemaMapper: $this->schemaMapper,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $registerMapper, schemaMapper: $this->schemaMapper),
+			caller: new CallerGroups(userSession: $this->userSession, groupManager: $this->groupManager),
 			versionService: $this->versionService,
 			auditTrailMapper: null,
 		);
@@ -393,10 +392,8 @@ class ApplicationVersionsControllerTest extends TestCase {
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
-			registerMapper: $this->registerMapper,
-			schemaMapper: $schemaMapper,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $this->registerMapper, schemaMapper: $schemaMapper),
+			caller: new CallerGroups(userSession: $this->userSession, groupManager: $this->groupManager),
 			versionService: $this->versionService,
 			auditTrailMapper: null,
 		);

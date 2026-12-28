@@ -1490,8 +1490,8 @@ class CopilotServiceTest extends TestCase {
 		// reach them by, against a spec that says a failed plan leaves no
 		// plan-created state behind.
 		$this->deletionService->expects(self::once())
-			->method('deleteApplication')
-			->with(appUuid: 'app-uuid-1', appSlug: 'tool-library', deleteData: true)
+			->method('deleteApplicationAndData')
+			->with(appUuid: 'app-uuid-1', appSlug: 'tool-library')
 			->willReturn([]);
 
 		$this->expectException(CopilotException::class);
@@ -1531,7 +1531,7 @@ class CopilotServiceTest extends TestCase {
 			}
 		);
 
-		$this->deletionService->method('deleteApplication')
+		$this->deletionService->method('deleteApplicationAndData')
 			->willReturn(['register openbuild-tool-library-production']);
 
 		try {
