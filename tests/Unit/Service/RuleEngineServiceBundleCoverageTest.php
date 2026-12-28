@@ -33,6 +33,7 @@ use OCA\Buildiq\Service\RuleSetCacheManager;
 use OCA\Buildiq\Service\StoredDecisionTables;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IUserSession;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\EvaluationTimeBudget;
 use OCA\Buildiq\Service\RuleSetEvaluation;
@@ -126,7 +127,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->tables->method('forRuleSet')->willReturn([]);
 		$this->executor->expects($this->never())->method('preview');
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame([], $outcome['result']);
 		$this->assertSame([], $outcome['triggeredRules']);
@@ -141,7 +142,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->expectExceptionCode(404);
 		$this->expectExceptionMessage('RuleSet "rs" not found.');
 
-		$this->service->evaluate('rs', [], new RuleEvaluationOptions(version: '2.0.0', preview: true));
+		$this->service->evaluate('rs', [], new RuleEvaluationOptions(version: '2.0.0', mode: EvaluationMode::Preview));
 	}//end testPinnedVersionThatIsNotActiveIsNotFound()
 
 	public function testCachedBundleIsServedWithTheFreshRuleSetAndIdentityFromSelf(): void {
@@ -163,7 +164,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			->with([['name' => 'c']])
 			->willReturn(['triggeredRules' => [], 'result' => ['from' => 'cache'], 'errors' => []]);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame(['from' => 'cache'], $outcome['result']);
 	}//end testCachedBundleIsServedWithTheFreshRuleSetAndIdentityFromSelf()
@@ -180,7 +181,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertCount(2, $outcome['errors']);
 		$this->assertSame('first', $outcome['errors'][0]);
@@ -216,7 +217,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertInstanceOf(\RuntimeException::class, $refusal);
 		$this->assertSame(408, $refusal->getCode());
@@ -242,7 +243,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame('sent', $answer);
 		$this->assertSame([], $outcome['errors']);
@@ -271,7 +272,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 				}
 			);
 
-		$this->service->evaluate('rs', $payload, new RuleEvaluationOptions(dryRun: true));
+		$this->service->evaluate('rs', $payload, new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
 
 		$this->assertIsArray($logged);
 		$input = $logged['inputPayload'];
