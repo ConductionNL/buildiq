@@ -28,6 +28,7 @@ use OCA\Buildiq\Service\AppRepoParser;
 use OCA\Buildiq\Service\Connection\ConnectionReporter;
 use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\Buildiq\Service\GitHubShopSearch;
+use OCA\Buildiq\Service\ShopRepoInstaller;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -182,9 +183,12 @@ class ShopSearchGoldenTest extends TestCase {
 			request: $request,
 			userSession: $session,
 			catalogService: $catalog,
-			repoParser: $this->createMock(AppRepoParser::class),
-			appsController: $this->createMock(ApplicationsController::class),
-			shopSearch: new GitHubShopSearch(catalogService: $catalog, logger: $logger, connectionReporter: $reporter)
+			shopSearch: new GitHubShopSearch(catalogService: $catalog, logger: $logger, connectionReporter: $reporter),
+			installer: new ShopRepoInstaller(
+				catalogService: $catalog,
+				repoParser: $this->createMock(AppRepoParser::class),
+				appsController: $this->createMock(ApplicationsController::class)
+			)
 		);
 	}//end build()
 }//end class

@@ -39,6 +39,7 @@ use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\Buildiq\Service\GitHubShopSearch;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\StoreClient;
+use OCA\Buildiq\Service\ShopRepoInstaller;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
@@ -169,12 +170,15 @@ class ConnectionReportCallersTest extends TestCase {
 			request: $this->createMock(originalClassName: IRequest::class),
 			userSession: $this->userSession,
 			catalogService: $catalog,
-			repoParser: $this->createMock(originalClassName: AppRepoParser::class),
-			appsController: $this->createMock(originalClassName: ApplicationsController::class),
 			shopSearch: new GitHubShopSearch(
 				catalogService: $catalog,
 				logger: $this->createMock(originalClassName: LoggerInterface::class),
 				connectionReporter: $this->reporter
+			),
+			installer: new ShopRepoInstaller(
+				catalogService: $catalog,
+				repoParser: $this->createMock(originalClassName: AppRepoParser::class),
+				appsController: $this->createMock(originalClassName: ApplicationsController::class)
 			)
 		);
 	}//end shopController()

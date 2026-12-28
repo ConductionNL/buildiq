@@ -29,6 +29,7 @@ use OCA\Buildiq\Service\AppRepoParser;
 use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHubShopSearch;
+use OCA\Buildiq\Service\ShopRepoInstaller;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
@@ -108,9 +109,12 @@ class ShopControllerTest extends TestCase {
 			request: $this->request,
 			userSession: $this->userSession,
 			catalogService: $this->catalogService,
-			repoParser: $this->repoParser,
-			appsController: $this->appsController,
-			shopSearch: new GitHubShopSearch(catalogService: $this->catalogService, logger: $this->createMock(LoggerInterface::class))
+			shopSearch: new GitHubShopSearch(catalogService: $this->catalogService, logger: $this->createMock(LoggerInterface::class)),
+			installer: new ShopRepoInstaller(
+				catalogService: $this->catalogService,
+				repoParser: $this->repoParser,
+				appsController: $this->appsController
+			)
 		);
 
 	}//end controller()

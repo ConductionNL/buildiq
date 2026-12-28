@@ -27,6 +27,7 @@ use OCA\Buildiq\Controller\ShopController;
 use OCA\Buildiq\Service\AppRepoParser;
 use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\Buildiq\Service\GitHubShopSearch;
+use OCA\Buildiq\Service\ShopRepoInstaller;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
@@ -96,9 +97,8 @@ class ShopInstallSeamTest extends TestCase {
 				request: $request,
 				userSession: $session,
 				catalogService: $catalog,
-				repoParser: $parser,
-				appsController: $apps,
-				shopSearch: $this->createMock(GitHubShopSearch::class)
+				shopSearch: $this->createMock(GitHubShopSearch::class),
+				installer: new ShopRepoInstaller(catalogService: $catalog, repoParser: $parser, appsController: $apps)
 			);
 			$response = $controller->githubInstall();
 

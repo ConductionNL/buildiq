@@ -39,19 +39,16 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Controller;
 
-use OCA\Buildiq\Exception\AppRepoParseException;
 use OCA\Buildiq\Kernel\AppIdentity;
-use OCA\Buildiq\Kernel\Contracts\AppRepoParserInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubShopSearchInterface;
 use OCA\Buildiq\Kernel\Values\RepoSource;
-use OCA\Buildiq\Service\TemplateInstall;
+use OCA\Buildiq\Service\ShopRepoInstaller;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use OCP\IUser;
 use OCP\IUserSession;
 use Throwable;
 
@@ -82,9 +79,8 @@ class ShopController extends Controller {
 	 * @param IRequest $request The current HTTP request.
 	 * @param IUserSession $userSession Current NC user session.
 	 * @param GitHubCatalogServiceInterface $catalogService Fixed-host GitHub source.
-	 * @param AppRepoParserInterface $repoParser Strict repo-file-map parser (change 1).
-	 * @param ApplicationsController $appsController Shared clone/install seam.
 	 * @param GitHubShopSearchInterface $shopSearch Shapes the GitHub search's answer and reports its outcome.
+	 * @param ShopRepoInstaller $installer Fetches, parses and clones a repository as a new app.
 	 *
 	 * @return void
 	 *
@@ -94,9 +90,8 @@ class ShopController extends Controller {
 		IRequest $request,
 		private readonly IUserSession $userSession,
 		private readonly GitHubCatalogServiceInterface $catalogService,
-		private readonly AppRepoParserInterface $repoParser,
-		private readonly ApplicationsController $appsController,
 		private readonly GitHubShopSearchInterface $shopSearch,
+		private readonly ShopRepoInstaller $installer,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -173,7 +168,14 @@ class ShopController extends Controller {
 			return $refusal;
 		}
 
-		return $this->installFromRepo(source: $source, user: $user);
+		$result = $this->installer->install(
+			source: $source,
+			actingUserId: $user->getUID(),
+			name: (string)($this->request->getParam('name') ?? ''),
+			newSlug: (string)($this->request->getParam('slug') ?? '')
+		);
+
+		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
 	}//end githubInstall()
 
 	/**
@@ -246,53 +248,6 @@ class ShopController extends Controller {
 
 		return null;
 	}//end namingRefusal()
-
-	/**
-	 * Fetch and parse the repository, then clone it through the shared install
-	 * seam with the caller as owner.
-	 *
-	 * @param RepoSource $source The validated repository.
-	 * @param IUser $user The calling user, who becomes the app owner.
-	 *
-	 * @return JSONResponse The install seam's answer, or the 404/422 refusal.
-	 */
-	private function installFromRepo(RepoSource $source, IUser $user): JSONResponse {
-		$template = $this->fetchTemplate(source: $source, actingUserId: $user->getUID());
-		if ($template instanceof JSONResponse) {
-			return $template;
-		}
-
-		$install = new TemplateInstall(
-			template: $template,
-			name: (string)($this->request->getParam('name') ?? ''),
-			newSlug: (string)($this->request->getParam('slug') ?? '')
-		);
-		$unpinned = new RepoSource(owner: $source->owner, repo: $source->repo, ref: null, credentialId: $source->credentialId);
-		$result = $this->appsController->installFromTemplateArray(install: $install, ownerUid: $user->getUID(), source: $unpinned);
-
-		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
-	}//end installFromRepo()
-
-	/**
-	 * Fetch the repository's file map and parse it strictly (all-or-nothing).
-	 *
-	 * @param RepoSource $source The validated repository.
-	 * @param string $actingUserId The user the fetch acts for.
-	 *
-	 * @return array<string,mixed>|JSONResponse The parsed template, or a 404 (unreachable) / 422 (parse failure).
-	 */
-	private function fetchTemplate(RepoSource $source, string $actingUserId): array|JSONResponse {
-		$files = $this->catalogService->fetchRepoFiles(source: $source, actingUserId: $actingUserId);
-		if ($files === []) {
-			return $this->error(code: GitHubCatalogServiceInterface::OUTCOME_UNREACHABLE, status: Http::STATUS_NOT_FOUND);
-		}
-
-		try {
-			return $this->repoParser->parse(files: $files, repo: ['owner' => $source->owner, 'name' => $source->repo]);
-		} catch (AppRepoParseException $e) {
-			return new JSONResponse(data: $e->toArray(), statusCode: Http::STATUS_UNPROCESSABLE_ENTITY);
-		}
-	}//end fetchTemplate()
 
 	/**
 	 * Build a uniform error JSONResponse.
