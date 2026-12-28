@@ -105,30 +105,56 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	}//end __construct()
 
 	/**
-	 * Delete an Application plus its versions and routes, and — only when
-	 * $deleteData is true — its per-version registers, every object stored in
-	 * them, and the schema definitions those registers owned.
+	 * Delete an Application plus its versions and routes, and keep the data.
 	 *
-	 * By default ($deleteData false) the underlying registers and the data
-	 * inside them are PRESERVED: the app wrapper is removed but the user's data
-	 * survives in OpenRegister. The caller must opt in (checkbox) to wipe data.
+	 * The underlying registers and the data inside them are PRESERVED: the app
+	 * wrapper is removed but the user's data survives in OpenRegister. Use
+	 * deleteApplicationAndData() to wipe the data too.
 	 *
 	 * @param string $appUuid The Application UUID.
 	 * @param string $appSlug The Application slug (for log context).
-	 * @param bool $deleteData When true, also delete the per-version registers,
-	 *                         every object stored in them, and their schemas.
 	 *
 	 * @return array<int,string> The resources this call TRIED to remove and
 	 *                           could not, empty when everything attempted was
-	 *                           removed. Data preserved by $deleteData false was
-	 *                           never attempted and is never listed here, so an
-	 *                           empty array does not mean nothing survives the
-	 *                           delete.
+	 *                           removed. Preserved data was never attempted and
+	 *                           is never listed here, so an empty array does not
+	 *                           mean nothing survives the delete.
 	 *
 	 * @spec openspec/specs/application-detail-ui/spec.md
 	 */
 	#[\Override]
-	public function deleteApplication(string $appUuid, string $appSlug, bool $deleteData = false): array {
+	public function deleteApplication(string $appUuid, string $appSlug): array {
+		return $this->tearDown(appUuid: $appUuid, appSlug: $appSlug, deleteData: false);
+	}//end deleteApplication()
+
+	/**
+	 * Delete an Application plus its versions and routes, its per-version
+	 * registers, every object stored in them, and the schema definitions those
+	 * registers owned.
+	 *
+	 * @param string $appUuid The Application UUID.
+	 * @param string $appSlug The Application slug (for log context).
+	 *
+	 * @return array<int,string> The resources this call TRIED to remove and
+	 *                           could not, empty when everything was removed.
+	 *
+	 * @spec openspec/specs/application-detail-ui/spec.md
+	 */
+	#[\Override]
+	public function deleteApplicationAndData(string $appUuid, string $appSlug): array {
+		return $this->tearDown(appUuid: $appUuid, appSlug: $appSlug, deleteData: true);
+	}//end deleteApplicationAndData()
+
+	/**
+	 * Tear the Application down, wiping its registers and data only when asked.
+	 *
+	 * @param string $appUuid    The Application UUID.
+	 * @param string $appSlug    The Application slug (for log context).
+	 * @param bool   $deleteData Whether the per-version registers, objects and schemas go too.
+	 *
+	 * @return array<int,string> The resources that could not be removed.
+	 */
+	private function tearDown(string $appUuid, string $appSlug, bool $deleteData): array {
 		$run = new ApplicationDeletionRun(appSlug: $appSlug, deleteData: $deleteData);
 
 		// 1. Versions + (optionally) their per-version registers.
@@ -150,7 +176,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 
 		$this->reportOrphans(run: $run);
 		return $run->orphaned;
-	}//end deleteApplication()
+	}//end tearDown()
 
 	/**
 	 * Delete the Application's versions, and first their registers when the data goes too.
