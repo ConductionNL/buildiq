@@ -41,6 +41,7 @@ use OCP\EventDispatcher\Event;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -80,10 +81,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * A viewer lists the saves of the development version, without an admin bypass.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aViewerListsTheSavesOfAVersion(): void {
 		$list = [['id' => 'save-2', 'savedAt' => '2026-11-24T10:00:02+00:00', 'user' => 'sanne', 'pages' => ['dashboard']]];
 		$this->saves->expects(self::once())->method('saves')->with('v-dev')->willReturn($list);
@@ -97,10 +98,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * One save's manifest comes back whole; an unknown save is 404.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function oneSavesManifestComesBack(): void {
 		$manifest = ['pages' => [['id' => 'permits']]];
 		$this->saves->method('manifest')->willReturnMap([['v-dev', 'save-1', $manifest], ['v-dev', 'save-9', null]]);
@@ -116,10 +117,10 @@ class VersionSavesControllerTest extends TestCase {
 	 * Refusals: nobody signed in 401, no role 403, an app the caller cannot see or another app's version 404;
 	 * none of them reads a save.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function refusalsReadNoSave(): void {
 		$this->saves->expects(self::never())->method('saves');
 		$this->saves->expects(self::never())->method('manifest');
@@ -141,10 +142,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * A store that fails is a 500 without detail.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aFailingStoreIsAnInternalError(): void {
 		$this->saves->method('saves')->willThrowException(new RuntimeException('storage down'));
 
@@ -156,10 +157,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * The listener keeps the manifest of a created or updated version, as the signed-in user.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function theListenerKeepsEveryVersionSave(): void {
 		$kept = [];
 		$this->saves->method('record')->willReturnCallback(
@@ -181,10 +182,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * Other records, versions without a manifest and other events are left alone; a failing store never throws.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function theListenerLeavesEverythingElseAlone(): void {
 		$this->saves->expects(self::once())->method('record')->willThrowException(new RuntimeException('storage down'));
 

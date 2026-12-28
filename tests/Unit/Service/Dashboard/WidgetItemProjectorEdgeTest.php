@@ -29,18 +29,19 @@ use OCA\Buildiq\Service\Dashboard\WidgetItemProjector;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Edge cases of WidgetItemProjector.
- *
- * @covers \OCA\Buildiq\Service\Dashboard\WidgetItemProjector
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetDescriptor
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\Dashboard\WidgetItemProjector::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class WidgetItemProjectorEdgeTest extends TestCase {
 
 	/**

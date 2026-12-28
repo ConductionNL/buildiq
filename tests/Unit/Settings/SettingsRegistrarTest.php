@@ -30,16 +30,17 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Registration of the admin settings section and panel.
- *
- * @covers \OCA\Buildiq\Settings\SettingsRegistrar
- * @uses   \OCA\Buildiq\Sections\SettingsSection
- * @uses   \OCA\Buildiq\Settings\AdminSettings
  */
+#[CoversClass(\OCA\Buildiq\Settings\SettingsRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Sections\SettingsSection::class)]
+#[UsesClass(\OCA\Buildiq\Settings\AdminSettings::class)]
 final class SettingsRegistrarTest extends TestCase {
 
 	/**

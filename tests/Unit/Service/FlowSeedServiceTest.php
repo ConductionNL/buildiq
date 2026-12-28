@@ -33,6 +33,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,7 +42,6 @@ use RuntimeException;
 require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/FlowSeedService.php';
 
 /**
- * @covers \OCA\AppTemplate\Service\FlowSeedService
  *
  * The subject is template scaffold — excluded from the CLASSMAP, but `lib/` is
  * included in COVERAGE with no exclusion for `lib/Resources/template/`, so its
@@ -50,6 +50,7 @@ require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/FlowSeedSer
  * exercise every one of them: the ratchet was right, and it was measuring an
  * annotation rather than a gap.
  */
+#[CoversClass(\OCA\AppTemplate\Service\FlowSeedService::class)]
 final class FlowSeedServiceTest extends TestCase {
 
 	/**

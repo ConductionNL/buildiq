@@ -37,7 +37,9 @@ use OCA\OpenRegister\Kernel\Contracts\RegisterSchemaRef;
 use OCA\OpenRegister\Service\Lifecycle\TransitionMove;
 use OCP\EventDispatcher\Event;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -49,13 +51,12 @@ use RuntimeException;
  * The fixture holds, per listener and event, the fired trigger tuple and the
  * slugs of the automations each listener selected, recorded before the
  * listeners shared this class.
- *
- * @covers \OCA\Buildiq\Listener\FiredAutomationTrigger
- * @covers \OCA\Buildiq\Listener\DocumentGenerationListener
- * @covers \OCA\Buildiq\Listener\AutomationApprovalTriggerListener
- * @uses   \OCA\Buildiq\Listener\LazyObjectService
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Listener\FiredAutomationTrigger::class)]
+#[CoversClass(\OCA\Buildiq\Listener\DocumentGenerationListener::class)]
+#[CoversClass(\OCA\Buildiq\Listener\AutomationApprovalTriggerListener::class)]
+#[UsesClass(\OCA\Buildiq\Listener\LazyObjectService::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class FiredAutomationTriggerTest extends TestCase {
 
 	/**

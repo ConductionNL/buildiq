@@ -33,16 +33,16 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
 use OCP\TaskProcessing\IManager;
 use OCP\TaskProcessing\ISynchronousProvider;
 use OCP\TaskProcessing\Task;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Service\Copilot\CopilotTextTask
- * @uses   \OCA\Buildiq\Exception\CopilotException
- */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotTextTask::class)]
+#[UsesClass(\OCA\Buildiq\Exception\CopilotException::class)]
 final class CopilotTextTaskTest extends TestCase {
 
 	/**

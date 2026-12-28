@@ -40,14 +40,14 @@ use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Service\RegisterService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests the GitHub provenance fields of the Application and ApplicationVersion schemas.
- *
- * @covers \OCA\Buildiq\Service\ApplicationVersionService
  */
+#[CoversClass(\OCA\Buildiq\Service\ApplicationVersionService::class)]
 class GitHubProvenanceSchemaRoundTripTest extends TestCase {
 
 	/**

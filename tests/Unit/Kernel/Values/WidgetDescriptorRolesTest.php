@@ -24,14 +24,15 @@ namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Values\WidgetApplication;
 use OCA\Buildiq\Kernel\Values\WidgetDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Roles, retained fields and segment normalisation of WidgetDescriptor.
- *
- * @covers \OCA\Buildiq\Kernel\Values\WidgetDescriptor
- * @uses   \OCA\Buildiq\Kernel\Values\WidgetApplication
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\WidgetDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
 final class WidgetDescriptorRolesTest extends TestCase {
 
 	/**

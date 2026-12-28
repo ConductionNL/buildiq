@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DemoImportTally;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * What an import landed against what the file declared.
- *
- * @covers \OCA\Buildiq\Service\DemoImportTally
  */
+#[CoversClass(\OCA\Buildiq\Service\DemoImportTally::class)]
 class DemoImportTallyTest extends TestCase {
 	/**
 	 * Written and already-present objects both count as landed.

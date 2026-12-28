@@ -32,6 +32,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,11 +42,10 @@ use RuntimeException;
 
 /**
  * Tests for CreateAppHandler::handle.
- *
- * @covers \OCA\Buildiq\Mcp\Handler\CreateAppHandler
- * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
- * @uses   \OCA\Buildiq\Support\ApplicationStories
  */
+#[CoversClass(\OCA\Buildiq\Mcp\Handler\CreateAppHandler::class)]
+#[UsesClass(\OCA\Buildiq\Mcp\Handler\AbstractToolHandler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ApplicationStories::class)]
 class CreateAppHandlerTest extends TestCase {
 
 	/**

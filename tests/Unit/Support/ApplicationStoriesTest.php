@@ -26,11 +26,10 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\ApplicationStories;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Support\ApplicationStories
- */
+#[CoversClass(\OCA\Buildiq\Support\ApplicationStories::class)]
 final class ApplicationStoriesTest extends TestCase {
 
 	/**

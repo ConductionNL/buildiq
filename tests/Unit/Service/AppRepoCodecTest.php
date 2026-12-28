@@ -23,15 +23,15 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\AppRepoCodec;
 use OCA\Buildiq\Service\AppRepoParser;
 use OCA\Buildiq\Service\AppRepoSerializer;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AppRepoCodec.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppRepoCodec
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
 class AppRepoCodecTest extends TestCase {
 
 	/**

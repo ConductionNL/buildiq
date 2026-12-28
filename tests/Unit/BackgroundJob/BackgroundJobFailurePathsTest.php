@@ -49,6 +49,7 @@ use OCA\Buildiq\Service\GitHubPushService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -199,10 +200,10 @@ class BackgroundJobFailurePathsTest extends TestCase {
 	 *
 	 * @param mixed $argument The malformed job argument.
 	 *
-	 * @dataProvider argumentsWithoutAJobUuid
 	 *
 	 * @return void
 	 */
+	#[DataProvider('argumentsWithoutAJobUuid')]
 	public function testAnArgumentWithoutAJobUuidStopsWithoutTouchingAnyJob(mixed $argument): void {
 		$this->exportJobService->expects(self::never())->method('transitionJob');
 		$this->exportJobService->expects(self::never())->method('loadJob');

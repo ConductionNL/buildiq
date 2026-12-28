@@ -49,6 +49,8 @@ use OCA\OpenRegister\Service\Integration\LeafDescriptor;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -64,17 +66,15 @@ use Psr\Log\NullLogger;
  * passes `--no-coverage` and there is no coverage driver on a dev box, while CI
  * runs the same tests with `--coverage-clover` and every matrix cell goes red.
  * Reproduced with pcov: exit 0 without coverage, exit 1 with it, same 1277 tests.
- *
- * @covers \OCA\Buildiq\Integration\BuildiqLeafRegistrationListener
- *
- * @uses \OCA\Buildiq\Integration\PageLayoutLeafProvider
- * @uses \OCA\Buildiq\Integration\RegistrationFormLeafProvider
- * @uses \OCA\Buildiq\Service\LayoutDeltaService
- * @uses \OCA\Buildiq\Service\PageLayoutFrozenBase
- * @uses \OCA\Buildiq\Service\PageLayoutLayerStack
- * @uses   \OCA\Buildiq\Service\PageLayoutParts
- * @uses   \OCA\Buildiq\Service\HelperFactory
  */
+#[CoversClass(\OCA\Buildiq\Integration\BuildiqLeafRegistrationListener::class)]
+#[UsesClass(\OCA\Buildiq\Integration\PageLayoutLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Integration\RegistrationFormLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutFrozenBase::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutLayerStack::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutParts::class)]
+#[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
 class BuildiqLeafRegistrationListenerTest extends TestCase {
 
 	/**

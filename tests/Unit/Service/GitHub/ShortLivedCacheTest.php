@@ -18,14 +18,14 @@ namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\ICache;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * With a cache, reads and writes go through it with the configured lifetime;
  * without one, every read misses and writes are dropped.
- *
- * @covers \OCA\Buildiq\Service\GitHub\ShortLivedCache
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHub\ShortLivedCache::class)]
 class ShortLivedCacheTest extends TestCase {
 	/**
 	 * A read returns what the cache holds under the key.

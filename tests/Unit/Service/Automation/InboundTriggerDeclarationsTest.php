@@ -33,15 +33,16 @@ use OCA\Buildiq\Service\Automation\IntegriqObjectStore;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Subscription, endpoint, rule, consumer, removal and refusals.
- *
- * @covers \OCA\Buildiq\Service\Automation\InboundTriggerDeclarations
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\InboundTriggerDeclarations::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
 final class InboundTriggerDeclarationsTest extends TestCase {
 
 	/**

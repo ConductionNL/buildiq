@@ -26,14 +26,14 @@ namespace OCA\Buildiq\Tests\Unit\Settings;
 use OCA\Buildiq\Service\SettingsService;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The merged register accepts a binding with `runOn` and an automation with `shared`.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
 final class FlowBindingRunOnFragmentTest extends TestCase {
 
 	private const UUID = '0b6f3f5e-2a4c-4d8e-9f10-1a2b3c4d5e6f';

@@ -44,20 +44,22 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Controller\ApplicationsController
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class ApplicationsControllerDiffDeltaTest extends TestCase {
 
 	private const DELTA_UUID = '11111111-1111-4111-8111-111111111111';

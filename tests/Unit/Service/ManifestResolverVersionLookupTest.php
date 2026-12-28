@@ -36,6 +36,8 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,14 +46,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Tests for the version lookups.
- *
- * @covers \OCA\Buildiq\Service\ManifestResolverService
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
- * @uses   \OCA\Buildiq\Service\AppVisibilityResolver
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestResolverService::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestWidgetRoleFilter::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppVisibilityResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 final class ManifestResolverVersionLookupTest extends TestCase {
 
 	private ObjectServiceInterface&MockObject $objectService;

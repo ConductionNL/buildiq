@@ -25,6 +25,8 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\DecisionTableEvaluator;
 use OCA\Buildiq\Service\ExpressionEvaluator;
 use OCA\OpenRegister\Service\Dmn\DecisionTableEvaluator as SharedEvaluator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,12 +34,11 @@ use PHPUnit\Framework\TestCase;
  * rule entries and priorities), the resolved inputs and the result for
  * tables crossed with payloads that resolve all, some or none of the input
  * columns. Set GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\DecisionTableEvaluator
- * @uses   \OCA\Buildiq\Service\ExpressionEvaluator
- * @uses   \OCA\Buildiq\Service\FeelParser
- * @uses \OCA\Buildiq\Service\FeelLexer
  */
+#[CoversClass(\OCA\Buildiq\Service\DecisionTableEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
 class DecisionTableSharedShapeGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/decision-table-shared-shape.golden.json';

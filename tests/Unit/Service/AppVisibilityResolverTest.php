@@ -24,6 +24,7 @@ use OCA\Buildiq\Service\AppVisibilityResolver;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -31,9 +32,8 @@ use PHPUnit\Framework\TestCase;
  * Tests for AppVisibilityResolver.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppVisibilityResolver
  */
+#[CoversClass(\OCA\Buildiq\Service\AppVisibilityResolver::class)]
 class AppVisibilityResolverTest extends TestCase {
 
 	/**

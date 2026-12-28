@@ -33,13 +33,13 @@ use OCA\Buildiq\Service\Connection\ConnectionReporter;
 use OCA\Buildiq\Service\GitHubAppSyncService;
 use OCA\Buildiq\Service\GitHubCatalogService;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for ConnectionObservations.
- *
- * @covers \OCA\Buildiq\Service\Connection\ConnectionObservations
  */
+#[CoversClass(\OCA\Buildiq\Service\Connection\ConnectionObservations::class)]
 class ConnectionObservationsTest extends TestCase {
 
 	/**

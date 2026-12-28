@@ -18,15 +18,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Middleware\Support;
 
 use OCA\Buildiq\Middleware\Support\StandardProtocolPaths;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The health and metrics paths are recognised whether given app-relative or
  * as a full request path, and nothing else is.
- *
- * @covers \OCA\Buildiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Buildiq\Middleware\Support\StandardProtocolPaths::class)]
 class StandardProtocolPathsTest extends TestCase {
 
 	/**

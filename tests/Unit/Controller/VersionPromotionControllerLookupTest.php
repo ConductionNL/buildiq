@@ -32,21 +32,21 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
-/**
- * @covers \OCA\Buildiq\Controller\VersionPromotionController
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Exception\InsufficientPermissionException
- * @uses   \OCA\Buildiq\Exception\VersionPromotionException
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\ProductionVersion
- * @uses   \OCA\Buildiq\Support\ReleaseOverride
- */
+#[CoversClass(\OCA\Buildiq\Controller\VersionPromotionController::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Exception\InsufficientPermissionException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\VersionPromotionException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
 class VersionPromotionControllerLookupTest extends TestCase {
 	/**
 	 * @var LoggerInterface&MockObject

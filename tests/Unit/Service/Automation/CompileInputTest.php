@@ -22,13 +22,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Service\Automation\CompileInput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for CompileInput.
- *
- * @covers \OCA\Buildiq\Service\Automation\CompileInput
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
 final class CompileInputTest extends TestCase {
 
 	/**

@@ -32,6 +32,7 @@ use OCA\OpenRegister\Kernel\Contracts\ObjectImporterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -41,9 +42,8 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for writing an imported archive's records, schema by schema.
- *
- * @covers \OCA\Buildiq\Service\AppRecordsImporter
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRecordsImporter::class)]
 class AppRecordsImporterTest extends TestCase {
 
 	/**

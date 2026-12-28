@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Exception\AppRepoParseException;
 use OCA\Buildiq\Service\AppRepoParser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,12 +34,11 @@ use PHPUnit\Framework\TestCase;
  * v1 and v2 payload shapes, and every channel path rule (safe paths,
  * prefixes, `.json` suffix, slug / uuid / connector-kind keys, size and
  * depth bounds, verbatim skills).
- *
- * @covers \OCA\Buildiq\Service\AppRepoParser
- * @uses \OCA\Buildiq\Exception\AppRepoParseException
- * @uses \OCA\Buildiq\Service\AppRepoChannelReader
- * @uses \OCA\Buildiq\Service\SchemaSlugClaims
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoParser::class)]
+#[UsesClass(\OCA\Buildiq\Exception\AppRepoParseException::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoChannelReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\SchemaSlugClaims::class)]
 final class AppRepoParserGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/app-repo-parser-golden.json';

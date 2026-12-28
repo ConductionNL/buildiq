@@ -24,13 +24,13 @@ namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Values\VersionRegisterSlug;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Derivation of the per-version register slug.
- *
- * @covers \OCA\Buildiq\Kernel\Values\VersionRegisterSlug
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\VersionRegisterSlug::class)]
 final class VersionRegisterSlugTest extends TestCase {
 
 	/**

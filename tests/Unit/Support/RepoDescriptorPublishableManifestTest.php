@@ -21,16 +21,17 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Service\RepoDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the published manifest: credential declarations reduced to their
  * schema keys and types, secret-named keys dropped at any depth, and
  * token-shaped strings and private keys redacted.
- *
- * @covers \OCA\Buildiq\Service\RepoDescriptor
- * @uses   \OCA\Buildiq\Service\GitHub\TokenScrubber
  */
+#[CoversClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 class RepoDescriptorPublishableManifestTest extends TestCase {
 
 	/**

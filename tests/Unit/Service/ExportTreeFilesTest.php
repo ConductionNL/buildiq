@@ -23,13 +23,12 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ExportTreeFiles;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ZipArchive;
 
-/**
- * @covers \OCA\Buildiq\Service\ExportTreeFiles
- */
+#[CoversClass(\OCA\Buildiq\Service\ExportTreeFiles::class)]
 final class ExportTreeFilesTest extends TestCase {
 
 	/**

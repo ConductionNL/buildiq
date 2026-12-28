@@ -38,6 +38,8 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IUserSession;
 use OCP\Notification\IManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -47,10 +49,9 @@ use Throwable;
 
 /**
  * Unit tests for the report the dispatcher sends after each webhook.
- *
- * @covers \OCA\Buildiq\Service\RuleActionDispatcher
- * @uses \OCA\Buildiq\Service\Connection\ConnectionObservations
  */
+#[CoversClass(\OCA\Buildiq\Service\RuleActionDispatcher::class)]
+#[UsesClass(\OCA\Buildiq\Service\Connection\ConnectionObservations::class)]
 class RuleActionDispatcherConnectionReportTest extends TestCase {
 
 	/**
