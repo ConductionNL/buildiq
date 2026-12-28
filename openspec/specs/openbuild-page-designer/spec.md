@@ -90,6 +90,7 @@ following invariants before allowing a save:
 
 #### Scenario: Page-type pick mounts the matching sub-editor
 
+@e2e exclude covered in part by tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd for form-type seeds submitMethod + mode defaults' (vitest) and tests/views/PageDesigner.spec.js > 'dispatcher picks FormPageEditor for type=form' (vitest); the placeholder id and route the user is prompted to fill in are not asserted
 
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
