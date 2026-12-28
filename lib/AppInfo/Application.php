@@ -29,7 +29,11 @@ use OCA\Buildiq\Controller\ControllerRegistrar;
 use OCA\Buildiq\Integration\IntegrationRegistrar;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Lifecycle\LifecycleRegistrar;
+use OCA\Buildiq\Listener\ApprovalListenerRegistrar;
+use OCA\Buildiq\Listener\DocumentListenerRegistrar;
 use OCA\Buildiq\Listener\ListenerRegistrar;
+use OCA\Buildiq\Listener\ObjectGuardListenerRegistrar;
+use OCA\Buildiq\Listener\ViewListenerRegistrar;
 use OCA\Buildiq\Mcp\McpRegistrar;
 use OCA\Buildiq\Middleware\MiddlewareRegistrar;
 use OCA\Buildiq\Repair\RepairRegistrar;
@@ -114,11 +118,12 @@ class Application extends App implements IBootstrap {
 		(new ControllerRegistrar())->registerSettingsController(context: $context);
 		(new SettingsRegistrar())->registerAdminSettings(context: $context);
 		(new ControllerRegistrar())->registerObservabilityControllers(context: $context);
-		(new ListenerRegistrar())->registerObjectGuardListeners(context: $context);
-		(new ListenerRegistrar())->registerApprovalListeners(context: $context);
-		(new ListenerRegistrar())->registerDocumentListeners(context: $context);
-		(new ListenerRegistrar())->registerRuleCommandListeners(context: $context);
-		(new ListenerRegistrar())->registerPageBootReadsListener(context: $context);
+		(new ObjectGuardListenerRegistrar())->registerObjectGuardListeners(context: $context);
+		(new ApprovalListenerRegistrar())->registerApprovalListeners(context: $context);
+		(new ViewListenerRegistrar())->registerCatalogueListeners(context: $context);
+		(new DocumentListenerRegistrar())->registerDocumentListeners(context: $context);
+		(new DocumentListenerRegistrar())->registerRuleCommandListeners(context: $context);
+		(new ViewListenerRegistrar())->registerPageBootReadsListener(context: $context);
 	}//end registerSettingsAndListeners()
 
 	/**
@@ -235,7 +240,7 @@ class Application extends App implements IBootstrap {
 	 * @spec openspec/changes/apps-unified-search-deep-links/tasks.md#task-2.2
 	 */
 	private function registerDeepLinkListener(IRegistrationContext $context): void {
-		(new ListenerRegistrar())->registerDeepLinkListener(context: $context);
+		(new ViewListenerRegistrar())->registerDeepLinkListener(context: $context);
 	}//end registerDeepLinkListener()
 
 	/**
