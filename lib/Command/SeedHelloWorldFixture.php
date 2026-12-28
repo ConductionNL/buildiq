@@ -26,14 +26,10 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Command;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
-use OCA\Buildiq\Support\UuidV4;
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -137,11 +133,11 @@ class SeedHelloWorldFixture extends Command {
 	];
 
 	/**
-	 * Mints the UUIDs objects are created with.
+	 * Creates the fixture's objects and mints their UUIDs.
 	 *
-	 * @var UuidV4
+	 * @var FixtureObjectWriter
 	 */
-	private readonly UuidV4 $uuids;
+	private readonly FixtureObjectWriter $writer;
 
 	/**
 	 * Constructor.
@@ -156,7 +152,7 @@ class SeedHelloWorldFixture extends Command {
 		private readonly SchemaMapper $schemaMapper,
 	) {
 		parent::__construct();
-		$this->uuids = new UuidV4();
+		$this->writer = new FixtureObjectWriter(objectService: $objectService);
 	}//end __construct()
 
 	/**
@@ -240,22 +236,22 @@ class SeedHelloWorldFixture extends Command {
 		$schema = ApplicationVersionServiceInterface::APPLICATION_SCHEMA;
 
 		// 1. Application (no productionVersion yet, set after the version exists).
-		$applicationUuid = $this->create(register: $register, schema: $schema, data: $this->applicationData())->getUuid();
+		$applicationUuid = $this->writer->create(register: $register, schema: $schema, data: $this->applicationData())->getUuid();
 
 		// 2. Published version carrying the manifest.
 		$versionSchema = ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
 		$versionData = $this->versionData(applicationUuid: $applicationUuid);
-		$versionUuid = $this->create(register: $register, schema: $versionSchema, data: $versionData)->getUuid();
+		$versionUuid = $this->writer->create(register: $register, schema: $versionSchema, data: $versionData)->getUuid();
 
 		// 3. Point the Application at its production version.
-		$this->create(register: $register, schema: $schema, data: $this->applicationData(productionVersion: $versionUuid), uuid: $applicationUuid);
+		$this->writer->create(register: $register, schema: $schema, data: $this->applicationData(productionVersion: $versionUuid), uuid: $applicationUuid);
 
 		// 4. BuiltAppRoute so getManifest()/resolveApplicationBySlug() resolve the slug.
-		$this->create(register: $register, schema: 'built-app-route', data: ['slug' => self::SEED_SLUG, 'applicationUuid' => $applicationUuid]);
+		$this->writer->create(register: $register, schema: 'built-app-route', data: ['slug' => self::SEED_SLUG, 'applicationUuid' => $applicationUuid]);
 
 		// 5. Three sample messages rendered by the index page.
 		foreach ($this->buildSampleMessages() as $message) {
-			$this->create(register: $register, schema: 'hello-message', data: $message);
+			$this->writer->create(register: $register, schema: 'hello-message', data: $message);
 		}
 
 		return $applicationUuid;
@@ -444,12 +440,12 @@ class SeedHelloWorldFixture extends Command {
 		// relation target's existence for `$ref` properties carrying
 		// `validateReference`, and ApplicationVersion.application is an
 		// `x-openregister-relation` with neither.
-		$applicationUuid = $this->uuid4();
+		$applicationUuid = $this->writer->uuid();
 
 		$schema = ApplicationVersionServiceInterface::APPLICATION_SCHEMA;
 		$versionData = $this->hybridVersionData(applicationUuid: $applicationUuid, baseRef: $baseRef);
 		$versionSchema = ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
-		$versionUuid = $this->create(register: $register, schema: $versionSchema, data: $versionData)->getUuid();
+		$versionUuid = $this->writer->create(register: $register, schema: $versionSchema, data: $versionData)->getUuid();
 
 		// One create, carrying the full locked identity + the production
 		// pointer. `uuid:` names an object that does not exist yet, which OR
@@ -458,7 +454,7 @@ class SeedHelloWorldFixture extends Command {
 		// ObjectUpdatingEvent is dispatched and the metadata lock is satisfied
 		// by construction rather than bypassed.
 		$data = $this->hybridApplicationData(baseRef: $baseRef, versionUuid: $versionUuid);
-		$this->create(register: $register, schema: $schema, data: $data, uuid: $applicationUuid);
+		$this->writer->create(register: $register, schema: $schema, data: $data, uuid: $applicationUuid);
 
 		$output->writeln('<info>Seeded hybrid example app (application ' . $applicationUuid . ').</info>');
 	}//end seedHybridExample()
@@ -510,21 +506,6 @@ class SeedHelloWorldFixture extends Command {
 	}//end hybridApplicationData()
 
 	/**
-	 * Generate a UUIDv4.
-	 *
-	 * The seeder needs the parent Application's UUID BEFORE the object exists
-	 * (see seedHybridExample()). Minted by {@see UuidV4}, the generator
-	 * ExportJobService uses too, which needs no service dependency.
-	 *
-	 * @return string UUIDv4 in canonical 8-4-4-4-12 form.
-	 *
-	 * @spec openspec/specs/unified-app-model/spec.md
-	 */
-	private function uuid4(): string {
-		return $this->uuids->generate();
-	}//end uuid4()
-
-	/**
 	 * Whether the hybrid example Application already exists.
 	 *
 	 * @param string $register The buildiq register slug.
@@ -544,30 +525,6 @@ class SeedHelloWorldFixture extends Command {
 		);
 		return empty($apps) === false;
 	}//end hybridExists()
-
-	/**
-	 * Create an object with RBAC + multitenancy disabled. The command runs
-	 * via occ as the system (Anonymous) user, so the normal per-user write
-	 * guards must be bypassed for this system-seed operation.
-	 *
-	 * @param string $register The register slug.
-	 * @param string $schema The schema slug.
-	 * @param array<string, mixed> $data The object data.
-	 * @param string|null $uuid Optional UUID to update an existing object.
-	 *
-	 * @return ObjectEntityInterface The saved object.
-	 */
-	private function create(string $register, string $schema, array $data, ?string $uuid = null): ObjectEntityInterface {
-		return $this->objectService->saveObject(
-			$data,
-			new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
-				uuid: $uuid
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end create()
 
 	/**
 	 * Whether a BuiltAppRoute for the hello-world slug already exists.
