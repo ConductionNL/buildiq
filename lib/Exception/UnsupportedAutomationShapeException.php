@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Buildiq UnsupportedAutomationCombinationException
+ * Buildiq UnsupportedAutomationShapeException
  *
  * Thrown by {@see \OCA\Buildiq\Service\AutomationCompilerService::compile()}
  * when a trigger/action combination or a condition placement is a ⛔ cell of
@@ -39,8 +39,10 @@ use Throwable;
 /**
  * 422-mapped — the automation's trigger/condition/action shape cannot be
  * compiled to any existing declarative primitive.
+ *
+ * @spec openspec/specs/automation-designer/spec.md#requirement-flow-actions-compile-to-one-openregister-flow-req-bqar-001b
  */
-final class UnsupportedAutomationCombinationException extends RuntimeException {
+final class UnsupportedAutomationShapeException extends RuntimeException {
 	/**
 	 * Machine-readable error code.
 	 */
@@ -63,6 +65,8 @@ final class UnsupportedAutomationCombinationException extends RuntimeException {
 	 * Get the machine-readable error code.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-flow-actions-compile-to-one-openregister-flow-req-bqar-001b
 	 */
 	public function getErrorCode(): string {
 		return self::ERROR_CODE;

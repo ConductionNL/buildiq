@@ -24,7 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Exception;
 
 use OCA\Buildiq\Exception\AppRepoParseException;
 use OCA\Buildiq\Exception\RegisterRowReadFailedException;
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Exception\WizardCreationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +35,7 @@ use RuntimeException;
  */
 #[CoversClass(AppRepoParseException::class)]
 #[CoversClass(RegisterRowReadFailedException::class)]
-#[CoversClass(UnsupportedAutomationCombinationException::class)]
+#[CoversClass(UnsupportedAutomationShapeException::class)]
 #[CoversClass(WizardCreationException::class)]
 final class ExceptionPayloadsTest extends TestCase {
 	/**
@@ -101,7 +101,7 @@ final class ExceptionPayloadsTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnsupportedCombinationHasAFixedCode(): void {
-		$exception = new UnsupportedAutomationCombinationException(message: 'A transition trigger cannot send mail.');
+		$exception = new UnsupportedAutomationShapeException(message: 'A transition trigger cannot send mail.');
 
 		self::assertSame(expected: 'unsupported_automation_combination', actual: $exception->getErrorCode());
 		self::assertSame(expected: 'A transition trigger cannot send mail.', actual: $exception->getMessage());

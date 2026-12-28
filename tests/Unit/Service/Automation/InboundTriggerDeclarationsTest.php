@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\InboundTriggerDeclarations;
 use OCA\Buildiq\Service\Automation\IntegriqObjectStore;
 use OCP\App\IAppManager;
@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
  * Subscription, endpoint, rule, consumer, removal and refusals.
  *
  * @covers \OCA\Buildiq\Service\Automation\InboundTriggerDeclarations
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
 final class InboundTriggerDeclarationsTest extends TestCase {
 
@@ -267,7 +267,7 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 	public function testWithoutIntegriqNothingIsWritten(): void {
 		$this->store->expects($this->never())->method('save');
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL);
 
 		$this->declarations(integriq: false)->apply(automation: self::mailAutomation(), flowUuid: 'flow-1', prior: []);
@@ -281,11 +281,11 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 	public function testARefusedWriteFailsClosed(): void {
 		$store = $this->createMock(IntegriqObjectStore::class);
 		$store->method('available')->willReturn(true);
-		$store->method('save')->willThrowException(new UnsupportedAutomationCombinationException(message: IntegriqObjectStore::UNAVAILABLE_REFUSAL));
+		$store->method('save')->willThrowException(new UnsupportedAutomationShapeException(message: IntegriqObjectStore::UNAVAILABLE_REFUSAL));
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
 		$declarations = new InboundTriggerDeclarations(store: $store, appManager: $this->appManager, userSession: $this->userSession);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(IntegriqObjectStore::UNAVAILABLE_REFUSAL);
 
 		$declarations->apply(automation: self::mailAutomation(), flowUuid: 'flow-1', prior: []);
@@ -303,7 +303,7 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 		$this->store->expects($this->never())->method('save');
 		$declarations = new InboundTriggerDeclarations(store: $this->store, appManager: $this->appManager, userSession: $session);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_MAKER_REFUSAL);
 
 		$declarations->assertReady(trigger: self::webhookAutomation()['trigger']);
@@ -321,11 +321,11 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 		try {
 			InboundTriggerDeclarations::check(trigger: ['type' => 'email-received', 'source' => ' ']);
 			$this->fail('A mail trigger without a mailbox was accepted.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertSame(InboundTriggerDeclarations::NO_MAILBOX_REFUSAL, $e->getMessage());
 		}
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::AUTHORIZATION_REFUSAL);
 		InboundTriggerDeclarations::check(trigger: ['type' => 'webhook-called', 'authorization' => 'none']);
 	}//end testCheckRefusesAMissingMailboxAndAnUncheckedAuthorization()
@@ -340,7 +340,7 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 		$this->assertTrue(InboundTriggerDeclarations::isInbound(triggerType: 'webhook-called'));
 		$this->assertFalse(InboundTriggerDeclarations::isInbound(triggerType: 'manual'));
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_ADDRESS_REFUSAL);
 		InboundTriggerDeclarations::endpointPath(appSlug: '', automationSlug: 'opdracht-gereed');
 	}//end testTheEndpointPathNeedsBothSlugs()
@@ -357,7 +357,7 @@ final class InboundTriggerDeclarationsTest extends TestCase {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
 		$declarations = new InboundTriggerDeclarations(store: $store, appManager: $this->appManager, userSession: $this->userSession);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(IntegriqObjectStore::UNAVAILABLE_REFUSAL);
 
 		$declarations->assertReady(trigger: self::webhookAutomation()['trigger']);

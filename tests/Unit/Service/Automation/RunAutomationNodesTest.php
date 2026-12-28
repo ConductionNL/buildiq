@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\RunAutomationNodes;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
  * A run-automation step compiles to a waiting sub-flow, or is refused by name.
  *
  * @covers \OCA\Buildiq\Service\Automation\RunAutomationNodes
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
 final class RunAutomationNodesTest extends TestCase {
 
@@ -134,7 +134,7 @@ final class RunAutomationNodesTest extends TestCase {
 	 * @dataProvider refusals
 	 */
 	public function testAStepThatCannotRunIsRefused(array $action, array $targets, string $message): void {
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: $message);
 
 		self::nodes(targets: $targets)->build(action: $action, index: 0);

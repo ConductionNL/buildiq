@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Checks the holds of an automation and writes the gate a hold compiles to (design D2 and D3).
@@ -139,7 +139,7 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException For the first hold refused.
+	 * @throws UnsupportedAutomationShapeException For the first hold refused.
 	 *
 	 * @spec openspec/specs/automation-approval-action/spec.md#requirement-a-hold-openregister-cannot-apply-is-refused-req-bqhc-003
 	 */
@@ -150,7 +150,7 @@ final class ApprovalHoldDeclaration {
 		}
 
 		if (isset(self::HELD_WRITE[$this->triggerType]) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'Only a new or a changed record can be held for approval, not a "' . $this->triggerType . '" trigger.'
 			);
 		}
@@ -161,7 +161,7 @@ final class ApprovalHoldDeclaration {
 		}
 
 		if (($this->gated)() !== true) {
-			throw new UnsupportedAutomationCombinationException(message: self::NOT_GATED);
+			throw new UnsupportedAutomationShapeException(message: self::NOT_GATED);
 		}
 	}//end check()
 
@@ -191,17 +191,17 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException Saying why.
+	 * @throws UnsupportedAutomationShapeException Saying why.
 	 */
 	private function checkOne(array $action, ?array $declared): void {
 		$fields = (array)self::heldFields(action: $action);
 		if ($fields === []) {
-			throw new UnsupportedAutomationCombinationException(message: 'Choose the fields the hold guards.');
+			throw new UnsupportedAutomationShapeException(message: 'Choose the fields the hold guards.');
 		}
 
 		self::assertNoFollowUps(action: $action);
 		if (is_array($declared) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'The held fields cannot be checked: the trigger schema could not be read.');
+			throw new UnsupportedAutomationShapeException(message: 'The held fields cannot be checked: the trigger schema could not be read.');
 		}
 
 		self::assertDeclared(fields: $fields, declared: $declared);
@@ -214,11 +214,11 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When it does.
+	 * @throws UnsupportedAutomationShapeException When it does.
 	 */
 	private static function assertNoFollowUps(array $action): void {
 		if (($action['onApprove'] ?? []) !== [] || ($action['onReject'] ?? []) !== []) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A held change cannot run other actions on approve or reject yet; remove them or turn the hold off.'
 			);
 		}
@@ -232,12 +232,12 @@ final class ApprovalHoldDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException Naming the first unknown field.
+	 * @throws UnsupportedAutomationShapeException Naming the first unknown field.
 	 */
 	private static function assertDeclared(array $fields, array $declared): void {
 		foreach ($fields as $field) {
 			if (array_key_exists($field, $declared) === false) {
-				throw new UnsupportedAutomationCombinationException(message: 'The held field "' . $field . '" is not a field of the trigger schema.');
+				throw new UnsupportedAutomationShapeException(message: 'The held field "' . $field . '" is not a field of the trigger schema.');
 			}
 		}
 	}//end assertDeclared()

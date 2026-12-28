@@ -39,7 +39,7 @@ use Throwable;
  *
  * @covers \OCA\Buildiq\Service\AutomationCompilerService
  * @uses   \OCA\Buildiq\Service\Automation\CompileInput
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  * @uses   \OCA\Buildiq\Service\FleetAppId
  * @uses   \OCA\Buildiq\Service\Automation\AutomationFlowBuilder
  * @uses   \OCA\Buildiq\Service\FeelToJsonLogic

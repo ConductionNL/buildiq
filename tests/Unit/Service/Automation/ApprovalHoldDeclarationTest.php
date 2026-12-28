@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -138,7 +138,7 @@ class ApprovalHoldDeclarationTest extends TestCase {
 	 */
 	#[DataProvider('refusals')]
 	public function testARefusedHold(string $trigger, array $action, bool $gated, string $message): void {
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: $message);
 
 		self::declaration(trigger: $trigger, gated: $gated)->check(actions: [$action]);
@@ -156,7 +156,7 @@ class ApprovalHoldDeclarationTest extends TestCase {
 			gated: static fn (): bool => true
 		);
 
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: 'the trigger schema could not be read');
 
 		$declaration->check(actions: [self::held(fields: ['iban'])]);

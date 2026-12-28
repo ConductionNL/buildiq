@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Service\Automation\RuleSetActivationRecompiler;
@@ -36,7 +36,7 @@ use RuntimeException;
  * @covers \OCA\Buildiq\Service\Automation\RuleSetActivationRecompiler
  * @uses   \OCA\Buildiq\Support\ObjectRecord
  * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
 final class RuleSetActivationRecompilerTest extends TestCase {
 
@@ -134,7 +134,7 @@ final class RuleSetActivationRecompilerTest extends TestCase {
 		$this->compiler->method('compile')->willReturnCallback(
 			static function (array $automation): array {
 				if ($automation['id'] === 'a-1') {
-					throw new UnsupportedAutomationCombinationException(message: 'The rule set "leges-categorie" has more than one outcome.');
+					throw new UnsupportedAutomationShapeException(message: 'The rule set "leges-categorie" has more than one outcome.');
 				}
 
 				return ['flow' => []];

@@ -26,7 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\IntegriqObjectStore;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -38,7 +38,7 @@ use RuntimeException;
  * Save, delete and the refusals.
  *
  * @covers \OCA\Buildiq\Service\Automation\IntegriqObjectStore
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
+ * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
 final class IntegriqObjectStoreTest extends TestCase {
 
@@ -154,7 +154,7 @@ final class IntegriqObjectStoreTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedSaveFailsClosed(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('(event_subscription: schema validation failed)');
 
 		$this->store(service: self::objectService(throw: true))->save(schema: 'event_subscription', object: [], uuid: null);
@@ -166,7 +166,7 @@ final class IntegriqObjectStoreTest extends TestCase {
 	 * @return void
 	 */
 	public function testASaveWithoutAUuidFails(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('has no uuid');
 
 		$this->store(service: self::objectService(uuid: ''))->save(schema: 'rule', object: [], uuid: null);
@@ -182,7 +182,7 @@ final class IntegriqObjectStoreTest extends TestCase {
 		$this->assertFalse($store->available());
 		$this->assertFalse($store->delete(schema: 'rule', uuid: 'r-1'));
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(IntegriqObjectStore::UNAVAILABLE_REFUSAL);
 		$store->save(schema: 'rule', object: [], uuid: null);
 	}//end testWithoutTheObjectServiceTheStoreIsUnavailable()
