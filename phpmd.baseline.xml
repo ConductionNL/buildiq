@@ -55,7 +55,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Controller/ApplicationVersionsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ApplicationVersionsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ApplicationVersionsController.php"/>
-  <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Controller/ApplicationVersionsController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ApplicationsController.php"/>
