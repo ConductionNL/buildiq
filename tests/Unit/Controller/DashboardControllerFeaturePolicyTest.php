@@ -28,6 +28,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\DeviceFeatures;
 use OCA\Buildiq\Service\PublishedApplicationProvider;
 use OCP\AppFramework\Http\FeaturePolicy;
@@ -42,6 +43,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\OCA\Buildiq\Controller\DashboardController::class)]
 #[UsesClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
+#[UsesClass(PageFramingPolicy::class)]
 class DashboardControllerFeaturePolicyTest extends TestCase {
 
 	/**
@@ -159,8 +161,10 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 				groupManager: $this->createMock(IGroupManager::class)
 			),
 			navigationManager: $this->createMock(INavigationManager::class),
-			publishedApps: $provider,
-			deviceFeatures: new DeviceFeatures()
+			framing: new PageFramingPolicy(
+				publishedApps: $provider,
+				deviceFeatures: new DeviceFeatures()
+			)
 		);
 	}//end controller()
 }//end class

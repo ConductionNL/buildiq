@@ -32,17 +32,13 @@ namespace OCA\Buildiq\Controller;
 
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AppNavigationServiceInterface;
-use OCA\Buildiq\Kernel\Contracts\DeviceFeaturesInterface;
-use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
-use OCA\Buildiq\Kernel\Contracts\PublishedApplicationProviderInterface;
 use OCA\Buildiq\Service\Icon\SvgRasteriser;
 use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
-use OCA\Buildiq\Service\EmbedOrigins;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
-use OCP\AppFramework\Http\FeaturePolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\INavigationManager;
@@ -64,11 +60,8 @@ class DashboardController extends Controller {
 	 * @param IInitialState $initialState Initial-state writer (ADR-004)
 	 * @param DashboardInitialStatePublisher $publisher Publishes the caller's groups and the instance switches
 	 * @param INavigationManager $navigationManager Top-bar navigation manager
-	 * @param PublishedApplicationProviderInterface|null $publishedApps The published apps, to read a served app's device features
-	 * @param DeviceFeaturesInterface|null $deviceFeatures Turns device features into the page's feature policy
 	 * @param SvgRasteriser $rasteriser Whether the run page can offer a PNG touch icon
-	 * @param ManifestResolverServiceInterface|null $manifestResolver Reads an app's embedding setting; null serves no embed
-	 * @param EmbedOrigins|null $embedOrigins The sites an embedded app may be framed by; null serves no embed
+	 * @param PageFramingPolicy $framing Who may frame a built app's page and which devices it may use
 	 *
 	 * @return void
 	 */
@@ -77,11 +70,8 @@ class DashboardController extends Controller {
 		private readonly IInitialState $initialState,
 		private readonly DashboardInitialStatePublisher $publisher,
 		private readonly INavigationManager $navigationManager,
-		private readonly ?PublishedApplicationProviderInterface $publishedApps=null,
-		private readonly ?DeviceFeaturesInterface $deviceFeatures=null,
 		private readonly SvgRasteriser $rasteriser=new SvgRasteriser(),
-		private readonly ?ManifestResolverServiceInterface $manifestResolver=null,
-		private readonly ?EmbedOrigins $embedOrigins=null,
+		private readonly PageFramingPolicy $framing=new PageFramingPolicy(),
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -156,11 +146,11 @@ class DashboardController extends Controller {
 		// Change apps-embed-in-other-sites D2: `embed=1` on an app with embedding on
 		// renders without the Nextcloud header and lets exactly the listed
 		// sites frame it. Anything else is served as before, framing refused.
-		$origins = $this->embedOriginsFor(slug: $slug);
+		$origins = $this->framing->embedOriginsFor(slug: $slug, embedRequested: (string)$this->request->getParam('embed', '') === '1');
 		$this->initialState->provideInitialState('builderEmbed', $origins !== []);
 		$response = $this->builderResponse(origins: $origins);
 
-		$policy = $this->deviceFeaturePolicy(slug: $slug);
+		$policy = $this->framing->deviceFeaturePolicy(slug: $slug);
 		if ($policy !== null) {
 			$response->setFeaturePolicy($policy);
 		}
@@ -190,97 +180,6 @@ class DashboardController extends Controller {
 
 		return $response;
 	}//end builderResponse()
-
-	/**
-	 * The sites an `embed=1` request for this app may be framed by: none when
-	 * the request is no embed request or the app has embedding off.
-	 *
-	 * @param string $slug The virtual app slug.
-	 *
-	 * @return array<int,string> The origins.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-apps-embed-in-other-sites/specs/app-embedding/spec.md#requirement-only-listed-sites-can-frame-the-app-req-bqem-002
-	 */
-	private function embedOriginsFor(string $slug): array {
-		if ((string)$this->request->getParam('embed', '') !== '1'
-			|| $this->manifestResolver === null
-			|| $this->embedOrigins === null
-		) {
-			return [];
-		}
-
-		return $this->embedOrigins->allowedFor(application: $this->manifestResolver->findApplication(appSlug: $slug));
-	}//end embedOriginsFor()
-
-	/**
-	 * The feature policy a built app's page needs: `'self'` for the devices its
-	 * production version uses, or null to keep Nextcloud's default policy.
-	 *
-	 * The version's stored `deviceFeatures` are read; a version saved before
-	 * they were stored has them derived from its manifest.
-	 *
-	 * @param string $slug The built app's slug.
-	 *
-	 * @return FeaturePolicy|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-the-page-allows-only-the-devices-the-app-uses-req-bqsa-004
-	 */
-	private function deviceFeaturePolicy(string $slug): ?FeaturePolicy {
-		if ($this->publishedApps === null || $this->deviceFeatures === null) {
-			return null;
-		}
-
-		try {
-			$applications = $this->publishedApps->getPublishedApplications();
-		} catch (\Throwable) {
-			// The page still renders; it only keeps Nextcloud's default policy.
-			return null;
-		}
-
-		$version = $this->productionVersionOf(applications: $applications, slug: $slug);
-		if ($version === null) {
-			return null;
-		}
-
-		return $this->deviceFeatures->policyFor(features: $this->deviceFeaturesOf(version: $version));
-	}//end deviceFeaturePolicy()
-
-	/**
-	 * The production version of the first published application with this slug that has one.
-	 *
-	 * @param array<mixed> $applications The published applications.
-	 * @param string       $slug         The virtual app slug.
-	 *
-	 * @return array<string,mixed>|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-the-page-allows-only-the-devices-the-app-uses-req-bqsa-004
-	 */
-	private function productionVersionOf(array $applications, string $slug): ?array {
-		foreach ($applications as $application) {
-			if (($application['slug'] ?? null) === $slug && is_array($application['productionVersion'] ?? null) === true) {
-				return $application['productionVersion'];
-			}
-		}
-
-		return null;
-	}//end productionVersionOf()
-
-	/**
-	 * The device features a version uses: its stored list, else derived from its manifest.
-	 *
-	 * @param array<string,mixed> $version The production version.
-	 *
-	 * @return array<int,string>
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-forms-signature-audio-and-location/specs/form-device-fields/spec.md#requirement-the-page-allows-only-the-devices-the-app-uses-req-bqsa-004
-	 */
-	private function deviceFeaturesOf(array $version): array {
-		if (array_key_exists('deviceFeatures', $version) === true) {
-			return $this->deviceFeatures->normalise(features: $version['deviceFeatures']);
-		}
-
-		return $this->deviceFeatures->fromManifest(manifest: ($version['manifest'] ?? null));
-	}//end deviceFeaturesOf()
 
 	/**
 	 * The installable runtime of a virtual app, under a path of its own.
