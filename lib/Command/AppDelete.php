@@ -148,6 +148,8 @@ class AppDelete extends Command {
 	 * @param string $slug The app slug.
 	 *
 	 * @return string|null The uuid.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function uuidOf(string $slug): ?string {
 		$app = $this->catalogue->app(slug: $slug);
