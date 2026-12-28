@@ -1250,6 +1250,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @param array<string,mixed> $plan The plan being built (by reference).
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The approval declarations are pure readers of the action array with no collaborators.
 	 */
 	private function compileDialectBackend(CompileInput $input, array &$plan): void {
 		$notifIndex    = 0;
@@ -2704,6 +2706,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @return array<string,mixed>|null The form, or null when the position has none.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApprovalFormDeclaration is a pure reader of the action array with no collaborators.
 	 */
 	private static function liveApprovalForm(array $spec): ?array {
 		$first = ($spec['approvers'][0] ?? null);

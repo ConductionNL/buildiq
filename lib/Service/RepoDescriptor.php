@@ -244,6 +244,8 @@ final class RepoDescriptor {
 	 * @param mixed $value The value.
 	 *
 	 * @return mixed
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TokenScrubber is a pure string scrubber with no collaborators.
 	 */
 	private static function publishableValue(mixed $value): mixed {
 		if (is_array($value) === true) {
