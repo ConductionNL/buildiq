@@ -94,8 +94,6 @@ class AppList extends Command {
 	 * One row per catalogue app: slug, name and its versions.
 	 *
 	 * @return array<int, array{slug: string, name: string, versions: mixed}>
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function catalogueRows(): array {
 		$rows = [];
