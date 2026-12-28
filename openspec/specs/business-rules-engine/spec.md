@@ -263,6 +263,8 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Audit trail queryable for compliance
 
+@e2e exclude covered in part by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; every evaluation writes its input, output and triggered rules to RuleExecutionLog). The query by date and rule set, and the rule that no log can be deleted, are OpenRegister's and have no buildiq test yet
+
 - **GIVEN** a regulator requests audit of all loan decisions from March 2026
 - **WHEN** the auditor queries `RuleExecutionLog` filtered by date and RuleSet ID
 - **THEN** every logged evaluation (input, output, triggered rules) is visible
@@ -552,6 +554,8 @@ buildiq row.
 
 #### Scenario: A rule set evaluates its stored table
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit; the table is stored in OpenRegister's shape, read back and evaluated, and an eligible applicant gets the approve row) and tests/Unit/Service/StoredDecisionTablesTest.php::testAStoredTableReadsBackAsTheAuthoredTable (phpunit)
+
 - GIVEN rule set `loan-eligibility` in organisation A and a table under `buildiq.<A>.loan-eligibility`
 - WHEN the rule set is evaluated with an eligible applicant
 - THEN the result is the table's `approve` row, as before the move
@@ -597,6 +601,8 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 
 #### Scenario: Every table moves and the old slug is released
 
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testEveryTableMovesAndTheOldSchemaIsRenamed (phpunit; both tables are held under their organisation's key and the old schema is renamed to `buildiq-decision-table-moved`)
+
 - GIVEN two old tables and OpenRegister's register present
 - WHEN the repair step runs
 - THEN both are in OpenRegister and the old schema is called `buildiq-decision-table-moved`
@@ -615,6 +621,7 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 
 #### Scenario: A maker exports a rule set
 
+@e2e exclude covered by tests/Unit/Controller/RulesControllerExportTest.php::testAMakerExportsARuleSetWithItsTableAndTestCasesAndNoLogs (phpunit; the table and both test cases, no logs) and tests/views/RuleSetsPageExport.spec.js > 'A maker exports a rule set: the browser downloads one JSON file named after the slug with the table and both test cases' (vitest; the download and its file name)
 
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set
