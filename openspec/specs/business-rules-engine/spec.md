@@ -153,8 +153,6 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 
 #### Scenario: Patch-version increment on rule change
 
-@e2e exclude partly covered by tests/Unit/Service/RuleSetVersioningServiceTest.php::testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation (phpunit): promotion bumps 1.0.0 to 1.0.1, stamps the activation time and saves exactly the promoted rule set. Not covered: the previous version staying queryable as archived
-
 - **GIVEN** an active RuleSet with `versie: "1.0.0"`
 - **WHEN** the analyst modifies a DecisionTable row and transitions from `test` to `active`
 - **THEN** the system increments `versie: "1.0.1"` and sets `geactiveerdOp: "2026-05-22T10:15:00Z"`
