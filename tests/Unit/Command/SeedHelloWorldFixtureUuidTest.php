@@ -27,12 +27,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Command;
 
-use OCA\Buildiq\Command\SeedHelloWorldFixture;
+use OCA\Buildiq\Command\FixtureObjectWriter;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
 use PHPUnit\Framework\TestCase;
-use ReflectionMethod;
 
 /**
  * Pins the shape of the pre-minted Application UUID.
@@ -44,16 +41,11 @@ class SeedHelloWorldFixtureUuidTest extends TestCase {
 	 * @return void
 	 */
 	public function testMintedUuidsAreCanonicalV4(): void {
-		$command = new SeedHelloWorldFixture(
-			$this->createMock(ObjectServiceInterface::class),
-			$this->createMock(RegisterMapper::class),
-			$this->createMock(SchemaMapper::class),
-		);
-		$mint = new ReflectionMethod($command, 'uuid4');
+		$writer = new FixtureObjectWriter($this->createMock(ObjectServiceInterface::class));
 
 		$seen = [];
 		for ($i = 0; $i < 25; $i++) {
-			$uuid = $mint->invoke($command);
+			$uuid = $writer->uuid();
 			self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $uuid);
 			self::assertArrayNotHasKey($uuid, $seen);
 			$seen[$uuid] = true;
