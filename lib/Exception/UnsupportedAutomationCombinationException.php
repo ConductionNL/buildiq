@@ -39,6 +39,8 @@ use Throwable;
 /**
  * 422-mapped — the automation's trigger/condition/action shape cannot be
  * compiled to any existing declarative primitive.
+ *
+ * @SuppressWarnings(PHPMD.LongClassName) The class name is written into stored refusal texts (the compile golden holds it), so renaming it would change data already saved.
  */
 final class UnsupportedAutomationCombinationException extends RuntimeException {
 	/**
