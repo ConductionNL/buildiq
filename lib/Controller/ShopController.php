@@ -124,9 +124,9 @@ class ShopController extends Controller {
 			return $this->error(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$query = GitHubRequestParams::searchQuery(request: $this->request);
+		$query = (new GitHubRequestParams(request: $this->request))->searchQuery();
 
-		$credentialId = GitHubRequestParams::credentialId(request: $this->request);
+		$credentialId = (new GitHubRequestParams(request: $this->request))->credentialId();
 
 		try {
 			$result = $this->catalogService->search(
@@ -193,7 +193,7 @@ class ShopController extends Controller {
 			owner: (string)($this->request->getParam('owner') ?? ''),
 			repo: (string)($this->request->getParam('repo') ?? ''),
 			ref: $ref,
-			credentialId: GitHubRequestParams::credentialId(request: $this->request)
+			credentialId: (new GitHubRequestParams(request: $this->request))->credentialId()
 		);
 	}//end requestedSource()
 
