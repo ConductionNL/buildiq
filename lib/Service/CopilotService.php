@@ -419,7 +419,8 @@ class CopilotService implements CopilotServiceInterface {
 			$document = $this->readDocument(fileId: (int)$request['documentFileId'], userId: (string)$request['userId']);
 		}
 
-		$this->assertValidBrief(brief: $brief, allowEmpty: $document !== null);
+		// A document can carry the request on its own, so next to one an empty brief is fine.
+		$this->assertValidBrief(brief: $brief, minimumLength: (int)($document === null));
 
 		return [$document, $this->briefWithDocument(brief: $brief, document: $document)];
 	}//end prepareBrief()
@@ -1412,21 +1413,16 @@ class CopilotService implements CopilotServiceInterface {
 	/**
 	 * Validate the brief length (1-2000 chars; 0-2000 next to a document).
 	 *
-	 * @param string $brief      The user's brief.
-	 * @param bool   $allowEmpty Whether an empty brief is fine because a document carries the request.
+	 * @param string $brief         The user's brief.
+	 * @param int    $minimumLength The shortest brief allowed: 1, or 0 when a document carries the request.
 	 *
 	 * @return void
 	 *
 	 * @throws CopilotException (422) When the brief is empty or too long.
 	 */
-	private function assertValidBrief(string $brief, bool $allowEmpty = false): void {
+	private function assertValidBrief(string $brief, int $minimumLength = 1): void {
 		$length = mb_strlen($brief);
-		$minimum = 1;
-		if ($allowEmpty === true) {
-			$minimum = 0;
-		}
-
-		if ($length < $minimum || $length > 2000) {
+		if ($length < $minimumLength || $length > 2000) {
 			throw new CopilotException(
 				errorCode: 'invalid_arguments',
 				message: 'Brief must be between 1 and 2000 characters.',
