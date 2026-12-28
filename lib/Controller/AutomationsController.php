@@ -761,10 +761,10 @@ class AutomationsController extends Controller {
 
 		$productionVersion = ($application['productionVersion'] ?? null);
 		if (is_array($productionVersion) === true) {
-			$productionUuid = (string)($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
-		} else {
-			$productionUuid = (string)($productionVersion ?? '');
+			$productionVersion = ($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
 		}
+
+		$productionUuid = (string)($productionVersion ?? '');
 
 		// $versionUuid is non-empty here, so an equal $productionUuid is too.
 		return $productionUuid === $versionUuid;

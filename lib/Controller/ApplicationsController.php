@@ -644,7 +644,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				return $resolved;
 			}
 
-			[$application, $applicationArray] = $resolved;
+			$applicationArray = $resolved[1];
 
 			$denied = ($this->authorizeManifestWrite(slug: $slug, resolved: $resolved)
 				?? $this->refuseLiveManifestWrite(applicationArray: $applicationArray));
