@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Exception\CopilotException;
+use OCA\Buildiq\Kernel\Values\DeletionScope;
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\AgentRunLogger;
 use OCA\Buildiq\Service\ApplicationDeletionService;
@@ -1491,7 +1492,7 @@ class CopilotServiceTest extends TestCase {
 		// plan-created state behind.
 		$this->deletionService->expects(self::once())
 			->method('deleteApplication')
-			->with(appUuid: 'app-uuid-1', appSlug: 'tool-library', deleteData: true)
+			->with(appUuid: 'app-uuid-1', appSlug: 'tool-library', scope: DeletionScope::WithData)
 			->willReturn([]);
 
 		$this->expectException(CopilotException::class);

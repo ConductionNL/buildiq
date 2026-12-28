@@ -39,6 +39,7 @@ use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\VirtualAppCredentialRegistrarInterface;
+use OCA\Buildiq\Kernel\Values\DeletionScope;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -203,11 +204,24 @@ class ApplicationPublishController extends Controller {
 		$orphaned = $this->deletionService->deleteApplication(
 			appUuid: $appUuid,
 			appSlug: (string)($application['slug'] ?? ''),
-			deleteData: $this->wantsDataPurge()
+			scope: $this->deletionScope()
 		);
 
 		return new JSONResponse(data: ['deleted' => true, 'orphanedResources' => $orphaned], statusCode: Http::STATUS_OK);
 	}//end deleteAs()
+
+	/**
+	 * The teardown scope the request asks for: data is kept unless the caller opted in.
+	 *
+	 * @return DeletionScope WithData only on an explicit data-purge opt-in.
+	 */
+	private function deletionScope(): DeletionScope {
+		if ($this->wantsDataPurge() === true) {
+			return DeletionScope::WithData;
+		}
+
+		return DeletionScope::KeepData;
+	}//end deletionScope()
 
 	/**
 	 * Resolve the destructive data-purge opt-in from the request, safe-by-default.

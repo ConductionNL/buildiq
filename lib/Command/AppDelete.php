@@ -30,6 +30,7 @@ namespace OCA\Buildiq\Command;
 
 use OCA\Buildiq\Kernel\Contracts\AppCatalogueInterface;
 use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
+use OCA\Buildiq\Kernel\Values\DeletionScope;
 use OCA\Buildiq\Support\ObjectRecord;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;
@@ -116,7 +117,12 @@ class AppDelete extends Command {
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-delete-an-app-from-the-command-line-req-bqic-007
 	 */
 	private function deleteAndReport(array $app, OutputInterface $output): int {
-		$orphaned = $this->deletion->deleteApplication(appUuid: $app['uuid'], appSlug: $app['slug'], deleteData: $app['deleteData']);
+		$scope = DeletionScope::KeepData;
+		if ($app['deleteData'] === true) {
+			$scope = DeletionScope::WithData;
+		}
+
+		$orphaned = $this->deletion->deleteApplication(appUuid: $app['uuid'], appSlug: $app['slug'], scope: $scope);
 		if ($orphaned !== []) {
 			$output->writeln($this->orphanLines(slug: $app['slug'], orphaned: $orphaned));
 			return Command::FAILURE;

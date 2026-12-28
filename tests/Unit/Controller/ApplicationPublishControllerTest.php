@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationPublishController;
+use OCA\Buildiq\Kernel\Values\DeletionScope;
 use OCA\Buildiq\Service\ApplicationDeletionService;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\ManifestFormDestinations;
@@ -402,7 +403,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->arrangeOwnedDeletableApp();
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', false)
+			->with('u-app', 'demo', DeletionScope::KeepData)
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -421,7 +422,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->requestDeleteData('1');
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', true)
+			->with('u-app', 'demo', DeletionScope::WithData)
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -441,7 +442,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->requestDeleteData('false');
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', false)
+			->with('u-app', 'demo', DeletionScope::KeepData)
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -459,7 +460,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->requestDeleteData('no');
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', false)
+			->with('u-app', 'demo', DeletionScope::KeepData)
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');
@@ -476,7 +477,7 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->requestDeleteData('true');
 		$this->deletionService->expects($this->once())
 			->method('deleteApplication')
-			->with('u-app', 'demo', true)
+			->with('u-app', 'demo', DeletionScope::WithData)
 			->willReturn([]);
 
 		$response = $this->controller->destroy('u-app');

@@ -40,6 +40,7 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Exception\CopilotException;
 use OCA\Buildiq\Kernel\Contracts\BuildiqToolProviderInterface;
 use OCA\Buildiq\Kernel\Contracts\CopilotServiceInterface;
+use OCA\Buildiq\Kernel\Values\DeletionScope;
 use OCA\Buildiq\Service\Copilot\AgentKnowledgeReader;
 use OCA\Buildiq\Service\Copilot\CopilotDocumentReader;
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
@@ -2416,7 +2417,7 @@ class CopilotService implements CopilotServiceInterface {
 			$report['orphaned'] = $this->appDeletionService->deleteApplication(
 				appUuid: $created['uuid'],
 				appSlug: (string)$created['slug'],
-				deleteData: true
+				scope: DeletionScope::WithData
 			);
 			$report['deletedApp'] = (string)$created['slug'];
 		} catch (Throwable $e) {

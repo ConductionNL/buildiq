@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
+use OCA\Buildiq\Kernel\Values\DeletionScope;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -106,21 +107,21 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 
 	/**
 	 * Delete an Application plus its versions and routes, and — only when
-	 * $deleteData is true — its per-version registers, every object stored in
+	 * $scope is WithData — its per-version registers, every object stored in
 	 * them, and the schema definitions those registers owned.
 	 *
-	 * By default ($deleteData false) the underlying registers and the data
+	 * By default ($scope KeepData) the underlying registers and the data
 	 * inside them are PRESERVED: the app wrapper is removed but the user's data
 	 * survives in OpenRegister. The caller must opt in (checkbox) to wipe data.
 	 *
 	 * @param string $appUuid The Application UUID.
 	 * @param string $appSlug The Application slug (for log context).
-	 * @param bool $deleteData When true, also delete the per-version registers,
-	 *                         every object stored in them, and their schemas.
+	 * @param DeletionScope $scope WithData also deletes the per-version registers,
+	 *                             every object stored in them, and their schemas.
 	 *
 	 * @return array<int,string> The resources this call TRIED to remove and
 	 *                           could not, empty when everything attempted was
-	 *                           removed. Data preserved by $deleteData false was
+	 *                           removed. Data preserved by $scope KeepData was
 	 *                           never attempted and is never listed here, so an
 	 *                           empty array does not mean nothing survives the
 	 *                           delete.
@@ -128,8 +129,8 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 * @spec openspec/specs/application-detail-ui/spec.md
 	 */
 	#[\Override]
-	public function deleteApplication(string $appUuid, string $appSlug, bool $deleteData = false): array {
-		$run = new ApplicationDeletionRun(appSlug: $appSlug, deleteData: $deleteData);
+	public function deleteApplication(string $appUuid, string $appSlug, DeletionScope $scope = DeletionScope::KeepData): array {
+		$run = new ApplicationDeletionRun(appSlug: $appSlug, deleteData: $scope === DeletionScope::WithData);
 
 		// 1. Versions + (optionally) their per-version registers.
 		$this->deleteVersions(appUuid: $appUuid, run: $run);
