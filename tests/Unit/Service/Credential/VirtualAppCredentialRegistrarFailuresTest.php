@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Service\Credential;
 
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\ManifestResolverService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -32,9 +34,8 @@ use RuntimeException;
 
 /**
  * A failing resolver or Doriath registrar never fails a publish; the description is the first usable manifest field.
- *
- * @covers \OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar
  */
+#[CoversClass(\OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar::class)]
 class VirtualAppCredentialRegistrarFailuresTest extends TestCase {
 	/**
 	 * @var ManifestResolverService&MockObject
@@ -187,9 +188,8 @@ class VirtualAppCredentialRegistrarFailuresTest extends TestCase {
 	 * @param string|null         $expected The description passed on.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider descriptions
 	 */
+	#[DataProvider('descriptions')]
 	public function testTheDescriptionIsTheFirstUsableField(array $manifest, ?string $expected): void {
 		$this->manifestResolver->method('resolve')->willReturn($manifest);
 

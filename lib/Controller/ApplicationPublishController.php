@@ -200,14 +200,27 @@ class ApplicationPublishController extends Controller {
 		}
 
 		$this->assertOwner(application: $application, user: $user);
-		$orphaned = $this->deletionService->deleteApplication(
-			appUuid: $appUuid,
-			appSlug: (string)($application['slug'] ?? ''),
-			deleteData: $this->wantsDataPurge()
-		);
+		$orphaned = $this->deleteApplicationRecords(appUuid: $appUuid, appSlug: (string)($application['slug'] ?? ''));
+
 
 		return new JSONResponse(data: ['deleted' => true, 'orphanedResources' => $orphaned], statusCode: Http::STATUS_OK);
 	}//end deleteAs()
+
+	/**
+	 * Delete the application, wiping its data only when the request opts in.
+	 *
+	 * @param string $appUuid The Application UUID.
+	 * @param string $appSlug The Application slug.
+	 *
+	 * @return array<int,string> The resources that could not be removed.
+	 */
+	private function deleteApplicationRecords(string $appUuid, string $appSlug): array {
+		if ($this->wantsDataPurge() === true) {
+			return $this->deletionService->deleteApplicationAndData(appUuid: $appUuid, appSlug: $appSlug);
+		}
+
+		return $this->deletionService->deleteApplication(appUuid: $appUuid, appSlug: $appSlug);
+	}//end deleteApplicationRecords()
 
 	/**
 	 * Resolve the destructive data-purge opt-in from the request, safe-by-default.

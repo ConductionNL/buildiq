@@ -26,14 +26,14 @@ namespace OCA\Buildiq\Tests\Unit\Settings;
 
 use OCA\Buildiq\Service\SettingsService;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Validates application objects against the Application schema as OpenRegister imports it.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ApplicationFlowsBindingTest extends TestCase {
 
 	/**

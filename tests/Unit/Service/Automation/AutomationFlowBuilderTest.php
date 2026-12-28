@@ -32,26 +32,27 @@ use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\CompileInput;
 use OCA\Buildiq\Service\FeelParser;
 use OCA\Buildiq\Service\FeelToJsonLogic;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Selection, shape, triggers, steps, conditions and refusals.
- *
- * @covers \OCA\Buildiq\Service\Automation\AutomationFlowBuilder
- * @uses \OCA\Buildiq\Service\Automation\CompileInput
- * @uses \OCA\Buildiq\Service\Automation\InboundTriggerDeclarations
- * @uses \OCA\Buildiq\Service\FeelToJsonLogic
- * @uses \OCA\Buildiq\Service\FeelParser
- * @uses \OCA\Buildiq\Service\Automation\RuleDecisionNodes
- * @uses \OCA\Buildiq\Service\Automation\RuleSetConditionNodes
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
- * @uses \OCA\Buildiq\Service\Automation\AiStepNodes
- * @uses \OCA\Buildiq\Service\Automation\RunAutomationNodes
- * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
- * @uses \OCA\Buildiq\Service\Automation\ActionStepConfig
- * @uses \OCA\Buildiq\Service\FeelLexer
- * @uses \OCA\Buildiq\Service\Automation\FlowBuildScope
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\InboundTriggerDeclarations::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RuleDecisionNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RuleSetConditionNodes::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RunAutomationNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ScriptStepNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowBuildScope::class)]
 final class AutomationFlowBuilderTest extends TestCase {
 
 	/**

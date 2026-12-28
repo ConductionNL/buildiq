@@ -410,7 +410,7 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 				self::callback(static fn (ObjectSaveOptions $o): bool => $o->uuid === 'v-1')
 			)
 			->willThrowException(new RuntimeException('locked'));
-		$this->deletion->method('deleteApplication')->willThrowException(new RuntimeException('nope'));
+		$this->deletion->method('deleteApplicationAndData')->willThrowException(new RuntimeException('nope'));
 		$this->logger->expects(self::exactly(2))->method('error');
 
 		$report = self::call(

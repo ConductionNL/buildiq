@@ -424,6 +424,8 @@ class AppRepoSerializer {
 	 * @param mixed              $binding One entry of the Application's `connectors` list.
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConnectorReference::fromBinding is a pure named constructor of a value object.
 	 */
 	private function exportDeclaredConnector(ConnectorExportRun $run, mixed $binding): void {
 		if (is_array($binding) === false || count($run->files) >= self::MAX_CHANNEL_ENTRIES) {

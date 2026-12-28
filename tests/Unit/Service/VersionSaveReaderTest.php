@@ -31,16 +31,17 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Http;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * An app whose versions cannot be read answers 503, never an empty history.
- *
- * @covers \OCA\Buildiq\Service\VersionSaveReader
- * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\VersionSaveReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppChangeHistory::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class VersionSaveReaderTest extends TestCase {
 	/**
 	 * The version schema failing to resolve makes the versions unreadable, so neither saves nor a manifest are read.

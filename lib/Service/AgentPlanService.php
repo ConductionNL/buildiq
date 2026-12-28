@@ -135,7 +135,8 @@ class AgentPlanService {
 	 * Approve or reject a pending plan, as a person with a write role on its app.
 	 *
 	 * Admin power does not stand in for the role. A plan that creates its app
-	 * (the app does not exist yet) needs an admin, as `buildiq.createApp` does.
+	 * (the app does not exist yet) may be decided by any signed-in user, who
+	 * becomes the app's owner, as `buildiq.createApp` and the wizard do.
 	 *
 	 * @param string $planId  The plan uuid.
 	 * @param bool   $approve True to approve, false to reject.
@@ -365,8 +366,8 @@ class AgentPlanService {
 		}
 
 		if ($apps === []) {
-			// The plan creates its app: only someone who may create apps decides.
-			return $this->permissionResolver->isAdmin(caller: $caller);
+			// The plan creates its app: any signed-in user may decide, as in the wizard.
+			return true;
 		}
 
 		return $this->holdsWriteRole(app: AgentPlanStore::asArray(item: $apps[0]), caller: $caller);

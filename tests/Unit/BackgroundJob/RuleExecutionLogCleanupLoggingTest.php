@@ -25,6 +25,8 @@ namespace OCA\Buildiq\Tests\Unit\BackgroundJob;
 use OCA\Buildiq\BackgroundJob\RuleExecutionLogCleanup;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +37,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 
 /**
  * Reading, skipping and logging of RuleExecutionLogCleanup.
- *
- * @covers \OCA\Buildiq\BackgroundJob\RuleExecutionLogCleanup
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\BackgroundJob\RuleExecutionLogCleanup::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class RuleExecutionLogCleanupLoggingTest extends TestCase {
 
 	/**

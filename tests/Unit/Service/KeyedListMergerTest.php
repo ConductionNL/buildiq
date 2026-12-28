@@ -22,16 +22,17 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\KeyedListMerger;
 use OCA\Buildiq\Service\LayoutDeltaService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for KeyedListMerger.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\KeyedListMerger
- * @uses   \OCA\Buildiq\Service\LayoutDeltaService
  */
+#[CoversClass(\OCA\Buildiq\Service\KeyedListMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
 class KeyedListMergerTest extends TestCase {
 
 	/**

@@ -22,15 +22,15 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\RegistrationFormSignInLevel;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for RegistrationFormSignInLevel.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\RegistrationFormSignInLevel
  */
+#[CoversClass(\OCA\Buildiq\Service\RegistrationFormSignInLevel::class)]
 class RegistrationFormSignInLevelTest extends TestCase {
 
 	/**

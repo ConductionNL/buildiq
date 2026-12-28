@@ -17,13 +17,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 
 use OCA\Buildiq\Kernel\Values\PushTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The path names owner and repository, each URL-encoded, and a new target is private by default.
- *
- * @covers \OCA\Buildiq\Kernel\Values\PushTarget
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 class PushTargetTest extends TestCase {
 	/**
 	 * A plain owner and repository form the path as they are.

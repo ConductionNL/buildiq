@@ -37,6 +37,8 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,11 +46,9 @@ use RuntimeException;
 use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 
-/**
- * @covers \OCA\Buildiq\Repair\MigrateToVersionedModel
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Repair\SchemaRowReader
- */
+#[CoversClass(\OCA\Buildiq\Repair\MigrateToVersionedModel::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Repair\SchemaRowReader::class)]
 class MigrateToVersionedModelEdgeCasesTest extends TestCase {
 	/**
 	 * Mock logger.

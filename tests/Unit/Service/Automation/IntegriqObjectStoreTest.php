@@ -30,16 +30,17 @@ use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\IntegriqObjectStore;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * Save, delete and the refusals.
- *
- * @covers \OCA\Buildiq\Service\Automation\IntegriqObjectStore
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\IntegriqObjectStore::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class IntegriqObjectStoreTest extends TestCase {
 
 	/**

@@ -25,6 +25,7 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -32,9 +33,8 @@ use RuntimeException;
  * Tests for VersionDataSourceResolver.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\VersionDataSourceResolver
  */
+#[CoversClass(\OCA\Buildiq\Service\VersionDataSourceResolver::class)]
 class VersionDataSourceResolverTest extends TestCase {
 
 	/**

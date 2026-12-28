@@ -30,6 +30,8 @@ use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OutOfBoundsException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -37,12 +39,12 @@ use RuntimeException;
 /**
  * Tests for {@see FormJourneyAuthor}.
  *
- * @covers \OCA\Buildiq\Service\FormJourneyAuthor
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
- * @uses   \OCA\Buildiq\Service\JourneyStore
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetWarnings
  */
+#[CoversClass(\OCA\Buildiq\Service\FormJourneyAuthor::class)]
+#[UsesClass(\OCA\Buildiq\Service\JourneyStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetWarnings::class)]
 final class FormJourneyAuthorTest extends TestCase {
 
 	/**

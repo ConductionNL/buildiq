@@ -196,7 +196,9 @@ class AppRecordsImporter {
 			file_put_contents($path, (string)json_encode($objects));
 			$result = $this->callImport(importer: $target['importer'], path: $path, target: $target, schema: $schema);
 		} finally {
-			@unlink($path);
+			if (file_exists($path) === true) {
+				unlink($path);
+			}
 		}
 
 		$summary = ($result['JSON'] ?? $result);
@@ -343,16 +345,15 @@ class AppRecordsImporter {
 	 * @return string|null The error code.
 	 */
 	private static function missing(array $target, string $slug): ?string {
-		if ($target['importer'] === null) {
-			return 'import_unavailable';
-		}
-
-		if ($target['register'] === null) {
-			return 'unknown_register';
-		}
-
-		if ($target['user'] === null) {
-			return 'unknown_owner';
+		$required = [
+			'importer' => 'import_unavailable',
+			'register' => 'unknown_register',
+			'user'     => 'unknown_owner',
+		];
+		foreach ($required as $key => $error) {
+			if ($target[$key] === null) {
+				return $error;
+			}
 		}
 
 		if (isset($target['schemas'][$slug]) === false) {

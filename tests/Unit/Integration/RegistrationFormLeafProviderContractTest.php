@@ -26,20 +26,21 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Covers `get()`, the refused delete and incomplete create, health, and the
  * draft rows a store hands back that are not the caller's.
- *
- * @covers \OCA\Buildiq\Integration\RegistrationFormLeafProvider
- * @uses   \OCA\Buildiq\Integration\AppLocalLeafProvider
- * @uses   \OCA\Buildiq\Service\RegistrationFormPresenter
- * @uses   \OCA\Buildiq\Service\HelperFactory
- * @uses   \OCA\Buildiq\Service\RegistrationFormFee
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Integration\RegistrationFormLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Integration\AppLocalLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormFee::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class RegistrationFormLeafProviderContractTest extends TestCase {
 	/**
 	 * Build the provider over rows keyed by schema slug.

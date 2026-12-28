@@ -116,7 +116,8 @@ class AppDelete extends Command {
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-delete-an-app-from-the-command-line-req-bqic-007
 	 */
 	private function deleteAndReport(array $app, OutputInterface $output): int {
-		$orphaned = $this->deletion->deleteApplication(appUuid: $app['uuid'], appSlug: $app['slug'], deleteData: $app['deleteData']);
+		$orphaned = $this->runDeletion(app: $app);
+
 		if ($orphaned !== []) {
 			$output->writeln($this->orphanLines(slug: $app['slug'], orphaned: $orphaned));
 			return Command::FAILURE;
@@ -125,6 +126,21 @@ class AppDelete extends Command {
 		$output->writeln($this->deletedLine(slug: $app['slug'], deleteData: $app['deleteData']));
 		return Command::SUCCESS;
 	}//end deleteAndReport()
+
+	/**
+	 * Delete the app, wiping its data only when the operator asked for it.
+	 *
+	 * @param array{uuid: string, slug: string, deleteData: bool} $app The app to delete.
+	 *
+	 * @return array<int,string> The resources that could not be removed.
+	 */
+	private function runDeletion(array $app): array {
+		if ($app['deleteData'] === true) {
+			return $this->deletion->deleteApplicationAndData(appUuid: $app['uuid'], appSlug: $app['slug']);
+		}
+
+		return $this->deletion->deleteApplication(appUuid: $app['uuid'], appSlug: $app['slug']);
+	}//end runDeletion()
 
 	/**
 	 * The uuid of the app with this slug, or null when there is none.

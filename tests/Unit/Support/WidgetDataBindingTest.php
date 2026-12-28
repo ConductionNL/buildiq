@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\WidgetDataBinding;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for {@see WidgetDataBinding}.
- *
- * @covers \OCA\Buildiq\Support\WidgetDataBinding
  */
+#[CoversClass(\OCA\Buildiq\Support\WidgetDataBinding::class)]
 final class WidgetDataBindingTest extends TestCase {
 
 	/**

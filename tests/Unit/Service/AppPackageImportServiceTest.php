@@ -31,21 +31,22 @@ use OCA\Buildiq\Service\AppRecordsImporter;
 use OCA\Buildiq\Service\AppRepoParser;
 use OCA\Buildiq\Service\TemplateInstall;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 /**
  * Tests for importing an exported archive.
- *
- * @covers \OCA\Buildiq\Service\AppPackageImportService
- * @uses \OCA\Buildiq\Service\TemplateInstall
- * @uses   \OCA\Buildiq\Service\AppRepoParser
- * @uses   \OCA\Buildiq\Exception\AppRepoParseException
- * @uses   \OCA\Buildiq\Service\SchemaSlugClaims
- * @uses   \OCA\Buildiq\Service\AppRecordsImporter
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
  */
+#[CoversClass(\OCA\Buildiq\Service\AppPackageImportService::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateInstall::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoParser::class)]
+#[UsesClass(\OCA\Buildiq\Exception\AppRepoParseException::class)]
+#[UsesClass(\OCA\Buildiq\Service\SchemaSlugClaims::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRecordsImporter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
 class AppPackageImportServiceTest extends TestCase {
 
 	/**

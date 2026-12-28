@@ -391,6 +391,59 @@ final class GitHubPushServiceTest extends TestCase {
 	}//end testTheBootstrapPullRequestIsPostedAsRecorded()
 
 	/**
+	 * A service whose broker answers every call with the given status, and the logger it writes to.
+	 *
+	 * @param int                                                      $status The HTTP status the broker answers.
+	 * @param \Psr\Log\LoggerInterface&\PHPUnit\Framework\MockObject\MockObject $logger The logger.
+	 *
+	 * @return GitHubPushService
+	 */
+	private function serviceAnswering(int $status, \Psr\Log\LoggerInterface $logger): GitHubPushService {
+		$broker = $this->createMock(\OCA\OpenRegister\Service\Credential\CredentialBrokerService::class);
+		$broker->method('request')->willReturn(['status' => $status, 'body' => '{"message":"Nope"}']);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+
+		return new GitHubPushService($logger, $container);
+	}//end serviceAnswering()
+
+	/**
+	 * A failed call that a caller turns into an error is logged with its method, path and status.
+	 *
+	 * @return void
+	 */
+	public function testAFailedCallIsLogged(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('Buildiq GitHub push: POST /repos/acme/app/pulls returned HTTP 422')
+		);
+
+		$this->expectException(RuntimeException::class);
+		$this->serviceAnswering(status: 422, logger: $logger)->openPullRequest(
+			target: new PushTarget(org: 'acme', repo: 'app'),
+			toBranch: 'trunk',
+			access: new BrokerAccess(credentialId: 'cred-1', actingUserId: 'alice')
+		);
+	}//end testAFailedCallIsLogged()
+
+	/**
+	 * The 404 that tells the repository is absent is the wanted answer, so it is not logged.
+	 *
+	 * @return void
+	 */
+	public function testTheAbsentRepositoryCheckLogsNothing(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+
+		$method = new \ReflectionMethod(GitHubPushService::class, 'assertRepoAbsent');
+		$method->invoke(
+			$this->serviceAnswering(status: 404, logger: $logger),
+			new PushTarget(org: 'acme', repo: 'app'),
+			new BrokerAccess(credentialId: 'cred-1', actingUserId: 'alice')
+		);
+	}//end testTheAbsentRepositoryCheckLogsNothing()
+
+	/**
 	 * Without OpenRegister's broker the push fails closed before any credential or tree is read.
 	 *
 	 * @return void

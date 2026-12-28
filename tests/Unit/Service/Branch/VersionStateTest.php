@@ -25,17 +25,19 @@ namespace OCA\Buildiq\Tests\Unit\Service\Branch;
 use OCA\Buildiq\Service\Branch\VersionState;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A version's own register and schemas read as `@version` and `@schema:{name}`,
  * and a neutral manifest restores into any version's own register and slugs.
  *
- * @covers \OCA\Buildiq\Service\Branch\VersionState
- * @uses   \OCA\Buildiq\Service\VersionSchemaCarrier
  *
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-merges-a-branch-and-picks-a-side-per-conflict-req-bqgb-003
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionState::class)]
+#[UsesClass(\OCA\Buildiq\Service\VersionSchemaCarrier::class)]
 final class VersionStateTest extends TestCase {
 
 	/**

@@ -23,14 +23,15 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ApprovalFormDeclaration;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ApprovalFormDeclaration.
- *
- * @covers \OCA\Buildiq\Service\Automation\ApprovalFormDeclaration
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\ApprovalFormDeclaration::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class ApprovalFormDeclarationTest extends TestCase {
 
 	/**

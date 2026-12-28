@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Values\WidgetApplication;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Construction and immutability of WidgetApplication.
- *
- * @covers \OCA\Buildiq\Kernel\Values\WidgetApplication
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\WidgetApplication::class)]
 final class WidgetApplicationTest extends TestCase {
 
 	/**

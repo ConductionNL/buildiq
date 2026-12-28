@@ -25,6 +25,7 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -34,9 +35,8 @@ use RuntimeException;
  * Tests for VersionSchemaLocator.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\VersionSchemaLocator
  */
+#[CoversClass(\OCA\Buildiq\Service\VersionSchemaLocator::class)]
 class VersionSchemaLocatorTest extends TestCase {
 
 	/**

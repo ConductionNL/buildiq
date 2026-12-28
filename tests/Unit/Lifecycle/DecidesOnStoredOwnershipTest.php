@@ -26,13 +26,13 @@ use OCA\Buildiq\Lifecycle\DecidesOnStoredOwnership;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Lifecycle\GuardResult;
 use OCA\OpenRegister\Lifecycle\LifecycleGuardContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * checkTransition() hands check() the payload with the stored object's ownership fields.
- *
- * @covers \OCA\Buildiq\Lifecycle\DecidesOnStoredOwnership
  */
+#[CoversClass(\OCA\Buildiq\Lifecycle\DecidesOnStoredOwnership::class)]
 class DecidesOnStoredOwnershipTest extends TestCase {
 
 	/**

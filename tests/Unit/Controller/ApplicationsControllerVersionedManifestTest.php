@@ -35,6 +35,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,17 +45,17 @@ use RuntimeException;
 /**
  * Tests for the versioned branch of ApplicationsController::getManifest().
  *
- * @covers \OCA\Buildiq\Controller\ApplicationsController
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
  *
  * @category Test
  * @package  Buildiq
  * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl
  * @link     https://github.com/ConductionNL/buildiq
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
 class ApplicationsControllerVersionedManifestTest extends TestCase {
 
 	/**

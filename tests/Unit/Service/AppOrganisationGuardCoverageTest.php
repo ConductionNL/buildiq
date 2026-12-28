@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,10 +31,10 @@ use PHPUnit\Framework\TestCase;
  * for the scope. A new reader on neither list fails this test, so a door
  * cannot be added without deciding about the organisation scope.
  *
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
  */
+#[CoversNothing]
 class AppOrganisationGuardCoverageTest extends TestCase {
 
 	/**
@@ -87,12 +88,15 @@ class AppOrganisationGuardCoverageTest extends TestCase {
 	 * created; the GitHub sync service loads an app for GitHubSyncController,
 	 * whose requireRole() is the door and consults the guard; and the published
 	 * application provider is the shared read behind the navigation (guarded)
-	 * and the dashboard, which reads only a served app's device features.
+	 * and the dashboard, which reads only a served app's device features; and the
+	 * agent run reader loads an app for AgentsController, whose refuseRunsRead()
+	 * is the door and consults the guard.
 	 *
 	 * @var array<int, string>
 	 */
 	private const NO_USER_DOOR = [
 		'lib/Kernel/Contracts/AppOverrideServiceInterface.php',
+		'lib/Service/AgentRunReader.php',
 		'lib/Kernel/Contracts/ApplicationVersionServiceInterface.php',
 		'lib/Service/Automation/AutomationFlowBackend.php',
 		'lib/Listener/ListenerRegistrar.php',

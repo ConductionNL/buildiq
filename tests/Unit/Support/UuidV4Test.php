@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\UuidV4;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for UuidV4.
- *
- * @covers \OCA\Buildiq\Support\UuidV4
  */
+#[CoversClass(\OCA\Buildiq\Support\UuidV4::class)]
 final class UuidV4Test extends TestCase {
 
 	/**

@@ -25,14 +25,15 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\RuleSetConditionNodes;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for RuleSetConditionNodes.
- *
- * @covers \OCA\Buildiq\Service\Automation\RuleSetConditionNodes
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationShapeException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\RuleSetConditionNodes::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class RuleSetConditionNodesTest extends TestCase {
 
 	/**

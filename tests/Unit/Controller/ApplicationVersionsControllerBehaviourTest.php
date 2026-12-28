@@ -27,6 +27,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -43,20 +46,20 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
-/**
- * @covers \OCA\Buildiq\Controller\ApplicationVersionsController
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
- * @uses   \OCA\Buildiq\Service\ProductionVersion
- * @uses   \OCA\Buildiq\Support\ReleaseOverride
- * @uses   \OCA\Buildiq\Support\ReleaseRequest
- */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationVersionsController::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseRequest::class)]
 class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	/**
 	 * The application row every test resolves by default.
@@ -210,10 +213,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 			request: $this->request,
 			logger: $this->logger,
 			objectService: $this->objectService,
-			registerMapper: $this->registerMapper,
-			schemaMapper: $this->schemaMapper,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $this->registerMapper, schemaMapper: $this->schemaMapper),
+			caller: new CallerGroups(userSession: $this->userSession, groupManager: $this->groupManager),
 			versionService: $this->versionService,
 			auditTrailMapper: $audit,
 		);

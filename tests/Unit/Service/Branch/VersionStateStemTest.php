@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Branch;
 
 use OCA\Buildiq\Service\Branch\VersionState;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Only a register named after a version has a stem.
- *
- * @covers \OCA\Buildiq\Service\Branch\VersionState
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionState::class)]
 class VersionStateStemTest extends TestCase {
 
 	/**

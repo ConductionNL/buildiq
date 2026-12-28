@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -42,10 +43,10 @@ use ReflectionMethod;
  *   OpenRegister to drop its organisation filter or its access rules;
  * - no frontend file that reads Application objects does so either.
  *
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
  */
+#[CoversNothing]
 class AppListOrganisationScopeTest extends TestCase {
 
 	/**

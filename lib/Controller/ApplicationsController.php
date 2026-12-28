@@ -644,7 +644,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 				return $resolved;
 			}
 
-			[$application, $applicationArray] = $resolved;
+			$applicationArray = $resolved[1];
 
 			$denied = ($this->authorizeManifestWrite(slug: $slug, resolved: $resolved)
 				?? $this->refuseLiveManifestWrite(applicationArray: $applicationArray));
@@ -1638,6 +1638,8 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @return bool True when the app is visible to the caller.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AppOrganisationGuard::isShared() is a pure scope check with no collaborators.
 	 */
 	private function visibleToOrganisation(array $application): bool {
 		if (AppOrganisationGuard::isShared(application: $application) === true) {

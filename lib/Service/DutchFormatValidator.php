@@ -153,7 +153,12 @@ class DutchFormatValidator implements DutchFormatValidatorInterface {
 	 */
 	private function rules(): array {
 		if ($this->rules === null) {
-			$decoded = json_decode((string)@file_get_contents(self::RULES_FILE), true);
+			$contents = false;
+			if (is_readable(self::RULES_FILE) === true) {
+				$contents = file_get_contents(self::RULES_FILE);
+			}
+
+			$decoded = json_decode((string)$contents, true);
 			if (is_array($decoded) === false) {
 				throw new RuntimeException('The Dutch format rules could not be read from ' . self::RULES_FILE . '.');
 			}

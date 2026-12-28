@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Controller\ControllerRegistrar;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Error;
 use Psr\Container\ContainerInterface;
@@ -36,10 +37,10 @@ use stdClass;
  * factory establishes that OpenRegister is installed before it reaches into
  * the AppHost namespace, and builds the controller when it is.
  *
- * @covers \OCA\Buildiq\Controller\ControllerRegistrar
  *
  * @spec openspec/specs/app-composition-bindings/spec.md
  */
+#[CoversClass(\OCA\Buildiq\Controller\ControllerRegistrar::class)]
 final class ControllerRegistrarObservabilityTest extends TestCase {
 
 	private const PROBES = [
