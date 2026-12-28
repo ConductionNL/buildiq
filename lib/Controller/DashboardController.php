@@ -35,9 +35,8 @@ use OCA\Buildiq\Kernel\Contracts\AppNavigationServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\DeviceFeaturesInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PublishedApplicationProviderInterface;
-use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Service\Icon\SvgRasteriser;
-use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Service\EmbedOrigins;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
@@ -46,10 +45,8 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\FeaturePolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
-use OCP\IGroupManager;
 use OCP\INavigationManager;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Controller for the main Buildiq dashboard page.
@@ -65,14 +62,11 @@ class DashboardController extends Controller {
 	 *
 	 * @param IRequest $request The request object
 	 * @param IInitialState $initialState Initial-state writer (ADR-004)
-	 * @param IUserSession $userSession Current Nextcloud user session
-	 * @param IGroupManager $groupManager Group membership resolver
+	 * @param DashboardInitialStatePublisher $publisher Publishes the caller's groups and the instance switches
 	 * @param INavigationManager $navigationManager Top-bar navigation manager
 	 * @param PublishedApplicationProviderInterface|null $publishedApps The published apps, to read a served app's device features
 	 * @param DeviceFeaturesInterface|null $deviceFeatures Turns device features into the page's feature policy
 	 * @param SvgRasteriser $rasteriser Whether the run page can offer a PNG touch icon
-	 * @param SettingsServiceInterface|null $settings Whether the instance lets apps work offline.
-	 * @param AppOrganisationGuard|null $organisationGuard Tells the settings whether an app can be kept to its organisation
 	 * @param ManifestResolverServiceInterface|null $manifestResolver Reads an app's embedding setting; null serves no embed
 	 * @param EmbedOrigins|null $embedOrigins The sites an embedded app may be framed by; null serves no embed
 	 *
@@ -81,14 +75,11 @@ class DashboardController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private readonly IInitialState $initialState,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
+		private readonly DashboardInitialStatePublisher $publisher,
 		private readonly INavigationManager $navigationManager,
 		private readonly ?PublishedApplicationProviderInterface $publishedApps=null,
 		private readonly ?DeviceFeaturesInterface $deviceFeatures=null,
 		private readonly SvgRasteriser $rasteriser=new SvgRasteriser(),
-		private readonly ?SettingsServiceInterface $settings=null,
-		private readonly ?AppOrganisationGuard $organisationGuard=null,
 		private readonly ?ManifestResolverServiceInterface $manifestResolver=null,
 		private readonly ?EmbedOrigins $embedOrigins=null,
 	) {
@@ -111,15 +102,7 @@ class DashboardController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function page(): TemplateResponse {
-		$this->publishCurrentUserGroups();
-		$this->publishOfflineAllowed();
-		$this->publishScriptStepsAllowed();
-		// The organisation scope is only offered while OpenRegister's
-		// multitenancy is on (REQ-BQOS-001).
-		$this->initialState->provideInitialState(
-			'organisationScopeAvailable',
-			$this->organisationGuard?->multitenancyOn() === true
-		);
+		$this->publisher->publishForDesigner();
 		return new TemplateResponse(AppIdentity::APP_ID, 'index');
 	}//end page()
 
@@ -163,8 +146,7 @@ class DashboardController extends Controller {
 		// resolves the active entry from the URL's app id and the top bar
 		// shows Buildiq's name and icon instead of the virtual app's.
 		$this->navigationManager->setActiveEntry(AppNavigationServiceInterface::ENTRY_ID_PREFIX . $slug);
-		$this->publishCurrentUserGroups();
-		$this->publishOfflineAllowed();
+		$this->publisher->publishForRuntime();
 		$this->initialState->provideInitialState('builderSlug', $slug);
 		$this->initialState->provideInitialState(
 			'builderVersion',
@@ -414,76 +396,4 @@ class DashboardController extends Controller {
 	public function builderDesigner(string $slug, string $designerPath): TemplateResponse {
 		return $this->catchAll();
 	}//end builderDesigner()
-
-	/**
-	 * Publish the caller's group IDs via IInitialState.
-	 *
-	 * Per REQ-OBR-009 the frontend consumes `loadState('buildiq',
-	 * 'currentUserGroups')` to drive per-Application role derivation.
-	 * Empty array is published for an absent user session (defensive).
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-52
-	 */
-	private function publishCurrentUserGroups(): void {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			$this->initialState->provideInitialState('currentUserGroups', []);
-			return;
-		}
-
-		$groups = $this->groupManager->getUserGroups($user);
-		$gids = [];
-		foreach ($groups as $group) {
-			$gids[] = $group->getGID();
-		}
-
-		$this->initialState->provideInitialState('currentUserGroups', $gids);
-	}//end publishCurrentUserGroups()
-
-	/**
-	 * Publish whether this instance lets apps work offline.
-	 *
-	 * The app settings show the maker's Offline section only when it is on,
-	 * and the runtime registers no worker while it is off (design D3). Off
-	 * when the setting cannot be read: nothing is kept on a device unless an
-	 * administrator said so.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/installable-offline-apps/spec.md#requirement-offline-is-the-administrators-choice-first-req-bqom-002
-	 */
-	private function publishOfflineAllowed(): void {
-		$allowed = false;
-		try {
-			$allowed = ($this->settings?->offlineAppsAllowed() === true);
-		} catch (\Throwable $e) {
-			$allowed = false;
-		}
-
-		$this->initialState->provideInitialState('offlineAppsAllowed', $allowed);
-	}//end publishOfflineAllowed()
-
-	/**
-	 * Publish whether this instance lets app owners add script steps.
-	 *
-	 * The automation composer offers "Run a script" only while it is on
-	 * (REQ-BQSS-001). Off when the setting cannot be read; the server refuses a
-	 * script step on its own, so this only decides what the composer offers.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-composer-offers-a-script-step-req-bqss-001
-	 */
-	private function publishScriptStepsAllowed(): void {
-		$allowed = false;
-		try {
-			$allowed = ($this->settings?->scriptStepsAllowed() === true);
-		} catch (\Throwable $e) {
-			$allowed = false;
-		}
-
-		$this->initialState->provideInitialState('scriptStepsAllowed', $allowed);
-	}//end publishScriptStepsAllowed()
 }//end class

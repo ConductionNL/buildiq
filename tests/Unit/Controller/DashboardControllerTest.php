@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Service\EmbedOrigins;
@@ -122,8 +123,11 @@ class DashboardControllerTest extends TestCase {
 		return new DashboardController(
 			request: $this->request,
 			initialState: $this->initialState,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager
+			),
 			navigationManager: $this->navigationManager,
 			rasteriser: $rasteriser,
 			manifestResolver: $this->createMock(ManifestResolverServiceInterface::class),
@@ -193,12 +197,15 @@ class DashboardControllerTest extends TestCase {
 			$guard->expects($this->once())->method('multitenancyOn')->willReturn($on);
 			$published = $this->captureInitialState();
 			$controller = new DashboardController(
-				$this->request,
-				$this->initialState,
-				$this->userSession,
-				$this->groupManager,
-				$this->navigationManager,
-				organisationGuard: $guard
+				request: $this->request,
+				initialState: $this->initialState,
+				publisher: new DashboardInitialStatePublisher(
+					initialState: $this->initialState,
+					userSession: $this->userSession,
+					groupManager: $this->groupManager,
+					organisationGuard: $guard
+				),
+				navigationManager: $this->navigationManager
 			);
 
 			$this->assertSame('index', $controller->page()->getTemplateName());
@@ -358,11 +365,14 @@ class DashboardControllerTest extends TestCase {
 		$controller = new DashboardController(
 			request: $this->request,
 			initialState: $this->initialState,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager,
+				settings: $settings
+			),
 			navigationManager: $this->navigationManager,
-			rasteriser: $rasteriser,
-			settings: $settings
+			rasteriser: $rasteriser
 		);
 
 		$controller->page();
@@ -391,11 +401,14 @@ class DashboardControllerTest extends TestCase {
 		$controller = new DashboardController(
 			request: $this->request,
 			initialState: $this->initialState,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager,
+				settings: $settings
+			),
 			navigationManager: $this->navigationManager,
-			rasteriser: $this->createMock(\OCA\Buildiq\Service\Icon\SvgRasteriser::class),
-			settings: $settings
+			rasteriser: $this->createMock(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)
 		);
 		$published['offlineAppsAllowed'] = true;
 		$controller->page();
@@ -420,11 +433,14 @@ class DashboardControllerTest extends TestCase {
 			$controller = new DashboardController(
 				request: $this->request,
 				initialState: $this->initialState,
-				userSession: $this->userSession,
-				groupManager: $this->groupManager,
+				publisher: new DashboardInitialStatePublisher(
+					initialState: $this->initialState,
+					userSession: $this->userSession,
+					groupManager: $this->groupManager,
+					settings: $settings
+				),
 				navigationManager: $this->navigationManager,
-				rasteriser: $this->createMock(originalClassName: \OCA\Buildiq\Service\Icon\SvgRasteriser::class),
-				settings: $settings
+				rasteriser: $this->createMock(originalClassName: \OCA\Buildiq\Service\Icon\SvgRasteriser::class)
 			);
 			$controller->page();
 			$this->assertSame(expected: $expected, actual: $published['scriptStepsAllowed']);

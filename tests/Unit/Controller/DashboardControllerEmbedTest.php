@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Service\EmbedOrigins;
@@ -184,11 +185,14 @@ final class DashboardControllerEmbedTest extends TestCase {
 		$groupManager->method('getUserGroups')->willReturn([]);
 
 		return new DashboardController(
-			$request,
-			$initialState,
-			$userSession,
-			$groupManager,
-			$this->createMock(INavigationManager::class),
+			request: $request,
+			initialState: $initialState,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $initialState,
+				userSession: $userSession,
+				groupManager: $groupManager
+			),
+			navigationManager: $this->createMock(INavigationManager::class),
 			manifestResolver: $this->resolver,
 			embedOrigins: new EmbedOrigins()
 		);
