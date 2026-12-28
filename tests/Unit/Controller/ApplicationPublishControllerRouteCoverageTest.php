@@ -9,27 +9,20 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
-use OCA\Buildiq\Controller\ApplicationPublishController;
-use OCA\Buildiq\Service\ApplicationDeletionService;
+use OCA\Buildiq\Service\ApplicationStatusWriter;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
-use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCP\IGroupManager;
-use OCP\IRequest;
-use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
 /**
- * ApplicationPublishController's built-app-route upsert when no route exists yet.
+ * ApplicationStatusWriter's built-app-route upsert when no route exists yet.
  */
-#[CoversClass(ApplicationPublishController::class)]
-#[UsesClass(PermissionResolver::class)]
+#[CoversClass(ApplicationStatusWriter::class)]
 final class ApplicationPublishControllerRouteCoverageTest extends TestCase {
 
 	/**
@@ -49,17 +42,13 @@ final class ApplicationPublishControllerRouteCoverageTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('error');
 
-		$controller = new ApplicationPublishController(
-			request: $this->createMock(IRequest::class),
+		$writer = new ApplicationStatusWriter(
 			logger: $logger,
 			objectService: $objects,
-			userSession: $this->createMock(IUserSession::class),
-			permissionResolver: new PermissionResolver($this->createMock(IGroupManager::class), $this->createMock(LoggerInterface::class)),
-			deletionService: $this->createMock(ApplicationDeletionService::class),
 			credentialRegistrar: $this->createMock(VirtualAppCredentialRegistrar::class)
 		);
 
-		(new ReflectionMethod(ApplicationPublishController::class, 'ensureBuiltAppRoute'))
-			->invoke($controller, 'permits', 'app-uuid');
+		(new ReflectionMethod(ApplicationStatusWriter::class, 'ensureBuiltAppRoute'))
+			->invoke($writer, 'permits', 'app-uuid');
 	}
 }
