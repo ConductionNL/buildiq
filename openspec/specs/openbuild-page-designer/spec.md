@@ -82,8 +82,6 @@ following invariants before allowing a save:
 
 #### Scenario: Duplicate id blocks save with a marked error
 
-@e2e exclude covered in part by tests/components/page-editor/PageListEditor.spec.js > 'flags duplicate ids and surfaces the error paragraph' (vitest); the side-panel entry and the disabled Save for a duplicate id are not asserted
-
 - **WHEN** two pages in the list share the same `id` value
 - **THEN** both rows display an inline error mark
 - **AND** the manifest validator surfaces the duplication in the
@@ -91,8 +89,6 @@ following invariants before allowing a save:
 - **AND** the parent editor's Save button is disabled
 
 #### Scenario: Page-type pick mounts the matching sub-editor
-
-@e2e exclude covered in part by tests/components/page-editor/PageListEditor.spec.js > 'confirmAdd for form-type seeds submitMethod + mode defaults' (vitest) and tests/views/PageDesigner.spec.js > 'dispatcher picks FormPageEditor for type=form' (vitest); the placeholder id and route the user is prompted to fill in are not asserted
 
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
@@ -214,8 +210,6 @@ SHALL expose:
 **ID:** REQ-OBPD-006
 
 #### Scenario: Setting submitHandler clears submitEndpoint
-
-@e2e exclude covered in part by tests/components/page-editor/FormPageEditor.spec.js > 'setSubmitHandler clears submitEndpoint (mutex)' (vitest) and tests/components/page-editor/FormPageEditor.spec.js > 'after a handler replaces the endpoint, the picker shows the handler branch' (vitest); that the validator passes is not asserted
 
 - **WHEN** the user enters a `submitEndpoint` and then types a value
   into `submitHandler`
@@ -359,8 +353,6 @@ manifest writes (ADR-022).
 
 #### Scenario: Save is blocked when validator reports errors
 
-@e2e exclude covered in part by tests/views/PageDesigner.spec.js > 'canSaveAndPreview is false when validator reports errors' (vitest); the tooltip with the error count is not asserted
-
 
 - **WHEN** the validator has at least one open error in the
   side-panel error list
@@ -424,8 +416,6 @@ responsive and the validator output catches up asynchronously.
   click-to-focus link to the column row
 
 #### Scenario: Validator debounce coalesces rapid edits
-
-@e2e exclude covered by tests/composables/useManifestValidator.spec.js > 'coalesces rapid edits to a single validator call' (vitest) and tests/composables/useManifestValidator.spec.js > 'does NOT call validateManifest synchronously (UI thread stays free)' (vitest)
 
 - **WHEN** the user types eight characters into a field within 200ms
 - **THEN** the validator runs at most once during that window
