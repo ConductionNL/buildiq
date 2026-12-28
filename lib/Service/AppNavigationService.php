@@ -81,9 +81,9 @@ class AppNavigationService implements AppNavigationServiceInterface {
 	 * object service passed in. The query itself exists in exactly one place
 	 * either way, which is what stops the two paths drifting.
 	 *
-	 * @var PublishedApplicationProvider|null
+	 * @var PublishedApps
 	 */
-	private ?PublishedApplicationProvider $applicationProvider;
+	private PublishedApps $published;
 
 	/**
 	 * The shared per-user visibility check order.
@@ -135,7 +135,7 @@ class AppNavigationService implements AppNavigationServiceInterface {
 	) {
 		$this->userSession = $caller->userSession;
 		$this->groupManager = $caller->groupManager;
-		$this->applicationProvider = $published->applicationProvider;
+		$this->published = $published;
 		$this->visibilityResolver = ($published->visibilityResolver ?? new AppVisibilityResolver());
 		$this->organisationGuard = $published->organisationGuard;
 	}//end __construct()
@@ -154,12 +154,8 @@ class AppNavigationService implements AppNavigationServiceInterface {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-4
 	 */
 	public function registerNavEntries(INavigationManager $nav): void {
-		try {
-			$applications = $this->getPublishedApplications();
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'AppNavigationService: failed to query published applications: ' . $e->getMessage()
-			);
+		$applications = $this->published->applicationsOrNull(objectService: $this->objectService, logger: $this->logger);
+		if ($applications === null) {
 			return;
 		}
 
@@ -324,25 +320,4 @@ class AppNavigationService implements AppNavigationServiceInterface {
 			groupManager: $groupManager
 		);
 	}//end isVisibleForCurrentUser()
-
-	/**
-	 * Fetch all published Applications through the shared per-request provider.
-	 *
-	 * @return array<array<string,mixed>> List of normalised Application arrays.
-	 *
-	 * @throws \Throwable When the OR query fails.
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-4
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-7
-	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-published-applications-are-read-once-per-request
-	 */
-	private function getPublishedApplications(): array {
-		if ($this->applicationProvider === null) {
-			$this->applicationProvider = new PublishedApplicationProvider(
-				objectService: $this->objectService
-			);
-		}
-
-		return $this->applicationProvider->getPublishedApplications();
-	}//end getPublishedApplications()
 }//end class
