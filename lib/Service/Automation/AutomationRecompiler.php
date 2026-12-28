@@ -1,0 +1,90 @@
+<?php
+
+/**
+ * Automation Recompiler
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ *
+ * Compiles and applies an automation and saves its provenance. A combination the compiler refuses is answered as 422, not 500.
+ *
+ * @category Service
+ * @package  OCA\Buildiq\Service\Automation
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Buildiq\Service\Automation;
+
+use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
+use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\JSONResponse;
+
+/**
+ * Compile, apply and persist an automation's provenance.
+ *
+ * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+ */
+final class AutomationRecompiler {
+	/**
+	 * Constructor.
+	 *
+	 * @param AutomationCompilerServiceInterface $compiler     Compiler and applier.
+	 * @param AutomationWriteServiceInterface    $writeService Write path for the saved automation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	public function __construct(
+		private readonly AutomationCompilerServiceInterface $compiler,
+		private readonly AutomationWriteServiceInterface $writeService,
+	) {
+	}//end __construct()
+
+	/**
+	 * Compile + apply + persist an automation, answering the uniform success envelope.
+	 *
+	 * The caller has already passed the permission check; the save runs in system context.
+	 *
+	 * @param array<string,mixed> $automation The (possibly enabled/disabled-mutated) automation.
+	 *
+	 * @return JSONResponse The saved automation, or a 422 for a refused combination.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	public function recompile(array $automation): JSONResponse {
+		$prior = $automation['provenance'] ?? null;
+		$priorProvenance = [];
+		if (is_array($prior) === true) {
+			$priorProvenance = $prior;
+		}
+
+		try {
+			$plan       = $this->compiler->compile(automation: $automation);
+			$provenance = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
+		} catch (UnsupportedAutomationCombinationException $e) {
+			return new JSONResponse(
+				data: ['error' => $e->getErrorCode(), 'detail' => $e->getMessage()],
+				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
+			);
+		}
+
+		// Logic-script-step D6: the author of the last code change outlives a recompile.
+		$automation['provenance'] = $provenance + array_intersect_key($priorProvenance, [ScriptSteps::AUTHOR_KEY => true]);
+		$uuid  = (string)($automation['id'] ?? $automation['uuid'] ?? '');
+		$saved = $this->writeService->saveCompiled(automation: $automation, uuid: $uuid);
+
+		return new JSONResponse(data: $saved, statusCode: Http::STATUS_OK);
+	}//end recompile()
+}//end class
