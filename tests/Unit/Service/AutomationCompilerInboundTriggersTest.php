@@ -51,6 +51,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Service\Automation\RuleDecisionNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\FlowNodeAvailability::class)]
