@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * @spec openspec/specs/automation-designer/spec.md#approval-action-on-an-event-trigger-is-accepted
  * @spec openspec/specs/automation-designer/spec.md#generatedocument-action-on-a-schedule-trigger-is-blocked
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	blockedActionReason,
