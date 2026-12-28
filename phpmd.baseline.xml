@@ -72,7 +72,6 @@
   <violation rule="PHPMD\Rule\Naming\LongClassName" file="lib/Exception/UnsupportedAutomationCombinationException.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/AppOverrideServiceInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/ApplicationDeletionServiceInterface.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/PermissionResolverInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Values/RuleEvaluationOptions.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
@@ -135,7 +134,6 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ManifestResolverService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PermissionResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RepoDescriptor.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RuleEngineService.php"/>
