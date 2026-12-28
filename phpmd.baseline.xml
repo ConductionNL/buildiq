@@ -147,7 +147,6 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/RuleEngineService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RuleStorage.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ServiceRegistrar.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/VersionMergeService.php"/>

@@ -54,6 +54,7 @@ use ReflectionNamedType;
 #[UsesClass(\OCA\Buildiq\Repair\RepairRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Service\ContractBindings::class)]
 #[UsesClass(\OCA\Buildiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Service\NavigationAndWidgetBooter::class)]
 #[UsesClass(\OCA\Buildiq\Settings\SettingsRegistrar::class)]
 class ApplicationRegisterTest extends TestCase {
 	private const FIXTURE = __DIR__ . '/fixtures/application-register.golden.json';
