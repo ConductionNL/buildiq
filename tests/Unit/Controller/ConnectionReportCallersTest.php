@@ -72,6 +72,7 @@ use RuntimeException;
 #[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
 #[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubShopSearchFlow::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**

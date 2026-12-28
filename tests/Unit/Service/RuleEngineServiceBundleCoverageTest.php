@@ -52,6 +52,7 @@ use RuntimeException;
 #[UsesClass(RuleEvaluationOptions::class)]
 #[UsesClass(RuleSetEvaluation::class)]
 #[UsesClass(EvaluationTimeBudget::class)]
+#[UsesClass(\OCA\Buildiq\Service\RuleExecutionLogWriter::class)]
 final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 	/** @var ObjectServiceInterface&MockObject */

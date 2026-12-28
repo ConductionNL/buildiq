@@ -51,6 +51,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Buildiq\Exception\InsufficientPermissionException::class)]
 #[UsesClass(\OCA\Buildiq\Exception\VersionPromotionException::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\ApplicationPublication::class)]
+#[UsesClass(\OCA\Buildiq\Service\ApplicationStatusWriter::class)]
 class ApplicationPublishControllerFailuresTest extends TestCase {
 	/**
 	 * The owned application every test starts from.
